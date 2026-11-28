@@ -50,9 +50,12 @@ struct GroupOutlineShape: Shape {
         let radius = min(Self.cornerRadius, position == .only ? rect.height / 2 : rect.height)
         let (left, right) = (rect.minX + 0.5, rect.maxX - 0.5)
         let (upper, lower) = (rect.minY + 0.5, rect.maxY - 0.5)
+        // Where the section continues, a side reaches half a point into the neighbour: at a fractional row boundary the two rows
+        // each cover half of the pixel there, and neither line alone fills it (#1462).
+        let overlap: CGFloat = 0.5
         var path = Path()
-        path.move(to: CGPoint(x: left, y: bottom ? lower - radius : rect.maxY))
-        path.addLine(to: CGPoint(x: left, y: top ? upper + radius : rect.minY))
+        path.move(to: CGPoint(x: left, y: bottom ? lower - radius : rect.maxY + overlap))
+        path.addLine(to: CGPoint(x: left, y: top ? upper + radius : rect.minY - overlap))
         if top {
             path.addArc(
                 center: CGPoint(x: left + radius, y: upper + radius), radius: radius,
@@ -64,9 +67,9 @@ struct GroupOutlineShape: Shape {
                 startAngle: .degrees(270), endAngle: .degrees(360), clockwise: false
             )
         } else {
-            path.move(to: CGPoint(x: right, y: rect.minY))
+            path.move(to: CGPoint(x: right, y: rect.minY - overlap))
         }
-        path.addLine(to: CGPoint(x: right, y: bottom ? lower - radius : rect.maxY))
+        path.addLine(to: CGPoint(x: right, y: bottom ? lower - radius : rect.maxY + overlap))
         if bottom {
             path.addArc(
                 center: CGPoint(x: right - radius, y: lower - radius), radius: radius,

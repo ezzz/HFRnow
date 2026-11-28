@@ -44,6 +44,7 @@ struct PseudoListEditorView: View {
                             if model.pseudos.isEmpty {
                                 if model.hasLoaded { Text(model.kind.emptyMessage).foregroundStyle(.secondary) }
                             } else {
+                                // `.onDelete` survives `ThemedRows` (hosted check, ThemedRowsSwipeTests, #1462).
                                 ForEach(model.pseudos, id: \.self) { Text(verbatim: $0) }
                                     .onDelete { model.remove(at: $0) }
                             }
