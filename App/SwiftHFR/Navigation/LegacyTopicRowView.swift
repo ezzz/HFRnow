@@ -3,7 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView, :3608-3650) and MainWindow.swift (footerLeft/footerRight, :455-504) @ 87fe0d1c.
 // Differences: the date is formatted from the parsed `Date` (`TopicRowInfoLine`), the tint is drawn by `rowPill` around this view
-// (GAP-026, 027; #817, #857); the pin and lock are not coloured per theme yet.
+// (GAP-026, 027; #817, #857); the pin and lock are not coloured per theme yet; the footer's two sides are stacked at accessibility
+// sizes (#1439; legacy keeps them side by side at every size).
 /// The default topic row, as legacy draws it: no flag or star before the title, no reply count, no starter.
 struct LegacyTopicRowView: View {
     let topic: TopicSummary
@@ -40,17 +41,36 @@ struct LegacyTopicRowView: View {
                     BadgeCapsule(text: "\(pages)", isBold: true).accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
                 }
             }
-            HStack(spacing: 6) {
-                Text(TopicRowInfoLine.leading(topic, showsFlag: showsFlag))
-                    .accessibilityLabel(TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag))
-                Spacer(minLength: 0)
-                if let trailing = TopicRowInfoLine.trailing(topic) { Text(trailing).lineLimit(1) }
-            }
-            .scaledFont(.caption)
-            .foregroundStyle(.secondary)
+            infoLine.scaledFont(.caption).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(spokenState)
         .listRowInsets(density.rowInsets)
+    }
+
+    /// Legacy's footer, « ⚑ lue / total » on the left and « last poster - date » on the right. At accessibility sizes the two sides
+    /// are stacked and the date may wrap (#1439: side by side, the right side lost its date to the ellipsis and « 452 / 452 » wrapped).
+    @ViewBuilder private var infoLine: some View {
+        let leading = Text(TopicRowInfoLine.leading(topic, showsFlag: showsFlag))
+            .accessibilityLabel(TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag))
+        let trailing = TopicRowInfoLine.trailing(topic)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: density.lineSpacing) {
+                leading
+                if let trailing { Text(trailing) }
+            }
+            // At its ideal height (#1439): in a list cell, a side that needs exactly two lines was given one and lost the date (measured
+            // with a bare inset-grouped list as with the app's row chain: a 166 pt cell for 205 pt of row, posters of 7 to 18
+            // characters, 330 pt wide), while one or three lines fitted. `LegacyTopicRowView` alone sizes right: the list's
+            // measurement is what drops the line, so the row states its height. The Messages row's same stack measured whole at
+            // every length in the same list (`AccessibilitySizeListTests`), so it keeps none.
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(spacing: 6) {
+                leading
+                Spacer(minLength: 0)
+                if let trailing { Text(trailing).lineLimit(1) }
+            }
+        }
     }
 }
