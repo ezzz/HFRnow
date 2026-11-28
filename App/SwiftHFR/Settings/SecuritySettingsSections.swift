@@ -12,7 +12,7 @@ struct SecuritySettingsSections: View {
     var body: some View {
         @Bindable var lock = lock
         Section {
-            Group {
+            ThemedRows {
                 AccountSyncRow(isOn: Binding(
                     get: { accounts.isAccountSyncOn },
                     set: { accounts.setAccountSync($0) }
@@ -33,12 +33,12 @@ struct SecuritySettingsSections: View {
                             Text(AccountSyncMessages.resetMessage)
                         }
                 }
-            }.themedListRow()
+            }
         } header: {
             Text("Comptes").themedSectionHeader()
         }
         Section {
-            Group {
+            ThemedRows {
                 Toggle(lock.switchTitle, isOn: Binding(
                     get: { lock.isEnabled },
                     set: { lock.setEnabled($0) }
@@ -52,7 +52,7 @@ struct SecuritySettingsSections: View {
                     Text(message)
                         .scaledFont(.footnote)
                 }
-            }.themedListRow()
+            }
         } header: {
             Text("Sécurité").themedSectionHeader()
         }
