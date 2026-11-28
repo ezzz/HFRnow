@@ -93,12 +93,13 @@ struct ExperimentalFeatureRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
+            SettingsInfoRow {
                 Toggle(feature.title, isOn: Binding(
                     get: { settings.isOn(feature) },
                     set: { settings.set(feature, isOn: $0) }
                 ))
                 .accessibilityHint(feature.explanation)
+            } info: {
                 Button("Explication", systemImage: isExplained ? "info.circle.fill" : "info.circle") {
                     withAnimation { isExplained.toggle() }
                 }

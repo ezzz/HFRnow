@@ -7,17 +7,12 @@ struct FilterMinimumQuotesRow: View {
     @Bindable var general: GeneralSettingsModel
 
     var body: some View {
-        HStack {
+        SettingsInfoRow(infoLabel: FilteredPostsMessages.infoLabel) {
             Picker("Minimum de citations", selection: $general.filterMinimumQuotes) {
                 ForEach(general.filterMinimumQuoteOptions, id: \.self) { Text("\($0)").tag($0) }
             }
-            InfoBubbleButton(label: FilteredPostsMessages.infoLabel) {
-                VStack(alignment: .leading) {
-                    ForEach(FilteredPostsMessages.explanation, id: \.self) { Text($0) }
-                }
-                .padding()
-                .fixedSize(horizontal: false, vertical: true)
-            }
+        } bubble: {
+            InfoBubbleText(FilteredPostsMessages.explanation)
         }
     }
 }
