@@ -7,7 +7,8 @@ import SwiftUI
 // button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" asks in an alert, not a sheet; under a
 // visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's readers since #431 hid it in the others,
 // #649) the controls are a strip above it, as the lists' pager (#565); at the end of a page the bubble is its own pill between
-// ‹ › and refresh + reply (operator, #961). GAP-060.
+// ‹ › and refresh + reply (operator, #961); on the iPhone Duo cover screen the rail keeps ‹ › and reply only, the bubble is a
+// pill at the bottom and the end adds no second refresh (operator, #1419, #1418). GAP-060.
 /// The reader's bottom bar, topic and private conversation alike (#836): ‹ ›, then at the end of the page the page bubble and
 /// the refresh, and the reply button; three pills (#961): ‹ ›, the bubble alone, refresh + reply. Legacy fills › (and the refresh)
 /// with the accent; here no pill is filled, and an arrow is accent only when its move exists, grey and disabled otherwise (#965).
@@ -41,9 +42,12 @@ enum ReaderBottomBar {
 
     /// `atPageEnd`: the page's end is on screen (legacy `isWebContentAtBottom`). VoiceOver users get the bubble everywhere:
     /// hiding it is visual only (#820).
-    static func state(currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true) -> State {
+    /// In the side rail (`placement` `.rail`, #1418) no second « Actualiser » comes at the end: the top one is in the same column.
+    static func state(
+        currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true, placement: Placement = .bottomBar
+    ) -> State {
         return State(
-            showsPageBubble: atPageEnd || voiceOver, showsRefresh: atPageEnd,
+            showsPageBubble: atPageEnd || voiceOver, showsRefresh: atPageEnd && placement != .rail,
             canGoPrevious: currentPage > 1, canGoNext: currentPage < maxPage,
             showsReply: showsReply
         )
@@ -52,21 +56,25 @@ enum ReaderBottomBar {
     /// Where the controls go (#649): the system bottom bar of a reader beside a visible tab bar lands in the floating tab bar's
     /// frame (an iPhone regular in both dimensions; the Plus tab's readers on a Pro Max in landscape), so they become a strip
     /// inset above it, as `PagerPlacement` does for lists.
-    enum Placement: Equatable { case bottomBar, inset }
+    /// `.rail`: the iPhone Duo cover screen, where iOS lays the bar items in the system's column on the right edge (#1419). The
+    /// column holds the same items all along (‹ › and reply under the top « Actualiser » and « … »), and the "N / M" bubble, a
+    /// text that iOS moved to a bottom bar of its own, is a glass pill at the bottom (`ReaderPageStrip`): one owner per control.
+    enum Placement: Equatable { case bottomBar, inset, rail }
 
-    static func placement(rootHasTabBar: Bool, tabBar: Visibility) -> Placement {
-        rootHasTabBar && tabBar != .hidden ? .inset : .bottomBar
+    static func placement(rootHasTabBar: Bool, tabBar: Visibility, display: PhoneDisplayKind = .other) -> Placement {
+        if rootHasTabBar && tabBar != .hidden { return .inset }
+        return display == .duoCover ? .rail : .bottomBar
     }
 }
 
 /// The reader's bottom controls as system bottom-bar items (Liquid Glass over the page; on the iPhone Duo cover screen they
-/// move to the side with the system bars). Nothing under a visible tab bar: `ReaderPageStrip` takes over there.
+/// move to the side with the system bars, without the bubble). Nothing under a visible tab bar: `ReaderPageStrip` takes over.
 struct ReaderPageControls: ToolbarContent {
     let buttons: ReaderPageButtons
     let placement: ReaderBottomBar.Placement
 
     var body: some ToolbarContent {
-        if placement == .bottomBar, let page = buttons.model.page {
+        if placement != .inset, let page = buttons.model.page {
             let state = buttons.state(page)
             if state.separatesArrows {
                 ToolbarItem(placement: .bottomBar) { buttons.view(for: .previous, page: page, state: state) }
@@ -84,7 +92,7 @@ struct ReaderPageControls: ToolbarContent {
             // neighbours, not on the screen, and at the end of a page the left side is two pills against one on the right: expect
             // it off-centre (device check, #961). The strip below is exact.
             ToolbarSpacer(.flexible, placement: .bottomBar)
-            if !state.centre.isEmpty {
+            if !state.centre.isEmpty, placement == .bottomBar {
                 ToolbarItem(placement: .bottomBar) {
                     ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
@@ -101,12 +109,21 @@ struct ReaderPageControls: ToolbarContent {
     }
 }
 
-/// The same controls as a glass strip above a visible tab bar (#649).
+/// The same controls as a glass strip above a visible tab bar (#649); on the Duo cover screen, the "N / M" bubble alone, centred
+/// at the bottom while the rail keeps the rest (#1419). Nothing under the system bottom bar.
 struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
+    let placement: ReaderBottomBar.Placement
 
     var body: some View {
-        if let page = buttons.model.page {
+        if placement == .rail, let page = buttons.model.page, case let state = buttons.state(page), !state.centre.isEmpty {
+            // Mid page nothing at all: an empty strip would still take its padding from the page.
+            HStack {
+                ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+            }
+            .buttonStyle(.glass)
+            .padding(.vertical, 4)
+        } else if placement == .inset, let page = buttons.model.page {
             let state = buttons.state(page)
             HStack {
                 HStack {
@@ -140,11 +157,13 @@ struct ReaderPageButtons {
     let replySymbol: String?
     /// The reader's one refresh, also behind the top bar's button.
     let refresh: @MainActor () async -> Void
+    /// Where the controls go: in the side rail the end of the page adds no second refresh (#1418).
+    var placement: ReaderBottomBar.Placement = .bottomBar
 
     func state(_ page: ReaderPage) -> ReaderBottomBar.State {
         ReaderBottomBar.state(
             currentPage: page.currentPage, maxPage: page.maxPage, atPageEnd: atPageEnd, voiceOver: voiceOver,
-            showsReply: replySymbol != nil
+            showsReply: replySymbol != nil, placement: placement
         )
     }
 

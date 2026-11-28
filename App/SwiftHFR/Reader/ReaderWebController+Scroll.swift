@@ -25,10 +25,18 @@ extension ReaderWebController {
     }
 
     /// Applies `obscuredInsets`, keeping the content at the bars' edge in place: a banner shown above the page does not hide
-    /// the message the reader was on.
+    /// the message the reader was on; a page at its end stays at its end when only the bottom bars change (#1419).
     func applyObscuredInsets(from old: UIEdgeInsets) {
         let scrollView = webView.scrollView
-        let offsetY = ReaderScrollGeometry.offsetY(keeping: scrollView.contentOffset.y, from: old.top, to: obscuredInsets.top)
+        let offsetY = ReaderScrollGeometry.offsetY(
+            keeping: scrollView.contentOffset.y, from: (old.top, old.bottom), to: (obscuredInsets.top, obscuredInsets.bottom),
+            viewportHeight: scrollView.bounds.height, contentHeight: scrollView.contentSize.height
+        )
+        // The end kept: the page moves first, so WebKit never sees the taller bars over the old end, which `reader.js` would
+        // report as "not at the end" for one round trip and take the bubble's bar away again (measured: one bounce, #1419).
+        if old.top == obscuredInsets.top, offsetY > scrollView.contentOffset.y {
+            scrollView.contentOffset = CGPoint(x: scrollView.contentOffset.x, y: offsetY)
+        }
         webView.obscuredContentInsets = obscuredInsets
         scrollView.contentInset = obscuredInsets
         scrollView.verticalScrollIndicatorInsets = obscuredInsets
