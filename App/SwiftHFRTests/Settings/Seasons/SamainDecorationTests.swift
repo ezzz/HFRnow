@@ -115,8 +115,8 @@ struct SamainDecorationTests {
     /// shadow is ≥ 3:1 on one device pixel only, and fails this.
     @Test(arguments: SamainDecorationTests.everyImage)
     func theRenderedRimKeepsEveryImagesSilhouetteThreeToOneOnTheDarkBackground(name: String) throws {
-        let bg = try #require(try theme(.spooktoberSoft).variants?.dark.background)
-        let backdrop = Color(red: Double(bg.red) / 255, green: Double(bg.green) / 255, blue: Double(bg.blue) / 255)
+        let background = try #require(try theme(.spooktoberSoft).variants?.dark.background)
+        let backdrop = Color(red: Double(background.red) / 255, green: Double(background.green) / 255, blue: Double(background.blue) / 255)
         let onBlack = try render(name, on: .black, rim: false)
         let onWhite = try render(name, on: .white, rim: false)
         let rimmed = try render(name, on: backdrop, rim: true)
@@ -147,7 +147,7 @@ struct SamainDecorationTests {
             for index in next {
                 // The halo's pixel as drawn, un-premultiplied: the render is opaque (it has a background), so as is.
                 let pixel = ThemeRGB(red: Int(rimmed[index * 4]), green: Int(rimmed[index * 4 + 1]), blue: Int(rimmed[index * 4 + 2]))
-                haloContrast[distance, default: []].append(pixel.contrast(with: bg))
+                haloContrast[distance, default: []].append(pixel.contrast(with: background))
             }
             frontier = next
         }
@@ -155,7 +155,7 @@ struct SamainDecorationTests {
         for distance in 2...4 {
             let values = haloContrast[distance] ?? []
             let mean = values.reduce(0, +) / Double(max(values.count, 1))
-            #expect(mean >= 3, "\(name): ring \(distance) averages \(mean):1 on \(bg)")
+            #expect(mean >= 3, "\(name): ring \(distance) averages \(mean):1 on \(background)")
         }
     }
 
