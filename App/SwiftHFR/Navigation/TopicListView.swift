@@ -128,12 +128,15 @@ struct TopicListView: View {
         .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .alert(
-            AlertTitles.flagRemoveFailed,
+            model.actionFailureTitle,
             isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.clearActionFailure() } })
         ) {
             // The row is captured here: the alert clears the model's state before a button's action runs (LOT-087).
             if let topic = model.retryableRemoval {
                 Button("Réessayer") { Task { await model.removeFlag(topic) } }
+                Button("Annuler", role: .cancel) {}
+            } else if let topic = model.retryableAddition {
+                Button("Réessayer") { Task { await model.addFavorite(topic) } }
                 Button("Annuler", role: .cancel) {}
             } else {
                 Button("OK", role: .cancel) {}
@@ -182,35 +185,35 @@ struct TopicListView: View {
                         Button { model.markRead(topic) } label: { Label("Lu", systemImage: "checkmark") }
                     }
                 }
+                // #869: the first button (at the edge) is the favourite, then the super favourite, labelled by the row's state;
+                // a followed or read row that is no favourite keeps legacy « Supprimer » last.
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if model.canRemoveFlag(topic) { removeButton(topic) }
+                    let adds = model.canAddFavorite(topic)
+                    if adds { addButton(topic) } else if model.canRemoveFlag(topic) { removeButton(topic) }
+                    if model.canToggleSuperFavorite(topic) { superFavoriteButton(topic) }
+                    if adds, model.canRemoveFlag(topic) { removeButton(topic) }
                 }
                 .accessibilityActions {
-                    // The swipes, for VoiceOver (a swipe is not reachable there).
+                    // The swipes, for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
                     if model.canMarkRead(topic) { Button("Lu") { model.markRead(topic) } }
+                    if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
+                        Button("Ajouter aux favoris") { Task { await model.addFavorite(topic) } }
+                    }
                     if model.canRemoveFlag(topic), !model.isRemovingFlag(topic) {
-                        Button("Supprimer") { Task { await model.removeFlag(topic) } }
+                        Button(model.removeFlagTitle(topic)) { Task { await model.removeFlag(topic) } }
+                    }
+                    if model.canToggleSuperFavorite(topic) {
+                        Button(model.superFavoriteTitle(topic)) { Task { await model.toggleSuperFavorite(topic) } }
                     }
                 }
-                .contextMenu { menu(topic, isSuper: isSuper) }
+                .contextMenu { menu(topic) }
         }
-    }
-
-    /// "Supprimer" (legacy trailing swipe and menu entry): "Suppression…" and disabled while the removal is in flight.
-    private func removeButton(_ topic: TopicSummary) -> some View {
-        let removing = model.isRemovingFlag(topic)
-        return Button(role: .destructive) {
-            Task { await model.removeFlag(topic) }
-        } label: {
-            Label(removing ? "Suppression…" : "Supprimer", systemImage: removing ? "hourglass" : "trash")
-        }
-        .disabled(removing)
     }
 
     /// The row menu, in legacy order: the quick actions, then Lu, super favourite, Supprimer and the post filter. What cannot run
     /// now is left out, not dimmed (HIG › Context menus, #1162).
     @ViewBuilder
-    private func menu(_ topic: TopicSummary, isSuper: Bool) -> some View {
+    private func menu(_ topic: TopicSummary) -> some View {
         if let open {
             if let opening = TopicQuickActions.firstPage(of: topic) {
                 Button("Première page", systemImage: "backward.end") { open(topic, opening) }
@@ -236,10 +239,11 @@ struct TopicListView: View {
         if model.canMarkRead(topic) {
             Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
         }
-        if let favorites = model.favorites, favorites.canMarkSuperFavorites, topic.topicID != nil {
-            Button(isSuper ? "Retirer des super favoris" : "Ajouter aux super favoris", systemImage: "star.circle") {
-                Task { await favorites.toggleSuperFavorite(topic) }
-            }
+        if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
+            Button("Ajouter aux favoris", systemImage: "star") { Task { await model.addFavorite(topic) } }
+        }
+        if model.canToggleSuperFavorite(topic) {
+            Button(model.superFavoriteTitle(topic), systemImage: "star.circle") { Task { await model.toggleSuperFavorite(topic) } }
         }
         if model.menuOffersRemove(topic) { removeButton(topic) }
         if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isBusy) {

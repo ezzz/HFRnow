@@ -6,15 +6,10 @@ struct DefaultBrowserRow: View {
     @Bindable var general: GeneralSettingsModel
 
     var body: some View {
-        HStack {
+        SettingsInfoRow(infoLabel: DefaultBrowserMessages.infoLabel) {
             Toggle(DefaultBrowserMessages.title, isOn: $general.opensLinksInDefaultBrowser)
-            InfoBubbleButton(label: DefaultBrowserMessages.infoLabel) {
-                VStack(alignment: .leading) {
-                    ForEach(DefaultBrowserMessages.explanation, id: \.self) { Text($0) }
-                }
-                .padding()
-                .fixedSize(horizontal: false, vertical: true)
-            }
+        } bubble: {
+            InfoBubbleText(DefaultBrowserMessages.explanation)
         }
     }
 }

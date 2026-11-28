@@ -8,6 +8,15 @@ This document and the test fixtures are licensed under [CC BY 4.0](../LICENSE-do
 
 Host: `https://forum.hardware.fr` (`Classes/k.m:37-40`). Forum config `config=hfr.inc` on all pages except global search (`config=hardwarefr.inc`).
 
+## 0. Upstream: where HFR announces changes
+
+HFR's own code is being modernised from 2026-11 on (PHP 8.4 migration, then the API; a test environment for app developers is announced before production). Changes that can break a client are announced, best effort, in the forum topics below. **Read them first when the forum starts answering differently (new status codes, moved pages, changed HTML), and before any major protocol change.** What they establish about the protocol is recorded in this file with its usual source and status, never only there.
+
+| Topic | Role |
+|---|---|
+| [Evolutions code Forum HFR / Apps mobiles/webs/mods](https://forum.hardware.fr/hfr/Programmation/Divers-6/evolutions-forum-mobiles-sujet_148793_1.htm#t2547021) | Opened 2026-11-27 by the forum's developer to link server changes to the apps and mods. First announcements: profiles refused to logged-out visitors since 2026-11-25 (R9, #1349, #1363), forum moving to PHP 8.4 (php-fpm, HTTP/2), API part next |
+| [HFR: web, android, ios](https://forum.hardware.fr/hfr/Programmation/Divers-6/hfr-android-sujet_148745_1.htm#t2522894) | Coordination between the third-party clients (iOS, redface2 on Android, userscripts): shared features, MPStorage, REST/SOAP API notes |
+
 ## 1. Read endpoints
 
 | Id | Purpose | Method | URL | Notes | Source |
@@ -923,6 +932,31 @@ Inventory, data sent to each host, owners, first-use notices and the decisions o
 | Image rehost (Chevereto) | Image upload for posts | API key required (ADR 0007) | D §3.2 |
 | Giphy | GIF picker | API key required (ADR 0007) | E §6 |
 | Video players | YouTube, Vimeo, Streamable links shown as `<iframe>` players (`embedded_videos`) | Dailymotion, Coub, Twitch commented out in legacy; removed from the live app by `d645f52`; SwiftHFR shows a placeholder, player on tap (LOT-071 D-071-2) | `ParseMessagesOperation.m:238-300`, `LinkItem.m:149-158` |
+
+### LOT-193 — Styles of OG clair (#734, 2026-11-28)
+
+Each colour of `App/SwiftHFR/Themes/og-clair/` is a value of the captured default-skin stylesheet `R728a` (line numbers of the capture), of its colour key (`R728a.meta.json`, fields in order) or of `R728b`, or a listed accessibility change. The raw values are the operator-validated draft (`docs/assets/themes/tokens/themes.json`); the engine's rules ([THEMES.md](THEMES.md) §3) moved some of them. The orange (`accent`, `#F18F18`) comes from the logo bitmap (« Forum logo colour » above), a fill only. OG gris (grey skin, `R728c`) is not shipped: its analysis is on #1436.
+
+| Token | Source | Shipped |
+|---|---|---|
+| `background` | `R728a` l.2 `body` | `#FFFFFF` |
+| `surface` | l.11 `.cBackTab1` | `#F7F7F7` |
+| `alternateCell` | l.14 row background | `#DEDFDF` |
+| `surfaceRaised`, `headerBand` | l.4 `.cBackHeader` | `#001932` |
+| `onHeaderBand` | l.5 `.cHeader` | `#FFFFFF` |
+| `title` | the draft (header band colour, l.4) | `#001932` |
+| `link`, `accentText`, `sectionHeader` | l.8 `.cCatTopic` | `#000080` |
+| `pageBar` | l.33 `.barre` | `#C2C3F4` |
+| `onPageBar` | l.8 link colour (the page numbers are links) | `#000080` |
+| `textPrimary`, `spoilerText`, `onAccent` | l.21, l.23 `color: #000000` | `#000000` |
+| `separator`, `quoteBorder` | l.67-72 table borders `1px solid #C0C0C0` | `#C0C0C0` |
+| `quoteBackground`, `spoilerBackground` | l.32 `background-color: #FFFFFF` | `#FFFFFF` |
+| `codeBackground`, `codeText` | `R728b` l.86-89 `.fixed, .code{color:#000;background-color:#FFF;border:1px solid #000}` | `#FFFFFF`, `#000000` |
+| `meta`, `textSecondary` | l.26 `.cFondu` `#73818e` | `#4B5762` (change 2) |
+| `selection` | l.33 `.barre` `#C2C3F4` | `#C9CAF5` (change 1) |
+| `unread`, `onUnread` | `R728b` l.43 `.red` `#FF0000` with white text (4.0:1) | `#CC0000` (5.9:1) |
+
+Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's error text on it 4.33:1 → 4.62:1); 2. `textSecondary`/`meta` `#73818e` (3.73:1 on `surface`; the draft's `#566471`) → `#4B5762` (4.67:1 on `selection`, 5.54:1 on `alternateCell`). Ratios are also in the PR of #734.
 
 ### `aq.super-h.fr`: server source (secondary, not a capture)
 
