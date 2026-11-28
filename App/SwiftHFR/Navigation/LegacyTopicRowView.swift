@@ -52,12 +52,13 @@ struct LegacyTopicRowView: View {
     /// are stacked and the date may wrap (#1439: side by side, the right side lost its date to the ellipsis and « 452 / 452 » wrapped).
     @ViewBuilder private var infoLine: some View {
         let leading = Text(TopicRowInfoLine.leading(topic, showsFlag: showsFlag))
+            .themedCounter()
             .accessibilityLabel(TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag))
         let trailing = TopicRowInfoLine.trailing(topic)
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: density.lineSpacing) {
                 leading
-                if let trailing { Text(trailing) }
+                if let trailing { Text(trailing).themedMeta() }
             }
             // At its ideal height (#1439): in a list cell, a side that needs exactly two lines was given one and lost the date (measured
             // with a bare inset-grouped list as with the app's row chain: a 166 pt cell for 205 pt of row, posters of 7 to 18
@@ -69,7 +70,7 @@ struct LegacyTopicRowView: View {
             HStack(spacing: 6) {
                 leading
                 Spacer(minLength: 0)
-                if let trailing { Text(trailing).lineLimit(1) }
+                if let trailing { Text(trailing).lineLimit(1).themedMeta() }
             }
         }
     }

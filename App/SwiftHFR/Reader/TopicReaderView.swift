@@ -79,6 +79,7 @@ struct TopicReaderView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.isSelectedRootTab) private var isSelectedTab
     @Environment(\.rootHasTabBar) private var rootHasTabBar
+    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
@@ -129,9 +130,7 @@ struct TopicReaderView: View {
         }
         .coverScreenTopicActions() // GAP-713: « Retour » above the page controls, as legacy (MessagesView.swift:5696 @ 87fe0d1c)
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
-        .safeAreaBar(edge: .bottom) {
-            if bottomPlacement == .inset { ReaderPageStrip(buttons: pageButtons) }
-        }
+        .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons, placement: bottomPlacement) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
             Button("Annuler", role: .cancel) {}
             Button("Se connecter") { showsAccounts = true }
@@ -322,13 +321,14 @@ extension TopicReaderView {
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replySymbol: replySymbol,
-            refresh: refresh
+            refresh: refresh, placement: bottomPlacement
         )
     }
 
     private var bottomPlacement: ReaderBottomBar.Placement {
         ReaderBottomBar.placement(
-            rootHasTabBar: rootHasTabBar, tabBar: ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab)
+            rootHasTabBar: rootHasTabBar, tabBar: ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab),
+            display: phoneDisplayKind
         )
     }
 

@@ -27,6 +27,15 @@ import Testing
         }
         #expect(!faint.cardStandsOut && faint.groupOutline == ThemeRGB(hex: "#949494"))
         #expect(faint.resolvedGroupOutline.contrast(with: faint.background) >= ThemeTokens.groupOutlineMinimumContrast)
+        // OG gris (LOT-193, #1451) is flat too (#DCDCDC rows on #D5D5D5, 1.06:1): it needs no token, its `separator` is the forum
+        // skin's black, which the outline falls back to at well over 3:1.
+        let ogGris = try #require(catalog.themes.first { $0.id == "og-gris" })
+        guard case .single(let grey)? = ogGris.variants else {
+            Issue.record("OG gris is a single variant")
+            return
+        }
+        #expect(!grey.cardStandsOut && grey.groupOutline == nil && grey.resolvedGroupOutline == grey.separator)
+        #expect(grey.resolvedGroupOutline.contrast(with: grey.background) >= ThemeTokens.groupOutlineMinimumContrast)
         #expect(ThemeTokens.groupOutlineThreshold == 1.10)
     }
 

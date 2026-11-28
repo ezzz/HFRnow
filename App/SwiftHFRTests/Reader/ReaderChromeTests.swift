@@ -25,6 +25,25 @@ struct ReaderChromeTests {
         #expect(ReaderScrollGeometry.offsetY(keeping: 0, from: 0, to: 100) == -100)
     }
 
+    /// #1419, #1418: on the iPhone Duo cover screen the controls are in the system's side rail. The rail's items are the same mid
+    /// page and at the end of the page (‹ › in one pill, reply; no second « Actualiser », the top one is in the same column), and
+    /// the "N / M" bubble is the only control the end adds, outside the rail. A visible tab bar still takes the strip (#649).
+    @Test func onTheCoverScreenTheRailKeepsItsItemsAndTheEndAddsOnlyTheBubble() {
+        #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, display: .duoCover) == .rail)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .automatic, display: .duoCover) == .inset)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, display: .other) == .bottomBar)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, display: .duoInner) == .bottomBar)
+        func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
+            ReaderBottomBar.state(currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement)
+        }
+        let (mid, end) = (state(false, .rail), state(true, .rail))
+        #expect(mid.leading == end.leading && mid.trailing == end.trailing && mid.separatesArrows == end.separatesArrows)
+        #expect(end.trailing == [.reply] && !end.separatesArrows)
+        #expect(mid.centre.isEmpty && end.centre == [.pageBubble])
+        // Elsewhere the end of the page keeps its own refresh and two arrow pills (#820, #965).
+        #expect(state(true, .bottomBar).trailing == [.refresh, .reply] && state(true, .bottomBar).separatesArrows)
+    }
+
     @Test func thePageMenuOffersTheLastThreePagesAfterPageOne() {
         #expect(ReaderPageMenu.finalTargets(maxPage: 1).isEmpty)
         #expect(ReaderPageMenu.finalTargets(maxPage: 2) == [2])
