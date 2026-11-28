@@ -112,7 +112,7 @@ struct InfoBubbleOverlay<Content: View>: View {
     let anchor: CGRect
     let dismiss: () -> Void
     /// Told the card's frame in window points each time it changes (hosted tests measure the placed bubble with it).
-    var reportsCardFrame: ((CGRect) -> Void)?
+    let reportsCardFrame: ((CGRect) -> Void)?
     @ViewBuilder let content: () -> Content
     @AccessibilityFocusState private var isCardFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reducesMotion

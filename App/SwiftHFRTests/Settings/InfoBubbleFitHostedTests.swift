@@ -105,7 +105,9 @@ struct InfoBubbleOverlayHostedTests {
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         var card = CGRect.zero
-        let overlay = InfoBubbleOverlay(anchor: anchor, dismiss: {}, reportsCardFrame: { card = $0 }) { ReplyButtonInfoView() }
+        let overlay = InfoBubbleOverlay(
+            anchor: anchor, dismiss: {}, reportsCardFrame: { card = $0 }, content: { ReplyButtonInfoView() }
+        )
             .appTypography(.standard, density: .regular)
             .environment(\.dynamicTypeSize, dynamicType)
         window.rootViewController = UIHostingController(rootView: overlay)
