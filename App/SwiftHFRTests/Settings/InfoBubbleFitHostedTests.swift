@@ -86,6 +86,77 @@ struct InfoBubbleFitHostedTests {
     }
 }
 
+/// The placed bubble (#1457): `InfoBubbleOverlay` hosted over a whole window, as the ⓘ's cover hosts it, at the simulator's safe
+/// area. The card opens under its ⓘ, trailing edges lined up, and scrolls only when its text is taller than the window.
+@MainActor
+@Suite(.serialized)
+struct InfoBubbleOverlayHostedTests {
+    /// The card's frame, and whether a scroll view lies inside it.
+    struct Placed {
+        let card: CGRect
+        let scrolls: Bool
+        let window: UIWindow
+    }
+
+    private func place(
+        anchor: CGRect, in size: CGSize, dynamicType: DynamicTypeSize = .large
+    ) async throws -> Placed {
+        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        var card = CGRect.zero
+        let overlay = InfoBubbleOverlay(anchor: anchor, dismiss: {}, reportsCardFrame: { card = $0 }) { ReplyButtonInfoView() }
+            .appTypography(.standard, density: .regular)
+            .environment(\.dynamicTypeSize, dynamicType)
+        window.rootViewController = UIHostingController(rootView: overlay)
+        window.isHidden = false
+        for _ in 0..<40 where card.width == 0 {
+            try await Task.sleep(for: .milliseconds(50))
+            window.layoutIfNeeded()
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        window.layoutIfNeeded()
+        let scrolls = Self.scrollViews(in: window).contains { scroll in
+            let frame = scroll.convert(scroll.bounds, to: window)
+            return frame.width > 0 && card.insetBy(dx: -1, dy: -1).contains(frame)
+        }
+        return Placed(card: card, scrolls: scrolls, window: window)
+    }
+
+    private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        view.subviews.flatMap { subview in
+            (subview as? UIScrollView).map { [$0] + scrollViews(in: subview) } ?? scrollViews(in: subview)
+        }
+    }
+
+    @Test func theCardOpensUnderItsInfoButtonWithoutScrolling() async throws {
+        let anchor = CGRect(x: 352, y: 300, width: 20, height: 20)
+        let placed = try await place(anchor: anchor, in: CGSize(width: 402, height: 874))
+        defer { placed.window.isHidden = true }
+        let insets = placed.window.safeAreaInsets
+        #expect(abs(placed.card.minY - (anchor.maxY + InfoBubbleGeometry.margin)) <= 1, "card \(placed.card)")
+        #expect(abs(placed.card.maxX - anchor.maxX) <= 1, "card \(placed.card)")
+        #expect(placed.card.width <= 402 * 0.75 + 0.5, "card \(placed.card)")
+        #expect(placed.card.maxY <= 874 - insets.bottom, "card \(placed.card), insets \(insets)")
+        #expect(!placed.scrolls, "a scroll view in the card at the default size")
+    }
+
+    /// The only case that scrolls (documented on `InfoBubbleGeometry`): the longest text at the largest size in landscape.
+    @Test func atTheLargestTextSizeInLandscapeTheCardTakesTheSafeHeightAndScrolls() async throws {
+        let size = CGSize(width: 874, height: 402)
+        let placed = try await place(anchor: CGRect(x: 820, y: 120, width: 20, height: 20), in: size, dynamicType: .accessibility5)
+        defer { placed.window.isHidden = true }
+        let insets = placed.window.safeAreaInsets
+        let geometry = InfoBubbleGeometry(
+            window: size,
+            safeArea: EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right)
+        )
+        #expect(abs(placed.card.height - geometry.maximumHeight) <= 1, "card \(placed.card), maximum \(geometry.maximumHeight)")
+        #expect(placed.card.minY >= insets.top, "card \(placed.card)")
+        #expect(placed.scrolls, "no scroll view in the card")
+    }
+}
+
 /// The ⓘ opens a layer over the whole window, not a sheet (#1457; #1341 opened a page sheet on compact width).
 @MainActor
 @Suite(.serialized)

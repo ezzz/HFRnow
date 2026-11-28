@@ -14,7 +14,10 @@ struct SettingsInfoRow<Control: View, Info: View>: View {
 
     var body: some View {
         HStack(spacing: SettingsInfoRowMetrics.gap) {
+            // The control takes the row's width, so the ⓘ sits in the trailing column on every row: a menu picker would
+            // otherwise wrap its value under its label and leave the ⓘ mid-row (« Bouton + » on a 402 pt iPhone).
             control()
+                .frame(maxWidth: .infinity, alignment: .leading)
             info()
         }
     }

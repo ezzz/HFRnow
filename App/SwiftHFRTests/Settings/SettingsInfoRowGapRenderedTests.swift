@@ -11,13 +11,14 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct SettingsInfoRowGapRenderedTests {
-    /// The Expérimental composition frozen as it was when the operator chose it (2026-11-28): the control, then the ⓘ 12 pt after.
+    /// The Expérimental composition frozen as it was when the operator chose it (2026-11-28): the control across the row (as
+    /// Expérimental's switch is), then the ⓘ 12 pt after.
     private struct ReferenceRow<Control: View>: View {
         @ViewBuilder let control: () -> Control
 
         var body: some View {
             HStack(spacing: 12) {
-                control()
+                control().frame(maxWidth: .infinity, alignment: .leading)
                 Button("Explication", systemImage: "info.circle") {}
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -28,9 +29,19 @@ struct SettingsInfoRowGapRenderedTests {
     private static func general() -> GeneralSettingsModel { GeneralSettingsModel(store: InMemorySettingsStore()) }
     private static func topics() -> TopicsSettingsModel { TopicsSettingsModel(store: InMemorySettingsStore()) }
 
-    /// Hosts `row` alone in a light Form, renders it at 3x and returns the points between the last two bands of ink on the
-    /// right half of the window: the control's trailing edge and the ⓘ.
-    private func gap(of row: some View) async throws -> CGFloat {
+    /// What the pixels of a row show on the right half of the window.
+    struct Measure {
+        /// Between the control's last column of ink and the ⓘ's first, in points.
+        let gap: CGFloat
+        /// The ⓘ's last column of ink, in points from the window's leading edge.
+        let infoTrailing: CGFloat
+    }
+
+    private func gap(of row: some View) async throws -> CGFloat { try await measure(row).gap }
+
+    /// Hosts `row` alone in a light Form, renders it at 3x and measures the last two bands of ink on the right half of the
+    /// window: the control's trailing edge and the ⓘ.
+    private func measure(_ row: some View) async throws -> Measure {
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = .light
@@ -53,7 +64,7 @@ struct SettingsInfoRowGapRenderedTests {
     }
 
     /// The columns with ink (a non-white pixel) right of the window's middle, grouped in bands; the blank run before the last band.
-    private static func trailingGap(in image: CGImage, scale: CGFloat) throws -> CGFloat {
+    private static func trailingGap(in image: CGImage, scale: CGFloat) throws -> Measure {
         let width = image.width
         let height = image.height
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
@@ -83,7 +94,7 @@ struct SettingsInfoRowGapRenderedTests {
         try #require(bands.count >= 2, "found \(bands.count) band(s) of ink")
         let info = bands[bands.count - 1]
         let control = bands[bands.count - 2]
-        return CGFloat(info.lowerBound - control.upperBound - 1) / scale
+        return Measure(gap: CGFloat(info.lowerBound - control.upperBound - 1) / scale, infoTrailing: CGFloat(info.upperBound) / scale)
     }
 
     private func expectSameGap(_ shown: CGFloat, _ reference: CGFloat, _ row: String) {
@@ -130,5 +141,23 @@ struct SettingsInfoRowGapRenderedTests {
         })
         let shown = try await gap(of: FilterMinimumQuotesRow(general: general))
         expectSameGap(shown, reference, "Minimum de citations")
+    }
+
+    /// Every ⓘ sits in one trailing column, a picker's (« Bouton + » wraps its value on a 402 pt iPhone) like a switch's.
+    @Test func everyInfoButtonSitsInTheSameTrailingColumn() async throws {
+        let general = Self.general()
+        let column = try await measure(DefaultBrowserRow(general: general)).infoTrailing
+        let rows: [(String, AnyView)] = [
+            ("Synchro iCloud", AnyView(AccountSyncRow(isOn: .constant(false)))),
+            ("Bouton +", AnyView(ReplyButtonRow(topics: Self.topics()))),
+            ("Minimum de citations", AnyView(FilterMinimumQuotesRow(general: general))),
+            ("Expérimental", AnyView(ExperimentalFeatureRow(
+                feature: ExperimentalFeature.allCases[0], settings: ExperimentalSettings(store: InMemorySettingsStore())
+            )))
+        ]
+        for (name, row) in rows {
+            let trailing = try await measure(row).infoTrailing
+            #expect(abs(trailing - column) <= 1, "\(name): ⓘ ends at \(trailing) pt, Navigateur par défaut's at \(column) pt")
+        }
     }
 }

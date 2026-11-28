@@ -111,9 +111,22 @@ struct InfoBubbleOverlay<Content: View>: View {
     /// The ⓘ's frame in window points.
     let anchor: CGRect
     let dismiss: () -> Void
+    /// Told the card's frame in window points each time it changes (hosted tests measure the placed bubble with it).
+    var reportsCardFrame: ((CGRect) -> Void)?
     @ViewBuilder let content: () -> Content
     @AccessibilityFocusState private var isCardFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var isShown = false
+
+    init(
+        anchor: CGRect, dismiss: @escaping () -> Void, reportsCardFrame: ((CGRect) -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.anchor = anchor
+        self.dismiss = dismiss
+        self.reportsCardFrame = reportsCardFrame
+        self.content = content
+    }
 
     var body: some View {
         // Read inside the safe area for its insets; the placement then covers the whole window, whose origin is the ⓘ's.
@@ -133,13 +146,16 @@ struct InfoBubbleOverlay<Content: View>: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(named: "Fermer", dismiss)
+                    // On the focused element itself: VoiceOver sends the escape gesture there, then up its ancestors.
+                    .accessibilityAction(.escape, dismiss)
                     .accessibilityFocused($isCardFocused)
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { reportsCardFrame?($0) })
                     .opacity(isShown ? 1 : 0)
-                    .scaleEffect(isShown ? 1 : 0.96)
+                    // Reduce Motion: a fade only.
+                    .scaleEffect(isShown || reducesMotion ? 1 : 0.96)
             }
             .ignoresSafeArea()
         }
-        .accessibilityAction(.escape, dismiss)
         .onAppear {
             withAnimation(.easeOut(duration: 0.15)) { isShown = true }
             isCardFocused = true
