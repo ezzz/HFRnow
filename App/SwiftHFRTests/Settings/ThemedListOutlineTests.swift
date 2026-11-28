@@ -74,8 +74,9 @@ struct ThemedListOutlineTests {
 
         /// The outline in the box of `radius` points around the point (`x`, `y`): the corner arc is there.
         func hasOutline(near x: CGFloat, _ y: CGFloat, radius: CGFloat = 2) -> Bool {
-            let (cx, cy, reach) = (Int(x * scale), Int(y * scale), Int(radius * scale))
-            return (cy - reach...cy + reach).contains { row in (cx - reach...cx + reach).contains { isOutline($0, row) } }
+            let (centreX, centreY, reach) = (Int(x * scale), Int(y * scale), Int(radius * scale))
+            let columns = centreX - reach...centreX + reach
+            return (centreY - reach...centreY + reach).contains { row in columns.contains { isOutline($0, row) } }
         }
 
         /// The runs of outline pixels down the line `x` points from the left: their first y in points.
