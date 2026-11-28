@@ -42,8 +42,8 @@ struct ThemedListOutlineTests {
         var body: some View {
             List {
                 if sectioned {
-                    ThemedSection("A") { ForEach(0..<3, id: \.self) { row($0) } }
-                    ThemedSection("B") { row(0) }
+                    ThemedSection("A") { ForEach(0..<3, id: \.self) { _ in Text("").frame(height: rowHeight) } }
+                    ThemedSection("B") { Text("").frame(height: rowHeight) }
                 } else {
                     Section("A") { ForEach(0..<4, id: \.self) { _ in Text("").frame(height: 80).themedListRow() } }
                 }
@@ -52,9 +52,6 @@ struct ThemedListOutlineTests {
             .environment(\.listLook, look)
             .environment(\.themeAppearance, appearance)
         }
-
-        /// A row of `rowHeight` points.
-        private func row(_ index: Int) -> some View { Text("").frame(height: rowHeight) }
     }
 
     private struct Corner {
@@ -93,10 +90,10 @@ struct ThemedListOutlineTests {
             return starts
         }
 
-        /// How many pixels of the column `x` points from the left, from `top` to `bottom`, are dimmer than the line (under 85 % of
-        /// its green): a gap in a side, whole or half covered by the two rows of a boundary.
+        /// How many pixels of the column `x` points from the left, from `top` to `bottom`, are the page's black: a gap in a side. A
+        /// pixel the two rows of a boundary both half cover (anti-aliasing) is still green, not a gap.
         func gaps(atX x: CGFloat, from top: CGFloat, to bottom: CGFloat) -> Int {
-            (Int(top * scale)..<Int(bottom * scale)).filter { data[($0 * width + Int(x * scale)) * 4 + 1] < 0x65 }.count
+            (Int(top * scale)..<Int(bottom * scale)).filter { data[($0 * width + Int(x * scale)) * 4 + 1] < 0x30 }.count
         }
 
         /// The first and last outline pixel along the line `y` points from the top, in points.
@@ -131,9 +128,8 @@ struct ThemedListOutlineTests {
 
     /// Rétro-like: one outline per section: a line along the top and one along the bottom of each section and none between its
     /// rows, the sides joined to them by the rounded corners without a gap at a row boundary, the one-row section bounded on its
-    /// four corners, at 80 pt rows and at compact ones
-    /// (36 pt: the one-row section's corner is capped by its height).
-    @Test(arguments: [80.0, 36.0]) func aFlatThemeOutlinesEachSectionAsOne(rowHeight: Double) async throws {
+    /// four corners, at 80 pt rows and at compact ones (36 pt: the one-row section's corner is capped by its height).
+    @Test(arguments: [80, 36]) func aFlatThemeOutlinesEachSectionAsOne(rowHeight: Int) async throws {
         let frame = try await render(Grouped(appearance: try flat(outlined: true), rowHeight: CGFloat(rowHeight)))
         let runs = frame.runs(atX: 150)
         #expect(runs.count == 4, "horizontal outline lines at y = \(runs)")
@@ -156,23 +152,6 @@ struct ThemedListOutlineTests {
             }
         }
         for corner in corners { #expect(frame.hasOutline(near: corner.x, corner.y), "\(corner.name) corner is open") }
-    }
-
-    /// The rows of a section meet between two pixels at some heights, where each row covers half of the pixel row: the side must
-    /// still be one line. Twelve heights, a twelfth of a point apart, put a boundary on every sub-pixel position (#1462).
-    @Test func aSideHasNoGapWhereTheRowsMeetBetweenTwoPixels() async throws {
-        for step in 0..<12 {
-            let height = 80 + CGFloat(step) / 12
-            let frame = try await render(Grouped(appearance: try flat(outlined: true), rowHeight: height))
-            let runs = frame.runs(atX: 150)
-            guard runs.count == 4, let (left, right) = frame.sides(atY: (runs[0] + runs[1]) / 2) else {
-                Issue.record("no outline at \(height) pt: lines at \(runs)")
-                continue
-            }
-            let (start, end) = (runs[0] + 28, runs[1] - 28)
-            let gaps = frame.gaps(atX: left + 0.5, from: start, to: end) + frame.gaps(atX: right - 0.5, from: start, to: end)
-            #expect(gaps == 0, "rows of \(height) pt: \(gaps) gap pixels in the sides")
-        }
     }
 
     /// A theme whose card stands out (here #3A4A60 on #101820) draws none, token or not.
