@@ -25,28 +25,6 @@ struct ReaderChromeTests {
         #expect(ReaderScrollGeometry.offsetY(keeping: 0, from: 0, to: 100) == -100)
     }
 
-    /// #1419: a page at its end stays there when only the bottom bars change, so a bar that comes with the end (the Duo cover
-    /// screen's "N / M" pill, 24 points) cannot push the end off screen and take itself away. 1000 points of content, 800 of
-    /// screen, 82 of bars on top: the end is at 234 under 34 points below, at 258 under 58.
-    @Test func aPageAtItsEndStaysAtItsEndWhenTheBottomBarsChange() {
-        func kept(_ offset: CGFloat, bottom old: CGFloat, to new: CGFloat, top: CGFloat = 82, newTop: CGFloat = 82) -> CGFloat {
-            ReaderScrollGeometry.offsetY(
-                keeping: offset, from: (top, old), to: (newTop, new), viewportHeight: 800, contentHeight: 1000
-            )
-        }
-        #expect(kept(234, bottom: 34, to: 58) == 258)
-        #expect(kept(233, bottom: 34, to: 58) == 258, "within reader.js's 2 points of the end")
-        // Pulled past the new end already: left where the finger holds it.
-        #expect(kept(300, bottom: 34, to: 58) == 300)
-        // The bars go away at the end: the page stays at its old end, which the scroll view settles at the new one.
-        #expect(kept(258, bottom: 58, to: 34) == 258)
-        // Anywhere else, and whenever the top bars change, the content at the top bar's edge stays in place (#641).
-        #expect(kept(200, bottom: 34, to: 58) == 200)
-        #expect(kept(234, bottom: 34, to: 58, newTop: 142) == 174)
-        // A page shorter than the screen has no end to keep.
-        #expect(ReaderScrollGeometry.offsetY(keeping: -82, from: (82, 34), to: (82, 58), viewportHeight: 800, contentHeight: 300) == -82)
-    }
-
     /// #1419, #1418: on the iPhone Duo cover screen the controls are in the system's side rail. The rail's items are the same mid
     /// page and at the end of the page (‹ › in one pill, reply; no second « Actualiser », the top one is in the same column), and
     /// the "N / M" bubble is the only control the end adds, outside the rail. A visible tab bar still takes the strip (#649).

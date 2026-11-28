@@ -58,7 +58,8 @@ enum ReaderBottomBar {
     /// inset above it, as `PagerPlacement` does for lists.
     /// `.rail`: the iPhone Duo cover screen, where iOS lays the bar items in the system's column on the right edge (#1419). The
     /// column holds the same items all along (‹ › and reply under the top « Actualiser » and « … »), and the "N / M" bubble, a
-    /// text that iOS moved to a bottom bar of its own, is a glass pill at the bottom (`ReaderPageStrip`): one owner per control.
+    /// text that iOS moved to a bottom bar of its own, is a glass pill at the bottom (`ReaderPageStrip`): one owner per control,
+    /// and no control that changes the page's bottom inset when the end comes (the end is measured against it).
     enum Placement: Equatable { case bottomBar, inset, rail }
 
     static func placement(rootHasTabBar: Bool, tabBar: Visibility, display: PhoneDisplayKind = .other) -> Placement {
@@ -114,15 +115,21 @@ struct ReaderPageControls: ToolbarContent {
 struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
     let placement: ReaderBottomBar.Placement
+    /// The rail strip's height, whatever it shows: a glass pill of body text with its margin.
+    @ScaledMetric(relativeTo: .body) private var railHeight: CGFloat = 44
 
     var body: some View {
-        if placement == .rail, let page = buttons.model.page, case let state = buttons.state(page), !state.centre.isEmpty {
-            // Mid page nothing at all: an empty strip would still take its padding from the page.
-            HStack {
-                ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
-            }
-            .buttonStyle(.glass)
-            .padding(.vertical, 4)
+        if placement == .rail, let page = buttons.model.page {
+            let state = buttons.state(page)
+            // One height mid page and at the end (review of #1479): the page's end is measured above this strip, so a strip that
+            // came with the bubble moved the end it depends on, and blinked on any page whose end fell inside its height.
+            Color.clear
+                .frame(height: railHeight)
+                .overlay {
+                    ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                        .buttonStyle(.glass)
+                }
+                .padding(.vertical, 4)
         } else if placement == .inset, let page = buttons.model.page {
             let state = buttons.state(page)
             HStack {

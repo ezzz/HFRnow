@@ -22,25 +22,6 @@ enum ReaderScrollGeometry {
         Self.offsetY(readingTop: readingTop(offsetY: offsetY, obscuredTop: old), obscuredTop: new)
     }
 
-    /// The offset once the bars over the page change from `old` to `new` (top, bottom). A page shown at its end (within the 2
-    /// points `reader.js` counts as the end) whose bottom bars alone change stays at its end (#1419): on the iPhone Duo cover
-    /// screen the end-of-page "N / M" went to a bottom bar of its own, 24 points that moved the end off screen, which turned the
-    /// end state off, which removed the bar, several times a second. A pull past the end is kept as it is. Anything else keeps
-    /// the content at the top bar's edge (`offsetY(keeping:from:to:)`).
-    static func offsetY(
-        keeping offsetY: CGFloat, from old: (top: CGFloat, bottom: CGFloat), to new: (top: CGFloat, bottom: CGFloat),
-        viewportHeight: CGFloat, contentHeight: CGFloat
-    ) -> CGFloat {
-        let scrolls = contentHeight + old.bottom - viewportHeight > -old.top
-        let atEnd = pastEnd(
-            offsetY: offsetY, viewportHeight: viewportHeight, contentHeight: contentHeight, insetTop: old.top, insetBottom: old.bottom
-        ) >= -2
-        guard old.top == new.top, old.bottom != new.bottom, scrolls, atEnd else {
-            return Self.offsetY(keeping: offsetY, from: old.top, to: new.top)
-        }
-        return max(offsetY, contentHeight + new.bottom - viewportHeight)
-    }
-
     /// The page position, in the page's own layout points (what `window.scrollTo` takes), of a `readingTop` measured in the
     /// scroll view's points: the scroll view counts them `zoomScale` times larger after a pinch zoom (issue #587).
     static func layoutY(readingTop: CGFloat, zoomScale: CGFloat) -> CGFloat {
