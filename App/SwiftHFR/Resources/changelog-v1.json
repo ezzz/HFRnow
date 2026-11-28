@@ -823,5 +823,10 @@
   "id": 1427,
   "section": "T",
   "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande désormais une nouvelle connexion pour afficher les profils », avec « Se reconnecter », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte. La synchronisation iCloud des comptes ne retire plus le md_id d'un appareil quand un autre appareil, qui ne l'a pas, envoie une copie plus récente de la même connexion."
+ },
+ {
+  "id": 1470,
+  "section": "UX",
+  "summary": "La note « édité par … » d'un message perd le mot « Message », passe en italique, alignée à droite et pas plus grande que la signature (0,7 em du texte, jamais sous le plancher de lisibilité)."
  }
 ]
