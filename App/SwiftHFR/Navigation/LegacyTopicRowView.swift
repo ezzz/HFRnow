@@ -57,9 +57,14 @@ struct LegacyTopicRowView: View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: density.lineSpacing) {
                 leading
-                // At its ideal height: in the Favoris list it got one line and lost the date (#1439, seen on the simulator only).
-                if let trailing { Text(trailing).fixedSize(horizontal: false, vertical: true) }
+                if let trailing { Text(trailing) }
             }
+            // At its ideal height (#1439): in a list cell, a side that needs exactly two lines was given one and lost the date (measured
+            // with a bare inset-grouped list as with the app's row chain: a 166 pt cell for 205 pt of row, posters of 7 to 18
+            // characters, 330 pt wide), while one or three lines fitted. `LegacyTopicRowView` alone sizes right: the list's
+            // measurement is what drops the line, so the row states its height. The Messages row's same stack measured whole at
+            // every length in the same list (`AccessibilitySizeListTests`), so it keeps none.
+            .fixedSize(horizontal: false, vertical: true)
         } else {
             HStack(spacing: 6) {
                 leading

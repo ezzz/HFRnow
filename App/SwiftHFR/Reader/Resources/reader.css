@@ -33,13 +33,16 @@
   /* Legacy message body (#819, legacy @ 87fe0d1c). Text: legacy passes 15 pt times the picker factor through `UIFontMetrics(.body)` (`MessagesView.swift:3376-3381`,
      `Common.swift:314-322`) and injects it (`:669-684`), i.e. 15/17 of the user's Dynamic Type body, times the in-app scale (LOT-169). Indent of the body text in the modern style: it starts
      under the pseudo, which sits one avatar (2.2em) and one gap (0.5em) after the header's edge (legacy 52 px next to a 30 px avatar,
-     `MessagesView.swift:1827`; the classic style is flat, 10 px: same line). rem, not em: the body text is smaller than the header's. */
+     `MessagesView.swift:1827`; the classic style is flat, 10 px: same line), up to the largest non-accessibility Dynamic Type size.
+     rem, not em: the body text is smaller than the header's. */
   --content-em: calc(var(--text-scale, 1) * 15 / 17 * 1rem);
-  /* #1439: the indent and the message's side padding stop growing past the largest non-accessibility Dynamic Type size (body 23 px,
-     xxxLarge): at the accessibility sizes they took 40 % of an iPhone's width and left the text 3 to 5 words a line. Legacy never
-     scaled them (52 px, `MessagesView.swift:1827` @ 87fe0d1c). Below that size, `min` keeps today's values. */
+  /* #1439: at the accessibility sizes (body above 23 px, xxxLarge) the modern text is stacked under the header, at the message's
+     edge like the classic style, instead of under the pseudo: the indent took 40 % of an iPhone's width and left the text 3 to 5
+     words a line. The side padding stops growing at 23 px (`--type-cap`; legacy's whole inset is a fixed 52 px,
+     `MessagesView.swift:1827` @ 87fe0d1c). CSS has no condition on the type size: `(23px - 1rem) * 1000` is 0 or more up to 23 px,
+     where `min` keeps the indent, and a large negative length past it, where `max` gives 0. Below 23 px nothing changes. */
   --type-cap: calc(var(--text-scale, 1) * 23px);
-  --indent: min(calc(var(--text-scale, 1) * 2.7rem), calc(2.7 * var(--type-cap)));
+  --indent: max(0px, min(calc(var(--text-scale, 1) * 2.7rem), calc((23px - 1rem) * 1000 + var(--text-scale, 1) * 2.7rem)));
   /* Text-size floor (#1237), the rule of `TextScale.pointSize` (#1157): below 100 % a text never shrinks under 11 px, and a text the
      system already gives under 11 px (a small Dynamic Type size) is kept as it is, so 100 % and above are unchanged. Each size is the
      scaled one, floored per element (a ratio of the body's rem, or of the message text's `--content-em`), since an `em` chain would
@@ -270,7 +273,7 @@ table.spoiler.open div.masque { visibility: visible; }
 }
 /* A blocklisted post's children carry their own 1em margins (below), so the signature only needs the text inset. */
 .message.blocked .blocked-post > .signature:not(summary) {
-  margin-left: var(--content-em); margin-right: var(--content-em); padding-left: var(--text-inset); padding-right: var(--text-right);
+  margin-left: min(var(--content-em), var(--type-cap)); margin-right: min(var(--content-em), var(--type-cap)); padding-left: var(--text-inset); padding-right: var(--text-right);
 }
 .signature > br:first-child, .content span.signature { display: none; }
 
@@ -376,9 +379,10 @@ table.quote-allowed { background: color-mix(in srgb, var(--love) 30%, transparen
 table.quote-blocked { background: color-mix(in srgb, var(--text) var(--blocked-tint), transparent); }
 /* A blocklisted author's message is a one-line summary until opened (native <details>, no script). */
 .message.blocked { padding: 0; }
-.message.blocked .blocked-post > :not(summary) { margin-left: 1em; margin-right: 1em; }
+/* The children's 1em stops at the side padding's cap (#1439), as the article's own padding. */
+.message.blocked .blocked-post > :not(summary) { margin-left: min(1em, var(--type-cap)); margin-right: min(1em, var(--type-cap)); }
 .message.blocked .blocked-post[open] { padding-bottom: 0.75em; }
-.blocked-summary { display: flex; align-items: center; gap: 0.5em; padding: 0.5em 1em; color: var(--secondary); font-size: var(--fs-85); cursor: pointer; }
+.blocked-summary { display: flex; align-items: center; gap: 0.5em; padding: 0.5em min(1em, var(--type-cap)); color: var(--secondary); font-size: var(--fs-85); cursor: pointer; }
 .blocked-author { font-weight: 600; }
 .blocked-note { margin-left: auto; }
 .blocked-post[open] > .blocked-summary { border-bottom: 1px solid var(--separator); margin-bottom: 0.5em; }

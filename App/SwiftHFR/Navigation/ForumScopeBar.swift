@@ -80,7 +80,8 @@ struct SubforumPickerRow: View {
 
     private static let allTitle = "Tous les sous-forums"
 
-    /// The chosen entry's title, as the menu shows it.
+    /// The chosen entry's title, as the menu shows it. A selection outside the section (where the system picker shows no value)
+    /// reads « Tous les sous-forums »: the bar is built for a list of this section only, the category's or one of its sub-forums.
     var selectedTitle: String {
         guard selection != section.source else { return Self.allTitle }
         return section.rows.first { $0.source == selection }?.title ?? Self.allTitle
