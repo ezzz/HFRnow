@@ -79,12 +79,12 @@ nonisolated enum SamainLayout {
     /// icons, the web is nudged down to start just under the status bar (§4 rule 9; the dark rim is white, so art under white icons
     /// would erase them). It still passes behind the navigation bar's trailing button, at `webOpacity` (the exception of rule 9,
     /// tested), and ends above the first content row. The pair keeps to the title row's trailing half, left of the web: a title of
-    /// up to about half the width stays clear, and a narrower screen keeps the web alone.
+    /// up to about half the width stays clear, and a narrower screen or one without a status bar keeps the web alone.
     private static func soft(in size: CGSize, topInset: CGFloat) -> [Piece] {
         let side = min(72, size.width * 0.2)
         let web = CGRect(x: size.width - side, y: topInset, width: side, height: side)
         var pieces = [Piece(art: .web, frame: web, mirrored: true, opacity: webOpacity)]
-        guard size.width >= titleArtMinimumWidth else { return pieces }
+        guard size.width >= titleArtMinimumWidth, topInset >= titleArtMinimumInset else { return pieces }
         let rowTop = topInset + navigationRow
         let candelabra = frame(.candelabra, height: 52, trailing: web.minX - 6 - batHeight * Art.bat.aspectRatio - 6, top: rowTop + 2)
         pieces.append(Piece(art: .candelabra, frame: candelabra))
@@ -101,6 +101,9 @@ nonisolated enum SamainLayout {
     static let titleRows = navigationRow + largeTitleRow
     /// The narrowest screen that gets the pair beside the title, and the web's opacity (rule 9's exception).
     static let titleArtMinimumWidth: CGFloat = 360
+    /// A screen with no status bar inset (the Duo's, measured in a render) lays its navigation bar out on one row, with no large
+    /// title under it: the pair would sit behind the trailing button.
+    static let titleArtMinimumInset: CGFloat = 20
     static let webOpacity = 0.25
 
     /// Webs in both top corners (below the status bar), the moon behind the title with two bats, pumpkins and the candelabra

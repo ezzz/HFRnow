@@ -323,9 +323,11 @@ extension SamainDecorationTests {
         }
     }
 
-    /// A column too narrow for a title and the pair beside it keeps the web alone.
-    @Test func aNarrowScreenHasTheWebAlone() {
-        let pieces = SamainLayout.pieces(.soft, in: CGSize(width: 320, height: 568), topInset: 20, bottomInset: 0)
+    /// A column too narrow for a title and the pair beside it, or a screen with no status bar inset (its navigation bar is one
+    /// row, the pair would sit behind the button), keeps the web alone.
+    @Test(arguments: [CGSize(width: 320, height: 568), CGSize(width: 466, height: 678)])
+    func aNarrowOrBarlessScreenHasTheWebAlone(size: CGSize) {
+        let pieces = SamainLayout.pieces(.soft, in: size, topInset: size.width < 360 ? 20 : 0, bottomInset: 0)
         #expect(pieces.map(\.art) == [.web])
     }
 
