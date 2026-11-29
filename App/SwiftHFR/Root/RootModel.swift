@@ -219,7 +219,8 @@ final class RootModel {
             messages: Self.messageList(environment, store: store, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
                 source: LiveForumSearchSource(session: environment.session), topicPages: environment.topicPages,
-                renderOptions: environment.reader.settings.renderOptions, store: store
+                renderOptions: environment.reader.settings.renderOptions, store: store,
+                flagActions: environment.flagActions, superFavorites: options
             ),
             store: store, initial: initial, favoriteOptions: options, mpStorage: mpStorage, privateMessageCount: count,
             blocklistSync: Self.blocklistSync(environment, mpStorage: mpStorage),
