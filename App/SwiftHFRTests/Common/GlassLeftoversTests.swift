@@ -180,9 +180,9 @@ struct GlassLeftoversTests {
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.7)
         #expect(!page.isEmpty)
-        // The switch's track (its right end; the knob is white) is drawn there, a frame after the bar (polled): a blank render
-        // or a hidden strip would show the page and time out red.
-        let point = CGPoint(x: screen.window.bounds.width * 0.95, y: bar.midY)
+        // The switch's track (its right end, 24 pt inside the bar; the knob is white) is drawn there, a frame after
+        // the bar (polled): a blank render or a hidden strip would show the page and time out red.
+        let point = CGPoint(x: bar.maxX - 24, y: bar.midY)
         let drawn = try await eventually(screen.window) {
             !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 }
         }
