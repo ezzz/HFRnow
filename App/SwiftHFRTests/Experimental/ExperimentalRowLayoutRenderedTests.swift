@@ -31,23 +31,24 @@ struct ExperimentalRowLayoutRenderedTests {
         return nil
     }
 
-    /// Hosts the real page for `feature` (its description shown) in a window of an iPhone 18 Pro's width, draws it in red at
-    /// `size` and reads the red ink around the switch.
-    private func measure(_ feature: ExperimentalFeature, size: DynamicTypeSize, dark: Bool) async throws -> Measure {
+    /// Hosts the real page for `feature` in a window `width` wide, draws it in red at `size` and reads the red ink around the
+    /// switch; `explained` starts the row with its description shown or hidden.
+    private func measure(
+        _ feature: ExperimentalFeature, size: DynamicTypeSize, width: CGFloat, dark: Bool, explained: Bool = true
+    ) async throws -> Measure {
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
-        window.frame = CGRect(x: 0, y: 0, width: 402, height: 900)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 900)
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         let groups = [ExperimentalPageLayout.Group(theme: feature.theme, features: [feature])]
-        let form = NavigationStack { ExperimentalPageView(groups: groups, settings: settings, showsExplanations: true) }
+        let form = NavigationStack { ExperimentalPageView(groups: groups, settings: settings, showsExplanations: explained) }
             .foregroundStyle(.red)
             .environment(\.dynamicTypeSize, size)
-            .environment(\.textScale, .standard)
         window.rootViewController = UIHostingController(rootView: form)
         window.isHidden = false
         defer { window.isHidden = true }
-        try? await Task.sleep(for: .milliseconds(600))
+        try? await Task.sleep(for: .milliseconds(400))
         window.layoutIfNeeded()
         let found = try #require(Self.firstSwitch(in: window), "no switch in the row")
         let switchFrame = found.convert(found.bounds, to: window)
@@ -90,17 +91,27 @@ struct ExperimentalRowLayoutRenderedTests {
         return Measure(switchFrame: switchFrame, inkInsideSwitch: inside, inkBelowSwitch: below)
     }
 
-    private static let sizes: [(name: String, size: DynamicTypeSize)] = [("default", .large), ("accessibility", .accessibility3)]
+    /// Dynamic Type from the smallest size, where the title line is shorter than the switch, to an accessibility size.
+    private static let sizes: [DynamicTypeSize] = [.xSmall, .small, .medium, .large, .xxxLarge, .accessibility3]
+    /// An iPhone 18 Pro, and the width of the operator's device screenshot of 2026-11-29 (about 703 pt).
+    private static let widths: [CGFloat] = [402, 700]
 
     @Test(arguments: ExperimentalFeature.allCases)
     func theDescriptionNeverRunsUnderTheSwitch(feature: ExperimentalFeature) async throws {
-        for (name, size) in Self.sizes {
-            for dark in [false, true] {
-                let label = "\(feature) \(name) \(dark ? "dark" : "light")"
-                let shown = try await measure(feature, size: size, dark: dark)
-                print("MEASURE \(label): switch \(shown.switchFrame) inside \(shown.inkInsideSwitch) below \(shown.inkBelowSwitch)")
-                #expect(shown.inkBelowSwitch > 0, "\(label): the description is not shown")
-                #expect(shown.inkInsideSwitch == 0, "\(label): \(shown.inkInsideSwitch) px of description inside the switch")
+        for size in Self.sizes {
+            for width in Self.widths {
+                for dark in [false, true] {
+                    let label = "\(feature) \(size) \(Int(width)) pt \(dark ? "dark" : "light")"
+                    let shown = try await measure(feature, size: size, width: width, dark: dark)
+                    let hidden = try await measure(feature, size: size, width: width, dark: dark, explained: false)
+                    print("MEASURE \(label): switch \(shown.switchFrame) inside \(shown.inkInsideSwitch) below \(shown.inkBelowSwitch)"
+                        + " hiddenBelow \(hidden.inkBelowSwitch)")
+                    // More ink than the same row with its description hidden: the title alone (it can wrap below the switch) is not it.
+                    let shownInk = shown.inkBelowSwitch + shown.inkInsideSwitch
+                    let hiddenInk = hidden.inkBelowSwitch + hidden.inkInsideSwitch
+                    #expect(shownInk > hiddenInk + 1000, "\(label): the description is not shown")
+                    #expect(shown.inkInsideSwitch == 0, "\(label): \(shown.inkInsideSwitch) px of description inside the switch")
+                }
             }
         }
     }
