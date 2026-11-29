@@ -90,8 +90,9 @@ final class ReaderWebController: NSObject {
     /// it comes back (#1187).
     private var inFlightSources: [ObjectIdentifier: String] = [:], cutImageSources: [String] = []
     private var appliedScrollID: Int?
-    /// The page on screen kept over the web view while a refresh is put back in place (#1421, `+RefreshCover`).
-    var refreshCover: ReaderRefreshCover?
+    /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
+    /// restore lands (#1421, `+RefreshCover`; tests set the limit).
+    var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]

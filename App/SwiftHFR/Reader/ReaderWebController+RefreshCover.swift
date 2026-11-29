@@ -30,11 +30,10 @@ final class ReaderRefreshCover {
 extension ReaderWebController {
     /// The accessibility identifier of the refresh cover (tests find it in the web view's subviews).
     static let refreshCoverID = "reader.refreshCover"
-    /// Longest a cover stays when no restore lands (a page that never answers): the page shows anyway.
-    static let refreshCoverLimit: Duration = .seconds(3)
 
     /// Covers the web view with what it shows now, for the refresh of document `token`. The cover takes the touches meant for
-    /// the page while it stays, so the member cannot scroll a page they do not see.
+    /// the page while it stays, so the member cannot scroll a page they do not see; it goes after `refreshCoverLimit` at the
+    /// latest (a page that never answers).
     func coverForRefresh(token: Int) {
         uncoverRefresh()
         let cover = webView.snapshotView(afterScreenUpdates: false) ?? UIView()
@@ -44,8 +43,9 @@ extension ReaderWebController {
         cover.accessibilityIdentifier = Self.refreshCoverID
         webView.addSubview(cover)
         refreshCover = ReaderRefreshCover(token: token, view: cover)
+        let limit = refreshCoverLimit
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.refreshCoverLimit)
+            try? await Task.sleep(for: limit)
             self?.uncoverRefresh(token: token)
         }
     }
@@ -55,9 +55,9 @@ extension ReaderWebController {
     func refreshRestored(token: Int, scrollY: Double?) {
         guard let cover = refreshCover, cover.token == token else { return }
         guard let scrollY, !shows(scrollY) else { return uncoverRefresh() }
-        cover.observation = webView.scrollView.observe(\.contentOffset) { [weak self] _, _ in
+        cover.observation = webView.scrollView.observe(\.contentOffset) { [weak self, weak cover] _, _ in
             MainActor.assumeIsolated {
-                guard let self, self.refreshCover === cover, self.shows(scrollY) else { return }
+                guard let self, let cover, self.refreshCover === cover, self.shows(scrollY) else { return }
                 self.uncoverRefresh()
             }
         }
