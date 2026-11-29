@@ -37,6 +37,8 @@ struct SamainBackdrop: View {
                     art(piece.element)
                         .frame(width: piece.element.frame.width, height: piece.element.frame.height)
                         .scaleEffect(x: piece.element.mirrored ? -1 : 1, y: 1)
+                        // The web behind the navigation button is faded before the rim, so its halo fades with it (THEMES.md §4 rule 9).
+                        .opacity(piece.element.opacity)
                         .position(x: piece.element.frame.midX, y: piece.element.frame.midY)
                 }
             }

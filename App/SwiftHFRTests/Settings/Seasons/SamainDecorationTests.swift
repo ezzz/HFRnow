@@ -218,25 +218,6 @@ struct SamainDecorationTests {
         }
     }
 
-    /// Rules 7 and 9: no art behind the status bar, the toolbar buttons (the navigation bar's own row) or the large title; the
-    /// candelabra and the bat stand on the home indicator's inset, below the tab bar.
-    @Test func theSoftArtStaysOutOfTheChromeAndOfTheText() throws {
-        let size = CGSize(width: 402, height: 874)
-        let pieces = SamainLayout.pieces(.soft, in: size, topInset: 59, bottomInset: 34)
-        #expect(pieces.map(\.art) == [.web, .candelabra, .bat])
-        let web = try #require(pieces.first)
-        #expect(web.mirrored && web.frame.maxX == size.width && web.frame.minY >= 59 + SamainLayout.titleRows)
-        for piece in pieces.dropFirst() { #expect(piece.frame.minY >= size.height - 34 && piece.frame.maxY <= size.height) }
-        #expect(!pieces[1].frame.intersects(pieces[2].frame))
-        // The web hangs in the trailing corner only; a leading column of title text is never under it.
-        #expect(web.frame.width <= size.width * 0.2 + 1e-9)
-    }
-
-    @Test func aScreenWithoutAHomeIndicatorInsetHasTheWebAlone() {
-        let pieces = SamainLayout.pieces(.soft, in: CGSize(width: 375, height: 667), topInset: 20, bottomInset: 0)
-        #expect(pieces.map(\.art) == [.web])
-    }
-
     /// Rule 9: nothing of either theme starts behind the status bar.
     @Test(arguments: [SamainLayout.Kind.soft, .full])
     func noPieceStartsBehindTheStatusBar(kind: SamainLayout.Kind) {
@@ -313,5 +294,83 @@ struct SamainDecorationTests {
     func samainPackingIsTheWitchAndNoelsTheElves(theme: SeasonalTheme, overlay: PackingOverlay) {
         #expect(PackingOverlay(theme: theme) == overlay)
         #expect(PackingOverlay(theme: nil) == .elves)
+    }
+}
+
+// MARK: Soft art placement (#1469)
+
+extension SamainDecorationTests {
+    /// The board (`theme-samain.jpg`): the web hangs in the top trailing corner, the candelabra and the small bat stand in the
+    /// large title's row. The web starts just under the status bar (its time and icons are never under art, rule 9) and ends above
+    /// the first content row (final review of #1441); the pair keeps to the trailing half of the title row, left of the web.
+    @Test func theSoftArtIsPlacedAsOnTheBoardClearOfTheStatusBarAndTheRows() throws {
+        for device in Self.screens where device.size.width >= SamainLayout.titleArtMinimumWidth {
+            let pieces = SamainLayout.pieces(.soft, in: device.size, topInset: device.top, bottomInset: device.bottom)
+            #expect(pieces.map(\.art) == [.web, .candelabra, .bat], "\(device.size)")
+            let web = try #require(pieces.first)
+            #expect(web.mirrored && web.frame.maxX == device.size.width && web.frame.minY == device.top, "\(device.size)")
+            #expect(web.frame.maxY <= device.top + SamainLayout.titleRows, "\(device.size)")
+            let row = CGRect(
+                x: 0, y: device.top + SamainLayout.navigationRow, width: device.size.width, height: SamainLayout.largeTitleRow
+            )
+            for piece in pieces.dropFirst() {
+                #expect(row.contains(piece.frame), "\(piece.art) \(device.size)")
+                #expect(piece.frame.minX >= device.size.width / 2 && piece.frame.maxX <= web.frame.minX, "\(piece.art) \(device.size)")
+            }
+            #expect(!pieces[1].frame.intersects(pieces[2].frame))
+            // The web hangs in the trailing corner only; a leading column of title text is never under it.
+            #expect(web.frame.width <= device.size.width * 0.2 + 1e-9)
+        }
+    }
+
+    /// A column too narrow for a title and the pair beside it keeps the web alone.
+    @Test func aNarrowScreenHasTheWebAlone() {
+        let pieces = SamainLayout.pieces(.soft, in: CGSize(width: 320, height: 568), topInset: 20, bottomInset: 0)
+        #expect(pieces.map(\.art) == [.web])
+    }
+
+    /// The lightest and the darkest opaque pixel of the web's art, as greys of their luma (measured on the asset, so a redrawn web
+    /// is held to the same test).
+    private func webExtremes() throws -> (lightest: ThemeRGB, darkest: ThemeRGB) {
+        let cgImage = try #require(UIImage(named: SamainLayout.Art.web.rawValue)?.cgImage)
+        let width = cgImage.width
+        let height = cgImage.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var lumas: [Double] = []
+        for index in stride(from: 0, to: pixels.count, by: 4) where pixels[index + 3] >= 128 {
+            let alpha = Double(pixels[index + 3]) / 255
+            let red = Double(pixels[index]) / 255 / alpha
+            let green = Double(pixels[index + 1]) / 255 / alpha
+            let blue = Double(pixels[index + 2]) / 255 / alpha
+            lumas.append(min(1, 0.299 * red + 0.587 * green + 0.114 * blue))
+        }
+        let low = try #require(lumas.min())
+        let high = try #require(lumas.max())
+        func grey(_ luma: Double) -> ThemeRGB {
+            let level = Int((luma * 255).rounded())
+            return ThemeRGB(red: level, green: level, blue: level)
+        }
+        return (grey(high), grey(low))
+    }
+
+    /// The one exception to rule 9: the web's strands pass behind the navigation bar's trailing button, drawn at
+    /// `SamainLayout.webOpacity`. Even the web's lightest pixel (and its rim) there keeps the button's glyph (the tint) at 3:1
+    /// (WCAG 1.4.11) and a label at 4.5:1 on the dark variant; its darkest pixel does the same on the light one.
+    @Test func theWebFadedBehindTheNavigationButtonKeepsItsGlyphReadable() throws {
+        let variants = try #require(try theme(.spooktoberSoft).variants)
+        let art = try webExtremes()
+        let darkUnder = variants.dark.background.mixed(with: art.lightest, amount: SamainLayout.webOpacity)
+        #expect(darkUnder.contrast(with: variants.dark.accentText) >= 3)
+        #expect(darkUnder.contrast(with: ThemeRGB(red: 255, green: 255, blue: 255)) >= 4.5)
+        let lightUnder = variants.light.background.mixed(with: art.darkest, amount: SamainLayout.webOpacity)
+        #expect(lightUnder.contrast(with: variants.light.accentText) >= 3)
+        #expect(lightUnder.contrast(with: ThemeRGB(red: 0, green: 0, blue: 0)) >= 4.5)
+        let pieces = SamainLayout.pieces(.soft, in: CGSize(width: 402, height: 874), topInset: 59, bottomInset: 34)
+        #expect(pieces.map(\.opacity) == [SamainLayout.webOpacity, 1, 1])
     }
 }
