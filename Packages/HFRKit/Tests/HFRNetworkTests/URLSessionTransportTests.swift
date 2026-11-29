@@ -198,6 +198,55 @@ struct URLSessionTransportTests {
         #expect(response.body.count == 1_000)
     }
 
+    /// The cap is exact through the real transport: a body of `limit` bytes passes, one more byte is refused, an empty body is empty
+    /// (#1506), announced by `Content-Length` or streamed until the connection closes.
+    @Test(arguments: [false, true])
+    func theLimitIsExactAtTheBoundaries(streamed: Bool) async throws {
+        let limit = 40_000
+        for (size, accepted) in [(0, true), (limit, true), (limit + 1, false)] {
+            let server = try makeServer { _ in ServerReply(body: Data(count: size), omitsContentLength: streamed) }
+            defer { server.stop() }
+            var request = HTTPRequest.get(server.baseURL.appending(path: "edge"))
+            request.maximumBodyBytes = limit
+            if accepted {
+                let response = try await makeTransport().send(request)
+                #expect(response.body.count == size)
+            } else {
+                await #expect(throws: NetworkError.invalidResponse) { try await makeTransport().send(request) }
+            }
+        }
+    }
+
+    #if !DEBUG && !canImport(FoundationNetworking)
+    /// Release on Apple only (#1506): reading under a cap cost about 35 times the same body without one (one `Data.append` per
+    /// byte), now about 5 times (measured on loopback, 10 MB); the bound leaves room for a loaded machine.
+    @Test func aCappedBodyCostsAFewTimesAnUncappedOne() async throws {
+        let size = 10_000_000
+        let server = try makeServer { _ in ServerReply(body: Data(count: size)) }
+        defer { server.stop() }
+        let transport = makeTransport()
+        let uncapped = HTTPRequest.get(server.baseURL.appending(path: "big"))
+        var capped = uncapped
+        capped.maximumBodyBytes = size
+        _ = try await transport.send(uncapped)
+        _ = try await transport.send(capped)
+        let clock = ContinuousClock()
+        var plain: [Duration] = []
+        var limited: [Duration] = []
+        for _ in 0..<7 {
+            let start = clock.now
+            _ = try await transport.send(uncapped)
+            plain.append(clock.now - start)
+            let startCapped = clock.now
+            _ = try await transport.send(capped)
+            limited.append(clock.now - startCapped)
+        }
+        plain.sort()
+        limited.sort()
+        #expect(limited[3] < plain[3] * 12)
+    }
+    #endif
+
     /// An announced size above the limit, and a streamed body that grows past it, are both refused.
     @Test(arguments: [false, true])
     func aBodyPastTheLimitIsRefused(streamed: Bool) async throws {
