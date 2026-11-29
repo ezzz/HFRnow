@@ -77,6 +77,10 @@ final class ForumSearchModel {
     /// The banned word the last submit was refused for; cleared by the next accepted search.
     private(set) var bannedWord: String?
     let loader = ContentLoader<SearchContent>()
+    /// The flag state of the results (#869): the favourite and super-favourite swipes go through the topic lists' own mechanism.
+    /// This model is never loaded: a result row carries no flag state HFR confirmed beyond its own `flag`, so what a swipe
+    /// confirmed is kept across searches.
+    let rowFlags: TopicListModel
     /// Result chosen in the list, shown by the reader.
     var selected: TopicSummary? {
         didSet { if selected == nil { currentReader = nil } }
@@ -103,12 +107,18 @@ final class ForumSearchModel {
         topicPages: any TopicPageSource = UnavailableTopicPages(),
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() },
         store: (any SettingsStore)? = nil,
+        flagActions: TopicFlagActions? = nil,
+        superFavorites: FavoritesOptionsModel? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         calendar: Calendar = .current,
         haptics: HapticFeedback = .live
     ) {
         self.haptics = haptics
         self.store = store
+        rowFlags = TopicListModel(
+            source: .forum(.forum(13), title: "Recherche"), dataSource: NoListSource(), superFavorites: superFavorites,
+            flagActions: flagActions
+        )
         category = store?.value(for: SettingKey.searchCategory) ?? .forum(13)
         self.source = source
         self.topicPages = topicPages
@@ -235,4 +245,14 @@ final class ForumSearchModel {
         }
         if arrived { haptics.impact(.light) }
     }
+}
+
+/// The search results are loaded by `ForumSearchModel`, never by its flag state: this source answers nothing.
+private struct NoListSource: ForumDataSource {
+    func forumList() async throws(ListLoadError) -> ForumListPage { throw .unreadable }
+    func topicList(
+        category: CategoryID, subcategory: Int?, filter: TopicListFilter, page: Int
+    ) async throws(ListLoadError) -> TopicListPage { throw .unreadable }
+    func topicList(path: String, page: Int) async throws(ListLoadError) -> TopicListPage { throw .unreadable }
+    func favorites(filter: TopicListFilter) async throws(ListLoadError) -> FavoritesPage { throw .unreadable }
 }

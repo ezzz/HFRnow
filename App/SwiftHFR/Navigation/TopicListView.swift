@@ -127,23 +127,7 @@ struct TopicListView: View {
         }
         .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
         .sceneAwareListLoad(model, id: model.wantedFilter)
-        .alert(
-            model.actionFailureTitle,
-            isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.clearActionFailure() } })
-        ) {
-            // The row is captured here: the alert clears the model's state before a button's action runs (LOT-087).
-            if let topic = model.retryableRemoval {
-                Button("Réessayer") { Task { await model.removeFlag(topic) } }
-                Button("Annuler", role: .cancel) {}
-            } else if let topic = model.retryableAddition {
-                Button("Réessayer") { Task { await model.addFavorite(topic) } }
-                Button("Annuler", role: .cancel) {}
-            } else {
-                Button("OK", role: .cancel) {}
-            }
-        } message: {
-            Text(model.actionFailure ?? "")
-        }
+        .modifier(RowActionFailureAlert(model: model))
         .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText) { topic, opening in open?(topic, opening) })
     }
 
@@ -185,26 +169,12 @@ struct TopicListView: View {
                         Button { model.markRead(topic) } label: { Label("Lu", systemImage: "checkmark") }
                     }
                 }
-                // #869: the first button (at the edge) is the favourite, then the super favourite, labelled by the row's state;
-                // a followed or read row that is no favourite keeps legacy « Supprimer » last.
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    let adds = model.canAddFavorite(topic)
-                    if adds { addButton(topic) } else if model.canRemoveFlag(topic) { removeButton(topic) }
-                    if model.canToggleSuperFavorite(topic) { superFavoriteButton(topic) }
-                    if adds, model.canRemoveFlag(topic) { removeButton(topic) }
-                }
+                // #869: the favourite, then the super favourite, then legacy « Supprimer » (`TopicFlagButtons.swipe`).
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { TopicFlagButtons(model: model).swipe(topic) }
                 .accessibilityActions {
                     // The swipes, for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
                     if model.canMarkRead(topic) { Button("Lu") { model.markRead(topic) } }
-                    if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
-                        Button("Ajouter aux favoris") { Task { await model.addFavorite(topic) } }
-                    }
-                    if model.canRemoveFlag(topic), !model.isRemovingFlag(topic) {
-                        Button(model.removeFlagTitle(topic)) { Task { await model.removeFlag(topic) } }
-                    }
-                    if model.canToggleSuperFavorite(topic) {
-                        Button(model.superFavoriteTitle(topic)) { Task { await model.toggleSuperFavorite(topic) } }
-                    }
+                    TopicFlagButtons(model: model).voiceOver(topic)
                 }
                 .contextMenu { menu(topic) }
         }
@@ -239,13 +209,7 @@ struct TopicListView: View {
         if model.canMarkRead(topic) {
             Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
         }
-        if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
-            Button("Ajouter aux favoris", systemImage: "star") { Task { await model.addFavorite(topic) } }
-        }
-        if model.canToggleSuperFavorite(topic) {
-            Button(model.superFavoriteTitle(topic), systemImage: "star.circle") { Task { await model.toggleSuperFavorite(topic) } }
-        }
-        if model.menuOffersRemove(topic) { removeButton(topic) }
+        TopicFlagButtons(model: model).menu(topic)
         if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isBusy) {
             Divider()
             Button { filtering.start(opening: topic) } label: {

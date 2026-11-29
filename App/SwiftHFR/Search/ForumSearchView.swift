@@ -7,6 +7,7 @@ import SwiftUI
 // CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
 // #1012 (GAP-978): a large title at landing, then the title pill, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP row pending #545.
+// #869: the favourite and super-favourite swipes of a result (`ForumSearchModel.rowFlags`, as the topic lists).
 // #1107: the list look of every list (`listLook`): the Favoris card, or the dense look behind « Lignes denses ».
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -54,6 +55,7 @@ struct ForumSearchView: View {
             }
         }
         .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText, open: model.open))
+        .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
 
@@ -113,11 +115,15 @@ struct ForumSearchView: View {
                 }
                 ForEach(content.topics) { topic in
                     SearchResultRow(topic: topic) { model.selected = topic }
+                        // #869: the favourite and super-favourite swipes, as in the topic lists (`TopicFlagButtons`).
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
+                        .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
                             TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { topic in
                                 pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
                                 pagePrompt = topic
                             })
+                            flagButtons.menu(topic)
                         }
                 }
             }
@@ -140,6 +146,8 @@ struct ForumSearchView: View {
             }
         }
     }
+
+    private var flagButtons: TopicFlagButtons { TopicFlagButtons(model: model.rowFlags) }
 
     private var pager: PagerToolbar? {
         if let content = model.loader.value, content.previousPath != nil || content.nextPath != nil {
