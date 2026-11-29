@@ -14,59 +14,41 @@ struct SearchFlagSwipeTests {
         )
     }
 
-    /// The four transitions on one result: add, remove, then the super favourite on and off; each label follows the state.
-    @Test func theFourTransitionsFollowTheResultsState() async throws {
+    /// The search runs without cookies, so no result says whether it is a favourite: a result offers no favourite add and no
+    /// removal, whatever its flag, only the super favourite.
+    @Test(arguments: [nil, TopicFlag.yellow, .blue] as [TopicFlag?])
+    func aResultOffersOnlyTheSuperFavourite(flag: TopicFlag?) {
+        let row = flaggedTopic(2, flag: flag)
+        let flags = model(writer: FakeFlagWriter()).rowFlags
+        #expect(!flags.canAddFavorite(row) && !flags.canRemoveFlag(row) && !flags.menuOffersRemove(row))
+        #expect(flags.canToggleSuperFavorite(row))
+    }
+
+    /// Nothing reaches HFR from a result, even when asked directly.
+    @Test func noFavouriteWriteIsEverSentFromAResult() async {
         let writer = FakeFlagWriter()
         let row = flaggedTopic(1, pages: 4, flag: nil)
-        let id = try #require(row.topicID)
         let flags = model(writer: writer).rowFlags
-        #expect(flags.canAddFavorite(row) && !flags.canRemoveFlag(row))
         await flags.addFavorite(row)
-        #expect(writer.addedFromList == [ListAddition(topic: id, page: 4)])
-        #expect(flags.isFavorite(row) && flags.removeFlagTitle(row) == "Retirer des favoris" && !flags.canAddFavorite(row))
         await flags.removeFlag(row)
-        #expect(writer.removed == [id])
-        #expect(!flags.isFavorite(row) && flags.canAddFavorite(row) && !flags.canRemoveFlag(row))
+        #expect(writer.addedFromList.isEmpty && writer.removed.isEmpty && writer.added.isEmpty)
+    }
+
+    /// The super favourite on and off, its label following the state (local, nothing sent to HFR).
+    @Test func theSuperFavouriteTogglesAndItsLabelFollows() async {
+        let writer = FakeFlagWriter()
+        let row = flaggedTopic(3, flag: nil)
+        let flags = model(writer: writer).rowFlags
         #expect(flags.superFavoriteTitle(row) == "Ajouter aux super favoris")
         await flags.toggleSuperFavorite(row)
         #expect(flags.superFavoriteTitle(row) == "Retirer des super favoris")
         await flags.toggleSuperFavorite(row)
         #expect(flags.superFavoriteTitle(row) == "Ajouter aux super favoris")
-        #expect(writer.addedFromList.count == 1 && writer.removed.count == 1)
+        #expect(writer.addedFromList.isEmpty && writer.removed.isEmpty)
     }
 
-    @Test func aResultHFRMarksAsFavouriteOffersTheRemovalNotTheAdd() {
-        let row = flaggedTopic(2, flag: .yellow)
-        let flags = model(writer: FakeFlagWriter()).rowFlags
-        #expect(!flags.canAddFavorite(row) && flags.canRemoveFlag(row) && flags.removeFlagTitle(row) == "Retirer des favoris")
-    }
-
-    @Test func loggedOutResultsOfferNoFlagWriteButStillTheSuperFavourite() {
-        let row = flaggedTopic(3, flag: nil)
+    @Test func loggedOutResultsStillOfferTheSuperFavourite() {
         let flags = model(writer: nil).rowFlags
-        #expect(!flags.canAddFavorite(row) && !flags.canRemoveFlag(row))
-        #expect(flags.canToggleSuperFavorite(row))
-    }
-
-    /// A refused addition changes nothing, says why, and sends nothing a second time.
-    @Test func aFailedAdditionKeepsTheResultAsItWasAndSaysWhy() async {
-        let writer = FakeFlagWriter()
-        writer.listAddHandler = { (_: TopicID, _: Int) async throws(TopicFlagError) -> TopicFlagResult in throw .favoriteLinkMissing }
-        let row = flaggedTopic(4, flag: nil)
-        let flags = model(writer: writer).rowFlags
-        await flags.addFavorite(row)
-        #expect(!flags.isFavorite(row) && flags.canAddFavorite(row))
-        #expect(flags.actionFailure != nil && flags.actionFailureKind == .favoriteAddition)
-        #expect(writer.addedFromList.count == 1)
-    }
-
-    /// What HFR confirmed stays across a new search: a result row carries no flag state of its own to say otherwise.
-    @Test func aConfirmedAdditionSurvivesANewSearch() async {
-        let row = flaggedTopic(5, flag: nil)
-        let search = model(writer: FakeFlagWriter())
-        await search.rowFlags.addFavorite(row)
-        search.text = "mot"
-        await search.search()
-        #expect(search.rowFlags.isFavorite(row))
+        #expect(flags.canToggleSuperFavorite(flaggedTopic(4, flag: nil)))
     }
 }

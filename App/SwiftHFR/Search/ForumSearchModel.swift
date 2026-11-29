@@ -77,10 +77,13 @@ final class ForumSearchModel {
     /// The banned word the last submit was refused for; cleared by the next accepted search.
     private(set) var bannedWord: String?
     let loader = ContentLoader<SearchContent>()
-    /// The flag state of the results (#869): the favourite and super-favourite swipes go through the topic lists' own mechanism.
-    /// This model is never loaded: a result row carries no flag state HFR confirmed beyond its own `flag`, so what a swipe
-    /// confirmed is kept across searches.
+    /// The flag state of the results (#869): the swipes go through the topic lists' own mechanism. This model is never loaded.
+    /// The search runs without cookies (`GlobalSearchFlow`, `AnonymousTransport`), so no result says whether it is already a
+    /// favourite: adding one could move an existing favourite to the last message. Until the operator decides, results offer
+    /// only the super favourite (`offersFavoriteWrites`); what a swipe confirmed is kept across searches once they do.
     let rowFlags: TopicListModel
+    /// Whether results offer « Ajouter aux favoris » and the removal; off: the favourite state of a result is unknown (#869).
+    static let offersFavoriteWrites = false
     /// Result chosen in the list, shown by the reader.
     var selected: TopicSummary? {
         didSet { if selected == nil { currentReader = nil } }
@@ -117,7 +120,7 @@ final class ForumSearchModel {
         self.store = store
         rowFlags = TopicListModel(
             source: .forum(.forum(13), title: "Recherche"), dataSource: NoListSource(), superFavorites: superFavorites,
-            flagActions: flagActions
+            flagActions: Self.offersFavoriteWrites ? flagActions : nil
         )
         category = store?.value(for: SettingKey.searchCategory) ?? .forum(13)
         self.source = source
