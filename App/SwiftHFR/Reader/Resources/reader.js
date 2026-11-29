@@ -290,20 +290,22 @@
     lastInside = inside;
     channel.postMessage({ type: "scroller", token, inside });
   }, { passive: true, capture: true });
-  const afterAgreement = (from, scroll) => {
+  // Resolves true once it scrolled, false when the member touched the page first (the app then uncovers it, #1421).
+  const afterAgreement = (from, scroll) => new Promise((done) => {
     const touchesWhenAsked = touches;
     let frames = 0;
     const step = () => {
-      if (touches !== touchesWhenAsked) { return; }
+      if (touches !== touchesWhenAsked) { done(false); return; }
       if (typeof from !== "number" || Math.abs(window.scrollY - from) <= 1 || frames >= agreementFrames) {
         scroll();
+        done(true);
         return;
       }
       frames += 1;
       requestAnimationFrame(step);
     };
     afterFirstFrames(step);
-  };
+  });
   document.addEventListener("load", repin, true);
   document.addEventListener("error", repin, true);
   new ResizeObserver(repin).observe(document.documentElement);
@@ -336,11 +338,9 @@
       return element !== null;
     },
     // A refresh's restore (LOT-186): `scrollY` counts from the bars' edge, so `y` is the reading top. `from` is the scroll
-    // view's reading top when it was asked (`afterAgreement`).
-    restoreScroll: (y, from) => {
-      afterAgreement(from, () => window.scrollTo(0, y));
-      return true;
-    },
+    // view's reading top when it was asked (`afterAgreement`). Answers the page's `scrollY` once scrolled, null when the
+    // member took the page first.
+    restoreScroll: (y, from) => afterAgreement(from, () => window.scrollTo(0, y)).then((ran) => (ran ? window.scrollY : null)),
     // "Citer extrait" / "Citer gras" (LOT-086): reports the selection and the message it sits in. Only a selection that starts
     // and ends inside the same message is reported: quoting message A with the words of message B would misattribute them.
     quoteSelection: (bold) => {

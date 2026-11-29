@@ -44,11 +44,12 @@ struct ExperimentalSettingsSection: View {
     }
 }
 
-/// The "Expérimental" page: one section per theme with each option's switch and ⓘ (a description under the switch instead for
-/// `showsExplanationUnderSwitch` options), and the footer on the last section.
+/// The "Expérimental" page: one section per theme with each option's switch and ⓘ, and the footer on the last section.
 struct ExperimentalPageView: View {
     let groups: [ExperimentalPageLayout.Group]
     let settings: ExperimentalSettings
+    /// Starts every row with its explanation shown (the layout test renders that state).
+    var showsExplanations = false
 
     var body: some View {
         Form {
@@ -56,12 +57,7 @@ struct ExperimentalPageView: View {
                 Section {
                     ThemedRows {
                         ForEach(group.features) { feature in
-                            // EXPERIMENTAL(mpDarkTopic, #1014): a description under the switch, no ⓘ and no popover.
-                            if feature.showsExplanationUnderSwitch {
-                                DescribedFeatureRow(feature: feature, settings: settings)
-                            } else {
-                                ExperimentalFeatureRow(feature: feature, settings: settings)
-                            }
+                            ExperimentalFeatureRow(feature: feature, settings: settings, isExplained: showsExplanations)
                             // EXPERIMENTAL(imageLoadingChoice, #902): the picker shows once the option is on.
                             if feature == .imageLoadingChoice, settings.isOn(feature) {
                                 ImageLoadingChoicePicker(store: settings.store)
@@ -84,12 +80,18 @@ struct ExperimentalPageView: View {
     }
 }
 
-/// A switch and its ⓘ, which shows the explanation under it; VoiceOver reads the explanation as the switch's hint. An option that
-/// shows its explanation under the switch (`showsExplanationUnderSwitch`) uses `DescribedFeatureRow` instead.
+/// A switch and its ⓘ, which shows the explanation under it; VoiceOver reads the explanation as the switch's hint.
 struct ExperimentalFeatureRow: View {
     let feature: ExperimentalFeature
     let settings: ExperimentalSettings
-    @State private var isExplained = false
+    @State private var isExplained: Bool
+
+    /// `isExplained` starts the row with its explanation shown (the layout test renders that state).
+    init(feature: ExperimentalFeature, settings: ExperimentalSettings, isExplained: Bool = false) {
+        self.feature = feature
+        self.settings = settings
+        _isExplained = State(initialValue: isExplained)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

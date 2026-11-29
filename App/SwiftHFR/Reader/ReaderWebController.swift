@@ -90,6 +90,9 @@ final class ReaderWebController: NSObject {
     /// it comes back (#1187).
     private var inFlightSources: [ObjectIdentifier: String] = [:], cutImageSources: [String] = []
     private var appliedScrollID: Int?
+    /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
+    /// restore lands (#1421, `+RefreshCover`; tests set the limit).
+    var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -155,6 +158,8 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("show loads token=\(document.token)")
         savedReadingTop = document.keepsScrollPosition ? readingTop : nil
+        // A refresh away from the page's top keeps the page on screen until the new one stands there (#1421).
+        coverIfRefreshing(document, keeping: savedReadingTop, overReadyPage: readyToken != nil && readyToken == self.document?.token)
         lastReportedPost = nil
         relandingPost = nil
         cutImageSources = []
@@ -191,6 +196,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        uncoverRefresh()
         stopped = true
         stoppedDocument = document
         pageNavigation = nil
@@ -202,15 +208,6 @@ final class ReaderWebController: NSObject {
         running.removeAll()
         waiting.removeAll()
     }
-
-    static func pageURL(token: Int) -> URL {
-        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
-    }
-
-    private static let stylesheet: Data? = {
-        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
-        return try? Data(contentsOf: url)
-    }()
 
     // MARK: - Messages from reader.js
 
@@ -349,6 +346,7 @@ final class ReaderWebController: NSObject {
             return
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
+        uncoverRefresh()
         events.failed(document.token)
     }
 }
@@ -356,6 +354,15 @@ final class ReaderWebController: NSObject {
 // MARK: - hfrreader: scheme
 
 extension ReaderWebController {
+    static func pageURL(token: Int) -> URL {
+        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
+    }
+
+    private static let stylesheet: Data? = {
+        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
+        return try? Data(contentsOf: url)
+    }()
+
     func start(_ task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return fail(task) }
         switch url.host() {
