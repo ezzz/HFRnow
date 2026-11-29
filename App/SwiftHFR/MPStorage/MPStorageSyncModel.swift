@@ -182,8 +182,8 @@ final class MPStorageSyncModel {
         }
     }
 
-    /// The answer to the creation question: yes creates the thread (LOT-052 searches first, unless this model's own search found nothing under 2 min ago, #1395) and
-    /// turns the account `on`; no records `declined` for this account only.
+    /// The answer to the creation question: yes creates the thread (LOT-052 searches first, unless this account's own
+    /// search found nothing under 2 min ago, #1395) and turns the account `on`; no records `declined` for this account only.
     func answerCreation(_ create: Bool) async {
         asksCreation = false
         guard create else {
