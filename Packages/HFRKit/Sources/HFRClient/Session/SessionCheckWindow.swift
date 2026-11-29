@@ -7,16 +7,17 @@ extension SessionRefreshFlow {
     typealias WriteCheck = () async throws(NetworkError) -> SessionHealth
 
     /// How long a check HFR confirmed lets further gated writes of the same login leave without a new check (operator
-    /// decision of 2026-11-29 on #1424).
-    static let confirmedCheckWindow: TimeInterval = 60
+    /// decision of 2026-11-29 on #1424). Measured on the monotonic clock.
+    static let confirmedCheckWindow: Duration = .seconds(60)
 
     /// The check before a gated write: `valid` without asking HFR while `session` holds a check HFR confirmed less than
     /// `confirmedCheckWindow` ago for the login it still holds (same `md_user`, same login generation); else
     /// `refresh(_:now:)`, whose valid answer starts a new window.
     func checkBeforeWrite(_ session: HFRSession) async throws(NetworkError) -> SessionHealth {
-        let now = clock()
-        if await session.holdsRecentConfirmedCheck(now: now, window: Self.confirmedCheckWindow) { return .valid }
-        return try await refresh(session, now: now)
+        let start = clock()
+        let now = Date()
+        if await session.holdsRecentConfirmedCheck(at: start, window: Self.confirmedCheckWindow, now: now) { return .valid }
+        return try await refresh(session, now: now, start: start)
     }
 
     /// Runs a gated write with `checkBeforeWrite` as its check; a write that fails, whatever the cause, drops the
@@ -31,16 +32,5 @@ extension SessionRefreshFlow {
             await session.clearConfirmedCheck()
             throw error
         }
-    }
-}
-
-extension HFRSession {
-    /// Whether a check HFR confirmed less than `window` before `now` covers the login this session holds now: same usable
-    /// `md_user`, same login generation. A date after `now` (a clock moved back) covers nothing.
-    func holdsRecentConfirmedCheck(now: Date, window: TimeInterval) -> Bool {
-        guard let confirmedCheck, let identity = userKey(now: now) else { return false }
-        let elapsed = now.timeIntervalSince(confirmedCheck.date)
-        return confirmedCheck.identity == identity && confirmedCheck.loginGeneration == loginGeneration
-            && elapsed >= 0 && elapsed < window
     }
 }

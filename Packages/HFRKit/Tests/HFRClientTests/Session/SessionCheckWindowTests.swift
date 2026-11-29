@@ -7,58 +7,10 @@ import Testing
 /// #1424 (operator decision of 2026-11-29): a gated write reuses a session check HFR confirmed less than 60 s ago for the
 /// same account and login generation; a login, a logout, a failed check or a failed write makes the next write ask again.
 /// The check is the real `SessionRefreshFlow` with a scripted probe answered by `R55-p1` (or `W00`, a login form) and a
-/// clock the test moves. Cookie values are fake.
+/// monotonic clock the test moves. Cookie values are fake.
 @Suite("Gated writes reuse a confirmed session check for 60 s (#1424)")
 struct SessionCheckWindowTests {
-    private let start = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
-
-    /// A clock the test moves.
-    final class TestClock: @unchecked Sendable {
-        private let lock = NSLock()
-        private var date: Date
-
-        init(_ date: Date) {
-            self.date = date
-        }
-
-        var now: Date {
-            lock.lock()
-            defer { lock.unlock() }
-            return date
-        }
-
-        func advance(by seconds: TimeInterval) {
-            lock.lock()
-            defer { lock.unlock() }
-            date.addTimeInterval(seconds)
-        }
-    }
-
-    private func cookie(_ name: String, _ value: String) -> StoredCookie {
-        StoredCookie(name: name, value: value, domain: ".hardware.fr", path: "/", expiresDate: start.addingTimeInterval(86_400))
-    }
-
-    private func identity(_ user: String) -> [StoredCookie] {
-        [cookie("md_user", user), cookie("md_passs", "pass")]
-    }
-
-    /// An account session that may only contact the loopback host: a write that leaves the gate fails before the network.
-    private func account(_ user: String = "user2") -> HFRSession {
-        HFRSession(
-            cookies: identity(user), hashCheck: "fake-token", now: start, configuration: .ephemeral,
-            hosts: .exactHost("127.0.0.1")
-        )
-    }
-
-    /// A probe answer: the profile page (`R55-p1`, which sets `md_user` again) or the login form (`W00`).
-    private func step(profilePage: Bool = true, user: String = "user2") throws -> ScriptedProbe.Step {
-        let reply = try Capture.response(profilePage ? "R55-p1-profile-edit-page1" : "W00-login-form-anon")
-        return ScriptedProbe.Step(reply: .success(reply), setCookies: [cookie("md_user", user)])
-    }
-
-    private func refresh(_ factory: ProbeFactory, _ clock: TestClock) -> SessionRefreshFlow {
-        SessionRefreshFlow(clock: { clock.now }) { cookies, now in factory.make(cookies: cookies, now: now) }
-    }
+    private let fixture = WindowFixture()
 
     /// Runs one gated write whose body asks `check` and then fails (or succeeds) without any request.
     private static func write(
@@ -79,40 +31,37 @@ struct SessionCheckWindowTests {
 
     @Test("A burst of gated writes within 60 s costs one check")
     func burstCostsOneCheck() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let session = account()
-        for offset in [0, 10, 20, 29, 0.9] as [TimeInterval] {
-            clock.advance(by: offset)
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
+        for offset in [0, 10, 20, 29, 0.9] {
+            fixture.clock.advance(by: offset)
             #expect(try await flow.checkBeforeWrite(session) == .valid)
         }
         #expect(factory.probes.count == 1)
     }
 
     @Test(
-        "The window is 60 s from the start of the confirmed check, and a clock moved back asks again",
+        "The window is 60 s of the monotonic clock from the check's start; a check dated after the caller's instant covers nothing",
         arguments: [(59.0, 1), (60.0, 2), (61.0, 2), (-1.0, 2)]
     )
-    func windowEdges(elapsed: TimeInterval, checks: Int) async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let session = account()
+    func windowEdges(elapsed: Double, checks: Int) async throws {
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
         #expect(try await flow.checkBeforeWrite(session) == .valid)
-        clock.advance(by: elapsed)
+        fixture.clock.advance(by: elapsed)
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         #expect(factory.probes.count == checks)
     }
 
     @Test("A plain refresh that HFR confirms starts a window too; the gate reads the session, not the flow")
     func windowLivesOnTheSession() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let session = account()
-        #expect(try await refresh(factory, clock).refresh(session, now: clock.now) == .valid)
-        clock.advance(by: 30)
-        #expect(try await refresh(factory, clock).checkBeforeWrite(session) == .valid)
+        let factory = ProbeFactory(try fixture.step())
+        let session = fixture.account()
+        #expect(try await fixture.refresh(factory).refresh(session) == .valid)
+        fixture.clock.advance(by: 30)
+        #expect(try await fixture.refresh(factory).checkBeforeWrite(session) == .valid)
         #expect(factory.probes.count == 1)
     }
 
@@ -130,41 +79,46 @@ struct SessionCheckWindowTests {
         case deletedMarkerThenRestored
         /// Another account's `md_user` merged, then the first one merged back.
         case otherIdentityThenRestored
+        /// HFR's stale-session page answered a poll of this session (`confirmStaleSession` is `expired`).
+        case staleSessionPage
     }
 
-    @Test("A login change or a logout between two writes makes the second one ask HFR again", arguments: Change.allCases)
+    @Test("A login change, a logout or HFR's stale-session page between two writes makes the second one ask HFR again",
+          arguments: Change.allCases)
     func loginChangeOrLogoutAsksAgain(change: Change) async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let session = account()
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
+        let start = fixture.start
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         switch change {
         case .loginGeneration:
             await session.advanceLoginGeneration()
         case .reloginSameAccount:
-            try await session.adoptLogin(cookies: identity("user2"), hashCheck: "fake-token", now: start)
+            try await session.adoptLogin(cookies: fixture.identity("user2"), hashCheck: "fake-token", now: start)
         case .cookiesRemovedThenRestored:
             await session.removeAllCookies()
-            await session.mergeCookies(identity("user2"), now: start)
+            await session.mergeCookies(fixture.identity("user2"), now: start)
         case .deletedMarkerThenRestored:
-            await session.mergeCookies([cookie("md_user", HFRSession.loggedOutMarker)], now: start)
-            await session.mergeCookies([cookie("md_user", "user2")], now: start)
+            await session.mergeCookies([fixture.cookie("md_user", HFRSession.loggedOutMarker)], now: start)
+            await session.mergeCookies([fixture.cookie("md_user", "user2")], now: start)
         case .otherIdentityThenRestored:
-            await session.mergeCookies([cookie("md_user", "user3")], now: start)
-            await session.mergeCookies([cookie("md_user", "user2")], now: start)
+            await session.mergeCookies([fixture.cookie("md_user", "user3")], now: start)
+            await session.mergeCookies([fixture.cookie("md_user", "user2")], now: start)
+        case .staleSessionPage:
+            let seed = await session.refreshSeed(now: start)
+            #expect(try await session.confirmStaleSession(seed: seed, now: start) == .expired(.credentialsRefused))
         }
-        clock.advance(by: 1)
+        fixture.clock.advance(by: 1)
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         #expect(factory.probes.count == 2)
     }
 
     @Test("A logged-out session is never valid from the window: no identity, no check, no write")
     func loggedOutSessionIsExpired() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let session = account()
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         await session.removeAllCookies()
         #expect(try await flow.checkBeforeWrite(session) == .expired(.noIdentityCookie))
@@ -173,48 +127,53 @@ struct SessionCheckWindowTests {
 
     @Test("A check HFR does not confirm is never reused: the next write asks again")
     func unconfirmedCheckIsNotCached() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step(profilePage: false))
-        let flow = refresh(factory, clock)
-        let session = account()
+        let factory = ProbeFactory(try fixture.step(profilePage: false))
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
         #expect(try await flow.checkBeforeWrite(session) == .unconfirmed(.unrecognizedPage))
-        clock.advance(by: 1)
+        fixture.clock.advance(by: 1)
         #expect(try await flow.checkBeforeWrite(session) == .unconfirmed(.unrecognizedPage))
         #expect(factory.probes.count == 2)
     }
 
-    @Test(
-        "A refresh that does not confirm the session, or fails, drops a window opened before",
-        arguments: [true, false]
-    )
+    @Test("A refresh that does not confirm the session, or fails, drops a window opened before", arguments: [true, false])
     func failedRefreshDropsTheWindow(thrown: Bool) async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let session = account()
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         let failing = ProbeFactory(
-            thrown ? ScriptedProbe.Step(reply: .failure(.timedOut)) : try step(profilePage: false)
+            thrown ? ScriptedProbe.Step(reply: .failure(.timedOut)) : try fixture.step(profilePage: false)
         )
-        _ = try? await refresh(failing, clock).refresh(session, now: clock.now)
-        clock.advance(by: 1)
+        _ = try? await fixture.refresh(failing).refresh(session)
+        fixture.clock.advance(by: 1)
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         #expect(factory.probes.count == 2)
+    }
+
+    @Test("A check in flight when the window is dropped (a write failed meanwhile) does not reopen it once adopted")
+    func checkStartedBeforeADropRecordsNothing() async throws {
+        let session = fixture.account()
+        let racing = ProbeFactory(try fixture.step(during: { await session.clearConfirmedCheck() }))
+        #expect(try await fixture.refresh(racing).checkBeforeWrite(session) == .valid)
+        let factory = ProbeFactory(try fixture.step())
+        fixture.clock.advance(by: 1)
+        #expect(try await fixture.refresh(factory).checkBeforeWrite(session) == .valid)
+        #expect(factory.probes.count == 1)
     }
 
     @Test("Two accounts never share a confirmed check, even with the same md_user")
     func accountsDoNotShare() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let first = account()
-        let second = account()
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let first = fixture.account()
+        let second = fixture.account()
         #expect(try await flow.checkBeforeWrite(first) == .valid)
         #expect(try await flow.checkBeforeWrite(second) == .valid)
         #expect(factory.probes.count == 2)
-        let other = account("user3")
-        let otherFactory = ProbeFactory(try step(user: "user3"))
-        #expect(try await refresh(otherFactory, clock).checkBeforeWrite(other) == .valid)
+        let other = fixture.account("user3")
+        let otherFactory = ProbeFactory(try fixture.step(user: "user3"))
+        #expect(try await fixture.refresh(otherFactory).checkBeforeWrite(other) == .valid)
         #expect(otherFactory.probes.count == 1)
         #expect(try await flow.checkBeforeWrite(first) == .valid)
         #expect(factory.probes.count == 2)
@@ -222,52 +181,13 @@ struct SessionCheckWindowTests {
 
     @Test("A failed gated write drops the window; a successful one keeps it", arguments: [true, false])
     func failedWriteDropsTheWindow(failing: Bool) async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let flow = refresh(factory, clock)
-        let session = account()
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
         let first = await Self.write(through: flow, in: session, failing: failing)
         #expect(first == (failing ? .failure(.offline) : .success(.valid)))
-        clock.advance(by: 1)
+        fixture.clock.advance(by: 1)
         #expect(try await flow.checkBeforeWrite(session) == .valid)
         #expect(factory.probes.count == (failing ? 2 : 1))
-    }
-
-    // MARK: - Through the flows
-
-    @Test("Three favourites added within a minute cost one check and three writes")
-    func flagBurstThroughTheFlow() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step(user: "user1"))
-        let flow = refresh(factory, clock)
-        let account = HFRSession(cookies: identity("user1"), hashCheck: "fake-token", now: start)
-        let page = try FlagCapture.page("P03a")
-        let writer = ScriptedFlagSession([page, page, page], hashCheck: "fake-token")
-        let link = try FlagCapture.requestURL("P03a")
-        for _ in 0..<3 {
-            let check: SessionRefreshFlow.WriteCheck = { () async throws(NetworkError) -> SessionHealth in
-                try await flow.checkBeforeWrite(account)
-            }
-            _ = try await TopicFlagFlow().follow(.addFavorite, link: link, through: writer, after: check)
-            clock.advance(by: 15)
-        }
-        #expect(factory.probes.count == 1)
-        #expect(await writer.requests.count == 3)
-    }
-
-    @Test("Every public gated write that fails makes the next one ask HFR again")
-    func failedPublicWritesDropTheWindow() async throws {
-        let clock = TestClock(start)
-        let factory = ProbeFactory(try step())
-        let session = account()
-        let refresh = refresh(factory, clock)
-        let link = try FlagCapture.requestURL("P03a")
-        let poll = try PollVoteFlowTests.poll("R83-public-own-topic-poll-form-logged-in")
-        // Each write leaves the gate and is refused by the loopback-only session (`network(.invalidRequest)`).
-        _ = try? await TopicFlagFlow(refresh: refresh).addFavorite(link: link, in: session)
-        _ = try? await TopicFlagFlow(refresh: refresh).removeFavoriteFromList(FlagSessionGateTests.cuisine, in: session)
-        _ = try? await PollVoteFlow(refresh: refresh).vote(1, in: poll, session: session)
-        _ = try? await DeletePrivateMessageFlow(refresh: refresh).delete(DeletePrivateMessageFlowTests.thread, in: session)
-        #expect(factory.probes.count == 4)
     }
 }

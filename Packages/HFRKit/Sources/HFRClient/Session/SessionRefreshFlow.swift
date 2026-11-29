@@ -13,18 +13,19 @@ import HFRParsing
 /// clearing the session; a `valid` clears the doubt, anything else leaves the session alone.
 public struct SessionRefreshFlow: Sendable {
     private let makeProbe: (@Sendable ([StoredCookie], Date) -> any SessionJar)?
-    /// The time a gated write reads to know whether the session's confirmed check is still recent (#1424).
-    let clock: @Sendable () -> Date
+    /// The monotonic time a check starts at, and a gated write reads to know whether the session's confirmed check is
+    /// still recent (#1424).
+    let clock: @Sendable () -> ContinuousClock.Instant
 
     /// A flow whose probes are fresh `HFRSession`s with the refreshed session's host policy (`probe(for:cookies:now:)`).
     public init() {
         makeProbe = nil
-        clock = { Date() }
+        clock = { ContinuousClock.now }
     }
 
     /// A flow with another probe factory and clock (tests).
     init(
-        clock: @escaping @Sendable () -> Date = { Date() },
+        clock: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
         makeProbe: @escaping @Sendable ([StoredCookie], Date) -> any SessionJar
     ) {
         self.makeProbe = makeProbe
@@ -48,9 +49,14 @@ public struct SessionRefreshFlow: Sendable {
     /// other outcome, and every thrown error, closes it.
     /// - Throws: the transport's `NetworkError` (4xx/5xx, timeout, offline, cancelled).
     public func refresh(_ session: HFRSession, now: Date = Date()) async throws(NetworkError) -> SessionHealth {
+        try await refresh(session, now: now, start: clock())
+    }
+
+    /// `refresh`, its confirmed check dated `start`.
+    func refresh(_ session: HFRSession, now: Date, start: ContinuousClock.Instant) async throws(NetworkError) -> SessionHealth {
         let health: SessionHealth
         do throws(NetworkError) {
-            health = try await check(session, now: now)
+            health = try await check(session, now: now, start: start)
         } catch {
             await session.clearConfirmedCheck()
             throw error
@@ -60,7 +66,9 @@ public struct SessionRefreshFlow: Sendable {
     }
 
     /// `refresh` without the window bookkeeping of a failure (a `valid` records it in `adoptRefresh`'s turn).
-    private func check(_ session: HFRSession, now: Date) async throws(NetworkError) -> SessionHealth {
+    private func check(
+        _ session: HFRSession, now: Date, start: ContinuousClock.Instant
+    ) async throws(NetworkError) -> SessionHealth {
         let seed = await session.refreshSeed(now: now)
         guard let identity = seed.identity else { return .expired(.noIdentityCookie) }
         var request = try Self.profilePageRequest()
@@ -78,7 +86,7 @@ public struct SessionRefreshFlow: Sendable {
         // Read after the answer: logged-in pages set `md_user` and `md_passs` again (`R55-p1` meta).
         guard await probe.userKey(now: now) == identity else { return .unconfirmed(.identityNotConfirmed) }
         let update = RefreshUpdate(seed: seed.cookies, after: await probe.cookies(now: now), hashCheck: token)
-        return try await session.adoptRefresh(update, seed: seed, now: now)
+        return try await session.adoptRefresh(update, seed: seed, now: now, start: start)
     }
 
     // MARK: - Rules

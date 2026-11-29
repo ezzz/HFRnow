@@ -12,6 +12,8 @@ struct RefreshSeed: Sendable {
     let hashCheck: String?
     /// The session's login generation: a login adopted during the refresh moves it, whatever its account and token.
     let loginGeneration: Int
+    /// The session's `confirmedCheckEpoch`: a drop of the confirmed check during the refresh moves it (#1424).
+    let checkEpoch: Int
 }
 
 /// What a confirmed refresh changes: cookies HFR set or removed, compared with the seed, and the page's token.
@@ -46,7 +48,7 @@ extension HFRSession {
     func refreshSeed(now: Date) -> RefreshSeed {
         RefreshSeed(
             identity: userKey(now: now), cookies: cookies(now: now), hashCheck: hashCheck,
-            loginGeneration: loginGeneration
+            loginGeneration: loginGeneration, checkEpoch: confirmedCheckEpoch
         )
     }
 
@@ -57,7 +59,11 @@ extension HFRSession {
     /// the actor itself, so a task cancelled on its way here changes nothing. A login adopted during the refresh
     /// (`adoptLogin`) makes it write nothing at all: identity and token cannot tell a re-login of the same account with
     /// the same token, and the probe's token belongs to the old cookies (issue #340).
-    func adoptRefresh(_ update: RefreshUpdate, seed: RefreshSeed, now: Date) throws(NetworkError) -> SessionHealth {
+    /// A `valid` also records the confirmed check of the gated writes, dated `start` (the check's start), unless it was
+    /// dropped while the refresh ran (#1424).
+    func adoptRefresh(
+        _ update: RefreshUpdate, seed: RefreshSeed, now: Date, start: ContinuousClock.Instant
+    ) throws(NetworkError) -> SessionHealth {
         if Task.isCancelled { throw .cancelled }
         guard let identity = seed.identity, userKey(now: now) == identity, loginGeneration == seed.loginGeneration else {
             return .unconfirmed(.sessionChanged)
@@ -79,7 +85,7 @@ extension HFRSession {
         mergeCookies(writes, now: now)
         if hashCheck == seed.hashCheck { updateHashCheck(update.hashCheck) }
         // Same turn as the checks above: the window opens only for the login HFR just confirmed, from the check's start (#1424).
-        recordConfirmedCheck(identity: identity, loginGeneration: seed.loginGeneration, at: now)
+        recordConfirmedCheck(identity: identity, loginGeneration: seed.loginGeneration, epoch: seed.checkEpoch, start: start)
         return .valid
     }
 }
