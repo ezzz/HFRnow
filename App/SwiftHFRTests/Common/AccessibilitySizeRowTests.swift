@@ -32,9 +32,9 @@ struct AccessibilitySizeRowTests {
         window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<60 where box.size == .zero {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return box.size != .zero
         }
         return box.size.height
     }
@@ -81,10 +81,10 @@ struct AccessibilitySizeRowTests {
         defer { window.isHidden = true }
         let title = thread.summary.displayTitle
         var found: [String] = []
-        for _ in 0..<100 where found.isEmpty {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             found = HostedAccessibility.elements(under: window).compactMap(\.accessibilityLabel).filter { $0.contains(title) }
+            return !found.isEmpty
         }
         return try #require(found.first, "the row is not in the accessibility tree")
     }

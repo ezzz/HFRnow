@@ -92,11 +92,9 @@ struct MPNotificationChecksHostedTests {
         return controller
     }
 
-    /// Waits up to 2 s for `condition`.
+    /// Waits for `condition` (the shared deadline).
     private func wait(until condition: () -> Bool) async throws {
-        for _ in 0..<100 where !condition() {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await until(condition)
     }
 
     @Test func openingSettingsShowsTheAlertWithTheSectionOutOfSight() async throws {
@@ -148,9 +146,7 @@ struct MPNotificationChecksHostedTests {
         #expect(path.shown == 1)
         try await Task.sleep(for: .milliseconds(300))
         path.screens = []
-        for _ in 0..<50 where await permission.reads == before {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await until(timeout: .seconds(30), async: { await permission.reads != before })
         try await Task.sleep(for: .milliseconds(500))
         // Whether the root's task runs again on the pop is up to SwiftUI (on the iOS 27.0 simulator it does not, measured
         // 2026-11-18); either way the alert this opening already showed stays away (`appearingAgainIsNotAnOpening`).

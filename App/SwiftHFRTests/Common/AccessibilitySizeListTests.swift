@@ -45,9 +45,9 @@ struct AccessibilitySizeListTests {
         }
         .listLook()
         let window = try host(list, height: 6_000)
-        for _ in 0..<100 where box.frames.count < Self.lengths.count {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return box.frames.count >= Self.lengths.count
         }
         window.isHidden = true
         try #require(box.frames.count == Self.lengths.count, "rows laid out: \(box.frames.keys.sorted())")

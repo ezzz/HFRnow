@@ -52,11 +52,10 @@ struct AccountMenuPlacementTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var found = Found()
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             found = Self.read(window)
-            if done(found) { break }
+            return done(found)
         }
         return found
     }

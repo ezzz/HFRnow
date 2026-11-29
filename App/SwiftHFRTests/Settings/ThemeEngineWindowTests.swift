@@ -21,14 +21,6 @@ struct ThemeEngineWindowTests {
         return model
     }
 
-    func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<500 {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     func show(_ root: some View, size: CGSize) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

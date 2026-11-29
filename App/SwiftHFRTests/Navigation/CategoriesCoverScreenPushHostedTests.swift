@@ -129,7 +129,8 @@ struct CategoriesCoverScreenPushHostedTests {
         _ label: String, in collection: UICollectionView, window: UIWindow, _ log: HostedHangWatchdog
     ) async throws {
         var row: IndexPath?
-        for _ in 0..<40 where row == nil {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while row == nil, ContinuousClock.now < deadline {
             try await frame(window, log)
             row = rowIndexPath(label, in: collection)
         }
@@ -164,7 +165,8 @@ struct CategoriesCoverScreenPushHostedTests {
         )
 
         var list: UIScrollView?
-        for _ in 0..<100 where list == nil {
+        let listDeadline = ContinuousClock.now + .seconds(60)
+        while list == nil, ContinuousClock.now < listDeadline {
             try await frame(window, log)
             list = categoryList(in: window)
         }
@@ -176,7 +178,8 @@ struct CategoriesCoverScreenPushHostedTests {
 
         let category = scrolled ? Self.lastCategory : 13
         try await selectRow("Catégorie \(category)", in: collection, window: window, log)
-        for _ in 0..<100 where !data.requests.contains(where: { $0.hasPrefix("topics:\(category):") }) {
+        let requestDeadline = ContinuousClock.now + .seconds(60)
+        while !data.requests.contains(where: { $0.hasPrefix("topics:\(category):") }), ContinuousClock.now < requestDeadline {
             try await frame(window, log)
         }
         // A push loop shows once the push has settled, over the scrolled list: give it frames.

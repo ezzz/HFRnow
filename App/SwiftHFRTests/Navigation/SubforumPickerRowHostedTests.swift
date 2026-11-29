@@ -28,15 +28,13 @@ enum HostedListRow {
         window.isHidden = false
         defer { window.isHidden = true }
         var cell = CGRect.zero
-        for _ in 0..<100 {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            guard box.frame != .zero, let collection = collectionView(in: host.view) else { continue }
+            guard box.frame != .zero, let collection = collectionView(in: host.view) else { return false }
             let cells = collection.visibleCells.map { $0.convert($0.bounds, to: window) }
-            if let holder = cells.first(where: { $0.contains(CGPoint(x: box.frame.midX, y: box.frame.midY)) }) {
-                cell = holder
-                break
-            }
+            guard let holder = cells.first(where: { $0.contains(CGPoint(x: box.frame.midX, y: box.frame.midY)) }) else { return false }
+            cell = holder
+            return true
         }
         return (box.frame, cell)
     }
@@ -57,9 +55,9 @@ enum HostedListRow {
         window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<60 where box.frame == .zero {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return box.frame != .zero
         }
         return box.frame.height
     }
