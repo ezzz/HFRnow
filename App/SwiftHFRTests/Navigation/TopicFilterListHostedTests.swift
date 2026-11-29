@@ -28,7 +28,8 @@ enum FilterCapture: CaseIterable {
     }
 
     /// The capture of the forum's list on this filter, with rows on all four: Favoris and Suivis as the app sends them
-    /// (`R1233a`, `R1233b`, #1233); the empty answers `R08-1` and `R08-3` stay in the corpus for the empty state.
+    /// (`R1233a`, `R1233b`, #1233). The empty answers `R08-1` and `R08-3` are not hosted here: the empty state is not a filter
+    /// difference.
     var capture: String {
         switch self {
         case .all: "R04-list-cat13-p1-anon"
@@ -63,7 +64,11 @@ struct TopicFilterListHostedTests {
     ) async throws -> HostedFilteredList {
         let page = try filter.page()
         let data = FakeDataSource()
-        data.topicHandler = { _, _ in page }
+        // Another forum (the pushed route's root) shows nothing, so rows of forum 13 can only come from the pushed list.
+        let empty = TopicListPage(
+            topics: [], navigation: PageNavigation(current: 1, last: 1, nextPath: nil, previousPath: nil)
+        )
+        data.topicHandler = { category, _ in category == .forum(13) ? page : empty }
         let topicFilter = TopicFilterModel(settings: InMemorySettingsStore())
         topicFilter.flag = filter.flag
         let source = TopicSource.forum(.forum(13), title: "Discussions")
@@ -130,6 +135,8 @@ struct TopicFilterListHostedTests {
             hosted.window.isHidden = true
             hosted.window.rootViewController = nil
         }
+        // Forum 13 was loaded by the pushed list (the root forum answers an empty page), with the rows of this capture.
+        #expect(hosted.model.loader.value?.groups.flatMap(\.topics).count == hosted.page.topics.count)
         #expect(hosted.model.loadedFilter == filter.flag.filter)
         #expect(!hosted.page.topics.isEmpty)
         for topic in hosted.page.topics {
@@ -138,19 +145,24 @@ struct TopicFilterListHostedTests {
     }
 
     /// Screenshots for the issue: only when `SHOTS_DIR` names a folder (fixture data, anonymized).
-    @Test("Screenshots of the four filters, light and dark (#870)", arguments: FilterCapture.allCases)
+    @Test(
+        "Screenshots of the four filters, light and dark (#870)",
+        .enabled(if: ProcessInfo.processInfo.environment["SHOTS_DIR"] != nil), arguments: FilterCapture.allCases
+    )
     func screenshots(filter: FilterCapture) async throws {
-        guard let dir = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        let dir = try #require(ProcessInfo.processInfo.environment["SHOTS_DIR"])
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         for (style, name) in [(UIUserInterfaceStyle.light, "light"), (.dark, "dark")] {
             let hosted = try await Self.host(filter, style: style)
+            defer {
+                hosted.window.isHidden = true
+                hosted.window.rootViewController = nil
+            }
             let image = UIGraphicsImageRenderer(bounds: hosted.window.bounds).image { _ in
                 hosted.window.drawHierarchy(in: hosted.window.bounds, afterScreenUpdates: true)
             }
             try #require(image.pngData()).write(to: URL(filePath: dir).appending(path: "\(filter)-\(name).png"))
-            hosted.window.isHidden = true
-            hosted.window.rootViewController = nil
         }
     }
 }
