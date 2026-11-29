@@ -48,7 +48,7 @@
 One device-only file (`Application Support/MPStorage/copies.json`, `SmallStoreDocument` version 1), keyed by account key: `post` (the thread id, legacy `dicMPStorage_postid`), `base` (the document text last read: LOT-062's merge base), `pending` (the text with the local edits not yet written, nil when none), `lastSync` (the last successful read or write), `lastSearch` (the last search that found no thread or stopped at its page limit: #1395). The texts hold pseudos: device-only, never in iCloud (ADR 0013 appendix B). Unreadable or newer file: reads answer nothing, writes throw (LOT-064 rule).
 
 ### The sync loop (HFRClient, `MPStorageSync`)
-An actor per account over an `MPStorageRemote` (`LiveMPStorageRemote` = LOT-052's transport in the account's `HFRSession`) and an `MPStorageSyncPersistence` (the app's adapter over `MPStorageCopyStore`). It never reads the state record: the app calls it only when the record allows it.
+An actor per sync model (one per account root) over an `MPStorageRemote` (`LiveMPStorageRemote` = LOT-052's transport in the account's `HFRSession`) and an `MPStorageSyncPersistence` (the app's adapter over `MPStorageCopyStore`). It never reads the state record: the app calls it only when the record allows it.
 
 | Call | What it does |
 |---|---|
