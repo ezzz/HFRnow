@@ -31,12 +31,15 @@ public struct PollVoteFlow: Sendable {
     /// Votes for the answer `choice` (a `PollOption.id`) of `poll`, a voting form read from a topic page by
     /// `PollParser`, in `session`.
     ///
-    /// The form is checked first, then the session (one GET of the profile page, which also records a fresh token),
+    /// The form is checked first, then the session (one GET of the profile page, which also records a fresh token, unless
+    /// one confirmed it less than 60 s ago, #1424),
     /// then one POST to `/user/vote.php?config=hfr.inc` carries the account's token.
     /// - Throws: `notVotable`, `unsupportedPoll`, `invalidChoice`, `sessionNotConfirmed`, `missingToken`, `alreadyVoted`,
     ///   `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
     public func vote(_ choice: Int, in poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult {
-        try await vote(choice, in: poll, through: session, after: check(session))
+        try await refresh.gatedWrite(in: session) { check async throws(PollVoteError) -> PollVoteResult in
+            try await vote(choice, in: poll, through: session, after: check)
+        }
     }
 
     // MARK: - Steps
@@ -95,12 +98,6 @@ public struct PollVoteFlow: Sendable {
 
     /// HFR's sentence to a second vote, from the same account (`W43`) or a linked one (`W44`).
     static let alreadyVotedSentence = "Désolé, vous avez déjà voté !"
-
-    /// The entry point's check: LOT-044's refresh of `session`, which also merges the cookies and token HFR sends back.
-    private func check(_ session: HFRSession) -> SessionCheck {
-        let refresh = self.refresh
-        return { () async throws(NetworkError) -> SessionHealth in try await refresh.refresh(session) }
-    }
 
     /// Lets the vote leave only after a `valid` session check; a check that could not be done is a `network` failure.
     private static func confirm(_ check: SessionCheck) async throws(PollVoteError) {

@@ -16,6 +16,8 @@ enum ModeratorAlertHarness {
         let answer: Result<ModeratorAlertAnswer, ModeratorAlertError>?
         let requests: [HTTPRequest]
         let hashChecks: [String?]
+        /// How many times the flow dropped the session's confirmed check (#1424).
+        let clearedChecks: Int
 
         /// The POST, when one was sent.
         var post: HTTPRequest? { requests.first { $0.method == .post } }
@@ -74,6 +76,9 @@ enum ModeratorAlertHarness {
                 submitted = .failure(error)
             }
         }
-        return Outcome(page: prepared, answer: submitted, requests: await session.requests, hashChecks: await session.hashChecks)
+        return Outcome(
+            page: prepared, answer: submitted, requests: await session.requests, hashChecks: await session.hashChecks,
+            clearedChecks: await session.clearedChecks
+        )
     }
 }

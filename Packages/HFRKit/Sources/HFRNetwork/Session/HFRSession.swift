@@ -38,6 +38,13 @@ public actor HFRSession: HTTPTransport {
     /// in between, even one of the same account with the same token (issue #340).
     public private(set) var loginGeneration = 0
 
+    /// The last session check HFR confirmed for the login this session holds (#1424), which a gated write may reuse for a
+    /// short window. Set only by a valid check, in the actor turn that adopts it; dropped by a login, a cookie change that
+    /// moves the identity, emptying the jar, and every check or gated write that did not succeed.
+    package private(set) var confirmedCheck: ConfirmedSessionCheck?
+    /// Moves on every drop of `confirmedCheck`: a check that started before a drop cannot record its verdict after it.
+    package private(set) var confirmedCheckEpoch = 0
+
     /// Creates a session with its own jar holding `cookies` (expired ones skipped) and the last known `hashCheck`.
     public init(cookies: [StoredCookie] = [], hashCheck: String? = nil, now: Date = Date()) {
         self.init(cookies: cookies, hashCheck: hashCheck, now: now, configuration: .ephemeral, hosts: .forum)
@@ -123,6 +130,33 @@ public actor HFRSession: HTTPTransport {
     public func advanceLoginGeneration() {
         // Wrapping: the fences only compare generations for equality, the count itself is never used.
         loginGeneration &+= 1
+        clearConfirmedCheck()
+    }
+
+    // MARK: - Confirmed check
+
+    /// Records that HFR confirmed `identity`'s login of generation `loginGeneration` by a check started at `start` (#1424),
+    /// unless the confirmed check was dropped since that check started (`epoch` is the `confirmedCheckEpoch` it read).
+    package func recordConfirmedCheck(identity: String, loginGeneration: Int, epoch: Int, start: ContinuousClock.Instant) {
+        guard epoch == confirmedCheckEpoch else { return }
+        confirmedCheck = ConfirmedSessionCheck(identity: identity, loginGeneration: loginGeneration, start: start)
+    }
+
+    /// Forgets the confirmed check, and fences out every check in flight: the next gated write asks HFR again.
+    package func clearConfirmedCheck() {
+        confirmedCheck = nil
+        // Wrapping: only compared for equality, as `loginGeneration`.
+        confirmedCheckEpoch &+= 1
+    }
+
+    /// Whether a check HFR confirmed less than `window` before `instant` covers the login this session holds at `now`:
+    /// same usable `md_user` (a response's `Set-Cookie` can change it without `mergeCookies`), same login generation. A
+    /// check recorded after `instant` (one that ended while this caller waited) covers nothing: the caller asks again.
+    package func holdsRecentConfirmedCheck(at instant: ContinuousClock.Instant, window: Duration, now: Date) -> Bool {
+        guard let confirmedCheck, let identity = userKey(now: now) else { return false }
+        let elapsed = confirmedCheck.start.duration(to: instant)
+        return confirmedCheck.identity == identity && confirmedCheck.loginGeneration == loginGeneration
+            && elapsed >= .zero && elapsed < window
     }
 
     // MARK: - Cookies
@@ -139,7 +173,10 @@ public actor HFRSession: HTTPTransport {
     /// cookies were installed (Foundation rejects malformed ones).
     @discardableResult
     public func mergeCookies(_ cookies: [StoredCookie], now: Date = Date()) -> Int {
-        Self.install(cookies, in: cookieStorage, now: now)
+        let installed = Self.install(cookies, in: cookieStorage, now: now)
+        // A logout by cookie (`deleted`, removal) or another `md_user` ends the confirmed login, even if it comes back later.
+        if let confirmedCheck, userKey(now: now) != confirmedCheck.identity { clearConfirmedCheck() }
+        return installed
     }
 
     /// Empties the jar, then installs `cookies`. Returns how many were installed.
@@ -152,6 +189,7 @@ public actor HFRSession: HTTPTransport {
     /// Empties the jar (the `hash_check` is kept; it is replaced at the next login).
     public func removeAllCookies() {
         for cookie in cookieStorage.cookies ?? [] { cookieStorage.deleteCookie(cookie) }
+        clearConfirmedCheck()
     }
 
     // MARK: - Identity
@@ -274,4 +312,17 @@ extension HFRSession {
     public func holdsMemberID(now: Date = Date()) -> Bool {
         cookies(now: now).contains { $0.isLiveMemberID(at: now) }
     }
+}
+
+// MARK: - Confirmed check
+
+/// A session check HFR confirmed (#1424): whose login, which login generation, and when the check started.
+package struct ConfirmedSessionCheck: Sendable, Equatable {
+    /// The `md_user` value the check confirmed.
+    package let identity: String
+    /// The session's login generation when the check started; a login installed since moves it.
+    package let loginGeneration: Int
+    /// When the check started, before its request left, so the window never outlasts the answer. Monotonic: a wall clock
+    /// set back or ahead never stretches the window.
+    package let start: ContinuousClock.Instant
 }
