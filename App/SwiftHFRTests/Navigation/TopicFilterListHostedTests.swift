@@ -27,13 +27,13 @@ enum FilterCapture: CaseIterable {
         }
     }
 
-    /// The capture of the forum's list on this filter. Only "Lus" (`owntopic=2`) has a logged-in capture with rows: Suivis and
-    /// Favoris were captured empty (R08-1, R08-3), so they show the list's empty state, not a hand-built page (LESSONS 36).
+    /// The capture of the forum's list on this filter, with rows on all four: Favoris and Suivis as the app sends them
+    /// (`R1233a`, `R1233b`, #1233); the empty answers `R08-1` and `R08-3` stay in the corpus for the empty state.
     var capture: String {
         switch self {
         case .all: "R04-list-cat13-p1-anon"
-        case .favorites: "R08-3-list-cat13-owntopic3-empty"
-        case .tracked: "R08-1-list-cat13-owntopic1-empty"
+        case .favorites: "R1233a-list-cat13-favoris-app-url"
+        case .tracked: "R1233b-list-cat13-suivis-app-url"
         case .read: "R08-2-list-cat13-owntopic2"
         }
     }
@@ -53,13 +53,13 @@ enum FilterCapture: CaseIterable {
 
 /// #870: the four filters of a forum's list (Tous, Favoris, Suivis, Lus) draw through one list and one row component; they differ
 /// only by what legacy's `topicHasFlag` gates (`MainWindow.swift:513-518` @ 87fe0d1c). This is the iPhone route: the
-/// `TopicsColumn` that `RootTabsView` builds for the selected source (the iPad sidebar is `TopicFilterSidebarHostedTests`; the
-/// `openedCategory` push of `RootTabsView` is not hosted, #870).
+/// `TopicsColumn` that `RootTabsView` builds for the selected source, and the list its `openedCategory` push shows (the iPad
+/// sidebar is `TopicFilterSidebarHostedTests`).
 @MainActor
 @Suite(.serialized)
 struct TopicFilterListHostedTests {
     static func host(
-        _ filter: FilterCapture, width: CGFloat = 402, style: UIUserInterfaceStyle = .light
+        _ filter: FilterCapture, width: CGFloat = 402, style: UIUserInterfaceStyle = .light, pushed: Bool = false
     ) async throws -> HostedFilteredList {
         let page = try filter.page()
         let data = FakeDataSource()
@@ -67,17 +67,22 @@ struct TopicFilterListHostedTests {
         let topicFilter = TopicFilterModel(settings: InMemorySettingsStore())
         topicFilter.flag = filter.flag
         let source = TopicSource.forum(.forum(13), title: "Discussions")
+        // Pushed: the column starts on another forum and `openedCategory` pushes forum 13 (`RootTabsView.swift`, #870).
         let navigation = NavigationModel(
-            dataSource: data, sessionIsLoggedIn: { true }, startupSource: source, topicFilter: topicFilter
+            dataSource: data, sessionIsLoggedIn: { true }, startupSource: pushed ? .forum(.forum(1), title: "Autre") : source,
+            topicFilter: topicFilter
         )
         let root = NavigationStack { TopicsColumn(navigation: navigation, composer: nil) }
             .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+            // The pushed category list shows the account button, which reads the accounts (`showsAccountMenu: true`).
+            .environment(AccountsModel.preview())
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: width, height: 874)
         window.overrideUserInterfaceStyle = style
         window.rootViewController = UIHostingController(rootView: root)
         window.isHidden = false
+        if pushed { navigation.openedCategory = source }
         let model = navigation.topicList(for: source)
         for _ in 0..<60 {
             try await Task.sleep(for: .milliseconds(50))
@@ -105,10 +110,47 @@ struct TopicFilterListHostedTests {
         for topic in hosted.page.topics {
             #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
         }
-        if filter == .read { #expect(!hosted.page.topics.isEmpty) }
+        #expect(!hosted.page.topics.isEmpty, "\(filter) capture has no rows")
         // The Tous / Favoris / Suivis / Lus control is the one `TopicFlagFilterPicker` of `ForumScopeBar`
         // (`MainWindow.swift:683-696` @ 87fe0d1c).
         let labels = HostedAccessibility.elements(under: hosted.window).compactMap(\.accessibilityLabel)
         for title in ["Tous", "Favoris", "Suivis", "Lus"] { #expect(labels.contains(title), "\(title) not in \(labels)") }
+    }
+
+    @Test(
+        "The category list pushed by openedCategory draws every filter through the same list and rows (#870)",
+        arguments: FilterCapture.allCases
+    )
+    func pushedCategoryUsesTheSharedListAndRows(filter: FilterCapture) async throws {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        let baseline = TopicRowView.builds
+        let hosted = try await Self.host(filter, pushed: true)
+        defer {
+            hosted.window.isHidden = true
+            hosted.window.rootViewController = nil
+        }
+        #expect(hosted.model.loadedFilter == filter.flag.filter)
+        #expect(!hosted.page.topics.isEmpty)
+        for topic in hosted.page.topics {
+            #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
+        }
+    }
+
+    /// Screenshots for the issue: only when `SHOTS_DIR` names a folder (fixture data, anonymized).
+    @Test("Screenshots of the four filters, light and dark (#870)", arguments: FilterCapture.allCases)
+    func screenshots(filter: FilterCapture) async throws {
+        guard let dir = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        for (style, name) in [(UIUserInterfaceStyle.light, "light"), (.dark, "dark")] {
+            let hosted = try await Self.host(filter, style: style)
+            let image = UIGraphicsImageRenderer(bounds: hosted.window.bounds).image { _ in
+                hosted.window.drawHierarchy(in: hosted.window.bounds, afterScreenUpdates: true)
+            }
+            try #require(image.pngData()).write(to: URL(filePath: dir).appending(path: "\(filter)-\(name).png"))
+            hosted.window.isHidden = true
+            hosted.window.rootViewController = nil
+        }
     }
 }
