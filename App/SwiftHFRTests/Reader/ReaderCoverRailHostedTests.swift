@@ -46,14 +46,31 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
         case shortPage
     }
 
-    /// Each move, then three seconds of layout passes: the page's bottom inset and the column's items never change from what
-    /// they were before the move (the strip keeps its height, the column its items: no second « Actualiser », the bubble not
-    /// among them), the pill shows at the end and not 10 points above it, and nothing moves the page. Red at a03e0481 (the
-    /// first fix: its strip came with the end) and at dev-swift (the bubble and the refresh went in and out of the column).
-    @Test(arguments: Move.allCases)
-    func theColumnAndThePageStayStillAtTheEnd(move: Move) async throws {
-        let heights = move == .shortPage ? try await shortPageHeights() : [900, 900, 900]
-        let (window, web) = try await open(heights: heights)
+    /// Where the reader is: every layout `ReaderBottomBar.placement` decides for, from the one `PhoneDisplayPolicy` rule.
+    enum Layout: CaseIterable, Sendable {
+        /// The cover screen: 466 × 678, compact width, the tab bar root with its tabs hidden by the reader.
+        case cover
+        /// The inner screen in landscape (operator's device check of 2026-11-29, after #1479): 890 × 626, regular in both
+        /// dimensions, the split with the Favoris list beside the reader, the bars in the system's column on the right edge.
+        case innerLandscape
+        /// The inner screen in portrait: 1004 × 1427, regular in both dimensions, the topic alone (LOT-147).
+        case innerPortrait
+        /// A regular iPhone in portrait (402 × 874, compact width): only off a foldable, whose own screen has the cover's column.
+        case regularIPhone
+    }
+
+    /// Each move, then three seconds of layout passes, in every layout: the page's bottom inset never changes from what it was
+    /// before the move, nothing moves the page, and the bar's items change at most once (no blinking). Where the bars are in
+    /// the system's side column (`PhoneDisplayPolicy.barsInSideColumn`) the column's items never change at all (no second
+    /// « Actualiser », the bubble not among them) and the pill shows at the end and not 10 points above it. Red at dev-swift
+    /// (the bubble and the refresh went in and out of the column), at a03e0481 (the first fix: its strip came with the end), and
+    /// for the inner screen in landscape at d73cd9f0 (the rail was the cover's only, decided from the display kind).
+    @Test(arguments: Layout.allCases, Move.allCases)
+    func theBarsAndThePageStayStillAtTheEnd(layout: Layout, move: Move) async throws {
+        // The Duo simulator's screen has the cover's column in every window: a regular iPhone exists only off a foldable (CI).
+        guard layout != .regularIPhone || !Self.isAFoldable else { return }
+        let heights = move == .shortPage ? try await shortPageHeights(layout) : [900, 900, 900]
+        let (window, web) = try await open(heights: heights, layout: layout)
         defer { window.isHidden = true }
         let scrollView = web.scrollView
         func end() -> CGFloat { scrollView.contentSize.height + scrollView.contentInset.bottom - scrollView.bounds.height }
@@ -71,27 +88,53 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
         }
         let target = scrollView.contentOffset.y
         let seen = try await Self.sample(window, web, for: .seconds(3))
-        let last = seen[seen.count - 1]
-        print("ReaderCoverRailHostedTests \(move): before \(before); then \(seen)")
-        #expect(seen.allSatisfy { $0.insetBottom == before.insetBottom }, "\(move): the bottom inset changed: \(before) then \(seen)")
-        #expect(seen.allSatisfy { $0.bottom == before.bottom }, "\(move): the column's items changed: \(before) then \(seen)")
-        #expect(seen.allSatisfy { $0.offset == target }, "\(move): the page moved from \(target): \(seen)")
-        #expect(!last.bottom.contains("Actualiser") && last.topTrailing.filter { $0 == "Actualiser" }.count == 1, "\(last)")
-        #expect(!last.bottom.contains { $0.contains(" / ") }, "the page bubble is not a column item: \(last)")
-        switch move {
-        case .toTheEnd: #expect(last.showsBubble, "\(move): no pill at the end: \(last)")
-        case .upFromTheEnd: #expect(!last.showsBubble, "\(move): the pill stayed 10 points above the end: \(last)")
-        // The end or not by the page's own rounding; a short page under its strip: either way still, as checked above.
-        case .justShortOfTheEnd, .shortPage: break
-        }
+        let rail = Self.barsInSideColumn(window, layout: layout)
+        print("ReaderCoverRailHostedTests \(layout) \(move) rail \(rail): window \(window.safeAreaInsets), before \(before); then \(seen)")
+        let what = "\(layout) \(move)"
+        #expect(seen.allSatisfy { $0.insetBottom == before.insetBottom }, "\(what): the bottom inset changed: \(before) then \(seen)")
+        #expect(seen.allSatisfy { $0.offset == target }, "\(what): the page moved from \(target): \(seen)")
+        let itemStates = seen.map(\.bottom).reduce(into: [[String]]()) { if $0.last != $1 { $0.append($1) } }
+        #expect(itemStates.count <= 2, "\(what): the bar's items blinked: \(itemStates)")
+        if rail { Self.expectStillColumn(before: before, seen: seen, move: move, what: what) }
     }
 }
 
 extension ReaderCoverRailHostedTests {
+    /// In the side column: its items never change, one « Actualiser » (the top one), the bubble not among them, drawn at the end
+    /// and gone 10 points above it.
+    private static func expectStillColumn(before: Bars, seen: [Bars], move: Move, what: String) {
+        let last = seen[seen.count - 1]
+        #expect(seen.allSatisfy { $0.bottom == before.bottom }, "\(what): the column's items changed: \(before) then \(seen)")
+        #expect(!last.bottom.contains("Actualiser") && last.topTrailing.filter { $0 == "Actualiser" }.count == 1, "\(last)")
+        #expect(!last.bottom.contains { $0.contains(" / ") }, "\(what): the page bubble is not a column item: \(last)")
+        switch move {
+        case .toTheEnd: #expect(last.showsBubble, "\(what): no pill at the end: \(last)")
+        case .upFromTheEnd: #expect(!last.showsBubble, "\(what): the pill stayed 10 points above the end: \(last)")
+        // The end or not by the page's own rounding; a short page under its strip: either way still, as checked above.
+        case .justShortOfTheEnd, .shortPage: break
+        }
+    }
+
+    /// Whether the app lays the reader's controls as a rail in this window: the one rule (`PhoneDisplayPolicy.barsInSideColumn`)
+    /// on the window as hosted (the Duo simulator's own column makes any window one-sided).
+    private static func barsInSideColumn(_ window: UIWindow, layout: Layout) -> Bool {
+        let insets = window.safeAreaInsets
+        let shape = WindowShape(
+            isPortrait: window.bounds.height > window.bounds.width, horizontalSafeAreaInset: max(insets.left, insets.right),
+            hasOneSidedInset: (insets.left > 0) != (insets.right > 0)
+        )
+        let kind: PhoneDisplayKind = switch layout {
+        case .cover: .duoCover
+        case .innerLandscape, .innerPortrait: .duoInner
+        case .regularIPhone: .other
+        }
+        return PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: kind, window: shape)
+    }
+
     /// One message whose page ends 20 points inside the bubble strip's 42 (the strip of the first fix): measured on a first page of
     /// one 900-point message (the page's own chrome around it), against the window's bottom safe area without any strip.
-    private func shortPageHeights() async throws -> [Int] {
-        let (window, web) = try await open(heights: [900])
+    private func shortPageHeights(_ layout: Layout) async throws -> [Int] {
+        let (window, web) = try await open(heights: [900], layout: layout)
         defer { window.isHidden = true }
         let scrollView = web.scrollView
         let chrome = scrollView.contentSize.height - 900
@@ -99,10 +142,10 @@ extension ReaderCoverRailHostedTests {
         return [Int(visible - chrome - 20)]
     }
 
-    /// The roots in a cover-screen window with topic 1 (page 1 of 3, one message per height) open from Favoris, once its page is
+    /// The roots in a window of `layout` with topic 1 (page 1 of 3, one message per height) open from Favoris, once its page is
     /// shown and the column holds its items.
-    private func open(heights: [Int]) async throws -> (UIWindow, WKWebView) {
-        let window = try host(heights: heights)
+    private func open(heights: [Int], layout: Layout) async throws -> (UIWindow, WKWebView) {
+        let window = try host(heights: heights, layout: layout)
         #expect(await until({ Self.views(in: window).contains { $0 is WKWebView } }, timeout: .seconds(30)))
         let web = try #require(Self.views(in: window).compactMap { $0 as? WKWebView }.first)
         let total = CGFloat(heights.reduce(0, +))
@@ -151,7 +194,7 @@ extension ReaderCoverRailHostedTests {
         )
     }
 
-    private func host(heights: [Int]) throws -> UIWindow {
+    private func host(heights: [Int], layout: Layout) throws -> UIWindow {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
         let pages = FakeTopicPages { target in Self.page(target.page, heights: heights) }
@@ -168,23 +211,36 @@ extension ReaderCoverRailHostedTests {
             .environment(makeModel(store: InMemoryCredentialStore())))
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
-        if !Self.isAFoldable {
-            // Not a foldable by its model: the side inset alone makes the window a cover screen (`PhoneDisplayPolicy`).
+        if !Self.isAFoldable || layout != .cover {
+            // Not a foldable by its model: the side inset alone makes the window a cover screen (`PhoneDisplayPolicy`); the inner
+            // screen is the split root on a `.phone` (`.duoInner`).
             view = AnyView(view.environment(\.rootLayoutIdiom, .phone).environment(\.tabSplitIdiom, .phone)
                 .environment(\.rootLayoutModelIdentifier, "iPhone18,1"))
         }
         let controller = UIHostingController(rootView: view)
         window.rootViewController = controller
-        if !Self.isAFoldable {
-            window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
-            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 44)
-            controller.traitOverrides.horizontalSizeClass = .compact
-            controller.traitOverrides.verticalSizeClass = .regular
-        }
+        Self.shape(window, controller, as: layout)
         window.isHidden = false
         window.layoutIfNeeded()
         root.favorites.selectedTopic = favoriteTopic(1)
         return window
+    }
+
+    /// The window's size and size classes for `layout` (LOT-147's measured windows). On the Duo simulator the cover is its own
+    /// screen, left as it is.
+    private static func shape(_ window: UIWindow, _ controller: UIViewController, as layout: Layout) {
+        let (size, horizontal): (CGSize, UIUserInterfaceSizeClass) = switch layout {
+        case .cover: (CGSize(width: 466, height: 678), .compact)
+        case .innerLandscape: (CGSize(width: 890, height: 626), .regular)
+        case .innerPortrait: (CGSize(width: 1004, height: 1427), .regular)
+        case .regularIPhone: (CGSize(width: 402, height: 874), .compact)
+        }
+        if layout == .cover, isAFoldable { return }
+        window.frame = CGRect(origin: .zero, size: size)
+        // The cover's column as a side inset (`CoverScreenThumbActionsTests`).
+        if layout == .cover { controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 44) }
+        controller.traitOverrides.horizontalSizeClass = horizontal
+        controller.traitOverrides.verticalSizeClass = .regular
     }
 
     private static func views(in view: UIView) -> [UIView] { [view] + view.subviews.flatMap { views(in: $0) } }
@@ -204,8 +260,10 @@ extension ReaderCoverRailHostedTests {
     /// The "N / M" pill on screen: a control centred under the page (the column and its spacers leave the middle free), in the
     /// window's lower 170 points, outside a tab bar (the emulated window's root keeps one in its hierarchy). The bubble's `Menu`
     /// is drawn by a UIKit control (`HostingUIButton` on iOS 27.2); the column's buttons are on the right edge.
-    private static func bubbles(in window: UIWindow) -> [String] {
-        let content = window.rootViewController?.view.safeAreaLayoutGuide.layoutFrame ?? window.bounds
+    private static func bubbles(in window: UIWindow, web: WKWebView) -> [String] {
+        // The reader's column inside the window's safe area: the split's detail beside the list, or the whole cover window.
+        let safe = window.rootViewController?.view.safeAreaLayoutGuide.layoutFrame ?? window.bounds
+        let content = web.convert(web.bounds, to: window).intersection(safe)
         return views(in: window).compactMap { view in
             guard view is UIControl, view.window != nil, !view.isHidden, view.alpha > 0.01,
                   !sequence(first: view, next: \.superview).contains(where: { $0 is UITabBar }) else { return nil }
@@ -223,7 +281,7 @@ extension ReaderCoverRailHostedTests {
             bars.topTrailing += (controller.navigationItem.rightBarButtonItems ?? []).map(title)
             bars.topTrailing += controller.navigationItem.trailingItemGroups.flatMap(\.barButtonItems).map(title)
         }
-        bars.bubbles = bubbles(in: window)
+        bars.bubbles = bubbles(in: window, web: web)
         return bars
     }
 
