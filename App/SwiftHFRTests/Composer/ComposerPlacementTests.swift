@@ -181,9 +181,7 @@ struct ComposerPlacementTests: ReaderWebTesting {
     }
 
     private static func waitUntil(_ condition: () -> Bool) async {
-        // Not the shared `until`: this type is a `ReaderWebTesting`, whose instance `until` shadows it in a static context.
-        let deadline = ContinuousClock.now + .seconds(60)
-        while !condition(), ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+        await SwiftHFRTests.until(condition)
     }
 
     private static func waitForTextView(in view: UIView) async -> UITextView? {

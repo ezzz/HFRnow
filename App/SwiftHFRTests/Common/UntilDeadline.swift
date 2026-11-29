@@ -11,7 +11,7 @@ func until(every interval: Duration = .milliseconds(20), timeout: Duration = .se
     let clock = ContinuousClock()
     let deadline = clock.now + timeout
     while !condition() {
-        if clock.now > deadline { return condition() }
+        if clock.now > deadline || Task.isCancelled { return condition() }
         try? await Task.sleep(for: interval)
     }
     return true
@@ -25,7 +25,7 @@ func until(
     let clock = ContinuousClock()
     let deadline = clock.now + timeout
     while await !condition() {
-        if clock.now > deadline { return await condition() }
+        if clock.now > deadline || Task.isCancelled { return await condition() }
         try? await Task.sleep(for: interval)
     }
     return true

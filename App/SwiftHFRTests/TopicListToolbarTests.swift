@@ -43,13 +43,13 @@ struct TopicListToolbarTests {
         defer { window.isHidden = true }
         var found = Bar()
         var previous: Bar?
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             found = read(window)
             // Settled: ready and unchanged for two reads, so a group installed a frame later is still seen.
-            if ready(found), let last = previous, last.leading == found.leading, last.trailing == found.trailing { break }
+            if ready(found), let last = previous, last.leading == found.leading, last.trailing == found.trailing { return true }
             previous = found
+            return false
         }
         return found
     }

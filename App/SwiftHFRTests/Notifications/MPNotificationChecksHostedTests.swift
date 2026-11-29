@@ -146,7 +146,8 @@ struct MPNotificationChecksHostedTests {
         #expect(path.shown == 1)
         try await Task.sleep(for: .milliseconds(300))
         path.screens = []
-        await until(timeout: .seconds(30), async: { await permission.reads != before })
+        // A re-read that may not come (see below): a short bounded watch, not a deadline (#1446 owns negative waits).
+        await until(timeout: .seconds(1), async: { await permission.reads != before })
         try await Task.sleep(for: .milliseconds(500))
         // Whether the root's task runs again on the pop is up to SwiftUI (on the iOS 27.0 simulator it does not, measured
         // 2026-11-18); either way the alert this opening already showed stays away (`appearingAgainIsNotAnOpening`).
