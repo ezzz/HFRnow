@@ -135,6 +135,8 @@ struct ScreenLargeTitle: View {
                 .scaledFont(.largeTitle)
                 .fontWeight(.bold)
                 .themedTitle()
+                // Spooktober soft: the candelabra and the bat after the title, where they fit on its line (#1469).
+                .samainTitleArt()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .onScrollVisibilityChange { visibility.report($0) }

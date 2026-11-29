@@ -4,10 +4,10 @@ import HFRModels
 
 // No legacy counterpart @ 87fe0d1c (legacy has no Halloween theme; GAP row of LOT-191).
 /// Where the Samain themes put their art on a screen's background, behind the content (THEMES.md §2, §4 rule 7, §6; board
-/// `theme-samain.jpg`). Spooktober soft keeps to the top trailing corner and the large title's row (#1469), at full opacity
-/// except its web (rule 9's exception), so the bat keeps its contrast on the dark variant (§4 rule 7); Spooktober abusé covers
-/// more of the screen and is drawn at `fullOpacity`, so the text native screens draw on its background stays readable. Each
-/// column of a split view lays out its own.
+/// `theme-samain.jpg`). Spooktober soft keeps to the top trailing corner (#1469; its candelabra and bat are in the large title's
+/// row, `SamainTitleArt`), its web faded (rule 9's exception) and the rest at full opacity, so the bat keeps its contrast on the
+/// dark variant (§4 rule 7); Spooktober abusé covers more of the screen and is drawn at `fullOpacity`, so the text native screens
+/// draw on its background stays readable. Each column of a split view lays out its own.
 /// Pure, so the limits are tested. Coordinates are the screen's, origin top leading, insets included.
 nonisolated enum SamainLayout {
     /// What a decoration is: the asset and its aspect ratio (the trimmed render, `tooling/art/noel-crossings/derive.swift samain`).
@@ -74,36 +74,28 @@ nonisolated enum SamainLayout {
         return all.filter { screen.contains($0.frame) }
     }
 
-    /// The soft theme's art as on the operator's board (`theme-samain.jpg`, #1469): a web in the top trailing corner, and a
-    /// candelabra with a small bat in the large title's row. Where the board puts art under system text, the status bar's time and
-    /// icons, the web is nudged down to start just under the status bar (§4 rule 9; the dark rim is white, so art under white icons
-    /// would erase them). It still passes behind the navigation bar's trailing button, at `webOpacity` (the exception of rule 9,
-    /// tested), and ends above the first content row. The pair keeps to the title row's trailing half, left of the web: a title of
-    /// up to about half the width stays clear, and a narrower screen or one without a status bar keeps the web alone.
+    /// The soft theme's backdrop is the web in the top trailing corner, as on the operator's board (`theme-samain.jpg`, #1469); the
+    /// candelabra and the bat are not placed here but in the large title's own row (`SamainTitleArt`), where they cannot be under
+    /// text. Where the board puts art under system text, the status bar's time and icons, the web is nudged down to start just
+    /// under the status bar (§4 rule 9; the dark rim is white, so art under white icons would erase them). It is no taller than the
+    /// navigation bar's row, so it is never over a content row (the final review of #1441 saw it cover the first one), and it is
+    /// drawn at `webOpacity`, without a rim, because the navigation bar's trailing button sits on it (the exception of rule 9,
+    /// tested on rendered pixels). A screen without a status bar inset (a phone in landscape, the Duo) has a compact bar: the web
+    /// is shorter there.
     private static func soft(in size: CGSize, topInset: CGFloat) -> [Piece] {
-        let side = min(72, size.width * 0.2)
+        let height = topInset >= statusBarMinimumInset ? navigationRow : compactNavigationRow
+        let side = min(height, size.width * 0.2)
         let web = CGRect(x: size.width - side, y: topInset, width: side, height: side)
-        var pieces = [Piece(art: .web, frame: web, mirrored: true, opacity: webOpacity)]
-        guard size.width >= titleArtMinimumWidth, topInset >= titleArtMinimumInset else { return pieces }
-        let rowTop = topInset + navigationRow
-        let candelabra = frame(.candelabra, height: 52, trailing: web.minX - 6 - batHeight * Art.bat.aspectRatio - 6, top: rowTop + 2)
-        pieces.append(Piece(art: .candelabra, frame: candelabra))
-        pieces.append(Piece(art: .bat, frame: frame(.bat, height: batHeight, trailing: web.minX - 6, top: candelabra.minY + 8)))
-        return pieces
+        return [Piece(art: .web, frame: web, mirrored: true, opacity: webOpacity)]
     }
 
-    private static let batHeight: CGFloat = 14
-
-    /// The height of a navigation bar's own row and of the large title's under it: the soft web stays above the content that
-    /// follows them (the final review of #1441 saw it cover the first row).
+    /// The height of a navigation bar's own row: the soft web is no taller, so it stays above the content that follows it (the
+    /// final review of #1441 saw it cover the first row).
     static let navigationRow: CGFloat = 44
-    static let largeTitleRow: CGFloat = 56
-    static let titleRows = navigationRow + largeTitleRow
-    /// The narrowest screen that gets the pair beside the title, and the web's opacity (rule 9's exception).
-    static let titleArtMinimumWidth: CGFloat = 360
-    /// A screen with no status bar inset (the Duo's, measured in a render) lays its navigation bar out on one row, with no large
-    /// title under it: the pair would sit behind the trailing button.
-    static let titleArtMinimumInset: CGFloat = 20
+    /// A status bar's inset starts here; below it (a phone in landscape, the Duo) the navigation bar is one compact row of
+    /// `compactNavigationRow`. The web's opacity (rule 9's exception).
+    static let statusBarMinimumInset: CGFloat = 20
+    static let compactNavigationRow: CGFloat = 32
     static let webOpacity = 0.25
 
     /// Webs in both top corners (below the status bar), the moon behind the title with two bats, pumpkins and the candelabra
