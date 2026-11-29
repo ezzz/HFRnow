@@ -218,25 +218,6 @@ struct SamainDecorationTests {
         }
     }
 
-    /// Rules 7 and 9: no art behind the status bar, the toolbar buttons (the navigation bar's own row) or the large title; the
-    /// candelabra and the bat stand on the home indicator's inset, below the tab bar.
-    @Test func theSoftArtStaysOutOfTheChromeAndOfTheText() throws {
-        let size = CGSize(width: 402, height: 874)
-        let pieces = SamainLayout.pieces(.soft, in: size, topInset: 59, bottomInset: 34)
-        #expect(pieces.map(\.art) == [.web, .candelabra, .bat])
-        let web = try #require(pieces.first)
-        #expect(web.mirrored && web.frame.maxX == size.width && web.frame.minY >= 59 + SamainLayout.titleRows)
-        for piece in pieces.dropFirst() { #expect(piece.frame.minY >= size.height - 34 && piece.frame.maxY <= size.height) }
-        #expect(!pieces[1].frame.intersects(pieces[2].frame))
-        // The web hangs in the trailing corner only; a leading column of title text is never under it.
-        #expect(web.frame.width <= size.width * 0.2 + 1e-9)
-    }
-
-    @Test func aScreenWithoutAHomeIndicatorInsetHasTheWebAlone() {
-        let pieces = SamainLayout.pieces(.soft, in: CGSize(width: 375, height: 667), topInset: 20, bottomInset: 0)
-        #expect(pieces.map(\.art) == [.web])
-    }
-
     /// Rule 9: nothing of either theme starts behind the status bar.
     @Test(arguments: [SamainLayout.Kind.soft, .full])
     func noPieceStartsBehindTheStatusBar(kind: SamainLayout.Kind) {

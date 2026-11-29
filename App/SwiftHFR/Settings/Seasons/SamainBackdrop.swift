@@ -1,52 +1,35 @@
 import SwiftUI
 
 /// The Samain themes' art on the screen background (`SamainLayout`): static, so it stays with Reduce Motion; drawn once per size,
-/// never touched, never read by VoiceOver (THEMES.md §4 rules 6–8). One layer, so where pieces overlap it is never denser than the
+/// never touched, never read by VoiceOver (THEMES.md §4 rules 6-8). One layer, so where pieces overlap it is never denser than the
 /// kind's opacity.
 struct SamainBackdrop: View {
     let kind: SamainLayout.Kind
     @Environment(\.seasonalDecorationsHidden) private var hidden
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
 
-    /// The piece's image: the soft theme's bat as a silhouette in the draft's colour for the scheme, the rest as rendered.
-    @ViewBuilder private func art(_ piece: SamainLayout.Piece) -> some View {
-        if piece.art == .bat, kind == .soft {
-            let colour = scheme == .dark ? SamainLayout.batOnDark : SamainLayout.batOnLight
-            Image(piece.art.rawValue)
-                .renderingMode(.template)
-                .resizable()
-                .foregroundStyle(Color(red: Double(colour.red) / 255, green: Double(colour.green) / 255, blue: Double(colour.blue) / 255))
-        } else {
-            Image(piece.art.rawValue).resizable()
-        }
+    private static func pieces(_ kind: SamainLayout.Kind, _ geometry: BackdropGeometry) -> [SamainLayout.Piece] {
+        guard geometry.isKnown else { return [] }
+        return SamainLayout.pieces(kind, in: geometry.size, topInset: geometry.top, bottomInset: geometry.bottom)
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let insets = proxy.safeAreaInsets
-            let size = CGSize(
-                width: proxy.size.width + insets.leading + insets.trailing,
-                height: proxy.size.height + insets.top + insets.bottom
-            )
+        BackdropReader { geometry in
             ZStack(alignment: .topLeading) {
                 ForEach(
-                    Array(SamainLayout.pieces(kind, in: size, topInset: insets.top, bottomInset: insets.bottom).enumerated()),
+                    Array(Self.pieces(kind, geometry).enumerated()),
                     id: \.offset
                 ) { piece in
-                    art(piece.element)
-                        .frame(width: piece.element.frame.width, height: piece.element.frame.height)
-                        .scaleEffect(x: piece.element.mirrored ? -1 : 1, y: 1)
+                    SamainPieceView(piece: piece.element, kind: kind)
                         .position(x: piece.element.frame.midX, y: piece.element.frame.midY)
                 }
             }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .compositingGroup()
-            .samainRim(scheme, enabled: kind == .soft)
             // The witch sweeps the decorations away: they fade as she passes, at once with Reduce Motion (THEMES.md §5).
             .opacity(hidden ? 0 : kind.opacity)
             .animation(reduceMotion ? nil : .easeIn(duration: NoelPackingModel.duration * 0.6), value: hidden)
-            .offset(x: -insets.leading, y: -insets.top)
+            .offset(geometry.offset)
         }
         // The keyboard never moves the art.
         .ignoresSafeArea(.keyboard)

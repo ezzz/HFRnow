@@ -26,13 +26,10 @@ extension SeasonalTheme {
 /// touched, never read by VoiceOver (THEMES.md §4 rules 6–8).
 private struct NoelAbuseBackdrop: View {
     var body: some View {
-        GeometryReader { proxy in
-            let size = CGSize(
-                width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
-                height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
-            )
-            let top = proxy.safeAreaInsets.top
-            let bottom = proxy.safeAreaInsets.bottom
+        BackdropReader { geometry in
+            let size = geometry.size
+            let top = geometry.top
+            let bottom = geometry.bottom
             ZStack(alignment: .topLeading) {
                 Canvas { context, _ in
                     guard let star = context.resolveSymbol(id: 0) else { return }
@@ -57,7 +54,7 @@ private struct NoelAbuseBackdrop: View {
             // One layer, then faded: where pieces overlap (a star behind the tree) the art is never denser than `artOpacity`.
             .compositingGroup()
             .opacity(NoelAbuseLayout.artOpacity)
-            .offset(x: -proxy.safeAreaInsets.leading, y: -top)
+            .offset(geometry.offset)
         }
         // The keyboard never moves the art: the tree and gifts stay on the home indicator's inset behind the composer.
         .ignoresSafeArea(.keyboard)
