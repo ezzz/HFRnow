@@ -7,7 +7,7 @@ enum MPDarkTopic {
     /// The switch's label: the function's own title.
     static let title = "MP multiples → dark topic"
 
-    /// What it does, shown under the switch (no ⓘ, operator 2026-11-17) and read as its hint. Says the switch-off path and what
+    /// What it does, shown under the ⓘ (like the other options, #1128) and read as its hint. Says the switch-off path and what
     /// MP storage adds (the option works without it, #858).
     static let explanation = "Lit les MP multiples comme un sujet : la liste montre la page où tu en étais (⚑ page / pages), "
         + "garde la conversation non lue tant que tu n'as pas atteint sa dernière page, et la rouvre à cet endroit. "
