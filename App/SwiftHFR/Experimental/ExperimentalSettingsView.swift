@@ -87,8 +87,11 @@ struct ExperimentalFeatureRow: View {
     /// Starts the row with its explanation shown (the layout test renders that state).
     var isExplained = false
 
+    /// The ⓘ's VoiceOver label: it names its option, since a page lists several.
+    static func infoLabel(for feature: ExperimentalFeature) -> String { "À propos de « \(feature.title) »" }
+
     var body: some View {
-        SettingsInfoRow(infoLabel: "Explication", isExplained: isExplained) {
+        SettingsInfoRow(infoLabel: Self.infoLabel(for: feature), isExplained: isExplained) {
             Toggle(feature.title, isOn: Binding(
                 get: { settings.isOn(feature) },
                 set: { settings.set(feature, isOn: $0) }

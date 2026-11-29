@@ -139,9 +139,9 @@ struct SettingsInfoRowInlineRenderedTests {
     /// Whether `shot` has ink within `slack` pixels of (`xPos`, `yPos`): a control a fraction of a point lower or higher, as the taller
     /// cell sets it, redraws the same shapes with other anti-aliasing.
     private static func hasInkNear(_ shot: Shot, _ xPos: Int, _ yPos: Int, slack: Int) -> Bool {
-        for dy in -slack...slack {
-            for dx in -slack...slack {
-                let nearX = xPos + dx, nearY = yPos + dy
+        for deltaY in -slack...slack {
+            for deltaX in -slack...slack {
+                let nearX = xPos + deltaX, nearY = yPos + deltaY
                 if nearX >= 0, nearX < shot.width, nearY >= 0, nearY < shot.height, isInked(shot, nearX, nearY) { return true }
             }
         }
