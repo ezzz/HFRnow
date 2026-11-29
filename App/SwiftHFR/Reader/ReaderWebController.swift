@@ -90,6 +90,8 @@ final class ReaderWebController: NSObject {
     /// it comes back (#1187).
     private var inFlightSources: [ObjectIdentifier: String] = [:], cutImageSources: [String] = []
     private var appliedScrollID: Int?
+    /// The page on screen kept over the web view while a refresh is put back in place (#1421, `+RefreshCover`).
+    var refreshCover: ReaderRefreshCover?
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -155,6 +157,11 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("show loads token=\(document.token)")
         savedReadingTop = document.keepsScrollPosition ? readingTop : nil
+        // A refresh away from the page's top keeps the page on screen until the new one stands there (#1421).
+        uncoverRefresh()
+        if let top = savedReadingTop, top > 1, readyToken != nil, readyToken == self.document?.token {
+            coverForRefresh(token: document.token)
+        }
         lastReportedPost = nil
         relandingPost = nil
         cutImageSources = []
@@ -191,6 +198,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        uncoverRefresh()
         stopped = true
         stoppedDocument = document
         pageNavigation = nil
@@ -349,6 +357,7 @@ final class ReaderWebController: NSObject {
             return
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
+        uncoverRefresh()
         events.failed(document.token)
     }
 }
