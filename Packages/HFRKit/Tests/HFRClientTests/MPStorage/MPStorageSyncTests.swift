@@ -213,15 +213,45 @@ extension MPStorageSyncTests {
 
     @Test("#1395: a creation right after a search that found nothing does not search again")
     func creationStoresTheNewThread() async throws {
-        let remote = ScriptedMPStorageRemote(creations: [.success(.created(try Fixture.snapshot(post: 42)))])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(lastSearch: Fixture.now), remote: remote)
+        let remote = ScriptedMPStorageRemote(
+            finds: [.success(nil)], creations: [.success(.created(try Fixture.snapshot(post: 42)))]
+        )
+        let (sync, persistence) = Self.make(remote: remote)
+        #expect(try await sync.detect(now: Fixture.now) == .notFound)
         try await sync.create(now: Fixture.now.addingTimeInterval(5))
-        #expect(await remote.calls == [.createAfterFreshSearch])
+        #expect(await remote.calls == [.find, .createAfterFreshSearch])
         let stored = await persistence.stored
         #expect(stored.post == 42)
         #expect(stored.base == (try Fixture.text()))
         #expect(stored.lastSearch == nil)
         #expect(stored.lastSync == Fixture.now.addingTimeInterval(5))
+    }
+
+    @Test("#1395: a creation after a detect that hit its limit searches first")
+    func creationAfterALimitSearchesFirst() async throws {
+        let remote = ScriptedMPStorageRemote(
+            finds: [.failure(.searchLimitReached(pages: 50))],
+            creations: [.success(.created(try Fixture.snapshot(post: 42)))]
+        )
+        let (sync, _) = Self.make(remote: remote)
+        await #expect(throws: MPStorageSyncError.transport(.searchLimitReached(pages: 50))) {
+            try await sync.detect(now: Fixture.now)
+        }
+        try await sync.create(now: Fixture.now.addingTimeInterval(5))
+        #expect(await remote.calls == [.find, .create])
+    }
+
+    @Test("#1395: the fresh-search window is 0 to 120 s after a not-found detect", arguments: [
+        (0.0, true), (120.0, true), (121.0, false), (-60.0, false)
+    ])
+    func freshSearchWindowBounds(offset: TimeInterval, skips: Bool) async throws {
+        let remote = ScriptedMPStorageRemote(
+            finds: [.success(nil)], creations: [.success(.created(try Fixture.snapshot(post: 42)))]
+        )
+        let (sync, _) = Self.make(remote: remote)
+        #expect(try await sync.detect(now: Fixture.now) == .notFound)
+        try await sync.create(now: Fixture.now.addingTimeInterval(offset))
+        #expect(await remote.calls == [.find, skips ? .createAfterFreshSearch : .create])
     }
 
     @Test("#1395: a creation with no recent search still searches first", arguments: [

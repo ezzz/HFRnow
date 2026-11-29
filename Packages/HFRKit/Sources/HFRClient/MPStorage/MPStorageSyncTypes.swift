@@ -13,7 +13,7 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     public var pending: String?
     /// The last successful read or write.
     public var lastSync: Date?
-    /// The last search of the MP list that found no thread.
+    /// The last search of the MP list that found no thread or stopped at its page limit (#1395): it throttles the next search.
     public var lastSearch: Date?
 
     /// Creates a copy.
