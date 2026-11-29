@@ -33,4 +33,27 @@ import Testing
         #expect(merge.entries.map(\.account.pseudo) == ["x", "y", "z"])
         #expect(merge.book.accounts.map(\.pseudo) == ["z", "y", "x"])
     }
+
+    // Three devices in three orders, one adding `w` between rounds: all settle, nobody loses an account or its own order.
+    @Test func threeDevicesWithThreeOrdersSettleWithoutWrites() throws {
+        let item = InMemorySecureDataItem()
+        let orders = [["x", "y", "z"], ["z", "y", "x"], ["y", "z", "x"]]
+        let devices = try orders.map { try SyncDevice(item: item, accounts: $0.map { fakeAccount($0) }) }
+        for (index, device) in devices.enumerated() { try device.switchOn(at: TimeInterval(100 + index * 10)) }
+        for round in 0..<2 {
+            for (index, device) in devices.enumerated() { try device.reconcile(at: TimeInterval(200 + round * 30 + index)) }
+        }
+        try devices[0].logIn("w", at: 300)
+        for round in 0..<3 {
+            for (index, device) in devices.enumerated() { try device.reconcile(at: TimeInterval(400 + round * 30 + index)) }
+        }
+        let writes = item.writeCount
+        for (index, device) in devices.enumerated() {
+            #expect(try !device.reconcile(at: TimeInterval(600 + index)).itemWritten, "device \(index) rewrote a settled item")
+        }
+        #expect(item.writeCount == writes)
+        for (device, order) in zip(devices, orders) {
+            #expect(device.pseudos == order + ["w"], "a device lost an account or its own order: \(device.pseudos)")
+        }
+    }
 }
