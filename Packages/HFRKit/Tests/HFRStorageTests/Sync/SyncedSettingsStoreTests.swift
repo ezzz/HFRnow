@@ -170,6 +170,22 @@ import Testing
         #expect(fixture.cloud.value(forKey: Self.other) == nil)
     }
 
+    /// #1148: `embedded_videos` was device-only before it synced: a device that held a value keeps it when the build
+    /// starts, and meets the cloud under the initial-sync rule (the cloud wins, else the value is pushed).
+    @Test func aDeviceThatHeldAVideosValueKeepsItWhenTheKeyBecomesSynced() {
+        let key = SettingKey.embeddedVideos.key
+        #expect(SettingKey.syncedKeys.contains(key))
+        let installed = Self.make(local: [key: .string("no")])
+        #expect(installed.local.rawValue(forKey: key) == .string("no"))
+        #expect(installed.relaunched().rawValue(forKey: key) == .string("no"))
+        let pushed = Self.make(local: [key: .string("no")], deviceState: InMemorySmallStorePersistence())
+        #expect(pushed.cloud.value(forKey: key) == .string("no"))
+        let overridden = Self.make(
+            local: [key: .string("no")], cloud: [key: .string("both")], deviceState: InMemorySmallStorePersistence()
+        )
+        #expect(overridden.local.rawValue(forKey: key) == .string("both"))
+    }
+
     /// A first sign-in: values written without an Apple ID belong to none, so they stay and meet the cloud's.
     @Test func signingInKeepsTheValuesWrittenWithoutAnAccount() {
         let fixture = Self.make(local: [Self.synced: .string("yes"), Self.other: .string("1")], identity: nil)
