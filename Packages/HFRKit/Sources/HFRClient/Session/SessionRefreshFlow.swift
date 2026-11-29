@@ -13,15 +13,22 @@ import HFRParsing
 /// clearing the session; a `valid` clears the doubt, anything else leaves the session alone.
 public struct SessionRefreshFlow: Sendable {
     private let makeProbe: (@Sendable ([StoredCookie], Date) -> any SessionJar)?
+    /// The time a gated write reads to know whether the session's confirmed check is still recent (#1424).
+    let clock: @Sendable () -> Date
 
     /// A flow whose probes are fresh `HFRSession`s with the refreshed session's host policy (`probe(for:cookies:now:)`).
     public init() {
         makeProbe = nil
+        clock = { Date() }
     }
 
-    /// A flow with another probe factory (tests).
-    init(makeProbe: @escaping @Sendable ([StoredCookie], Date) -> any SessionJar) {
+    /// A flow with another probe factory and clock (tests).
+    init(
+        clock: @escaping @Sendable () -> Date = { Date() },
+        makeProbe: @escaping @Sendable ([StoredCookie], Date) -> any SessionJar
+    ) {
         self.makeProbe = makeProbe
+        self.clock = clock
     }
 
     /// The jar `refresh` sends its request through: the test factory's, else a fresh session seeded with `cookies` that
@@ -37,8 +44,23 @@ public struct SessionRefreshFlow: Sendable {
     /// and every thrown error, the flow writes nothing (concurrent requests may still change `session`). A session
     /// without a usable `md_user` is `expired` and nothing is sent; HFR's stale-session page (`R70c`) is `expired` too,
     /// unless the session changed while the request ran.
+    /// A `valid` also opens the session's confirmed-check window of the gated writes (`checkBeforeWrite`, #1424); any
+    /// other outcome, and every thrown error, closes it.
     /// - Throws: the transport's `NetworkError` (4xx/5xx, timeout, offline, cancelled).
     public func refresh(_ session: HFRSession, now: Date = Date()) async throws(NetworkError) -> SessionHealth {
+        let health: SessionHealth
+        do throws(NetworkError) {
+            health = try await check(session, now: now)
+        } catch {
+            await session.clearConfirmedCheck()
+            throw error
+        }
+        if health != .valid { await session.clearConfirmedCheck() }
+        return health
+    }
+
+    /// `refresh` without the window bookkeeping of a failure (a `valid` records it in `adoptRefresh`'s turn).
+    private func check(_ session: HFRSession, now: Date) async throws(NetworkError) -> SessionHealth {
         let seed = await session.refreshSeed(now: now)
         guard let identity = seed.identity else { return .expired(.noIdentityCookie) }
         var request = try Self.profilePageRequest()

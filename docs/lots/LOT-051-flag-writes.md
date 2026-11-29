@@ -69,6 +69,10 @@ once (the transport never retries). The only other request is a write's session 
 7. **Session check before a write** (#314) — `addFavorite`, `removeFlag` and `removeFavoriteFromList` first check the
    inputs (`invalidLink`, `invalidTopic`: nothing is asked), then the account session with LOT-044
    (`SessionRefreshFlow.refresh`, one GET of profile page 1, which also merges the cookies and token HFR sends back).
+   Since #1424 (operator decision of 2026-11-29) every gated write goes through `SessionRefreshFlow.checkBeforeWrite`:
+   a check HFR confirmed less than 60 s ago for the same session, `md_user` and login generation stands for that GET,
+   so a burst of writes costs one check; a login, a logout by cookie, a check that is not `valid` and a failed gated
+   write drop it.
    Only `valid` lets the write leave; `expired` or `unconfirmed` is `sessionNotConfirmed(health)` and a check that
    fails is `network`, the write not sent either way. Why: HFR answers an `addflag` sent without any cookie with the
    bytes of the logged-in success (`P03q` = `P03a`), and never refuses a `delflag` (`P03o` = `P03n`), so for these GETs

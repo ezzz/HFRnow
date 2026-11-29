@@ -78,6 +78,8 @@ extension HFRSession {
         }
         mergeCookies(writes, now: now)
         if hashCheck == seed.hashCheck { updateHashCheck(update.hashCheck) }
+        // Same turn as the checks above: the window opens only for the login HFR just confirmed, from the check's start (#1424).
+        recordConfirmedCheck(identity: identity, loginGeneration: seed.loginGeneration, at: now)
         return .valid
     }
 }

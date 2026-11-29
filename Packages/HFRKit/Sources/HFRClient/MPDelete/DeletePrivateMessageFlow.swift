@@ -30,14 +30,14 @@ public struct DeletePrivateMessageFlow: Sendable {
 
     /// Deletes the MP thread `thread` (category `.privateMessages`, its `post` number) from the account's MP list.
     ///
-    /// The session is checked first (one GET of the profile page), which also records a fresh token; the POST carries
+    /// The session is checked first (one GET of the profile page, unless one confirmed it less than 60 s ago, #1424),
+    /// which also records a fresh token; the POST carries
     /// the token the session holds after that check.
     /// - Throws: `invalidThread`, `sessionNotConfirmed`, `sessionChanged`, `missingToken`, `notLoggedIn`, `rejected`,
     ///   `unconfirmed`, `network`.
     public func delete(_ thread: TopicID, in session: HFRSession) async throws(MPThreadDeleteError) -> MPThreadDeletion {
-        let refresh = self.refresh
-        return try await delete(thread, through: session) { () async throws(NetworkError) -> SessionHealth in
-            try await refresh.refresh(session)
+        try await refresh.gatedWrite(in: session) { check async throws(MPThreadDeleteError) -> MPThreadDeletion in
+            try await delete(thread, through: session, after: check)
         }
     }
 
