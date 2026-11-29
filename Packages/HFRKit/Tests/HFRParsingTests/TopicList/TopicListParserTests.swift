@@ -224,14 +224,14 @@ struct TopicListParserTests {
         // Adversarial edits of a real page: a script title link, and a last-page link to another host.
         let hostile = original
             .replacing(#"href="/hfr/Discussions/message-important-quittes-sujet_121557_1.htm""#, with: #"href="javascript:alert(1)""#)
-            .replacing(#"href="/hfr/Discussions/Viepratique/kimarc-kimousses-hommage-sujet_121565_6.htm""#,
-                       with: #"href="https://evil.example/kimarc-sujet_121565_6.htm""#)
+            .replacing(#"href="/hfr/Discussions/Viepratique/user110-kimousses-hommage-sujet_121565_6.htm""#,
+                       with: #"href="https://evil.example/user110-sujet_121565_6.htm""#)
         let page = try TopicListParser.parse(hostile, pageURL: url)
         let reference = try TopicListParser.parse(original, pageURL: url)
         #expect(page.topics.count == reference.topics.count - 1)
         #expect(page.topics.allSatisfy { !$0.path.contains("javascript") })
         let row = try #require(page.topics.first)
-        #expect(row.path == "/hfr/Discussions/Viepratique/kimarc-kimousses-hommage-sujet_121565_1.htm")
+        #expect(row.path == "/hfr/Discussions/Viepratique/user110-kimousses-hommage-sujet_121565_1.htm")
         #expect(row.lastPagePath == row.path)   // the refused link counts as absent: one page, as legacy without a link
         #expect(row.pageCount == 1)
     }

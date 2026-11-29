@@ -10,13 +10,13 @@ struct MPStorageSettingsSection: View {
 
     var body: some View {
         Section {
-            Group {
+            ThemedRows {
                 if let model {
                     MPStorageSettingsRows(model: model)
                 } else {
-                    Text("Connectez-vous pour utiliser le stockage MP.").foregroundStyle(.secondary)
+                    Text("Connecte-toi pour utiliser le stockage MP.").foregroundStyle(.secondary)
                 }
-            }.themedListRow()
+            }
         } header: {
             Text("Stockage MP").themedSectionHeader()
         }
@@ -25,14 +25,11 @@ struct MPStorageSettingsSection: View {
 
 /// The rows of a logged-in account.
 struct MPStorageSettingsRows: View {
-    /// Between the switch's title and the account's state under it (`SettingsRowSpacing`, #1128).
-    static let descriptionSpacing = SettingsRowSpacing.titleToDescription
-
     let model: MPStorageSyncModel
 
     var body: some View {
         Toggle(isOn: Binding(get: { model.isOn }, set: { enabled in Task { await model.setEnabled(enabled) } })) {
-            VStack(alignment: .leading, spacing: Self.descriptionSpacing) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Activer le stockage MP")
                 Text(Self.stateText(model.record?.state)).scaledFont(.footnote).foregroundStyle(.secondary)
             }
@@ -88,8 +85,8 @@ enum MPStorageFunctionInfo {
     /// What the confirmation of a « Non » to the creation question says (operator, 2026-11-17, #1014): every function that
     /// needs the storage message, and that nothing is deleted.
     static var refusalMessage: String {
-        "Sans le stockage MP, vous perdez :\n"
+        "Sans le stockage MP, tu perds :\n"
             + MPStorageFunction.allCases.map { "• \(title($0))" }.joined(separator: "\n")
-            + "\nRien n'est supprimé du forum. Vous pourrez l'activer plus tard dans Réglages › Stockage MP."
+            + "\nRien n'est supprimé du forum. Tu pourras l'activer plus tard dans Réglages › Stockage MP."
     }
 }

@@ -44,7 +44,7 @@ An item has exactly one authoritative store and at most one local copy:
 
 | Store | Policy | Why |
 |---|---|---|
-| MPStorage | per-item three-way merge of LOT-062 (`base`, `ours`, `theirs`), ours wins when both changed, tombstones off until other writers are known to keep them | already decided (LOT-062, Q-6) |
+| MPStorage | per-item three-way merge of LOT-062 (`base`, `ours`, `theirs`), ours wins when both changed (a read position in `mpFlags`: the further one, #858), tombstones off until other writers are known to keep them | already decided (LOT-062, Q-6) |
 | iCloud KVS, scalar preferences | **last writer wins per key**, as the store does; on the initial sync (`NSUbiquitousKeyValueStoreInitialSyncChange`) the cloud value wins over the local one | the only conflict is the same setting changed on two devices while offline; the later tap is the user's intent |
 | iCloud KVS, lists (allowlist, super-favourites, smiley favourites) | **last writer wins on the whole list**, each list one key holding `{version, items:[{id, addedAt}]}`; a union merge with tombstones is the documented upgrade if users report lost adds | simplification: these lists change a few times a month; a merge layer would duplicate LOT-062 for three tiny lists |
 | iCloud KVS, rehost upload history | **merge by id** with removals, the 100 newest uploads (Amendment 4) | adds made on two devices must both survive (#966) |
@@ -154,6 +154,10 @@ Decided by the operator (2026-11-16, [#966](https://github.com/ezzz/HFRnow/issue
 - **Older builds.** A build before #966 does not know the key (`isListKey` is false for it) and never reads or writes it; its device file reads the history without `removals` (an unknown key) and drops them if it saves, which only lets a removed upload come back from the cloud. Nothing released wrote either before.
 - **Budget, measured.** 100 Chevereto uploads with their three renditions and 100 removals take about 49 KiB; the worst case of Amendment 2 with this key is about 341 KiB in 47 keys. The bound is now **< 360 KiB** and ≤ 60 keys (`SyncedBudgetTests`); Apple's limits stay 1 MB and 1024 keys.
 
+## Amendment 5 — 2026-11-28: the account merge keeps `md_id` (#1420)
+
+- The per-account merge of the account sync (LOT-173 "Merge") never drops the cookie `md_id` of a login: for the **same login** (same `md_user` and `md_passs`), the item's copy and the device's account each get a live `md_id` that either side holds and they lack, whichever copy or account the merge keeps (the newer one, or each side's own under #1390's same-login rule). Only a login sets `md_id` and HFR refuses profiles without it (HFR-PROTOCOL §6c, `R1420c`); without this, a device lacking it (a legacy import, a login past 30 days) took it from the other devices. Once the item holds it, the devices converge.
+
 ## Alternatives rejected
 
 | Option | Why not |
@@ -255,7 +259,8 @@ Rule applied: a **content** preference syncs through iCloud KVS; a **device pres
 | `display_sig` | `AppSettingsView.swift:110` | No | None | 1 | **iCloud KVS** | Content rendering. |
 | `embedded_videos` | removed from `master` by `d645f52` ("désactive les vidéos intégrées": picker and key deleted from `AppSettingsView.swift`); no reader nor writer at `21173e7` | No | None | — | **Dropped**: the LOT-060 catalogue key `embeddedVideos` gets `scope: .device` until LOT-060's "not ported" list removes it; never synced | Legacy dropped the feature after the audit (`2440d79` still had it). |
 | `display_images` (`yes`/`no`/`wifi`) | forced `yes` in legacy (audit E §3.1); default `yes` since #902, read only behind Réglages › Expérimental › « Chargement des images » (`experimental.imageLoadingChoice`) | No | None | 1 | **Device-only** | Network policy differs per device. |
-| `mp_list_display` — new (LOT-171), no legacy | none | No | None | 1 | **iCloud KVS** | Behaviour: one MP list or two; a preference, not a device fact. |
+| `mp_list_display` — new (LOT-171), no legacy | none | No | None | 1 | **iCloud KVS** | Behaviour: one MP list or two; a preference, not a device fact. Retired by #899 (the setting is gone): kept in the catalogue only to seed `mp_list_segment` once. |
+| `mp_list_segment.<account key>` (last Tous / MP / MP multiples switch position of each account) — new (#899, per account, #899 §Scope "stored per account") | none | No | None | 1 per account | **Device-only** | UI state, like `HFRswiftGlobalTopicListFlag` (#427) but one key per account, keyed by `AccountKey` as `mpstorage.<account key>` is; never in `syncKeys(_:)`. Seeded once per account from `mp_list_display`. |
 | `mp_badge_enabled` | `AppSettingsView.swift:114`, `MainWindow.swift:1349` | No | None | 1 | **Device-only** | Badges are per device. |
 | `recherche_categorie` (last search category) | `ForumSearchView.swift:111` | No | None | 1 | **Device-only** | Transient UI state. |
 | `HFRswiftGlobalTopicListFlag` (last Tous / Favoris / Suivis / Lus choice) | `MainWindow.swift:305` @ `87fe0d1c` | No | None | 1 | **Device-only** | UI state (#427). |
@@ -263,6 +268,8 @@ Rule applied: a **content** preference syncs through iCloud KVS; a **device pres
 | `season.automatic`, `season.animations` — new (LOT-166; « Thèmes de saison automatiques », « Animations de saison », both default on) | none (legacy: `theme_noel_*`, forced) | No | None | 2 | **Device-only** | Presentation of this device, like the dark style; Reduce Motion is per device too. |
 | `experimental.modernComposer`, `experimental.searchTab`, `experimental.mpDarkTopic` (#1014; it replaces `experimental.mpStorageSwitches` of #859, moved at launch), `experimental.denseRows`, `experimental.imageLoadingChoice`, `experimental.imageLoadingChoice.started` (#1003: its first activation happened) — new (#903; the « Réglages › Expérimental » switches, all default off; `modernComposer` since #855, which made legacy's full-screen composer the default) | none | No | None | 6 | **Device-only** | A trial of a presentation on this device; the switches are read only through `ExperimentalSettings`, the `.started` flag only by `ImageLoadingChoice` (#1003). |
 | `season.noel.<year>.arrivalShown`, `.arrivalPending`, `.optedOut`, `.previousThemeID`, `.packingShown`, `.themeID` (which Noël theme is on, LOT-166 PR 4), and `season.noel.activeYear` (the season whose theme is on) — new (LOT-166, one set per season, THEMES.md §5) | none (legacy: `noel_first_time_2022`) | No | None | 6 per year + 1 | **Device-only** | The arrival and packing are per device (each device plays them once); the saved theme is this device's. |
+| `season.samain.<year>.arrivalShown`, `.arrivalPending`, `.optedOut`, `.previousThemeID`, `.packingShown`, `.themeID` (which Spooktober theme is on), and `season.samain.activeYear` (the season whose theme is on) — new (LOT-191, one set per season named after the year of its October, THEMES.md §5) | none | No | None | 6 per year + 1 | **Device-only** | Same as the Noël keys: the arrival and packing are per device, the saved theme is this device's. |
+| `event.fete-nationale.<year>` — new (LOT-194, one key per year, THEMES.md §5) | none | No | None | 1 per year | **Device-only** | The 14 July overlay is played once per device and year. |
 | `rehost_use_link`, `rehost_resize_before_upload` | `ReplyService.swift:1837`; `RehostImageViewController.m:84-99, 580-622` | No | None | 2 | **iCloud KVS** | Posting preference. |
 | `CollapsedFavoriteSectionIDs`, `FavoritesShowCollapsedSections` | `Favorites.swift:160, 447` | No | None | small | **Device-only** | UI state. |
 | `AnswerView.smileys.*.expanded` ×3, `AnswerView.smileys.search.allKeywords`, `MessageSmileySheetCompactImage` | `AnswerView.swift` (`@AppStorage`), `MessagesView.swift:6020` | No | None | 5 | **Device-only** | UI state. |

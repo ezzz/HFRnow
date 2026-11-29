@@ -49,6 +49,20 @@ struct RootTabsView: View {
             .badge(model.plusBadge)
         }
         .tabBarMinimizeBehavior(model.minimizesTabBarOnScroll ? .onScrollDown : .never)
+        // Re-selecting the current tab reloads its list with a haptic (GAP-007, UXD-04, #426).
+        .background {
+            TabBarReselectionObserver(
+                onReselect: { index in
+                    guard let tab = RootTab.atBarIndex(index, hasSearch: hasSearchTab) else { return }
+                    Task { await model.reselect(tab) }
+                },
+                onSelect: { index in
+                    guard let tab = RootTab.atBarIndex(index, hasSearch: hasSearchTab) else { return }
+                    model.selectedTab = tab
+                }
+            )
+            .frame(width: 0, height: 0)
+        }
         // EXPERIMENTAL(searchTab, #896): the selection follows the option and the Plus search entry.
         .onChange(of: model.selectedDestination, initial: true) { model.settleSearchTab(isOn: hasSearchTab) }
         .onChange(of: hasSearchTab) { model.settleSearchTab(isOn: hasSearchTab) }
@@ -104,6 +118,9 @@ struct FavoritesTabView: View {
     }
 }
 
+// Port of HFRswift/Swift/Favorites.swift (toolbar button, :808-846; `showsCategoriesOnDemand`, :462, :488-494, :796-798) @ 87fe0d1c.
+// Differences: GAP-1450 (a menu item of « Options », not a toolbar button of its own; the grouped sort keeps its
+// « sections repliées » toggle).
 /// The Favoris tab's menu: which list it shows (legacy lists both there, setting `AppSettingsView.swift:130-131`) and the
 /// favourites options of LOT-124, so they are reachable from the screen and not only from Réglages.
 struct FavoritesSourceMenu: View {
@@ -134,6 +151,13 @@ private struct FavoritesOptionsMenuItems: View {
         Section {
             Toggle("Trier par catégorie", isOn: $options.groupedByCategory)
             Toggle("Afficher les sections repliées", isOn: $options.showsCollapsedSections)
+            if !options.groupedByCategory {
+                Button(
+                    options.showsCategoriesOnDemand ? "Masquer les catégories" : "Afficher les catégories",
+                    systemImage: options.showsCategoriesOnDemand ? "list.bullet.circle.fill" : "list.bullet.circle"
+                ) { options.toggleCategoriesOnDemand() }
+                .accessibilityLabel(options.showsCategoriesOnDemand ? "Masquer les catégories" : "Afficher toutes les catégories")
+            }
             Toggle("Actualisation automatique des favoris", isOn: $options.autoRefresh)
         }
         Section {
@@ -142,7 +166,7 @@ private struct FavoritesOptionsMenuItems: View {
             }
             .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
             Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
-                .disabled(!options.groupedByCategory || options.collapsedSections.isEmpty)
+                .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
         }
     }
 }
@@ -179,10 +203,12 @@ struct TopicsColumn: View {
                     composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: category),
                     showsAccountMenu: true
                 )
+                // The picker replaces `openedCategory` while this list is shown: a new view per category (#1403).
+                .id(category)
                 .appScreenBackground()
             }
         } else {
-            ContentUnavailableView("Choisissez un forum", systemImage: "list.bullet")
+            ContentUnavailableView("Choisis un forum", systemImage: "list.bullet")
         }
     }
 }

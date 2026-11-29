@@ -10,11 +10,12 @@ struct ReplyButtonRow: View {
     @Bindable var topics: TopicsSettingsModel
 
     var body: some View {
-        HStack {
+        SettingsInfoRow(infoLabel: Self.infoLabel) {
             Picker("Bouton +", selection: $topics.replyButton) {
                 ForEach(ReplyButtonBehavior.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            InfoBubbleButton(label: Self.infoLabel) { ReplyButtonInfoView() }
+        } bubble: {
+            ReplyButtonInfoView()
         }
     }
 }

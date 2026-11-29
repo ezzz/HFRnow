@@ -25,7 +25,7 @@ struct ExperimentalSettingsSection: View {
         let groups = ExperimentalPageLayout.groups()
         if !groups.isEmpty {
             Section {
-                Group {
+                ThemedRows {
                     NavigationLink {
                         ExperimentalPageView(groups: groups, settings: settings).appScreenBackground()
                     } label: {
@@ -38,7 +38,7 @@ struct ExperimentalSettingsSection: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                }.themedListRow()
+                }
             }
         }
     }
@@ -48,20 +48,22 @@ struct ExperimentalSettingsSection: View {
 struct ExperimentalPageView: View {
     let groups: [ExperimentalPageLayout.Group]
     let settings: ExperimentalSettings
+    /// Starts every row with its explanation shown (the layout test renders that state).
+    var showsExplanations = false
 
     var body: some View {
         Form {
             ForEach(groups, id: \.theme) { group in
                 Section {
-                    Group {
+                    ThemedRows {
                         ForEach(group.features) { feature in
-                            ExperimentalFeatureRow(feature: feature, settings: settings)
+                            ExperimentalFeatureRow(feature: feature, settings: settings, isExplained: showsExplanations)
                             // EXPERIMENTAL(imageLoadingChoice, #902): the picker shows once the option is on.
                             if feature == .imageLoadingChoice, settings.isOn(feature) {
                                 ImageLoadingChoicePicker(store: settings.store)
                             }
                         }
-                    }.themedListRow()
+                    }
                 } header: {
                     Text(group.theme.title).themedSectionHeader()
                 } footer: {
@@ -80,14 +82,11 @@ struct ExperimentalPageView: View {
 
 /// A switch and its ⓘ, which shows the explanation under it; VoiceOver reads the explanation as the switch's hint.
 struct ExperimentalFeatureRow: View {
-    /// Between the switch and the explanation (`SettingsRowSpacing`, #1128).
-    static let descriptionSpacing = SettingsRowSpacing.titleToDescription
-
     let feature: ExperimentalFeature
     let settings: ExperimentalSettings
     @State private var isExplained: Bool
 
-    /// `isExplained` starts the row with its explanation shown (the rendered-spacing test measures that state).
+    /// `isExplained` starts the row with its explanation shown (the layout test renders that state).
     init(feature: ExperimentalFeature, settings: ExperimentalSettings, isExplained: Bool = false) {
         self.feature = feature
         self.settings = settings
@@ -95,13 +94,14 @@ struct ExperimentalFeatureRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Self.descriptionSpacing) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsInfoRow {
                 Toggle(feature.title, isOn: Binding(
                     get: { settings.isOn(feature) },
                     set: { settings.set(feature, isOn: $0) }
                 ))
                 .accessibilityHint(feature.explanation)
+            } info: {
                 Button("Explication", systemImage: isExplained ? "info.circle.fill" : "info.circle") {
                     withAnimation { isExplained.toggle() }
                 }

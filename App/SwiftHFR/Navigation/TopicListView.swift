@@ -58,7 +58,7 @@ struct TopicListView: View {
                             Section {
                                 if !group.isCollapsed { rows(group.topics) }
                             } header: {
-                                header(group, title: title).themedSectionHeader()
+                                header(group, title: title).themedBandHeader()
                             }
                         } else {
                             rows(group.topics)
@@ -91,7 +91,7 @@ struct TopicListView: View {
             // Content-layer cards: they push the list down, so they stay materials in an inset (LOT-185).
             VStack(spacing: 8) {
                 if let confirmation = model.sentConfirmation {
-                    TopicSentBanner(text: confirmation, close: model.clearSentConfirmation)
+                    ConfirmationBanner(text: confirmation, close: model.clearSentConfirmation)
                 }
                 if let error = loader.error, loader.value != nil {
                     LoadFailureBanner(error: error, retry: model.retry)
@@ -126,63 +126,40 @@ struct TopicListView: View {
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
         .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
-        .task(id: model.wantedFilter) { await model.onAppear() }
-        .alert(
-            "Action impossible", isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.clearActionFailure() } })
-        ) {
-            // The row is captured here: the alert clears the model's state before a button's action runs (LOT-087).
-            if let topic = model.retryableRemoval {
-                Button("Réessayer") { Task { await model.removeFlag(topic) } }
-                Button("Annuler", role: .cancel) {}
-            } else {
-                Button("OK", role: .cancel) {}
-            }
-        } message: {
-            Text(model.actionFailure ?? "")
-        }
-        .alert(
-            "Page numéro", isPresented: Binding(get: { pagePrompt != nil }, set: { if !$0 { pagePrompt = nil } }),
-            presenting: pagePrompt
-        ) { topic in
-            TextField("Page", text: $pageText).keyboardType(.numberPad)
-            Button("Annuler", role: .cancel) {}
-            Button("Aller") {
-                let number = Int(pageText.trimmingCharacters(in: .whitespaces)) ?? 0
-                if let opening = TopicQuickActions.page(number, of: topic) { open?(topic, opening) }
-            }
-        } message: { topic in
-            Text("Entre 1 et \(topic.pageCount)")
-        }
+        .sceneAwareListLoad(model, id: model.wantedFilter)
+        .modifier(RowActionFailureAlert(model: model))
+        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText) { topic, opening in open?(topic, opening) })
     }
 
     /// Whether a flagged row is a pill: not in Favoris and Drapeaux, legacy's one Favoris view (`Favorites.swift:1134` @ 87fe0d1c).
     static func flagPills(for source: TopicSource) -> Bool { !source.isFavoritesList }
 
-    /// The tint of a row: the super favourite's orange or the flag's colour, nil on the selected row so the iPad selection shows.
+    /// The tint of a row: the super favourite's orange or the flag's colour, nil when nothing is highlighted. The selected row keeps
+    /// its pill over the selection tint (#1073).
     /// `flagPills` false (Favoris) leaves only the super favourite a pill: legacy tints no other row there (`Favorites.swift:1134`
     /// @ 87fe0d1c); the default row shows no flag colour there.
     static func rowTint(
-        topic: TopicSummary, showsFlag: Bool = true, isSuperFavorite: Bool, isSelected: Bool, flagPills: Bool = true
+        topic: TopicSummary, showsFlag: Bool = true, isSuperFavorite: Bool, flagPills: Bool = true
     ) -> RowTint? {
         let flag = showsFlag && flagPills ? topic.flag : nil
-        guard let accent = TopicRowCues.accent(flag: flag, isSuperFavorite: isSuperFavorite, isSelected: isSelected) else {
+        guard let accent = TopicRowCues.accent(flag: flag, isSuperFavorite: isSuperFavorite) else {
             return nil
         }
         return RowTint(tint: accent.color, weight: accent.weight)
     }
 
     private func rows(_ topics: [TopicSummary]) -> some View {
-        ForEach(topics) { topic in
+        ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
             let isSuper = counting(.row(topic.id), model.isSuperFavorite(topic))
             TopicRowView(
                 topic: topic, isSuperFavorite: isSuper, markedRead: model.isMarkedRead(topic), showsFlag: model.hasFlag(topic),
                 flagIsTinted: TopicListView.flagPills(for: model.source)
             )
-                .themedRowText().listLookRow(isSelected: selection == topic)
+                .themedRowText().listLookRow(isSelected: selection == topic, isAlternate: index.isMultiple(of: 2) == false)
                 .tag(topic)
                 .rowPill(
                     TopicListView.rowTint(
-                        topic: topic, showsFlag: model.hasFlag(topic), isSuperFavorite: isSuper, isSelected: selection == topic,
+                        topic: topic, showsFlag: model.hasFlag(topic), isSuperFavorite: isSuper,
                         flagPills: TopicListView.flagPills(for: model.source)
                     ),
                     isSuperFavorite: isSuper
@@ -192,35 +169,21 @@ struct TopicListView: View {
                         Button { model.markRead(topic) } label: { Label("Lu", systemImage: "checkmark") }
                     }
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if model.canRemoveFlag(topic) { removeButton(topic) }
-                }
+                // #869: the favourite, then the super favourite, then legacy « Supprimer » (`TopicFlagButtons.swipe`).
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { TopicFlagButtons(model: model).swipe(topic) }
                 .accessibilityActions {
-                    // The swipes, for VoiceOver (a swipe is not reachable there).
+                    // The swipes, for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
                     if model.canMarkRead(topic) { Button("Lu") { model.markRead(topic) } }
-                    if model.canRemoveFlag(topic), !model.isRemovingFlag(topic) {
-                        Button("Supprimer") { Task { await model.removeFlag(topic) } }
-                    }
+                    TopicFlagButtons(model: model).voiceOver(topic)
                 }
-                .contextMenu { menu(topic, isSuper: isSuper) }
+                .contextMenu { menu(topic) }
         }
-    }
-
-    /// "Supprimer" (legacy trailing swipe and menu entry): "Suppression…" and disabled while the removal is in flight.
-    private func removeButton(_ topic: TopicSummary) -> some View {
-        let removing = model.isRemovingFlag(topic)
-        return Button(role: .destructive) {
-            Task { await model.removeFlag(topic) }
-        } label: {
-            Label(removing ? "Suppression…" : "Supprimer", systemImage: removing ? "hourglass" : "trash")
-        }
-        .disabled(removing)
     }
 
     /// The row menu, in legacy order: the quick actions, then Lu, super favourite, Supprimer and the post filter. What cannot run
     /// now is left out, not dimmed (HIG › Context menus, #1162).
     @ViewBuilder
-    private func menu(_ topic: TopicSummary, isSuper: Bool) -> some View {
+    private func menu(_ topic: TopicSummary) -> some View {
         if let open {
             if let opening = TopicQuickActions.firstPage(of: topic) {
                 Button("Première page", systemImage: "backward.end") { open(topic, opening) }
@@ -246,12 +209,7 @@ struct TopicListView: View {
         if model.canMarkRead(topic) {
             Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
         }
-        if let favorites = model.favorites, favorites.canMarkSuperFavorites, topic.topicID != nil {
-            Button(isSuper ? "Retirer des super favoris" : "Ajouter aux super favoris", systemImage: "star.circle") {
-                Task { await favorites.toggleSuperFavorite(topic) }
-            }
-        }
-        if model.menuOffersRemove(topic) { removeButton(topic) }
+        TopicFlagButtons(model: model).menu(topic)
         if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isBusy) {
             Divider()
             Button { filtering.start(opening: topic) } label: {
@@ -301,17 +259,15 @@ extension TopicListView {
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
         if let content = loader.value {
             if content.isEmpty, let reason = content.emptyReason {
-                EmptyListView(reason: reason, refresh: model.refresh)
+                EmptyListView(reason: reason, prompt: model.signInPrompt(current:), refresh: model.refresh)
             } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
                 // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
                 NoUnreadTopicsView(options: favorites)
             } else if model.allSectionsHidden, let favorites = model.favorites {
                 AllSectionsCollapsedView(options: favorites)
             }
-        } else if let error = loader.error {
-            LoadFailureView(error: error, retry: model.retry)
-        } else if loader.isLoading {
-            ProgressView()
+        } else {
+            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
     }
 }

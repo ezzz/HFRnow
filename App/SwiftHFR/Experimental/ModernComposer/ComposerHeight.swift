@@ -81,9 +81,9 @@ struct ComposerCardLayout: Equatable {
     /// The tallest card the screen allows (`room`): the editor grows up to it, then scrolls. nil until it is measured: today's
     /// six lines (#1136).
     var availableHeight: CGFloat?
-    /// The standard navigation bar's height (HIG, 44 pt for the inline bar; not yet measured on iOS 27: to confirm on the device,
-    /// #893): the card stays below it.
-    static let navigationBarHeight: CGFloat = 44
+    /// The reader's inline navigation bar's height: 54 pt measured on the iPhone 18 Pro simulator, iOS 27.2 (#1286; the HIG's 44 pt
+    /// left the room 10 pt too tall): the card stays below it.
+    static let navigationBarHeight: CGFloat = 54
     /// Lines of the body font kept visible of the page above the card, so the header of its last message shows (#1136).
     static let pageStripLines: CGFloat = 3
 
@@ -112,6 +112,14 @@ struct ComposerCardLayout: Equatable {
         let insets = ComposerChrome.docked.cardInsets
         let room = availableHeight - top - chips - controls - insets.top - insets.bottom - Self.editorInsets
         return max(Self.maximumLines * lines, room)
+    }
+
+    /// This layout with the image chips row `height` tall (0 without an image). The editor card and the sheet's detent both read
+    /// it, so the row is taken off the editor's cap in both (#1286: the card once ignored it).
+    func withChips(height: CGFloat) -> ComposerCardLayout {
+        var copy = self
+        copy.chips = height
+        return copy
     }
 
     /// The rounded text card (#854): the image chips, the editor, then the controls on its bottom edge.

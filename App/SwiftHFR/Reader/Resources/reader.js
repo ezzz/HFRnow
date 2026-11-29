@@ -143,7 +143,10 @@
       const index = pictures.indexOf(picture);
       if (index >= 0) {
         event.preventDefault();
-        channel.postMessage({ type: "image", token, urls: pictures.map((img) => img.dataset.viewerSrc), index });
+        // The link around the picture goes along (#912): `href` is the resolved address, or null outside a link. The page never
+        // navigates; the app decides between the viewer, the forum and a confirmation.
+        const anchor = picture.closest("a[href]");
+        channel.postMessage({ type: "image", token, urls: pictures.map((img) => img.dataset.viewerSrc), index, link: anchor ? anchor.href : null });
         return;
       }
     }
@@ -272,20 +275,37 @@
   let touches = 0;
   ["touchstart", "wheel", "keydown", "mousedown"].forEach((name) =>
     window.addEventListener(name, () => { touches += 1; }, { passive: true, capture: true }));
-  const afterAgreement = (from, scroll) => {
+  // A touch that starts inside a block the member can scroll sideways ([fixed], [code], a wide table: `overflow-x` auto or
+  // scroll, content wider than the box) belongs to that block, not to the page swipe (legacy `horizontalScrollTouch`,
+  // MessagesView.swift:1102-1142 @ 87fe0d1c, #672). Reported on a change only, at `touchstart`: the app resets it at the next
+  // touch, not at `touchend`, whose message could reach it before the drag ends (legacy's reason).
+  const scrolls = (element) => element !== document.body && element !== document.documentElement
+    && element.scrollWidth > element.clientWidth + 1 && ["auto", "scroll"].includes(getComputedStyle(element).overflowX);
+  let lastInside = null;
+  window.addEventListener("touchstart", (event) => {
+    let element = event.target instanceof Element ? event.target : null;
+    while (element && element !== document.body && !scrolls(element)) { element = element.parentElement; }
+    const inside = element !== null && element !== document.body && scrolls(element);
+    if (inside === lastInside) { return; }
+    lastInside = inside;
+    channel.postMessage({ type: "scroller", token, inside });
+  }, { passive: true, capture: true });
+  // Resolves true once it scrolled, false when the member touched the page first (the app then uncovers it, #1421).
+  const afterAgreement = (from, scroll) => new Promise((done) => {
     const touchesWhenAsked = touches;
     let frames = 0;
     const step = () => {
-      if (touches !== touchesWhenAsked) { return; }
+      if (touches !== touchesWhenAsked) { done(false); return; }
       if (typeof from !== "number" || Math.abs(window.scrollY - from) <= 1 || frames >= agreementFrames) {
         scroll();
+        done(true);
         return;
       }
       frames += 1;
       requestAnimationFrame(step);
     };
     afterFirstFrames(step);
-  };
+  });
   document.addEventListener("load", repin, true);
   document.addEventListener("error", repin, true);
   new ResizeObserver(repin).observe(document.documentElement);
@@ -318,11 +338,9 @@
       return element !== null;
     },
     // A refresh's restore (LOT-186): `scrollY` counts from the bars' edge, so `y` is the reading top. `from` is the scroll
-    // view's reading top when it was asked (`afterAgreement`).
-    restoreScroll: (y, from) => {
-      afterAgreement(from, () => window.scrollTo(0, y));
-      return true;
-    },
+    // view's reading top when it was asked (`afterAgreement`). Answers the page's `scrollY` once scrolled, null when the
+    // member took the page first.
+    restoreScroll: (y, from) => afterAgreement(from, () => window.scrollTo(0, y)).then((ran) => (ran ? window.scrollY : null)),
     // "Citer extrait" / "Citer gras" (LOT-086): reports the selection and the message it sits in. Only a selection that starts
     // and ends inside the same message is reported: quoting message A with the words of message B would misattribute them.
     quoteSelection: (bold) => {

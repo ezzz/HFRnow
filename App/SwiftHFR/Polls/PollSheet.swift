@@ -35,26 +35,26 @@ struct PollSheet: View {
     var body: some View {
         ThemedNavigationStack {
             List {
-                Section { Text(model.poll.question).font(.headline).themedListRow() }
+                Section { ThemedRows { Text(model.poll.question).font(.headline) } }
                 switch model.poll.kind {
                 case .votable(let options, _): votingSection(options)
                 case .results(let lines): resultsSection(lines)
                 }
                 if let notice = model.poll.notice {
-                    Section { Text(notice).font(.footnote).foregroundStyle(.secondary).themedListRow() }
+                    Section { ThemedRows { Text(notice).font(.footnote).foregroundStyle(.secondary) } }
                 }
                 if let footer = model.poll.footer {
-                    Section { Text(footer).font(.footnote).foregroundStyle(.secondary).themedListRow() }
+                    Section { ThemedRows { Text(footer).font(.footnote).foregroundStyle(.secondary) } }
                 }
                 if let message = model.message {
-                    Section { Label(message, systemImage: icon).foregroundStyle(color).themedListRow() }
+                    Section { ThemedRows { Label(message, systemImage: icon).foregroundStyle(color) } }
                         .accessibilityElement(children: .combine)
                 }
             }
             .navigationTitle("Sondage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() }.disabled(model.phase == .sending) }
+                SheetCloseToolbarItem(isDisabled: model.phase == .sending) { dismiss() }
                 if model.offersVote {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Voter") { Task { await model.vote() } }.disabled(!model.canVote)
@@ -85,7 +85,7 @@ struct PollSheet: View {
     @ViewBuilder
     private func votingSection(_ options: [PollOption]) -> some View {
         Section {
-            Group {
+            ThemedRows {
                 ForEach(options) { option in
                     Button { model.toggle(option.id) } label: {
                         HStack(spacing: 12) {
@@ -100,19 +100,19 @@ struct PollSheet: View {
                     .accessibilityAddTraits(model.selected == option.id ? .isSelected : [])
                 }
                 if model.voterMissing {
-                    Text("Connectez-vous pour voter.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Connecte-toi pour voter.").font(.footnote).foregroundStyle(.secondary)
                 } else if model.poll.maxChoices > 1 {
-                    Text("Ce sondage à choix multiples n’est pas encore pris en charge : votez depuis le site.")
+                    Text("Ce sondage à choix multiples n’est pas encore pris en charge : vote depuis le site.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-            }.themedListRow()
+            }
         }
     }
 
     @ViewBuilder
     private func resultsSection(_ lines: [PollResult]) -> some View {
         Section {
-            Group {
+            ThemedRows {
                 ForEach(lines) { line in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(line.label)
@@ -122,7 +122,7 @@ struct PollSheet: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-            }.themedListRow()
+            }
         }
     }
 

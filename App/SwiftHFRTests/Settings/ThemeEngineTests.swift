@@ -99,6 +99,44 @@ struct ThemeEngineTests {
         #expect(css.contains("font-family: var(--app-theme-font);"))
     }
 
+    /// LOT-192: the app bundle carries Swift and Rétro 5250; Rétro 5250 draws monospaced and shows in the dark appearance
+    /// (a black single variant), Swift follows the picker.
+    @Test func swiftAndRetro5250AreInTheBundledGallery() throws {
+        let catalog = ThemeCatalog.bundled
+        let retro = try #require(catalog.themes.first { $0.id == "retro-5250" })
+        _ = try #require(catalog.themes.first { $0.id == "swift" })
+        #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro", "OG Web"])
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.mode = .light
+        model.select(retro)
+        #expect(model.appearance.forcedColorScheme == .dark && model.preferredColorScheme == .dark)
+        #expect(retro.fontDesign == .monospaced)
+    }
+
+    /// LOT-193: OG clair is bundled in the OG Web family; a single variant that shows in the light appearance whatever the picker
+    /// says (black text contrasts more with its #FFFFFF background).
+    @Test func ogClairIsInTheBundledGallery() throws {
+        let catalog = ThemeCatalog.bundled
+        let clair = try #require(catalog.themes.first { $0.id == "og-clair" })
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.mode = .dark
+        model.select(clair)
+        #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)
+    }
+
+    /// LOT-193: OG gris (the accessible light grey) shares the OG Web family with OG clair and also shows in the light
+    /// appearance whatever the picker says; both credits read « d'après … » with no « par ».
+    @Test func ogGrisIsInTheBundledGalleryAndShowsInLight() throws {
+        let catalog = ThemeCatalog.bundled
+        let gris = try #require(catalog.themes.first { $0.id == "og-gris" })
+        #expect(catalog.galleryFamilies.first { $0.family == "OG Web" }?.themes.map(\.id) == ["og-clair", "og-gris"])
+        #expect(gris.creditLine == "d'après le forum HFR (thème web)")
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.mode = .dark
+        model.select(gris)
+        #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)
+    }
+
     @Test func aSingleVariantThemeImposesItsAppearance() throws {
         let catalog = try ThemeFixtures.singleVariantCatalog()
         let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)

@@ -7,6 +7,7 @@ import SwiftUI
 // CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
 // #1012 (GAP-978): a large title at landing, then the title pill, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP row pending #545.
+// #869: the favourite and super-favourite swipes of a result (`ForumSearchModel.rowFlags`, as the topic lists).
 // #1107: the list look of every list (`listLook`): the Favoris card, or the dense look behind « Lignes denses ».
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -19,6 +20,9 @@ struct ForumSearchView: View {
     /// "Annuler" ended the load: no result to announce (the loader keeps the previous value).
     @State private var cancelledLoad = false
     @State private var titleVisibility = TitleVisibility()
+    /// "Page numéro…" of a result's menu: the result asked about, and the page typed.
+    @State private var pagePrompt: TopicSummary?
+    @State private var pageText = ""
 
     var body: some View {
         List {
@@ -35,7 +39,7 @@ struct ForumSearchView: View {
         .pagerBar(pager, hidden: fieldFocused)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
-                TopicReaderView(model: readerModel, services: reader, composer: composer)
+                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerGeneration)
             } else {
                 ContentUnavailableView("Sujet introuvable", systemImage: "questionmark.folder").appScreenBackground()
             }
@@ -50,12 +54,14 @@ struct ForumSearchView: View {
                 AccessibilityNotification.Announcement(summary(content)).post()
             }
         }
+        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText, open: model.open))
+        .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
 
     private var formSection: some View {
         Section {
-            Group {
+            ThemedRows {
                 TextField("Rechercher", text: $model.text)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -95,7 +101,7 @@ struct ForumSearchView: View {
                 .pickerStyle(.segmented)
                 Button(action: submit) { Label("Rechercher", systemImage: "magnifyingglass") }
                     .disabled(!model.canSubmit)
-            }.themedListRow()
+            }
         }
     }
 
@@ -109,27 +115,39 @@ struct ForumSearchView: View {
                 }
                 ForEach(content.topics) { topic in
                     SearchResultRow(topic: topic) { model.selected = topic }
+                        // #869: the favourite and super-favourite swipes, as in the topic lists (`TopicFlagButtons`).
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
+                        .accessibilityActions { flagButtons.voiceOver(topic) }
+                        .contextMenu {
+                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { topic in
+                                pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
+                                pagePrompt = topic
+                            })
+                            flagButtons.menu(topic)
+                        }
                 }
             }
         }
         if loader.isLoading {
             Section {
-                Group {
+                ThemedRows {
                     HStack { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
                         .accessibilityElement(children: .combine)
                     Button("Annuler") { cancelledLoad = true; model.cancel() }
-                }.themedListRow()
+                }
             }
         } else if let error = loader.error {
             Section {
-                Group {
+                ThemedRows {
                     Label(error.title, systemImage: error.symbol)
                     Text(error.detail).font(.footnote).foregroundStyle(.secondary)
                     Button("Réessayer") { Task { await model.retry() } }
-                }.themedListRow()
+                }
             }
         }
     }
+
+    private var flagButtons: TopicFlagButtons { TopicFlagButtons(model: model.rowFlags) }
 
     private var pager: PagerToolbar? {
         if let content = model.loader.value, content.previousPath != nil || content.nextPath != nil {

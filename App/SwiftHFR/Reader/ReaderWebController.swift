@@ -32,6 +32,9 @@ final class ReaderWebController: NSObject {
     /// The message menu, a callout at the tapped "+" (#594), and the pull past the page's end (#820).
     let messageMenu = ReaderMessageEditMenu(), pullWatcher = ReaderPullWatcher()
     var events = Events()
+    /// The last touch started inside a block that scrolls sideways (#672): the page swipe ignores its drag. Reset by the next
+    /// touch (legacy) and by a new document, so the first swipe after a page change works.
+    private(set) var touchStartedInScroller = false
     var ignoresPageTaps = false // a composer is open over the page (#653): it scrolls, its taps (`isTapAction`) do nothing
     /// A composer is docked on the keyboard under the page (#853): dragging the page down pulls the keyboard down with the finger.
     var dismissesKeyboardInteractively = false {
@@ -87,6 +90,9 @@ final class ReaderWebController: NSObject {
     /// it comes back (#1187).
     private var inFlightSources: [ObjectIdentifier: String] = [:], cutImageSources: [String] = []
     private var appliedScrollID: Int?
+    /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
+    /// restore lands (#1421, `+RefreshCover`; tests set the limit).
+    var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -152,6 +158,8 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("show loads token=\(document.token)")
         savedReadingTop = document.keepsScrollPosition ? readingTop : nil
+        // A refresh away from the page's top keeps the page on screen until the new one stands there (#1421).
+        coverIfRefreshing(document, keeping: savedReadingTop, overReadyPage: readyToken != nil && readyToken == self.document?.token)
         lastReportedPost = nil
         relandingPost = nil
         cutImageSources = []
@@ -159,6 +167,7 @@ final class ReaderWebController: NSObject {
         resetWatch.stop()
         self.document = document
         readyToken = nil
+        touchStartedInScroller = false
         reloadedAfterFailure = false
         imageRequests.removeAll()
         consented.removeAll()
@@ -187,6 +196,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        uncoverRefresh()
         stopped = true
         stoppedDocument = document
         pageNavigation = nil
@@ -199,15 +209,6 @@ final class ReaderWebController: NSObject {
         waiting.removeAll()
     }
 
-    static func pageURL(token: Int) -> URL {
-        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
-    }
-
-    private static let stylesheet: Data? = {
-        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
-        return try? Data(contentsOf: url)
-    }()
-
     // MARK: - Messages from reader.js
 
     func receive(_ message: WKScriptMessage) -> Any? {
@@ -219,6 +220,16 @@ final class ReaderWebController: NSObject {
             return nil
         }
         return handle(decoded.message, in: document)
+    }
+
+    /// The boolean messages: the page's end on screen (#820) and whether the last touch began in a sideways block (#672).
+    private func flagReported(_ message: ReaderBridgeMessage, token: Int) -> Any? {
+        switch message {
+        case .edge(let atBottom): return pageEndReported(atBottom, token: token)
+        case .scroller(let inside): touchStartedInScroller = inside
+        default: break
+        }
+        return nil
     }
 
     /// Acts on a decoded message of the shown document. `receive` is the entry point of the page (main frame and token checked
@@ -236,7 +247,7 @@ final class ReaderWebController: NSObject {
         case .position(let post):
             positionReported(post, token: document.token)
             return nil
-        case .edge(let atBottom): return pageEndReported(atBottom, token: document.token)
+        case .edge, .scroller: return flagReported(message, token: document.token)
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
@@ -248,8 +259,8 @@ final class ReaderWebController: NSObject {
             let anchor = anchor?.offsetBy(dx: 0, dy: obscuredInsets.top)
             events.menu(post, source, anchor, document.token)
             return nil
-        case .image(let urls, let index):
-            return openViewer(urls: urls, index: index, token: document.token)
+        case .image(let urls, let index, let link):
+            return pictureTapped(urls: urls, index: index, link: link, token: document.token)
         }
     }
 
@@ -335,6 +346,7 @@ final class ReaderWebController: NSObject {
             return
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
+        uncoverRefresh()
         events.failed(document.token)
     }
 }
@@ -342,6 +354,15 @@ final class ReaderWebController: NSObject {
 // MARK: - hfrreader: scheme
 
 extension ReaderWebController {
+    static func pageURL(token: Int) -> URL {
+        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
+    }
+
+    private static let stylesheet: Data? = {
+        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
+        return try? Data(contentsOf: url)
+    }()
+
     func start(_ task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return fail(task) }
         switch url.host() {

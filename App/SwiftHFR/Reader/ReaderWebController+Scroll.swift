@@ -56,10 +56,16 @@ extension ReaderWebController {
     /// reading top, `ReaderInsetsWebTests`), and a native `setContentOffset` at DOMContentLoaded is undone by the new
     /// document's first layout. The page scrolls two frames later, past WebKit's reset to the top (issue #642), and once it shows
     /// what the scroll view shows now (`from`): a reset that reached the scroll view first is on its way to the page (#995).
+    /// The page answers once it scrolled, with its `scrollY` (null when the member took it first): a refresh cover then goes
+    /// (#1421). The answer holds the controller weakly (#772).
     func scroll(toReadingTop readingTop: CGFloat) {
-        run(
+        let token = document?.token
+        webView.callAsyncJavaScript(
             "return window.hfrReader.restoreScroll(y, from);",
-            arguments: ["y": Double(max(0, readingTop)), "from": agreementTop]
-        )
+            arguments: ["y": Double(max(0, readingTop)), "from": agreementTop], in: nil, in: Self.world
+        ) { [weak self] result in
+            guard let self, let token else { return }
+            refreshRestored(token: token, scrollY: (try? result.get() as? NSNumber)?.doubleValue)
+        }
     }
 }

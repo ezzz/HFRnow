@@ -11,7 +11,7 @@ struct LegacyImportSummaryView: View {
     let retry: () -> Void
     @Environment(\.dismiss) private var dismiss
 
-    static let intro = "Vos données de l’ancienne version ont été reprises. Rien n’a été effacé, sauf l’ancien cache des pages."
+    static let intro = "Tes données de l’ancienne version ont été reprises. Rien n’a été effacé, sauf l’ancien cache des pages."
 
     /// The model's summary, which a retry refreshes; the opening one once the sheet is closing.
     private var summary: LegacyImportSummary { model.summary ?? opened }
@@ -20,10 +20,10 @@ struct LegacyImportSummaryView: View {
         NavigationStack {
             List {
                 Section {
-                    Text(Self.intro).foregroundStyle(.secondary).themedListRow()
+                    ThemedRows { Text(Self.intro).foregroundStyle(.secondary) }
                 }
                 Section {
-                    Group {
+                    ThemedRows {
                         ForEach(summary.rows) { row in
                             LabeledContent {
                                 Text(row.detail)
@@ -36,14 +36,14 @@ struct LegacyImportSummaryView: View {
                         if let rejected = summary.rejectedLine {
                             Text(rejected).foregroundStyle(.secondary)
                         }
-                    }.themedListRow()
+                    }
                 }
                 if summary.canRetry {
                     Section {
-                        Group {
+                        ThemedRows {
                             Button("Réessayer", action: retry)
                                 .disabled(model.isRunning)
-                        }.themedListRow()
+                        }
                     }
                 }
             }
