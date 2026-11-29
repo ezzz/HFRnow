@@ -15,14 +15,6 @@ struct SeasonalAppThemeTests {
         var body: some View { Color.clear.appTheme(theme, seasonal: seasonal.activeTheme) }
     }
 
-    func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<500 {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     @Test func pickingNoelSoftTintsTheWindowRedAndTurningItOffGivesTheAccentBack() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         // A blue accent in both variants.

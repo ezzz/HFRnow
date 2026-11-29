@@ -87,7 +87,8 @@ struct FavorisScrollHostedTests {
         window.rootViewController = host
         window.isHidden = false
         var found: UICollectionView?
-        for _ in 0..<100 {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while ContinuousClock.now < deadline {
             await Self.settle()
             window.layoutIfNeeded()
             found = Self.collectionView(in: window)

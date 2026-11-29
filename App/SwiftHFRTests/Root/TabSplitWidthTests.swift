@@ -109,9 +109,9 @@ struct TabSplitWidthTests {
     /// Waits for `host`'s split views, then long enough for a detail column to appear beside the list had the split not
     /// collapsed.
     private func settledSplits(in host: UIViewController, window: UIWindow) async throws -> [UISplitViewController] {
-        for _ in 0..<100 where splitViews(in: host).isEmpty {
-            try await Task.sleep(for: .milliseconds(20))
+        await until {
             window.layoutIfNeeded()
+            return !splitViews(in: host).isEmpty
         }
         try await Task.sleep(for: .milliseconds(500))
         window.layoutIfNeeded()
@@ -126,9 +126,9 @@ struct TabSplitWidthTests {
         let found = Found()
         let (window, host) = try hostInLandscape(Probe(found: found), idiom: idiom)
         defer { window.isHidden = true }
-        for _ in 0..<100 where idiom == .pad && !found.detailOnScreen(in: window) {
-            try await Task.sleep(for: .milliseconds(20))
+        await until {
             window.layoutIfNeeded()
+            return idiom != .pad || found.detailOnScreen(in: window)
         }
         let splits = try await settledSplits(in: host, window: window)
         #expect(!splits.isEmpty)

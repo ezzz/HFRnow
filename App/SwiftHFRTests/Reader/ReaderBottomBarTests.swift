@@ -272,11 +272,11 @@ struct ReaderBottomBarTests {
         controller.events.pulled(edge, token)
         #expect(box.played == [.impact(.light)])
         #expect(reader.pulledEdge == edge, "only the pulled end's icon turns")
-        for _ in 0..<200 where pages.requests.count == before { try await Task.sleep(for: .milliseconds(10)) }
+        await until(every: .milliseconds(10)) { pages.requests.count != before }
         #expect(pages.requests.count == before + 1)
         #expect(pages.requests.last?.page == 2)
         #expect(reader.document?.keepsScrollPosition == true)
-        for _ in 0..<200 where reader.pulledEdge != nil { try await Task.sleep(for: .milliseconds(10)) }
+        await until(every: .milliseconds(10)) { reader.pulledEdge == nil }
         #expect(reader.pulledEdge == nil, "the icon stops with the refresh")
         #expect(box.played == [.impact(.light), .impact(.light)], "the pull's own impact at the start, one at completion (#1310)")
     }

@@ -38,9 +38,9 @@ struct OfflineTopicsViewHostedTests {
         window.rootViewController = controller
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<100 where collectionView(in: controller.view) == nil {
+        await until(every: .milliseconds(100)) {
             controller.view.layoutIfNeeded()
-            try await Task.sleep(for: .milliseconds(100))
+            return collectionView(in: controller.view) != nil
         }
         controller.view.layoutIfNeeded()
         let list = try #require(collectionView(in: controller.view))

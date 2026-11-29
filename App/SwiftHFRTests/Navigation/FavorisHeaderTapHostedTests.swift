@@ -108,23 +108,23 @@ struct FavorisHeaderTapHostedTests {
         defer { window.isHidden = true }
 
         var title: NSObject?
-        for _ in 0..<100 where title == nil {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             log.heartbeat()
             title = HostedAccessibility.elements(under: window).first {
                 $0.accessibilityLabel == "Catégorie 13" && $0.accessibilityHint == "Ouvrir le forum"
             }
+            return title != nil
         }
         let element = try #require(title, "the section title is not on screen")
 
         log.mark("\(density) \(width): tapping the section title")
         #expect(element.accessibilityActivate())
         log.mark("\(density) \(width): tapped")
-        for _ in 0..<100 where !data.requests.contains(where: { $0.hasPrefix("topics:13:") }) {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             log.heartbeat()
+            return data.requests.contains(where: { $0.hasPrefix("topics:13:") })
         }
         // The freeze came once the push had settled, the Favoris list under the category: give it frames to show.
         for frame in 0..<20 {

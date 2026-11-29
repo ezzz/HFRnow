@@ -28,11 +28,10 @@ struct TopicFlagFilterPickerHostedTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var control: UISegmentedControl?
-        for _ in 0..<200 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             control = segmentedControl(in: host.view)
-            if control != nil { break }
+            return control != nil
         }
         guard let control else { return nil }
         control.selectedSegmentIndex = index

@@ -39,11 +39,12 @@ struct RowPillHostedTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var frames: [CGRect] = []
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             let found = cells(in: host.view)
-            if found.count >= 2 { frames = found.map { $0.convert($0.bounds, to: window) }.sorted { $0.minY < $1.minY }; break }
+            guard found.count >= 2 else { return false }
+            frames = found.map { $0.convert($0.bounds, to: window) }.sorted { $0.minY < $1.minY }
+            return true
         }
         guard frames.count >= 2 else { return nil }
         try? await Task.sleep(for: .milliseconds(300))

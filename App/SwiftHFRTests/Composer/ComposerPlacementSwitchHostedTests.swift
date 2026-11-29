@@ -22,7 +22,7 @@ struct ComposerPlacementSwitchHostedTests {
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<100 where host.presentedViewController == nil { try await Task.sleep(for: .milliseconds(20)) }
+        await until { host.presentedViewController != nil }
         let presented = try #require(host.presentedViewController, "presented")
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         #expect(presented.modalPresentationStyle.coversTheScreen == isPhone, "\(presented.modalPresentationStyle.rawValue)")

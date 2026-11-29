@@ -127,12 +127,11 @@ struct ModernComposerOffHostedTests {
         window.rootViewController = controller
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<100 where !model.canEdit { try await Task.sleep(for: .milliseconds(50)) }
+        await until(every: .milliseconds(50)) { model.canEdit }
         model.update(text: "Bonjour")
-        for _ in 0..<100 {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            if box.frames[.controls] != nil, box.frames[.card] != nil { break }
+            return box.frames[.controls] != nil && box.frames[.card] != nil
         }
         try await Task.sleep(for: .milliseconds(300))
         let presentation = entry == .reader ? controller.presentedViewController?.modalPresentationStyle : nil

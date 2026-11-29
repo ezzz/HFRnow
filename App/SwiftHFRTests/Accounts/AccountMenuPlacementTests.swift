@@ -43,7 +43,10 @@ struct AccountMenuPlacementTests {
     /// and the controls drawn in the left half of a bar (SwiftUI may fill leading item groups instead of `leftBarButtonItems`,
     /// and its bar buttons are controls whose accessibility label a unit-test run does not reliably expose, so neither source
     /// is trusted alone). The roots have no back button and no other leading item, so without the modifier both stay empty.
-    private func readBars(of root: some View, until done: (Found) -> Bool = \.isOnTheLeft) async throws -> Found {
+    /// `timeout` is how long a condition that may never hold is watched: the negative controls pass a short one.
+    private func readBars(
+        of root: some View, timeout: Duration = .seconds(60), until done: (Found) -> Bool = \.isOnTheLeft
+    ) async throws -> Found {
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let host = UIHostingController(rootView: root.environment(AccountsModel.preview()))
         let window = UIWindow(windowScene: scene)
@@ -52,11 +55,10 @@ struct AccountMenuPlacementTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var found = Found()
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50), timeout: timeout) {
             window.layoutIfNeeded()
             found = Self.read(window)
-            if done(found) { break }
+            return done(found)
         }
         return found
     }
@@ -118,15 +120,21 @@ struct AccountMenuPlacementTests {
         expectOnTheLeft(try await readBars(of: NavigationStack { Text("Racine").accountMenuToolbarItem() }), "modifier")
     }
 
+    /// How long a condition that must stay false is watched (the 5 s the count-capped loop gave it): a deadline for it would
+    /// only make a passing test slower (#1446 owns the negative waits).
+    private static let negativeWatch = Duration.seconds(5)
+
     /// Negative controls: the probe tells the cases apart. The pre-fix placement (`.primaryAction`, trailing on an iPhone) and a
     /// root with no account button both read as nothing on the left, so a pass above cannot come from a stray bar item.
     @Test func probeSeesNothingOnTheLeftForTheOldPlacementAndForNoButton() async throws {
         let oldPlacement = try await readBars(of: NavigationStack {
             Text("Racine").toolbar { ToolbarItem(placement: .primaryAction) { AccountMenuButton() } }
-        })
+        }, timeout: Self.negativeWatch)
         print("AccountMenuPlacementTests old placement: \(oldPlacement.diagnostics)")
         #expect(!oldPlacement.isOnTheLeft, "old placement read as left: \(oldPlacement.diagnostics)")
-        let noButton = try await readBars(of: NavigationStack { Text("Racine").navigationTitle("Racine") })
+        let noButton = try await readBars(
+            of: NavigationStack { Text("Racine").navigationTitle("Racine") }, timeout: Self.negativeWatch
+        )
         print("AccountMenuPlacementTests no button: \(noButton.diagnostics)")
         #expect(!noButton.isOnTheLeft, "no button read as left: \(noButton.diagnostics)")
     }
@@ -173,7 +181,9 @@ struct AccountMenuPlacementTests {
                 TopicListView(model: model, selection: .constant(nil), showsAccountMenu: shows)
             }
         }
-        let found = try await readBars(of: view, until: { $0.pushedLeftItems > 0 })
+        let found = try await readBars(
+            of: view, timeout: shows ? .seconds(60) : Self.negativeWatch, until: { $0.pushedLeftItems > 0 }
+        )
         print("AccountMenuPlacementTests pushed list (\(shows)): \(found.diagnostics)")
         #expect((found.pushedLeftItems > 0) == shows, "pushed list, button \(shows): \(found.diagnostics)")
     }

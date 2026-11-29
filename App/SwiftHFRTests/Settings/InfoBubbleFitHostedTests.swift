@@ -112,9 +112,9 @@ struct InfoBubbleOverlayHostedTests {
             .environment(\.dynamicTypeSize, dynamicType)
         window.rootViewController = UIHostingController(rootView: overlay)
         window.isHidden = false
-        for _ in 0..<40 where card.width == 0 {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return card.width != 0
         }
         try await Task.sleep(for: .milliseconds(300))
         window.layoutIfNeeded()
@@ -174,9 +174,7 @@ struct InfoBubblePresentationHostedTests {
             host.dismiss(animated: false)
             window.isHidden = true
         }
-        for _ in 0..<40 where host.presentedViewController == nil {
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        await until(every: .milliseconds(50)) { host.presentedViewController != nil }
         let presented = try #require(host.presentedViewController, "nothing presented")
         #expect(![.pageSheet, .formSheet, .popover].contains(presented.modalPresentationStyle),
                 "style \(presented.modalPresentationStyle.rawValue)")
