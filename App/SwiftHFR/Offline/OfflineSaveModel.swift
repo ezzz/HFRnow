@@ -89,10 +89,12 @@ final class OfflineSaveModel {
 
     private func run(_ pages: ClosedRange<Int>, of topic: TopicID, title: String) async -> State {
         var saved = 0
+        // The page just saved is where the next one is asked from (#1504): one request each instead of the redirects.
+        var served: URL?
         for number in pages {
             if Task.isCancelled { return .stopped(saved: saved) }
-            switch await savePage(number, of: topic, title: title) {
-            case .saved: break
+            switch await savePage(number, of: topic, title: title, servedAt: served) {
+            case .saved(let url): served = url
             case .stopped: return .stopped(saved: saved)
             case .failed(let message): return .failed(message: message, saved: saved)
             }
@@ -103,19 +105,20 @@ final class OfflineSaveModel {
     }
 
     private enum PageResult {
-        case saved, stopped
+        case saved(servedAt: URL?)
+        case stopped
         case failed(String)
     }
 
-    private func savePage(_ number: Int, of topic: TopicID, title: String) async -> PageResult {
+    private func savePage(_ number: Int, of topic: TopicID, title: String, servedAt served: URL?) async -> PageResult {
         do throws(ListLoadError) {
-            let fetched = try await fetcher.fetch(topic: topic, page: number)
+            let fetched = try await fetcher.fetch(topic: topic, page: number, servedAt: served)
             do throws(OfflineStoreError) {
                 try await store.save(OfflinePage(topic: topic, page: fetched.page, title: title, html: fetched.html, savedAt: now()))
             } catch {
                 return .failed(error.message)
             }
-            return .saved
+            return .saved(servedAt: fetched.servedAt)
         } catch {
             return error == .cancelled ? .stopped : .failed(error.detail)
         }

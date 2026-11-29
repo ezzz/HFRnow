@@ -35,6 +35,8 @@ struct TopicFavoriteAddTests {
         #expect(model.canAddFavorite(row) && !model.isFavorite(row))
         await model.addFavorite(row)
         #expect(writer.addedFromList == [ListAddition(topic: id, page: 5)])
+        // #1504: the row's last-page link goes with the add, so the flow can ask that page at its canonical path.
+        #expect(writer.addedFromListPaths == [row.lastPagePath])
         #expect(writer.removed.isEmpty && writer.added.isEmpty)
         #expect(model.isFavorite(row) && !model.canAddFavorite(row))
         #expect(model.canRemoveFlag(row) && model.removeFlagTitle(row) == "Retirer des favoris")

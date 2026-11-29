@@ -59,6 +59,14 @@ extension HFREndpoint {
         return try .get(url(path: "\(stem)_\(page).htm"))
     }
 
+    /// The forum URL of a path a list row carries (`TopicSummary.lastPagePath`, relative), so it can be handed to
+    /// `topicPage(topic:page:servedAt:)` as the page HFR serves (#1504). Nil for anything that is not a path on the forum
+    /// origin; `servedAt` then still decides whether the URL is a canonical page of the topic.
+    public static func forumURL(path: String) -> URL? {
+        guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
+        return URL(string: host + path)
+    }
+
     /// The path of `served` up to `sujet_<topic>`, when `served` is a canonical topic page of the forum origin
     /// (`/hfr/<forum>[/<sub-category>]/<slug>-sujet_<topic>_<page>.htm`, HFR-PROTOCOL R5), written as HFR serves it: the
     /// whole path, lower-case `sujet` and `.htm` as in every capture, the topic number as written, no `.` or `..` segment

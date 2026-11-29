@@ -51,7 +51,7 @@ extension TopicListModel {
         guard let flagActions, let id = topic.topicID, canAddFavorite(topic), !addingFavorites.contains(topic.id) else { return }
         addingFavorites.insert(topic.id)
         defer { addingFavorites.remove(topic.id) }
-        switch await flagActions.addFavorite(id, fromLastMessageOfPage: topic.pageCount) {
+        switch await flagActions.addFavorite(id, fromLastMessageOfPage: topic.pageCount, lastPagePath: topic.lastPagePath) {
         case .done:
             rowActionSerial += 1
             addedFavorites[topic.id] = rowActionSerial

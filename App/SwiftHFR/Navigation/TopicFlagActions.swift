@@ -12,8 +12,10 @@ protocol TopicFlagWriting: Sendable {
     /// Puts the topic in the favourites by following a message's `addflag.php` link (`TopicFlagFlow.addFavorite`).
     func addFavorite(link: URL) async throws(TopicFlagError) -> TopicFlagResult
     /// Puts `topic` in the favourites from a list: its `page` is read and its last message's `addflag.php` link followed
-    /// (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:in:)`, #869).
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult
+    /// (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)`, #869). `lastPagePath` is the row's last-page link:
+    /// the page is asked at that canonical path, one request instead of the `forum2.php` redirects (#1504).
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
+        -> TopicFlagResult
     /// Marks a private conversation unread by following its page's `nonlu.php` link (`TopicFlagFlow.markUnread`).
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult
 }
@@ -32,8 +34,9 @@ struct LiveTopicFlagWriter: TopicFlagWriting {
         try await flow.addFavorite(link: link, in: session)
     }
 
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult {
-        try await flow.addFavorite(topic, fromLastMessageOfPage: page, in: session)
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
+        -> TopicFlagResult {
+        try await flow.addFavorite(topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath, in: session)
     }
 
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult {
@@ -80,9 +83,9 @@ struct TopicFlagActions: Sendable {
     }
 
     /// Adds `topic` to the favourites from a list row (#869): its `page` is read first, which moves the read flag to its end.
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async -> TopicFlagOutcome {
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String? = nil) async -> TopicFlagOutcome {
         do throws(TopicFlagError) {
-            return .done(try await writer.addFavorite(topic, fromLastMessageOfPage: page).message)
+            return .done(try await writer.addFavorite(topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath).message)
         } catch {
             return Self.outcome(for: error)
         }

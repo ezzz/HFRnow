@@ -22,6 +22,7 @@ struct OfflineTempCache {
 final class FakeOfflineFetcher: OfflinePageFetching, @unchecked Sendable {
     private let lock = NSLock()
     private var asked: [Int] = []
+    private var served: [URL?] = []
     private let handler: @Sendable (Int) throws(ListLoadError) -> FetchedOfflinePage
 
     init(handler: @escaping @Sendable (Int) throws(ListLoadError) -> FetchedOfflinePage) {
@@ -30,8 +31,14 @@ final class FakeOfflineFetcher: OfflinePageFetching, @unchecked Sendable {
 
     var requests: [Int] { lock.withLock { asked } }
 
-    func fetch(topic: TopicID, page: Int) async throws(ListLoadError) -> FetchedOfflinePage {
-        lock.withLock { asked.append(page) }
+    /// The `servedAt` handed with each request, in order (#1504).
+    var servedPages: [URL?] { lock.withLock { served } }
+
+    func fetch(topic: TopicID, page: Int, servedAt: URL?) async throws(ListLoadError) -> FetchedOfflinePage {
+        lock.withLock {
+            asked.append(page)
+            served.append(servedAt)
+        }
         return try handler(page)
     }
 }
