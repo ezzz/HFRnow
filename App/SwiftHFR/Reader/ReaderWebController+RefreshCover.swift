@@ -31,6 +31,13 @@ extension ReaderWebController {
     /// The accessibility identifier of the refresh cover (tests find it in the web view's subviews).
     static let refreshCoverID = "reader.refreshCover"
 
+    /// Shows `document` with no cover, or covered when it is a refresh restoring a reading top below the page's top (`top`)
+    /// over a page that was ready: at the top there is nothing to hide, and a page not ready yet is not the reader's.
+    func coverIfRefreshing(_ document: ReaderDocument, keeping top: CGFloat?, overReadyPage: Bool) {
+        uncoverRefresh()
+        if let top, top > 1, overReadyPage { coverForRefresh(token: document.token) }
+    }
+
     /// Covers the web view with what it shows now, for the refresh of document `token`. The cover takes the touches meant for
     /// the page while it stays, so the member cannot scroll a page they do not see; it goes after `refreshCoverLimit` at the
     /// latest (a page that never answers).

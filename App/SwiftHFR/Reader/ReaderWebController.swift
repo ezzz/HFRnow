@@ -159,10 +159,7 @@ final class ReaderWebController: NSObject {
         ReaderLog.debug("show loads token=\(document.token)")
         savedReadingTop = document.keepsScrollPosition ? readingTop : nil
         // A refresh away from the page's top keeps the page on screen until the new one stands there (#1421).
-        uncoverRefresh()
-        if let top = savedReadingTop, top > 1, readyToken != nil, readyToken == self.document?.token {
-            coverForRefresh(token: document.token)
-        }
+        coverIfRefreshing(document, keeping: savedReadingTop, overReadyPage: readyToken != nil && readyToken == self.document?.token)
         lastReportedPost = nil
         relandingPost = nil
         cutImageSources = []
@@ -211,15 +208,6 @@ final class ReaderWebController: NSObject {
         running.removeAll()
         waiting.removeAll()
     }
-
-    static func pageURL(token: Int) -> URL {
-        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
-    }
-
-    private static let stylesheet: Data? = {
-        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
-        return try? Data(contentsOf: url)
-    }()
 
     // MARK: - Messages from reader.js
 
@@ -366,6 +354,15 @@ final class ReaderWebController: NSObject {
 // MARK: - hfrreader: scheme
 
 extension ReaderWebController {
+    static func pageURL(token: Int) -> URL {
+        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
+    }
+
+    private static let stylesheet: Data? = {
+        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
+        return try? Data(contentsOf: url)
+    }()
+
     func start(_ task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return fail(task) }
         switch url.host() {
