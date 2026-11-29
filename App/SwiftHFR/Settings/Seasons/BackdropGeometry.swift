@@ -11,6 +11,21 @@ nonisolated struct BackdropGeometry: Equatable {
     struct Window: Equatable {
         var insets: EdgeInsets
         var height: CGFloat
+
+        /// The window of the scenes that is the size of `size`, the key one first: the way to the insets when the probe view is
+        /// not built (measured: a tab's navigation container never builds the representable of its background), read again
+        /// whenever the background's size changes, so a rotation follows.
+        @MainActor static func ofScreen(sized size: CGSize) -> Window? {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            let windows = scenes.flatMap(\.windows).filter {
+                abs($0.bounds.width - size.width) < 1 && abs($0.bounds.height - size.height) < 1
+            }
+            guard let found = windows.first(where: \.isKeyWindow) ?? windows.first else { return nil }
+            let safe = found.safeAreaInsets
+            return Window(
+                insets: EdgeInsets(top: safe.top, leading: safe.left, bottom: safe.bottom, trailing: safe.right), height: size.height
+            )
+        }
     }
 
     /// The screen's size, insets included, and its top and bottom insets.
@@ -19,6 +34,9 @@ nonisolated struct BackdropGeometry: Equatable {
     var bottom: CGFloat
     /// How far to move the layer.
     var offset: CGSize
+    /// False while a background that reports no insets has not heard from its window yet: art placed by the insets waits, it is
+    /// never drawn at a guessed zero (the web would sit beside the battery).
+    var isKnown: Bool
 
     /// `reported` and `proxy` are the background's own (a `GeometryReader`'s insets and size), `frame` is its frame in window
     /// coordinates, `window` the insets of its window or nil while they are not known.
@@ -29,7 +47,9 @@ nonisolated struct BackdropGeometry: Equatable {
             top = window.map { frame.minY < 0.5 ? $0.insets.top : 0 } ?? 0
             bottom = window.map { frame.maxY > $0.height - 0.5 ? $0.insets.bottom : 0 } ?? 0
             offset = .zero
+            isKnown = window != nil
         } else {
+            isKnown = true
             size = CGSize(
                 width: proxy.width + reported.leading + reported.trailing,
                 height: proxy.height + reported.top + reported.bottom
@@ -50,7 +70,8 @@ struct BackdropReader<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             content(BackdropGeometry(
-                reported: proxy.safeAreaInsets, proxy: proxy.size, frame: proxy.frame(in: .global), window: window
+                reported: proxy.safeAreaInsets, proxy: proxy.size, frame: proxy.frame(in: .global),
+                window: window ?? BackdropGeometry.Window.ofScreen(sized: proxy.size)
             ))
             .background(WindowInsetsProbe(window: $window))
         }
@@ -64,9 +85,12 @@ private struct WindowInsetsProbe: UIViewRepresentable {
     func makeUIView(context: Context) -> ProbeView {
         let view = ProbeView()
         view.isUserInteractionEnabled = false
+        defer { view.start() }
         view.onChange = { value in
             // Not during a view update.
-            DispatchQueue.main.async { if window != value { window = value } }
+            Task { @MainActor in
+                if window != value { window = value }
+            }
         }
         return view
     }
@@ -75,32 +99,38 @@ private struct WindowInsetsProbe: UIViewRepresentable {
 
     final class ProbeView: UIView {
         var onChange: ((BackdropGeometry.Window?) -> Void)?
+        /// A window's safe area insets are read as zero until its first layout, and nothing tells a background that ignores the
+        /// safe area when they change (a rotation): the probe reads them again every so often while it lives.
+        private var polling: Task<Void, Never>?
+
+        func start() {
+            polling?.cancel()
+            polling = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                while !Task.isCancelled {
+                    guard let self else { return }
+                    report()
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
+        }
+
+        /// A navigation container's background is not always in a window of its own when SwiftUI builds it (measured: no
+        /// `didMoveToWindow` with a window inside a tab's navigation stack): then the window of the active scene.
+        private var screenWindow: UIWindow? {
+            if let window { return window }
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+            return scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+        }
 
         private func report() {
-            guard let window else {
-                onChange?(nil)
-                return
-            }
-            let safe = window.safeAreaInsets
+            guard let target = screenWindow else { return }
+            let safe = target.safeAreaInsets
             onChange?(BackdropGeometry.Window(
                 insets: EdgeInsets(top: safe.top, leading: safe.left, bottom: safe.bottom, trailing: safe.right),
-                height: window.bounds.height
+                height: target.bounds.height
             ))
-        }
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            report()
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            report()
-        }
-
-        override func safeAreaInsetsDidChange() {
-            super.safeAreaInsetsDidChange()
-            report()
         }
     }
 }

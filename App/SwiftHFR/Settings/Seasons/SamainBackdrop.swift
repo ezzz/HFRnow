@@ -8,11 +8,16 @@ struct SamainBackdrop: View {
     @Environment(\.seasonalDecorationsHidden) private var hidden
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static func pieces(_ kind: SamainLayout.Kind, _ geometry: BackdropGeometry) -> [SamainLayout.Piece] {
+        guard geometry.isKnown else { return [] }
+        return SamainLayout.pieces(kind, in: geometry.size, topInset: geometry.top, bottomInset: geometry.bottom)
+    }
+
     var body: some View {
         BackdropReader { geometry in
             ZStack(alignment: .topLeading) {
                 ForEach(
-                    Array(SamainLayout.pieces(kind, in: geometry.size, topInset: geometry.top, bottomInset: geometry.bottom).enumerated()),
+                    Array(Self.pieces(kind, geometry).enumerated()),
                     id: \.offset
                 ) { piece in
                     SamainPieceView(piece: piece.element, kind: kind)

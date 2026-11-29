@@ -4,6 +4,7 @@ import HFRModels
 @testable import SwiftHFR
 import SwiftUI
 import Testing
+import UIKit
 
 /// Where Spooktober soft's art goes and what it may cover (#1469, THEMES.md §4 rules 7 and 9): the web in the corner, the pair in
 /// the large title's row, the geometry of a background that reports no insets.
@@ -156,5 +157,63 @@ struct SamainPlacementTests {
         let found = geometry(CGSize(width: 402, height: 781), y: 59, reported: insets, window: nil)
         #expect(found.size == CGSize(width: 402, height: 874) && found.top == 59 && found.bottom == 34)
         #expect(found.offset == CGSize(width: 0, height: -59))
+    }
+
+    /// A window of the app's scene hosting a navigation container whose background is the real `ThemeScreenBackdrop`, as a screen is,
+    /// drawn as an image after the window's insets had time to arrive.
+    private func screenshot(decorations: String?, scene: UIWindowScene) async throws -> (UIImage, CGFloat) {
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.effectiveGeometry.coordinateSpace.bounds
+        window.overrideUserInterfaceStyle = .dark
+        let backdrop = ThemeScreenBackdrop(fill: .black, decorations: decorations)
+        // As the app's screens are: a tab's navigation stack, the background of its container.
+        window.rootViewController = UIHostingController(rootView: TabView {
+            NavigationStack {
+                Color.clear.containerBackground(for: .navigation) { backdrop }
+            }
+            .tabItem { Text("Forums") }
+        })
+        window.isHidden = false
+        try await Task.sleep(for: .seconds(1))
+        window.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        window.isHidden = true
+        return (image, window.safeAreaInsets.top)
+    }
+
+    /// The real backdrop, in a real window with a top inset, as a navigation container's background: nothing is drawn above the
+    /// window's top inset (the web beside the battery was the round 2 finding of #1489), and the web is drawn below it.
+    @Test func theWebOfARealBackdropStartsUnderTheWindowsTopInset() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let (plain, top) = try await screenshot(decorations: nil, scene: scene)
+        let (soft, _) = try await screenshot(decorations: SamainLayout.Kind.soft.rawValue, scene: scene)
+        try #require(top >= SamainLayout.statusBarMinimumInset, "this test runs on a device with a status bar inset")
+        let scale = plain.scale
+        let width = Int(plain.size.width * scale)
+        let before = try rows(of: plain, width: width), after = try rows(of: soft, width: width)
+        let differing = zip(before, after).enumerated().filter { $0.element.0 != $0.element.1 }.map(\.offset)
+        let first = try #require(differing.first, "the web is drawn")
+        #expect(CGFloat(first) >= (top * scale).rounded(.down) - 1, "the web starts at row \(first), the inset is \(top * scale)")
+        #expect(CGFloat(differing.last ?? 0) <= ((top + SamainLayout.navigationRow) * scale).rounded(.up) + 1)
+    }
+
+    private func rows(of image: UIImage, width: Int) throws -> [[UInt8]] {
+        let cgImage = try #require(image.cgImage)
+        var data = [UInt8](repeating: 0, count: width * cgImage.height * 4)
+        let context = try #require(CGContext(
+            data: &data, width: width, height: cgImage.height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: cgImage.height))
+        return stride(from: 0, to: data.count, by: width * 4).map { Array(data[$0..<($0 + width * 4)]) }
+    }
+
+    /// A background that reports no insets and has not heard from its window draws no inset-placed art yet.
+    @Test func aBackgroundWhoseWindowIsNotKnownYetPlacesNoArt() {
+        #expect(!geometry(CGSize(width: 402, height: 874), window: nil).isKnown)
+        let window = BackdropGeometry.Window(insets: EdgeInsets(), height: 874)
+        #expect(geometry(CGSize(width: 402, height: 874), window: window).isKnown)
     }
 }
