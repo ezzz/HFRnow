@@ -11,6 +11,8 @@ public actor MPStorageSync {
     private let remote: any MPStorageRemote
     private let persistence: any MPStorageSyncPersistence
     private let sourceName: String
+    /// How long a search that found no thread counts as fresh for `create`, in seconds.
+    static let freshSearchWindow: TimeInterval = 120
     /// The last call queued; the next one waits for it.
     private var tail: Task<Void, Never>?
     /// Calls entered and not returned yet, the running one included: a test waits until a call is queued behind another
@@ -89,6 +91,8 @@ public actor MPStorageSync {
             try await persistence.save(copy)
             return .found
         } catch {
+            // A walk that hit its limit is dated like one that found nothing: the next start waits `searchInterval` (#1395).
+            if case .transport(.searchLimitReached) = error { copy.lastSearch = now }
             throw await failing(error, keeping: copy)
         }
     }
@@ -124,7 +128,13 @@ public actor MPStorageSync {
         do throws(MPStorageSyncError) {
             let snapshot: MPStorageSnapshot
             do throws(MPStorageTransportError) {
-                snapshot = try await remote.create(stamp: stamp(now)).snapshot
+                // A search that found nothing seconds ago is not repeated before the POST; the one after it stays (#1395).
+                let searched = copy.post == nil && copy.lastSearch.map {
+                    (0...Self.freshSearchWindow).contains(now.timeIntervalSince($0))
+                } == true
+                let creation = searched
+                    ? try await remote.createAfterFreshSearch(stamp: stamp(now)) : try await remote.create(stamp: stamp(now))
+                snapshot = creation.snapshot
             } catch {
                 throw .transport(error)
             }
