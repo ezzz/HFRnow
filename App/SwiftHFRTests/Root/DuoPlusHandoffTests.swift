@@ -1,5 +1,6 @@
 import HFRModels
 import HFRStorage
+import OSLog
 @testable import SwiftHFR
 import Testing
 import UIKit
@@ -35,6 +36,34 @@ extension DuoLayoutHostedTests {
         let unfolded = await settle(window) { !hasTabBar(window) && split(in: window) != nil && shows("Sujet 5 p3", in: window) }
         #expect(unfolded, "\(entry) unfolded: tab bar \(hasTabBar(window)), \(stacks(in: window))")
         #expect(root.detailReaders[entry] === reader)
+    }
+
+    /// #1435 (WIP, red: no fix yet): a fold with a Plus topic open settles without UIKit's « Observation tracking feedback loop
+    /// detected! ». Today the first such fold of the process, either entry, loops: on every layout pass the Plus stack evaluates
+    /// its destination again, `TopicReaderView`'s body runs (`@self changed`), its bar items are set again, the bar's
+    /// `ToolbarModel` `BarItemGroups` changes and invalidates the tab's and the root's hosting views, whose next layout starts
+    /// over (126 to 130,000 reports, 1 to 90 s of busy main thread). Counted from this process's log, so the case is red only
+    /// when it is the process's first fold of a Plus topic (run alone).
+    @Test(arguments: [PlusEntry.bookmarks, .qualityAlerts])
+    func aFoldWithAPlusTopicSettlesWithoutALayoutLoop(entry: PlusEntry) async throws {
+        let hosted = try host(initial: .plus(entry))
+        defer { hosted.window.isHidden = true }
+        let (window, root) = (hosted.window, hosted.root)
+        #expect(await settle(window) { split(in: window) != nil }, "no split root: \(stacks(in: window))")
+        let open = RootSidebarView.detailOpener(model: root, environment: hosted.environment, entry: entry)
+        open(ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 5))), title: "Sujet 5")
+        #expect(await settle(window) { shows("Sujet 5 p1", in: window) }, "\(stacks(in: window))")
+
+        let start = Date()
+        fold(window, host: hosted.host)
+        let folded = await settle(window) {
+            hasTabBar(window) && stacks(in: window).contains { $0.suffix(2) == [entry.title, "Sujet 5 p1"] } && stacksAreIdle(in: window)
+        }
+        #expect(folded, "\(entry) folded: \(stacks(in: window))")
+        // A loop has no end state of its own: a second of layout passes at rest lets one show.
+        _ = await staysAway(window) { false }
+        let loops = try LayoutLoopLog.count(since: start)
+        #expect(loops == 0, "\(entry): \(loops) layout feedback loops after the fold")
     }
 
     /// Back on the cover screen closes the Plus topic, so an unfold shows the entry's placeholder, not the topic read before the
@@ -183,5 +212,17 @@ extension DuoLayoutHostedTests {
         #expect(await settle(window) { shows("Bookmarks", in: window) && stacksAreIdle(in: window) }, "\(stacks(in: window))")
         let away = await staysAway(window) { shows("Sujet 5 p1", in: window) || root.detailReaders[.bookmarks] != nil }
         #expect(away, "the old topic came back over the list: \(stacks(in: window))")
+    }
+}
+
+/// UIKit's layout feedback loop reports in this process's log (#1435).
+enum LayoutLoopLog {
+    static func count(since date: Date) throws -> Int {
+        let store = try OSLogStore(scope: .currentProcessIdentifier)
+        let entries = try store.getEntries(
+            at: store.position(date: date),
+            matching: NSPredicate(format: "composedMessage CONTAINS %@", "Observation tracking feedback loop detected")
+        )
+        return entries.reduce(0) { count, entry in entry.date >= date ? count + 1 : count }
     }
 }
