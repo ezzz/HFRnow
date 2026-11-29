@@ -15,10 +15,10 @@ struct PseudoListEditorView: View {
         @Bindable var model = model
         Form {
             if model.requiresAccount {
-                Section { Text("Connecte-toi pour gérer la liste noire de ton compte.").foregroundStyle(.secondary).themedListRow() }
+                Section { ThemedRows { Text("Connecte-toi pour gérer la liste noire de ton compte.").foregroundStyle(.secondary) } }
             } else {
                 Section {
-                    Group {
+                    ThemedRows {
                         HStack {
                             TextField("Pseudo", text: $model.draft)
                                 .textInputAutocapitalization(.never)
@@ -28,25 +28,27 @@ struct PseudoListEditorView: View {
                             Button("Ajouter") { Task { await model.add() } }
                                 .disabled(!model.canAdd)
                         }
-                    }.themedListRow()
+                    }
                 }
                 if let unreadable = model.unreadableMessage {
                     Section {
-                        Group {
+                        ThemedRows {
                             Text(unreadable).foregroundStyle(.secondary)
                             Button("Réessayer") { Task { await model.retry() } }
-                        }.themedListRow()
+                            UnreadableDataRecoveryButton(content: "les listes de pseudos") { await model.discardUnreadable() }
+                        }
                     }
                 } else {
                     Section {
-                        Group {
+                        ThemedRows {
                             if model.pseudos.isEmpty {
                                 if model.hasLoaded { Text(model.kind.emptyMessage).foregroundStyle(.secondary) }
                             } else {
+                                // `.onDelete` survives `ThemedRows` (hosted check, ThemedRowsSwipeTests, #1462).
                                 ForEach(model.pseudos, id: \.self) { Text(verbatim: $0) }
                                     .onDelete { model.remove(at: $0) }
                             }
-                        }.themedListRow()
+                        }
                     } header: {
                         Text(model.kind.title).themedSectionHeader()
                     } footer: {
@@ -61,7 +63,7 @@ struct PseudoListEditorView: View {
             ToolbarItem(placement: .topBarTrailing) { EditButton().disabled(model.pseudos.isEmpty) }
         }
         .task { await model.load() }
-        .alert("Erreur", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert(model.errorTitle, isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")

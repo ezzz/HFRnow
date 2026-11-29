@@ -8,9 +8,10 @@ import HFRModels
 /// as VoiceOver actions. Legacy offers both on every favourites row and on a forum row that has a flag.
 extension TopicListModel {
     /// The row has a flag the user can act on: every row of flags and favourites, a forum row with a flag colour or a flag
-    /// link (legacy `topicHasFlag`, `MainWindow.swift:444-449`), until its flag is removed.
+    /// link (legacy `topicHasFlag`, `MainWindow.swift:444-449` @ 2440d79), until its flag is removed.
     func hasFlag(_ topic: TopicSummary) -> Bool {
-        (source.isFavoritesList || loadedFilter != .all || topic.flag != nil || topic.flagPath != nil) && removedFlags[topic.id] == nil
+        if let change = confirmedFlagChange(topic) { return change == .favoriteAdded }
+        return source.isFavoritesList || loadedFilter != .all || topic.flag != nil || topic.flagPath != nil
     }
 
     /// The user marked the row "Lu" since the last load.
@@ -39,6 +40,15 @@ extension TopicListModel {
     /// The removal of the row's flag is in flight ("Suppression…", disabled).
     func isRemovingFlag(_ topic: TopicSummary) -> Bool { removingFlags.contains(topic.id) }
 
+    /// The context menu lists "Supprimer" only while it can run: HIG hides what is unavailable instead of dimming it (#1162). The
+    /// trailing swipe button keeps its disabled "Suppression…" state.
+    func menuOffersRemove(_ topic: TopicSummary) -> Bool { canRemoveFlag(topic) && !isRemovingFlag(topic) }
+
+    /// The context menu lists "Filtrer les posts" on a Favoris row with a topic number, and only while no filter run is busy (#1162).
+    func menuOffersFilter(_ topic: TopicSummary, filterIsBusy: Bool) -> Bool {
+        source == .favorites && topic.topicID != nil && !filterIsBusy
+    }
+
     /// "Supprimer": removes the row's flag (legacy `removeFavoriteFlag`, the favourites list POST). On HFR's confirmation the
     /// row leaves the flags and favourites lists, and a forum row loses its flag; otherwise the row stays and
     /// `actionFailure` says why. A removal in flight is not sent a second time, and an unconfirmed one is never resent.
@@ -51,16 +61,25 @@ extension TopicListModel {
             rowActionSerial += 1
             removedFlags[topic.id] = rowActionSerial
         case .failed(let reason):
-            actionFailure = reason
+            fail(.flagRemoval, reason)
         case .retryable(let reason):
+            fail(.flagRemoval, reason)
             retryableRemoval = topic
-            actionFailure = reason
         }
+    }
+
+    /// Shows `reason` as the failure of `kind`; the « Réessayer » of another action is dropped (#869 review).
+    func fail(_ kind: RowActionFailure, _ reason: String) {
+        if kind != .flagRemoval { retryableRemoval = nil }
+        retryableAddition = nil
+        actionFailureKind = kind
+        actionFailure = reason
     }
 
     /// Hides the failure once read.
     func clearActionFailure() {
         actionFailure = nil
         retryableRemoval = nil
+        retryableAddition = nil
     }
 }

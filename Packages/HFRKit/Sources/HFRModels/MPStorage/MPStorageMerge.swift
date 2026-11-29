@@ -3,13 +3,16 @@ import Foundation
 /// Three-way merge of the MPStorage document (Q-6). `base` is the copy this app last read, `ours` is `base` plus
 /// local edits, `theirs` is the copy just re-read from the forum before writing. Rules, documented in
 /// `docs/lots/LOT-062-mpstorage-merge.md`:
-/// - only the `0.1` entry is merged; other entries, root keys and namespaces this app does not model come from
-///   `theirs` unless this app changed them;
+/// - only the `0.1` entry is merged; the other entries come from `theirs` (this app never reads them from `ours`), and the
+///   root keys and namespaces this app does not model are merged key by key against `base` (this app's change is kept, unless it
+///   deleted a key `theirs` changed);
 /// - list items are matched by `storageKey`; a side that did not change an item since `base` takes the other
 ///   side's version; a change beats a concurrent deletion; on a real conflict this app's edit wins (it is the
 ///   last writer); a dated deletion (tombstone) removes a dated item created before it;
 /// - without `base`, an item present on both sides keeps `theirs`, an item on one side only is kept unless a
 ///   tombstone on the other side is newer than its date;
+/// - an item type with its own rule (`MPStorageItem.conflictWinner`) decides a conflict on both sides first, with or
+///   without `base`: an `mpFlags` read position keeps the further one (#858);
 /// - writer metadata changes only where the result differs from `theirs`.
 public enum MPStorageMerge {
     /// Merges the three copies; throws `noWritableEntry` when `ours` or `theirs` has no `0.1` entry.
@@ -159,12 +162,18 @@ public enum MPStorageMerge {
             switch (copies.mine, copies.other) {
             case let (mine?, other?):
                 if mine == other { return mine }
+                if baseKnown, mine == original { return other }
+                if baseKnown, other == original { return mine }
+                // An item with its own rule (a read position keeps the further one, #858) decides a real conflict itself.
+                if let winner = Item.conflictWinner(mine: mine, other: other) {
+                    let kind: MPStorageConflict.Kind = !baseKnown ? .divergentWithoutBase : original == nil ? .bothAdded : .bothChanged
+                    record(location, key, kind, winner == mine ? .keptOurs : .keptTheirs)
+                    return winner
+                }
                 guard baseKnown else {
                     record(location, key, .divergentWithoutBase, .keptTheirs)
                     return other
                 }
-                if mine == original { return other }
-                if other == original { return mine }
                 record(location, key, original == nil ? .bothAdded : .bothChanged, .keptOurs)
                 return mine
             case let (mine?, nil):

@@ -4,7 +4,8 @@ import SwiftUI
 // Port of HFRswift/Swift/UserProfileView.swift (GAP-167: UserProfileView, UserProfileHeaderView, UserProfileQuickActionsView,
 // UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79. Differences: images
 // through the reader's cookie-less fetcher and image policy, not `AsyncImage`; no smiley favourite toggle (LOT-104); a
-// list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107).
+// list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy
+// (#1312): the toolbar's « Actualiser » reloads, like legacy's button.
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
@@ -20,7 +21,7 @@ struct UserProfileView: View {
                 .navigationTitle(model.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                    SheetCloseToolbarItem { dismiss() }
                     ToolbarItem(placement: .primaryAction) {
                         Button { Task { await model.reload() } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
                             .disabled(model.isLoading)
@@ -29,6 +30,7 @@ struct UserProfileView: View {
                 .task { await model.onAppear() }
                 // A blocklist toggle here can be an account's first one (LOT-131): the sheet covers the root's questions.
                 .blocklistSyncQuestions()
+                .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
                 .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
         }
     }
@@ -66,11 +68,8 @@ struct UserProfileView: View {
                 .listLookRows()
             }
             .listLook()
-            .refreshable { await model.reload() }
-        } else if let error = model.error {
-            LoadFailureView(error: error, retry: model.reload)
         } else {
-            ProgressView("Chargement du profil…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload)
         }
     }
 
@@ -101,7 +100,7 @@ private struct ProfileHeaderSection: View {
                     url: profile.avatarURL, fetcher: fetcher, placeholder: "person.crop.circle.fill", generation: model.loadGeneration
                 )
                     .frame(width: 98, height: 70)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(.rect(cornerRadius: 12)) // an avatar clip, not a card (#693)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: profile.pseudo).scaledFont(.title2).bold().textSelection(.enabled)
@@ -132,6 +131,10 @@ private struct ProfileHeaderSection: View {
                 Button { Task { await model.toggle(.blocklist) } } label: {
                     Label(model.isBlocked ? "Retirer de la liste noire" : "Ajouter à la liste noire", systemImage: "hand.raised")
                 }
+            }
+            if model.offersSignInToBlock {
+                Button { model.requestSignIn() } label: { Label(SignInToBlock.title, systemImage: "person.crop.circle.badge.plus") }
+                    .accessibilityHint(SignInToBlock.hint)
             }
             if model.offers(.allowlist) {
                 Button { Task { await model.toggle(.allowlist) } } label: {

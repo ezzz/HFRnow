@@ -6,33 +6,40 @@ import SwiftUI
 struct SecuritySettingsSections: View {
     @Environment(AccountsModel.self) private var accounts
     @Environment(AppLockModel.self) private var lock
+    /// The reset's confirmation is shown (#1200 P3).
+    @State private var confirmsSyncReset = false
 
     var body: some View {
         @Bindable var lock = lock
         Section {
-            Group {
-                HStack {
-                    Toggle(AccountSyncMessages.title, isOn: Binding(
-                        get: { accounts.isAccountSyncOn },
-                        set: { accounts.setAccountSync($0) }
-                    ))
-                    InfoBubbleButton(label: AccountSyncMessages.infoLabel) {
-                        Text(AccountSyncMessages.explanation)
-                            .padding()
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+            ThemedRows {
+                AccountSyncRow(isOn: Binding(
+                    get: { accounts.isAccountSyncOn },
+                    set: { accounts.setAccountSync($0) }
+                ))
                 if let notice = accounts.accountSyncNotice {
                     Text(notice)
                         .scaledFont(.footnote)
                 }
-            }.themedListRow()
+                if accounts.isAccountSyncDamaged {
+                    // Only for damaged bytes, and only once confirmed: a reset is never silent (#1200 P3, option (b)).
+                    Button(AccountSyncMessages.resetButton, role: .destructive) { confirmsSyncReset = true }
+                        .confirmationDialog(
+                            AccountSyncMessages.resetTitle, isPresented: $confirmsSyncReset, titleVisibility: .visible
+                        ) {
+                            Button(AccountSyncMessages.resetButton, role: .destructive) { accounts.resetAccountSync() }
+                            Button("Annuler", role: .cancel) {}
+                        } message: {
+                            Text(AccountSyncMessages.resetMessage)
+                        }
+                }
+            }
         } header: {
             Text("Comptes").themedSectionHeader()
         }
         Section {
-            Group {
-                Toggle("Verrouiller l’app (Face ID / code)", isOn: Binding(
+            ThemedRows {
+                Toggle(lock.switchTitle, isOn: Binding(
                     get: { lock.isEnabled },
                     set: { lock.setEnabled($0) }
                 ))
@@ -45,9 +52,22 @@ struct SecuritySettingsSections: View {
                     Text(message)
                         .scaledFont(.footnote)
                 }
-            }.themedListRow()
+            }
         } header: {
             Text("Sécurité").themedSectionHeader()
+        }
+    }
+}
+
+/// The « Synchro des comptes dans iCloud » switch and its ⓘ (#1065), apart from the section so a test hosts it alone (#1457).
+struct AccountSyncRow: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        SettingsInfoRow(infoLabel: AccountSyncMessages.infoLabel) {
+            Toggle(AccountSyncMessages.title, isOn: $isOn)
+        } bubble: {
+            InfoBubbleText([AccountSyncMessages.explanation])
         }
     }
 }

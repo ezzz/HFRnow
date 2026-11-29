@@ -11,6 +11,9 @@ protocol TopicFlagWriting: Sendable {
     func removeFavorite(_ topic: TopicID) async throws(TopicFlagError) -> TopicFlagResult
     /// Puts the topic in the favourites by following a message's `addflag.php` link (`TopicFlagFlow.addFavorite`).
     func addFavorite(link: URL) async throws(TopicFlagError) -> TopicFlagResult
+    /// Puts `topic` in the favourites from a list: its `page` is read and its last message's `addflag.php` link followed
+    /// (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:in:)`, #869).
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult
     /// Marks a private conversation unread by following its page's `nonlu.php` link (`TopicFlagFlow.markUnread`).
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult
 }
@@ -27,6 +30,10 @@ struct LiveTopicFlagWriter: TopicFlagWriting {
 
     func addFavorite(link: URL) async throws(TopicFlagError) -> TopicFlagResult {
         try await flow.addFavorite(link: link, in: session)
+    }
+
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult {
+        try await flow.addFavorite(topic, fromLastMessageOfPage: page, in: session)
     }
 
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult {
@@ -72,6 +79,15 @@ struct TopicFlagActions: Sendable {
         }
     }
 
+    /// Adds `topic` to the favourites from a list row (#869): its `page` is read first, which moves the read flag to its end.
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async -> TopicFlagOutcome {
+        do throws(TopicFlagError) {
+            return .done(try await writer.addFavorite(topic, fromLastMessageOfPage: page).message)
+        } catch {
+            return Self.outcome(for: error)
+        }
+    }
+
     /// Marks unread the private conversation whose page gave `link` (legacy `markUnread`). A failure is never shown as done.
     func markUnread(link: URL) async -> TopicFlagOutcome {
         do throws(TopicFlagError) {
@@ -96,8 +112,9 @@ struct TopicFlagActions: Sendable {
     /// Whether sending again may succeed without the user doing anything else first (logging in, refreshing the list).
     static func isRetryable(_ error: TopicFlagError) -> Bool {
         switch error {
-        case .sessionNotConfirmed(.unconfirmed), .network: true
-        case .sessionNotConfirmed, .invalidLink, .invalidTopic, .missingToken, .notLoggedIn, .rejected, .unconfirmed: false
+        case .sessionNotConfirmed(.unconfirmed), .sessionChanged, .network: true
+        case .sessionNotConfirmed, .invalidLink, .invalidTopic, .missingToken, .favoriteLinkMissing, .notLoggedIn, .rejected,
+             .unconfirmed: false
         }
     }
 
@@ -108,14 +125,19 @@ struct TopicFlagActions: Sendable {
             "Sujet invalide : rien n'a été envoyé."
         case .sessionNotConfirmed(let health):
             session(health)
+        case .sessionChanged:
+            // A login landed between the check and the write (#1200 P2): the same words as a check that saw it.
+            session(.unconfirmed(.sessionChanged))
+        case .favoriteLinkMissing:
+            "La dernière page du sujet ne propose pas l'ajout aux favoris : rien n'a été envoyé. Actualise la liste puis réessaie."
         case .missingToken:
-            "Session incomplète : rien n'a été envoyé. Actualisez la liste puis réessayez."
+            "Session incomplète : rien n'a été envoyé. Actualise la liste puis réessaie."
         case .notLoggedIn:
-            "HFR demande d'être connecté : reconnectez-vous puis réessayez."
+            "HFR demande d'être connecté : reconnecte-toi puis réessaie."
         case .rejected(let message):
             message.map { "HFR a refusé : \($0)" } ?? "HFR a refusé l'action."
         case .unconfirmed:
-            "HFR n'a pas confirmé l'action, qui a pu être faite. Actualisez pour vérifier avant de recommencer."
+            "HFR n'a pas confirmé l'action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
         case .network:
             "Réseau indisponible : rien n'a été envoyé."
         }
@@ -126,17 +148,17 @@ struct TopicFlagActions: Sendable {
     static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired(.noIdentityCookie):
-            "Session expirée : rien n'a été envoyé. Reconnectez-vous puis réessayez."
+            "Session expirée : rien n'a été envoyé. Reconnecte-toi puis réessaie."
         case .expired(.credentialsRefused):
-            "HFR refuse les identifiants de ce compte : rien n'a été envoyé. Reconnectez-vous puis réessayez."
+            "HFR refuse les identifiants de ce compte : rien n'a été envoyé. Reconnecte-toi puis réessaie."
         case .unconfirmed(.sessionChanged):
-            "Le compte connecté a changé pendant la vérification : rien n'a été envoyé. Réessayez."
+            "Le compte connecté a changé pendant la vérification : rien n'a été envoyé. Réessaie."
         case .unconfirmed(.unrecognizedPage):
-            "Session non vérifiée (page de profil inattendue) : rien n'a été envoyé. Réessayez dans quelques instants."
+            "Session non vérifiée (page de profil inattendue) : rien n'a été envoyé. Réessaie dans quelques instants."
         case .unconfirmed(.identityNotConfirmed):
-            "Session non vérifiée (identité non confirmée par HFR) : rien n'a été envoyé. Réessayez dans quelques instants."
+            "Session non vérifiée (identité non confirmée par HFR) : rien n'a été envoyé. Réessaie dans quelques instants."
         case .valid:
-            "Session non vérifiée : rien n'a été envoyé. Réessayez dans quelques instants."
+            "Session non vérifiée : rien n'a été envoyé. Réessaie dans quelques instants."
         }
     }
 }

@@ -98,25 +98,33 @@ struct ComposerControlRow: View {
         inCard ? max(cell, ComposerHeader.hitSize) : cell
     }
 
+    /// The side of a button's hit region in either chrome (#1156): the drawn cell, at least the HIG's 44 pt. Only the region
+    /// grows: the circles the header draws keep `cellSize` (legacy's size outside the card).
+    static func hitCell(_ cell: CGFloat) -> CGFloat { max(cell, ComposerHeader.hitSize) }
+
+    /// The size of a tool of this row: the one the top bar's buttons read too (#1126).
+    static func toolSize(metrics: ComposerBarMetrics, inCard: Bool) -> ComposerToolSize {
+        ComposerToolSize(metrics: metrics, inCard: inCard)
+    }
+
     // EXPERIMENTAL(modernComposer, #904): replaces the bare glyphs of the card's tools by round chips (#895 D), in the card only.
     @ViewBuilder
-    private func chip(cell: CGFloat) -> some View {
-        if inCard, ComposerToolStyle.current == .pills {
-            let diameter = ComposerToolStyle.chipDiameter(cell: cell)
-            Circle().fill(.quaternary).frame(width: diameter, height: diameter)
+    private func chip(_ size: ComposerToolSize) -> some View {
+        if inCard {
+            Circle().fill(.quaternary).frame(width: size.diameter, height: size.diameter)
         }
     }
 
     private func button(
         _ label: String, symbol: String, enabled: Bool, tint: Color? = nil, action: @escaping () -> Void
     ) -> some View {
-        let cell = Self.cellSize(metrics.cellSize, inCard: inCard)
+        let size = Self.toolSize(metrics: metrics, inCard: inCard)
         return Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: metrics.glyphSize, weight: .medium))
+                .font(.system(size: size.glyph, weight: ComposerToolSize.glyphWeight))
                 .foregroundStyle(tint ?? .primary)
-                .background { chip(cell: cell) }
-                .frame(minWidth: cell, minHeight: cell)
+                .background { chip(size) }
+                .frame(minWidth: Self.hitCell(size.cell), minHeight: Self.hitCell(size.cell))
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

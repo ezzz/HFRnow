@@ -101,20 +101,20 @@ struct GlassLeftoversTests {
         return Screen(window: window, model: picker, stop: { search.clear(); window.isHidden = true })
     }
 
-    /// RGB of the pixel at (`fx`, `fy`) of the window, as fractions of its size, decoded to 8-bit sRGB.
-    private func pixel(_ window: UIWindow, _ fx: Double, _ fy: Double) -> [Int] {
+    /// RGB of the pixel at (`fracX`, `fracY`) of the window, as fractions of its size, decoded to 8-bit sRGB.
+    private func pixel(_ window: UIWindow, _ fracX: Double, _ fracY: Double) -> [Int] {
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
-        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
+        guard let cgImage = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
         var rgba = [UInt8](repeating: 0, count: 4)
-        let x = min(cg.width - 1, Int(fx * Double(cg.width))), y = min(cg.height - 1, Int(fy * Double(cg.height)))
+        let x = min(cgImage.width - 1, Int(fracX * Double(cgImage.width))), y = min(cgImage.height - 1, Int(fracY * Double(cgImage.height)))
         rgba.withUnsafeMutableBytes { buffer in
             let context = CGContext(
                 data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             )
-            context?.draw(cg, in: CGRect(x: -x, y: -(cg.height - 1 - y), width: cg.width, height: cg.height))
+            context?.draw(cgImage, in: CGRect(x: -x, y: -(cgImage.height - 1 - y), width: cgImage.width, height: cgImage.height))
         }
         return rgba.prefix(3).map(Int.init)
     }

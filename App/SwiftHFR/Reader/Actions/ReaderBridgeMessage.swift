@@ -6,7 +6,7 @@ import Foundation
 // untyped values and ignored bad shapes silently.
 
 /// A message of `reader.js`, decoded into a closed set of cases (LOT-087, audit C14). The page never supplies code or a
-/// selector: the decoder knows nine names and takes only numbers and strings of the shape each one needs; anything else
+/// selector: the decoder knows a fixed set of names and takes only numbers and strings of the shape each one needs; anything else
 /// is rejected, never partly read.
 enum ReaderBridgeMessage: Equatable, Sendable {
     /// `src` of every image of the document, in order; an entry that is not a string is kept as nil (blocked).
@@ -15,6 +15,9 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case tap(url: String)
     /// The document reached DOMContentLoaded and its images were routed.
     case ready
+    /// The user tapped a YouTube thumbnail card or the plain link it belongs to (#1037): the link as the page holds it, a claim
+    /// the app checks again before opening it.
+    case videoLink(url: String)
     /// The user tapped the placeholder of video `index` of message `post`.
     case video(post: Int, index: Int)
     /// The user tapped the menu button (`message`) or the author (`avatar`) of message `post`.
@@ -28,12 +31,17 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case quote(post: Int, text: String, bold: Bool)
 
     /// The user tapped a posted picture: the `src` of the pictures the page shows (in order) and the tapped one's position
-    /// among them (LOT-109). The app re-checks every entry; the page's list is a claim.
-    case image(urls: [String], index: Int)
+    /// among them (LOT-109), and the `href` of the link around the tapped one, nil when it is in none (#912). The app re-checks
+    /// every entry and decides what the link means; the page's list and link are claims.
+    case image(urls: [String], index: Int, link: String? = nil)
 
     /// The page's end came on screen (`atBottom`) or left it: legacy's `scrollState` message (`MessagesView.swift:1013-1035`
     /// @ 87fe0d1c), sent only on a change. It drives the end-of-page bar (#820).
     case edge(atBottom: Bool)
+
+    /// A touch started inside a block that scrolls sideways (`inside`) or outside any (legacy's `horizontalScrollTouch`,
+    /// `MessagesView.swift:1102-1142` @ 87fe0d1c, #672), sent only on a change: the page swipe ignores a drag that began in one.
+    case scroller(inside: Bool)
 
     /// Why a body was rejected.
     enum Failure: Error, Equatable, Sendable {
@@ -56,6 +64,9 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// Longest selection kept, in characters: a message holds far less, so a longer one is not a selection of it.
     static let maximumQuoteText = 20_000
 
+    /// Longest link taken from the page, in bytes: browsers and servers refuse far less, so more is not a video link.
+    static let maximumLinkLength = 2_048
+
     /// Most array entries read from one body: the images of a page, as the controller already caps them.
     static let maximumImages = 5_000
 
@@ -76,9 +87,9 @@ enum ReaderBridgeMessage: Equatable, Sendable {
             return .tap(url: url)
         case "ready":
             return .ready
-        case "edge":
-            guard let atBottom = boolean(object["bottom"]) else { throw .invalidPayload }
-            return .edge(atBottom: atBottom)
+        case "videolink":
+            guard let url = object["url"] as? String, url.utf8.count <= maximumLinkLength else { throw .invalidPayload }
+            return .videoLink(url: url)
         default:
             return try messageAboutAPost(ofType: type, in: object)
         }
@@ -100,6 +111,20 @@ enum ReaderBridgeMessage: Equatable, Sendable {
         case "position":
             guard let post = positivePost(in: object) else { throw .invalidPayload }
             return .position(post: post)
+        default:
+            return try flagMessage(ofType: type, in: object)
+        }
+    }
+
+    /// The names whose payload is one real boolean: the page's end on screen (#820) and a touch in a sideways block (#672).
+    private static func flagMessage(ofType type: String, in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
+        switch type {
+        case "edge":
+            guard let atBottom = boolean(object["bottom"]) else { throw .invalidPayload }
+            return .edge(atBottom: atBottom)
+        case "scroller":
+            guard let inside = boolean(object["inside"]) else { throw .invalidPayload }
+            return .scroller(inside: inside)
         default:
             throw .unknownType
         }
@@ -137,7 +162,14 @@ enum ReaderBridgeMessage: Equatable, Sendable {
         // One entry that is not a string rejects the whole message: the index must keep pointing at the same picture.
         let urls = list.compactMap { $0 as? String }
         guard urls.count == list.count else { throw .invalidPayload }
-        return .image(urls: urls, index: index)
+        // `link` is absent or null outside a link; any other type rejects the message rather than reading a tap as unlinked.
+        let link: String?
+        switch object["link"] {
+        case nil, is NSNull: link = nil
+        case let text as String: link = text.utf8.count <= maximumLinkLength ? text : nil
+        default: throw .invalidPayload
+        }
+        return .image(urls: urls, index: index, link: link)
     }
 
     /// The message number a body names: a whole number above zero, nothing else.
@@ -172,8 +204,8 @@ extension ReaderBridgeMessage {
     /// selection (the `tap` of a third-party placeholder answers with a consent and is handled on its own).
     var isTapAction: Bool {
         switch self {
-        case .menu, .video, .image, .quote: true
-        case .images, .tap, .ready, .position, .edge: false
+        case .menu, .video, .videoLink, .image, .quote: true
+        case .images, .tap, .ready, .position, .edge, .scroller: false
         }
     }
 }

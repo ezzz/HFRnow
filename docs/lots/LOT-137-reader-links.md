@@ -27,7 +27,7 @@ Read-only, ezzz/HFRnow `origin/master` at `21173e77` (the default-browser settin
 - Back after a reply lands on the message anchor, and the left-edge back swipe works in pushed readers (`68f7cf0d`, `a9a449e9`, `3f9a6835`). A refresh keeps the place by branch (`refreshCurrentPageRestoration`, `HFRswift/Swift/MessagesView.swift:5000-5033`; `resolvedRestoration`, `:3649-3670` @ `2fe43da3`): at the bottom of the last page it reloads at the previous last message and, when no newer post came, goes back to the bottom without an anchor; elsewhere it restores the visible message's anchor, else the scroll position; in search and favourite-post filter modes only the scroll position (or the bottom) is restored. In SwiftHFR, a covered reader keeps its page and position here (Behaviour above, LOT-145), but after a reply SwiftHFR opens the latest post (LOT-084 "Latest post", its own recorded difference), so the post-reply landing is not claimed as parity by this lot.
 - AQ links open the right topic (`abaada6e`): parity through `HFRLinkRoute` (LOT-134, LOT-144).
 - "Navigateur par défaut" (`9f15513d`, `HFRswift/Swift/Common.swift:257-259`, toggle `AppSettingsView.swift:402-406` @ `2fe43da3`): the setting this lot already reads from `21173e77`: parity.
-- **Stacked-reader count** (`602b900e`): a pushed reader shows its depth in a capsule before the title (`MessagesView.swift:3410-3440` @ `2fe43da3`; at `2440d79` the count was in a custom back button, `:4238-4265`). Not in this lot: a difference until [#682](https://github.com/ezzz/HFRnow/issues/682) (M4) ports it.
+- **Stacked-reader count** (`602b900e`): a pushed reader shows its depth in a capsule before the title (`MessagesView.swift:3410-3440` @ `2fe43da3`; at `2440d79` the count was in a custom back button, `:4238-4265`). Not in this lot: ported by [#682](https://github.com/ezzz/HFRnow/issues/682) (M4).
 
 ## Behaviour
 
@@ -68,7 +68,9 @@ Read-only, ezzz/HFRnow `origin/master` at `21173e77` (the default-browser settin
   unusable pages, unknown forums). `SFSafariViewController` and the system browser have their own cookie stores; the app's
   session is never handed to them.
 - A private message link posted in a public topic opens in the reader with the session, as legacy did (`isForumTopicURL`); HFR
-  serves it only to a participant. That reader gets no reply composer (`isPrivateConversation`): MP replies are LOT-128's, the Messages tab has none either.
+  serves it only to a participant. That reader gets the reader's composer like any other (#1189): it answers through its own
+  page's answer link, as the same conversation opened from Messages does since LOT-128 (legacy: MP threads read like topics,
+  "Répondre" when the page has an answer link, `HFRswift/Swift/MessagesView.swift:5482-5494` @ `21173e77`, `:5587-5599` @ `87fe0d1c`, LOT-128 spec).
 
 ## Edge cases
 - A link to the page on screen without an anchor pushes a reader of that page (legacy pushed too); the page bar, refresh and
@@ -82,8 +84,9 @@ Read-only, ezzz/HFRnow `origin/master` at `21173e77` (the default-browser settin
 ## Pending capture
 - A private message link naming a message (`forum2.php?…cat=prive&post=N&numreponse=M`): the corpus has none with a non-zero
   `numreponse` (MP list rows carry `numreponse=0`), and R25 is a public topic whose redirect target is a canonical path MPs do not
-  have. The reader follows the router's rule (no page, R25-shaped request); what HFR answers is not captured
-  ([#388](https://github.com/ezzz/HFRnow/issues/388)). A failure shows the reader's error, nothing is written.
+  have. The reader follows the router's rule (no page, R25-shaped request). HFR answers it in place, 200 with no
+  `Location`, with the page that holds `M` (`R388a` page 1, `R1315c` page 3, HFR-PROTOCOL §6c "#1315"), while the URL still
+  says `page=1`: the reader then takes page 1 as current ([#1368](https://github.com/ezzz/HFRnow/issues/1368)).
 
 ## Intentional differences from legacy
 - **Link long-press menu (#596, ledger gap-new, operator 2026-11-07; legacy returned nil for a plain link, i.e. WebKit's own menu with a preview, and built a menu for image links only, `MessagesView.swift:1241-1278` @ 2440d79; "Ouvrir l'image" and "Save to Photos" ported in #615 below).** For an `http(s)` link: Ouvrir (the tap routing above), Copier le lien, Ouvrir dans Safari (`UIApplication.open`; iOS may give a universal link to its app) and, for non-forum links, Ouvrir dans l'app (`.universalLinksOnly`, Safari when no app answers; named for YouTube, Vimeo, Streamable only). No preview provider, `allowsLinkPreview = true`, assumed necessary for WebKit to consult `contextMenuConfigurationForElement` (pending device verification, #596 Mac check; revert that line if the delegate is called without it); nothing is fetched by the menu itself, with or without the session.

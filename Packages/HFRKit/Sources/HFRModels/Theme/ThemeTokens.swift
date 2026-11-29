@@ -56,6 +56,13 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     public let pageBar: ThemeRGB?
     /// Optional: counters of a table-like theme; `textSecondary` when absent.
     public let counter: ThemeRGB?
+    /// Optional: text on `headerBand`; `textPrimary` when absent.
+    public let onHeaderBand: ThemeRGB?
+    /// Optional: text on `pageBar`; `textPrimary` when absent.
+    public let onPageBar: ThemeRGB?
+    /// Optional: the 1 pt outline of a grouped section whose card does not stand out from the page (#1456); `separator` when
+    /// absent.
+    public let groupOutline: ThemeRGB?
 
     /// Decodes every token; a name that is not a token (a typo of an optional one would otherwise be ignored) is an error.
     public init(from decoder: any Decoder) throws {
@@ -94,6 +101,9 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         meta = try optional("meta")
         pageBar = try optional("pageBar")
         counter = try optional("counter")
+        onHeaderBand = try optional("onHeaderBand")
+        onPageBar = try optional("onPageBar")
+        groupOutline = try optional("groupOutline")
     }
 
     /// The names of the required tokens, in the order of THEMES.md §3.
@@ -104,7 +114,9 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     ]
 
     /// The names of the optional tokens.
-    public static let optionalNames = ["headerBand", "alternateCell", "meta", "pageBar", "counter"]
+    public static let optionalNames = [
+        "headerBand", "alternateCell", "meta", "pageBar", "counter", "onHeaderBand", "onPageBar", "groupOutline"
+    ]
 
     /// `headerBand`, or its fallback.
     public var resolvedHeaderBand: ThemeRGB { headerBand ?? surfaceRaised }
@@ -116,6 +128,24 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     public var resolvedPageBar: ThemeRGB { pageBar ?? surfaceRaised }
     /// `counter`, or its fallback.
     public var resolvedCounter: ThemeRGB { counter ?? textSecondary }
+    /// `onHeaderBand`, or its fallback.
+    public var resolvedOnHeaderBand: ThemeRGB { onHeaderBand ?? textPrimary }
+    /// `onPageBar`, or its fallback.
+    public var resolvedOnPageBar: ThemeRGB { onPageBar ?? textPrimary }
+
+    /// `groupOutline`, or its fallback.
+    public var resolvedGroupOutline: ThemeRGB { groupOutline ?? separator }
+
+    /// The contrast of `surface` against `background` under which a grouped section's card does not stand out from the page
+    /// (#1456): below it the list draws `resolvedGroupOutline` around the group. Measured: Rétro 1.0:1, OG clair
+    /// (#F7F7F7 on #FFFFFF) and OG gris 1.07:1, Swift 1.11:1, Noël 1.16:1. The value is a choice (operator 2026-11-28, #1456),
+    /// not a perceptibility standard: at 1.10 the flat and faint cards are outlined and Swift's and Noël's are left as they are.
+    public static let groupOutlineThreshold = 1.10
+    /// The WCAG 1.4.11 minimum for a UI component boundary: the outline against `background` when it is drawn.
+    public static let groupOutlineMinimumContrast = 3.0
+
+    /// Whether a grouped section's card is told from the page by its fill alone; when not, the group is outlined.
+    public var cardStandsOut: Bool { surface.contrast(with: background) >= Self.groupOutlineThreshold }
 
     private static let black = ThemeRGB(red: 0, green: 0, blue: 0)
     private static let white = ThemeRGB(red: 255, green: 255, blue: 255)
@@ -165,6 +195,9 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         ("textPrimary", "selection"), ("textSecondary", "selection"), ("accentText", "selection"),
         ("errorText", "surface"), ("errorText", "selection"),
         ("badgeOutline", "surface"),
+        // The dense look (#1107, behind « Lignes denses ») draws a themed row's text with no card, on `background` (#1125).
+        ("textPrimary", "background"), ("textSecondary", "background"), ("errorText", "background"),
+        ("badgeOutline", "background"),
         // The reader: links and accents in quotes, spoilers and code, and every text of an even message.
         ("link", "quoteBackground"), ("link", "spoilerBackground"), ("link", "codeBackground"),
         ("textSecondary", "codeBackground"), ("accentText", "codeBackground"), ("accentText", "quoteBackground"),
@@ -172,7 +205,10 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         ("accentText", "readerAlternate"),
         // Optional table tokens (LOT-193), on what they sit on.
         ("meta", "surface"), ("meta", "alternateCell"), ("counter", "surface"), ("counter", "alternateCell"),
-        ("textPrimary", "alternateCell"), ("textPrimary", "headerBand"), ("textPrimary", "pageBar")
+        ("textPrimary", "alternateCell"), ("link", "alternateCell"), ("onHeaderBand", "headerBand"), ("onPageBar", "pageBar"),
+        // The rows of a table theme alternate `surface` and `alternateCell` (`listStyle: ogTable`): the rest of a row's text too.
+        ("textSecondary", "alternateCell"), ("accentText", "alternateCell"), ("systemText", "alternateCell"),
+        ("errorText", "alternateCell"), ("badgeOutline", "alternateCell")
     ].map { ContrastRule(foreground: $0.0, background: $0.1, minimum: 4.5) }
 
     /// A rule the variant breaks, or a token of a rule that is not opaque.
@@ -197,7 +233,8 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         "quoteBackground": \.quoteBackground, "quoteBorder": \.quoteBorder, "codeBackground": \.codeBackground,
         "codeText": \.codeText, "spoilerBackground": \.spoilerBackground, "spoilerText": \.spoilerText, "unread": \.unread,
         "onUnread": \.onUnread, "headerBand": \.resolvedHeaderBand, "alternateCell": \.resolvedAlternateCell,
-        "meta": \.resolvedMeta, "pageBar": \.resolvedPageBar, "counter": \.resolvedCounter
+        "meta": \.resolvedMeta, "pageBar": \.resolvedPageBar, "counter": \.resolvedCounter,
+        "onHeaderBand": \.resolvedOnHeaderBand, "onPageBar": \.resolvedOnPageBar, "groupOutline": \.resolvedGroupOutline
     ]
 
     /// The colour of the token `name`, or of a derived name of `contrastRules`, for a variant shown in light (`inLight`) or
@@ -213,10 +250,20 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         }
     }
 
+    /// The outline rule (#1456): when the card does not stand out, `groupOutline` (or its fallback) must reach 3:1 on `background`.
+    private var outlineViolation: [Violation] {
+        guard !cardStandsOut else { return [] }
+        let rule = ContrastRule(foreground: "groupOutline", background: "background", minimum: Self.groupOutlineMinimumContrast)
+        let outline = resolvedGroupOutline
+        guard outline.isOpaque else { return [Violation(rule: rule, ratio: 0)] }
+        let ratio = outline.contrast(with: background)
+        return ratio >= rule.minimum ? [] : [Violation(rule: rule, ratio: ratio)]
+    }
+
     /// The rules this variant breaks, shown in light (`inLight`, a `light` slot or a light single variant) or in dark; empty when
     /// it meets them all.
     public func contrastViolations(inLight: Bool) -> [Violation] {
-        Self.contrastRules.compactMap { rule in
+        outlineViolation + Self.contrastRules.compactMap { rule in
             guard let foreground = color(named: rule.foreground, inLight: inLight),
                   let background = color(named: rule.background, inLight: inLight) else {
                 return Violation(rule: rule, ratio: 0)

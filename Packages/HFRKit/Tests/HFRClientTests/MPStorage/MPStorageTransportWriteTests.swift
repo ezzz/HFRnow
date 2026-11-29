@@ -66,6 +66,8 @@ struct MPStorageTransportWriteTests {
         // Form, POST, read-back: the read-back is a GET of the same edit form.
         #expect(outcome.requests.map(\.method) == [.get, .post, .get])
         #expect(outcome.requests.last?.url == (try MPStorageCapture.editURL()))
+        // Legacy read the storage forms at ASIHTTPRequest's 10 s, not the composer's 60 s (#1375).
+        #expect(outcome.requests.filter { $0.method == .get }.map(\.timeout) == [10, 10])
     }
 
     @Test func aConcurrentWriteIsMergedNotOverwritten() async throws {
@@ -208,7 +210,8 @@ struct MPStorageTransportWriteTests {
 
     @Test func anExistingThreadIsReadNotCreated() async throws {
         let outcome = await MPStorageHarness.run(
-            [try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.editForm()]
+            [try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.threadPage(),
+                try MPStorageCapture.editForm()]
         ) { transport, session throws(MPStorageTransportError) in
             try await transport.create(stamp: Self.stamp, through: session)
         }
@@ -224,7 +227,8 @@ struct MPStorageTransportWriteTests {
         let outcome = await MPStorageHarness.run(
             [
                 try MPStorageCapture.list("R13a"), try PostingCapture.form("R45b"), try PostingCapture.answer("W10"),
-                try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.editForm()
+                try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.threadPage(),
+                try MPStorageCapture.editForm()
             ]
         ) { transport, session throws(MPStorageTransportError) in
             try await transport.create(stamp: Self.stamp, through: session)
@@ -234,9 +238,11 @@ struct MPStorageTransportWriteTests {
             return
         }
         #expect(snapshot.location.post == MPStorageCapture.post)
-        // Search, form, POST, search again, thread page, edit form: never a POST before the first search.
-        #expect(outcome.requests.map(\.method) == [.get, .get, .post, .get, .get, .get])
+        // Search, form, POST, search again (list, then the candidate's first page, #1200 P1), thread page, edit form: never
+        // a POST before the first search.
+        #expect(outcome.requests.map(\.method) == [.get, .get, .post, .get, .get, .get, .get])
         #expect(outcome.requests[1].url == (try HFREndpoint.newPrivateMessageForm(to: MPStorageDocument.recipient).url))
+        #expect(outcome.requests[1].timeout == 10)
         #expect(outcome.posts.first?.url.absoluteString == "https://forum.hardware.fr/bddpost.php?config=hfr.inc")
         #expect(outcome.postField("dest") == MPStorageDocument.recipient)
         #expect(outcome.postField("sujet") == MPStorageDocument.subject)
@@ -249,7 +255,8 @@ struct MPStorageTransportWriteTests {
         let outcome = await MPStorageHarness.run(
             [
                 try MPStorageCapture.list("R13a"), try PostingCapture.form("R45b"), try PostingCapture.answer("W440a"),
-                try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.editForm()
+                try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.threadPage(),
+                try MPStorageCapture.editForm()
             ]
         ) { transport, session throws(MPStorageTransportError) in
             try await transport.create(stamp: Self.stamp, through: session)

@@ -46,8 +46,23 @@ struct RootTabsView: View {
                 }
                 .environment(\.isSelectedRootTab, model.selectedTab == .more)
             }
+            .badge(model.plusBadge)
         }
         .tabBarMinimizeBehavior(model.minimizesTabBarOnScroll ? .onScrollDown : .never)
+        // Re-selecting the current tab reloads its list with a haptic (GAP-007, UXD-04, #426).
+        .background {
+            TabBarReselectionObserver(
+                onReselect: { index in
+                    guard let tab = RootTab.atBarIndex(index, hasSearch: hasSearchTab) else { return }
+                    Task { await model.reselect(tab) }
+                },
+                onSelect: { index in
+                    guard let tab = RootTab.atBarIndex(index, hasSearch: hasSearchTab) else { return }
+                    model.selectedTab = tab
+                }
+            )
+            .frame(width: 0, height: 0)
+        }
         // EXPERIMENTAL(searchTab, #896): the selection follows the option and the Plus search entry.
         .onChange(of: model.selectedDestination, initial: true) { model.settleSearchTab(isOn: hasSearchTab) }
         .onChange(of: hasSearchTab) { model.settleSearchTab(isOn: hasSearchTab) }
@@ -59,13 +74,21 @@ struct CategoriesTabView: View {
     @Bindable var navigation: NavigationModel
     let reader: ReaderServices
     let composer: ComposerServices?
-    @State private var column = NavigationSplitViewColumn.sidebar
+    @State private var column: NavigationSplitViewColumn
+
+    /// `column` is the column a collapsed split shows first (the sidebar; a test starts on another).
+    init(navigation: NavigationModel, reader: ReaderServices, composer: ComposerServices?, column: NavigationSplitViewColumn = .sidebar) {
+        self.navigation = navigation
+        self.reader = reader
+        self.composer = composer
+        _column = State(initialValue: column)
+    }
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {
             ForumListView(navigation: navigation).accountMenuToolbarItem().appScreenBackground()
         } content: {
-            TopicsColumn(navigation: navigation, composer: composer).appScreenBackground()
+            TopicsColumn(navigation: navigation, composer: composer, showsAccountMenu: true).appScreenBackground()
         } detail: {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
@@ -95,6 +118,9 @@ struct FavoritesTabView: View {
     }
 }
 
+// Port of HFRswift/Swift/Favorites.swift (toolbar button, :808-846; `showsCategoriesOnDemand`, :462, :488-494, :796-798) @ 87fe0d1c.
+// Differences: GAP-1450 (a menu item of « Options », not a toolbar button of its own; the grouped sort keeps its
+// « sections repliées » toggle).
 /// The Favoris tab's menu: which list it shows (legacy lists both there, setting `AppSettingsView.swift:130-131`) and the
 /// favourites options of LOT-124, so they are reachable from the screen and not only from Réglages.
 struct FavoritesSourceMenu: View {
@@ -125,6 +151,13 @@ private struct FavoritesOptionsMenuItems: View {
         Section {
             Toggle("Trier par catégorie", isOn: $options.groupedByCategory)
             Toggle("Afficher les sections repliées", isOn: $options.showsCollapsedSections)
+            if !options.groupedByCategory {
+                Button(
+                    options.showsCategoriesOnDemand ? "Masquer les catégories" : "Afficher les catégories",
+                    systemImage: options.showsCategoriesOnDemand ? "list.bullet.circle.fill" : "list.bullet.circle"
+                ) { options.toggleCategoriesOnDemand() }
+                .accessibilityLabel(options.showsCategoriesOnDemand ? "Masquer les catégories" : "Afficher toutes les catégories")
+            }
             Toggle("Actualisation automatique des favoris", isOn: $options.autoRefresh)
         }
         Section {
@@ -133,7 +166,7 @@ private struct FavoritesOptionsMenuItems: View {
             }
             .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
             Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
-                .disabled(!options.groupedByCategory || options.collapsedSections.isEmpty)
+                .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
         }
     }
 }
@@ -146,6 +179,12 @@ struct TopicsColumn: View {
     /// Favoris: what a section title does. Nil pushes the category on this column's stack (compact width, as legacy's
     /// `NavigationLink`); the regular-width iPad sidebar passes the switch to Catégories (`onOpenForum`, `MainWindow.swift:2221-2232`).
     var openCategory: ((TopicSource) -> Void)?
+    /// A column that is a pushed screen (a category's topics) shows the account button after its back button (#425).
+    var showsAccountMenu = false
+    /// `TabSplitWidth` keeps `.regular` on a foldable's inner screen: all three columns show and the category list already has the
+    /// button, so a second one beside it would double it (legacy carries it on its list column only, `MainWindow.swift:1932-1938`
+    /// @ 87fe0d1c). Not tested at that width: the foldable check is on #893.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         if let source = navigation.selectedSource {
@@ -154,18 +193,22 @@ struct TopicsColumn: View {
                 composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: source),
                 openCategory: navigation.favorites == nil ? nil : (openCategory ?? { navigation.openCategory($0) }),
                 // Favoris is a main screen with its large title; the lists a forum row pushes get the pill (#977, #978).
-                titleStyle: .topicList(isFavoritesRoot: navigation.favorites != nil)
+                titleStyle: .topicList(isFavoritesRoot: navigation.favorites != nil),
+                showsAccountMenu: showsAccountMenu && horizontalSizeClass != .regular
             )
             .id(source)
             .navigationDestination(item: $navigation.openedCategory) { category in
                 TopicListView(
                     model: navigation.topicList(for: category), selection: $navigation.selectedTopic, filtering: navigation.filtering,
-                    composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: category)
+                    composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: category),
+                    showsAccountMenu: true
                 )
+                // The picker replaces `openedCategory` while this list is shown: a new view per category (#1403).
+                .id(category)
                 .appScreenBackground()
             }
         } else {
-            ContentUnavailableView("Choisissez un forum", systemImage: "list.bullet")
+            ContentUnavailableView("Choisis un forum", systemImage: "list.bullet")
         }
     }
 }

@@ -24,7 +24,7 @@ struct AboutView: View {
                 VersionRow()
             }
             Section {
-                Group {
+                ThemedRows {
                     ForEach(AboutTopicLink.allCases, id: \.self) { link in
                         Button { model.selected = link } label: {
                             HStack {
@@ -38,21 +38,40 @@ struct AboutView: View {
                             }
                         }
                     }
-                }.themedListRow()
+                }
             } header: {
                 Text("Sujets HFR+").themedSectionHeader()
             } footer: {
                 Text("Les sujets de l'app sur le forum, ouverts dans l'app.").themedSectionHeader()
             }
+            // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
             Section {
-                Group {
+                ThemedRows {
+                    Text(AboutContact.notice).scaledFont(.footnote).foregroundStyle(.secondary)
+                    Button { model.openForumContact() } label: {
+                        HStack {
+                            Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
+                                .foregroundStyle(Color.primary)
+                            Spacer()
+                            Image(systemName: "chevron.forward")
+                                .scaledFont(.footnote).fontWeight(.semibold)
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+            } header: {
+                Text("Nous contacter").themedSectionHeader()
+            }
+            Section {
+                ThemedRows {
                     NavigationLink { ChangelogView().appScreenBackground() } label: {
                         Label("Nouveautés", systemImage: "sparkles")
                     }
                     NavigationLink { StaticPageView(page: .credits).appScreenBackground() } label: {
                         Label(StaticPage.credits.title, systemImage: "info.circle")
                     }
-                }.themedListRow()
+                }
             }
         }
         .navigationTitle(StaticPage.credits.title)
@@ -76,7 +95,7 @@ struct ChangelogView: View {
         List {
             if let changelog {
                 if changelog.entries.isEmpty {
-                    ContentUnavailableView("Aucune nouveauté", systemImage: "sparkles").themedListRow()
+                    ThemedRows { ContentUnavailableView("Aucune nouveauté", systemImage: "sparkles") }
                 }
                 ForEach(changelog.sections, id: \.self) { section in
                     ThemedSection(verbatim: section.title) {

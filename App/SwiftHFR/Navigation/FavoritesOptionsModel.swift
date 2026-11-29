@@ -50,8 +50,15 @@ final class FavoritesOptionsModel {
     }
     /// Sections by category, else one list by last post (`sujets_avec_cat`, default on).
     var groupedByCategory: Bool {
-        didSet { if groupedByCategory != oldValue { settings.set(groupedByCategory, for: SettingKey.favoritesGroupedByCategory) } }
+        didSet {
+            guard groupedByCategory != oldValue else { return }
+            settings.set(groupedByCategory, for: SettingKey.favoritesGroupedByCategory)
+            // Legacy `.onChange(of: favoritesSortedByCategories)` (`Favorites.swift:796-798` @ 87fe0d1c).
+            showsCategoriesOnDemand = false
+        }
     }
+    /// The temporary « categories for now » view of the flat sort: memory only, never a setting (legacy `showsCategoriesOnDemand`).
+    private(set) var showsCategoriesOnDemand = false
     /// Refresh when the list shows again (`favorites_auto_refresh`, default off).
     var autoRefresh: Bool {
         didSet { if autoRefresh != oldValue { settings.set(autoRefresh, for: SettingKey.favoritesAutoRefresh) } }
@@ -84,10 +91,12 @@ final class FavoritesOptionsModel {
 
     @ObservationIgnored private let settings: any SettingsStore
     @ObservationIgnored private let stores: FavoritesStores?
+    @ObservationIgnored private let haptics: HapticFeedback
 
     /// Reads the four settings from `settings`. Without `stores` (Réglages), only the settings work.
-    init(settings: any SettingsStore, stores: FavoritesStores? = nil) {
+    init(settings: any SettingsStore, stores: FavoritesStores? = nil, haptics: HapticFeedback = .live) {
         self.settings = settings
+        self.haptics = haptics
         self.stores = stores
         mode = settings.value(for: SettingKey.favoritesSource)
         groupedByCategory = settings.value(for: SettingKey.favoritesGroupedByCategory)
@@ -105,10 +114,19 @@ final class FavoritesOptionsModel {
 
     /// The layout the settings ask for.
     var layout: FavoritesLayoutOptions {
-        FavoritesLayoutOptions(
-            groupedByCategory: groupedByCategory, showsCollapsedSections: showsCollapsedSections, showsEmptySections: showsEmptySections,
-            unreadOnly: unreadOnly
+        FavoritesPresentation.effectiveLayout(
+            of: FavoritesLayoutOptions(
+                groupedByCategory: groupedByCategory, showsCollapsedSections: showsCollapsedSections,
+                showsEmptySections: showsEmptySections, unreadOnly: unreadOnly
+            ),
+            categoriesOnDemand: showsCategoriesOnDemand, emptySectionsAllowed: mode == .flagsAndFavorites
         )
+    }
+
+    /// The toolbar button in the flat sort: shows the categories for the moment, or goes back to the flat list.
+    func toggleCategoriesOnDemand() {
+        haptics.impact(.light)
+        showsCategoriesOnDemand.toggle()
     }
 
     /// The groups of `page` under the current options, folded sections and super-favourites.
@@ -118,12 +136,12 @@ final class FavoritesOptionsModel {
 
     /// Whether any section of `page` can be folded.
     func hasCollapsibleSections(in page: FavoritesPage) -> Bool {
-        groupedByCategory && !foldableSections(of: page).isEmpty
+        layout.groupedByCategory && !foldableSections(of: page).isEmpty
     }
 
     /// Whether "Tout replier" has something to fold: grouped, and a foldable section is not folded yet (legacy `isSubset(of:)`).
     func canCollapseMore(in page: FavoritesPage) -> Bool {
-        groupedByCategory && !foldableSections(of: page)
+        layout.groupedByCategory && !foldableSections(of: page)
             .isSubset(of: collapsedSections)
     }
 
@@ -142,6 +160,25 @@ final class FavoritesOptionsModel {
         autoRefresh = settings.value(for: SettingKey.favoritesAutoRefresh)
         showsCollapsedSections = settings.value(for: SettingKey.favoritesShowsCollapsedSections)
         unreadOnly = settings.value(for: SettingKey.favoritesUnreadOnly)
+    }
+
+    /// A store could not be read: « Repartir de zéro » is offered (#1182).
+    var canDiscardUnreadable: Bool { readProblem != nil }
+
+    /// « Repartir de zéro », after the member confirmed (#1182): the unreadable stores are set aside as `.corrupt` (never
+    /// deleted) and start empty; a store that reads fine is left as it is.
+    func discardUnreadable() async {
+        guard let stores else { return }
+        do throws(SmallStoreError) {
+            try await stores.layout.discardUnreadableData()
+            try await stores.superFavorites.discardUnreadableData()
+            // The writes refused while the stores were unreadable are not news any more: the stores take writes again.
+            layoutWriteProblem = nil
+            superWriteProblem = nil
+        } catch {
+            layoutWriteProblem = UnreadableDataRecovery.failure
+        }
+        await reload()
     }
 
     /// Reads the folded sections and the super-favourites again; the list calls it each time it shows (legacy `onAppear`).
@@ -187,14 +224,29 @@ final class FavoritesOptionsModel {
         }
     }
 
+    /// The empty state's « Afficher les sections repliées »: a light impact, then the option (legacy `Favorites.swift:623-625`
+    /// @ 87fe0d1c; the menu's toggle plays none).
+    func showCollapsedSectionsFromEmptyState() {
+        haptics.impact(.light)
+        showsCollapsedSections = true
+    }
+
+    /// The empty state's « Tout déplier »: a light impact, then `expandAll()` (legacy `Favorites.swift:626-628` @ 87fe0d1c).
+    func expandAllFromEmptyState() async {
+        haptics.impact(.light)
+        await expandAll()
+    }
+
     /// Unfolds every section (legacy "Tout déplier").
     func expandAll() async {
         for section in collapsedSections.sorted() { await setCollapsed(false, section: section) }
     }
 
-    /// Marks or unmarks `topic` as a super-favourite of the current account. No-op without account or topic identity.
-    func toggleSuperFavorite(_ topic: TopicSummary) async {
-        guard let stores, let account = stores.account, let id = topic.topicID else { return }
+    /// Marks or unmarks `topic` as a super-favourite of the current account; false when nothing changed (no account, no topic
+    /// identity, or the store refused the write, then `storeProblem` says so).
+    @discardableResult
+    func toggleSuperFavorite(_ topic: TopicSummary) async -> Bool {
+        guard let stores, let account = stores.account, let id = topic.topicID else { return false }
         let adding = !superFavorites.contains(id)
         writeGeneration += 1
         do throws(SmallStoreError) {
@@ -206,10 +258,15 @@ final class FavoritesOptionsModel {
                 superFavorites.remove(id)
             }
             superWriteProblem = nil
+            return true
         } catch {
-            superWriteProblem = "Impossible d’enregistrer les super favoris."
+            superWriteProblem = Self.superWriteFailure
+            return false
         }
     }
+
+    /// What a refused super-favourite write says, in French.
+    static let superWriteFailure = "Impossible d’enregistrer les super favoris."
 
     /// Places the legacy super-favourites the import left pending (LOT-067 D2): each number `page` lists becomes a
     /// super-favourite in every category where it is listed, as legacy matched the number alone (`Favorites.swift:132-157` @

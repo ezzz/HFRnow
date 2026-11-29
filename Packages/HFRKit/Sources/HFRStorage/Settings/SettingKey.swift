@@ -95,8 +95,8 @@ public enum SettingKey {
     /// `HFRswiftStartupScreen` (`Common.swift:32-37`): an unknown value falls back to the favourites default, like
     /// `AppStartupScreen.rootTab(for:)`. Added by LOT-119, which owns the settings screen.
     public static let startupScreen = Setting.stringEnum("HFRswiftStartupScreen", default: StartupScreen.favorites).synced
-    /// `mp_list_display` (LOT-171, new key): "Tout en un" (`single`, default) or "Deux listes" (`split`). An unknown value
-    /// reads as the default.
+    /// `mp_list_display` (LOT-171, new key; retired by #899, now read only to seed `mp_list_segment`): "Tout en un" (`single`,
+    /// default) or "Deux listes" (`split`). An unknown value reads as the default.
     public static let mpListDisplay = Setting.stringEnum("mp_list_display", default: MPListDisplay.single).synced
     /// `reply_button_behavior` (`master` @21173e7 `Common.swift:243-263`, added after 2440d79): `forum` (default, #1016),
     /// `quick` or `hidden`. Only an absent key takes the default (legacy's was `quick`, a deliberate change): a stored
@@ -132,6 +132,9 @@ public enum SettingKey {
     /// `theme_dark_style` (LOT-122, new): standard, darker or OLED black dark surfaces. Device-only: whether black saves power
     /// or smears is a property of the screen (ADR 0013 matrix E).
     public static let darkStyle = Setting.integerEnum("theme_dark_style", default: DarkStyle.standard)
+    /// `theme_light_style` (#1213, new): Blanc (today's light look) or Doux (warm, low glare). Device-only, like the dark style: how a
+    /// screen looks in light is a property of the screen (ADR 0013 matrix E).
+    public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
     /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nil or an id no bundled theme has reads as Legacy, and is
     /// left in the store. Device-only, like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
@@ -183,6 +186,22 @@ public enum SettingKey {
         encode: { $0.map { .string(LastSyncDate.string(from: $0)) } }
     )
 
+    // MARK: Alertes Qualitay
+
+    /// `last_check_aq`: when the Alertes Qualitay list was last shown, the "new since" of the Plus badge (legacy
+    /// `AQPlusView.swift:41-50`, `Classes/AQTableViewController.m:71, 222, 300` @ 87fe0d1c). Device only (ADR 0013). Legacy stored a
+    /// `Date` object, which this store cannot read: it reads as nil (never checked, so everything is new once), then the key holds
+    /// seconds since 1970.
+    public static let aqLastCheck = Setting<Date?>(
+        key: "last_check_aq",
+        defaultValue: nil,
+        decode: {
+            guard case .double(let seconds) = $0, seconds.isFinite else { return nil }
+            return Date(timeIntervalSince1970: seconds)
+        },
+        encode: { $0.map { .double($0.timeIntervalSince1970) } }
+    )
+
     // MARK: Search and rehost
 
     /// `recherche_categorie`: last category chosen in the search form (default 13, Discussions).
@@ -206,6 +225,11 @@ public enum SettingKey {
     /// `season.noel.activeYear` (new): the season whose Noël theme is on, so a theme left on any number of years ago is restored.
     public static let noelActiveYear = Setting<Int?>(
         key: "season.noel.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
+    )
+    /// `season.samain.activeYear` (LOT-191, new): the season whose Spooktober theme is on, so a theme left on any number of years
+    /// ago is restored. Device-only.
+    public static let samainActiveYear = Setting<Int?>(
+        key: "season.samain.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
     )
 
     // MARK: Experimental (#903)
@@ -247,10 +271,10 @@ public enum SettingKey {
         privateMessageBadge, mpCheckInterval, mpNotificationsEnabled, startupScreen, mpListDisplay, replyButtonBehavior,
         opensLinksInDefaultBrowser, topicPageSwipe,
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
-        nightSuperFavoriteColor, nightBrightness, darkStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
+        nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
-        mpStorageLastSync, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
-        seasonalThemesAutomatic, seasonalAnimations, noelActiveYear, experimentalModernComposer, experimentalSearchTab,
+        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
+        seasonalThemesAutomatic, seasonalAnimations, noelActiveYear, samainActiveYear, experimentalModernComposer, experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted
     ]
 

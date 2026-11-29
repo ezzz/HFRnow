@@ -49,10 +49,10 @@ import Testing
     @Test func theBrokenThemeFailsTheContrastRuleItBreaks() throws {
         let theme = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("broken-theme"))
         let failures = theme.contrastViolations.map { "\($0.variant) \($0.violation.rule.foreground)/\($0.violation.rule.background)" }
-        // Its dark link fails on every surface links are drawn on (the reader's page, quotes, spoilers, code, even messages).
+        // Its dark link fails on every surface links are drawn on (the reader page, quotes, spoilers, code, even messages, cells).
         #expect(failures == [
             "dark link/surface", "dark link/quoteBackground", "dark link/spoilerBackground", "dark link/codeBackground",
-            "dark link/readerAlternate"
+            "dark link/readerAlternate", "dark link/alternateCell"
         ])
         #expect(theme.contrastViolations.first?.violation.description == "link on surface: 1.64:1, needs 4.5:1")
     }
@@ -73,6 +73,75 @@ import Testing
             let path = folder.appending(path: "\(theme.id)/\(theme.id).theme.json").path
             #expect(FileManager.default.fileExists(atPath: path), "\(theme.id)")
         }
+    }
+
+    /// LOT-192: Swift (Classiques, light and dark) and Rétro 5250 (Rétro, one variant, monospaced) ship in the gallery.
+    @Test func swiftAndRetro5250AreBundledWithTheirFamilyVariantsAndFont() throws {
+        let catalog = ThemeCatalog(files: try Self.bundledFiles())
+        let swift = try #require(catalog.themes.first { $0.id == "swift" })
+        #expect(swift.name == "Swift" && swift.family == "Classiques" && swift.fontDesign == .default)
+        guard case .lightDark? = swift.variants else {
+            Issue.record("Swift has a light and a dark variant")
+            return
+        }
+        let retro = try #require(catalog.themes.first { $0.id == "retro-5250" })
+        #expect(retro.name == "Rétro 5250" && retro.family == "Rétro" && retro.fontDesign == .monospaced)
+        guard case .single? = retro.variants else {
+            Issue.record("Rétro 5250 is a single variant")
+            return
+        }
+        #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro", "OG Web"])
+    }
+
+    /// LOT-193: OG clair (family OG Web, one variant, credited « d'après le forum HFR (thème web) ») ships with the optional table
+    /// tokens (header band, alternate cell, meta, page bar and the text on both bars).
+    @Test func ogClairIsBundledWithItsTableTokens() throws {
+        let catalog = ThemeCatalog(files: try Self.bundledFiles())
+        let theme = try #require(catalog.themes.first { $0.id == "og-clair" })
+        #expect(theme.name == "OG clair" && theme.family == "OG Web" && theme.fontDesign == .default)
+        #expect(theme.author == nil && theme.credit == "d'après le forum HFR (thème web)")
+        guard case .single(let tokens)? = theme.variants else {
+            Issue.record("OG clair is a single variant")
+            return
+        }
+        #expect(tokens.resolvedHeaderBand == ThemeRGB(hex: "#001932"))
+        #expect(tokens.alternateCell != nil && tokens.meta != nil && tokens.pageBar != nil)
+        #expect(tokens.onHeaderBand != nil && tokens.onPageBar != nil)
+        #expect(catalog.galleryFamilies.first { $0.family == "OG Web" }?.themes.map(\.id) == ["og-clair", "og-gris"])
+    }
+
+    /// LOT-193: OG gris is the accessible light grey (not the forum's mid-grey, whose error and badge colours fail §3), one
+    /// variant that reads as light, with the forum's own text colours where they pass.
+    @Test func ogGrisIsTheAccessibleLightGrey() throws {
+        let catalog = ThemeCatalog(files: try Self.bundledFiles())
+        let theme = try #require(catalog.themes.first { $0.id == "og-gris" })
+        #expect(theme.name == "OG gris" && theme.family == "OG Web" && theme.credit == "d'après le forum HFR (thème web)")
+        guard case .single(let tokens)? = theme.variants else {
+            Issue.record("OG gris is a single variant")
+            return
+        }
+        #expect(tokens.background == ThemeRGB(hex: "#D5D5D5") && tokens.surface == ThemeRGB(hex: "#DCDCDC"))
+        #expect(tokens.resolvedAlternateCell == ThemeRGB(hex: "#E8E8E8") && tokens.isLight)
+        #expect(tokens.title == ThemeRGB(hex: "#202530") && tokens.sectionHeader == ThemeRGB(hex: "#202530"))
+        // The forum's captured values (R728c l.26 `.cFondu`, l.9 `.cCatTopicVIP`) pass on these rows, so they are kept.
+        #expect(tokens.resolvedMeta == ThemeRGB(hex: "#4F5258") && tokens.resolvedCounter == ThemeRGB(hex: "#0000FF"))
+    }
+
+    /// Rows of a table theme sit on `alternateCell`: every text a row draws is checked on it (it falls back to `surface`).
+    @Test func everyTextOfARowIsCheckedOnTheAlternateCell() {
+        let rules = Set(ThemeTokens.contrastRules.filter { $0.background == "alternateCell" }.map(\.foreground))
+        #expect(rules.isSuperset(of: ["textPrimary", "textSecondary", "link", "meta", "counter", "accentText", "systemText",
+                                      "errorText", "badgeOutline"]), "\(rules.sorted())")
+    }
+
+    /// The text of a band falls back to `textPrimary`, and the rule follows it.
+    @Test func aBandTextTokenFallsBackToTextPrimaryAndIsChecked() throws {
+        let tokens = try #require(ThemeCatalog(files: try Self.bundledFiles()).themes.first { $0.id == "swift" }?.variants?.light)
+        #expect(tokens.resolvedOnHeaderBand == tokens.textPrimary && tokens.resolvedOnPageBar == tokens.textPrimary)
+        let rules = ThemeTokens.contrastRules
+        #expect(rules.contains { $0.foreground == "onHeaderBand" && $0.background == "headerBand" })
+        #expect(rules.contains { $0.foreground == "onPageBar" && $0.background == "pageBar" })
+        #expect(rules.contains { $0.foreground == "link" && $0.background == "alternateCell" })
     }
 
     /// The contrast test fails on a broken bundled theme: the same check, given the broken fixture among the bundled files.
@@ -133,7 +202,9 @@ import Testing
         for pair in [
             "link/quoteBackground", "link/codeBackground", "link/readerAlternate", "textSecondary/codeBackground",
             "accentText/codeBackground", "accentText/systemCard", "accentText/background", "meta/surface", "counter/surface",
-            "textSecondary/readerAlternate", "errorText/surface", "errorText/selection", "badgeOutline/surface"
+            "textSecondary/readerAlternate", "errorText/surface", "errorText/selection", "badgeOutline/surface",
+            // The dense look (#1107) draws a themed row's text on `background` (#1125).
+            "textPrimary/background", "textSecondary/background", "errorText/background", "badgeOutline/background"
         ] {
             #expect(names.contains(pair), "\(pair)")
         }
