@@ -58,12 +58,12 @@ struct MessageRowAvatarRenderedTests {
 
     /// Max minus min luminance over the central 24 x 24 points of a 120 x 120 render (the disc is 48 points wide).
     private static func spread(of image: UIImage) -> Int {
-        guard let cg = image.cgImage else { return 0 }
-        let width = cg.width, height = cg.height
+        guard let cgImage = image.cgImage else { return 0 }
+        let width = cgImage.width, height = cgImage.height
         var data = [UInt8](repeating: 0, count: width * height * 4)
         let context = CGContext(data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        context?.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        context?.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
         var low = 255, high = 0
         for y in 48..<72 {
             for x in 48..<72 {
