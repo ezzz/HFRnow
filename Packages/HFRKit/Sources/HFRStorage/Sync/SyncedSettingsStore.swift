@@ -11,6 +11,8 @@ import Synchronization
 ///   first device, or values imported from legacy, LOT-067).
 /// - **First launch**: the account is recorded and the initial-sync rule runs (ADR 0013 §5 step 2: device values first,
 ///   then the cloud).
+/// - **Keys synced later** (#1148): at launch, a catalogue key this device never merged meets the cloud once, by the
+///   initial-sync rule (`SyncDeviceStateDocument.mergedKeys`).
 /// - **Account change** (another Apple ID, or signed out), seen as it happens or, when it happened while the app was
 ///   not running, at the next launch (the last account seen is kept on the device): the mirror's synced values are
 ///   moved into a device-only quarantine under the previous account, so they are never uploaded under the new one; the
@@ -31,6 +33,9 @@ public final class SyncedSettingsStore: SettingsStore {
     public static let schemaVersionKey = "schemaVersion"
     /// How long a quarantine is kept (ADR 0013 §3: 90 days).
     public static let quarantineLifetime: TimeInterval = 90 * 86_400
+
+    /// The catalogue keys that became synced after the first release (what `mergedKeys` lacks in a document without the field).
+    private static let syncedSince1148: Set<String> = ["embedded_videos"]
 
     private struct State {
         var device: SmallStoreState<SyncDeviceStateDocument>
@@ -69,10 +74,20 @@ public final class SyncedSettingsStore: SettingsStore {
                 state.identity = cloud.accountIdentity()
                 record(&state)
                 merge(state.syncedKeys)
+                recordMergedKeys(&state)
                 return
             }
             state.identity = document.knownIdentity
-            if !cloud.isCurrentAccount(document.knownIdentity) { accountChanged(&state) }
+            if !cloud.isCurrentAccount(document.knownIdentity) {
+                accountChanged(&state)
+            } else {
+                // Keys that became synced since this device last ran (#1148) meet the cloud once: the cloud wins, else the
+                // device's value is pushed.
+                let merged = document.mergedKeys ?? state.syncedKeys.subtracting(Self.syncedSince1148)
+                let pending = state.syncedKeys.subtracting(merged)
+                if !pending.isEmpty { merge(pending) }
+            }
+            recordMergedKeys(&state)
         }
     }
 
@@ -233,6 +248,18 @@ public final class SyncedSettingsStore: SettingsStore {
             return true
         }
         return values
+    }
+
+    /// Keeps the catalogue keys that have met the cloud, so a later build merges only the keys it adds. Not recorded while
+    /// a newer schema keeps this build from merging.
+    private func recordMergedKeys(_ state: inout State) {
+        guard cloudSchemaIsReadable else { return }
+        let keys = state.syncedKeys
+        _ = try? state.device.mutate { document throws(SmallStoreError) in
+            guard document.mergedKeys != keys else { return false }
+            document.mergedKeys = keys
+            return true
+        }
     }
 
     /// Keeps the identity just seen, so the next launch can tell whether the account changed meanwhile.

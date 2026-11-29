@@ -18,18 +18,24 @@ public struct SyncDeviceStateDocument: SmallStoreDocument {
     public var knownIdentity: String?
     /// Quarantined values keyed by the identity of the account they belong to.
     public var quarantine: [String: SyncQuarantineEntry]
+    /// The catalogue keys that already met the cloud on this device (#1148). A key that became synced in a later build is
+    /// missing from it and meets the cloud once at the next launch. Optional so documents written before it still decode:
+    /// nil reads as "every key synced before #1148".
+    public var mergedKeys: Set<String>?
 
     /// Creates a document.
     public init(
         version: Int = Self.currentVersion,
         identityRecorded: Bool = false,
         knownIdentity: String? = nil,
-        quarantine: [String: SyncQuarantineEntry] = [:]
+        quarantine: [String: SyncQuarantineEntry] = [:],
+        mergedKeys: Set<String>? = nil
     ) {
         self.version = version
         self.identityRecorded = identityRecorded
         self.knownIdentity = knownIdentity
         self.quarantine = quarantine
+        self.mergedKeys = mergedKeys
     }
 }
 

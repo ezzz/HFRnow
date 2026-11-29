@@ -159,8 +159,8 @@ public enum SettingKey {
         decode: { SettingCoercion.string($0).map { $0 == "double" } },
         encode: { .string($0 ? "double" : "default") }
     )
-    /// `embedded_videos`.
-    public static let embeddedVideos = Setting.stringEnum("embedded_videos", default: EmbeddedVideosMode.inlinePlayer)
+    /// `embedded_videos`. Synced like `display_sig` (operator, 2026-11-29, #1148; ADR 0013 Amendment 6).
+    public static let embeddedVideos = Setting.stringEnum("embedded_videos", default: EmbeddedVideosMode.inlinePlayer).synced
     /// `display_sig`: `yes`/`no`; the legacy test is `isEqualToString:@"yes"`.
     public static let displaySignatures = Setting(
         key: "display_sig",
