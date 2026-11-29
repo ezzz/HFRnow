@@ -1,7 +1,7 @@
 import HFRModels
 import SwiftUI
 
-/// The bubble of the « Bouton + » info button: the three choices, one verified sentence each, the default marked (#1062).
+/// The explanation of the « Bouton + » ⓘ: the three choices, one verified sentence each, the default marked (#1062).
 struct ReplyButtonInfoView: View {
     var body: some View {
         VStack(alignment: .leading) {
@@ -14,7 +14,5 @@ struct ReplyButtonInfoView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding()
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

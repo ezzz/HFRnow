@@ -71,10 +71,10 @@ enum AccountSyncMessages {
     /// The switch's title (ADR 0013 §6; renamed from « Synchroniser mes comptes via le trousseau iCloud », operator, #1065).
     static let title = "Synchro des comptes dans iCloud"
 
-    /// The accessibility label of the (i) button that opens `explanation` in a bubble (#1065).
+    /// The accessibility label of the (i) button that shows `explanation` under the row (#1065, inline since #1495).
     static let infoLabel = "À propos de la synchro des comptes"
 
-    /// What travels, where, and how to stop (#312); reviewed by the operator before merge. Shown in the info bubble of the row (#1065).
+    /// What travels, where, and how to stop (#312); reviewed by the operator before merge. Shown under the row by its ⓘ (#1065, #1495).
     static let explanation = """
         Tes comptes (cookies de session et jeton hash_check, jamais de mot de passe) sont copiés dans ton trousseau \
         iCloud, chiffré de bout en bout par Apple, et apparaissent sur tes autres appareils où l’option est activée. \
