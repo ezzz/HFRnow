@@ -63,7 +63,6 @@ struct OfflineTopicsView: View {
         }
         .appScreenBackground()
         .task { await model.load() }
-        .refreshable { await model.load() }
     }
 }
 

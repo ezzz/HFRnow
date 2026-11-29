@@ -79,7 +79,7 @@ struct TopicReaderView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.isSelectedRootTab) private var isSelectedTab
     @Environment(\.rootHasTabBar) private var rootHasTabBar
-    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
+    @Environment(\.barsInSideColumn) private var barsInSideColumn
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
@@ -124,13 +124,13 @@ struct TopicReaderView: View {
         .toolbar {
             // `depth` is constant for a reader's life: a depth 0 reader keeps the system title, the bar's items never change identity.
             if model.depth > 0 { ReaderDepthTitleToolbar(depth: model.depth, title: model.title) }
-            ReaderPageControls(buttons: pageButtons, placement: bottomPlacement)
+            ReaderPageControls(buttons: pageButtons)
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
         .coverScreenTopicActions() // GAP-713: « Retour » above the page controls, as legacy (MessagesView.swift:5696 @ 87fe0d1c)
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
-        .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons, placement: bottomPlacement) }
+        .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
             Button("Annuler", role: .cancel) {}
             Button("Se connecter") { showsAccounts = true }
@@ -328,7 +328,7 @@ extension TopicReaderView {
     private var bottomPlacement: ReaderBottomBar.Placement {
         ReaderBottomBar.placement(
             rootHasTabBar: rootHasTabBar, tabBar: ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab),
-            display: phoneDisplayKind
+            sideColumn: barsInSideColumn
         )
     }
 

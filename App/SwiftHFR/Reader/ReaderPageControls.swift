@@ -7,8 +7,9 @@ import SwiftUI
 // button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" asks in an alert, not a sheet; under a
 // visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's readers since #431 hid it in the others,
 // #649) the controls are a strip above it, as the lists' pager (#565); at the end of a page the bubble is its own pill between
-// ‹ › and refresh + reply (operator, #961); on the iPhone Duo cover screen the rail keeps ‹ › and reply only, the bubble is a
-// pill at the bottom and the end adds no second refresh (operator, #1419, #1418). GAP-060.
+// ‹ › and refresh + reply (operator, #961); where the iPhone Duo lays the bars in its side column (cover screen, inner screen in
+// landscape) the rail keeps ‹ › and reply only, the bubble is a pill at the bottom and the end adds no second refresh (operator,
+// #1419, #1418). GAP-060.
 /// The reader's bottom bar, topic and private conversation alike (#836): ‹ ›, then at the end of the page the page bubble and
 /// the refresh, and the reply button; three pills (#961): ‹ ›, the bubble alone, refresh + reply. Legacy fills › (and the refresh)
 /// with the accent; here no pill is filled, and an arrow is accent only when its move exists, grey and disabled otherwise (#965).
@@ -22,6 +23,8 @@ enum ReaderBottomBar {
         var canGoNext: Bool
         /// The reply button is drawn (setting, login and answer form allow it).
         var showsReply = true
+        /// Where the controls go; the one input, with the end of the page, of what each container holds (`bar`, `strip`).
+        var placement: Placement = .bottomBar
 
         /// The three pills, left to right (#961): ‹ › on the left, the "N / M" bubble alone and centred, refresh and reply on
         /// the right. An empty pill is not drawn, and the bubble keeps its own pill with or without the others.
@@ -32,6 +35,39 @@ enum ReaderBottomBar {
         var previousTint: ArrowTint { canGoPrevious ? .accent : .grey }
         var nextTint: ArrowTint { canGoNext ? .accent : .grey }
         var trailing: [Control] { (showsRefresh ? [.refresh] : []) + (showsReply ? [.reply] : []) }
+
+        /// What the system bar holds (`ReaderPageControls`): every pill under a plain bottom bar; in a side column the same
+        /// items mid page and at the end, without the bubble (#1419); nothing beside a visible tab bar (the strip has them).
+        var bar: Pills {
+            switch placement {
+            case .bottomBar: Pills(leading: leading, centre: centre, trailing: trailing)
+            case .rail: Pills(leading: leading, centre: [], trailing: trailing)
+            case .inset: Pills()
+            }
+        }
+
+        /// What the strip under the page holds (`ReaderPageStrip`): every pill beside a visible tab bar (#649), the bubble alone
+        /// in a side column, nothing under a plain bottom bar.
+        var strip: Pills {
+            switch placement {
+            case .bottomBar: Pills()
+            case .rail: Pills(leading: [], centre: centre, trailing: [])
+            case .inset: Pills(leading: leading, centre: centre, trailing: trailing)
+            }
+        }
+
+        /// The strip keeps one height whatever it holds (#1419): beside a side column it holds only the bubble, which the end
+        /// brings, and the page's end is measured above the strip, so a strip that came with the bubble moved the end it
+        /// depends on. The other strip (#649) holds ‹ › at all times, one row high. The system bar has one height by itself.
+        var stripKeepsHeight: Bool { placement == .rail }
+    }
+
+    /// The controls of one container, as its three pills.
+    struct Pills: Equatable {
+        var leading: [Control] = []
+        var centre: [Control] = []
+        var trailing: [Control] = []
+        var isEmpty: Bool { leading.isEmpty && centre.isEmpty && trailing.isEmpty }
     }
 
     /// The colour of an arrow (#965): the accent only when its move is possible, grey otherwise. No pill is filled with the accent.
@@ -43,40 +79,42 @@ enum ReaderBottomBar {
     /// `atPageEnd`: the page's end is on screen (legacy `isWebContentAtBottom`). VoiceOver users get the bubble everywhere:
     /// hiding it is visual only (#820).
     /// In the side rail (`placement` `.rail`, #1418) no second « Actualiser » comes at the end: the top one is in the same column.
+    /// The one place that decides what the end of the page adds, and to which container (`State.bar`, `State.strip`).
     static func state(
         currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true, placement: Placement = .bottomBar
     ) -> State {
         return State(
             showsPageBubble: atPageEnd || voiceOver, showsRefresh: atPageEnd && placement != .rail,
             canGoPrevious: currentPage > 1, canGoNext: currentPage < maxPage,
-            showsReply: showsReply
+            showsReply: showsReply, placement: placement
         )
     }
 
     /// Where the controls go (#649): the system bottom bar of a reader beside a visible tab bar lands in the floating tab bar's
     /// frame (an iPhone regular in both dimensions; the Plus tab's readers on a Pro Max in landscape), so they become a strip
     /// inset above it, as `PagerPlacement` does for lists.
-    /// `.rail`: the iPhone Duo cover screen, where iOS lays the bar items in the system's column on the right edge (#1419). The
-    /// column holds the same items all along (‹ › and reply under the top « Actualiser » and « … »), and the "N / M" bubble, a
-    /// text that iOS moved to a bottom bar of its own, is a glass pill at the bottom (`ReaderPageStrip`): one owner per control,
+    /// `.rail`: wherever iOS lays the bar items in the system's column on the side (`PhoneDisplayPolicy.barsInSideColumn`: the
+    /// iPhone Duo cover screen, and its inner screen in landscape beside the split, #1419). The column holds the same items all
+    /// along (‹ › and reply under the top « Actualiser » and « … »), and the "N / M" bubble, a text that iOS moved to a bottom
+    /// bar of its own, is a glass pill at the bottom (`ReaderPageStrip`): one owner per control,
     /// and no control that changes the page's bottom inset when the end comes (the end is measured against it).
     enum Placement: Equatable { case bottomBar, inset, rail }
 
-    static func placement(rootHasTabBar: Bool, tabBar: Visibility, display: PhoneDisplayKind = .other) -> Placement {
+    static func placement(rootHasTabBar: Bool, tabBar: Visibility, sideColumn: Bool = false) -> Placement {
         if rootHasTabBar && tabBar != .hidden { return .inset }
-        return display == .duoCover ? .rail : .bottomBar
+        return sideColumn ? .rail : .bottomBar
     }
 }
 
-/// The reader's bottom controls as system bottom-bar items (Liquid Glass over the page; on the iPhone Duo cover screen they
-/// move to the side with the system bars, without the bubble). Nothing under a visible tab bar: `ReaderPageStrip` takes over.
+/// The reader's bottom controls as system bottom-bar items (Liquid Glass over the page; in the system's side column on the
+/// iPhone Duo): draws `State.bar`, nothing of its own.
 struct ReaderPageControls: ToolbarContent {
     let buttons: ReaderPageButtons
-    let placement: ReaderBottomBar.Placement
 
     var body: some ToolbarContent {
-        if placement != .inset, let page = buttons.model.page {
+        if let page = buttons.model.page, !buttons.state(page).bar.isEmpty {
             let state = buttons.state(page)
+            let bar = state.bar
             if state.separatesArrows {
                 ToolbarItem(placement: .bottomBar) { buttons.view(for: .previous, page: page, state: state) }
                     .visibilityPriority(.high)
@@ -85,7 +123,7 @@ struct ReaderPageControls: ToolbarContent {
                     .visibilityPriority(.high)
             } else {
                 ToolbarItemGroup(placement: .bottomBar) {
-                    ForEach(state.leading, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                    ForEach(bar.leading, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
                 .visibilityPriority(.high)
             }
@@ -93,16 +131,16 @@ struct ReaderPageControls: ToolbarContent {
             // neighbours, not on the screen, and at the end of a page the left side is two pills against one on the right: expect
             // it off-centre (device check, #961). The strip below is exact.
             ToolbarSpacer(.flexible, placement: .bottomBar)
-            if !state.centre.isEmpty, placement == .bottomBar {
+            if !bar.centre.isEmpty {
                 ToolbarItem(placement: .bottomBar) {
-                    ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                    ForEach(bar.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
                 ToolbarSpacer(.flexible, placement: .bottomBar)
             }
-            if !state.trailing.isEmpty {
+            if !bar.trailing.isEmpty {
                 // High priority for the pill as a whole: refresh and reply are the last to be dropped when the bar is short.
                 ToolbarItemGroup(placement: .bottomBar) {
-                    ForEach(state.trailing, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                    ForEach(bar.trailing, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
                 .visibilityPriority(.high)
             }
@@ -110,36 +148,34 @@ struct ReaderPageControls: ToolbarContent {
     }
 }
 
-/// The same controls as a glass strip above a visible tab bar (#649); on the Duo cover screen, the "N / M" bubble alone, centred
-/// at the bottom while the rail keeps the rest (#1419). Nothing under the system bottom bar.
+/// The glass strip under the page: draws `State.strip` (every pill above a visible tab bar, #649; the "N / M" bubble alone beside
+/// a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`.
 struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
-    let placement: ReaderBottomBar.Placement
-    /// The rail strip's height, whatever it shows: a glass pill of body text with its margin.
-    @ScaledMetric(relativeTo: .body) private var railHeight: CGFloat = 44
+    /// The strip's height when it keeps one, whatever it shows: a glass pill of body text with its margin.
+    @ScaledMetric(relativeTo: .body) private var keptHeight: CGFloat = 44
 
     var body: some View {
-        if placement == .rail, let page = buttons.model.page {
+        if let page = buttons.model.page, buttons.state(page).stripKeepsHeight {
             let state = buttons.state(page)
-            // One height mid page and at the end (review of #1479): the page's end is measured above this strip, so a strip that
-            // came with the bubble moved the end it depends on, and blinked on any page whose end fell inside its height.
+            // One height mid page and at the end (review of #1479): the page's end is measured above this strip.
             Color.clear
-                .frame(height: railHeight)
+                .frame(height: keptHeight)
                 .overlay {
-                    ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                    ForEach(state.strip.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                         .buttonStyle(.glass)
                 }
                 .padding(.vertical, 4)
-        } else if placement == .inset, let page = buttons.model.page {
+        } else if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
             let state = buttons.state(page)
             HStack {
                 HStack {
-                    ForEach(state.leading, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                    ForEach(state.strip.leading, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(state.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                ForEach(state.strip.centre, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 HStack {
-                    ForEach(state.trailing, id: \.self) { buttons.view(for: $0, page: page, state: state) }
+                    ForEach(state.strip.trailing, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }

@@ -200,10 +200,16 @@ struct RootLayout: View {
         }
         .environment(\.rootHasTabBar, !usesSidebarRoot)
         .environment(\.phoneDisplayKind, displayKind)
+        .environment(
+            \.barsInSideColumn,
+            PhoneDisplayPolicy.barsInSideColumn(isPhone: idiom == .phone, kind: displayKind, window: windowShape)
+        )
         .onGeometryChange(for: WindowShape.self) { proxy in
-            WindowShape(
+            let insets = proxy.safeAreaInsets
+            return WindowShape(
                 isPortrait: proxy.size.height > proxy.size.width,
-                horizontalSafeAreaInset: max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing)
+                horizontalSafeAreaInset: max(insets.leading, insets.trailing),
+                hasOneSidedInset: (insets.leading > 0) != (insets.trailing > 0)
             )
         } action: { windowShape = $0 }
         .onChange(of: usesSidebarRoot, initial: true) { _, isSidebarRoot in
