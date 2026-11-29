@@ -84,4 +84,48 @@ struct FlagCanonicalPageTests {
         #expect(HFREndpoint.forumURL(path: "https://forum.hardware.fr/x") == nil)
         #expect(HFREndpoint.forumURL(path: "") == nil)
     }
+
+    // MARK: - Public entry
+
+    @Test("The public entry point hands the row's last-page link to the request: the real session is asked the canonical path")
+    func publicMarkReadReachesTheRequest() async throws {
+        let topic = TopicID(category: .forum(13), topic: 7_150_401)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RecordingProtocol.self]
+        let session = HFRSession(cookies: [], hashCheck: nil, now: Date(), configuration: configuration, hosts: .forum)
+        let path = "/hfr/Discussions/Cuisine/pizza-maison-sujet_7150401_9.htm"
+        // The recorded answer is not a topic page: the mark is not confirmed, only the request matters.
+        _ = try? await TopicFlagFlow().markRead(topic, page: 4, lastPagePath: path, in: session)
+        _ = try? await TopicFlagFlow().markRead(topic, page: 4, in: session)
+        let urls = RecordingProtocol.urls(containing: "7150401")
+        #expect(urls == [
+            "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_7150401_4.htm",
+            try HFREndpoint.topicPage(topic: topic, page: 4).url.absoluteString
+        ])
+    }
+}
+
+/// Answers every request with an empty page and remembers its URL, so a real `HFRSession` can be observed without a network.
+private final class RecordingProtocol: URLProtocol, @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var recorded: [String] = []
+
+    static func urls(containing marker: String) -> [String] {
+        lock.withLock { recorded.filter { $0.contains(marker) } }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        if let url = request.url { Self.lock.withLock { Self.recorded.append(url.absoluteString) } }
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)
+        else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("<html></html>".utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

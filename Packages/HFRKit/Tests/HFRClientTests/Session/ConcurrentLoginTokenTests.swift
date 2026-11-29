@@ -34,7 +34,7 @@ struct ConcurrentLoginTokenTests {
     func markReadKeepsFresherToken(login: ConcurrentLogin) async throws {
         let session = ScriptedFlagSession([try FlagCapture.page("R21")], hashCheck: "old-token-0123")
         await session.adoptLoginDuringNextRequest(login)
-        let mark = try await TopicFlagFlow().markRead(Self.cuisine, page: 1, through: session)
+        let mark = try await TopicFlagFlow().markRead(Self.cuisine, page: 1, lastPagePath: nil, through: session)
         #expect(mark.topic == Self.cuisine)
         #expect(await session.hashCheck == login.hashCheck)
         #expect(await session.hashChecks.isEmpty)

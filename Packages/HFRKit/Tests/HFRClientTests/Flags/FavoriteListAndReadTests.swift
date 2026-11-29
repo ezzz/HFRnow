@@ -78,7 +78,7 @@ struct FavoriteListAndReadTests {
             try await TopicFlagFlow().removeFavoriteFromList(topic, through: session)
         }
         await #expect(throws: TopicFlagError.invalidTopic) {
-            try await TopicFlagFlow().markRead(topic, page: 1, through: session)
+            try await TopicFlagFlow().markRead(topic, page: 1, lastPagePath: nil, through: session)
         }
         #expect(await session.requests.isEmpty)
     }
@@ -136,7 +136,7 @@ struct FavoriteListAndReadTests {
     @Test("Reading page 1 with the session (R21) marks it read and records the page's token")
     func markReadConfirmed() async throws {
         let session = ScriptedFlagSession([try FlagCapture.page("R21")])
-        let mark = try await TopicFlagFlow().markRead(Self.cuisine, page: 1, through: session)
+        let mark = try await TopicFlagFlow().markRead(Self.cuisine, page: 1, lastPagePath: nil, through: session)
         #expect(mark.topic == Self.cuisine)
         #expect(mark.page == 1)
         #expect(mark.pageCount >= 1)
@@ -162,7 +162,8 @@ struct FavoriteListAndReadTests {
         response.url = try FlagCapture.url(servedFrom)
         let session = ScriptedFlagSession([.success(response)])
         do {
-            let mark = try await TopicFlagFlow().markRead(TopicID(category: .forum(13), topic: topic), page: 1, through: session)
+            let id = TopicID(category: .forum(13), topic: topic)
+            let mark = try await TopicFlagFlow().markRead(id, page: 1, lastPagePath: nil, through: session)
             Issue.record("Unexpected mark \(mark)")
         } catch {
             guard case .unconfirmed(.unrecognizedAnswer) = error else {
@@ -177,11 +178,11 @@ struct FavoriteListAndReadTests {
     func markReadInputs() async throws {
         let session = ScriptedFlagSession([.failure(.offline)])
         await #expect(throws: TopicFlagError.invalidTopic) {
-            try await TopicFlagFlow().markRead(Self.cuisine, page: 0, through: session)
+            try await TopicFlagFlow().markRead(Self.cuisine, page: 0, lastPagePath: nil, through: session)
         }
         #expect(await session.requests.isEmpty)
         await #expect(throws: TopicFlagError.unconfirmed(.transport(.offline))) {
-            try await TopicFlagFlow().markRead(Self.cuisine, page: 3, through: session)
+            try await TopicFlagFlow().markRead(Self.cuisine, page: 3, lastPagePath: nil, through: session)
         }
         #expect(await session.requests.map(\.url.absoluteString) == [
             "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=28563&page=3"

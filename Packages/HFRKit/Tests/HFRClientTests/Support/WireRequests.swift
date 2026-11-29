@@ -23,13 +23,17 @@ enum WireRequests {
 actor WireCountingForum: HTTPTransport {
     private let html: String
     private let maxPage: Int
+    /// The slug of the URL each answer is served at, by request index (the last one repeats): a stale slug is answered with
+    /// the current one at the same page, as HFR's 301 does (`R298e`).
+    private let slugs: [String]
     /// Every request received, in order.
     private(set) var requests: [HTTPRequest] = []
 
     /// Serves `html` for pages 1 through `maxPage`; a later page is answered with the last one (`R24`).
-    init(html: String, maxPage: Int = .max) {
+    init(html: String, maxPage: Int = .max, slugs: [String] = ["pizza-maison"]) {
         self.html = html
         self.maxPage = maxPage
+        self.slugs = slugs
     }
 
     var wireCount: Int { WireRequests.count(requests) }
@@ -37,7 +41,8 @@ actor WireCountingForum: HTTPTransport {
     func perform(_ request: HTTPRequest) async throws(NetworkError) -> HTTPResponse {
         requests.append(request)
         let asked = Self.page(of: request.url)
-        let url = URL(string: "https://forum.hardware.fr/hfr/Cuisine/pizza-maison-sujet_28563_\(min(asked, maxPage)).htm")
+        let slug = slugs[min(requests.count - 1, slugs.count - 1)]
+        let url = URL(string: "https://forum.hardware.fr/hfr/Cuisine/\(slug)-sujet_28563_\(min(asked, maxPage)).htm")
         return HTTPResponse(
             statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"],
             url: url ?? request.url, body: Data(html.utf8)

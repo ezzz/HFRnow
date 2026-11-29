@@ -33,4 +33,16 @@ struct FilteredPostsWireTests {
         let paths = await forum.requests.map(\.url.path)
         #expect(paths == ["/forum2.php", "/hfr/Cuisine/pizza-maison-sujet_28563_4.htm", "/hfr/Cuisine/pizza-maison-sujet_28563_5.htm"])
     }
+
+    /// R298e is captured for page 1 only: a stale slug at a later page is the same 301, not a capture.
+    @Test("A stale slug is answered with the current one: the next request uses the current stem")
+    func staleSlug() async throws {
+        let forum = WireCountingForum(html: try Capture.page("R20-topic-p1-anon"), maxPage: 3, slugs: ["old-slug", "pizza-maison"])
+        _ = try await FilteredPostsFlow(transport: forum).posts(in: Self.pizza, from: 1, criteria: Self.keepsNothing)
+        let paths = await forum.requests.map(\.url.path)
+        #expect(paths == [
+            "/forum2.php", "/hfr/Cuisine/old-slug-sujet_28563_2.htm",
+            "/hfr/Cuisine/pizza-maison-sujet_28563_3.htm", "/hfr/Cuisine/pizza-maison-sujet_28563_4.htm"
+        ])
+    }
 }

@@ -24,7 +24,9 @@ struct FlagAddFromListTests {
         check: TopicFlagFlow.SessionCheck = { () async throws(NetworkError) -> SessionHealth in .valid }
     ) async -> Result<TopicFlagResult, TopicFlagError> {
         do throws(TopicFlagError) {
-            return .success(try await TopicFlagFlow().addFavorite(topic, fromLastMessageOfPage: page, through: session, after: check))
+            return .success(try await TopicFlagFlow().addFavorite(
+                topic, fromLastMessageOfPage: page, lastPagePath: nil, through: session, after: check
+            ))
         } catch {
             return .failure(error)
         }

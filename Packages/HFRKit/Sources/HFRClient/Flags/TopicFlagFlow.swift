@@ -131,10 +131,10 @@ public struct TopicFlagFlow: Sendable {
         return try await removeFavoriteFromList(topic, through: session, since: seed)
     }
 
-    /// `addFavorite(_:fromLastMessageOfPage:in:)`: the check, the page read, then the write fenced on the checked login; an
+    /// `addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)`: the check, the page read, then the write fenced on the checked login; an
     /// invalid topic or page asks nothing.
     func addFavorite(
-        _ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String? = nil, through session: any PostingSession,
+        _ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?, through session: any PostingSession,
         after check: SessionCheck
     ) async throws(TopicFlagError) -> TopicFlagResult {
         guard case .forum(let category) = topic.category, category > 0, topic.topic > 0, page >= 1 else { throw .invalidTopic }
@@ -149,7 +149,7 @@ public struct TopicFlagFlow: Sendable {
     /// is `network`). Only a link of this very topic counts. With a `seed`, the read leaves only while the session holds
     /// `seed`'s login: another account's read flag is never moved (#869 review).
     func favoriteLink(
-        of topic: TopicID, page: Int, lastPagePath: String? = nil, through session: any PostingSession,
+        of topic: TopicID, page: Int, lastPagePath: String?, through session: any PostingSession,
         since seed: HashCheckSeed? = nil
     ) async throws(TopicFlagError) -> URL {
         let request: HTTPRequest
@@ -227,7 +227,7 @@ public struct TopicFlagFlow: Sendable {
         return try Self.confirmation(of: .removeFavoriteFromList, topic: topic, in: response, requestURL: Self.manageActionURL)
     }
 
-    func markRead(_ topic: TopicID, page: Int, lastPagePath: String? = nil, through session: any PostingSession)
+    func markRead(_ topic: TopicID, page: Int, lastPagePath: String?, through session: any PostingSession)
         async throws(TopicFlagError) -> TopicReadMark {
         guard case .forum(let category) = topic.category, category > 0, topic.topic > 0, page >= 1 else {
             throw .invalidTopic
