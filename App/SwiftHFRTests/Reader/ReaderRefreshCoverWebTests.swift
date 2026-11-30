@@ -1,3 +1,4 @@
+import Darwin
 import HFRModels
 @testable import SwiftHFR
 import Testing
@@ -202,8 +203,10 @@ final class RefreshFrames: NSObject {
 
     private(set) var list: [Sample] = []
     /// Who moved the scroll view (#1567): each change of its reading top, with the first WebKit, UIKit or app frame that set it
-    /// and the display frame it came in (two moves in one frame: one commit).
+    /// and the display frame it came in (two moves in one frame: one commit). The first `maximumMoves` only.
     private(set) var moves: [String] = []
+    private static let maximumMoves = 40
+    private var lastMovedTop: Int?
     private var frames = 0
     private weak var controller: ReaderWebController?
     private var observation: NSKeyValueObservation?
@@ -213,10 +216,11 @@ final class RefreshFrames: NSObject {
         self.controller = controller
         super.init()
         observation = controller.webView.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
-            let caller = Self.caller(Thread.callStackSymbols)
+            // Return addresses only: symbols are looked up for the moves kept, not at every offset change.
+            let addresses = Thread.callStackReturnAddresses
             MainActor.assumeIsolated {
                 self?.sample()
-                self?.moved(by: caller)
+                self?.moved(from: addresses)
             }
         }
         let link = CADisplayLink(target: self, selector: #selector(frame))
@@ -229,20 +233,25 @@ final class RefreshFrames: NSObject {
         sample()
     }
 
-    private func moved(by caller: String) {
-        guard let controller else { return }
+    private func moved(from addresses: [NSNumber]) {
+        guard let controller, moves.count < Self.maximumMoves else { return }
         let top = Int(Double(controller.readingTop).rounded())
-        let entry = "\(top) f\(frames) \(caller)"
-        if moves.last?.hasPrefix("\(top) ") != true { moves.append(entry) }
+        guard top != lastMovedTop else { return }
+        lastMovedTop = top
+        moves.append("\(top) f\(frames) \(Self.caller(addresses))")
     }
 
-    /// The first frame of a `callStackSymbols` that is not the observation's own (Swift, Foundation's KVO).
-    nonisolated static func caller(_ symbols: [String]) -> String {
-        let modules = ["WebKit", "UIKitCore", "SwiftHFR "]
-        guard let line = symbols.first(where: { line in modules.contains { line.contains(" \($0)") } }) else { return "?" }
-        // `<index> <module> <address> <symbol> + <offset>`
-        let fields = line.split(separator: " ", omittingEmptySubsequences: true)
-        return fields.count > 3 ? String(fields[3...].prefix { $0 != "+" }.joined(separator: " ").prefix(90)) : line
+    /// The symbol of the first return address in WebKit, UIKit or the app: what set the offset, past the observation's own
+    /// frames (the tests, Foundation's KVO).
+    private static func caller(_ addresses: [NSNumber]) -> String {
+        let modules: Set = ["WebKit", "UIKitCore", "SwiftHFR"]
+        for address in addresses {
+            var info = Dl_info()
+            guard dladdr(UnsafeRawPointer(bitPattern: address.uintValue), &info) != 0, let path = info.dli_fname,
+                  modules.contains(URL(fileURLWithPath: String(cString: path)).lastPathComponent) else { continue }
+            return info.dli_sname.map { String(String(cString: $0).prefix(90)) } ?? "?"
+        }
+        return "?"
     }
 
     private func sample() {

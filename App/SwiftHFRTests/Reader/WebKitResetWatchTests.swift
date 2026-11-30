@@ -141,6 +141,30 @@ struct WebKitResetWatchTests {
         #expect(view.contentOffset == top, "the new document opened at \(view.contentOffset.y)")
     }
 
+    /// A held landing or restore scrolls itself at the reset: its place is kept, not taken back to the top.
+    @Test func aHeldActionsOwnScrollIsKept() async {
+        let watch = WebKitResetWatch()
+        let view = scrollView(offset: 1900)
+        watch.start(token: 1, on: view)
+        watch.perform(token: 1, on: view) { view.contentOffset = CGPoint(x: 0, y: 1400) }
+        view.contentOffset = top
+        await drain()
+        #expect(view.contentOffset.y == 1400)
+    }
+
+    /// Another document shown before the next turn: the queued check leaves the scroll view alone (that document's own watch
+    /// decides).
+    @Test func aStopBeforeTheNextTurnLeavesTheScrollViewAlone() async {
+        let watch = WebKitResetWatch()
+        let view = scrollView(offset: 1900)
+        watch.start(token: 1, on: view)
+        view.contentOffset = top
+        view.contentOffset = CGPoint(x: 0, y: 1900)
+        watch.stop()
+        await drain()
+        #expect(view.contentOffset.y == 1900)
+    }
+
     /// The reader moving the scroll view right after the reset keeps it where they take it.
     @Test func theReadersScrollRightAfterTheResetIsKept() async {
         let watch = WebKitResetWatch()
