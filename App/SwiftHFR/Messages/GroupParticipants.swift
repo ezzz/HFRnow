@@ -31,9 +31,7 @@ struct GroupParticipantsSheet: View {
             }
             .navigationTitle("Participants")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
-            }
+            .toolbar { SheetCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
     }
