@@ -51,7 +51,7 @@ struct AccountMenuButton: View {
                         .accessibilityAddTraits(row.isMain ? .isSelected : [])
                     }
                     Divider()
-                    if let current = accounts.current, current.status == .expired {
+                    if let current = accounts.current, current.offersRelogin {
                         Button("Se reconnecter", systemImage: "arrow.clockwise") {
                             loginTarget = .existing(id: current.id, displayName: current.displayName)
                         }
