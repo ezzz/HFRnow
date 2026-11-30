@@ -12,6 +12,8 @@ enum PostingHarness {
         let result: Result<PostingResult, PostingError>
         let requests: [HTTPRequest]
         let hashChecks: [String?]
+        /// How many times the flow dropped the session's confirmed check (#1424).
+        let clearedChecks: Int
 
         /// The POST, when one was sent.
         var post: HTTPRequest? { requests.first { $0.method == .post } }
@@ -40,7 +42,10 @@ enum PostingHarness {
         } catch {
             result = .failure(error)
         }
-        return Outcome(result: result, requests: await session.requests, hashChecks: await session.hashChecks)
+        return Outcome(
+            result: result, requests: await session.requests, hashChecks: await session.hashChecks,
+            clearedChecks: await session.clearedChecks
+        )
     }
 
     /// Runs `write` on the captured form `formID`, answered by the captured `answerID`.

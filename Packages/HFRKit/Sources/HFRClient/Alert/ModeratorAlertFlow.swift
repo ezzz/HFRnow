@@ -63,7 +63,13 @@ public struct ModeratorAlertFlow: Sendable {
         } catch {
             throw .unconfirmed(.transport(error))
         }
-        return try Self.answer(in: response, requestURL: form.submitURL)
+        do throws(ModeratorAlertError) {
+            return try Self.answer(in: response, requestURL: form.submitURL)
+        } catch .notLoggedIn {
+            // HFR's own word that this session is logged out: no gated write may lean on an earlier check (#1424).
+            await form.session.clearConfirmedCheck()
+            throw .notLoggedIn
+        }
     }
 
     // MARK: - Steps
@@ -100,14 +106,19 @@ public struct ModeratorAlertFlow: Sendable {
         let page = try? HopResponseParser.classify(html: html, context: .alertPrepare, requestURL: response.url)
         switch page?.kind {
         case .alreadyAlerted?: return .alreadyAlerted(message: page?.message)
-        case .loggedOut?: throw .notLoggedIn
+        case .loggedOut?:
+            await session.clearConfirmedCheck()
+            throw .notLoggedIn
         default: break
         }
         let parsed = try Self.alertForm(in: html, pageURL: response.url, target: target, notice: page?.message)
         let alert = ModeratorAlertForm(
             form: parsed.form, target: target, submitURL: parsed.submitURL, layout: parsed.layout, session: session, seed: seed
         )
-        guard let token = alert.form.field(named: Self.tokenField)?.value, !token.isEmpty else { throw .notLoggedIn }
+        guard let token = alert.form.field(named: Self.tokenField)?.value, !token.isEmpty else {
+            await session.clearConfirmedCheck()
+            throw .notLoggedIn
+        }
         // A login adopted meanwhile holds the fresher token (#308): never overwrite it with this page's.
         await session.updateHashCheck(token, since: seed)
         return .form(alert)

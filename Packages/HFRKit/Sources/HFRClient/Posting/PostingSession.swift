@@ -14,6 +14,9 @@ protocol PostingSession: Actor, HTTPTransport {
     func updateHashCheck(_ value: String?)
     /// Moves on every adopted login (see `HFRSession.loginGeneration`).
     var loginGeneration: Int { get }
+    /// Drops the confirmed check of the gated writes (`HFRSession.clearConfirmedCheck`): HFR answered this session logged
+    /// out (#1424).
+    func clearConfirmedCheck()
 }
 
 extension HFRSession: PostingSession {}

@@ -60,7 +60,15 @@ public struct MPStorageTransport: Sendable {
     /// - Throws: the errors of `findThread`, `read` and posting, and `notFoundAfterCreation`. An error of the search or
     ///   read after the confirmed POST means the thread exists: calling `create` again returns it as `.existing`.
     public func create(stamp: MPStorageStamp, in session: HFRSession) async throws(MPStorageTransportError) -> MPStorageCreation {
-        try await create(stamp: stamp, through: session)
+        try await create(stamp: stamp, searching: true, through: session)
+    }
+
+    /// `create(stamp:in:)`, with the search before the POST skipped when `searching` is false: the caller's own search found
+    /// no thread seconds ago (#1395). The search after the POST always runs.
+    public func create(
+        stamp: MPStorageStamp, searching: Bool, in session: HFRSession
+    ) async throws(MPStorageTransportError) -> MPStorageCreation {
+        try await create(stamp: stamp, searching: searching, through: session)
     }
 }
 
@@ -176,9 +184,9 @@ extension MPStorageTransport {
         return MPStorageSaveResult(snapshot: stored, conflicts: merged.conflicts, wrote: true)
     }
 
-    func create(stamp: MPStorageStamp, through session: any PostingSession) async throws(MPStorageTransportError)
-        -> MPStorageCreation {
-        if let post = try await findThread(through: session) {
+    func create(stamp: MPStorageStamp, searching: Bool = true, through session: any PostingSession)
+        async throws(MPStorageTransportError) -> MPStorageCreation {
+        if searching, let post = try await findThread(through: session) {
             return .existing(try await read(post: post, through: session))
         }
         let text = try Self.encode(Self.emptyDocument(stamp: stamp))

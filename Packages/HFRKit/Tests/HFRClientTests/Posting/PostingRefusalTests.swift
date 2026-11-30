@@ -41,6 +41,8 @@ struct PostingRefusalTests {
     func loggedOutAnswer() async throws {
         let outcome = try await PostingHarness.run(form: "R47b", answer: "W17c", write: Self.reply)
         #expect(outcome.error == .notLoggedIn)
+        // HFR's logged-out word drops the confirmed check of the gated writes (#1424).
+        #expect(outcome.clearedChecks == 1)
     }
 
     // MARK: - Unknown outcomes
@@ -131,6 +133,7 @@ struct PostingRefusalTests {
     func anonymousComposer() async throws {
         let outcome = try await PostingHarness.run(form: "R40b", write: Self.reply)
         #expect(outcome.error == .notLoggedIn)
+        #expect(outcome.clearedChecks == 1)
         #expect(outcome.requests.count == 1)
         #expect(outcome.hashChecks.isEmpty)
     }
@@ -143,6 +146,7 @@ struct PostingRefusalTests {
         let outcome = await PostingHarness.run(formPage: page, formURL: try PostingCapture.pageURL("R47b"), write: Self.reply)
         #expect(outcome.error == .notLoggedIn)
         #expect(outcome.requests.count == 1)
+        #expect(outcome.clearedChecks == 1)
     }
 
     @Test("A page without the form reports its .hop sentence (RA5), or a logged-out session (W17c)")
@@ -152,11 +156,13 @@ struct PostingRefusalTests {
             formPage: .success(try Capture.response("RA5-mp-thread-after-delete-owner", url: url)), formURL: url, write: Self.reply
         )
         #expect(notForYou.error == .formUnavailable(message: "Ce message ne vous est pas destiné, désolé"))
+        #expect(notForYou.clearedChecks == 0)
         let loggedOut = await PostingHarness.run(
             formPage: .success(try Capture.response("W17c-mp-reply-logged-out-rejected", url: url)), formURL: url, write: Self.reply
         )
         #expect(loggedOut.error == .notLoggedIn)
         #expect(loggedOut.requests.count == 1)
+        #expect(loggedOut.clearedChecks == 1)
     }
 
     @Test("A failed form request is a network error and nothing is posted")

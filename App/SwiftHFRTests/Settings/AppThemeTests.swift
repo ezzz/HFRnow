@@ -26,14 +26,6 @@ struct AppThemeTests {
         var body: some View { ProbeView(probe: probe).appTheme(model) }
     }
 
-    func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<500 {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     @Test func aManualThemeOverridesIOSThenAutomaticFollowsItAgainLive() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         // Distinct accents: red in light, blue in dark.

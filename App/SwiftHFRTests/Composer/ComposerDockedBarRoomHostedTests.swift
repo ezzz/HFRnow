@@ -32,17 +32,17 @@ struct ComposerDockedBarRoomHostedTests {
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<100 where !model.canEdit { try await Task.sleep(for: .milliseconds(20)) }
+        await until { model.canEdit }
         model.update(text: Self.longText)
         // Until the frames stop moving (four equal reads in a row), the state measured, not a fixed delay (#1194).
         var last: [ComposerLayoutProbe.Part: CGRect] = [:]
         var steady = 0
-        for _ in 0..<150 where steady < 4 {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             let ready = box.frames[.card] != nil && box.frames[.send] != nil && box.layout.text > 0
             steady = ready && box.frames == last ? steady + 1 : 0
             last = box.frames
+            return steady >= 4
         }
         try #require(steady >= 4, "frames never settled: \(box.frames)")
         let card = try #require(box.frames[.card])

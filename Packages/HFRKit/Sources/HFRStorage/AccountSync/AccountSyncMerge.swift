@@ -8,7 +8,7 @@ import HFRModels
 struct AccountSyncMerge {
     /// The merged accounts, local order first, main flag of this device.
     var book: AccountBook
-    /// The merged accounts with their dates, for the synchronizable copy.
+    /// The merged accounts with their dates, for the synchronizable copy, in the copy's order (new accounts appended).
     var entries: [SyncedAccount]
     /// Removal markers still standing.
     var removed: [String: Date]
@@ -27,15 +27,13 @@ struct AccountSyncMerge {
     ) {
         // The first entry of each account key.
         let remoteByKey = Dictionary(remote.map { (AccountKey.make($0.account.pseudo), $0) }) { first, _ in first }
-        var order: [String] = []
-        for key in local.accounts.map({ AccountKey.make($0.pseudo) }) + remote.map({ AccountKey.make($0.account.pseudo) })
-        where !order.contains(key) {
-            order.append(key)
-        }
+        // The copy keeps its own order, new keys appended (#1413): two devices holding the same accounts in another order
+        // would otherwise each rewrite the item for the order alone. This device's book keeps this device's order.
+        let order = Self.copyOrder(remote: remote, local: local)
         let localMainKey = local.main.map { AccountKey.make($0.pseudo) }
         var removed = localRemoved.merging(remoteRemoved) { max($0, $1) }
         var merged: [SyncedAccount] = []
-        var deviceAccounts: [Account] = []
+        var deviceByKey: [String: Account] = [:]
         var copyMain: [String: Bool] = [:]
         for key in order {
             let localEntry = local.accounts.first { AccountKey.make($0.pseudo) == key }
@@ -61,9 +59,11 @@ struct AccountSyncMerge {
             Self.keepMemberID(&kept.account.cookies, &account.cookies, sides: [localEntry, remoteEntry], now: now)
             account.isMain = key == localMainKey
             merged.append(kept)
-            deviceAccounts.append(account)
+            deviceByKey[key] = account
         }
-        let book = AccountBook(accounts: deviceAccounts)
+        // This device's accounts first, in its order, then the ones the copy added, in the copy's.
+        let deviceKeys = Self.deviceOrder(local: local, copy: order, present: Set(deviceByKey.keys))
+        let book = AccountBook(accounts: deviceKeys.compactMap { deviceByKey[$0] })
         self.book = book
         // When this device's main account is an entry of its own side (new, or newer than the copy's), its flag goes into the
         // copy and the copy's ones go.
@@ -83,6 +83,25 @@ struct AccountSyncMerge {
             return old != account
         }.map(\.pseudo))
         dropped = Set(local.accounts.map(\.pseudo)).subtracting(book.accounts.map(\.pseudo))
+    }
+
+    /// The account keys in the copy's order, then the ones only this device holds, in its order (#1413).
+    private static func copyOrder(remote: [SyncedAccount], local: AccountBook) -> [String] {
+        var order: [String] = []
+        for key in remote.map({ AccountKey.make($0.account.pseudo) }) + local.accounts.map({ AccountKey.make($0.pseudo) })
+        where !order.contains(key) {
+            order.append(key)
+        }
+        return order
+    }
+
+    /// The kept keys in this device's order, then the ones the copy added, in `copy`'s order (#1413).
+    private static func deviceOrder(local: AccountBook, copy: [String], present: Set<String>) -> [String] {
+        var keys: [String] = []
+        for key in local.accounts.map({ AccountKey.make($0.pseudo) }) + copy where present.contains(key) && !keys.contains(key) {
+            keys.append(key)
+        }
+        return keys
     }
 
     /// The copy with the later `credentialsAt`; a tie keeps the remote one, so every device converges on the same bytes.

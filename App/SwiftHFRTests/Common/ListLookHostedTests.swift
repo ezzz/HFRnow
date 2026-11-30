@@ -93,16 +93,16 @@ struct ListLookHostedTests {
 
     /// The frame of the cell of `label`, polled until it shows.
     private func frame(of label: String, in window: UIWindow) async throws -> CGRect {
-        for _ in 0..<100 {
-            try await Task.sleep(for: .milliseconds(50))
+        var shown: UIView?
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            if let cell = Self.cell(label, in: window) {
-                try await Task.sleep(for: .milliseconds(200))
-                window.layoutIfNeeded()
-                return (Self.cell(label, in: window) ?? cell).convert(cell.bounds, to: window)
-            }
+            shown = Self.cell(label, in: window)
+            return shown != nil
         }
-        throw HostedListLookError.noRow(label)
+        guard let cell = shown else { throw HostedListLookError.noRow(label) }
+        try await Task.sleep(for: .milliseconds(200))
+        window.layoutIfNeeded()
+        return (Self.cell(label, in: window) ?? cell).convert(cell.bounds, to: window)
     }
 
     /// Taps the row of `label` as the list's delegate gets a tap.
@@ -264,7 +264,8 @@ struct ListLookHostedTests {
         let requests = hosted.data.requests.count
         hosted.experimental.set(.denseRows, isOn: true)
         var dense = classic
-        for _ in 0..<40 where dense.frame.minX != 0 {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while dense.frame.minX != 0, ContinuousClock.now < deadline {
             dense = try await measure("Sujet deux", in: hosted.window)
         }
         #expect(classic.frame.minX >= 16 && dense.frame.minX == 0, "classic \(classic.frame), dense \(dense.frame)")
