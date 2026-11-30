@@ -23,7 +23,12 @@ struct ReaderQualityAlertFlow: ViewModifier {
                 Text("Ce message est déjà signalé dans « \(draft.existing?.title ?? "") ». L'ajouter à cette alerte ?")
             }
             .sheet(item: titleShown) { draft in
-                QualityAlertTitleSheet(draft: draft) { title in Task { await alerts?.create(draft, title: title) } }
+                TitlePromptSheet(
+                    navigationTitle: "AQ", question: "Créer une Alerte Qualitay sur le post de \(draft.author) ?",
+                    placeholder: "Titre de l'alerte", discardTitle: "Abandonner cette alerte ?",
+                    // The AQ only refuses a blank title, with nothing to say.
+                    problem: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : nil }
+                ) { title in Task { await alerts?.create(draft, title: title) } }
                     .presentationDetents([.medium])
             }
     }
@@ -49,54 +54,6 @@ struct ReaderQualityAlertFlow: ViewModifier {
             get: { if case .title(let draft)? = alerts?.prompt { draft } else { nil } },
             set: { if $0 == nil, case .title? = alerts?.prompt { alerts?.prompt = nil } }
         )
-    }
-}
-
-/// Legacy's prompt: the question, a title field, « Annuler » and « Créer » (off while the title is blank).
-private struct QualityAlertTitleSheet: View {
-    let draft: QualityAlertActionModel.Draft
-    let create: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @FocusState private var focused: Bool
-    @State private var title = ""
-    @State private var isAskingDiscard = false
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    ThemedRows {
-                        Text("Créer une Alerte Qualitay sur le post de \(draft.author) ?").scaledFont(.callout).foregroundStyle(.secondary)
-                        TextField("Titre de l'alerte", text: $title)
-                            .textInputAutocapitalization(.sentences)
-                            .focused($focused)
-                            .submitLabel(.done)
-                            .onSubmit(submit)
-                    }
-                }
-            }
-            .themedListScreen()
-            .navigationTitle("AQ")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { if DiscardConfirmation.hasText(title) { isAskingDiscard = true } else { dismiss() } }
-                }
-                ToolbarItem(placement: .confirmationAction) { Button("Créer", action: submit).disabled(isBlank) }
-            }
-            .task { focused = true }
-        }
-        // A typed title is not thrown away without asking (#1169).
-        .discardConfirmation(
-            "Abandonner cette alerte ?", hasChanges: DiscardConfirmation.hasText(title), isAsking: $isAskingDiscard
-        ) { dismiss() }
-    }
-
-    private var isBlank: Bool { title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    private func submit() {
-        guard !isBlank else { return }
-        create(title)
     }
 }
 

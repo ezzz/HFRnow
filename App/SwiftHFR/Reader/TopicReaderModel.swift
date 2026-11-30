@@ -54,10 +54,10 @@ final class TopicReaderModel {
     var presentedMenu: MessageMenu?
     /// « Connectez-vous pour bloquer » was picked in the author menu: the reader opens the login (LOT-159 D3).
     var asksLogin = false
-    /// Short confirmation of the last menu action ("Lien copié"), shown until cleared.
-    var menuFeedback: String?
-    /// Grows with every confirmation, so the view restarts its timer when the same text comes twice.
-    var menuFeedbackSerial = 0
+    /// Short confirmation of the last menu action ("Lien copié"), through `MenuFeedbackShowing`.
+    var menuFeedbackState = MenuFeedbackState()
+    /// Clears that confirmation by itself, and never under VoiceOver (#1541).
+    let menuFeedbackTimer = ConfirmationAutoDismiss()
     /// Where "Marquer comme non lu" stands (LOT-127).
     var markUnreadState = MarkUnreadState.idle
     /// The reply the reader asks its screen to open: set by "Répondre" and by a quote, taken by `takePendingReply()` (LOT-086).

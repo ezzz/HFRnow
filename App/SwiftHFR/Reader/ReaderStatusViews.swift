@@ -49,37 +49,44 @@ struct ReaderStateOverlay: View {
 }
 
 /// A screen whose message menus confirm their actions with a short text: the reader and the filtered posts (LOT-159).
+/// The model owns the timer (`menuFeedbackTimer`), so a covered or rebuilt view cannot leave the text up or cut it short (#1541).
 @MainActor
 protocol MenuFeedbackShowing: AnyObject {
+    /// The confirmation on screen (nil text when none) and the count that tells a repeated text apart.
+    var menuFeedbackState: MenuFeedbackState { get set }
+    /// Clears the confirmation after `MenuFeedbackState.delay`, never under VoiceOver.
+    var menuFeedbackTimer: ConfirmationAutoDismiss { get }
+}
+
+extension MenuFeedbackShowing {
     /// The confirmation on screen, nil when none.
-    var menuFeedback: String? { get }
-    /// Bumped by each confirmation, so a repeated text is shown again.
-    var menuFeedbackSerial: Int { get }
-    /// Hides the confirmation `serial` stands for, unless a newer one replaced it.
-    func clearMenuFeedback(serial: Int)
+    var menuFeedback: String? { menuFeedbackState.text }
+    /// Bumped by each confirmation, so a repeated text is shown and announced again.
+    var menuFeedbackSerial: Int { menuFeedbackState.serial }
+
+    /// Shows `text` as the confirmation of the last action and arms its timer.
+    func showMenuFeedback(_ text: String) {
+        menuFeedbackState.show(text)
+        let serial = menuFeedbackState.serial
+        menuFeedbackTimer.arm(delay: MenuFeedbackState.delay) { [weak self] in self?.clearMenuFeedback(serial: serial) }
+    }
+
+    /// Hides the confirmation `serial` stands for; a newer confirmation (same text, later serial) stays on screen.
+    func clearMenuFeedback(serial: Int) {
+        if menuFeedbackState.clear(serial: serial) { menuFeedbackTimer.cancel() }
+    }
 }
 
 extension TopicReaderModel: MenuFeedbackShowing {}
 
-/// The confirmation of the last message-menu action, for two seconds.
+/// The confirmation of the last message-menu action; under VoiceOver it stays until a tap or « Fermer ».
 struct ReaderMenuFeedbackBanner: View {
     let model: any MenuFeedbackShowing
 
     var body: some View {
         if let feedback = model.menuFeedback {
-            Text(feedback)
-                .font(.callout)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
+            ToastCapsule(text: feedback) { model.clearMenuFeedback(serial: model.menuFeedbackSerial) }
                 .padding(.bottom, 8)
-                .task(id: model.menuFeedbackSerial) { [serial = model.menuFeedbackSerial] in
-                    // A cancelled sleep (a newer confirmation, the view going away) must not clear anything.
-                    do {
-                        try await Task.sleep(for: .seconds(2))
-                        model.clearMenuFeedback(serial: serial)
-                    } catch {}
-                }
         }
     }
 }

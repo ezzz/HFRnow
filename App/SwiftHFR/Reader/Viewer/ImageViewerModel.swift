@@ -65,6 +65,8 @@ final class ImageViewerModel: Identifiable {
     private(set) var feedback: String?
     /// Changes with every message, so the banner's timer restarts when the same text comes twice.
     private(set) var feedbackID = 0
+    /// Clears the banner by itself, and never under VoiceOver (#1541).
+    let feedbackTimer = ConfirmationAutoDismiss()
     /// The address that answered for each loaded position (the thumbnail when the full-size URL failed).
     private var answered: [Int: URL] = [:]
     @ObservationIgnored private let services: ImageViewerServices
@@ -156,10 +158,12 @@ final class ImageViewerModel: Identifiable {
     private func say(_ text: String) {
         feedback = text
         feedbackID += 1
+        feedbackTimer.arm(delay: MenuFeedbackState.delay) { [weak self] in self?.dismissFeedback() }
     }
 
     /// Clears the banner.
     func dismissFeedback() {
+        feedbackTimer.cancel()
         feedback = nil
     }
 

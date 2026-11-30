@@ -23,14 +23,15 @@ final class ConfirmationAutoDismiss {
     private var generation = 0
 
     /// Starts the wait for a confirmation just shown, replacing the one pending; `clear` runs once it ends undisturbed.
-    func arm(_ clear: @escaping @MainActor () -> Void) {
+    /// `delay` is the notice's own length: a toast stays shorter than a sentence of HFR (#1541).
+    func arm(delay: Duration = ConfirmationAutoDismiss.delay, _ clear: @escaping @MainActor () -> Void) {
         task?.cancel()
         generation += 1
         guard !isVoiceOverRunning() else { return task = nil }
         let mine = generation
         // Strong on purpose: the model owns this timer, so the task cannot outlive it by more than the delay.
         task = Task {
-            do { try await sleep(Self.delay) } catch { return }
+            do { try await sleep(delay) } catch { return }
             guard generation == mine else { return }
             task = nil
             clear()
