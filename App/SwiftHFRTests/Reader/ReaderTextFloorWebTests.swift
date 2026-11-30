@@ -58,7 +58,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
     }
 
     /// Name, selector (`::after` for a pseudo-element) and the size at 100 % over the root's: what dev-swift computed before
-    /// #1237, from each element's real nesting. The video button and card are children of the article, so they follow the
+    /// #1237, from each element's real nesting. The video button is a child of the article, so it follows the
     /// body, not the message text; the signature's children are one 0.85 step further than the message text's.
     private let elements: [ProbedElement] = [
         ProbedElement("content", ".content", 15 / 17.0),
@@ -68,7 +68,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         ProbedElement("badge", ".separator1::after", 0.7),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
         ProbedElement("video button", ".videos button.video", 0.85),
-        ProbedElement("video card", ".videolinks .video-pill", 0.85),
         ProbedElement("code header", "table.code b.s1", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image button", ".signature button.image-tap", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image link", ".signature .image-link", 0.85 * 0.85 * 15 / 17),
@@ -95,9 +94,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         return """
             \(rootPixels.map { "document.documentElement.style.fontSize = '\($0)px';" } ?? "")
             const article = document.querySelector('article.message');
-            article.insertAdjacentHTML('beforeend', '<div class="videos"><button type="button" class="video">Video</button></div>'
-                + '<div class="videolinks"><a class="video-card" href="https://example.invalid/v">'
-                + '<span class="video-pill">YouTube</span></a></div>');
+            article.insertAdjacentHTML('beforeend', '<div class="videos"><button type="button" class="video">Video</button></div>');
             const px = (selector, pseudo) => parseFloat(
                 getComputedStyle(document.querySelector(selector), pseudo ? '::after' : null).fontSize);
             const sizes = [\(list.joined(separator: ", "))].map(([selector, pseudo]) => px(selector, pseudo));

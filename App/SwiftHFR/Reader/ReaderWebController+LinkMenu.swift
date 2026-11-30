@@ -188,12 +188,17 @@ extension ReaderWebController {
         }
     }
 
-    /// A tap on a YouTube thumbnail card or on its plain link (#1037): the YouTube app when it takes the link (universal links
-    /// only), Safari otherwise, never an in-app browser nor the player sheet. The page's `link` is a claim: only a YouTube video
-    /// link opens, over `https`, with its start time.
+    /// A tap on a YouTube thumbnail card or on its plain link (#1037): one rule for both (#1564), the YouTube app when it takes the
+    /// link (universal links only), otherwise the browser Réglages chooses (in-app or default), through the ordinary link route
+    /// (`route(link:)`); never the player sheet. The page's `link` is a claim: only a YouTube video link opens, over `https`, with
+    /// its start time.
     func openVideoLink(_ link: String) {
         guard !ignoresPageTaps, let url = URL(string: link), let video = YouTubeLinkDetector.video(for: url) else { return }
-        performLinkEntry(.app(provider: .youtube), url: video.openURL)
+        let environment = linkMenuEnvironment
+        Task { [weak self] in
+            // Only the answer tells whether an app took the link.
+            if await !environment.open(video.openURL, true) { self?.route(link: video.openURL) }
+        }
     }
 
     /// Opens the viewer on the image of `url`; the viewer's own policy check (`ImageGallery`) refuses a blocked host.

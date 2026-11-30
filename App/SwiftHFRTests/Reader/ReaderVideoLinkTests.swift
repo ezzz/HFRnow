@@ -5,7 +5,7 @@ import HFRNetwork
 import Testing
 
 /// #1037: a plain YouTube link of a message shows its thumbnail; a tap opens the YouTube app (universal link only), else Safari.
-/// The thumbnail goes through the reader's cookie-less image client under policy C, and falls back to a pill. The LOT-108 players
+/// The thumbnail goes through the reader's cookie-less image client under policy C, and without it nothing shows but the link (#1564). The LOT-108 players
 /// are untouched (`VideoPlayerSheetTests`, `TopicHTMLBuilderTests`).
 @MainActor
 @Suite(.serialized)
@@ -21,13 +21,13 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         document(token: 1, content: content, embeds: embeds).html
     }
 
-    @Test func aPlainLinkGetsACardWithThePillAsItsDefault() {
+    @Test func aPlainLinkGetsACardWithNoPill() {
         let page = html(for: Self.plainLink)
         #expect(page.contains("class=\"video-card\" href=\"\(Self.address)\""))
         #expect(page.contains("data-post=\"7\""))
         #expect(page.contains("<img class=\"video-thumb\" src=\"\(Self.thumbnail)\" alt=\"\">"))
-        // Without the thumbnail the card reads as the pill, and it names the provider for VoiceOver.
-        #expect(page.contains("Vidéo YouTube · toucher pour lire"))
+        // No pill (#1564): without the thumbnail nothing shows; the card names the provider for VoiceOver.
+        #expect(!page.contains("video-pill") && !page.contains("toucher pour lire"))
         #expect(page.contains("aria-label=\"Vidéo YouTube\""))
         // The link text stays where the member wrote it.
         #expect(page.contains(">\(Self.address)</a></b>"))
@@ -82,31 +82,42 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(await transport.requests.allSatisfy { $0.headers["Cookie"] == nil && $0.headers["Referer"] == nil })
     }
 
-    @Test func aFailedThumbnailLeavesThePill() async throws {
+    /// Whether the first card is drawn: the CSS hides a card until `has-thumb`, so a card without a thumbnail is no box at all.
+    private func cardIsShown(in controller: ReaderWebController) async throws -> Bool? {
+        let value = try await evaluate(
+            "const card = document.querySelector(\"a.video-card\"); return card === null ? null : getComputedStyle(card).display !== \"none\";",
+            in: controller
+        )
+        return (value as? NSNumber)?.boolValue
+    }
+
+    @Test func aFailedThumbnailLeavesNothingButTheLink() async throws {
         let transport = MockTransport { request in HTTPResponse(statusCode: 404, url: request.url) }
         let (controller, recorder) = makeController(transport: transport, autoLoad: true)
         controller.show(document(token: 1, content: Self.plainLink))
         #expect(await until { recorder.ready == [1] })
         #expect(await until(async: { (try? await domCount("img.video-thumb", in: controller)) == 0 }))
-        #expect(try await domCount(".video-card", in: controller) == 1)
         #expect(try await domCount(".video-card.has-thumb", in: controller) == 0)
+        #expect(try await cardIsShown(in: controller) == false)
         #expect(try await domCount("button.image-tap, .image-link", in: controller) == 0)
+        #expect(try await domCount(".content a.cLink", in: controller) == 1)
     }
 
-    @Test func withImagesOnTapNothingIsRequestedAndThePillShows() async throws {
+    @Test func withImagesOnTapNothingIsRequestedAndNothingShows() async throws {
         let transport = imageTransport()
         let (controller, recorder) = makeController(transport: transport, autoLoad: false)
         controller.show(document(token: 1, content: Self.plainLink))
         #expect(await until { recorder.ready == [1] })
         #expect(await until(async: { (try? await domCount("img.video-thumb", in: controller)) == 0 }))
         #expect(try await domCount(".video-card.has-thumb", in: controller) == 0)
+        #expect(try await cardIsShown(in: controller) == false)
         #expect(try await domCount("button.image-tap", in: controller) == 0)
         #expect(await !transport.requests.contains { $0.url.host() == "i.ytimg.com" })
     }
 
     // MARK: The tap
 
-    @Test func aTapOnTheCardOrTheLinkOpensTheYouTubeAppThenSafariAndNothingInTheApp() async throws {
+    @Test func aTapOnTheCardOrTheLinkTakesTheSamePathTheAppThenTheBrowserOfTheSettings() async throws {
         for selector in ["a.video-card", ".content a.cLink"] {
             let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: true)
             let spy = OpenSpy(appTakesLinks: false)
@@ -114,11 +125,12 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
             controller.show(document(token: 1, content: Self.plainLink))
             #expect(await until { recorder.ready == [1] })
             _ = try await evaluate("document.querySelector(\"\(selector)\").click(); return true;", in: controller)
-            #expect(await until { spy.opened.count == 2 }, "\(selector)")
             let url = try #require(URL(string: Self.address))
-            #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true), OpenSpy.Opened(url: url, universalOnly: false)])
-            // No in-app browser (`events.link`), no player sheet (`events.video`), and the page stays where it is.
-            #expect(recorder.links.isEmpty && recorder.videos.isEmpty, "\(selector)")
+            // The app is asked first (universal link only); none takes it, so the ordinary route decides (in-app browser or default
+            // browser per Réglages, `TopicReaderModel.action(forLink:defaultBrowser:)`): never a second system open, never the player.
+            #expect(await until { recorder.links == [url] }, "\(selector)")
+            #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)], "\(selector)")
+            #expect(recorder.videos.isEmpty, "\(selector)")
             #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
         }
     }
@@ -150,6 +162,21 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(await until { spy.opened.count == 1 })
         try await Task.sleep(for: .milliseconds(200))
         #expect(spy.opened == [OpenSpy.Opened(url: try #require(URL(string: Self.address)), universalOnly: true)])
+        #expect(recorder.links.isEmpty)
+    }
+
+    /// The card is hidden when no thumbnail loads, but its link still opens like the card (the hidden card is how the link is known).
+    @Test func theLinkOpensTheSameWayWhenNoThumbnailLoaded() async throws {
+        let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: false)
+        let spy = OpenSpy(appTakesLinks: false)
+        controller.linkMenuEnvironment = spy.environment
+        controller.show(document(token: 1, content: Self.plainLink))
+        #expect(await until { recorder.ready == [1] })
+        #expect(try await cardIsShown(in: controller) == false)
+        _ = try await evaluate("document.querySelector(\".content a.cLink\").click(); return true;", in: controller)
+        let url = try #require(URL(string: Self.address))
+        #expect(await until { recorder.links == [url] })
+        #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)])
     }
 
     @Test func aPostedHttpLinkIsOpenedOverHTTPS() async throws {
