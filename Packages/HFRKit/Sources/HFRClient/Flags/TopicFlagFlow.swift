@@ -10,7 +10,8 @@ import HFRParsing
 /// Every request is sent once: the transport never retries, and a failure after sending is `unconfirmed`, never a
 /// success nor a plain failure. A followed link must be an `https` page of the forum with the write's exact path.
 /// A write leaves only once LOT-044 confirmed the session just before it (#314): HFR answers an `addflag` sent without
-/// a session with the logged-in success bytes (`P03q` = `P03a`), so its sentence alone does not prove the write. The
+/// a session with the logged-in success bytes (`P03q` = `P03a`), so its sentence alone does not prove the write; a check
+/// confirmed less than 60 s ago for the same login stands for a new one (`SessionRefreshFlow.checkBeforeWrite`, #1424). The
 /// write is also fenced on the login the session held before the check (#1200 P2, as `DeletePrivateMessageFlow`): a
 /// login, logout or account switch landing meanwhile sends nothing (`sessionChanged`).
 public struct TopicFlagFlow: Sendable {
@@ -33,10 +34,13 @@ public struct TopicFlagFlow: Sendable {
     /// Puts the topic in the account's favourites by following a message's `addflag.php` link (a state-changing GET).
     ///
     /// Idempotent on HFR: a topic already in the favourites gets the same confirmation (`P03b`). The session is checked
-    /// first (one GET of the profile page), since HFR confirms an `addflag` sent without a session too (`P03q`).
+    /// first (one GET of the profile page, unless one confirmed it less than 60 s ago), since HFR confirms an `addflag`
+    /// sent without a session too (`P03q`).
     /// - Throws: `invalidLink`, `sessionNotConfirmed`, `sessionChanged`, `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
     public func addFavorite(link: URL, in session: HFRSession) async throws(TopicFlagError) -> TopicFlagResult {
-        try await follow(.addFavorite, link: link, through: session, after: check(session))
+        try await refresh.gatedWrite(in: session) { check async throws(TopicFlagError) -> TopicFlagResult in
+            try await follow(.addFavorite, link: link, through: session, after: check)
+        }
     }
 
     /// Puts `topic` in the account's favourites from a topic list (#869, operator decision of 2026-11-28, option A): a list
@@ -50,7 +54,9 @@ public struct TopicFlagFlow: Sendable {
     ///   `unconfirmed`, `network`.
     public func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, in session: HFRSession) async throws(TopicFlagError)
         -> TopicFlagResult {
-        try await addFavorite(topic, fromLastMessageOfPage: page, through: session, after: check(session))
+        try await refresh.gatedWrite(in: session) { check async throws(TopicFlagError) -> TopicFlagResult in
+            try await addFavorite(topic, fromLastMessageOfPage: page, through: session, after: check)
+        }
     }
 
     /// Removes the topic's flag by following a topic page's `delflag.php` link (a state-changing GET).
@@ -60,7 +66,9 @@ public struct TopicFlagFlow: Sendable {
     /// removed". The session is checked first, as for `addFavorite`.
     /// - Throws: `invalidLink`, `sessionNotConfirmed`, `sessionChanged`, `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
     public func removeFlag(link: URL, in session: HFRSession) async throws(TopicFlagError) -> TopicFlagResult {
-        try await follow(.removeFlag, link: link, through: session, after: check(session))
+        try await refresh.gatedWrite(in: session) { check async throws(TopicFlagError) -> TopicFlagResult in
+            try await follow(.removeFlag, link: link, through: session, after: check)
+        }
     }
 
     /// Removes `topic` from the favourites the way the favourites list does: POST of `message_forum_delflags` to
@@ -72,7 +80,9 @@ public struct TopicFlagFlow: Sendable {
     ///   `unconfirmed`, `network`.
     public func removeFavoriteFromList(_ topic: TopicID, in session: HFRSession) async throws(TopicFlagError)
         -> TopicFlagResult {
-        try await removeFavoriteFromList(topic, through: session, after: check(session))
+        try await refresh.gatedWrite(in: session) { check async throws(TopicFlagError) -> TopicFlagResult in
+            try await removeFavoriteFromList(topic, through: session, after: check)
+        }
     }
 
     /// Marks a private conversation unread by following its page's `nonlu.php` link (`TopicPageMetadata.markUnreadURL`, a
@@ -84,7 +94,9 @@ public struct TopicFlagFlow: Sendable {
     /// HFR answers this GET with the "pas destiné" refusal of a thread the account cannot see (`W137a`), which proves nothing.
     /// - Throws: `invalidLink`, `sessionNotConfirmed`, `sessionChanged`, `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
     public func markUnread(link: URL, in session: HFRSession) async throws(TopicFlagError) -> TopicFlagResult {
-        try await follow(.markUnread, link: link, through: session, after: check(session))
+        try await refresh.gatedWrite(in: session) { check async throws(TopicFlagError) -> TopicFlagResult in
+            try await follow(.markUnread, link: link, through: session, after: check)
+        }
     }
 
     /// Marks `topic` read up to `page` by reading that page with the account's session, as legacy did with the last
@@ -243,12 +255,6 @@ public struct TopicFlagFlow: Sendable {
     }
 
     // MARK: - Helpers
-
-    /// The entry points' check: LOT-044's refresh of `session`, which also merges the cookies and token HFR sends back.
-    private func check(_ session: HFRSession) -> SessionCheck {
-        let refresh = self.refresh
-        return { () async throws(NetworkError) -> SessionHealth in try await refresh.refresh(session) }
-    }
 
     /// Lets a write leave only after a `valid` session check; a check that could not be done is a `network` failure.
     /// Returns the login the session held before the check, which the write is fenced on (#1200 P2).

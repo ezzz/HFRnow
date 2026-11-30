@@ -91,14 +91,6 @@ struct ThemedListTests {
         }
     }
 
-    private func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<500 {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     /// The RGB at `x`, `y` pt from the top of the window.
     private func pixel(of window: UIWindow, x: CGFloat, y: CGFloat) -> [Int] {
         let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in

@@ -34,6 +34,13 @@ actor ScriptedFlagSession: PostingSession {
         return response
     }
 
+    /// How many times a flow dropped the confirmed check of the gated writes (#1424).
+    private(set) var clearedChecks = 0
+
+    func clearConfirmedCheck() {
+        clearedChecks += 1
+    }
+
     func userKey(now: Date) -> String? {
         identity
     }

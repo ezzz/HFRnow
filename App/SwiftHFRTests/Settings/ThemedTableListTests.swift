@@ -127,12 +127,10 @@ struct ThemedTableListTests {
 
     private func seen(_ colors: [UInt32], in window: UIWindow) async throws -> Bool {
         let wanted = colors.map { hex(Int($0)) }
-        for _ in 0..<250 {
+        return await until {
             let line = column(of: window, x: 150)
-            if wanted.allSatisfy({ color in line.contains { near($0, color) } }) { return true }
-            try await Task.sleep(for: .milliseconds(20))
+            return wanted.allSatisfy { color in line.contains { near($0, color) } }
         }
-        return false
     }
 
     /// OG gris: the header band (#202530) and both row colours (#DCDCDC, #E8E8E8) show in the one list; the control theme

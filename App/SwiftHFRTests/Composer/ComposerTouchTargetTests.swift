@@ -40,9 +40,9 @@ struct ComposerTouchTargetTests {
         window.isHidden = false
         hosted.window = window
         hosted.host = controller
-        for _ in 0..<60 where hosted.frame == .zero {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return hosted.frame != .zero
         }
         return hosted
     }

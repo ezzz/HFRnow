@@ -67,10 +67,7 @@ struct ThemedDestructiveTests {
 
     /// Waits for the window to settle on a pixel `condition` accepts, then returns that pixel.
     private func settled(_ window: UIWindow, until condition: ([Int]) -> Bool) async -> [Int] {
-        for _ in 0..<500 {
-            if condition(label(of: window)) { break }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
+        await until { condition(label(of: window)) }
         return label(of: window)
     }
 

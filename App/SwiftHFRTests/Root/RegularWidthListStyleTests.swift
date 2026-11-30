@@ -89,13 +89,11 @@ struct RegularWidthListStyleTests {
             model.selectedDestination = .tab(tab)
             // Polls until this tab's list (not the previous one's) shows its title and a row (a cold simulator can take a while).
             var shown: UICollectionView?
-            for _ in 0..<100 {
-                try await Task.sleep(for: .milliseconds(50))
+            await until(every: .milliseconds(50)) {
                 window.layoutIfNeeded()
-                if let list = contentList(in: window), list !== previous, list.visibleCells.count >= 2 {
-                    shown = list
-                    break
-                }
+                guard let list = contentList(in: window), list !== previous, list.visibleCells.count >= 2 else { return false }
+                shown = list
+                return true
             }
             try await Task.sleep(for: .milliseconds(300))
             window.layoutIfNeeded()
@@ -144,10 +142,10 @@ struct RegularWidthListStyleTests {
         defer { window.isHidden = true }
         model.selectedDestination = .tab(.favorites)
         var rows: [UICollectionViewCell] = []
-        for _ in 0..<100 where rows.count < 3 {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             rows = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
+            return rows.count >= 3
         }
         model.favorites.selectedTopic = topicSummary(1)
         try await Task.sleep(for: .milliseconds(800))

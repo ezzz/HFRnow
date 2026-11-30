@@ -40,7 +40,8 @@ extension HFRSession {
     /// The page describes the cookies the request carried, not the session as it is now: it is `expired` only while the
     /// session still has the seed's identity, login generation and credential cookies (`md_user`, `md_passs`). A login
     /// adopted meanwhile, a logout, or a request that changed those cookies makes it `unconfirmed(.sessionChanged)`, so a
-    /// fresher session is never reported expired. Writes nothing either way: `expired` describes, the app decides.
+    /// fresher session is never reported expired. Writes no cookie nor token either way: `expired` describes, the app
+    /// decides; it only drops the confirmed check of the gated writes, HFR having just refused this login (#1424).
     /// Checks cancellation on the actor, as `adoptRefresh` does.
     func confirmStaleSession(seed: RefreshSeed, now: Date) throws(NetworkError) -> SessionHealth {
         if Task.isCancelled { throw .cancelled }
@@ -48,6 +49,7 @@ extension HFRSession {
             let identity = seed.identity, userKey(now: now) == identity, loginGeneration == seed.loginGeneration,
             StaleSessionAnswer.credentials(in: cookies(now: now)) == StaleSessionAnswer.credentials(in: seed.cookies)
         else { return .unconfirmed(.sessionChanged) }
+        clearConfirmedCheck()
         return .expired(.credentialsRefused)
     }
 }

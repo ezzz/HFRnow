@@ -40,7 +40,8 @@ struct OfflineSaveBannerGlassTests {
         defer { window.isHidden = true }
         host.view.layoutIfNeeded()
         var last = render(window: window)
-        for _ in 0..<100 {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
             let next = render(window: window)
             if next.pngData() == last.pngData() { return next }

@@ -11,7 +11,7 @@ public struct MPStorageCopy: Sendable, Hashable, Codable {
     public var pending: String?
     /// The last successful read or write ("Dernier accès").
     public var lastSync: Date?
-    /// The last search of the MP list that found no thread.
+    /// The last search of the MP list that found no thread or stopped at its page limit (#1395).
     public var lastSearch: Date?
 
     /// Creates a copy.

@@ -181,7 +181,7 @@ struct ComposerPlacementTests: ReaderWebTesting {
     }
 
     private static func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<100 where !condition() { try? await Task.sleep(for: .milliseconds(20)) }
+        await SwiftHFRTests.until(condition)
     }
 
     private static func waitForTextView(in view: UIView) async -> UITextView? {

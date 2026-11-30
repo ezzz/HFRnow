@@ -198,6 +198,25 @@ struct URLSessionTransportTests {
         #expect(response.body.count == 1_000)
     }
 
+    /// The cap is exact through the real transport: a body of `limit` bytes passes, one more byte is refused, an empty body is empty
+    /// (#1506), announced by `Content-Length` or streamed until the connection closes.
+    @Test(arguments: [false, true])
+    func theLimitIsExactAtTheBoundaries(streamed: Bool) async throws {
+        let limit = 40_000
+        for (size, accepted) in [(0, true), (limit, true), (limit + 1, false)] {
+            let server = try makeServer { _ in ServerReply(body: Data(count: size), omitsContentLength: streamed) }
+            defer { server.stop() }
+            var request = HTTPRequest.get(server.baseURL.appending(path: "edge"))
+            request.maximumBodyBytes = limit
+            if accepted {
+                let response = try await makeTransport().send(request)
+                #expect(response.body.count == size)
+            } else {
+                await #expect(throws: NetworkError.invalidResponse) { try await makeTransport().send(request) }
+            }
+        }
+    }
+
     /// An announced size above the limit, and a streamed body that grows past it, are both refused.
     @Test(arguments: [false, true])
     func aBodyPastTheLimitIsRefused(streamed: Bool) async throws {

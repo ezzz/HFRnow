@@ -147,13 +147,18 @@ public struct PostingFlow: Sendable {
             form = try HopFormParser.parse(html, pageURL: response.url)
             layout = try HopFormParser.layout(html)
         } catch {
-            throw Self.missingFormError(html: html, pageURL: response.url)
+            let error = Self.missingFormError(html: html, pageURL: response.url)
+            if error == .notLoggedIn { await session.clearConfirmedCheck() }
+            throw error
         }
         // The anonymous composer has the form with an empty token and pseudo (`R40b`): posting would be refused (`W17c`).
         guard
             let token = form.field(named: "hash_check")?.value, !token.isEmpty,
             let pseudo = form.field(named: "pseudo")?.value, !pseudo.isEmpty
-        else { throw .notLoggedIn }
+        else {
+            await session.clearConfirmedCheck()
+            throw .notLoggedIn
+        }
         // A login adopted meanwhile holds the fresher token (#308): never overwrite it with this page's.
         await session.updateHashCheck(token, since: seed)
         return PostingForm(form: form, layout: layout, pageURL: response.url, session: session, seed: seed)
@@ -203,7 +208,13 @@ public struct PostingFlow: Sendable {
         } catch {
             throw .unconfirmed(.transport(error))
         }
-        return try Self.confirmation(of: action, in: response, requestURL: url, postNumber: form.postNumber)
+        do throws(PostingError) {
+            return try Self.confirmation(of: action, in: response, requestURL: url, postNumber: form.postNumber)
+        } catch .notLoggedIn {
+            // HFR's own word that this session is logged out: no gated write may lean on an earlier check (#1424).
+            await form.session.clearConfirmedCheck()
+            throw .notLoggedIn
+        }
     }
 
     // MARK: - Checks

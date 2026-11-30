@@ -32,16 +32,17 @@ public struct GroupRosterFlow: Sendable {
     /// Replies with `text` through the owner's composer `form`, its `newdest` being `members`: every member but the owner,
     /// as `PostingForm.groupMembers` lists them. Names are trimmed; blanks and repeated names are dropped.
     ///
-    /// `session` is the session that loaded `form`; it is checked first (one GET of the profile page).
+    /// `session` is the session that loaded `form`; it is checked first (one GET of the profile page, unless one confirmed it less than
+    /// 60 s ago, #1424).
     /// - Throws: `rosterNotOffered`, `emptyRoster`, `tooFewMembers`, `namesOwner`, `invalidMemberName`,
     ///   `sessionNotConfirmed`, `posting`.
     public func changeMembers(
         to members: [String], text: String, options: [PostOption: Bool] = [:], with form: PostingForm, in session: HFRSession
     ) async throws(GroupRosterError) -> GroupRosterChange {
         guard form.session === session else { throw .posting(.sessionChanged) }
-        let refresh = self.refresh
-        let check: SessionCheck = { () async throws(NetworkError) -> SessionHealth in try await refresh.refresh(session) }
-        return try await changeMembers(to: members, text: text, options: options, with: form, after: check)
+        return try await refresh.gatedWrite(in: session) { check async throws(GroupRosterError) -> GroupRosterChange in
+            try await changeMembers(to: members, text: text, options: options, with: form, after: check)
+        }
     }
 
     // MARK: - Steps

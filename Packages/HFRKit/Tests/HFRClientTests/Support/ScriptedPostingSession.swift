@@ -34,6 +34,13 @@ actor ScriptedPostingSession: PostingSession {
         return response
     }
 
+    /// How many times a flow dropped the confirmed check of the gated writes (#1424).
+    private(set) var clearedChecks = 0
+
+    func clearConfirmedCheck() {
+        clearedChecks += 1
+    }
+
     func updateHashCheck(_ value: String?) {
         hashChecks.append(value)
         if let value, !value.isEmpty { hashCheck = value }
