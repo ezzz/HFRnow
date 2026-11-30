@@ -23,7 +23,8 @@ struct YouTubeLinkDetectorTests {
             ("https://m.youtube.com/shorts/abc123", "abc123", nil),
             ("http://youtu.be/abc123", "abc123", nil),
             ("https://YOUTU.BE/abc123", "abc123", nil),
-            ("https://WWW.YouTube.com/watch?v=abc123", "abc123", nil)
+            ("https://WWW.YouTube.com/watch?v=abc123", "abc123", nil),
+            ("https://gaming.youtube.com/watch?v=abc123", "abc123", nil)
         ]
     )
     func forms(link: String, id: String, start: Int?) throws {

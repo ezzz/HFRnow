@@ -206,6 +206,16 @@ extension ReaderWebController {
         }
     }
 
+    /// A picture link the member confirmed (#912): a YouTube video link tries the YouTube app first like any tap on one (#1564), then
+    /// the browser of Réglages; any other action goes to `otherwise`.
+    func openConfirmed(_ action: ReaderLinkAction, otherwise: (ReaderLinkAction) -> Void) {
+        if let url = action.externalURL, let video = YouTubeLinkDetector.video(for: url) {
+            openVideoLink(video)
+        } else {
+            otherwise(action)
+        }
+    }
+
     /// The ordinary link route without the YouTube check, which already ran: no loop back into `route(link:)`.
     private func openInBrowserOfSettings(_ url: URL) {
         guard !ignoresPageTaps else { return }

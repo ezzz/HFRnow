@@ -5,6 +5,8 @@
 - **Issue:** [#199](https://github.com/ezzz/HFRnow/issues/199)
 - **Depends on:** LOT-035 (embeds, merged), LOT-083 (reader, merged)
 
+> **YouTube (#1564, operator, 2026-11-30):** YouTube links no longer get this placeholder or the player: they are the thumbnail card of #1037, opened in the YouTube app or the browser Réglages chooses (LOT-071 amendment). This lot's placeholder, player and « else Safari » fallback now concern Vimeo and Streamable only.
+
 ## Legacy counterpart
 Port of `Wrapped/LinkItem.m:148-158` (the `<iframe src=…>` builder) and `Wrapped/ParseMessagesOperation.m:238-300`
 (`embedded_videos`) @ 2440d79 (GAP-058). Legacy auto-loaded one player iframe per link; the live app dropped embeds in `d645f52`

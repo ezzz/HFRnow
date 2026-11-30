@@ -216,6 +216,33 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)], "no app is asked for another site")
     }
 
+    /// A loaded picture inside a YouTube link is #912's tap: the page reports the link (`events.pictureLink`), the member confirms,
+    /// and the confirmed YouTube link then tries the app first (#1564) before the browser of Réglages.
+    @Test func aLoadedPictureInAYouTubeLinkReportsTheLinkAndAConfirmedOneTriesTheApp() async throws {
+        let picture = "<img class=\"hfrplusimg\" src=\"https://forum-images.hardware.fr/i.png\">"
+        let content = "<p><b><a class=\"cLink\" href=\"\(Self.address)\">\(picture)</a></b></p>"
+        let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: true)
+        let spy = OpenSpy(appTakesLinks: false)
+        controller.linkMenuEnvironment = spy.environment
+        var reported: [URL] = []
+        controller.events.pictureLink = { reported.append($0) }
+        controller.show(document(token: 1, content: content))
+        #expect(await until { recorder.ready == [1] })
+        #expect(await until(async: { (try? await domCount("img.hfrplusimg[data-viewer-src]", in: controller)) == 1 }))
+        _ = try await evaluate("document.querySelector(\"img.hfrplusimg\").click(); return true;", in: controller)
+        let url = try #require(URL(string: Self.address))
+        #expect(await until { reported == [url] })
+        #expect(spy.opened.isEmpty, "the confirmation comes first")
+        var others: [ReaderLinkAction] = []
+        controller.openConfirmed(.inAppBrowser(url), otherwise: { others.append($0) })
+        #expect(await until { recorder.links == [url] })
+        #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)])
+        let site = try #require(URL(string: "https://example.org/page"))
+        controller.openConfirmed(.defaultBrowser(site), otherwise: { others.append($0) })
+        #expect(others == [.defaultBrowser(site)])
+        #expect(spy.opened.count == 1)
+    }
+
     @Test func whenTheYouTubeAppTakesTheLinkNoBrowserOpens() async throws {
         let (controller, recorder) = makeController(transport: imageTransport())
         let spy = OpenSpy(appTakesLinks: true)

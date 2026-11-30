@@ -40,11 +40,11 @@ public struct YouTubeVideoLink: Equatable, Sendable {
 ///
 /// A card is for an `a.cLink` that holds text only, whose text is the link's own address (a named link stays a text link), outside
 /// any table (quotes, spoilers and code are tables). A top-level link LOT-035 would turn into a player has a card too: YouTube never
-/// uses LOT-108's player, one rule for every YouTube link (operator, 2026-11-30, #1564). The signature is not part of `MessageContent.html`,
-/// so its links never get a card.
+/// uses LOT-108's player, one rule for every YouTube link (operator, 2026-11-30, #1564). The signature is not part of
+/// `MessageContent.html`, so its links never get a card.
 public enum YouTubeLinkDetector {
-    /// The video of `url`: `youtu.be/<id>`, `youtube.com/watch?v=<id>` (also `www.` and `m.`) and `youtube.com/shorts/<id>`, over
-    /// `http(s)`, without user info or port. A channel, a playlist, a handle or any other YouTube page is nil.
+    /// The video of `url`: `youtu.be/<id>`, `youtube.com/watch?v=<id>` (also `www.`, `m.` and `gaming.`, as LOT-035) and
+    /// `youtube.com/shorts/<id>`, over `http(s)`, without user info or port. A channel, a playlist, a handle or any other YouTube page is nil.
     public static func video(for url: URL) -> YouTubeVideoLink? {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
               url.user() == nil, url.password() == nil, url.port == nil,
@@ -53,7 +53,7 @@ public enum YouTubeLinkDetector {
         if host == "youtu.be" {
             guard let match = url.path(percentEncoded: true).wholeMatch(of: /\/([A-Za-z0-9_-]+)\/?/) else { return nil }
             id = match.output.1
-        } else if host == "youtube.com" || host == "www.youtube.com" || host == "m.youtube.com" {
+        } else if host == "youtube.com" || host == "www.youtube.com" || host == "m.youtube.com" || host == "gaming.youtube.com" {
             let path = url.path(percentEncoded: true)
             if let match = path.wholeMatch(of: /\/shorts\/([A-Za-z0-9_-]+)\/?/) {
                 id = match.output.1
