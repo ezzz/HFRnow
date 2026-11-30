@@ -80,18 +80,31 @@ final class WebKitResetWatch {
         let action = self.action
         end()
         resetToken = token
+        guard let action else { return keepTopAfterTheCommit(token: token, of: scrollView) }
         // After this turn, so WebKit's own update of the page for the reset leaves first.
-        Task { @MainActor [weak self, weak scrollView] in
-            guard let self, self.resetToken == token else { return }
-            if let action { return action() }
-            if let scrollView { self.keepTop(of: scrollView) }
+        Task { @MainActor [weak self] in
+            guard self?.resetToken == token else { return }
+            action()
         }
     }
 
     /// A document with no landing or restore opens at its top (#1567). A scroll the previous document asked for that no
     /// rendering update had sent yet (the landing's pin, a restore) leaves with the new document's first commit, and WebKit
     /// applies it after the reset, in the same commit (`RemoteLayerTreeDrawingAreaProxy::commitLayerTree`: requested scrolls
-    /// after `didCommitLayerTree`): the new page would open at the old one's place. Put back at the top, unless the reader moves it.
+    /// after `didCommitLayerTree`): the new page would open at the old one's place. It is put back at the top as soon as the
+    /// commit is applied, and no later: WebKit applies a commit in a run-loop source's callout, and a block the run loop is
+    /// given there runs right after it, before the main queue's jobs (a main-actor task would run after them, and undid a
+    /// scroll the app or a test made in between: #1573, `ReaderCoverRailHostedTests`).
+    private func keepTopAfterTheCommit(token: Int, of scrollView: UIScrollView) {
+        RunLoop.main.perform(inModes: [.common]) { [weak self, weak scrollView] in
+            MainActor.assumeIsolated {
+                guard let self, self.resetToken == token, let scrollView else { return }
+                self.keepTop(of: scrollView)
+            }
+        }
+    }
+
+    /// Puts the scroll view back at its top, unless it is there or the reader moves it.
     private func keepTop(of scrollView: UIScrollView) {
         guard !Self.isAtTop(scrollView), !userScrolls(scrollView) else { return }
         scrollView.contentOffset = CGPoint(x: scrollView.contentOffset.x, y: -scrollView.contentInset.top)

@@ -130,15 +130,37 @@ struct WebKitResetWatchTests {
     }
 
     /// #1567: a scroll the previous document asked for leaves with the reset's commit and lands right after the reset, in the
-    /// same turn. With no landing or restore held, the scroll view goes back to its top.
+    /// same callout. With no landing or restore held, the scroll view goes back to its top.
     @Test func aScrollRightAfterTheResetWithNothingHeldGoesBackToTheTop() async {
         let watch = WebKitResetWatch()
         let view = scrollView(offset: 1900)
         watch.start(token: 1, on: view)
-        view.contentOffset = top // the reset
-        view.contentOffset = CGPoint(x: 0, y: 1900) // the previous page's scroll, in the same commit
-        await drain()
+        await asACommit {
+            view.contentOffset = top // the reset
+            view.contentOffset = CGPoint(x: 0, y: 1900) // the previous page's scroll, in the same commit
+        }
         #expect(view.contentOffset == top, "the new document opened at \(view.contentOffset.y)")
+    }
+
+    /// #1573: a scroll the app or a test makes after the commit, in a main-actor job already queued when the commit came, is
+    /// theirs: kept (`ReaderCoverRailHostedTests` scrolled to the end and was put back at the top). Red when the check ran in a
+    /// main-actor task, queued behind that job.
+    @Test func aScrollQueuedBeforeTheCommitAndMadeAfterItIsKept() async {
+        let watch = WebKitResetWatch()
+        let view = scrollView(offset: 1900)
+        watch.start(token: 1, on: view)
+        let end = CGPoint(x: 0, y: 1555)
+        let scrolled = Runs()
+        await asACommit {
+            Task { @MainActor in
+                view.contentOffset = end
+                scrolled.record()
+            }
+            view.contentOffset = top // the reset
+        }
+        while scrolled.all.isEmpty { await Task.yield() }
+        await drain()
+        #expect(view.contentOffset == end, "the scroll to \(end.y) was undone: \(view.contentOffset.y)")
     }
 
     /// A held landing or restore scrolls itself at the reset: its place is kept, not taken back to the top.
@@ -147,21 +169,21 @@ struct WebKitResetWatchTests {
         let view = scrollView(offset: 1900)
         watch.start(token: 1, on: view)
         watch.perform(token: 1, on: view) { view.contentOffset = CGPoint(x: 0, y: 1400) }
-        view.contentOffset = top
+        await asACommit { view.contentOffset = top }
         await drain()
         #expect(view.contentOffset.y == 1400)
     }
 
-    /// Another document shown before the next turn: the queued check leaves the scroll view alone (that document's own watch
-    /// decides).
-    @Test func aStopBeforeTheNextTurnLeavesTheScrollViewAlone() async {
+    /// Another document shown before the check: it leaves the scroll view alone (that document's own watch decides).
+    @Test func aStopBeforeTheCheckLeavesTheScrollViewAlone() async {
         let watch = WebKitResetWatch()
         let view = scrollView(offset: 1900)
         watch.start(token: 1, on: view)
-        view.contentOffset = top
-        view.contentOffset = CGPoint(x: 0, y: 1900)
-        watch.stop()
-        await drain()
+        await asACommit {
+            view.contentOffset = top
+            view.contentOffset = CGPoint(x: 0, y: 1900)
+            watch.stop()
+        }
         #expect(view.contentOffset.y == 1900)
     }
 
@@ -170,12 +192,41 @@ struct WebKitResetWatchTests {
         let watch = WebKitResetWatch()
         let view = scrollView(offset: 1900)
         watch.start(token: 1, on: view)
-        view.contentOffset = top
-        watch.userScrolls = { _ in true }
-        view.contentOffset = CGPoint(x: 0, y: 300)
-        await drain()
+        await asACommit {
+            view.contentOffset = top
+            watch.userScrolls = { _ in true }
+            view.contentOffset = CGPoint(x: 0, y: 300)
+        }
         #expect(view.contentOffset.y == 300)
     }
+}
+
+/// Runs `body` as WebKit applies a layer-tree commit: in a run-loop source's callout on the main run loop
+/// (`__CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__`, `WTF::RunLoop::performWork`), and returns once the blocks the
+/// callout gave the run loop have run (a block given after them runs after them).
+@MainActor
+private func asACommit(_ body: @escaping @MainActor () -> Void) async {
+    final class Callout: @unchecked Sendable {
+        let body: @MainActor () -> Void
+        var done = false
+        init(_ body: @escaping @MainActor () -> Void) { self.body = body }
+    }
+    let callout = Callout(body)
+    var context = CFRunLoopSourceContext()
+    context.info = Unmanaged.passUnretained(callout).toOpaque()
+    context.perform = { info in
+        guard let info else { return }
+        let callout = Unmanaged<Callout>.fromOpaque(info).takeUnretainedValue()
+        MainActor.assumeIsolated { callout.body() }
+        RunLoop.main.perform(inModes: [.common]) { callout.done = true }
+    }
+    let source = CFRunLoopSourceCreate(nil, 0, &context)
+    CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+    CFRunLoopSourceSignal(source)
+    CFRunLoopWakeUp(CFRunLoopGetMain())
+    while !callout.done { try? await Task.sleep(for: .milliseconds(5)) }
+    CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+    withExtendedLifetime(callout) {}
 }
 
 /// Counts the runs of a held action.
