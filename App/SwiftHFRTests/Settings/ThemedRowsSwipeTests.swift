@@ -51,8 +51,10 @@ struct ThemedRowsSwipeTests {
         }
     }
 
-    /// The accessibility elements of the variant's list (edit mode on, so an `onDelete` shows its controls).
-    private func nodes(_ variant: Variant) async throws -> [NSObject] {
+    /// The accessibility elements of the variant's list (edit mode on, so an `onDelete` shows its controls), read again until
+    /// `ready` holds for them or the deadline passes, and returned as last read. A fixed 1.2 s wait read the tree before a
+    /// loaded simulator had built the rows (#1526); a passing test returns as soon as its condition holds.
+    private func nodes(_ variant: Variant, until ready: ([NSObject]) -> Bool) async throws -> [NSObject] {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
@@ -63,27 +65,38 @@ struct ThemedRowsSwipeTests {
             HostedAccessibility.endAutomation()
             window.isHidden = true
         }
-        try await Task.sleep(for: .milliseconds(1200))
-        return HostedAccessibility.elements(under: window)
+        var read: [NSObject] = []
+        await until(every: .milliseconds(100), timeout: .seconds(60)) {
+            read = HostedAccessibility.elements(under: window)
+            return ready(read)
+        }
+        return read
     }
 
-    /// How many of the rows expose a custom action (their swipe) to the accessibility tree.
-    private func rowsWithActions(_ variant: Variant) async throws -> Int {
-        let nodes = try await nodes(variant)
-        return (0..<Self.rows).filter { index in
+    private static func actionRows(in nodes: [NSObject]) -> Int {
+        (0..<rows).filter { index in
             nodes.contains { node in
                 (node.accessibilityLabel ?? "").contains("row \(index)") && node.accessibilityCustomActions?.isEmpty == false
             }
         }.count
     }
 
-    /// How many rows have a delete control (the label « Supprimer, row 0 » of the French UI, or « Delete, row 0 »).
-    private func rowsWithDeleteControl(_ variant: Variant) async throws -> (count: Int, labels: [String]) {
-        let labels = try await nodes(variant).compactMap(\.accessibilityLabel).filter { !$0.isEmpty }
-        let rows = (0..<Self.rows).filter { index in
+    private static func deleteRows(in nodes: [NSObject]) -> (count: Int, labels: [String]) {
+        let labels = nodes.compactMap(\.accessibilityLabel).filter { !$0.isEmpty }
+        let found = (0..<rows).filter { index in
             labels.contains { $0.contains("row \(index)") && ($0.lowercased().contains("supprimer") || $0.lowercased().contains("delete")) }
         }
-        return (rows.count, labels)
+        return (found.count, labels)
+    }
+
+    /// How many of the rows expose a custom action (their swipe) to the accessibility tree.
+    private func rowsWithActions(_ variant: Variant) async throws -> Int {
+        Self.actionRows(in: try await nodes(variant) { Self.actionRows(in: $0) == Self.rows })
+    }
+
+    /// How many rows have a delete control (the label « Supprimer, row 0 » of the French UI, or « Delete, row 0 »).
+    private func rowsWithDeleteControl(_ variant: Variant) async throws -> (count: Int, labels: [String]) {
+        Self.deleteRows(in: try await nodes(variant) { Self.deleteRows(in: $0).count == Self.rows })
     }
 
     @Test func aRowsOwnSwipeSurvivesThemedRows() async throws {
