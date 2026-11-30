@@ -12,8 +12,7 @@ final class NavigationModel {
             guard selectedSource != oldValue else { return }
             // Another source starts from a fresh reader: a cached one could still hold a followed link's reader (CodeRabbit, #389).
             selectedTopic = nil
-            dropReader()
-            requestedOpening = nil
+            readerSlot.reset()
             // Picking the flags or the favourites is the favourites mode (`vos_sujets`), so it is what the tab opens on next time.
             if let mode = selectedSource?.favoritesMode { favorites?.mode = mode }
         }
@@ -31,12 +30,12 @@ final class NavigationModel {
     /// the topic reopens fresh, not under a page its links had pushed (#512, #1089).
     var selectedTopic: TopicSummary? {
         didSet {
-            if selectedTopic?.id != currentReader?.id { dropReader() }
+            readerSlot.selectionChanged(to: selectedTopic?.id)
         }
     }
     /// Changes each time a row's menu opens a page (LOT-125), so the detail column builds a new reader for it even when the
     /// topic was already selected.
-    private(set) var readerGeneration = 0
+    var readerGeneration: Int { readerSlot.generation }
     /// The post filter (LOT-114), started from a favourite or the reader menu; one per navigation, so a run survives a
     /// change of column.
     let filtering: FilteredPostsModel
@@ -44,12 +43,8 @@ final class NavigationModel {
     private let dataSource: any ForumDataSource
     /// The flag writes the lists offer (LOT-125); nil when logged out.
     let flagActions: TopicFlagActions?
-    private let topicPages: any TopicPageSource
-    private let renderOptions: @Sendable () -> ReaderRenderOptions
-    /// The reader of the selected topic, created once per selection so a view update never refetches the page (E25).
-    @ObservationIgnored private var currentReader: (id: String, model: TopicReaderModel)?
-    /// The page a row's menu asked for, used by the next reader of that topic instead of the row's own link.
-    @ObservationIgnored private var requestedOpening: (id: String, opening: TopicOpening)?
+    /// The reader of the selected topic (#1537), shared with the other lists that open their rows in a reader.
+    let readerSlot: ReaderSlot<String>
     private let sessionIsLoggedIn: @Sendable () async -> Bool
     /// A cache, not display state: `topicList(for:)` is called from a view body and must not invalidate it.
     @ObservationIgnored private var topicLists: [TopicSource: TopicListModel] = [:]
@@ -74,8 +69,7 @@ final class NavigationModel {
         self.flagActions = flagActions
         filtering = FilteredPostsModel(services: filteredPosts)
         self.dataSource = dataSource
-        self.topicPages = topicPages
-        self.renderOptions = renderOptions
+        readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
         self.sessionIsLoggedIn = sessionIsLoggedIn
         self.forums = forums ?? ForumListModel(dataSource: dataSource)
         // `didSet` does not run in `init`; no topic is chosen yet anyway.
@@ -139,45 +133,21 @@ final class NavigationModel {
     }
 
     /// The reader of `topic`: the same model while the topic stays selected, a new one (a new load) for another topic.
-    /// Nil when the row names no topic page.
+    /// Nil when the row names no topic page. The default opening is the row's own link (a flag or a resume link).
     func reader(for topic: TopicSummary) -> TopicReaderModel? {
-        if let currentReader, currentReader.id == topic.id { return currentReader.model }
-        // The selection already dropped it (`selectedTopic`); kept for a caller that asks for another topic directly.
-        dropReader()
-        let opening = requestedOpening?.id == topic.id ? requestedOpening?.opening : ReaderTarget(opening: topic).map {
-            TopicOpening(target: $0)
-        }
-        requestedOpening = nil
-        guard let opening else { return nil }
-        let model = TopicReaderModel(
-            target: opening.target, title: topic.title, source: topicPages, opensAtLastMessage: opening.atLastMessage,
-            renderOptions: renderOptions
-        )
-        currentReader = (topic.id, model)
-        return model
+        readerSlot.reader(id: topic.id, title: topic.title) { ReaderTarget(opening: topic).map { TopicOpening(target: $0) } }
     }
 
     /// Closes the readers the selected topic's links opened, keeping that topic's reader and its page: a fold or an unfold of the
     /// iPhone Duo carries the root reader only (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
-        currentReader?.model.closeLinkedReaders()
-    }
-
-    /// Forgets the reader on screen and closes the readers its links opened. The detail column replaces its stack then, and SwiftUI
-    /// keeps on it what a link pushed when only the stack's identity changes; a covered reader's view also skips its leave and stop
-    /// path (`TopicReaderView` `onDisappear`), so the closing lets it run (#512, #1089).
-    private func dropReader() {
-        currentReader?.model.closeLinkedReaders()
-        currentReader = nil
+        readerSlot.closeLinkedReaders()
     }
 
     /// Opens `topic` at `opening` (a row menu's "Première page", "Dernière page"…, LOT-125): a new reader, even for the topic
     /// on screen.
     func open(_ topic: TopicSummary, at opening: TopicOpening) {
-        requestedOpening = (topic.id, opening)
-        // The selection may stay the same topic: only the stack's identity changes then, which leaves a link's reader on top.
-        dropReader()
-        readerGeneration += 1
+        readerSlot.open(id: topic.id, at: opening)
         selectedTopic = topic
     }
 }

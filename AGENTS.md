@@ -90,6 +90,7 @@ When a behaviour is unclear, **read the legacy code** instead of guessing, and c
   - A list screen: `listLook()` / `listLookRows()` / `listLookRow(isSelected:isAlternate:)`, `ThemedSection`, `ContentLoader` with `sceneAwareListLoad`, `ScreenStateView` / `LoadFailureBanner` / `EmptyStateView`, `SignInPrompt`, `.pullToRefresh`, `PagerToolbar`. No `.listStyle`, `.refreshable` or loading enum of its own.
   - A row of a list: `TopicRowView` and its cues, `RowTint`, `ListDensity`; row menus through `TopicRowMenu` and `TopicFlagButtons`.
   - Opening a topic: `ReaderTarget(link:fallbackTopic:)` / `ReaderTarget(opening:)`, never a hand-built target.
+  - The reader of the selected row (topics, Messages, search, À propos): `ReaderSlot` (`reader(id:title:default:)`, `open(id:at:)`, `selectionChanged(to:)`) and `ReaderUnavailableView`, never a `currentReader` / `requestedOpening` / `readerGeneration` of a model's own (#1537).
   - Where the bars are: `\.barsInSideColumn`, never `.duoCover` or a size class read on the spot.
   - A short notice: `ConfirmationAutoDismiss`. A discard question: `DiscardConfirmation`. Alert titles and verbs: `AlertTitles`, `AlertVerbs`. A sheet's close button: `SheetCloseToolbarItem`. A slider: `SliderDraft`. A settings row with an explanation: `SettingsInfoRow`.
   - A failed write's network or expired-session sentence: `WriteFailureText.network(_:cancelled:consequence:)` / `.sessionExpired(then:)`; a catalog keeps its own cases and calls these.
