@@ -149,14 +149,23 @@ struct ReaderPageControls: ToolbarContent {
 }
 
 /// The glass strip under the page: draws `State.strip` (every pill above a visible tab bar, #649; the "N / M" bubble alone beside
-/// a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`.
+/// a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`. Under an open docked
+/// composer it is gone, kept height included, as the system bar is (#1569): it sat between the bar and the keyboard, a band of
+/// 52 pt on the iPhone Duo's cover screen.
 struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
     /// The strip's height when it keeps one, whatever it shows: a glass pill of body text with its margin.
     @ScaledMetric(relativeTo: .body) private var keptHeight: CGFloat = 44
+    /// Réglages › Expérimental (#903); nil keeps each option's default.
+    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
-        if let page = buttons.model.page, buttons.state(page).stripKeepsHeight {
+        // EXPERIMENTAL(modernComposer, #904): replaces the strip by the docked composer while it is open (#1569).
+        if ReaderComposerGuard.hidesBottomBar(
+            placement: .reader(experimental: experimental), composerIsOpen: buttons.model.suspendsPageInteractions
+        ) {
+            EmptyView()
+        } else if let page = buttons.model.page, buttons.state(page).stripKeepsHeight {
             let state = buttons.state(page)
             // One height mid page and at the end (review of #1479): the page's end is measured above this strip.
             Color.clear

@@ -89,10 +89,10 @@ struct PseudoListManager: Sendable {
     }
 
     /// Why the lists cannot be written, nil when they can.
-    func loadFailure() async -> PseudoListError? { await store.loadFailure() }
+    func loadFailure() async -> SmallStoreError? { await store.loadFailure() }
 
     /// Reads the stored lists again, after the user restored the file.
-    func reload() async -> PseudoListError? { await store.reload() }
+    func reload() async -> SmallStoreError? { await store.reload() }
 
     /// Sets the unreadable file aside (`.corrupt`) and starts from empty lists; only after the member confirmed (#1182).
     func discardUnreadableData() async throws { try await store.discardUnreadableData() }
@@ -108,7 +108,7 @@ struct PseudoListManager: Sendable {
         let added: Bool
         switch kind {
         case .blocklist:
-            guard let account else { throw PseudoListError.loadFailed(reason: "logged out") }
+            guard let account else { throw SmallStoreError.loadFailed(reason: "logged out") }
             added = try await recordingBlocklist(BlocklistChange(pseudo: PseudoNormalizer.cleaned(pseudo), added: true)) {
                 try await store.block(pseudo, account: account)
             }
@@ -124,7 +124,7 @@ struct PseudoListManager: Sendable {
         let removed: Bool
         switch kind {
         case .blocklist:
-            guard let account else { throw PseudoListError.loadFailed(reason: "logged out") }
+            guard let account else { throw SmallStoreError.loadFailed(reason: "logged out") }
             removed = try await recordingBlocklist(BlocklistChange(pseudo: PseudoNormalizer.cleaned(pseudo), added: false)) {
                 try await store.unblock(pseudo, account: account)
             }

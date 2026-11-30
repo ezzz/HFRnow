@@ -7,7 +7,7 @@ import Synchronization
 import Testing
 
 /// A list file whose saves wait while the gate is closed, so a test can hold a toggle in the middle of its write.
-private final class HeldPseudoListPersistence: PseudoListPersistence {
+private final class HeldPseudoListPersistence: SmallStorePersistence {
     private let inner = InMemoryPseudoListPersistence()
     private let closed = Mutex(false)
     private let gate = DispatchSemaphore(value: 0)

@@ -105,8 +105,8 @@ import Testing
     @Test(arguments: ["", "\u{200B}", "\u{200B}\u{200B}", " ", "\u{FEFF}", "\u{200B} \u{2060}\n"])
     func emptyPseudosAreRejectedOnBothLists(pseudo: String) async {
         let (store, persistence) = makeStore()
-        await #expect(throws: PseudoListError.emptyPseudo) { try await store.block(pseudo, account: "me") }
-        await #expect(throws: PseudoListError.emptyPseudo) { try await store.allow(pseudo) }
+        await #expect(throws: SmallStoreError.invalidValue(reason: "empty pseudo")) { try await store.block(pseudo, account: "me") }
+        await #expect(throws: SmallStoreError.invalidValue(reason: "empty pseudo")) { try await store.allow(pseudo) }
         #expect(persistence.document == nil)
     }
 

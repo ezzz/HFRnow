@@ -4,7 +4,7 @@ import Testing
 @testable import HFRStorage
 
 /// A persistence whose load and save can be made to fail.
-private final class FlakyPersistence: PseudoListPersistence {
+private final class FlakyPersistence: SmallStorePersistence {
     struct Failure: Error {}
     private let inner: InMemoryPseudoListPersistence
     let failLoad: Mutex<Bool>
@@ -43,10 +43,10 @@ private final class FlakyPersistence: PseudoListPersistence {
         let persistence = FlakyPersistence(document: existing, failLoad: true)
         let store = PseudoListStore(persistence: persistence)
         #expect(await store.blocklist(for: "me").isEmpty)
-        await #expect(throws: PseudoListError.self) { try await store.block("New", account: "me") }
-        await #expect(throws: PseudoListError.self) { try await store.allow("New") }
-        await #expect(throws: PseudoListError.self) { try await store.unblock("Spammer", account: "me") }
-        await #expect(throws: PseudoListError.self) { try await store.replaceBlocklist(with: [], account: "me") }
+        await #expect(throws: SmallStoreError.self) { try await store.block("New", account: "me") }
+        await #expect(throws: SmallStoreError.self) { try await store.allow("New") }
+        await #expect(throws: SmallStoreError.self) { try await store.unblock("Spammer", account: "me") }
+        await #expect(throws: SmallStoreError.self) { try await store.replaceBlocklist(with: [], account: "me") }
         #expect(persistence.saveCount.withLock { $0 } == 0)
         #expect(persistence.document == existing)
         #expect(await store.loadFailure() != nil)
@@ -69,7 +69,7 @@ private final class FlakyPersistence: PseudoListPersistence {
         let persistence = FlakyPersistence(document: future)
         let store = PseudoListStore(persistence: persistence)
         #expect(await store.loadFailure() == .unsupportedVersion(future.version))
-        await #expect(throws: PseudoListError.unsupportedVersion(future.version)) { try await store.block("x", account: "me") }
+        await #expect(throws: SmallStoreError.unsupportedVersion(future.version)) { try await store.block("x", account: "me") }
         #expect(persistence.document == future)
     }
 
@@ -105,7 +105,7 @@ private final class FlakyPersistence: PseudoListPersistence {
     @Test func failedSaveLeavesMemoryAndDiskUnchanged() async throws {
         let persistence = FlakyPersistence(document: existing, failSave: true)
         let store = PseudoListStore(persistence: persistence)
-        await #expect(throws: PseudoListError.self) { try await store.block("New", account: "me") }
+        await #expect(throws: SmallStoreError.self) { try await store.block("New", account: "me") }
         #expect(await !store.isBlocked("New", account: "me"))
         #expect(persistence.document == existing)
         persistence.failSave.withLock { $0 = false }

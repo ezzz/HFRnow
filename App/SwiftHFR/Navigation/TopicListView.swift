@@ -113,6 +113,9 @@ struct TopicListView: View {
                 }
             }
         }
+        // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over a pushed list, its back and its toolbar
+        // (#1568); outside the toolbar, so its items are disabled too.
+        .dockedComposerShieldsPushedScreen()
         .sheet(item: $newTopic) { composer in
             ReplyComposerView(model: composer) { reason in
                 Task { await model.newTopicDidClose(reason) }

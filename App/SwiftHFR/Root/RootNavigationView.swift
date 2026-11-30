@@ -204,14 +204,22 @@ struct RootLayout: View {
             \.barsInSideColumn,
             PhoneDisplayPolicy.barsInSideColumn(isPhone: idiom == .phone, kind: displayKind, window: windowShape)
         )
-        .onGeometryChange(for: WindowShape.self) { proxy in
-            let insets = proxy.safeAreaInsets
-            return WindowShape(
-                isPortrait: proxy.size.height > proxy.size.width,
-                horizontalSafeAreaInset: max(insets.leading, insets.trailing),
-                hasOneSidedInset: (insets.leading > 0) != (insets.trailing > 0)
-            )
-        } action: { windowShape = $0 }
+        // Measured on a layer laid out under the keyboard (the geometry read inside `ignoresSafeArea`, which is what gets the
+        // larger frame): the roots' own frame ends at the keyboard's top, and a keyboard raised on the Duo's inner screen in
+        // portrait (the docked composer, #1568) made it wider than tall, read as landscape: the split brought its list column
+        // back over the reader, dimmed, and moved the bars to the side column (operator's device check of #1574).
+        .background {
+            Color.clear
+                .onGeometryChange(for: WindowShape.self) { proxy in
+                    let insets = proxy.safeAreaInsets
+                    return WindowShape(
+                        isPortrait: proxy.size.height > proxy.size.width,
+                        horizontalSafeAreaInset: max(insets.leading, insets.trailing),
+                        hasOneSidedInset: (insets.leading > 0) != (insets.trailing > 0)
+                    )
+                } action: { windowShape = $0 }
+                .ignoresSafeArea(.keyboard)
+        }
         .onChange(of: usesSidebarRoot, initial: true) { _, isSidebarRoot in
             builtSidebarRoot = isSidebarRoot
             hasBuiltRoot = true

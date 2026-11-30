@@ -1,3 +1,4 @@
+import Darwin
 import HFRModels
 @testable import SwiftHFR
 import Testing
@@ -78,8 +79,8 @@ struct ReaderRefreshCoverWebTests: ReaderWebTesting {
                   let page = (try? await self.evaluate("return window.scrollY;", in: controller)) as? NSNumber else { return false }
             return abs(page.doubleValue - target) <= 1
         }, timeout: .seconds(60))
-        let state = await scrollState(of: controller)
-        #expect(landed, "never landed at \(target) uncovered: \(state); \(RefreshFrames.trace(frames.list))")
+        let state = "\(await scrollState(of: controller)), ready \(recorder.ready)"
+        #expect(landed, "never landed at \(target) uncovered: \(state); \(RefreshFrames.trace(frames.list)); moves: \(frames.movesTrace)")
         return (start, frames.list)
     }
 
@@ -201,6 +202,12 @@ final class RefreshFrames: NSObject {
     }
 
     private(set) var list: [Sample] = []
+    /// Who moved the scroll view (#1567): each change of its reading top, with the first WebKit, UIKit or app frame that set it
+    /// and the display frame it came in (two moves in one frame: one commit). The first `maximumMoves` only.
+    private(set) var moves: [String] = []
+    private static let maximumMoves = 40
+    private var lastMovedTop: Int?
+    private var frames = 0
     private weak var controller: ReaderWebController?
     private var observation: NSKeyValueObservation?
     private var link: CADisplayLink?
@@ -209,7 +216,12 @@ final class RefreshFrames: NSObject {
         self.controller = controller
         super.init()
         observation = controller.webView.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.sample() }
+            // Return addresses only: symbols are looked up for the moves kept, not at every offset change.
+            let addresses = Thread.callStackReturnAddresses
+            MainActor.assumeIsolated {
+                self?.sample()
+                self?.moved(from: addresses)
+            }
         }
         let link = CADisplayLink(target: self, selector: #selector(frame))
         link.add(to: .main, forMode: .common)
@@ -217,7 +229,29 @@ final class RefreshFrames: NSObject {
     }
 
     @objc private func frame() {
+        frames += 1
         sample()
+    }
+
+    private func moved(from addresses: [NSNumber]) {
+        guard let controller, moves.count < Self.maximumMoves else { return }
+        let top = Int(Double(controller.readingTop).rounded())
+        guard top != lastMovedTop else { return }
+        lastMovedTop = top
+        moves.append("\(top) f\(frames) \(Self.caller(addresses))")
+    }
+
+    /// The symbol of the first return address in WebKit, UIKit or the app: what set the offset, past the observation's own
+    /// frames (the tests, Foundation's KVO).
+    private static func caller(_ addresses: [NSNumber]) -> String {
+        let modules: Set = ["WebKit", "UIKitCore", "SwiftHFR"]
+        for address in addresses {
+            var info = Dl_info()
+            guard dladdr(UnsafeRawPointer(bitPattern: address.uintValue), &info) != 0, let path = info.dli_fname,
+                  modules.contains(URL(fileURLWithPath: String(cString: path)).lastPathComponent) else { continue }
+            return info.dli_sname.map { String(String(cString: $0).prefix(90)) } ?? "?"
+        }
+        return "?"
     }
 
     private func sample() {
@@ -229,6 +263,11 @@ final class RefreshFrames: NSObject {
     func stop() {
         observation?.invalidate()
         link?.invalidate()
+    }
+
+    /// `moves` for a failure message.
+    var movesTrace: String {
+        moves.joined(separator: "; ")
     }
 
     static func trace(_ samples: [Sample]) -> String {
