@@ -128,7 +128,8 @@ struct TopicReaderView: View {
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
-        .coverScreenTopicActions() // GAP-713: « Retour » above the page controls, as legacy (MessagesView.swift:5696 @ 87fe0d1c)
+        // No cover-screen « Retour » here (#1558): the system back button is the column's only one
+        // (legacy has one, MessagesView.swift:5696 @ 87fe0d1c).
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {

@@ -8,7 +8,7 @@ import UIKit
 
 /// LOT-147 (GAP-713): the real roots (`RootLayout`) in a cover-screen window (466 × 678 pt, compact width, the system chrome as
 /// a side safe-area inset, the model not taken for a foldable so the inset alone is the signal) and, off a foldable, in a regular
-/// iPhone window. On the cover screen a pushed topic list and a topic get « Retour » as a bottom-bar item; no list gets an
+/// iPhone window. On the cover screen a pushed topic list gets « Retour » as a bottom-bar item, a topic none (#1558); no list gets an
 /// « Actualiser » there (a pull refreshes it, #1206, operator on #1239); on a regular iPhone nothing is added. Read from the items
 /// SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups); the strip probe reads the `UIButton`s UIKit draws for them.
 @MainActor
@@ -177,18 +177,18 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         return items
     }
 
-    /// On the cover screen a pushed topic list and a topic get « Retour » as their first bottom-bar item (above the page controls
-    /// on a topic, legacy Mac check 2c); the Catégories, Favoris and Messages roots, never pushed and refreshed by a pull, not a
-    /// button (#1206, operator on #1239), get nothing; the topic keeps its top « Actualiser ».
+    /// On the cover screen a pushed topic list gets « Retour » as its first bottom-bar item; the Catégories, Favoris and Messages
+    /// roots, never pushed and refreshed by a pull, not a button (#1206, operator on #1239), get nothing; the topic gets no « Retour »
+    /// either (#1558, operator 2026-11-30: the system back button above it is the only one, a second « ‹ » sat on « Page
+    /// précédente ») and keeps its top « Actualiser ».
     @Test(arguments: Screen.allCases)
     func theCoverScreenPutsTheThumbActionsInTheBottomBar(screen: Screen) async throws {
         let hosted = try host(screen, cover: true)
         defer { hosted.window.isHidden = true }
-        let wanted: [String] = switch screen {
-        case .topicList, .reader: ["Retour"]
-        case .categories, .favorites, .messages: []
+        let wanted: [String] = screen == .topicList ? ["Retour"] : []
+        var items = await settle(screen, in: hosted.window) {
+            Array($0.bottom.prefix(wanted.count)) == wanted && (screen != .reader || $0.topTrailing.contains("Actualiser"))
         }
-        var items = await settle(screen, in: hosted.window) { Array($0.bottom.prefix(wanted.count)) == wanted }
         if wanted.isEmpty {
             // Nothing to wait for: a later layout pass is given its chance to add an item it should not.
             try await Task.sleep(for: .milliseconds(500))
@@ -197,7 +197,9 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         print("CoverScreenThumbActionsTests cover \(screen): \(items)")
         #expect(Array(items.bottom.prefix(wanted.count)) == wanted, "\(screen): \(items)")
         #expect(items.topTrailing.contains("Actualiser") == (screen == .reader), "\(screen): \(items)")
-        if wanted.isEmpty { #expect(items.bottom.isEmpty, "\(screen): \(items)") }
+        // The reader's bottom bar may hold its page controls; whatever it holds, never a « Retour » (#1558).
+        if screen != .topicList { #expect(!items.bottom.contains("Retour"), "\(screen): \(items)") }
+        if wanted.isEmpty, screen != .reader { #expect(items.bottom.isEmpty, "\(screen): \(items)") }
         #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
     }
 
@@ -243,9 +245,8 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         #expect(lowest.count == count && lowest.allSatisfy { $0 > window.bounds.midY }, "\(screen): strip buttons at \(tops)")
     }
 
-    /// « Retour » goes back: on the pushed topic list it pops to Catégories (the collapsed split clears the forum), on the topic
-    /// it closes it (the selection cleared, so an unfold does not bring it back, as the system back button does).
-    @Test(arguments: [Screen.topicList, .reader])
+    /// « Retour » goes back: on the pushed topic list it pops to Catégories (the collapsed split clears the forum).
+    @Test(arguments: [Screen.topicList])
     func retourGoesBack(screen: Screen) async throws {
         let hosted = try host(screen, cover: true)
         defer { hosted.window.isHidden = true }
@@ -264,7 +265,7 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         }
         let back = await until({
             window.layoutIfNeeded()
-            return screen == .topicList ? root.categories.selectedSource == nil : root.favorites.selectedTopic == nil
+            return root.categories.selectedSource == nil
         }, timeout: .seconds(10))
         let left = "forum \(String(describing: root.categories.selectedSource)), topic \(String(describing: root.favorites.selectedTopic))"
         #expect(back, "\(screen): « Retour » did not go back; \(left)")
