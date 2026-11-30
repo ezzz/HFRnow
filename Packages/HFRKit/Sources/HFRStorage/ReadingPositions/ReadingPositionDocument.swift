@@ -1,7 +1,28 @@
+import Foundation
+
 /// Everything the reading-position store persists, in one file so a save is atomic across accounts.
-public struct ReadingPositionDocument: Sendable, Hashable, Codable {
+public struct ReadingPositionDocument: SmallStoreDocument {
     /// Format version written by this code. A larger version on disk is never overwritten (see `ReadingPositionStore`).
     public static let currentVersion = 1
+
+    /// A document without any position.
+    public static var empty: Self { Self() }
+    /// Dates as seconds since 1970, a plain JSON number: the same on Darwin and Linux; keys sorted.
+    public static var fileFormat: SmallStoreFileFormat {
+        SmallStoreFileFormat(
+            encoder: {
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys]
+                encoder.dateEncodingStrategy = .secondsSince1970
+                return encoder
+            },
+            decoder: {
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .secondsSince1970
+                return decoder
+            }
+        )
+    }
 
     /// Format version.
     public var version: Int

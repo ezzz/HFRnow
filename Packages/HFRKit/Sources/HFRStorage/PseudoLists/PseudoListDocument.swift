@@ -1,7 +1,23 @@
+import Foundation
+
 /// Everything the pseudo lists persist, in one file so a save is atomic across lists.
-public struct PseudoListDocument: Sendable, Hashable, Codable {
+public struct PseudoListDocument: SmallStoreDocument {
     /// Format version written by this code. A larger version on disk is never overwritten (see `PseudoListStore`).
     public static let currentVersion = 1
+
+    /// A document without any list.
+    public static var empty: Self { Self() }
+    /// The first release wrote this file pretty-printed with sorted keys; it re-saves identically.
+    public static var fileFormat: SmallStoreFileFormat {
+        SmallStoreFileFormat(
+            encoder: {
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                return encoder
+            },
+            decoder: { JSONDecoder() }
+        )
+    }
 
     /// Format version.
     public var version: Int

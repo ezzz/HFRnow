@@ -9,11 +9,14 @@ struct SmallStoreState<Document: SmallStoreDocument> {
     }
 
     private let persistence: any SmallStorePersistence<Document>
+    private let afterLoad: @Sendable (Document) -> Document
     private var phase = Phase.unloaded
 
-    /// Creates a state over `persistence`; nothing is read until the first call.
-    init(persistence: any SmallStorePersistence<Document>) {
+    /// Creates a state over `persistence`; nothing is read until the first call. `afterLoad` reshapes a document that
+    /// was read and accepted (a migration on read, #1184); it never sees an unreadable one.
+    init(persistence: any SmallStorePersistence<Document>, afterLoad: @escaping @Sendable (Document) -> Document = { $0 }) {
         self.persistence = persistence
+        self.afterLoad = afterLoad
     }
 
     /// The document, loading it if needed; nil while the stored data is unreadable.
@@ -78,7 +81,7 @@ struct SmallStoreState<Document: SmallStoreDocument> {
                 // Every format starts at 1: a lower number is not a document this code or an older one wrote.
                 phase = .failed(.loadFailed(reason: "invalid version \(stored.version)"))
             } else {
-                phase = .loaded(stored)
+                phase = .loaded(afterLoad(stored))
             }
         } catch let error as SmallStoreError {
             phase = .failed(error)

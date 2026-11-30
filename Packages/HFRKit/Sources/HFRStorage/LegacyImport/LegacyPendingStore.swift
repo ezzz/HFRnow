@@ -104,7 +104,7 @@ public actor LegacyPendingStore {
     /// were added.
     @discardableResult
     public func addSuperFavorites(_ numbers: [Int], account: String, at date: Date) throws(SmallStoreError) -> Int {
-        let key = try Self.key(account)
+        let key = try AccountKey.forWriting(account)
         var added = 0
         _ = try state.mutate { document in
             var list = document.superFavorites[key] ?? []
@@ -124,7 +124,7 @@ public actor LegacyPendingStore {
     /// already expired at `date` skipped, a number already pending kept as it is. Returns how many were added.
     @discardableResult
     public func addReplyDrafts(_ drafts: [PendingReplyDraft], account: String, at date: Date) throws(SmallStoreError) -> Int {
-        let key = try Self.key(account)
+        let key = try AccountKey.forWriting(account)
         var added = 0
         _ = try state.mutate { document in
             var list = document.replyDrafts[key] ?? []
@@ -155,7 +155,7 @@ public actor LegacyPendingStore {
         into superFavorites: SuperFavoritesStore,
         now: Date = .now
     ) async throws(SmallStoreError) -> Int {
-        let key = try Self.key(account)
+        let key = try AccountKey.forWriting(account)
         try dropExpired(now: now)
         let pending = state.document()?.superFavorites[key] ?? []
         let numbers = Set(pending.map(\.number))
@@ -177,7 +177,7 @@ public actor LegacyPendingStore {
 
     /// Forgets every pending super-favourite of `account`: the user emptied the super-favourites (decision D2).
     public func discardPendingSuperFavorites(account: String) throws(SmallStoreError) {
-        let key = try Self.key(account)
+        let key = try AccountKey.forWriting(account)
         _ = try state.mutate { document in
             document.superFavorites.removeValue(forKey: key) != nil
         }
@@ -185,7 +185,7 @@ public actor LegacyPendingStore {
 
     /// Forgets everything pending for `account` (LOT-157, the account's data erased from this device).
     public func discardAll(account: String) throws(SmallStoreError) {
-        let key = try Self.key(account)
+        let key = try AccountKey.forWriting(account)
         _ = try state.mutate { document in
             let hadFavorites = document.superFavorites.removeValue(forKey: key) != nil
             let hadDrafts = document.replyDrafts.removeValue(forKey: key) != nil
@@ -204,7 +204,7 @@ public actor LegacyPendingStore {
         now: Date = .now
     ) async throws -> Bool {
         guard case .reply(let topic, _) = context else { return false }
-        let key = try Self.key(account)
+        let key = try AccountKey.forWriting(account)
         try dropExpired(now: now)
         guard let pending = state.document()?.replyDrafts[key]?.first(where: { $0.number == topic.topic }) else {
             return false
@@ -223,12 +223,6 @@ public actor LegacyPendingStore {
     }
 
     // MARK: Internals
-
-    private static func key(_ account: String) throws(SmallStoreError) -> String {
-        let key = AccountKey.make(account)
-        guard !key.isEmpty else { throw .emptyAccount }
-        return key
-    }
 
     private static func isExpired(_ draft: PendingReplyDraft, at date: Date) -> Bool {
         draft.updatedAt.addingTimeInterval(replyDraftLifetime) < date

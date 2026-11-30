@@ -10,7 +10,7 @@ import Testing
     private struct Unreadable: Error {}
 
     /// Fails to load (or to save) on demand.
-    private final class FailingPersistence: ReadingPositionPersistence, @unchecked Sendable {
+    private final class FailingPersistence: SmallStorePersistence, @unchecked Sendable {
         // Tests drive one store from one task: no concurrent access.
         var failsToLoad = true
         var failsToSave = false
@@ -42,10 +42,10 @@ import Testing
             Issue.record("Expected a load failure")
             return
         }
-        await #expect(throws: ReadingPositionError.self) {
+        await #expect(throws: SmallStoreError.self) {
             try await store.advance(Self.cuisine, to: ReadingPosition(page: 2), account: "user1")
         }
-        await #expect(throws: ReadingPositionError.self) { try await store.removeAccount("user1") }
+        await #expect(throws: SmallStoreError.self) { try await store.removeAccount("user1") }
         #expect(persistence.saved == nil)
     }
 
@@ -95,7 +95,7 @@ import Testing
         let persistence = InMemoryReadingPositionPersistence(ReadingPositionDocument(version: 2))
         let store = ReadingPositionStore(persistence: persistence)
         #expect(await store.loadFailure() == .unsupportedVersion(2))
-        await #expect(throws: ReadingPositionError.unsupportedVersion(2)) {
+        await #expect(throws: SmallStoreError.unsupportedVersion(2)) {
             try await store.advance(Self.cuisine, to: ReadingPosition(page: 2), account: "user1")
         }
         #expect(persistence.document == ReadingPositionDocument(version: 2))
@@ -107,7 +107,7 @@ import Testing
         let store = ReadingPositionStore(persistence: persistence)
         try await store.advance(Self.cuisine, to: ReadingPosition(page: 2), account: "user1")
         persistence.failsToSave = true
-        await #expect(throws: ReadingPositionError.self) {
+        await #expect(throws: SmallStoreError.self) {
             try await store.advance(Self.cuisine, to: ReadingPosition(page: 5), account: "user1")
         }
         #expect(await store.position(of: Self.cuisine, account: "user1")?.page == 2)

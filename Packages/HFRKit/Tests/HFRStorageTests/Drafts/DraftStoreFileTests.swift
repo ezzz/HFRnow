@@ -53,6 +53,20 @@ import Testing
         #expect(try Data(contentsOf: persistence.quarantineURL) == original)
     }
 
+    /// #1539: a `"version":0` file is no document this code or an older one wrote: refused as in every small store, so
+    /// writes stop and it is not saved back (it used to load, and the next save rewrote it).
+    @Test func versionZeroIsRefusedNotLoaded() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "drafts.json")
+        let content = Data(#"{"version":0,"drafts":[]}"#.utf8)
+        try content.write(to: file)
+        let store = DraftStore(persistence: FileDraftPersistence(fileURL: file))
+        #expect(await store.loadFailure() != nil)
+        await #expect(throws: DraftError.self) { try await store.save("x", for: .legacyGlobal, account: "me") }
+        #expect(try Data(contentsOf: file) == content)
+    }
+
     /// #1182: the screens tell the member once that drafts were set aside, not at every composer opening.
     @Test func theRecoveryNoticeIsTakenOnce() async throws {
         let directory = try makeDirectory()

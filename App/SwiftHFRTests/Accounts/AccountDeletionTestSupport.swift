@@ -109,7 +109,7 @@ final class FailingDraftPersistence: DraftPersistence {
 }
 
 /// A positions file that exists but cannot be read.
-struct UnreadablePositionPersistence: ReadingPositionPersistence {
+struct UnreadablePositionPersistence: SmallStorePersistence {
     func load() throws -> ReadingPositionDocument? { throw CocoaError(.fileReadCorruptFile) }
     func save(_ document: ReadingPositionDocument) throws {}
     func quarantineUnreadableData() throws {}

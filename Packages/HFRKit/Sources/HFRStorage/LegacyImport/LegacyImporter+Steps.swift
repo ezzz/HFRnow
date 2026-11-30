@@ -130,10 +130,10 @@ extension LegacyImporter {
     ) async throws -> Int {
         do {
             return try await write(destinations.pseudoLists) ? 1 : 0
-        } catch PseudoListError.emptyPseudo {
+        } catch SmallStoreError.invalidValue {
             report.rejectedItems += 1
             return 0
-        } catch PseudoListError.emptyAccount {
+        } catch SmallStoreError.emptyAccount {
             // A legacy list filed under an empty name has no account to go to (#1184): rejected, the others go on.
             report.rejectedItems += 1
             return 0

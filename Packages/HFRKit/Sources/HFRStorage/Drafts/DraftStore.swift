@@ -7,6 +7,9 @@ import Foundation
 /// empty: a draft is not worth blocking the composer. A document with some unreadable entries is copied aside as `.corrupt`
 /// and its readable drafts are kept (#1183). A document that cannot be *read* (I/O error) blocks writes
 /// instead, so a transient failure never replaces good data.
+///
+/// Not on `SmallStoreState` on purpose (#1539): a newer or undecodable document is moved aside and the store starts empty
+/// (a draft is not worth blocking the composer), where the small stores refuse writes until the member decides.
 public actor DraftStore {
     /// How long a draft lives after its last save: 30 days.
     public static let defaultTimeToLive: TimeInterval = 30 * 24 * 60 * 60
@@ -176,6 +179,10 @@ public actor DraftStore {
             let stored = try persistence.load() ?? DraftDocument()
             if stored.version > DraftDocument.currentVersion {
                 state = quarantine(reason: "newer format version \(stored.version)")
+            } else if stored.version < 1 {
+                // Every small-store format starts at 1 (#1539): no document this code or an older one wrote, so it is
+                // refused like an I/O failure, never loaded and saved back.
+                state = .failed(.loadFailed(reason: "invalid version \(stored.version)"))
             } else if stored.unreadableEntryCount > 0 {
                 state = setAsideUnreadableEntries(of: stored)
             } else {

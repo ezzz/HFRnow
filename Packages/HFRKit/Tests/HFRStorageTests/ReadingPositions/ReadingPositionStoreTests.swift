@@ -115,13 +115,13 @@ import Testing
     @Test func invalidInputIsRefusedUnsaved() async throws {
         let persistence = InMemoryReadingPositionPersistence()
         let store = ReadingPositionStore(persistence: persistence)
-        await #expect(throws: ReadingPositionError.emptyAccount) {
+        await #expect(throws: SmallStoreError.emptyAccount) {
             try await store.advance(Self.cuisine, to: spot(1), account: "")
         }
-        await #expect(throws: ReadingPositionError.invalidPosition) {
+        await #expect(throws: SmallStoreError.invalidValue(reason: "invalid position")) {
             try await store.advance(Self.cuisine, to: spot(0), account: "user1")
         }
-        await #expect(throws: ReadingPositionError.invalidPosition) {
+        await #expect(throws: SmallStoreError.invalidValue(reason: "invalid position")) {
             try await store.reset(TopicID(category: .forum(13), topic: 0), to: spot(1), account: "user1")
         }
         #expect(persistence.document == nil)

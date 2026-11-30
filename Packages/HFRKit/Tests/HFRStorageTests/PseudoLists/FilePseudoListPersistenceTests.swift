@@ -51,7 +51,7 @@ import Testing
         let original = Data(content.utf8)
         try original.write(to: file)
         let store = PseudoListStore(persistence: FilePseudoListPersistence(fileURL: file))
-        await #expect(throws: PseudoListError.self) { try await store.block("New", account: "me") }
+        await #expect(throws: SmallStoreError.self) { try await store.block("New", account: "me") }
         #expect(try Data(contentsOf: file) == original)
     }
 

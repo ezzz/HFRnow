@@ -7,7 +7,7 @@ import Synchronization
 import Testing
 
 /// A persistence that cannot be read: counts the saves, so a test can prove nothing was written.
-private final class UnreadablePersistence: PseudoListPersistence {
+private final class UnreadablePersistence: SmallStorePersistence {
     private let saves = Mutex(0)
     var saveCount: Int { saves.withLock { $0 } }
     func load() throws -> PseudoListDocument? { throw CocoaError(.fileReadCorruptFile) }
@@ -16,7 +16,7 @@ private final class UnreadablePersistence: PseudoListPersistence {
 }
 
 /// A persistence whose saves wait while the gate is closed, so a test can hold a write and look at the editor meanwhile.
-private final class GatedPersistence: PseudoListPersistence {
+private final class GatedPersistence: SmallStorePersistence {
     private let inner = InMemoryPseudoListPersistence()
     private let closed = Mutex(false)
     private let gate = DispatchSemaphore(value: 0)
@@ -144,7 +144,7 @@ struct PseudoListManagerTests {
         let lists = PseudoListManager(store: store, account: "moi")
         #expect(await lists.toggle("Troll", in: .blocklist)?.changed == false)
         #expect(await lists.toggle("Ami", in: .allowlist)?.message == "Whitelist impossible")
-        await #expect(throws: PseudoListError.self) { try await lists.remove("Troll", from: .blocklist) }
+        await #expect(throws: SmallStoreError.self) { try await lists.remove("Troll", from: .blocklist) }
         #expect(persistence.saveCount == 0)
     }
 }

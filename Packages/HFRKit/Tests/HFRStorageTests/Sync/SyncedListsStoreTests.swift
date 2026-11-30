@@ -22,7 +22,7 @@ import Testing
     }
 
     /// A positions persistence whose saves can be refused.
-    final class FlakyPositionPersistence: ReadingPositionPersistence, @unchecked Sendable {
+    final class FlakyPositionPersistence: SmallStorePersistence, @unchecked Sendable {
         // Tests drive one store from one task: no concurrent access.
         var failsToSave = false
         private var document: ReadingPositionDocument?
