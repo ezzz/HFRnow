@@ -69,7 +69,7 @@ public struct ModeratorAlertFlow: Sendable {
         guard let target = ModeratorAlertTarget(link) else { throw .invalidLink }
         if Task.isCancelled { throw .network(.cancelled) }
         let seed = await session.hashCheckSeed()
-        // The form would be refused at submit anyway (`checkBeforeSending` needs the seed's identity).
+        // The form would be refused at submit anyway (`WriteExchange.checkIdentity` needs the seed's identity).
         guard seed.identity != nil else { throw .notLoggedIn }
         let response: HTTPResponse
         do {
