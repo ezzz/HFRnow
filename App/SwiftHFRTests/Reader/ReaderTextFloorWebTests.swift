@@ -167,15 +167,20 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
             return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
             return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
         const a = lum(style.color), b = lum(background);
-        const footer = document.querySelector('.message .trailer').getBoundingClientRect();
+        // The footer's content edge is the text column's right edge (`--text-right` padding, #1561).
+        const edge = (f) => f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight);
+        const footer = { right: edge(document.querySelector('.message .trailer')) };
+        // The note's text itself (not its box) must stay left of the pill, even when it wraps or overflows.
+        const range = document.createRange(); range.selectNodeContents(note);
+        const textRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
         const bubble = document.querySelector('.message .quoted-bubble').getBoundingClientRect();
         // The second message has a note and no count: the note is against the footer's right edge (#1561).
-        const lastFooter = [...document.querySelectorAll('.message .trailer')].pop().getBoundingClientRect();
+        const lastFooter = { right: edge([...document.querySelectorAll('.message .trailer')].pop()) };
         const lastNote = [...document.querySelectorAll('.message .trailer p')].pop().getBoundingClientRect();
         return JSON.stringify([
             parseFloat(style.fontSize), parseFloat(getComputedStyle(signature).fontSize),
             style.textAlign === 'right' || style.textAlign === 'end' ? 1 : 0, style.fontStyle === 'italic' ? 1 : 0,
-            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), note.getBoundingClientRect().right <= bubble.left + 0.5 ? 1 : 0,
+            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), textRight <= bubble.left + 0.5 && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
             Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
             parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
             Math.abs(lastFooter.right - lastNote.right)]);
@@ -185,7 +190,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
     @Test func editedNoteIsSmallRightAlignedAndReadable() async {
         var token = 60
         for dark in [false, true] {
-            for root in roots {
+            for root in roots + [53] {  // 53 px: the largest accessibility size, where the note wraps next to the pill
                 for percent in [70, 100, 130, 200] {
                     token += 1
                     let (controller, recorder) = makeController(transport: imageTransport())
@@ -203,7 +208,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     #expect(seen[2] == 1, "\(label): not right-aligned")
                     #expect(seen[3] == 1, "\(label): not italic")
                     #expect(seen[4] >= 4.5, "\(label): contrast")
-                    #expect(seen[5] == 1, "\(label): overlaps the bubble")
+                    #expect(seen[5] == 1, "\(label): overlaps the pill")
                     #expect(seen[6] < 0.5, "\(label): the pill left the right edge of the footer")
                     #expect(seen[9] < 0.5, "\(label): without a count the note is not against the right edge")
                     #expect(seen[8] <= seen[0] + 0.01, "\(label): the pill is larger than the note")
