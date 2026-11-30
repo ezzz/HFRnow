@@ -82,23 +82,18 @@ struct ThemeLightStyleTests {
 
     // MARK: Native lists (#1221)
 
-    private func components(_ color: UIColor, dark: Bool) -> [Int] {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
-            .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        return [red, green, blue].map { Int(($0 * 255).rounded()) }
-    }
-
-    /// Doux's rows are the warm white and its separators the reader's warm line in light; in dark both are the system's.
+    /// Doux's rows are the warm white and its separators the reader's warm line in light; in dark nothing is set (the system's).
     @Test func douxTintsTheListRowsInLightOnly() throws {
         let colors = try #require(doux.lightListColors)
-        #expect(components(colors.row, dark: false) == [0xFB, 0xFA, 0xF7])
-        #expect(components(colors.separator, dark: false) == [0xD6, 0xD3, 0xC8])
-        #expect(components(colors.row, dark: true) == components(.secondarySystemGroupedBackground, dark: true))
-        #expect(components(colors.separator, dark: true) == components(.separator, dark: true))
+        #expect(UIColor(colors.row).cgColor.components?.prefix(3).map { Int(($0 * 255).rounded()) } == [0xFB, 0xFA, 0xF7])
+        #expect(UIColor(colors.separator).cgColor.components?.prefix(3).map { Int(($0 * 255).rounded()) } == [0xD6, 0xD3, 0xC8])
+        #expect(doux.lightCardFill(.light) != nil)
+        #expect(doux.lightSeparator(.light) != nil)
+        #expect(doux.lightCardFill(.dark) == nil)
+        #expect(doux.lightSeparator(.dark) == nil)
     }
 
-    /// The row keeps the text contrast the page holds: 4.5:1 for the secondary text, 7:1 for the primary one, and it stays lighter than the page.
+    /// The row keeps the text contrast: the system's primary and `#636366` secondary text, and it stays close to the page.
     @Test func theDouxRowKeepsTheTextContrast() {
         let row = ThemeAppearance.douxRow
         #expect(ThemeColor(hex: 0x1C1C1E).contrast(with: row) >= 7)
@@ -106,10 +101,15 @@ struct ThemeLightStyleTests {
         #expect(row.contrast(with: ThemeAppearance.douxPage) < 1.1)
     }
 
-    /// Blanc, Legacy's other styles and a gallery theme get no light list colours: their lists are drawn exactly as before.
+    /// Blanc (every dark style), and a gallery theme under Doux, get no light list colours: their lists are drawn exactly as before.
     @Test func blancAndGalleryThemesAddNothingToTheLists() throws {
-        #expect(ThemeAppearance.standard.lightListColors == nil)
-        #expect(ThemeAppearance.standard.lightCardFill == nil)
+        for style in [DarkStyle.standard, .darker, .oled] {
+            var blanc = ThemeAppearance.standard
+            blanc.darkStyle = style
+            #expect(blanc.lightListColors == nil)
+            #expect(blanc.lightCardFill(.light) == nil)
+            #expect(blanc.lightSeparator(.light) == nil)
+        }
         let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
         var appearance = doux
         appearance.themeVariants = theme.variants

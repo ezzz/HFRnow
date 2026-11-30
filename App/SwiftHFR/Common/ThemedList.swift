@@ -117,21 +117,17 @@ extension View {
     func themedTitle() -> some View { modifier(ThemedListText(role: .title)) }
 }
 
-extension ThemeAppearance {
-    /// « Doux »'s card for a Legacy row (`lightListColors`), as a fill; nil for « Blanc » and for a theme (#1221).
-    var lightCardFill: Color? { lightListColors.map { Color(uiColor: $0.row) } }
-}
-
 extension View {
-    /// « Doux »'s row and section separators on a Legacy list (#1221); nothing for « Blanc » and for a gallery theme.
+    /// « Doux »'s row and section separators on a Legacy list (#1221); nothing for « Blanc », a gallery theme and dark.
     func lightStyleSeparators() -> some View { modifier(LightStyleSeparators()) }
 }
 
 private struct LightStyleSeparators: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let separator = appearance.lightListColors.map { Color(uiColor: $0.separator) }
+        let separator = appearance.lightSeparator(scheme)
         content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
     }
 }
@@ -142,6 +138,7 @@ struct ThemedListRow: ViewModifier {
     var position: GroupRowPosition?
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.listLook) private var look
+    @Environment(\.colorScheme) private var scheme
 
     /// Legacy keeps `content` as is; only a change between Legacy and a theme changes the structure, which the user asked for
     /// (as `appScreenBackground()`), never a flip of appearance (the colours are dynamic).
@@ -152,15 +149,12 @@ struct ThemedListRow: ViewModifier {
                 .listRowBackground(rowBackground(colors))
                 .listRowSeparatorTint(separator)
                 .listSectionSeparatorTint(separator)
-        } else if let light = appearance.lightListColors {
-            // « Doux » (#1221): Legacy's rows, warm. The classic card only (the dense look's rows stay clear, a selected row keeps
-            // `ListLookRow`'s accent tint); « Blanc » takes the `else` and draws nothing.
-            let separator = Color(uiColor: light.separator)
-            if look == .classic, !isSelected {
-                content.listRowBackground(Color(uiColor: light.row)).listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
-            } else {
-                content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
-            }
+        } else if appearance.lightListColors != nil, position != nil {
+            // « Doux » (#1221): the rows of a section card (`ThemedRows`), warm. A row with no `position` (the iPad sidebar, no card)
+            // keeps the system's; the dense look's rows stay clear. Values only, one structure per style.
+            content
+                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+                .lightStyleSeparators()
         } else {
             content
         }

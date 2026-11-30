@@ -42,21 +42,19 @@ extension ThemeAppearance {
     /// so a surface added there is removed on the switch back.
     static let lightVariableNames = douxSurfaces.map(\.variable)
 
-    /// The colours « Doux » gives the native lists (#1221): the card of a row and the separators in light, the system's own in dark.
-    /// Nil for « Blanc » and for a gallery theme (whose `listColors` own the lists), so those draw no modifier at all.
+    /// The colours « Doux » gives the native lists (#1221), light appearance only: nil for « Blanc » and for a gallery theme (whose
+    /// `listColors` own the lists), so those draw no modifier at all. In dark nothing is set (`lightCardFill`, `lightSeparator`):
+    /// the system's card and separators stay as they are, elevated levels included.
     var lightListColors: LightListColors? {
         guard themeVariants == nil, lightStyle == .doux else { return nil }
-        return LightListColors(
-            row: Self.followingSystemInDark(light: Self.douxRow, system: .secondarySystemGroupedBackground),
-            separator: Self.followingSystemInDark(light: Self.douxSeparator, system: .separator)
-        )
+        return LightListColors(row: Color(uiColor: Self.douxRow.uiColor), separator: Color(uiColor: Self.douxSeparator.uiColor))
     }
 
-    /// `light` in the light appearance, `system` (resolved for the trait collection) in dark: the dark style stays the system's.
-    private static func followingSystemInDark(light: ThemeColor, system: UIColor) -> UIColor {
-        let light = light.uiColor
-        return UIColor { $0.userInterfaceStyle == .dark ? system.resolvedColor(with: $0) : light }
-    }
+    /// « Doux »'s card for a Legacy row in `scheme`: nil in dark, for « Blanc » and for a theme (the system's card).
+    func lightCardFill(_ scheme: ColorScheme) -> Color? { scheme == .light ? lightListColors?.row : nil }
+
+    /// « Doux »'s list separator in `scheme`, nil where the system's stays.
+    func lightSeparator(_ scheme: ColorScheme) -> Color? { scheme == .light ? lightListColors?.separator : nil }
 
     /// What a « Thème » tile draws for the light or the dark variant (#1213): the surface the reader shows (the light style's page,
     /// the dark style's page at the chosen brightness, or a gallery theme's `surface`), a secondary-text colour for its two lines,
@@ -88,10 +86,10 @@ extension ThemeAppearance {
     }
 }
 
-/// What « Doux » draws on a native list (#1221), per appearance.
+/// What « Doux » draws on a native list (#1221), in light.
 struct LightListColors {
     /// The card of a row (and of the large-title row).
-    let row: UIColor
+    let row: Color
     /// Row and section separators.
-    let separator: UIColor
+    let separator: Color
 }

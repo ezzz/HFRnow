@@ -83,6 +83,7 @@ private struct ListLookModifier: ViewModifier {
 private struct ListLookRows: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
 
     @ViewBuilder func body(content: Content) -> some View {
         if appearance.listColors != nil {
@@ -91,7 +92,7 @@ private struct ListLookRows: ViewModifier {
         } else {
             // EXPERIMENTAL(denseRows, #1107): the dense look's clear row replaces the card's background.
             content
-                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill)
+                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
                 .lightStyleSeparators()
         }
     }
@@ -120,7 +121,9 @@ private struct ListLookRow: ViewModifier {
             content
                 .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
                 .listRowBackground(
-                    look.rowBackground(isSelected: isSelected, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill)
+                    look.rowBackground(
+                        isSelected: isSelected, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
+                    )
                 )
                 .lightStyleSeparators()
         }
