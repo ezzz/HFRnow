@@ -117,6 +117,25 @@ extension View {
     func themedTitle() -> some View { modifier(ThemedListText(role: .title)) }
 }
 
+extension ThemeAppearance {
+    /// « Doux »'s card for a Legacy row (`lightListColors`), as a fill; nil for « Blanc » and for a theme (#1221).
+    var lightCardFill: Color? { lightListColors.map { Color(uiColor: $0.row) } }
+}
+
+extension View {
+    /// « Doux »'s row and section separators on a Legacy list (#1221); nothing for « Blanc » and for a gallery theme.
+    func lightStyleSeparators() -> some View { modifier(LightStyleSeparators()) }
+}
+
+private struct LightStyleSeparators: ViewModifier {
+    @Environment(\.themeAppearance) private var appearance
+
+    func body(content: Content) -> some View {
+        let separator = appearance.lightListColors.map { Color(uiColor: $0.separator) }
+        content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
+    }
+}
+
 struct ThemedListRow: ViewModifier {
     let isSelected: Bool
     var isAlternate = false
@@ -133,6 +152,15 @@ struct ThemedListRow: ViewModifier {
                 .listRowBackground(rowBackground(colors))
                 .listRowSeparatorTint(separator)
                 .listSectionSeparatorTint(separator)
+        } else if let light = appearance.lightListColors {
+            // « Doux » (#1221): Legacy's rows, warm. The classic card only (the dense look's rows stay clear, a selected row keeps
+            // `ListLookRow`'s accent tint); « Blanc » takes the `else` and draws nothing.
+            let separator = Color(uiColor: light.separator)
+            if look == .classic, !isSelected {
+                content.listRowBackground(Color(uiColor: light.row)).listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
+            } else {
+                content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
+            }
         } else {
             content
         }

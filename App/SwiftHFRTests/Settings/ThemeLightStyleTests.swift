@@ -80,6 +80,42 @@ struct ThemeLightStyleTests {
         #expect(blancOLED.screenFill == .darkOnly(ThemeColor(hex: 0)))
     }
 
+    // MARK: Native lists (#1221)
+
+    private func components(_ color: UIColor, dark: Bool) -> [Int] {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+            .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return [red, green, blue].map { Int(($0 * 255).rounded()) }
+    }
+
+    /// Doux's rows are the warm white and its separators the reader's warm line in light; in dark both are the system's.
+    @Test func douxTintsTheListRowsInLightOnly() throws {
+        let colors = try #require(doux.lightListColors)
+        #expect(components(colors.row, dark: false) == [0xFB, 0xFA, 0xF7])
+        #expect(components(colors.separator, dark: false) == [0xD6, 0xD3, 0xC8])
+        #expect(components(colors.row, dark: true) == components(.secondarySystemGroupedBackground, dark: true))
+        #expect(components(colors.separator, dark: true) == components(.separator, dark: true))
+    }
+
+    /// The row keeps the text contrast the page holds: 4.5:1 for the secondary text, 7:1 for the primary one, and it stays lighter than the page.
+    @Test func theDouxRowKeepsTheTextContrast() {
+        let row = ThemeAppearance.douxRow
+        #expect(ThemeColor(hex: 0x1C1C1E).contrast(with: row) >= 7)
+        #expect(ThemeColor(hex: 0x636366).contrast(with: row) >= 4.5)
+        #expect(row.contrast(with: ThemeAppearance.douxPage) < 1.1)
+    }
+
+    /// Blanc, Legacy's other styles and a gallery theme get no light list colours: their lists are drawn exactly as before.
+    @Test func blancAndGalleryThemesAddNothingToTheLists() throws {
+        #expect(ThemeAppearance.standard.lightListColors == nil)
+        #expect(ThemeAppearance.standard.lightCardFill == nil)
+        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        var appearance = doux
+        appearance.themeVariants = theme.variants
+        #expect(appearance.lightListColors == nil)
+    }
+
     /// A gallery theme has its own palette: Doux is ignored there, like the dark style.
     @Test func aGalleryThemeIgnoresTheLightStyle() throws {
         let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })

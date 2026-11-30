@@ -37,6 +37,10 @@ struct ListLookSelectionTests {
 
     @Test func unselectedRowsKeepTheirBackground() {
         #expect(ListLook.classic.rowBackground(isSelected: false, scheme: .light, contrast: .standard) == nil)
+        // « Doux » (#1221): the classic card takes its warm fill; the dense row stays clear and a selected row keeps its tint.
+        let warm = Color(red: 0.98, green: 0.98, blue: 0.97)
+        #expect(ListLook.classic.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm) == warm)
+        #expect(ListLook.dense.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm) == DenseListLook.rowBackground)
         #expect(ListLook.dense.rowBackground(isSelected: false, scheme: .dark, contrast: .increased) == DenseListLook.rowBackground)
     }
 
