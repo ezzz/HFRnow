@@ -80,7 +80,7 @@ import Testing
     @Test func anAccountKeyEmptyOnceNormalizedIsRefusedForAMerge() async {
         let store = ReadingPositionStore(persistence: InMemoryReadingPositionPersistence())
         let record = ReadingPositionRecord(topic: Self.cuisine, position: ReadingPosition(page: 2))
-        await #expect(throws: ReadingPositionError.emptyAccount) { try await store.merge([record], account: "\u{200B}") }
+        await #expect(throws: SmallStoreError.emptyAccount) { try await store.merge([record], account: "\u{200B}") }
     }
 
     /// A draft belongs to an account; removing one stays possible whatever the key.
@@ -100,14 +100,14 @@ import Testing
     func anEmptyAccountIsRefusedForABlocklist(_ account: String) async {
         let persistence = InMemoryPseudoListPersistence()
         let store = PseudoListStore(persistence: persistence)
-        await #expect(throws: PseudoListError.emptyAccount) { try await store.block("Spam", account: account) }
-        await #expect(throws: PseudoListError.emptyAccount) { try await store.replaceBlocklist(with: ["Spam"], account: account) }
+        await #expect(throws: SmallStoreError.emptyAccount) { try await store.block("Spam", account: account) }
+        await #expect(throws: SmallStoreError.emptyAccount) { try await store.replaceBlocklist(with: ["Spam"], account: account) }
         #expect(persistence.document == nil)
     }
 
     @Test func anAccountKeyEmptyOnceNormalizedIsRefusedForAPosition() async {
         let store = ReadingPositionStore(persistence: InMemoryReadingPositionPersistence())
-        await #expect(throws: ReadingPositionError.emptyAccount) {
+        await #expect(throws: SmallStoreError.emptyAccount) {
             try await store.advance(Self.cuisine, to: ReadingPosition(page: 2), account: "\u{200B}")
         }
     }

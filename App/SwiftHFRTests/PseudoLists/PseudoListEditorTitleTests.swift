@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 
 /// A persistence that reads fine and refuses every write once `refuseWrites()` was called.
-private final class FailingSavePersistence: PseudoListPersistence {
+private final class FailingSavePersistence: SmallStorePersistence {
     private let inner = InMemoryPseudoListPersistence()
     private let refusing = Mutex(false)
     func refuseWrites() { refusing.withLock { $0 = true } }
@@ -19,7 +19,7 @@ private final class FailingSavePersistence: PseudoListPersistence {
 }
 
 /// A persistence whose file cannot be read nor set aside.
-private final class UnrecoverablePersistence: PseudoListPersistence {
+private final class UnrecoverablePersistence: SmallStorePersistence {
     func load() throws -> PseudoListDocument? { throw CocoaError(.fileReadCorruptFile) }
     func save(_ document: PseudoListDocument) throws {}
     func quarantineUnreadableData() throws { throw CocoaError(.fileWriteNoPermission) }

@@ -13,11 +13,15 @@ import UIKit
 /// since #855) an iPhone's reader composers are legacy's full-screen cover (`MessagesView.swift:5429-5443`,
 /// `coverVerticalFullScreen` @ 87fe0d1c), at any width.
 ///
-/// A sheet elsewhere: on an iPad, and, with the option on, on an iPhone in regular width (a foldable's inner screen, the list
-/// beside the reader; the Plus tab's readers on a Pro Max in landscape; the other tabs read at compact width there since #431),
-/// where the list column stays live beside a docked bar and choosing another topic there would tear the reader down with the
-/// composer in it, mid-send included; a sheet is modal. The lists' composers (a new topic, a new MP) keep their sheet too, as
-/// legacy's new topic (`MainWindow.swift:905-921` @ 87fe0d1c): their page has no guard against its taps.
+/// The bar is an iPhone's at any width (#1568, operator 2026-11-30): in regular width too, on the iPhone Duo's inner screen in
+/// landscape (the topic list beside the reader) and for the Plus tab's readers on a Pro Max in landscape (pushed over their
+/// list, alone in the width: the compact iPhone's bar, at full height in landscape). A sheet there drew a card, left the page
+/// inert and brought the split's list column back. The sheet was modal: with the list live beside a docked bar, choosing
+/// another topic would tear the reader down with the composer in it, mid-send included. `DockedComposerLeaveGuard` keeps that
+/// safety: while the docked composer holds text or sends, a tap in the split's other columns asks the composer's own close
+/// question (the ✕'s « Garder ce texte ? », #429) or waits for the send, and switches nothing. A sheet stays on an iPad; the
+/// lists' composers (a new topic, a new MP) keep their sheet too, as legacy's new topic (`MainWindow.swift:905-921`
+/// @ 87fe0d1c): their page has no guard against its taps.
 enum ComposerPlacement: Equatable {
     /// A bar at the bottom of the reader, on the keyboard.
     case docked
@@ -26,22 +30,18 @@ enum ComposerPlacement: Equatable {
     /// Legacy's full-screen cover over the reader (#855).
     case cover
 
-    /// The reader's composers: docked on an iPhone whose reader is alone in compact width with the modern composer on
-    /// (`modernComposer`, the switch's value); with it off, legacy's cover on an iPhone; a sheet otherwise.
-    static func reader(isPhone: Bool, horizontalSizeClass: UserInterfaceSizeClass?, modernComposer: Bool) -> ComposerPlacement {
+    /// The reader's composers: docked on an iPhone with the modern composer on (`modernComposer`, the switch's value), at any
+    /// width (#1568); with it off, legacy's cover on an iPhone; a sheet on an iPad.
+    static func reader(isPhone: Bool, modernComposer: Bool) -> ComposerPlacement {
         // EXPERIMENTAL(modernComposer, #904): replaces legacy's full-screen cover (an iPhone) by the docked bar.
-        if ModernComposer.isActive(isPhone: isPhone, isOn: modernComposer) {
-            return horizontalSizeClass == .compact ? .docked : .sheet
-        }
+        if ModernComposer.isActive(isPhone: isPhone, isOn: modernComposer) { return .docked }
         return isPhone ? .cover : .sheet
     }
 
-    /// The reader's placement on this device at this width, with the switch of `experimental` (its default without one).
-    @MainActor static func reader(
-        horizontalSizeClass: UserInterfaceSizeClass?, experimental: ExperimentalSettings?
-    ) -> ComposerPlacement {
+    /// The reader's placement on this device, with the switch of `experimental` (its default without one).
+    @MainActor static func reader(experimental: ExperimentalSettings?) -> ComposerPlacement {
         reader(
-            isPhone: UIDevice.current.userInterfaceIdiom == .phone, horizontalSizeClass: horizontalSizeClass,
+            isPhone: UIDevice.current.userInterfaceIdiom == .phone,
             modernComposer: ExperimentalSettings.isOn(.modernComposer, in: experimental)
         )
     }

@@ -116,6 +116,9 @@ struct TopicListView: View {
         // The cover screen: « Retour » at the bottom of the column on a pushed category's list (`MainWindow.swift:854` @ 87fe0d1c; the
         // Favoris root is no push); no « Actualiser » to move there (#1206).
         .coverScreenListActions()
+        // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over a pushed list, its back and its toolbar
+        // (#1568); outside the toolbar, so its items are disabled too.
+        .dockedComposerShieldsPushedScreen()
         .sheet(item: $newTopic) { composer in
             ReplyComposerView(model: composer) { reason in
                 Task { await model.newTopicDidClose(reason) }

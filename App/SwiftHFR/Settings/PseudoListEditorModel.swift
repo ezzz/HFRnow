@@ -143,7 +143,7 @@ final class PseudoListEditorModel {
         return task
     }
 
-    private static func describe(_ error: PseudoListError) -> String {
+    private static func describe(_ error: SmallStoreError) -> String {
         switch error {
         case .unsupportedVersion: "Ces listes viennent d'une version plus récente de l'app : elles ne sont pas modifiées."
         default: "Les listes enregistrées sont illisibles : elles ne sont pas modifiées."

@@ -52,10 +52,17 @@ public struct TopicFlagFlow: Sendable {
     /// accepted it. A page without that link sends no write (`favoriteLinkMissing`).
     /// - Throws: `invalidTopic`, `sessionNotConfirmed`, `sessionChanged`, `favoriteLinkMissing`, `notLoggedIn`, `rejected`,
     ///   `unconfirmed`, `network`.
-    public func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, in session: HFRSession) async throws(TopicFlagError)
-        -> TopicFlagResult {
+    ///
+    /// `lastPagePath` is the row's last-page link (`TopicSummary.lastPagePath`): when it is a canonical page of `topic`, the page
+    /// is asked at that path with the page changed, one request instead of the `forum2.php` redirects (#1504, #1394); any
+    /// other value leaves the request as it was.
+    public func addFavorite(
+        _ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String? = nil, in session: HFRSession
+    ) async throws(TopicFlagError) -> TopicFlagResult {
         try await refresh.gatedWrite(in: session) { check async throws(TopicFlagError) -> TopicFlagResult in
-            try await addFavorite(topic, fromLastMessageOfPage: page, through: session, after: check)
+            try await addFavorite(
+                topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath, through: session, after: check
+            )
         }
     }
 
@@ -105,8 +112,11 @@ public struct TopicFlagFlow: Sendable {
     /// The mark is reported only when HFR served that topic's page to a logged-in account (its answer form carries a
     /// token, which is recorded in the session).
     /// - Throws: `invalidTopic`, `unconfirmed`, `network`.
-    public func markRead(_ topic: TopicID, page: Int, in session: HFRSession) async throws(TopicFlagError) -> TopicReadMark {
-        try await markRead(topic, page: page, through: session)
+    ///
+    /// `lastPagePath` is the row's last-page link, used as in `addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)` (#1504).
+    public func markRead(_ topic: TopicID, page: Int, lastPagePath: String? = nil, in session: HFRSession)
+        async throws(TopicFlagError) -> TopicReadMark {
+        try await markRead(topic, page: page, lastPagePath: lastPagePath, through: session)
     }
 
     // MARK: - Steps
@@ -133,14 +143,17 @@ public struct TopicFlagFlow: Sendable {
         return try await removeFavoriteFromList(topic, through: session, since: seed)
     }
 
-    /// `addFavorite(_:fromLastMessageOfPage:in:)`: the check, the page read, then the write fenced on the checked login; an
+    /// `addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)`: the check, the page read, then the write fenced on the checked login; an
     /// invalid topic or page asks nothing.
     func addFavorite(
-        _ topic: TopicID, fromLastMessageOfPage page: Int, through session: any PostingSession, after check: SessionCheck
+        _ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?, through session: any PostingSession,
+        after check: SessionCheck
     ) async throws(TopicFlagError) -> TopicFlagResult {
         guard case .forum(let category) = topic.category, category > 0, topic.topic > 0, page >= 1 else { throw .invalidTopic }
         let seed = try await Self.confirm(check, in: session)
-        let link = try await favoriteLink(of: topic, page: page, through: session, since: seed)
+        let link = try await favoriteLink(
+            of: topic, page: page, lastPagePath: lastPagePath, through: session, since: seed
+        )
         return try await follow(.addFavorite, link: link, through: session, since: seed)
     }
 
@@ -148,11 +161,12 @@ public struct TopicFlagFlow: Sendable {
     /// is `network`). Only a link of this very topic counts. With a `seed`, the read leaves only while the session holds
     /// `seed`'s login: another account's read flag is never moved (#869 review).
     func favoriteLink(
-        of topic: TopicID, page: Int, through session: any PostingSession, since seed: HashCheckSeed? = nil
+        of topic: TopicID, page: Int, lastPagePath: String?, through session: any PostingSession,
+        since seed: HashCheckSeed? = nil
     ) async throws(TopicFlagError) -> URL {
         let request: HTTPRequest
         do {
-            request = try HFREndpoint.topicPage(topic: topic, page: page)
+            request = try HFREndpoint.topicPage(topic: topic, page: page, servedAt: lastPagePath.flatMap(HFREndpoint.forumURL))
         } catch {
             throw .invalidTopic
         }
@@ -225,14 +239,14 @@ public struct TopicFlagFlow: Sendable {
         return try Self.confirmation(of: .removeFavoriteFromList, topic: topic, in: response, requestURL: Self.manageActionURL)
     }
 
-    func markRead(_ topic: TopicID, page: Int, through session: any PostingSession) async throws(TopicFlagError)
-        -> TopicReadMark {
+    func markRead(_ topic: TopicID, page: Int, lastPagePath: String?, through session: any PostingSession)
+        async throws(TopicFlagError) -> TopicReadMark {
         guard case .forum(let category) = topic.category, category > 0, topic.topic > 0, page >= 1 else {
             throw .invalidTopic
         }
         let request: HTTPRequest
         do {
-            request = try HFREndpoint.topicPage(topic: topic, page: page)
+            request = try HFREndpoint.topicPage(topic: topic, page: page, servedAt: lastPagePath.flatMap(HFREndpoint.forumURL))
         } catch {
             throw .invalidTopic
         }
@@ -315,52 +329,4 @@ public struct TopicFlagFlow: Sendable {
         else { preconditionFailure("The manageaction URL literal is valid") }
         return url
     }()
-
-    /// Legacy's body, fields in its order (`FavoritesTableViewController.m:1846-1858`): one topic at index 0, the list's
-    /// end marker at index 1, as the favourites form writes it for a one-row list (`P03c`).
-    static func removalBody(topic: Int, category: Int, token: String) -> FormBody {
-        FormBody([
-            ("hash_check", token),
-            ("topic1", "-1"),
-            ("topic_statusno1", "-1"),
-            ("action_reaction", "message_forum_delflags"),
-            ("type_page", "forum1f"),
-            ("topic0", String(topic)),
-            ("valuecat0", String(category)),
-            ("valueforum0", "hardwarefr")
-        ])
-    }
-
-    /// Success needs LOT-037's confirmation **and** one of this write's own sentences: `W18` (mark unread) and `P03d`
-    /// (flag removed) are confirmations too, of other writes.
-    static func confirmation(
-        of action: TopicFlagAction, topic: TopicID, in response: HTTPResponse, requestURL: URL
-    ) throws(TopicFlagError) -> TopicFlagResult {
-        guard !response.isRedirect else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
-        let answer: HopResponse
-        do {
-            answer = try HopResponseParser.classify(html: response.decodedText().text, context: .write, requestURL: requestURL)
-        } catch {
-            throw .unconfirmed(.unrecognizedAnswer(message: nil))
-        }
-        switch answer.kind {
-        case .success:
-            guard let message = answer.message, let refreshURL = answer.refreshURL else {
-                throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-            }
-            guard action.confirmations.contains(message) else { throw .unconfirmed(.unexpectedConfirmation(message: message)) }
-            return TopicFlagResult(action: action, topic: topic, message: message, refreshURL: refreshURL)
-        case .rejected:
-            throw .rejected(message: answer.message)
-        case .loggedOut:
-            throw .notLoggedIn
-        case .alreadyAlerted, .unrecognized:
-            throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-        }
-    }
-
-    /// The `.hop` sentence of a page that is not the expected one, to show the user what HFR said.
-    private static func hopMessage(in html: String, requestURL: URL) -> String? {
-        (try? HopResponseParser.classify(html: html, context: .write, requestURL: requestURL))?.message
-    }
 }
