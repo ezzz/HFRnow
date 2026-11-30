@@ -44,7 +44,8 @@ public struct YouTubeVideoLink: Equatable, Sendable {
 /// `MessageContent.html`, so its links never get a card.
 public enum YouTubeLinkDetector {
     /// The video of `url`: `youtu.be/<id>`, `youtube.com/watch?v=<id>` (also `www.`, `m.` and `gaming.`, as LOT-035) and
-    /// `youtube.com/shorts/<id>`, over `http(s)`, without user info or port. A channel, a playlist, a handle or any other YouTube page is nil.
+    /// `youtube.com/shorts/<id>`, over `http(s)`, without user info or port. A channel, a playlist, a handle or any other YouTube
+    /// page is nil.
     public static func video(for url: URL) -> YouTubeVideoLink? {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
               url.user() == nil, url.password() == nil, url.port == nil,
