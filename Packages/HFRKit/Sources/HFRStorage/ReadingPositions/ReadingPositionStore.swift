@@ -128,8 +128,7 @@ public actor ReadingPositionStore {
     /// Sets the unreadable data aside (a `.corrupt` copy for files, never a deletion) and starts empty.
     /// Only call it after the user agreed: this is the single way out of a failed load.
     public func discardUnreadableData() throws(SmallStoreError) {
-        try state.discardUnreadableData()
-        feed.signal()
+        if try state.discardUnreadableData() { feed.signal() }
     }
 
     // MARK: Internals

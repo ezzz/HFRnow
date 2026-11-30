@@ -39,15 +39,18 @@ struct SmallStoreState<Document: SmallStoreDocument> {
 
     /// Sets the unreadable data aside and starts from an empty document; does nothing when the store is usable. The data are
     /// read again first: a read that failed once (an I/O error) and works now is not set aside (#1182).
-    mutating func discardUnreadableData() throws(SmallStoreError) {
+    /// Returns whether data was set aside.
+    @discardableResult
+    mutating func discardUnreadableData() throws(SmallStoreError) -> Bool {
         phase = .unloaded
-        guard case .failed = load() else { return }
+        guard case .failed = load() else { return false }
         do {
             try persistence.quarantineUnreadableData()
         } catch {
             throw .saveFailed(reason: String(describing: error))
         }
         phase = .loaded(.empty)
+        return true
     }
 
     /// Applies `change` to a copy, persists it, then publishes it: memory never gets ahead of the disk.

@@ -180,9 +180,9 @@ public actor DraftStore {
             if stored.version > DraftDocument.currentVersion {
                 state = quarantine(reason: "newer format version \(stored.version)")
             } else if stored.version < 1 {
-                // Every small-store format starts at 1 (#1539): no document this code or an older one wrote, so it is
-                // refused like an I/O failure, never loaded and saved back.
-                state = .failed(.loadFailed(reason: "invalid version \(stored.version)"))
+                // Every small-store format starts at 1 (#1539): no document this code or an older one wrote. Set aside like a
+                // newer one, not refused: drafts have no "start again" button, so a refusal would block the composer for good.
+                state = quarantine(reason: "invalid version \(stored.version)")
             } else if stored.unreadableEntryCount > 0 {
                 state = setAsideUnreadableEntries(of: stored)
             } else {
