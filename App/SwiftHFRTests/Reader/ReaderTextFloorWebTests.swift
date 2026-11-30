@@ -167,8 +167,9 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
             return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
             return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
         const a = lum(style.color), b = lum(background);
-        // The footer's content edge is the text column's right edge (`--text-right` padding, #1561).
+        // The footer's content edge is the article's own padding edge (`--edge`, where the header row ends, #1561).
         const edge = (f) => f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight);
+        const headerRight = document.querySelector('.message .header').getBoundingClientRect().right;
         const footer = { right: edge(document.querySelector('.message .trailer')) };
         const bubble = document.querySelector('.message .quoted-bubble').getBoundingClientRect();
         // The note's text itself (not its box) must never touch the pill, even when it wraps or the pill drops to its own line.
@@ -184,7 +185,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
             (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), !touches && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
             Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
             parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
-            Math.abs(lastFooter.right - lastNote.right)]);
+            Math.abs(lastFooter.right - lastNote.right), Math.abs(headerRight - footer.right)]);
         """
     }
 
@@ -201,7 +202,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     guard await until({ recorder.ready == [token] }) else { Issue.record("not ready"); continue }
                     let json = (try? await evaluate(trailerProbe(rootPixels: root), in: controller)) as? String ?? "[]"
                     let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
-                    guard seen.count == 10 else { Issue.record("seen: \(json)"); continue }
+                    guard seen.count == 11 else { Issue.record("seen: \(json)"); continue }
                     let label = "dark \(dark), root \(seen[7]), \(percent) %: \(seen)"
                     let expected = min(seen[1], max(0.7 * Double(percent) / 100 * 15 / 17 * seen[7], 11))
                     #expect(abs(seen[0] - expected) < 0.05, "\(label): expected \(expected) px")
@@ -211,6 +212,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     #expect(seen[4] >= 4.5, "\(label): contrast")
                     #expect(seen[5] == 1, "\(label): overlaps the pill")
                     #expect(seen[6] < 0.5, "\(label): the pill left the right edge of the footer")
+                    #expect(seen[10] < 0.5, "\(label): the footer's right edge is not the header row's")
                     #expect(seen[9] < 0.5, "\(label): without a count the note is not against the right edge")
                     #expect(seen[8] <= seen[0] + 0.01, "\(label): the pill is larger than the note")
                 }

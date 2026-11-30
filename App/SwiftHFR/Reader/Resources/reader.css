@@ -189,15 +189,15 @@ a { color: var(--link); }
    right-aligned): 0.7 of the message text, but never under the floor and never above the signature's size. */
 .trailer { color: var(--secondary); font-size: min(var(--fs-85-content), max(calc(0.7 * var(--content-em)), var(--floor))); }
 .trailer p { margin: 0.25em 0 0; min-width: 0; overflow-wrap: anywhere; flex: 1 1 6em; text-align: right; font-style: italic; }
-/* The "Message cité N fois" count (#1039, #1561): an outlined pill « Cité N× » at the right of the text column (operator, 2026-11-30, variant B:
+/* The "Message cité N fois" count (#1039, #1561): an outlined pill « Cité N× » at the right of the card (operator, 2026-11-30, variant B:
    a deliberate difference from legacy's speech-bubble image, `.quotedhfrlink`, `style-liste.css:419-431` @ 87fe0d1c). Border and text take
    the trailer's colour (`--secondary`, the continuation's faded one in a continuation) and its size: never larger than the "édité par"
    note, so it sets no size of its own. The note and the pill share a baseline (`align-items: baseline`, equal top margins), which replaces
-   the 0.2em raise of the old bubble (#1039, 2026-11-18). The footer ends where the text column does (`--text-right` padding, as `.content`), so with no count the note is flush with the text's right edge; with one, `gap`
+   the 0.2em raise of the old bubble (#1039, 2026-11-18). The footer ends at the article's own padding edge (the `--edge` inset, where the header row ends, so the pill lines up with the header's « + » side; operator, 2026-11-30: against the card's right edge with a margin, not on the text column), so with no count the note is flush with that edge; with one, `gap`
    keeps the two apart and a long note wraps (`min-width: 0`) instead of running under the pill (`flex: none`), and where the pill is too wide for the note to keep 6em beside it (the largest Dynamic Type sizes) the pill drops to its own line at the right (`flex-wrap`). With a link it is a
    tap target: a box of at least 44 px by 44 px centred on the pill, and the system's own press highlight (no custom effect); the "+"
    button of the next message is positioned too and comes later, so it wins where the two overlap. */
-.trailer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75em; padding-right: var(--text-right); }
+.trailer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75em; }
 .quoted-bubble {
   position: relative; flex: none; margin: 0.25em 0 0 auto; box-sizing: border-box; padding: 0.1em 0.6em;
   border: 1.5px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font-weight: 600;
