@@ -78,8 +78,8 @@ struct ReaderRefreshCoverWebTests: ReaderWebTesting {
                   let page = (try? await self.evaluate("return window.scrollY;", in: controller)) as? NSNumber else { return false }
             return abs(page.doubleValue - target) <= 1
         }, timeout: .seconds(60))
-        let state = await scrollState(of: controller)
-        #expect(landed, "never landed at \(target) uncovered: \(state); \(RefreshFrames.trace(frames.list))")
+        let state = "\(await scrollState(of: controller)), ready \(recorder.ready)"
+        #expect(landed, "never landed at \(target) uncovered: \(state); \(RefreshFrames.trace(frames.list)); moves: \(frames.movesTrace)")
         return (start, frames.list)
     }
 
@@ -201,6 +201,10 @@ final class RefreshFrames: NSObject {
     }
 
     private(set) var list: [Sample] = []
+    /// Who moved the scroll view (#1567): each change of its reading top, with the first WebKit, UIKit or app frame that set it
+    /// and the display frame it came in (two moves in one frame: one commit).
+    private(set) var moves: [String] = []
+    private var frames = 0
     private weak var controller: ReaderWebController?
     private var observation: NSKeyValueObservation?
     private var link: CADisplayLink?
@@ -209,7 +213,11 @@ final class RefreshFrames: NSObject {
         self.controller = controller
         super.init()
         observation = controller.webView.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.sample() }
+            let caller = Self.caller(Thread.callStackSymbols)
+            MainActor.assumeIsolated {
+                self?.sample()
+                self?.moved(by: caller)
+            }
         }
         let link = CADisplayLink(target: self, selector: #selector(frame))
         link.add(to: .main, forMode: .common)
@@ -217,7 +225,24 @@ final class RefreshFrames: NSObject {
     }
 
     @objc private func frame() {
+        frames += 1
         sample()
+    }
+
+    private func moved(by caller: String) {
+        guard let controller else { return }
+        let top = Int(Double(controller.readingTop).rounded())
+        let entry = "\(top) f\(frames) \(caller)"
+        if moves.last?.hasPrefix("\(top) ") != true { moves.append(entry) }
+    }
+
+    /// The first frame of a `callStackSymbols` that is not the observation's own (Swift, Foundation's KVO).
+    nonisolated static func caller(_ symbols: [String]) -> String {
+        let modules = ["WebKit", "UIKitCore", "SwiftHFR "]
+        guard let line = symbols.first(where: { line in modules.contains { line.contains(" \($0)") } }) else { return "?" }
+        // `<index> <module> <address> <symbol> + <offset>`
+        let fields = line.split(separator: " ", omittingEmptySubsequences: true)
+        return fields.count > 3 ? String(fields[3...].prefix { $0 != "+" }.joined(separator: " ").prefix(90)) : line
     }
 
     private func sample() {
@@ -229,6 +254,11 @@ final class RefreshFrames: NSObject {
     func stop() {
         observation?.invalidate()
         link?.invalidate()
+    }
+
+    /// `moves` for a failure message.
+    var movesTrace: String {
+        moves.joined(separator: "; ")
     }
 
     static func trace(_ samples: [Sample]) -> String {

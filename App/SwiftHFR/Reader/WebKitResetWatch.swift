@@ -10,6 +10,8 @@ import UIKit
 /// A scroll view still away from its top at ready shows the previous document: the reset is certain to move it, and the action
 /// waits for it. One already at its top may have been reset without moving: the action runs at once, and once more if the reset
 /// comes later, until the page reports a reading position. A drag or a fling, a new document, or the reset itself ends the watch.
+/// With no action held at the reset, a scroll the reset's own commit brings after it is the previous document's: the scroll
+/// view is put back at its top (`keepTop`, #1567).
 @MainActor
 final class WebKitResetWatch {
     /// Whether the reader is moving the scroll view; tests replace it (a plain scroll view cannot be dragged).
@@ -78,12 +80,21 @@ final class WebKitResetWatch {
         let action = self.action
         end()
         resetToken = token
-        guard let action else { return }
         // After this turn, so WebKit's own update of the page for the reset leaves first.
-        Task { @MainActor [weak self] in
-            guard self?.resetToken == token else { return }
-            action()
+        Task { @MainActor [weak self, weak scrollView] in
+            guard let self, self.resetToken == token else { return }
+            if let action { return action() }
+            if let scrollView { self.keepTop(of: scrollView) }
         }
+    }
+
+    /// A document with no landing or restore opens at its top (#1567). A scroll the previous document asked for that no
+    /// rendering update had sent yet (the landing's pin, a restore) leaves with the new document's first commit, and WebKit
+    /// applies it after the reset, in the same commit (`RemoteLayerTreeDrawingAreaProxy::commitLayerTree`: requested scrolls
+    /// after `didCommitLayerTree`): the new page would open at the old one's place. Put back at the top, unless the reader moves it.
+    private func keepTop(of scrollView: UIScrollView) {
+        guard !Self.isAtTop(scrollView), !userScrolls(scrollView) else { return }
+        scrollView.contentOffset = CGPoint(x: scrollView.contentOffset.x, y: -scrollView.contentInset.top)
     }
 
     /// The scroll view shows the top of its content, below what covers it: where WebKit puts a new document (the reader sets

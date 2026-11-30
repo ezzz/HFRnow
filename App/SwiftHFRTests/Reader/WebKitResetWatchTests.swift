@@ -128,6 +128,30 @@ struct WebKitResetWatchTests {
         await drain()
         #expect(runs.all.count == 1, "a status-bar tap to the top after the reader read on ran the landing again")
     }
+
+    /// #1567: a scroll the previous document asked for leaves with the reset's commit and lands right after the reset, in the
+    /// same turn. With no landing or restore held, the scroll view goes back to its top.
+    @Test func aScrollRightAfterTheResetWithNothingHeldGoesBackToTheTop() async {
+        let watch = WebKitResetWatch()
+        let view = scrollView(offset: 1900)
+        watch.start(token: 1, on: view)
+        view.contentOffset = top // the reset
+        view.contentOffset = CGPoint(x: 0, y: 1900) // the previous page's scroll, in the same commit
+        await drain()
+        #expect(view.contentOffset == top, "the new document opened at \(view.contentOffset.y)")
+    }
+
+    /// The reader moving the scroll view right after the reset keeps it where they take it.
+    @Test func theReadersScrollRightAfterTheResetIsKept() async {
+        let watch = WebKitResetWatch()
+        let view = scrollView(offset: 1900)
+        watch.start(token: 1, on: view)
+        view.contentOffset = top
+        watch.userScrolls = { _ in true }
+        view.contentOffset = CGPoint(x: 0, y: 300)
+        await drain()
+        #expect(view.contentOffset.y == 300)
+    }
 }
 
 /// Counts the runs of a held action.
