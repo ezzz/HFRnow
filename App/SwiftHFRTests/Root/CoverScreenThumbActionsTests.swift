@@ -170,8 +170,8 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
 
     /// On the cover screen no screen carries a « Retour » (#1558, operator 2026-11-30: the system back button heading the column is
     /// the only one; a second « ‹ » sat on « Page précédente » on a topic): the lists' bottom bar is empty
-    /// (Catégories, Favoris and Messages are refreshed by a pull, #1206, operator on #1239), the topic's holds at most its page controls and it keeps its
-    /// top « Actualiser ».
+    /// (Catégories, Favoris and Messages are refreshed by a pull, #1206, operator on #1239), the topic's holds at most its page
+    /// controls and it keeps its top « Actualiser ».
     @Test(arguments: Screen.allCases)
     func theCoverScreenHasNoRetourButton(screen: Screen) async throws {
         let hosted = try host(screen, cover: true)
