@@ -47,7 +47,7 @@ struct PhoneDisplayPolicyTests {
         #expect(!PhoneDisplayPolicy.currentModelIdentifier.isEmpty)
     }
 
-    /// « Retour » goes to the bottom of the toolbar column on the cover screen only (`PhoneDisplayPolicy.swift:59-64`).
+    /// The toolbar column's thumb-reach layout applies on the cover screen only (`PhoneDisplayPolicy.placesThumbActionsAtBottom`).
     @Test func thumbActionsGoToTheBottomOnTheCoverScreenOnly() {
         #expect(PhoneDisplayPolicy.placesThumbActionsAtBottom(kind: .duoCover))
         #expect(!PhoneDisplayPolicy.placesThumbActionsAtBottom(kind: .duoInner))

@@ -59,9 +59,9 @@ enum PhoneDisplayPolicy {
         return isFoldableModel || hasSideChromeInPortrait || hasShownExpandedLayoutThisLaunch ? .duoCover : .other
     }
 
-    /// Whether a pushed screen's « Retour » goes to the bottom of the toolbar (legacy moves its lists' « Actualiser » too; SwiftHFR
-    /// has none, #1206, #1239). On the cover screen the toolbar is a column on the right edge, and only its bottom is within thumb
-    /// reach (beta feedback on #372).
+    /// Whether the toolbar items are laid out for the cover screen's column on the right edge, where only the bottom is within
+    /// thumb reach (beta feedback on #372). Legacy moves its lists' « Actualiser » and adds a « Retour » there; SwiftHFR has
+    /// neither (#1206, #1239, #1558): today only `AccountMenuButton.placement(on:)` reads it.
     static func placesThumbActionsAtBottom(kind: PhoneDisplayKind) -> Bool {
         kind == .duoCover
     }

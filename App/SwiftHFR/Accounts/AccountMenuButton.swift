@@ -15,7 +15,7 @@ struct AccountMenuButton: View {
     /// right edge (no left or right in it) and the button is drawn at the same spot either way. There it takes the trailing slot:
     /// iOS 27.2 lays a screen's `.bottomBar` items in an empty trailing slot, at the top of the column, and honours their flexible
     /// spacer only once that slot holds an item (measured on the Duo simulator, #1239; the cause of GAP-713's legacy defect). The
-    /// lists' « Retour » that needed it is gone (#1558); the placement is kept as measured, to be revisited by a device check.
+    /// lists' « Retour » that needed it is gone (#1558); the placement is kept as measured.
     static func placement(on kind: PhoneDisplayKind) -> ToolbarItemPlacement {
         kind.placesThumbActionsAtBottom ? .topBarTrailing : placement
     }

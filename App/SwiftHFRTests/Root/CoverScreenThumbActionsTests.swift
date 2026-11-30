@@ -11,7 +11,7 @@ import UIKit
 /// iPhone window. On the cover screen no pushed screen gets a « Retour » (#1558, operator 2026-11-30: the system back button is the
 /// column's only one; it was added by LOT-147 and removed from the topic, then the lists); no list gets an
 /// « Actualiser » there (a pull refreshes it, #1206, operator on #1239); on a regular iPhone nothing is added. Read from the items
-/// SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups); the strip probe reads the `UIButton`s UIKit draws for them.
+/// SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups).
 @MainActor
 @Suite(.serialized)
 struct CoverScreenThumbActionsTests: ReaderWebTesting {
@@ -22,7 +22,6 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
 
     private struct Hosted {
         let window: UIWindow
-        let root: RootModel
     }
 
     /// The titles of the bar items on screen (spacers left out): the bottom bar's (`toolbarItems`) and the top bar's trailing ones.
@@ -110,7 +109,7 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         case .reader: root.favorites.selectedTopic = favoriteTopic(1)
         default: break
         }
-        return Hosted(window: window, root: root)
+        return Hosted(window: window)
     }
 
     private func controllers(in window: UIWindow) -> [UIViewController] {
