@@ -54,7 +54,7 @@ enum ModeratorAlertMessages {
     private static func closed(_ error: ModeratorAlertError) -> String {
         switch error {
         case .notLoggedIn:
-            "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis alerte à nouveau."
+            WriteFailureText.sessionExpired(then: "alerte à nouveau")
         case .sessionChanged:
             "Le compte connecté a changé depuis l’ouverture de l’alerte : rien n’a été envoyé. Alerte à nouveau."
         case .invalidLink:
@@ -79,17 +79,6 @@ enum ModeratorAlertMessages {
     }
 
     private static func network(_ error: NetworkError) -> String {
-        switch error {
-        case .offline:
-            "Pas de connexion à internet : rien n’a été envoyé. Réessaie une fois connecté."
-        case .timedOut:
-            "Le forum ne répond pas : rien n’a été envoyé. Réessaie dans quelques instants."
-        case .cancelled:
-            "Alerte annulée : rien n’a été envoyé."
-        case .httpStatus(let code, _):
-            "Le forum a renvoyé l’erreur \(code) : rien n’a été envoyé. Réessaie plus tard."
-        case .invalidRequest, .invalidResponse, .transport, .unscripted:
-            "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."
-        }
+        WriteFailureText.network(error, cancelled: "Alerte annulée")
     }
 }

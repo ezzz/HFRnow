@@ -18,7 +18,7 @@ enum ComposerMessages {
         case .formUnavailable(let message):
             return message ?? unavailable(newMessage: newMessage, newTopic: newTopic)
         case .notLoggedIn:
-            return "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis renvoie \(what)."
+            return WriteFailureText.sessionExpired(then: "renvoie \(what)")
         case .sessionChanged:
             return "Le compte connecté a changé depuis l’ouverture du formulaire : rien n’a été envoyé. Renvoie \(what)."
         case .rejected(let message):
@@ -69,7 +69,7 @@ enum ComposerMessages {
     static func editUnavailable(_ error: PostingError) -> String {
         switch error {
         case .notLoggedIn, .sessionChanged:
-            "Ta session a expiré : reconnecte-toi depuis le menu Comptes, puis réessaie."
+            WriteFailureText.sessionExpired(then: "réessaie")
         case .formUnavailable(let message?):
             message
         case .formUnavailable:
@@ -92,7 +92,7 @@ enum ComposerMessages {
         case .deleteNotOffered:
             "Le forum ne propose pas de supprimer ce message. Rien n’a été supprimé."
         case .notLoggedIn, .sessionChanged:
-            "Ta session a expiré : rien n’a été supprimé. Reconnecte-toi depuis le menu Comptes, puis réessaie."
+            WriteFailureText.sessionExpired(then: "réessaie")
         case .rejected(let message?), .formUnavailable(let message?):
             message
         case .network(let failure):
@@ -106,7 +106,7 @@ enum ComposerMessages {
     static func quote(_ error: QuoteError) -> String {
         switch error {
         case .form(.notLoggedIn):
-            return "Ta session a expiré : reconnecte-toi depuis le menu Comptes, puis cite à nouveau."
+            return WriteFailureText.sessionExpired(then: "cite à nouveau")
         case .form(.formUnavailable(let message?)):
             return message
         case .form(.network(let failure)):
@@ -152,7 +152,7 @@ enum ComposerMessages {
     static func subcategoriesUnavailable(_ error: PostingError) -> String {
         switch error {
         case .notLoggedIn:
-            "Ta session a expiré : reconnecte-toi depuis le menu Comptes pour envoyer ce sujet."
+            WriteFailureText.sessionExpired(then: "envoie ce sujet")
         case .formUnavailable(let message?):
             message
         case .formUnavailable, .formMismatch, .invalidFormURL, .missingAction, .unsupportedForm:
@@ -242,17 +242,6 @@ enum ComposerMessages {
 
     /// The form could not be fetched, or the POST could not leave: nothing was posted.
     private static func network(_ error: NetworkError) -> String {
-        switch error {
-        case .offline:
-            "Pas de connexion à internet : rien n’a été envoyé. Réessaie une fois connecté."
-        case .timedOut:
-            "Le forum ne répond pas : rien n’a été envoyé. Réessaie dans quelques instants."
-        case .cancelled:
-            "Envoi annulé : rien n’a été envoyé."
-        case .httpStatus(let code, _):
-            "Le forum a renvoyé l’erreur \(code) : rien n’a été envoyé. Réessaie plus tard."
-        case .invalidRequest, .invalidResponse, .transport, .unscripted:
-            "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."
-        }
+        WriteFailureText.network(error, cancelled: "Envoi annulé")
     }
 }
