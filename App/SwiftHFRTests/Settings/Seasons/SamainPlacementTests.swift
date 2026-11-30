@@ -160,8 +160,13 @@ struct SamainPlacementTests {
     }
 
     /// A window of the app's scene hosting a navigation container whose background is the real `ThemeScreenBackdrop`, as a screen is,
-    /// drawn as an image after the window's insets had time to arrive.
-    private func screenshot(decorations: String?, scene: UIWindowScene) async throws -> (UIImage, CGFloat) {
+    /// drawn as an image once the render has settled: the window is the key one (the backdrop reads the key window of its size, so
+    /// the host app's own window is never the one read), its insets have arrived, and two drawings in a row are the same picture.
+    /// With `plain`, the picture must also differ from it: the art waits for the window's insets, and a picture settled before they
+    /// arrive is the plain background. A fixed sleep read a picture still being laid out on a loaded runner (#1522).
+    private func screenshot(
+        decorations: String?, scene: UIWindowScene, differingFrom plain: UIImage? = nil
+    ) async throws -> (UIImage, CGFloat) {
         let window = UIWindow(windowScene: scene)
         window.frame = scene.effectiveGeometry.coordinateSpace.bounds
         window.overrideUserInterfaceStyle = .dark
@@ -173,14 +178,27 @@ struct SamainPlacementTests {
             }
             .tabItem { Text("Forums") }
         })
-        window.isHidden = false
-        try await Task.sleep(for: .seconds(1))
-        window.layoutIfNeeded()
-        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        // Only the top half is drawn and compared: the web hangs in the top corner, and the tab bar at the bottom is system glass
+        // that differs from one drawing to the next even when nothing changed (rows 2558+ of 2622 differed in the #1522 failures).
+        let upperHalf = CGRect(x: 0, y: 0, width: window.bounds.width, height: window.bounds.height / 2)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        var previous: Data?
+        var latest: UIImage?
+        let settled = await until(every: .milliseconds(100), timeout: .seconds(60)) {
+            window.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: upperHalf).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let data = image.pngData()
+            defer { previous = data; latest = image }
+            guard window.isKeyWindow, window.safeAreaInsets.top >= SamainLayout.statusBarMinimumInset, data == previous else {
+                return false
+            }
+            return plain.map { data != $0.pngData() } ?? true
         }
-        window.isHidden = true
-        return (image, window.safeAreaInsets.top)
+        try #require(settled, "the render of the window settled")
+        return (try #require(latest), window.safeAreaInsets.top)
     }
 
     /// The real backdrop, in a real window with a top inset, as a navigation container's background: nothing is drawn above the
@@ -188,7 +206,7 @@ struct SamainPlacementTests {
     @Test func theWebOfARealBackdropStartsUnderTheWindowsTopInset() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let (plain, top) = try await screenshot(decorations: nil, scene: scene)
-        let (soft, _) = try await screenshot(decorations: SamainLayout.Kind.soft.rawValue, scene: scene)
+        let (soft, _) = try await screenshot(decorations: SamainLayout.Kind.soft.rawValue, scene: scene, differingFrom: plain)
         try #require(top >= SamainLayout.statusBarMinimumInset, "this test runs on a device with a status bar inset")
         let scale = plain.scale
         let width = Int(plain.size.width * scale)
