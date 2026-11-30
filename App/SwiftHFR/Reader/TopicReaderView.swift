@@ -44,6 +44,8 @@ struct TopicReaderView: View {
     var filterIsBusy = false
     /// Told how "Marquer comme non lu" ended (LOT-127): the conversation's list; nil when no list hosts this reader.
     var onMarkUnread: MarkUnreadHost?
+    /// The other members of a group MP (`GroupParticipants.names(of:)`, #901); empty for anything else, which hides the entry.
+    var participants: [String] = []
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
@@ -61,6 +63,8 @@ struct TopicReaderView: View {
     /// The profile sheet, the author menu's MP composer and their handlers (issues #595, #652).
     @State private var authorMenu = AuthorMenuFlow()
     @State private var askingPage = false
+    /// The group MP's participants sheet (#901).
+    @State private var showsParticipants = false
     /// The page's end is on screen (`reader.js`): the end-of-page bar (#820).
     @State private var atPageEnd = false
     /// The swipe and reply button settings, and the display settings, followed while the reader is on screen (#750).
@@ -139,6 +143,7 @@ struct TopicReaderView: View {
         }
         .sheet(isPresented: $showsAccounts) { AccountsView() }
         .signInToBlockSheet(isPresented: Bindable(model).asksLogin)
+        .sheet(isPresented: $showsParticipants) { GroupParticipantsSheet(pseudos: participants) }
         .sheet(isPresented: $askingPage) {
             if let page = model.page {
                 ReaderPageSheet(currentPage: page.currentPage, maxPage: page.maxPage) { number in
@@ -198,6 +203,7 @@ struct TopicReaderView: View {
             entries: ReaderOverflow.entries(
                 search: ReaderSearchFlow.isOffered(model: model, composer: composer, services: services),
                 reply: reply.offered,
+                participants: !participants.isEmpty && offered,
                 offline: ReaderOfflineSave.isOffered(model: model, saver: saver),
                 filter: onFilterPosts != nil && offered,
                 pages: pages && offered),
@@ -214,7 +220,8 @@ struct TopicReaderView: View {
             filterIsBusy: filterIsBusy,
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
-            }))
+            }),
+            participants: { showsParticipants = true })
     }
 
     /// The legacy horizontal drag that changes the page, when the setting is on (read at the end of each drag).

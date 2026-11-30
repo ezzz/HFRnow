@@ -104,3 +104,16 @@ struct ReaderSearchLoggedOutTests {
         #expect(ReaderSearchFlow.tap(topic: nil, searcher: nil) == nil)
     }
 }
+
+/// #901: « Participants » sits right after Répondre, and only a group MP offers it.
+struct ReaderOverflowParticipantsTests {
+    @Test func participantsComeAfterReplyAndBeforeTheOtherItems() {
+        let all = ReaderOverflow.entries(search: true, reply: true, participants: true, offline: true, filter: true, pages: true)
+        #expect(all == [.search, .reply, .participants, .offline, .filter, .pages])
+        #expect(ReaderOverflow.entries(search: false, participants: true, offline: false, filter: false, pages: true) == [.participants, .pages])
+    }
+
+    @Test func noParticipantsEntryByDefault() {
+        #expect(!ReaderOverflow.entries(search: true, offline: true, filter: true, pages: true).contains(.participants))
+    }
+}

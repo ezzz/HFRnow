@@ -55,7 +55,8 @@ struct MessageReaderColumn: View {
             ThemedNavigationStack {
                 TopicReaderView(
                     model: readerModel, services: reader, composer: composer,
-                    onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) }
+                    onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) },
+                    participants: GroupParticipants.names(of: thread)
                 )
             }
                 .id("\(thread.id)#\(model.readerGeneration)")
