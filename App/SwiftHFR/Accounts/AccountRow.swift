@@ -31,9 +31,16 @@ struct AccountRow: Sendable, Equatable, Identifiable {
     let status: AccountSessionStatus
     /// When the stored login cookies lapse unless the forum renews them (LOT-156); nil when they carry no date.
     var sessionExpiry: Date?
+    /// The account's stored jar holds no live `md_id` (`StoredCookie.isLiveMemberID`, the rule `UserProfileSource` applies to a
+    /// session): an import from legacy, or a login past its 30 days. HFR then refuses profiles until a new login (#1420, #1531).
+    /// Computed when the rows are published (every cookie write-back does), so a lapse mid-run shows at the next publish.
+    var lacksMemberID = false
 }
 
 extension AccountRow {
+    /// Whether « Se reconnecter » is offered: the session expired, or the account lacks `md_id` (#1531).
+    var offersRelogin: Bool { status == .expired || lacksMemberID }
+
     /// The login cookies whose expiry ends the session: `md_user` and `md_passs`, each set for 30 days by the login and again by
     /// the logged-in home page, followed list and profile page (HFR-PROTOCOL §6b, `W03`; doubled `Set-Cookie`, `R74`).
     static let loginCookieNames: Set<String> = [HFRSession.identityCookieName, "md_passs"]
