@@ -59,6 +59,21 @@ import Testing
         #expect(await Self.signalled(changes))
     }
 
+    /// #1539 (review round 1): a « start again » on a store that reads fine changes nothing, so it starts no sync pass.
+    @Test func discardOnAHealthyStoreSignalsNothing() async throws {
+        let lists = PseudoListStore(persistence: InMemoryPseudoListPersistence())
+        let allowlist = await lists.allowlistChanges()
+        try await lists.discardUnreadableData()
+        #expect(await Self.signalled(allowlist) == false)
+        let positions = ReadingPositionStore(persistence: InMemoryReadingPositionPersistence())
+        let changes = await positions.changes()
+        try await positions.discardUnreadableData()
+        #expect(await Self.signalled(changes) == false)
+        let afterWrite = await positions.changes()
+        try await positions.advance(Self.first, to: ReadingPosition(page: 1, updatedAt: Self.start), account: "Alice")
+        #expect(await Self.signalled(afterWrite))
+    }
+
     @Test func allowlistReplaceKeepsAliasesAndSignalsTheAllowlistOnly() async throws {
         let store = PseudoListStore(persistence: InMemoryPseudoListPersistence())
         let blocklistProbe = await store.allowlistChanges()
