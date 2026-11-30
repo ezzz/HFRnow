@@ -1,4 +1,5 @@
 import Foundation
+import HFRStorage
 import Testing
 @testable import SwiftHFR
 
@@ -23,14 +24,15 @@ struct OwnPostMarkerTests {
         let css = try Self.css()
         #expect(css.contains(".message.me .header, .message.me .content { border-left-color: var(--me-bar); }"))
         #expect(css.contains("--me-bar: color-mix(in srgb, var(--action) 70%, var(--background));"))
-        #expect(css.contains("--me-bar: color-mix(in srgb, var(--action) 55%, var(--background));"))
+        #expect(css.contains("--me-bar: color-mix(in srgb, var(--action) 80%, var(--background));"))
     }
 
     /// The quotes are the reference: their bars are untouched, and the own post's ring (not a bar) keeps the full accent.
     @Test func theQuoteBarsAndTheAvatarRingKeepTheirColours() throws {
         let css = try Self.css()
         #expect(css.contains("border: none; border-left: 2px solid var(--quote-border); background: transparent;"))
-        #expect(css.contains("table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }"))
+        let quoteMe = "table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }"
+        #expect(css.contains(quoteMe))
         #expect(css.contains(".message.me .avatar { box-sizing: border-box; border: 2px solid var(--action); }"))
     }
 
@@ -39,7 +41,7 @@ struct OwnPostMarkerTests {
     @Test func theDarkBarIsDarkerThanTheAccentAndKeepsThreeToOne() {
         let background = ThemeColor(hex: 0x2E2F33)
         let accent = ThemeAppearance.standard.nightAccent
-        let bar = Self.mix(accent, weight: 0.55, into: background)
+        let bar = Self.mix(accent, weight: 0.80, into: background)
         #expect(bar.contrast(with: background) >= 3, "dark bar \(bar.contrast(with: background))")
         #expect(bar.contrast(with: background) < accent.contrast(with: background))
     }

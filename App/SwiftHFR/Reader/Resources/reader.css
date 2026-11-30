@@ -73,8 +73,9 @@
     --silhouette: #636366;
     --silhouette-background: #2c2c2e;
     --blocked-tint: 3%;
-    /* 55 % accent in the page: darker than the accent, still 3:1 on the legacy grey (3.6:1 with the default night accent). */
-    --me-bar: color-mix(in srgb, var(--action) 55%, var(--background));
+    /* 80 % accent in the page: darker than the accent, 5.5:1 on the legacy grey with the default night accent (3:1 or more for most user hues;
+       blue hues, whose full accent is already under 3:1 there, stay under it). */
+    --me-bar: color-mix(in srgb, var(--action) 80%, var(--background));
   }
   /* A continuation (75 % opacity) keeps its date and note readable on the legacy grey (#1210): secondary text at 75 % was 3.45:1 there, the
      page text at 75 % is far above 4.5:1. */

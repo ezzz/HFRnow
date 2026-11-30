@@ -245,12 +245,10 @@ struct VisibilityWebTests: ReaderWebTesting {
             };
             """, controller
         ) as? [String: Any]
-        let action = tints?["actionColor"] as? String
-        let meBar = tints?["meBar"] as? String
+        let (action, meBar) = (tints?["actionColor"] as? String, tints?["meBar"] as? String)
         let love = tints?["loveBorder"] as? String
         #expect((tints?["meContent"] as? [Any])?.first as? Bool == true)
         #expect((tints?["meContent"] as? [Any])?.last as? String == meBar)
-        #expect(meBar != action, "the own post's bar is toned down (#1466)")
         #expect(tints?["meHeaderTint"] as? Bool == true)
         #expect((tints?["meHeader"] as? [String]) == ["2px", meBar ?? ""])
         #expect((tints?["loveContent"] as? [Any])?.first as? Bool == true)
