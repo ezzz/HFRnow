@@ -39,9 +39,9 @@ struct ForumSearchView: View {
         .pagerBar(pager, hidden: fieldFocused)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
-                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerGeneration)
+                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerSlot.columnID(for: topic.id))
             } else {
-                ContentUnavailableView("Sujet introuvable", systemImage: "questionmark.folder").appScreenBackground()
+                ReaderUnavailableView(title: "Sujet introuvable")
             }
         }
         .onChange(of: model.loader.isLoading) { wasLoading, isLoading in

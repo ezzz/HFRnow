@@ -31,13 +31,13 @@ struct NavigationModelTests {
         let topic = topicSummary(1)
         model.selectedTopic = topic
         let first = try #require(model.reader(for: topic))
-        let generation = model.readerGeneration
+        let generation = model.readerSlot.generation
         let page = TopicOpening(target: ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 1)), page: 7))
         model.open(topic, at: page)
         let opened = try #require(model.reader(for: topic))
         #expect(opened !== first)
         #expect(opened.requested == page.target)
-        #expect(model.readerGeneration == generation + 1)
+        #expect(model.readerSlot.generation == generation + 1)
         #expect(model.selectedTopic == topic)
         #expect(model.reader(for: topic) === opened)
     }
