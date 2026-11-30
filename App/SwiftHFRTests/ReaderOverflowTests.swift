@@ -110,7 +110,8 @@ struct ReaderOverflowParticipantsTests {
     @Test func participantsComeAfterReplyAndBeforeTheOtherItems() {
         let all = ReaderOverflow.entries(search: true, reply: true, participants: true, offline: true, filter: true, pages: true)
         #expect(all == [.search, .reply, .participants, .offline, .filter, .pages])
-        #expect(ReaderOverflow.entries(search: false, participants: true, offline: false, filter: false, pages: true) == [.participants, .pages])
+        let some = ReaderOverflow.entries(search: false, participants: true, offline: false, filter: false, pages: true)
+        #expect(some == [.participants, .pages])
     }
 
     @Test func noParticipantsEntryByDefault() {
