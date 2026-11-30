@@ -6,6 +6,9 @@ struct MenuFeedbackState: Equatable {
     /// How long a menu confirmation stays (legacy toast; shorter than a sentence of HFR, `ConfirmationAutoDismiss.delay`).
     static let delay: Duration = .seconds(2)
 
+    /// How long a notice of the smiley picker and the image viewer stays (unchanged by #1541; the menu's is `delay`).
+    static let noticeDelay: Duration = .seconds(2.5)
+
     private(set) var text: String?
     private(set) var serial = 0
 

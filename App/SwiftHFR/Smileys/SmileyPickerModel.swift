@@ -87,6 +87,8 @@ final class SmileyPickerModel: Identifiable {
     private(set) var notice: String?
     /// Clears the notice by itself, and never under VoiceOver (#1541).
     let noticeTimer = ConfirmationAutoDismiss()
+    /// Grows with every notice, so the same text twice is announced twice (the timer no longer clears it under VoiceOver).
+    private(set) var noticeSerial = 0
     /// The favourites store cannot be read: its section says so and offers « Repartir de zéro » (#1182).
     private(set) var favoritesAreUnreadable = false
     /// The smiley the user chose to insert; the sheet reads it once and closes.
@@ -298,7 +300,8 @@ final class SmileyPickerModel: Identifiable {
     /// Shows `text` and arms the timer that clears it.
     private func say(_ text: String) {
         notice = text
-        noticeTimer.arm(delay: MenuFeedbackState.delay) { [weak self] in self?.clearNotice() }
+        noticeSerial += 1
+        noticeTimer.arm(delay: MenuFeedbackState.noticeDelay) { [weak self] in self?.clearNotice() }
     }
 
     /// Clears the notice once shown.

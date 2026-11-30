@@ -158,7 +158,7 @@ final class ImageViewerModel: Identifiable {
     private func say(_ text: String) {
         feedback = text
         feedbackID += 1
-        feedbackTimer.arm(delay: MenuFeedbackState.delay) { [weak self] in self?.dismissFeedback() }
+        feedbackTimer.arm(delay: MenuFeedbackState.noticeDelay) { [weak self] in self?.dismissFeedback() }
     }
 
     /// Clears the banner.

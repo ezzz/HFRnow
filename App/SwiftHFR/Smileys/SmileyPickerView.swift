@@ -84,7 +84,7 @@ struct SmileyPickerView: View {
             Task { await model.search?.refreshSuggestions() }
         }
         .onDisappear { model.search?.stop() }
-        .task(id: model.notice) {
+        .task(id: model.noticeSerial) {
             guard let notice = model.notice else { return }
             AccessibilityNotification.Announcement(notice).post()
         }

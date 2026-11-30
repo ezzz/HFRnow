@@ -44,7 +44,7 @@ struct TransientNoticeTests {
         let model = picker(sleeper, voiceOver: false)
         await model.setFavorite(smiley(), true)
         await sleeper.waitUntilAsked(1)
-        #expect(sleeper.asked == [MenuFeedbackState.delay])
+        #expect(sleeper.asked == [MenuFeedbackState.noticeDelay])
         #expect(model.notice == "Smiley ajouté aux favoris")
         await sleeper.finish(0)
         #expect(model.notice == nil)
@@ -57,6 +57,9 @@ struct TransientNoticeTests {
         for _ in 0..<20 { await Task.yield() }
         #expect(sleeper.asked.isEmpty, "no timer under VoiceOver")
         #expect(model.notice == "Smiley ajouté aux favoris")
+        let serial = model.noticeSerial
+        await model.setFavorite(smiley(), true)
+        #expect(model.noticeSerial == serial + 1, "the same text twice is a new notice, announced again")
         model.clearNotice() // the tap on the capsule, or « Fermer »
         #expect(model.notice == nil)
     }
@@ -82,7 +85,7 @@ struct TransientNoticeTests {
         let model = viewer(sleeper, voiceOver: false)
         model.copyLink()
         await sleeper.waitUntilAsked(1)
-        #expect(sleeper.asked == [MenuFeedbackState.delay])
+        #expect(sleeper.asked == [MenuFeedbackState.noticeDelay])
         #expect(model.feedback == "Lien copié")
         await sleeper.finish(0)
         #expect(model.feedback == nil)
