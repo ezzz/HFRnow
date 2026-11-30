@@ -194,7 +194,8 @@ struct ReaderAuthorMenuSheet: ViewModifier {
             guard let text = PrivateMessageFeedback.text(for: reason) else { return }
             model.showMenuFeedback(text) // the toast announces itself
         })
-        // The page under the composer scrolls but ignores its taps while it is open (#653).
-        .onChange(of: flow.newMessage != nil) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
+        // The page under the composer scrolls but ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
+        // view (a fold) no longer holds, as `ReaderReplyFlow`.
+        .onChange(of: flow.newMessage != nil, initial: true) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
     }
 }

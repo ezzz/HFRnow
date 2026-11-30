@@ -45,7 +45,7 @@ struct ReaderComposerGuard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: isEditing) { _, isOpen in model.composer(.edit, isOpen: isOpen) }
+            .onChange(of: isEditing, initial: true) { _, isOpen in model.composer(.edit, isOpen: isOpen) }
             .onChange(of: model.suspendsPageInteractions) { _, suspended in
                 controller?.ignoresPageTaps = suspended
                 controller?.offersSelectionQuote = model.offersSelectionQuote

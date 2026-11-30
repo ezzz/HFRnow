@@ -1,17 +1,15 @@
 import HFRModels
-import HFRNetwork
 import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
 import UIKit
-import WebKit
 
-/// Issues #1568 and #1569: the reader's reply composer with « Composer moderne » on, in the real roots (`RootLayout`) with a
-/// topic open from Favoris. On the iPhone Duo cover screen the page strip that keeps its height beside the system's column
-/// (#1419) stayed under the docked bar, between it and the keyboard (#1569); on the inner screen in landscape (regular width)
-/// the composer was a sheet: a card, the page behind it inert, the list column brought back (#1568). The window's bottom safe
-/// area stands for the keyboard's top edge: the docked bar rides on both the same way (`safeAreaInset`).
+/// Issues #1568 and #1569: the reader's reply composer with « Composer moderne » on, in the real roots (`RootLayout`,
+/// `DuoComposerHost`). On the iPhone Duo cover screen the page strip that keeps its height beside the system's column (#1419)
+/// stayed under the docked bar, between it and the keyboard (#1569); on the inner screen in landscape (regular width) the
+/// composer was a sheet: a card, the page behind it inert, the list column brought back (#1568). The window's bottom safe area
+/// stands for the keyboard's top edge: the docked bar rides on both the same way (`safeAreaInset`).
 @MainActor
 @Suite(.serialized)
 struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
@@ -21,7 +19,7 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
     enum Layout: CaseIterable, Sendable {
         /// The cover screen: compact width, the tab bar root, the bars in the system's column on the right edge.
         case cover
-        /// The inner screen in landscape: 890 × 626, regular in both dimensions, the split with the Favoris list beside the reader.
+        /// The inner screen in landscape: 890 × 626, regular in both dimensions, the split with the list beside the reader.
         case innerLandscape
         /// A regular iPhone in portrait (402 × 874, compact width): only off a foldable.
         case regularIPhone
@@ -56,201 +54,130 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
         #expect(columnsAfter == columnsBefore, "\(layout): the split's columns changed: \(String(describing: columnsAfter))")
     }
 
-    /// #1568: with a draft in the docked composer, the list column beside it is shielded: a tap there asks the ✕'s question
-    /// (« Garder ce texte ? ») and the topic on screen stays, with its composer (`DockedComposerLeaveGuard`).
+    /// #1568, inner screen in Favoris, sidebar and list shown: with a draft in the docked composer a touch on a row of either
+    /// column reaches the shield, not the list; activating it asks the ✕'s question (« Garder ce texte ? »), and the topic on
+    /// screen stays with its composer (`DockedComposerLeaveGuard`).
     @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
     func aTapInTheListWithADraftAsksAndKeepsTheTopic() async throws {
         let hosted = try await DuoComposerHost.open(layout: .innerLandscape)
         defer { hosted.window.isHidden = true }
+        let split = try #require(DuoComposerHost.split(in: hosted.window))
+        split.show(.primary)
+        split.show(.supplementary)
+        let rows = { [hosted] in [hosted.rowCentre(of: .primary), hosted.rowCentre(of: .supplementary)] }
+        try #require(await until { hosted.window.layoutIfNeeded(); return !rows().contains(nil) }, "rows in both columns")
+        let before = rows().compactMap { $0 }
+        #expect(before.allSatisfy(hosted.touchReachesTheColumn), "with no composer the rows take touches")
+        try await openDraft(in: hosted)
+        var reached = before
+        _ = await until({
+            hosted.window.layoutIfNeeded()
+            reached = before.filter(hosted.touchReachesTheColumn)
+            return reached.isEmpty
+        }, timeout: .seconds(10))
+        #expect(reached.isEmpty, "a row took a touch under the shield at \(reached)")
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
-        let target = try #require(hosted.reader.replyTarget)
-        try await hosted.drafts.save("Un brouillon en cours.", for: target.draftContext, account: ComposerFixture.account)
-        await hosted.reader.requestReply()
-        _ = try await hosted.settledCard()
         let shields = { HostedAccessibility.elements(under: hosted.window).filter { $0.accessibilityLabel == "Réponse en cours" } }
-        try #require(await until { !shields().isEmpty }, "the list and sidebar columns are shielded")
-        let topic = hosted.root.favorites.selectedTopic
-        let shield = try #require(shields().first)
-        #expect(shield.accessibilityActivate())
+        try #require(await until { shields().count >= 2 }, "both columns carry a shield: \(shields().count)")
+        let topic = hosted.navigation.selectedTopic
+        #expect(try #require(shields().first).accessibilityActivate())
         let asked = await until {
             DuoComposerHost.controllers(in: hosted.window).contains { ($0 as? UIAlertController)?.title == "Garder ce texte ?" }
         }
         #expect(asked, "the composer's close question: \(DuoComposerHost.presented(in: hosted.window))")
-        #expect(hosted.root.favorites.selectedTopic == topic, "the topic on screen did not change")
+        #expect(hosted.navigation.selectedTopic == topic, "the topic on screen did not change")
         #expect(hosted.reader.suspendsPageInteractions, "its composer is still open")
     }
-}
 
-/// The real roots in a window of one layout, « Composer moderne » on, topic 1 of Favoris open and shown.
-@MainActor
-struct DuoComposerHost {
-    let window: UIWindow
-    let root: RootModel
-    let reader: TopicReaderModel
-    let drafts: DraftStore
-    let box: DuoFramesBox
-
-    /// The roots in `layout`, topic 1 open, its page shown with its reply form.
-    static func open(layout: ReaderDuoDockedComposerHostedTests.Layout) async throws -> DuoComposerHost {
-        let data = FakeDataSource()
-        data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
-        let pages = FakeTopicPages { target in page(target.page) }
-        let forums = ForumListModel(dataSource: data)
-        let root = RootModel(
-            forums: forums,
-            categories: NavigationModel(dataSource: data, forums: forums, topicPages: pages),
-            favorites: NavigationModel(dataSource: data, forums: forums, sessionIsLoggedIn: { true }, topicPages: pages,
-                                       startupSource: .flagged),
-            messages: MessageListModel(source: FakePrivateMessages(), isLoggedIn: { true }, topicPages: pages),
-            store: InMemorySettingsStore(), initial: .tab(.favorites)
-        )
-        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: true)
-        let box = DuoFramesBox()
-        var view = AnyView(RootLayout(model: root, environment: environment(data: data, pages: pages, drafts: drafts))
-            .environment(settings)
-            .environment(\.composerLayoutProbe, box.probe)
-            .environment(makeModel(store: InMemoryCredentialStore())))
-        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        if !ReaderDuoDockedComposerHostedTests.isAFoldable || layout != .cover {
-            // Not a foldable by its model: the side inset alone makes the window a cover screen (`PhoneDisplayPolicy`); the inner
-            // screen is the split root on a `.phone` (`.duoInner`).
-            view = AnyView(view.environment(\.rootLayoutIdiom, .phone).environment(\.tabSplitIdiom, .phone)
-                .environment(\.rootLayoutModelIdentifier, "iPhone18,1"))
+    /// #1568 (review of #1574): in Catégories the topic list is pushed over the forum list; its back button (and edge swipe)
+    /// would clear the source, the topic and the reader with its draft. While the guard shields, the back button is hidden, a
+    /// touch where it was reaches no control, and a row's touch reaches the shield.
+    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    func thePushedListsBackIsGoneWhileADraftIsOpen() async throws {
+        let hosted = try await DuoComposerHost.open(layout: .innerLandscape, categories: true)
+        defer { hosted.window.isHidden = true }
+        let stack = try #require(await pushedStack(hosted), "the topic list is pushed over the forum list")
+        let pushed = try #require(stack.topViewController)
+        #expect(!pushed.navigationItem.hidesBackButton, "a back button with no composer")
+        let controlsBefore = Self.barControls(stack)
+        let swipeBefore = Self.swipeBegins(stack)
+        try await openDraft(in: hosted)
+        let hidden = await until({ hosted.window.layoutIfNeeded(); return pushed.navigationItem.hidesBackButton }, timeout: .seconds(10))
+        #expect(hidden, "the pushed list's back button is hidden under a draft")
+        // The back button is the bar's control that goes (the split's sidebar button, at the leading edge, stays).
+        let gone = controlsBefore.filter { old in !Self.barControls(stack).contains { $0 === old } }
+        print("[1568] bar controls \(controlsBefore.map(Self.label)), gone \(gone.map(Self.label)), swipe begins \(swipeBefore)")
+        #expect(!gone.isEmpty, "every control of the bar still takes touches: \(controlsBefore.map(Self.label))")
+        for back in gone {
+            let centre = back.convert(CGPoint(x: back.bounds.midX, y: back.bounds.midY), to: hosted.window)
+            #expect(Self.control(hosted, at: centre) !== back, "the back button still takes a touch")
         }
-        let controller = UIHostingController(rootView: view)
-        window.rootViewController = controller
-        shape(window, controller, as: layout)
-        window.isHidden = false
-        window.layoutIfNeeded()
-        root.favorites.selectedTopic = favoriteTopic(1)
-        let reader = try #require(await readerShown(root: root, window: window), "topic 1 is shown with its reply form")
-        return DuoComposerHost(window: window, root: root, reader: reader, drafts: drafts, box: box)
+        #expect(!swipeBefore || !Self.swipeBegins(stack), "the edge swipe would still go back")
+        let row = try #require(hosted.rowCentre(of: .supplementary), "a row of the topic list")
+        #expect(!hosted.touchReachesTheColumn(at: row), "a row took a touch: \(String(describing: hit(hosted, row)))")
+        #expect(hosted.navigation.selectedSource != nil && hosted.reader.suspendsPageInteractions)
     }
 
-    /// The text card's frame once the composer is laid out and still (four equal reads in a row, #1194).
-    func settledCard() async throws -> CGRect {
-        var last: CGRect?
-        var steady = 0
-        await until(every: .milliseconds(50)) {
-            window.layoutIfNeeded()
-            let card = box.frames[.card]
-            steady = card != nil && card == last ? steady + 1 : 0
-            last = card
-            return steady >= 4
-        }
-        return try #require(last, "the composer's card is never laid out: \(box.frames)")
-    }
-
-    private static func readerShown(root: RootModel, window: UIWindow) async -> TopicReaderModel? {
-        var shown: TopicReaderModel?
-        await until(every: .milliseconds(50), timeout: .seconds(120)) {
-            window.layoutIfNeeded()
-            guard let topic = root.favorites.selectedTopic, let reader = root.favorites.reader(for: topic),
-                  reader.hasShownDocument, reader.replyTarget != nil else { return false }
-            shown = reader
-            return true
-        }
-        return shown
-    }
-
-    nonisolated private static func page(_ number: Int) -> ReaderPage {
-        let messages = (0..<3).map { index in
-            ReaderMessage(
-                numreponse: number * 100 + index, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
-                dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil,
-                content: MessageContent(html: "<div style=\"height:900px\">m\(index)</div>")
-            )
-        }
-        var page = ReaderPage(topicID: readerTopic, title: "Sujet p\(number)", currentPage: number, maxPage: 3, messages: messages)
-        page.answerURL = replyFormURL
-        return page
-    }
-
-    private static func environment(data: FakeDataSource, pages: FakeTopicPages, drafts: DraftStore) -> AppEnvironment {
-        let services = ReaderServices(
-            imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
-            settings: ReaderSettings(
-                autoLoadsThirdPartyImages: { false }, renderOptions: { ReaderRenderOptions() }, swipesPages: { false }
-            ),
-            profiles: FakeUserProfiles([])
-        )
-        return AppEnvironment(
-            session: HFRSession(), dataSource: data, visibility: ForumVisibility(), currentAccountName: nil, topicPages: pages,
-            reader: services, privateMessages: FakePrivateMessages(),
-            composer: ComposerFixture.services(poster: ScriptedPoster([]), drafts: drafts), filteredPosts: .unavailable,
-            favoriteStores: FavoritesStores(
-                layout: FavoritesLayoutStore(persistence: InMemorySmallStorePersistence()),
-                superFavorites: SuperFavoritesStore(persistence: InMemorySmallStorePersistence()), account: nil
-            ),
-            flagActions: nil, memberAvatars: nil,
-            pseudoListsSnapshot: PseudoListsSnapshot(store: PseudoListStore(persistence: InMemoryPseudoListPersistence()), account: nil),
-            blocklistChanges: nil, privateMessageCount: nil
-        )
-    }
-
-    /// The window's size and size classes for `layout` (LOT-147's measured windows); on the Duo simulator the cover is its own
-    /// screen, left as it is.
-    private static func shape(_ window: UIWindow, _ controller: UIViewController, as layout: ReaderDuoDockedComposerHostedTests.Layout) {
-        let (size, horizontal): (CGSize, UIUserInterfaceSizeClass) = switch layout {
-        case .cover: (CGSize(width: 466, height: 678), .compact)
-        case .innerLandscape: (CGSize(width: 890, height: 626), .regular)
-        case .regularIPhone: (CGSize(width: 402, height: 874), .compact)
-        }
-        if layout == .cover, ReaderDuoDockedComposerHostedTests.isAFoldable { return }
-        window.frame = CGRect(origin: .zero, size: size)
-        // The cover's column as a side inset (`CoverScreenThumbActionsTests`).
-        if layout == .cover { controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 44) }
-        controller.traitOverrides.horizontalSizeClass = horizontal
-        controller.traitOverrides.verticalSizeClass = .regular
-    }
-
-    /// The bottom of the window's safe area, in window coordinates: where the keyboard's top edge would be.
-    static func safeBottom(of window: UIWindow) -> CGFloat {
-        guard let view = window.rootViewController?.view else { return window.bounds.maxY }
-        return view.convert(view.safeAreaLayoutGuide.layoutFrame, to: window).maxY
-    }
-
-    /// The controllers presented over the roots (a sheet, a cover, an alert), by class.
-    static func presented(in window: UIWindow) -> [String] {
-        controllers(in: window).compactMap(\.presentedViewController).map { "\(type(of: $0))" }
-    }
-
-    static func split(in window: UIWindow) -> UISplitViewController? {
-        controllers(in: window).lazy.compactMap { $0 as? UISplitViewController }.first
-    }
-
-    /// What the split shows: its display mode and whether its list columns are on screen.
-    static func columns(_ split: UISplitViewController) -> String {
-        let shown = [UISplitViewController.Column.primary, .supplementary].map { column in
-            split.viewController(for: column)?.viewIfLoaded?.window != nil && !split.isCollapsed
-        }
-        return "mode \(split.displayMode.rawValue) primary \(shown[0]) supplementary \(shown[1])"
-    }
-
-    static func controllers(in window: UIWindow) -> [UIViewController] {
-        var result: [UIViewController] = []
-        var queue: [UIViewController] = window.rootViewController.map { [$0] } ?? []
-        while !queue.isEmpty {
-            let controller = queue.removeFirst()
-            if controller.viewIfLoaded?.window != nil { result.append(controller) }
-            queue.append(contentsOf: controller.children)
-            if let presented = controller.presentedViewController, !result.contains(presented) { queue.append(presented) }
-        }
-        return result
+    /// Review of #1574: a reader view rebuilt over its kept model (a fold or unfold swaps the roots) while its composer was open
+    /// starts with none, and frees the composer slot: the page takes taps again, the bars come back.
+    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    func aRebuiltReaderFreesTheComposerSlot() async throws {
+        let hosted = try await DuoComposerHost.open(layout: .innerLandscape)
+        defer { hosted.window.isHidden = true }
+        await hosted.reader.requestReply()
+        _ = try await hosted.settledCard()
+        #expect(hosted.reader.suspendsPageInteractions)
+        // The detail column's reader is rebuilt over the same model, as the other root's would be after a fold.
+        let rebuilt = TopicReaderView(model: hosted.reader, services: DuoComposerHost.readerServices())
+        let controller = UIHostingController(rootView: NavigationStack { rebuilt })
+        hosted.window.rootViewController = controller
+        let freed = await until { hosted.window.layoutIfNeeded(); return !hosted.reader.suspendsPageInteractions }
+        #expect(freed, "the composer slot stayed taken: \(hosted.reader.openComposers)")
     }
 }
 
-/// The composer's parts as laid out (`ComposerLayoutProbe`), in window coordinates.
-@MainActor
-final class DuoFramesBox {
-    var frames: [ComposerLayoutProbe.Part: CGRect] = [:]
-    var layout = ComposerCardLayout()
+extension ReaderDuoDockedComposerHostedTests {
+    /// Opens the reply on a stored draft and waits for the docked bar.
+    private func openDraft(in hosted: DuoComposerHost) async throws {
+        let target = try #require(hosted.reader.replyTarget)
+        try await hosted.drafts.save("Un brouillon en cours.", for: target.draftContext, account: ComposerFixture.account)
+        await hosted.reader.requestReply()
+        _ = try await hosted.settledCard()
+    }
 
-    var probe: ComposerLayoutProbe {
-        ComposerLayoutProbe(frame: { [weak self] part, frame in self?.frames[part] = frame }, layout: { [weak self] in self?.layout = $0 })
+    private func pushedStack(_ hosted: DuoComposerHost) async -> UINavigationController? {
+        var stack: UINavigationController?
+        _ = await until({
+            hosted.window.layoutIfNeeded()
+            stack = hosted.pushedStack(in: .supplementary) ?? hosted.pushedStack(in: .primary)
+            return stack != nil
+        }, timeout: .seconds(30))
+        return stack
+    }
+
+    private func hit(_ hosted: DuoComposerHost, _ point: CGPoint) -> String? {
+        hosted.window.hitTest(point, with: nil).map { "\(type(of: $0))" }
+    }
+
+    /// The bar's visible controls (the split's sidebar button, the back button, the trailing items).
+    private static func barControls(_ stack: UINavigationController) -> [UIView] {
+        DuoComposerHost.views(in: stack.navigationBar).filter { view in
+            view is UIControl && view.window != nil && view.bounds.width > 10
+                && sequence(first: view, next: \.superview).allSatisfy { !$0.isHidden && $0.alpha > 0.01 }
+        }
+    }
+
+    private static func label(_ view: UIView) -> String { view.accessibilityLabel ?? "\(type(of: view))" }
+
+    /// The control a touch at `point` reaches, if any.
+    private static func control(_ hosted: DuoComposerHost, at point: CGPoint) -> UIView? {
+        hosted.window.hitTest(point, with: nil).flatMap { hit in sequence(first: hit, next: \.superview).first { $0 is UIControl } }
+    }
+
+    /// Whether the stack's edge swipe would start: UIKit asks its delegate, which refuses with the back button hidden.
+    private static func swipeBegins(_ stack: UINavigationController) -> Bool {
+        guard let swipe = stack.interactivePopGestureRecognizer, swipe.isEnabled else { return false }
+        return swipe.delegate?.gestureRecognizerShouldBegin?(swipe) ?? true
     }
 }

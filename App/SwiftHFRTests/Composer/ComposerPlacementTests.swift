@@ -11,8 +11,6 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ComposerPlacementTests: ReaderWebTesting {
-    /// #1568: an iPhone docks at any width, the iPhone Duo's inner screen (regular width, the list beside the reader) too, where
-    /// it was a sheet; an iPad keeps its sheet. The width is not an input any more: there is none to pass.
     @Test(arguments: [true, false])
     func theReaderDocksItsComposersOnAnIPhoneAtAnyWidth(isPhone: Bool) {
         let expected: ComposerPlacement = isPhone ? .docked : .sheet

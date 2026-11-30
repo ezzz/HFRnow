@@ -7,7 +7,8 @@ import SwiftUI
 /// one its ✕ asks (« Garder ce texte ? »: keep the draft, delete it or go on typing, #429, UXD-15; `DiscardConfirmation`
 /// copies it for sheets), and during a send it does nothing, so the send's outcome is never dropped. Closed, the columns work
 /// again; an empty composer blocks nothing (closing it loses nothing). The reader's presenter hands its composer over
-/// (`ReaderComposerPresenter`); the split's columns carry the shield (`dockedComposerLeaveShield`).
+/// (`ReaderComposerPresenter`); the split's columns carry the shield (`dockedComposerLeaveShield`), and so does a topic list
+/// pushed in one, whose back button is hidden meanwhile (`dockedComposerShieldsPushedScreen`).
 @MainActor
 @Observable
 final class DockedComposerLeaveGuard {
@@ -47,6 +48,67 @@ extension View {
     /// column, and its toolbar items are off.
     func dockedComposerLeaveShield(_ leaveGuard: DockedComposerLeaveGuard) -> some View {
         modifier(DockedComposerLeaveShield(leaveGuard: leaveGuard))
+    }
+
+    /// Shields a list screen pushed in a column (#1568, review of #1574), with the split's guard from the environment. In
+    /// Catégories the topic list is pushed over the forum list: the column's shield covers the stack's root only (measured on the
+    /// Duo simulator: a row of the pushed list took the touch), and its back button (and edge swipe) would clear the source, then
+    /// the topic, then the reader with its composer (`NavigationModel.selectedSource`). The back button is hidden meanwhile.
+    func dockedComposerShieldsPushedScreen() -> some View {
+        modifier(DockedComposerPushedShield())
+    }
+}
+
+private struct DockedComposerPushedShield: ViewModifier {
+    @Environment(\.dockedComposerLeaveGuard) private var leaveGuard
+
+    func body(content: Content) -> some View {
+        if let leaveGuard {
+            content
+                .dockedComposerLeaveShield(leaveGuard)
+                .navigationBarBackButtonHidden(leaveGuard.isShielding)
+                // A hidden back button leaves the stack's edge swipe on (measured on the Duo simulator), and the swipe's
+                // recogniser sits on the stack's view, above the shield.
+                .background { PopGestureLock(isLocked: leaveGuard.isShielding) }
+        } else {
+            content
+        }
+    }
+}
+
+/// Turns off the edge swipe of the navigation controller that shows this view while `isLocked`, and back on after.
+private struct PopGestureLock: UIViewRepresentable {
+    let isLocked: Bool
+
+    func makeUIView(context: Context) -> LockView { LockView() }
+
+    func updateUIView(_ view: LockView, context: Context) { view.isLocked = isLocked }
+
+    final class LockView: UIView {
+        var isLocked = false { didSet { apply() } }
+        /// The swipe this view turned off, to turn back on.
+        private weak var locked: UIGestureRecognizer?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window == nil { release() } else { apply() }
+        }
+
+        private func apply() {
+            guard isLocked else { return release() }
+            guard locked == nil, window != nil, let swipe = navigationController?.interactivePopGestureRecognizer else { return }
+            swipe.isEnabled = false
+            locked = swipe
+        }
+
+        private func release() {
+            locked?.isEnabled = true
+            locked = nil
+        }
+
+        private var navigationController: UINavigationController? {
+            sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UINavigationController }.first
+        }
     }
 }
 

@@ -37,8 +37,8 @@ struct ReaderComposerPresenter: ViewModifier {
                     value = docked
                 }
             }
-            // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet, on an iPhone in compact width with the option on,
-            // by a bar docked on the keyboard (#853); with the option off `isDocked` is false and only the sheet below shows.
+            // EXPERIMENTAL(modernComposer, #904): replaces legacy's cover, on an iPhone at any width with the option on (#1568), by
+            // a bar docked on the keyboard (#853); with the option off, or on an iPad, `isDocked` is false.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if isDocked, let model = composer {
                     ReplyComposerView(model: model, placement: .docked)
@@ -63,6 +63,8 @@ struct ReaderComposerPresenter: ViewModifier {
                 if let old { leaveGuard?.closed(old) }
                 if isDocked, let composer { leaveGuard?.opened(composer) }
             }
+            // A full-screen presentation over the reader (the image viewer) calls both: the guard comes back with the reader.
+            .onAppear { if isDocked, let composer { leaveGuard?.opened(composer) } }
             .onDisappear { if let composer { leaveGuard?.closed(composer.id) } }
     }
 
@@ -79,8 +81,8 @@ struct ReaderComposerPresenter: ViewModifier {
     private var isDocked: Bool { current == .docked }
 
     /// The composer while it is shown as `presentation` (a sheet or the cover). One dismissed because the composer moved
-    /// elsewhere (a rotation) keeps it: SwiftUI calls the setter of the binding it was presented with, whose own placement is
-    /// from before the move, so it reads the placement of the latest update.
+    /// elsewhere (the switch flipped while writing; a rotation no longer moves it, #1568) keeps it: SwiftUI calls the setter of
+    /// the binding it was presented with, whose own placement is from before the move, so it reads the latest update's placement.
     private func presented(_ presentation: ComposerPlacement) -> Binding<ReplyComposerModel?> {
         let current = current
         live.placement = current // every update builds this binding: the latest placement
