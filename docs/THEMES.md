@@ -61,7 +61,7 @@ The quote rule is `textPrimary` and `textSecondary` (a quote's header) on `quote
 
 Optional tokens for table-like themes fall back to the tokens above, so a theme that omits them is unchanged (LOT-193): `headerBand` → `surfaceRaised`, `alternateCell` → `surface`, `meta` → `textSecondary`, `pageBar` → `surfaceRaised`, `counter` → `textSecondary`. Any other name is an error.
 
-The reader receives tokens through CSS variables on the LOT-121/122 path (LOT-188 adds `--app-theme-light-*`, `--app-theme-dark-*` and `--app-theme-font`, read only while `<html>` carries `data-app-theme`; the page is `surface`); #568's derived `--separator-strong` stays derived (its alternating `--surface-alt` is gone, #1210). User colours of the reader (`theme_*_color_love`, `_superfavori`) remain user settings, not tokens.
+The reader receives tokens through CSS variables on the LOT-121/122 path (LOT-188 adds `--app-theme-light-*`, `--app-theme-dark-*` and `--app-theme-font`, read only while `<html>` carries `data-app-theme`; the page is `surface`); the own post's left bars (#1466) use the derived `--me-bar`, the accent mixed into the page (70 % in light, so lighter; 55 % in dark, so darker), which every theme gets from its own `accent` and `background` and must not equal a quote's bar. It is decorative: in dark it keeps 3:1 against the page with the default accent; in light it is lighter than the accent and so has no 3:1 rule (the tint, the avatar ring and the header carry the marker; operator, #1466), a documented exception. #568's derived `--separator-strong` stays derived (its alternating `--surface-alt` is gone, #1210). User colours of the reader (`theme_*_color_love`, `_superfavori`) remain user settings, not tokens.
 
 ## 4. Decorations
 
