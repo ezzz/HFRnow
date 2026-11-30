@@ -214,11 +214,13 @@ enum TopicHTMLBuilder {
         return html + "<span class=\"blocked-note\">Message masqué</span></summary>\n"
     }
 
-    /// A placeholder per video (LOT-071 D-071-2): nothing of the provider loads before a tap, which opens the player.
+    /// A placeholder per video (LOT-071 D-071-2): nothing of the provider loads before a tap, which opens the player. Not for YouTube:
+    /// its links are thumbnail cards (`videoCards`) that open the YouTube app or the browser of Réglages, never the player (#1564).
     private static func videos(of message: ReaderMessage) -> String {
-        guard !message.content.embeds.isEmpty else { return "" }
+        guard message.content.embeds.contains(where: { $0.provider != .youtube }) else { return "" }
         var html = "<div class=\"videos\">"
-        for (index, embed) in message.content.embeds.enumerated() {
+        // The index stays the embed's own in the message: the tap looks it up there.
+        for (index, embed) in message.content.embeds.enumerated() where embed.provider != .youtube {
             let name = providerName(embed.provider)
             html += "<button type=\"button\" class=\"video\" data-post=\"\(message.numreponse)\" data-video=\"\(index)\""
             html += " aria-label=\"Lire la vidéo \(name)\">Vidéo \(name) · toucher pour lire</button>"
@@ -226,9 +228,10 @@ enum TopicHTMLBuilder {
         return html + "</div>\n"
     }
 
-    /// A thumbnail card per plain YouTube link of the message (#1037), under the text, which keeps the link. The card reads as the
-    /// pill « Vidéo YouTube · toucher pour lire » until `reader.js` has the thumbnail: it goes through policy C and the cookie-less
-    /// client like every image, and a thumbnail that is refused, late or failed leaves the pill. The card's address is the posted
+    /// A thumbnail card per plain YouTube link of the message (#1037), under the text, which keeps the link. The card is hidden
+    /// (CSS) until `reader.js` has the thumbnail: it goes through policy C and the cookie-less client like every image, and a
+    /// thumbnail that is refused, late or failed leaves nothing in its place, the link alone (#1564, no pill). The hidden card stays
+    /// in the page: it is how the reader recognises the message's link and opens it like the card. The card's address is the posted
     /// one, byte for byte (the reader tells the card from its link by it; the app opens it over `https`); the thumbnail comes from the
     /// video id.
     private static func videoCards(of message: ReaderMessage) -> String {
@@ -238,8 +241,7 @@ enum TopicHTMLBuilder {
             let address = HTMLEscaping.text(card.postedAddress)
             html += "<a class=\"video-card\" href=\"\(address)\" data-post=\"\(message.numreponse)\" aria-label=\"Vidéo YouTube\">"
             html += "<img class=\"video-thumb\" src=\"\(HTMLEscaping.text(card.thumbnailURL.absoluteString))\" alt=\"\">"
-            html += "<span class=\"video-play\" aria-hidden=\"true\"></span>"
-            html += "<span class=\"video-pill\">Vidéo YouTube · toucher pour lire</span></a>"
+            html += "<span class=\"video-play\" aria-hidden=\"true\"></span></a>"
         }
         return html + "</div>\n"
     }

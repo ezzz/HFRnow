@@ -131,7 +131,6 @@ struct TopicReaderView: View {
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
-        .coverScreenTopicActions() // GAP-713: « Retour » above the page controls, as legacy (MessagesView.swift:5696 @ 87fe0d1c)
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
@@ -146,7 +145,7 @@ struct TopicReaderView: View {
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
-        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { open($0) }))
+        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
         .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }

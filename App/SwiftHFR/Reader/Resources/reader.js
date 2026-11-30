@@ -79,8 +79,9 @@
     img.replaceWith(button);
   };
 
-  // A YouTube card's thumbnail (#1037): shown only once it has loaded; refused, failed or not asked for (images on tap, no Wi-Fi,
-  // a blocked host), the card stays the pill the builder wrote, with no placeholder and no link text in its place.
+  // A YouTube card's thumbnail (#1037): shown only once it has loaded (the CSS hides a card without `has-thumb`); refused, failed or
+  // not asked for (images on tap, no Wi-Fi, a blocked host), nothing shows: no pill, no placeholder, no link text, no empty box (#1564).
+  // The hidden card stays in the page: its address is how a tap on the message's own link is known to be the card's.
   const applyThumb = (img, src, decision) => {
     const card = img.closest(".video-card");
     const fail = () => { img.remove(); if (card) { card.classList.remove("has-thumb"); } };
@@ -117,8 +118,8 @@
       channel.postMessage({ type: "video", token, post: Number(video.dataset.post), index: Number(video.dataset.video) });
       return;
     }
-    // The card of a plain YouTube link, or that link itself (same address, same message): the app opens it in the YouTube app or in
-    // Safari (#1037). Only the message's own text link counts: not one in a quote, a spoiler or a code block (a table), nor one around a
+    // The card of a plain YouTube link, or that link itself (same address, same message): the app opens it in the YouTube app, else in
+    // the browser Réglages chooses (#1037, #1564). Only the message's own text link counts: not one in a quote, a spoiler or a code block (a table), nor one around a
     // picture (that tap is the picture's). The app checks the address again; nothing else of the page is sent.
     const anchor = target.closest("a[href]");
     if (anchor) {

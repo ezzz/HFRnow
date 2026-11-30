@@ -1,4 +1,5 @@
 import Foundation
+import HFRParsing
 import WebKit
 
 /// Navigation: the web view never leaves the document, and a failed load of the shown one is retried, then reported (#566).
@@ -25,8 +26,10 @@ extension ReaderWebController: WKNavigationDelegate, WKUIDelegate {
     }
 
     /// Hands a tapped link to the app, unless a composer is open over the page (#653): the web view never navigates either way.
+    /// A YouTube video link tries the YouTube app first whatever the « Vidéos » setting, as its card does (#1564, `openVideoLink`).
     func route(link url: URL) {
         guard !ignoresPageTaps else { return }
+        if let video = YouTubeLinkDetector.video(for: url) { return openVideoLink(video) }
         events.link(url)
     }
 
