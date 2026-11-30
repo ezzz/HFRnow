@@ -12,6 +12,10 @@ struct UserProfileView: View {
     let model: UserProfileModel
     let services: ReaderServices
     @State private var external: ProfileExternalLink?
+    /// The login the error screen opens for the current account (#1531), pushed on this sheet's stack, never a second sheet
+    /// over it (#1176, HIG › Sheets).
+    @State private var loginTarget: LoginTarget?
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
 
@@ -31,6 +35,14 @@ struct UserProfileView: View {
                 // A blocklist toggle here can be an account's first one (LOT-131): the sheet covers the root's questions.
                 .blocklistSyncQuestions()
                 .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
+                .navigationDestination(item: $loginTarget) { target in
+                    if let accounts { LoginView(target: target, accounts: accounts, presentation: .pushed) }
+                }
+                // Back from the login, done or cancelled: load again. A session still without `md_id` sends nothing and fails
+                // the same way, so this needs no check of the login's outcome.
+                .onChange(of: loginTarget) { old, new in
+                    if old != nil, new == nil { Task { await model.reload() } }
+                }
                 .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
         }
     }
@@ -41,7 +53,8 @@ struct UserProfileView: View {
                 // #1107: every row of the list takes its look, once for the whole content.
                 Group {
                     if let error = model.error {
-                        LoadFailureBanner(error: error, retry: model.reload).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                        LoadFailureBanner(error: error, retry: model.reload, relogin: relogin)
+                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     }
                     ProfileHeaderSection(profile: profile, fetcher: services.imageFetcher, model: model).densityRowMargin()
                     ForEach(profile.sections) { section in
@@ -69,8 +82,19 @@ struct UserProfileView: View {
             }
             .listLook()
         } else {
-            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload)
+            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload, relogin: relogin)
         }
+    }
+
+    /// « Se reconnecter » for the current account; nil without one, and the failure keeps its retry (#1531).
+    private var relogin: (() -> Void)? {
+        guard accounts?.current != nil else { return nil }
+        return { startRelogin() }
+    }
+
+    private func startRelogin() {
+        guard let current = accounts?.current else { return }
+        loginTarget = .existing(id: current.id, displayName: current.displayName)
     }
 
     private func open(_ url: URL) {
