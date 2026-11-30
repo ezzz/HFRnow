@@ -34,12 +34,3 @@ public enum PollVoteError: Error, Sendable, Equatable {
     /// The vote could not be sent: it never reached HFR. Also the failure of the session check before it.
     case network(NetworkError)
 }
-
-/// Why a vote that may have reached HFR is not reported as done.
-public enum PollVoteUncertainty: Sendable, Equatable {
-    /// The exchange failed after the request was handed to the network (timeout, lost connection, HTTP error).
-    case transport(NetworkError)
-    /// HFR answered a page that is neither its vote confirmation nor a refusal (a redirect, another write's
-    /// confirmation, another page); `message` is its `.hop` text, if any.
-    case unrecognizedAnswer(message: String?)
-}

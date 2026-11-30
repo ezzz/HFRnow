@@ -16,7 +16,8 @@ import HFRParsing
 /// login, logout or account switch landing meanwhile sends nothing (`sessionChanged`).
 public struct TopicFlagFlow: Sendable {
     /// What a write asks before it leaves: the health of the account session, from one GET of HFR (LOT-044).
-    typealias SessionCheck = () async throws(NetworkError) -> SessionHealth
+    typealias SessionCheck = SessionRefreshFlow.WriteCheck
+    private typealias Exchange = WriteExchange<TopicFlagError>
 
     /// The session check of the public entry points.
     private let refresh: SessionRefreshFlow
@@ -129,7 +130,7 @@ public struct TopicFlagFlow: Sendable {
         guard let path = action.linkPath, FlagLink(link, path: path, privateThread: action.actsOnPrivateThread) != nil else {
             throw .invalidLink
         }
-        let seed = try await Self.confirm(check, in: session)
+        let seed = try await Exchange.confirmSession(check, in: session)
         return try await follow(action, link: link, through: session, since: seed)
     }
 
@@ -139,7 +140,7 @@ public struct TopicFlagFlow: Sendable {
         _ topic: TopicID, through session: any PostingSession, after check: SessionCheck
     ) async throws(TopicFlagError) -> TopicFlagResult {
         guard case .forum(let category) = topic.category, category > 0, topic.topic > 0 else { throw .invalidTopic }
-        let seed = try await Self.confirm(check, in: session)
+        let seed = try await Exchange.confirmSession(check, in: session)
         return try await removeFavoriteFromList(topic, through: session, since: seed)
     }
 
@@ -150,7 +151,7 @@ public struct TopicFlagFlow: Sendable {
         after check: SessionCheck
     ) async throws(TopicFlagError) -> TopicFlagResult {
         guard case .forum(let category) = topic.category, category > 0, topic.topic > 0, page >= 1 else { throw .invalidTopic }
-        let seed = try await Self.confirm(check, in: session)
+        let seed = try await Exchange.confirmSession(check, in: session)
         let link = try await favoriteLink(
             of: topic, page: page, lastPagePath: lastPagePath, through: session, since: seed
         )
@@ -210,11 +211,12 @@ public struct TopicFlagFlow: Sendable {
         let request = HTTPRequest.get(flagLink.url, redirectPolicy: .doNotFollow)
         let response: HTTPResponse
         if let seed {
-            response = try await exchange(through: session, since: seed, requiringToken: false) { _ in request }
+            response = try await Exchange.send(through: session, since: seed, requiringToken: false) { _ in request }
         } else {
-            response = try await exchange(request, through: session)
+            response = try await Exchange.send(request, through: session)
         }
-        return try Self.confirmation(of: action, topic: flagLink.topic, in: response, requestURL: flagLink.url)
+        let answer = await WriteAnswer.read(response, context: .write, requestURL: flagLink.url, in: session)
+        return try Self.confirmation(of: action, topic: flagLink.topic, answer)
     }
 
     /// The list's POST, with the token the session holds when it leaves. With a `seed`, it leaves only while the session
@@ -231,12 +233,13 @@ public struct TopicFlagFlow: Sendable {
         }
         let response: HTTPResponse
         if let seed {
-            response = try await exchange(through: session, since: seed, requiringToken: true, make)
+            response = try await Exchange.send(through: session, since: seed, make)
         } else {
             guard let token = await session.hashCheck else { throw .missingToken }
-            response = try await exchange(make(token), through: session)
+            response = try await Exchange.send(make(token), through: session)
         }
-        return try Self.confirmation(of: .removeFavoriteFromList, topic: topic, in: response, requestURL: Self.manageActionURL)
+        let answer = await WriteAnswer.read(response, context: .write, requestURL: Self.manageActionURL, in: session)
+        return try Self.confirmation(of: .removeFavoriteFromList, topic: topic, answer)
     }
 
     func markRead(_ topic: TopicID, page: Int, lastPagePath: String?, through session: any PostingSession)
@@ -251,7 +254,7 @@ public struct TopicFlagFlow: Sendable {
             throw .invalidTopic
         }
         let seed = await session.hashCheckSeed()
-        let response = try await exchange(request, through: session)
+        let response = try await Exchange.send(request, through: session)
         // The session follows redirects to any `hardware.fr` host (LOT-042): only a forum page can be this topic's.
         guard PostingFlow.isForumPage(response.url) else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
         let html = response.decodedText().text
@@ -269,59 +272,6 @@ public struct TopicFlagFlow: Sendable {
     }
 
     // MARK: - Helpers
-
-    /// Lets a write leave only after a `valid` session check; a check that could not be done is a `network` failure.
-    /// Returns the login the session held before the check, which the write is fenced on (#1200 P2).
-    private static func confirm(_ check: SessionCheck, in session: any PostingSession) async throws(TopicFlagError)
-        -> HashCheckSeed {
-        if Task.isCancelled { throw .network(.cancelled) }
-        let seed = await session.hashCheckSeed()
-        let health: SessionHealth
-        do throws(NetworkError) {
-            health = try await check()
-        } catch {
-            throw .network(error)
-        }
-        guard health == .valid else { throw .sessionNotConfirmed(health) }
-        if Task.isCancelled { throw .network(.cancelled) }
-        guard seed.identity != nil else { throw .sessionChanged }
-        return seed
-    }
-
-    /// Sends the request `make` builds once, only while the session holds `seed`'s login, as one turn of the session actor
-    /// (`PostingSession.send(since:)`). Before it leaves a failure is `network`; after, `unconfirmed`.
-    private func exchange(
-        through session: any PostingSession, since seed: HashCheckSeed, requiringToken: Bool,
-        _ make: @escaping @Sendable (String) -> HTTPRequest
-    ) async throws(TopicFlagError) -> HTTPResponse {
-        let outcome: FencedSend
-        do {
-            outcome = try await session.send(since: seed, requiringToken: requiringToken, make)
-        } catch .invalidRequest(let reason) {
-            throw .network(.invalidRequest(reason: reason))
-        } catch {
-            throw .unconfirmed(.transport(error))
-        }
-        switch outcome {
-        case .sent(let response): return response
-        case .loginChanged: throw .sessionChanged
-        case .missingToken: throw .missingToken
-        case .cancelled: throw .network(.cancelled)
-        }
-    }
-
-    /// Sends `request` once. Before it leaves the device a failure is `network`; after, HFR may have acted: `unconfirmed`.
-    private func exchange(_ request: HTTPRequest, through session: any PostingSession) async throws(TopicFlagError)
-        -> HTTPResponse {
-        if Task.isCancelled { throw .network(.cancelled) }
-        do {
-            return try await session.send(request)
-        } catch .invalidRequest(let reason) {
-            throw .network(.invalidRequest(reason: reason))
-        } catch {
-            throw .unconfirmed(.transport(error))
-        }
-    }
 
     /// The list's form action (`P03c`, `R10`; legacy `FavoritesTableViewController.m:1841`).
     static let manageActionURL: URL = {

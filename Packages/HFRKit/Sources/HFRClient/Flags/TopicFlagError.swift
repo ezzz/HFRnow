@@ -36,14 +36,3 @@ public enum TopicFlagError: Error, Sendable, Equatable {
     /// profile page may have reached HFR, the write did not).
     case network(NetworkError)
 }
-
-/// Why a write that may have reached HFR is not reported as done.
-public enum TopicFlagUncertainty: Sendable, Equatable {
-    /// The exchange failed after the request was handed to the network (timeout, lost connection, HTTP error).
-    case transport(NetworkError)
-    /// HFR answered a page that is neither a confirmation nor a refusal (a redirect, another page); `message` is its
-    /// `.hop` text, if any.
-    case unrecognizedAnswer(message: String?)
-    /// HFR confirmed something, but not with this write's sentence (for example "Drapeau effacé" after an `addflag`).
-    case unexpectedConfirmation(message: String)
-}

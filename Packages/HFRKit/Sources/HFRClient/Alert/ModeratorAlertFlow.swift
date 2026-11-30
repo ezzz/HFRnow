@@ -10,6 +10,8 @@ import HFRParsing
 /// form (`R46`). `submit` posts the form like a browser, once, never retried, and reports a success only on HFR's own
 /// confirmation sentence (`W46`, LOT-037 `.alertSubmit`, #395). The mailto fallback is the app's (LOT-135).
 public struct ModeratorAlertFlow: Sendable {
+    private typealias Exchange = WriteExchange<ModeratorAlertError>
+
     /// Creates the flow.
     public init() {}
 
@@ -53,39 +55,15 @@ public struct ModeratorAlertFlow: Sendable {
             // Not reached: `PostingBody.make` throws only `unsupportedForm`; the typed catch must still be exhaustive.
             throw .unsupportedForm(reason: "body")
         }
-        try await Self.checkBeforeSending(form)
+        // The form's token belongs to the account it was read with (#342), as for posts.
+        try await Exchange.checkIdentity(of: form.seed, in: form.session)
         let request = HTTPRequest.post(form.submitURL, form: body, timeout: PostingFlow.postTimeout, redirectPolicy: .doNotFollow)
-        let response: HTTPResponse
-        do {
-            response = try await form.session.send(request)
-        } catch .invalidRequest(let reason) {
-            throw .network(.invalidRequest(reason: reason))
-        } catch {
-            throw .unconfirmed(.transport(error))
-        }
-        do throws(ModeratorAlertError) {
-            return try Self.answer(in: response, requestURL: form.submitURL)
-        } catch .notLoggedIn {
-            // HFR's own word that this session is logged out: no gated write may lean on an earlier check (#1424).
-            await form.session.clearConfirmedCheck()
-            throw .notLoggedIn
-        }
+        let response = try await Exchange.send(request, through: form.session)
+        let answer = await WriteAnswer.read(response, context: .alertSubmit, requestURL: form.submitURL, in: form.session)
+        return ModeratorAlertAnswer(message: try Exchange.confirmation(answer).message)
     }
 
     // MARK: - Steps
-
-    /// Last check before the POST: nothing has left the device yet, so a cancellation is a plain failure, not an unknown
-    /// outcome. It wins over a changed session, and is checked again after the identity lookup's suspension.
-    ///
-    /// The form's token belongs to the account it was read with: after a logout or a login of another account in this
-    /// session, say so before sending (#342). A re-login of the same account keeps the form usable, as for posts: the
-    /// seed's identity is compared, not its login generation.
-    private static func checkBeforeSending(_ form: ModeratorAlertForm) async throws(ModeratorAlertError) {
-        if Task.isCancelled { throw .network(.cancelled) }
-        let current = await form.session.userKey(now: Date())
-        if Task.isCancelled { throw .network(.cancelled) }
-        guard let identity = form.seed.identity, current == identity else { throw .sessionChanged }
-    }
 
     func prepare(link: URL, through session: any PostingSession) async throws(ModeratorAlertError) -> ModeratorAlertPage {
         guard let target = ModeratorAlertTarget(link) else { throw .invalidLink }
@@ -156,21 +134,6 @@ public struct ModeratorAlertFlow: Sendable {
             ModeratorAlertTarget(submitURL) == target
         else { throw .invalidLink }
         return ParsedAlertForm(form: form, layout: layout, submitURL: submitURL)
-    }
-
-    /// HFR's confirmation, or why the alert is not confirmed.
-    static func answer(in response: HTTPResponse, requestURL: URL) throws(ModeratorAlertError) -> ModeratorAlertAnswer {
-        // Redirects are not followed: a redirect's body is not HFR's answer to the alert (`W46` is served at the action).
-        guard !response.isRedirect else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
-        let page = try? HopResponseParser.classify(html: response.decodedText().text, context: .alertSubmit, requestURL: requestURL)
-        switch page?.kind {
-        case .success?:
-            guard let message = page?.message else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
-            return ModeratorAlertAnswer(message: message)
-        case .loggedOut?: throw .notLoggedIn
-        case .rejected?: throw .rejected(message: page?.message)
-        case .alreadyAlerted?, .unrecognized?, nil: throw .unconfirmed(.unrecognizedAnswer(message: page?.message))
-        }
     }
 
     /// The textarea holding the user's reason (`R46`).

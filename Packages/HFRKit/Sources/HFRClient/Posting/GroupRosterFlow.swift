@@ -11,7 +11,7 @@ import HFRNetwork
 /// a success, never assumed from what was sent.
 public struct GroupRosterFlow: Sendable {
     /// What the change asks before it leaves: the health of the account session, from one GET of HFR (LOT-044).
-    typealias SessionCheck = () async throws(NetworkError) -> SessionHealth
+    typealias SessionCheck = SessionRefreshFlow.WriteCheck
 
     /// The fewest other members a group can keep: with one, the composer stops serving `newdest` (`W72`, `R124`).
     static let minimumMembers = 2
@@ -57,7 +57,8 @@ public struct GroupRosterFlow: Sendable {
         } catch {
             throw .posting(error)
         }
-        try await Self.confirm(check)
+        // The reply is fenced on the form's identity (`PostingFlow.submit`), not on the checked login (#315, #340).
+        _ = try await WriteExchange<GroupRosterError>.confirmSession(check, in: form.session)
         let result: PostingResult
         do throws(PostingError) {
             let overrides = [PostingForm.groupMembersField: roster]
@@ -84,18 +85,6 @@ public struct GroupRosterFlow: Sendable {
 
     private static func isSendable(_ name: String) -> Bool {
         !name.contains(",") && !name.contains(where: \.isNewline) && PostCharacterCheck.truncatingCharacters(in: name).isEmpty
-    }
-
-    /// Lets the POST leave only after a `valid` session check; a check that could not be done is a `network` failure.
-    private static func confirm(_ check: SessionCheck) async throws(GroupRosterError) {
-        if Task.isCancelled { throw .posting(.network(.cancelled)) }
-        let health: SessionHealth
-        do throws(NetworkError) {
-            health = try await check()
-        } catch {
-            throw .posting(.network(error))
-        }
-        guard health == .valid else { throw .sessionNotConfirmed(health) }
     }
 
     /// The change is confirmed whatever this read gives: a failure leaves the roster unknown, not the write undone.

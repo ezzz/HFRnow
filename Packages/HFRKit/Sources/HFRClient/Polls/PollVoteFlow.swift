@@ -13,7 +13,8 @@ import HFRParsing
 /// HFR's own sentence.
 public struct PollVoteFlow: Sendable {
     /// What the vote asks before it leaves: the health of the account session, from one GET of HFR (LOT-044).
-    typealias SessionCheck = () async throws(NetworkError) -> SessionHealth
+    typealias SessionCheck = SessionRefreshFlow.WriteCheck
+    private typealias Exchange = WriteExchange<PollVoteError>
 
     /// The session check of the public entry point.
     private let refresh: SessionRefreshFlow
@@ -50,8 +51,7 @@ public struct PollVoteFlow: Sendable {
     ) async throws(PollVoteError) -> PollVoteResult {
         let form = try PollVoteForm(poll: poll, choice: choice)
         // The login the check is about: the vote leaves only while the session still holds it (#340, CodeRabbit on #412).
-        let seed = await session.hashCheckSeed()
-        try await Self.confirm(check)
+        let seed = try await Exchange.confirmSession(check, in: session)
         return try await vote(form, through: session, since: seed)
     }
 
@@ -65,25 +65,13 @@ public struct PollVoteFlow: Sendable {
     func vote(
         _ form: PollVoteForm, through session: any PostingSession, since seed: HashCheckSeed
     ) async throws(PollVoteError) -> PollVoteResult {
-        if Task.isCancelled { throw .network(.cancelled) }
-        let outcome: FencedSend
-        do {
-            outcome = try await session.send(since: seed) { token in
-                // A redirect is not followed: HFR answers the vote in place (`W42`-`W44`), anything else is not its
-                // confirmation.
-                HTTPRequest.post(Self.voteURL, form: form.body(token: token), redirectPolicy: .doNotFollow)
-            }
-        } catch .invalidRequest(let reason) {
-            throw .network(.invalidRequest(reason: reason))
-        } catch {
-            throw .unconfirmed(.transport(error))
+        let response = try await Exchange.send(through: session, since: seed) { token in
+            // A redirect is not followed: HFR answers the vote in place (`W42`-`W44`), anything else is not its
+            // confirmation.
+            HTTPRequest.post(Self.voteURL, form: form.body(token: token), redirectPolicy: .doNotFollow)
         }
-        switch outcome {
-        case .sent(let response): return try Self.confirmation(of: form, in: response)
-        case .missingToken: throw .missingToken
-        case .loginChanged: throw .loginChanged
-        case .cancelled: throw .network(.cancelled)
-        }
+        let answer = await WriteAnswer.read(response, context: .pollVote, requestURL: Self.voteURL, in: session)
+        return try Self.confirmation(of: form, answer)
     }
 
     // MARK: - Helpers
@@ -99,46 +87,19 @@ public struct PollVoteFlow: Sendable {
     /// HFR's sentence to a second vote, from the same account (`W43`) or a linked one (`W44`).
     static let alreadyVotedSentence = "Désolé, vous avez déjà voté !"
 
-    /// Lets the vote leave only after a `valid` session check; a check that could not be done is a `network` failure.
-    private static func confirm(_ check: SessionCheck) async throws(PollVoteError) {
-        if Task.isCancelled { throw .network(.cancelled) }
-        let health: SessionHealth
-        do throws(NetworkError) {
-            health = try await check()
-        } catch {
-            throw .network(error)
-        }
-        guard health == .valid else { throw .sessionNotConfirmed(health) }
-    }
-
     /// Success needs LOT-037's vote confirmation (`Context.pollVote`): a link-less `.hop` with exactly HFR's vote
     /// sentence and a refresh to the forum (`W42`). The write confirmations ("avec succès") are not a vote's.
-    static func confirmation(of form: PollVoteForm, in response: HTTPResponse) throws(PollVoteError) -> PollVoteResult {
-        guard !response.isRedirect else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
-        let answer: HopResponse
-        do {
-            answer = try HopResponseParser.classify(
-                html: response.decodedText().text, context: .pollVote, requestURL: voteURL
-            )
-        } catch {
-            throw .unconfirmed(.unrecognizedAnswer(message: nil))
+    private static func confirmation(of form: PollVoteForm, _ answer: WriteAnswer) throws(PollVoteError) -> PollVoteResult {
+        if case .rejected(let message) = answer, message == alreadyVotedSentence { throw .alreadyVoted }
+        let confirmation = try Exchange.confirmation(answer)
+        let refreshURL = try Exchange.refreshURL(of: confirmation)
+        // The sentence names no poll; the refresh to the topic page is HFR's only tie to this vote (`W42`). The sentence
+        // is the vote's own (`Context.pollVote`), so another topic's refresh is an answer this vote cannot read, not
+        // another write's confirmation (drift 3 of #1544: kept, `PollVoteFlowTests` pins it).
+        guard isPage(of: form.topic, refreshURL) else {
+            throw .unconfirmed(.unrecognizedAnswer(message: confirmation.message))
         }
-        switch answer.kind {
-        case .success:
-            guard let message = answer.message, let refreshURL = answer.refreshURL else {
-                throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-            }
-            // The sentence names no poll; the refresh to the topic page is HFR's only tie to this vote (`W42`).
-            guard isPage(of: form.topic, refreshURL) else { throw .unconfirmed(.unrecognizedAnswer(message: message)) }
-            return PollVoteResult(topic: form.topic, choice: form.choice, message: message, refreshURL: refreshURL)
-        case .rejected:
-            if answer.message == alreadyVotedSentence { throw .alreadyVoted }
-            throw .rejected(message: answer.message)
-        case .loggedOut:
-            throw .notLoggedIn
-        case .alreadyAlerted, .unrecognized:
-            throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-        }
+        return PollVoteResult(topic: form.topic, choice: form.choice, message: confirmation.message, refreshURL: refreshURL)
     }
 }
 
@@ -157,35 +118,6 @@ extension PollVoteFlow {
         guard name.hasPrefix("sujet_\(topic.topic)_"), name.hasSuffix(".htm") else { return false }
         let page = name.dropFirst("sujet_\(topic.topic)_".count).dropLast(".htm".count)
         return FlagLink.positiveInteger(String(page)) != nil
-    }
-}
-
-/// What a fenced send did: sent (HFR's answer), or nothing sent and why.
-enum FencedSend: Sendable {
-    case sent(HTTPResponse)
-    case missingToken
-    case loginChanged
-    case cancelled
-}
-
-extension PostingSession {
-    /// Checks cancellation, that the session still holds `seed`'s identity and login generation, reads the token and
-    /// builds the request in one turn of the session actor, the actor `adoptLogin` runs on: no login lands between the
-    /// check and the request built with the checked token. `URLSession` attaches the cookies later, when the task
-    /// starts; a login adopted in that window sends the checked token with the new cookies. The vote endpoint's
-    /// response to that cross-account pairing is not captured, so the outcome is unverified.
-    /// A failure of the exchange itself is thrown.
-    ///
-    /// With `requiringToken` false (a write without `hash_check`, such as a flag link, #1200 P2), `make` gets the token held
-    /// then, possibly empty, and no token is not `missingToken`.
-    func send(
-        since seed: HashCheckSeed, now: Date = Date(), requiringToken: Bool = true, _ make: @Sendable (String) -> HTTPRequest
-    ) async throws(NetworkError) -> FencedSend {
-        if Task.isCancelled { return .cancelled }
-        guard userKey(now: now) == seed.identity, loginGeneration == seed.loginGeneration else { return .loginChanged }
-        let token = hashCheck ?? ""
-        if requiringToken, token.isEmpty { return .missingToken }
-        return .sent(try await send(make(token)))
     }
 }
 
