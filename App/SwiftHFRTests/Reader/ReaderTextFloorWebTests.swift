@@ -170,17 +170,18 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         // The footer's content edge is the text column's right edge (`--text-right` padding, #1561).
         const edge = (f) => f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight);
         const footer = { right: edge(document.querySelector('.message .trailer')) };
-        // The note's text itself (not its box) must stay left of the pill, even when it wraps or overflows.
-        const range = document.createRange(); range.selectNodeContents(note);
-        const textRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
         const bubble = document.querySelector('.message .quoted-bubble').getBoundingClientRect();
+        // The note's text itself (not its box) must never touch the pill, even when it wraps or the pill drops to its own line.
+        const range = document.createRange(); range.selectNodeContents(note);
+        const touches = [...range.getClientRects()].some((r) => r.left < bubble.right - 0.5 && r.right > bubble.left + 0.5
+            && r.top < bubble.bottom - 0.5 && r.bottom > bubble.top + 0.5);
         // The second message has a note and no count: the note is against the footer's right edge (#1561).
         const lastFooter = { right: edge([...document.querySelectorAll('.message .trailer')].pop()) };
         const lastNote = [...document.querySelectorAll('.message .trailer p')].pop().getBoundingClientRect();
         return JSON.stringify([
             parseFloat(style.fontSize), parseFloat(getComputedStyle(signature).fontSize),
             style.textAlign === 'right' || style.textAlign === 'end' ? 1 : 0, style.fontStyle === 'italic' ? 1 : 0,
-            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), textRight <= bubble.left + 0.5 && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
+            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), !touches && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
             Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
             parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
             Math.abs(lastFooter.right - lastNote.right)]);
