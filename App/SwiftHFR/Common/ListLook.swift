@@ -32,9 +32,10 @@ enum ListLook: Sendable, Equatable {
     /// unselected classic row keeps the card's own background; the dense look's clear row stays clear. Legacy's split-view
     /// topic row is a solid `actionTintColor` rounded rectangle with white text (`Common.swift:3669-3676`, `:3372-3392` @ 87fe0d1c),
     /// so the light tint is the operator's decision, not a port.
-    func rowBackground(isSelected: Bool, scheme: ColorScheme, contrast: ColorSchemeContrast) -> Color? {
+    /// `cardFill` is the classic card's colour where the light style tints it (« Doux », #1221); nil keeps the system's.
+    func rowBackground(isSelected: Bool, scheme: ColorScheme, contrast: ColorSchemeContrast, cardFill: Color? = nil) -> Color? {
         if isSelected { return Color.accentColor.opacity(Self.selectedStrength(scheme: scheme, contrast: contrast)) }
-        return self == .dense ? DenseListLook.rowBackground : nil
+        return self == .dense ? DenseListLook.rowBackground : cardFill
     }
 
     /// Opacity of the selected row's tint: twice `RowTint.strength`, held at `maxSelectedStrength`: 0.20 in light, 0.30 in dark and
@@ -82,6 +83,7 @@ private struct ListLookModifier: ViewModifier {
 private struct ListLookRows: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
 
     @ViewBuilder func body(content: Content) -> some View {
         if appearance.listColors != nil {
@@ -89,7 +91,9 @@ private struct ListLookRows: ViewModifier {
             content.themedListRow()
         } else {
             // EXPERIMENTAL(denseRows, #1107): the dense look's clear row replaces the card's background.
-            content.listRowBackground(look == .dense ? DenseListLook.rowBackground : nil)
+            content
+                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+                .lightStyleSeparators()
         }
     }
 }
@@ -116,7 +120,12 @@ private struct ListLookRow: ViewModifier {
             // that is for its solid fill. On the light tint the text keeps its normal colours.
             content
                 .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
-                .listRowBackground(look.rowBackground(isSelected: isSelected, scheme: scheme, contrast: contrast))
+                .listRowBackground(
+                    look.rowBackground(
+                        isSelected: isSelected, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
+                    )
+                )
+                .lightStyleSeparators()
         }
     }
 }

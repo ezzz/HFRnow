@@ -32,9 +32,12 @@ enum DenseListLook {
 private struct DenseTitleRow: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.listRowBackground(look == .dense || appearance.listColors != nil ? DenseListLook.rowBackground : nil)
+        // « Doux » (#1221): the classic card behind the title is the rows' warm white, not the system's.
+        let clear = look == .dense || appearance.listColors != nil
+        content.listRowBackground(clear ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
     }
 }
 
