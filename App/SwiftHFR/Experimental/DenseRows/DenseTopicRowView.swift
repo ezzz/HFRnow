@@ -16,6 +16,8 @@ struct DenseTopicRowView: View {
     var markedRead = false
     /// The row shows its flag (LOT-125: false once HFR confirmed the flag removed).
     var showsFlag = true
+    /// The time the last post's age is told against; nil reads the clock when the row is drawn (`LegacyTopicRowView.now`, #1510).
+    var now: Date?
     @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -43,7 +45,7 @@ struct DenseTopicRowView: View {
                     if topic.isSticky { Image(systemName: "pin.fill").accessibilityLabel("Post-it") }
                     if topic.isClosed { Image(systemName: "lock.fill").accessibilityLabel("Fermé") }
                     if topic.isPoll { Image(systemName: "chart.bar.fill").accessibilityLabel("Sondage") }
-                    if let info = DenseRowFormat.topicInfo(topic, showsFlag: showsFlag) {
+                    if let info = DenseRowFormat.topicInfo(topic, showsFlag: showsFlag, now: now ?? .now) {
                         Text(info).denseInfoLine(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
                     }
                 }

@@ -16,27 +16,32 @@ struct TopicListRowState: Equatable {
     var isAlternate = false
     var canMarkRead = false
     var flags = TopicRowFlagState()
+    /// The time the row's relative date (« il y a 3 min ») is told against: the list's load, or the window's return (#1510). Part
+    /// of the value, so the same content loaded later draws its dates again instead of keeping the old ones.
+    var now: Date?
 }
 
 extension TopicListModel {
     /// The values of the rows of `groups`, by topic id, read at once by the list's body: a row's own build then reads nothing
     /// of the model, so a change of the model reaches the rows only through these values (#1510).
-    func rowStates(of groups: [TopicGroup], selection: TopicSummary?) -> [TopicSummary.ID: TopicListRowState] {
+    func rowStates(of groups: [TopicGroup], selection: TopicSummary?, now: Date) -> [TopicSummary.ID: TopicListRowState] {
         var states: [TopicSummary.ID: TopicListRowState] = [:]
         for group in groups where !group.isCollapsed {
             for (index, topic) in group.topics.enumerated() {
-                states[topic.id] = rowState(topic, isSelected: selection == topic, isAlternate: index.isMultiple(of: 2) == false)
+                states[topic.id] = rowState(
+                    topic, isSelected: selection == topic, isAlternate: index.isMultiple(of: 2) == false, now: now
+                )
             }
         }
         return states
     }
 
     /// The values `topic`'s row draws from.
-    func rowState(_ topic: TopicSummary, isSelected: Bool, isAlternate: Bool) -> TopicListRowState {
+    func rowState(_ topic: TopicSummary, isSelected: Bool, isAlternate: Bool, now: Date) -> TopicListRowState {
         TopicListRowState(
             isSuperFavorite: isSuperFavorite(topic), markedRead: isMarkedRead(topic), showsFlag: hasFlag(topic),
             flagPills: TopicListView.flagPills(for: source), isSelected: isSelected, isAlternate: isAlternate,
-            canMarkRead: canMarkRead(topic), flags: flagState(topic)
+            canMarkRead: canMarkRead(topic), flags: flagState(topic), now: now
         )
     }
 }
@@ -67,7 +72,7 @@ struct TopicListRow: View {
         let state = TopicListView.count(.row(topic.id), for: model, state)
         TopicRowView(
             topic: topic, isSuperFavorite: state.isSuperFavorite, markedRead: state.markedRead, showsFlag: state.showsFlag,
-            flagIsTinted: state.flagPills
+            flagIsTinted: state.flagPills, now: state.now
         )
         .themedRowText().listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
         .rowPill(

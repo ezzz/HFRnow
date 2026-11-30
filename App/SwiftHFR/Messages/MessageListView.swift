@@ -24,17 +24,22 @@ struct MessageListView: View {
     @State private var pageText = ""
     /// What the rows' menus do that this list owns (#1510).
     @State private var rowActions = TopicListRowActions()
+    /// When the window last came back (#1510): the rows' relative dates are told again then, even before a reload lands.
+    @State private var returnedAt = Date.distantPast
+    @Environment(\.sceneIsAway) private var sceneIsAway
 
     var body: some View {
         let loader = model.loader
         // Built here, not in the rows' lazy builders (#1510): a row then observes nothing of the model and is built again only
         // when its values change.
         let actions = updatedRowActions()
+        let labelsNow = max(loader.loadedAt, returnedAt)
         let rows = loader.value == nil ? [] : model.visibleThreads.enumerated().map { index, thread in
             // EXPERIMENTAL(mpDarkTopic, #858): `showsUnread` replaces `isUnread` (a group left before its last page).
             MessageListRow(
                 thread: thread, isUnread: model.showsUnread(thread), flagLabel: model.flagLabel(for: thread),
-                isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false, model: model, actions: actions
+                isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false, now: labelsNow, model: model,
+                actions: actions
             )
         }
         List(selection: Binding(get: { model.selected }, set: { model.selected = $0 })) {
@@ -94,6 +99,7 @@ struct MessageListView: View {
         })
         .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
         .sceneAwareListLoad(model, id: 0)
+        .onChange(of: sceneIsAway) { _, away in if !away { returnedAt = model.loader.clock() } }
         // Separate from the list's load, which never waits for MPStorage (LOT-130): the flags appear when the copy is read.
         .task { await model.mpStorage?.start() }
         .alert(
@@ -141,11 +147,13 @@ private struct MessageListRow: View {
     let flagLabel: String?
     let isSelected: Bool
     let isAlternate: Bool
+    /// The time the row's relative date is told against: the list's load, or the window's return (`TopicListRowState.now`).
+    let now: Date
     let model: MessageListModel
     let actions: TopicListRowActions
 
     var body: some View {
-        MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel)
+        MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel, now: now)
             .themedRowText()
             // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
             .rowPill(MessageRowView.rowTint(isUnread: isUnread))
@@ -163,7 +171,7 @@ private struct MessageListRow: View {
 extension MessageListRow: Equatable {
     nonisolated static func == (lhs: MessageListRow, rhs: MessageListRow) -> Bool {
         lhs.thread == rhs.thread && lhs.isUnread == rhs.isUnread && lhs.flagLabel == rhs.flagLabel && lhs.isSelected == rhs.isSelected
-            && lhs.isAlternate == rhs.isAlternate && lhs.model === rhs.model && lhs.actions === rhs.actions
+            && lhs.isAlternate == rhs.isAlternate && lhs.now == rhs.now && lhs.model === rhs.model && lhs.actions === rhs.actions
     }
 }
 

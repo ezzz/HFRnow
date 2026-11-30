@@ -23,15 +23,21 @@ struct TopicRowView: View {
     var showsFlag = true
     /// The flag colour is drawn as a row tint (`TopicListView.rowTint`).
     var flagIsTinted = false
+    /// The time relative dates are told against; nil reads the clock when the row is drawn (`LegacyTopicRowView.now`, #1510).
+    var now: Date?
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
         switch countingBuild(TopicRowStyle.current(experimental)) {
         case .legacy:
             LegacyTopicRowView(
-                topic: topic, isSuperFavorite: isSuperFavorite, flagIsTinted: flagIsTinted, markedRead: markedRead, showsFlag: showsFlag
+                topic: topic, isSuperFavorite: isSuperFavorite, flagIsTinted: flagIsTinted, markedRead: markedRead, showsFlag: showsFlag,
+                now: now
             )
-        case .dense: DenseTopicRowView(topic: topic, isSuperFavorite: isSuperFavorite, markedRead: markedRead, showsFlag: showsFlag)
+        case .dense:
+            DenseTopicRowView(
+                topic: topic, isSuperFavorite: isSuperFavorite, markedRead: markedRead, showsFlag: showsFlag, now: now
+            )
         }
     }
 }

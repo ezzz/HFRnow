@@ -6,25 +6,34 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1510: a change of the list's model touches only the rows it concerns. On device, each return to Favoris cost 0.5–0.7 s of
-/// main thread, about 60 % rebuilding every row and about 45 % routing the links of every row's context menu. Hosted as the
-/// iPhone route builds it (`TopicsColumn`), on a forum list whose rows are flagged and unread, so « Lu » can run.
+/// #1510: on device, each return to Favoris cost 0.5–0.7 s of main thread, about 60 % rebuilding every row and about 45 % routing
+/// the links of every row's context menu. The menus now route only when they open; a row is a view of values, equal while what
+/// it shows is the same; the groups are kept until their inputs change. Hosted as the iPhone route builds it (`TopicsColumn`),
+/// on a forum list whose rows are flagged and unread, so « Lu » can run.
 @MainActor
 @Suite(.serialized)
 struct TopicListRowsHostedTests {
-    private typealias Part = TopicListView.RenderPart
-
-    /// Twelve flagged, unread topics of forum 13, each with a last page and a last post to route.
+    /// Twelve flagged, unread topics of forum 13, each with a last page and a last post (two minutes old) to route.
     private static let topics: [TopicSummary] = (1...12).map { number in
         TopicSummary(
             topicID: TopicID(category: .forum(13), topic: 9_000 + number), title: "Sujet \(number)",
             path: "/forum2.php?config=hfr.inc&cat=13&post=\(9_000 + number)&page=1",
             pageCount: 3, lastPagePath: "/forum2.php?config=hfr.inc&cat=13&post=\(9_000 + number)&page=3",
             lastPost: LastPost(
-                author: "user1", path: "/forum2.php?config=hfr.inc&cat=13&post=\(9_000 + number)&page=3#t\(number)", date: nil
+                author: "user1", path: "/forum2.php?config=hfr.inc&cat=13&post=\(9_000 + number)&page=3#t\(number)",
+                date: Date.now.addingTimeInterval(-120)
             ),
             flagPath: "/flag\(number)", readState: .unread
         )
+    }
+
+    private static let source = TopicSource.forum(.forum(13), title: "Discussions")
+
+    private static func dataSource() -> FakeDataSource {
+        let data = FakeDataSource()
+        let page = TopicListPage(topics: topics, navigation: PageNavigation(current: 1, last: 1, nextPath: nil, previousPath: nil))
+        data.topicHandler = { _, _ in page }
+        return data
     }
 
     private struct Hosted {
@@ -43,11 +52,7 @@ struct TopicListRowsHostedTests {
     }
 
     private func host() async throws -> Hosted {
-        let data = FakeDataSource()
-        let page = TopicListPage(topics: Self.topics, navigation: PageNavigation(current: 1, last: 1, nextPath: nil, previousPath: nil))
-        data.topicHandler = { _, _ in page }
-        let source = TopicSource.forum(.forum(13), title: "Discussions")
-        let navigation = NavigationModel(dataSource: data, sessionIsLoggedIn: { true }, startupSource: source)
+        let navigation = NavigationModel(dataSource: Self.dataSource(), sessionIsLoggedIn: { true }, startupSource: Self.source)
         let root = NavigationStack { TopicsColumn(navigation: navigation, composer: nil) }
             .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
@@ -56,7 +61,7 @@ struct TopicListRowsHostedTests {
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         window.rootViewController = UIHostingController(rootView: root)
         window.isHidden = false
-        let model = navigation.topicList(for: source)
+        let model = navigation.topicList(for: Self.source)
         let deadline = ContinuousClock.now + .seconds(30)
         func rowsShown() -> Bool { TopicListView.renders[ObjectIdentifier(model)]?[.row(Self.topics[3].id)] != nil }
         while ContinuousClock.now < deadline, model.loader.value == nil || !rowsShown() {
@@ -67,55 +72,95 @@ struct TopicListRowsHostedTests {
         return Hosted(window: window, navigation: navigation, model: model)
     }
 
-    /// The parts built since `baseline`, with how many builds each.
-    private static func builds(of model: TopicListModel, since baseline: [Part: Int]) -> [Part: Int] {
-        (TopicListView.renders[ObjectIdentifier(model)] ?? [:]).reduce(into: [:]) { result, entry in
-            let delta = entry.value - (baseline[entry.key] ?? 0)
-            if delta > 0 { result[entry.key] = delta }
-        }
+    /// A list model with the twelve topics loaded, not shown.
+    private func loadedModel() async -> TopicListModel {
+        let model = TopicListModel(source: Self.source, dataSource: Self.dataSource(), isLoggedIn: { true })
+        await model.loadIfNeeded()
+        return model
+    }
+
+    /// One list's menu actions, as `TopicListView` keeps one per list.
+    private let actions = TopicListRowActions()
+
+    /// `topic`'s row as `TopicListView` builds it, with the model's values now.
+    private func row(_ topic: TopicSummary, of model: TopicListModel, now: Date) -> TopicListRow {
+        let states = model.rowStates(of: model.displayedGroups, selection: nil, now: now)
+        return TopicListRow(
+            topic: topic, state: states[topic.id] ?? TopicListRowState(), model: model, filtering: nil, actions: actions
+        )
     }
 
     @Test("Showing the list routes no row link: the menus route theirs when they open (#1510)")
     func firstRenderRoutesNoLink() async throws {
-        let before = TopicQuickActions.linkReads.load(ordering: .relaxed)
+        // Per topic id: other suites of the process route their own topics' links meanwhile.
+        let ids = Set(Self.topics.map(\.id))
+        func reads() -> Int { TopicQuickActions.linkReads.withLock { $0.filter { ids.contains($0.key) }.values.reduce(0, +) } }
+        let before = reads()
         let hosted = try await host()
         defer { hosted.close() }
         let renders = TopicListView.renders[ObjectIdentifier(hosted.model)] ?? [:]
         #expect(renders[.row(Self.topics[0].id)] != nil, "the rows were built")
-        #expect(TopicQuickActions.linkReads.load(ordering: .relaxed) - before == 0)
+        #expect(reads() - before == 0)
     }
 
-    @Test("« Lu » on one row rebuilds that row and leaves the others alone (#1510)")
-    func markReadRebuildsOnlyItsRow() async throws {
+    @Test("« Lu » on one row changes that row's value only (#1510)")
+    func markReadChangesOnlyItsRow() async {
+        let model = await loadedModel()
+        let marked = Self.topics[1], other = Self.topics[2]
+        let now = model.loader.loadedAt
+        let markedBefore = row(marked, of: model, now: now), otherBefore = row(other, of: model, now: now)
+        model.markRead(marked)
+        let markedAfter = row(marked, of: model, now: now), otherAfter = row(other, of: model, now: now)
+        #expect(markedAfter != markedBefore && markedAfter.state.markedRead)
+        #expect(otherAfter == otherBefore, "another row's value changed: \(otherBefore.state) → \(otherAfter.state)")
+    }
+
+    @Test("A later load of the same page makes every row's value differ, so its relative date is drawn again (#1510)")
+    func laterLoadChangesTheRowValues() async {
+        let model = await loadedModel()
+        let topic = Self.topics[3]
+        let first = model.loader.loadedAt
+        let before = row(topic, of: model, now: first)
+        // Three hours later, HFR answers the same page: « il y a 2 min » is now « il y a 3 h ».
+        let later = first.addingTimeInterval(3 * 3600)
+        model.loader.clock = { later }
+        await model.refresh()
+        #expect(model.loader.loadedAt == later)
+        let after = row(topic, of: model, now: model.loader.loadedAt)
+        #expect(after.topic == before.topic)
+        #expect(after != before, "a row equal to the one of the first load keeps its old date")
+        #expect(after.state.now == later)
+    }
+
+    @Test("Shown, the same page loaded three hours later says « il y a 3 h » (#1510)")
+    func laterLoadRedrawsTheLabel() async throws {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
         let hosted = try await host()
         defer { hosted.close() }
-        let marked = Self.topics[1], other = Self.topics[2], third = Self.topics[3]
-        let baseline = TopicListView.renders[ObjectIdentifier(hosted.model)] ?? [:]
-        #expect(baseline[.row(other.id)] != nil && baseline[.row(third.id)] != nil, "the rows are on screen")
-
-        hosted.model.markRead(marked)
-        await Self.settle()
-        let delta = Self.builds(of: hosted.model, since: baseline)
-        #expect(hosted.model.isMarkedRead(marked))
-        #expect(delta[.row(marked.id)] != nil, "the marked row is drawn again: \(delta)")
-        #expect(delta[.row(other.id)] == nil && delta[.row(third.id)] == nil, "other rows rebuilt: \(delta)")
+        func labels() -> [String] { HostedAccessibility.elements(under: hosted.window).compactMap(\.accessibilityLabel) }
+        #expect(labels().contains { $0.contains("il y a 2 min") }, "\(labels())")
+        let later = hosted.model.loader.loadedAt.addingTimeInterval(3 * 3600)
+        hosted.model.loader.clock = { later }
+        await hosted.model.refresh()
+        await Self.settle(frames: 20)
+        hosted.window.layoutIfNeeded()
+        #expect(labels().contains { $0.contains("il y a 3 h") }, "\(labels())")
+        #expect(!labels().contains { $0.contains("il y a 2 min") }, "\(labels())")
     }
 
-    @Test("A selection groups nothing and rebuilds only the rows it changes; a reload groups once (#1510)")
+    @Test("A selection groups nothing; a reload groups once (#1510)")
     func selectionGroupsNothing() async throws {
         let hosted = try await host()
         defer { hosted.close() }
         let model = hosted.model
         let groupings = model.groupings
-        let baseline = TopicListView.renders[ObjectIdentifier(model)] ?? [:]
+        let bodies = TopicListView.renders[ObjectIdentifier(model)]?[.body] ?? 0
 
         hosted.navigation.selectedTopic = Self.topics[2]
         await Self.settle()
-        let delta = Self.builds(of: model, since: baseline)
+        #expect((TopicListView.renders[ObjectIdentifier(model)]?[.body] ?? 0) > bodies, "the list saw the selection")
         #expect(model.groupings == groupings, "groupings on a selection: \(model.groupings - groupings)")
-        #expect(delta[.body] != nil, "the list saw the selection")
-        #expect(delta[.row(Self.topics[2].id)] != nil, "the selected row is drawn again: \(delta)")
-        #expect(delta[.row(Self.topics[3].id)] == nil, "an unselected row rebuilt: \(delta)")
 
         let beforeReload = model.groupings
         await model.refresh()

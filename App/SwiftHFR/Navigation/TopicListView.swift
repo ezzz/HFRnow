@@ -43,13 +43,16 @@ struct TopicListView: View {
     @State private var pageText = ""
     /// What the rows' menus do that this list owns (#1510).
     @State private var rowActions = TopicListRowActions()
+    /// When the window last came back (#1510): the rows' relative dates are told again then, even before a reload lands.
+    @State private var returnedAt = Date.distantPast
+    @Environment(\.sceneIsAway) private var sceneIsAway
 
     var body: some View {
         let loader = counting(.body, model.loader, title: titleVisibility)
         // Read here, in the list's body, not in the rows' lazy builders (#1510): the rows then observe nothing of the model, and a
         // model change reaches a row only when its values change.
         let groups = loader.value == nil ? [] : model.displayedGroups
-        let states = model.rowStates(of: groups, selection: selection)
+        let states = model.rowStates(of: groups, selection: selection, now: max(loader.loadedAt, returnedAt))
         let actions = updatedRowActions()
         List(selection: $selection) {
             // #1107: every row of the list takes its look, once for the whole content.
@@ -133,6 +136,7 @@ struct TopicListView: View {
         }
         .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
         .sceneAwareListLoad(model, id: model.wantedFilter)
+        .onChange(of: sceneIsAway) { _, away in if !away { returnedAt = model.loader.clock() } }
         .modifier(RowActionFailureAlert(model: model))
         .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText) { topic, opening in open?(topic, opening) })
     }

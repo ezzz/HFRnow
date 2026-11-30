@@ -14,6 +14,9 @@ struct MessageRowView: View {
     let isUnread: Bool
     /// A group row's MPStorage position, `⚑ <page> / <max>` (LOT-130); nil shows the interlocutors.
     var flagLabel: String?
+    /// The time the last message's age is told against; nil reads the clock when the row is drawn. The list passes its load's
+    /// time, so a row kept by SwiftUI and one drawn again agree (#1510).
+    var now: Date?
     @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -93,7 +96,7 @@ struct MessageRowView: View {
 
     /// Legacy's bottom row: interlocutor or group flag on the left, « last poster - time » on the right (`MPListView.swift:840-841`).
     @ViewBuilder private var infoLine: some View {
-        let info = MessageRowInfoLine.make(thread: thread, flagLabel: flagLabel)
+        let info = MessageRowInfoLine.make(thread: thread, flagLabel: flagLabel, now: now ?? .now)
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: density.lineSpacing) {
                 if let leading = info.leading { Text(leading).accessibilityLabel(MessageRowInfoLine.spokenLeading(leading)) }
@@ -112,7 +115,7 @@ struct MessageRowView: View {
 
     /// The dense row's single info line (#905, #973): interlocutor or « ⚑ page / pages », last poster, age; never wraps.
     @ViewBuilder private var denseInfo: some View {
-        if let line = DenseRowFormat.messageInfo(thread: thread, flagLabel: flagLabel) {
+        if let line = DenseRowFormat.messageInfo(thread: thread, flagLabel: flagLabel, now: now ?? .now) {
             Text(line).scaledFont(.caption).foregroundStyle(.secondary)
                 .denseInfoLine(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
         }

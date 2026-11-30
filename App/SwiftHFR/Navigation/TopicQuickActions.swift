@@ -23,7 +23,7 @@ enum TopicQuickActions {
 
     /// "Dernière page", at its top (legacy `aURLOfLastPage ?? aURL`): the row's last-page link, page taken from the link.
     static func lastPage(of topic: TopicSummary) -> TopicOpening? {
-        if let target = read(topic.lastPagePath, fallbackTopic: topic.topicID), target.numreponse == nil {
+        if let target = read(topic.lastPagePath, of: topic, fallbackTopic: topic.topicID), target.numreponse == nil {
             return TopicOpening(target: target.atPage(target.page))
         }
         return page(topic.pageCount, of: topic)
@@ -39,7 +39,7 @@ enum TopicQuickActions {
     /// "Dernière réponse" of a list that is no topic list (search results: legacy `lastReplyURL`, last post first).
     static func lastReply(of topic: TopicSummary, usingLastPost: Bool) -> TopicOpening? {
         if usingLastPost, let path = topic.lastPost?.path,
-           let target = read(path, fallbackTopic: topic.topicID) {
+           let target = read(path, of: topic, fallbackTopic: topic.topicID) {
             return TopicOpening(target: target, atLastMessage: true)
         }
         guard var opening = lastPage(of: topic) else { return nil }
@@ -51,7 +51,7 @@ enum TopicQuickActions {
     /// `searchMatchURL`, `initialScroll: .top`). Nil when the row names no match.
     static func searchMatch(of topic: TopicSummary) -> TopicOpening? {
         guard let hit = topic.searchHit,
-              let target = read(hit.postPath, fallbackTopic: topic.topicID) else { return nil }
+              let target = read(hit.postPath, of: topic, fallbackTopic: topic.topicID) else { return nil }
         return TopicOpening(target: target)
     }
 
@@ -67,7 +67,7 @@ enum TopicQuickActions {
     static func page(_ number: Int, of topic: TopicSummary) -> TopicOpening? {
         guard pages(of: topic).contains(number) else { return nil }
         if let topicID = topic.topicID { return TopicOpening(target: ReaderTarget(source: .topic(topicID), page: number)) }
-        guard let target = read(topic.firstPagePath ?? topic.path) else { return nil }
+        guard let target = read(topic.firstPagePath ?? topic.path, of: topic) else { return nil }
         return TopicOpening(target: target.atPage(number))
     }
 
@@ -77,25 +77,26 @@ enum TopicQuickActions {
         let candidates = [topic.firstPagePath, topic.path, topic.lastPagePath, topic.lastPost?.path]
         return candidates.lazy.compactMap { candidate in
             candidate.flatMap { link in
-                countLinkRead()
+                countLinkRead(of: topic)
                 return ReaderTarget.forumURL(link)
             }
         }.first
     }
 
-    /// Test seam (#1510): the links these actions have routed. Routing a row's links costs main-thread time (measured on device: about
-    /// 45 % of a return to Favoris when every row built its menu), so a list must route them only when a menu opens or runs.
-    static let linkReads = Atomic<Int>(0)
+    /// Test seam (#1510): the links these actions have routed, per topic id (ids are never removed: a test reads a delta, and
+    /// other suites in the same process route other ids). Routing a row's links costs main-thread time (measured on device:
+    /// about 45 % of a return to Favoris when every row built its menu), so a list routes them only when a menu opens or runs.
+    static let linkReads = Mutex<[String: Int]>([:])
 
     /// `link` read by LOT-095's router, counted for `linkReads`.
-    private static func read(_ link: String, fallbackTopic: TopicID? = nil) -> ReaderTarget? {
-        countLinkRead()
+    private static func read(_ link: String, of topic: TopicSummary, fallbackTopic: TopicID? = nil) -> ReaderTarget? {
+        countLinkRead(of: topic)
         return ReaderTarget(link: link, fallbackTopic: fallbackTopic)
     }
 
-    private static func countLinkRead() {
+    private static func countLinkRead(of topic: TopicSummary) {
         #if DEBUG
-        linkReads.add(1, ordering: .relaxed)
+        linkReads.withLock { $0[topic.id, default: 0] += 1 }
         #endif
     }
 }
