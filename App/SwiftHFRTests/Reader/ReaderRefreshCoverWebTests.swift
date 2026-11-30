@@ -73,14 +73,11 @@ struct ReaderRefreshCoverWebTests: ReaderWebTesting {
         defer { frames.stop() }
         controller.show(tallDocument(token: 2, keepsScrollPosition: keepsScrollPosition))
         let target = keepsScrollPosition ? start : 0
-        // The suite's own deadline (240 s, `ReaderWebTesting.until`), not a shorter one: the second document's load and ready
-        // are WebKit's, and on a loaded runner they outlasted 60 s (#1526: `aPageChangeIsNeverCovered`, never landed after
-        // 63 s). A passing run returns as soon as it landed.
         let landed = await until(async: {
             guard recorder.ready == [1, 2], !Self.covered(controller), abs(Double(controller.readingTop) - target) <= 1,
                   let page = (try? await self.evaluate("return window.scrollY;", in: controller)) as? NSNumber else { return false }
             return abs(page.doubleValue - target) <= 1
-        })
+        }, timeout: .seconds(60))
         let state = await scrollState(of: controller)
         #expect(landed, "never landed at \(target) uncovered: \(state); \(RefreshFrames.trace(frames.list))")
         return (start, frames.list)
