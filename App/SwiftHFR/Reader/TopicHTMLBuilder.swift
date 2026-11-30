@@ -214,11 +214,13 @@ enum TopicHTMLBuilder {
         return html + "<span class=\"blocked-note\">Message masqué</span></summary>\n"
     }
 
-    /// A placeholder per video (LOT-071 D-071-2): nothing of the provider loads before a tap, which opens the player.
+    /// A placeholder per video (LOT-071 D-071-2): nothing of the provider loads before a tap, which opens the player. Not for YouTube:
+    /// its links are thumbnail cards (`videoCards`) that open the YouTube app or the browser of Réglages, never the player (#1564).
     private static func videos(of message: ReaderMessage) -> String {
-        guard !message.content.embeds.isEmpty else { return "" }
+        guard message.content.embeds.contains(where: { $0.provider != .youtube }) else { return "" }
         var html = "<div class=\"videos\">"
-        for (index, embed) in message.content.embeds.enumerated() {
+        // The index stays the embed's own in the message: the tap looks it up there.
+        for (index, embed) in message.content.embeds.enumerated() where embed.provider != .youtube {
             let name = providerName(embed.provider)
             html += "<button type=\"button\" class=\"video\" data-post=\"\(message.numreponse)\" data-video=\"\(index)\""
             html += " aria-label=\"Lire la vidéo \(name)\">Vidéo \(name) · toucher pour lire</button>"

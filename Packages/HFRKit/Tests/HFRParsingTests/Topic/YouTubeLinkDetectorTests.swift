@@ -3,7 +3,7 @@ import Testing
 @testable import HFRParsing
 
 /// #1037: plain YouTube video links of a message (thumbnail cards in the reader). The LOT-035 embed rule is tested in
-/// `MessageEmbedDetectorTests`; here only what the cards add: the accepted URL forms, the exclusions and the candidate rule.
+/// `MessageEmbedDetectorTests`; here only what the cards add: the accepted URL forms, the exclusions.
 @Suite("YouTube link detector")
 struct YouTubeLinkDetectorTests {
     private static func video(_ link: String) throws -> YouTubeVideoLink? {
@@ -89,16 +89,14 @@ struct YouTubeLinkDetectorTests {
         #expect(try Self.cards(inTable + spoiler) == [])
     }
 
-    @Test("A top-level link that LOT-035 turns into a player keeps its placeholder: no card for it")
-    func embedsExcluded() throws {
+    @Test("A top-level link that LOT-035 would embed gets a card too: YouTube never uses the player (#1564)")
+    func embedCandidatesGetACard() throws {
         let html = "<p>\(Self.link("https://youtu.be/aaa"))</p><p><b>\(Self.link("https://youtu.be/bbb"))</b></p>"
-        #expect(try YouTubeLinkDetector.cards(inNormalizedHTML: html).map(\.videoID) == ["bbb"])
-        // The embed rule itself is untouched: the first one is still the only embed.
+        #expect(try Self.cards(html) == ["aaa", "bbb"])
+        // The embed rule itself is untouched: the first one is still the only embed (the reader drops it for YouTube).
         #expect(try MessageEmbedDetector.embeds(inNormalizedHTML: html).map(\.sourceURL.absoluteString) == ["https://youtu.be/aaa"])
     }
 
-    /// Review round 1: a top-level link that LOT-035 does *not* embed (Shorts, an upper-case host: its patterns are case-sensitive and
-    /// need a `v=`) has no player either, so it gets the card.
     @Test("A top-level link without a player gets a card")
     func topLevelWithoutPlayer() throws {
         let shorts = "<p>\(Self.link("https://youtube.com/shorts/abc"))</p>"

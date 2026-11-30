@@ -6,7 +6,8 @@ import Testing
 
 /// #1037: a plain YouTube link of a message shows its thumbnail; a tap opens the YouTube app (universal link only), else the
 /// browser Réglages chooses. The thumbnail goes through the reader's cookie-less image client under policy C, and without it
-/// nothing shows but the link (#1564). The LOT-108 players are untouched (`VideoPlayerSheetTests`, `TopicHTMLBuilderTests`).
+/// nothing shows but the link (#1564). YouTube never uses LOT-108's player (#1564); the other providers' are untouched
+/// (`VideoPlayerSheetTests`, `TopicHTMLBuilderTests`).
 @MainActor
 @Suite(.serialized)
 struct ReaderVideoLinkTests: ReaderWebTesting {
@@ -42,15 +43,31 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(!page.contains("%C3%A9"))
     }
 
-    @Test func aTopLevelLinkKeepsOnlyItsPlayerPlaceholder() throws {
+    /// #1564: YouTube has no player placeholder, even for a link LOT-035 detects (top level); it gets the card.
+    @Test func aTopLevelYouTubeLinkGetsTheCardAndNoPlaceholder() throws {
         let link = "<p><a class=\"cLink\" href=\"\(Self.address)\">\(Self.address)</a></p>"
+        let page = html(for: link, embeds: [try Self.youTubeEmbed()])
+        #expect(page.contains("class=\"video-card\" href=\"\(Self.address)\""))
+        #expect(!page.contains("class=\"video\"") && !page.contains("toucher pour lire"))
+    }
+
+    /// Another provider keeps LOT-108's placeholder, untouched.
+    @Test func aVimeoLinkKeepsItsPlayerPlaceholder() throws {
         let embed = MessageEmbed(
-            provider: .youtube, sourceURL: try #require(URL(string: Self.address)),
-            embedURL: try #require(URL(string: "https://www.youtube.com/embed/dQw4w9WgXcQ?start=5")), startSeconds: 5
+            provider: .vimeo, sourceURL: try #require(URL(string: "https://vimeo.com/123")),
+            embedURL: try #require(URL(string: "https://player.vimeo.com/video/123"))
         )
+        let link = "<p><a class=\"cLink\" href=\"https://vimeo.com/123\">https://vimeo.com/123</a></p>"
         let page = html(for: link, embeds: [embed])
         #expect(page.contains("<button type=\"button\" class=\"video\" data-post=\"7\" data-video=\"0\""))
         #expect(!page.contains("video-card"))
+    }
+
+    private static func youTubeEmbed() throws -> MessageEmbed {
+        MessageEmbed(
+            provider: .youtube, sourceURL: try #require(URL(string: address)),
+            embedURL: try #require(URL(string: "https://www.youtube.com/embed/dQw4w9WgXcQ?start=5")), startSeconds: 5
+        )
     }
 
     @Test func aNamedLinkOrAChannelGetsNoCard() {
@@ -131,6 +148,25 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
             #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)], "\(selector)")
             #expect(recorder.videos.isEmpty, "\(selector)")
             #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
+        }
+    }
+
+    /// #1564: the operator's case, a top-level link with « Vidéos: Intégrée » (an embed is detected): the card and the link take the
+    /// same decision as in the nested case, and the player is never asked for.
+    @Test func aTopLevelLinkAndItsCardTakeTheSamePathAndNeverThePlayer() async throws {
+        let link = "<p><a class=\"cLink\" href=\"\(Self.address)\">\(Self.address)</a></p>"
+        for selector in ["a.video-card", ".content a.cLink"] {
+            let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: true)
+            let spy = OpenSpy(appTakesLinks: false)
+            controller.linkMenuEnvironment = spy.environment
+            controller.show(document(token: 1, content: link, embeds: [try Self.youTubeEmbed()]))
+            #expect(await until { recorder.ready == [1] })
+            #expect(try await domCount("button.video", in: controller) == 0)
+            _ = try await evaluate("document.querySelector(\"\(selector)\").click(); return true;", in: controller)
+            let url = try #require(URL(string: Self.address))
+            #expect(await until { recorder.links == [url] }, "\(selector)")
+            #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)], "\(selector)")
+            #expect(recorder.videos.isEmpty, "\(selector)")
         }
     }
 

@@ -7,12 +7,13 @@ import Testing
 /// The « Vidéos » setting (#691): the player on a tap (default) or the plain link, through the settings, the model and the page.
 @MainActor
 struct ReaderVideosModeTests {
-    private let link = "https://www.youtube.com/watch?v=abc"
-    private let player = "https://www.youtube.com/embed/abc"
+    /// Vimeo: YouTube has no player placeholder any more (#1564), the other providers keep LOT-108's.
+    private let link = "https://vimeo.com/123"
+    private let player = "https://player.vimeo.com/video/123"
 
     private func document(embedding: Bool) -> String {
         let embed = MessageEmbed(
-            provider: .youtube, sourceURL: url(link), embedURL: url(player)
+            provider: .vimeo, sourceURL: url(link), embedURL: url(player)
         )
         let content = MessageContent(html: "<p><a class=\"cLink\" href=\"\(link)\">\(link)</a></p>", embeds: [embed])
         var page = readerPage(page: 1)
@@ -48,13 +49,30 @@ struct ReaderVideosModeTests {
         #expect(providerLoads(in: "<a href=\"https://www.youtube.com/watch?v=abc\">l</a>").isEmpty)
     }
 
-    /// A plain YouTube link nested in `<b>` is not a LOT-035 player candidate: #1037 gives it a thumbnail card (`ReaderVideoLinkTests`).
+    /// A plain YouTube link, nested or top-level (#1564): #1037 gives it a thumbnail card (`ReaderVideoLinkTests`).
     private func cardDocument(embedding: Bool) -> String {
         let address = "https://youtu.be/dQw4w9WgXcQ"
         let content = MessageContent(html: "<p><b><a class=\"cLink\" href=\"\(address)\">\(address)</a></b></p>")
         var page = readerPage(page: 1)
         page.messages[0].content = content
         return TopicHTMLBuilder.document(for: page, token: 1, options: ReaderRenderOptions(embedsVideos: embedding))
+    }
+
+    /// #1564: a top-level YouTube link, which LOT-035 detects as a player, gets the card and no placeholder, no pill: one rule for
+    /// every YouTube link. Another provider's link keeps LOT-108's placeholder.
+    @Test func aTopLevelYouTubeLinkIsACardNotAPlayerPlaceholder() {
+        let address = "https://youtu.be/dQw4w9WgXcQ"
+        let embed = MessageEmbed(
+            provider: .youtube, sourceURL: url(address), embedURL: url("https://www.youtube.com/embed/dQw4w9WgXcQ")
+        )
+        var page = readerPage(page: 1)
+        page.messages[0].content = MessageContent(
+            html: "<p><a class=\"cLink\" href=\"\(address)\">\(address)</a></p>", embeds: [embed]
+        )
+        let html = TopicHTMLBuilder.document(for: page, token: 1)
+        #expect(html.contains("class=\"video-card\" href=\"\(address)\""))
+        #expect(!html.contains("class=\"video\"") && !html.contains("Vidéo YouTube · toucher pour lire"))
+        #expect(!html.contains("youtube.com/embed"))
     }
 
     @Test func integratedShowsTheThumbnailCardOfAPlainYouTubeLink() {
@@ -89,7 +107,7 @@ struct ReaderVideosModeTests {
     @Test func linkLeavesTheVideoALinkWithNoPlaceholder() {
         let html = document(embedding: false)
         #expect(!html.contains("class=\"video\""))
-        #expect(!html.contains("Vidéo YouTube"))
+        #expect(!html.contains("Vidéo Vimeo"))
         #expect(html.contains("href=\"\(link)\""), "the link stays a normal link")
         #expect(!html.contains("<iframe") && !html.contains("youtube.com/embed"))
     }

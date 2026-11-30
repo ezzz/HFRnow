@@ -39,8 +39,9 @@ public struct YouTubeVideoLink: Equatable, Sendable {
 /// Finds the plain YouTube video links of a message that the reader shows as a thumbnail card (#1037).
 ///
 /// A card is for an `a.cLink` that holds text only, whose text is the link's own address (a named link stays a text link), outside
-/// any table (quotes, spoilers and code are tables) and that is not one of LOT-035's player candidates: those keep their player
-/// placeholder (LOT-108) and are not touched. The signature is not part of `MessageContent.html`, so its links never get a card.
+/// any table (quotes, spoilers and code are tables). A top-level link LOT-035 would turn into a player has a card too: YouTube never
+/// uses LOT-108's player, one rule for every YouTube link (operator, 2026-11-30, #1564). The signature is not part of `MessageContent.html`,
+/// so its links never get a card.
 public enum YouTubeLinkDetector {
     /// The video of `url`: `youtu.be/<id>`, `youtube.com/watch?v=<id>` (also `www.` and `m.`) and `youtube.com/shorts/<id>`, over
     /// `http(s)`, without user info or port. A channel, a playlist, a handle or any other YouTube page is nil.
@@ -81,9 +82,6 @@ public enum YouTubeLinkDetector {
             guard link.children().isEmpty, link.childNodeSize() > 0, !hasTableAncestor(link), let href = try? link.attr("href"),
                   let url = URL(string: href), let video = video(for: url), let text = try? link.text(), isAddress(text, of: href)
             else { return nil }
-            // A link LOT-035 turns into a player keeps that placeholder. Its patterns are narrower (a `v=` on `youtube.com`, lower
-            // case), so a Shorts link or an upper-case host on a line of its own has no player and gets the card.
-            if MessageEmbedDetector.isCandidate(link, in: body), MessageEmbedDetector.embed(for: url) != nil { return nil }
             return YouTubeVideoLink(
                 sourceURL: video.sourceURL, videoID: video.videoID, startSeconds: video.startSeconds, postedAddress: href
             )
