@@ -1,6 +1,5 @@
 import HFRModels
 import SwiftUI
-import UIKit
 
 // Port of HFRswift/Swift/MainWindow.swift (ForumTopicsListView, ForumTopicsPaginationBar) @ 87fe0d1c and HFRswift/Swift/Favorites.swift
 // (FavoritesListView) @ 2440d79; the section title opens its category (`Favorites.swift:344-372` @ 87fe0d1c). Differences: « page x / y »
@@ -42,9 +41,16 @@ struct TopicListView: View {
     /// The row whose "Page numéro…" prompt is shown.
     @State private var pagePrompt: TopicSummary?
     @State private var pageText = ""
+    /// What the rows' menus do that this list owns (#1510).
+    @State private var rowActions = TopicListRowActions()
 
     var body: some View {
         let loader = counting(.body, model.loader, title: titleVisibility)
+        // Read here, in the list's body, not in the rows' lazy builders (#1510): the rows then observe nothing of the model, and a
+        // model change reaches a row only when its values change.
+        let groups = loader.value == nil ? [] : model.displayedGroups
+        let states = model.rowStates(of: groups, selection: selection)
+        let actions = updatedRowActions()
         List(selection: $selection) {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
@@ -53,15 +59,15 @@ struct TopicListView: View {
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
                 if loader.value != nil {
-                    ForEach(model.displayedGroups) { group in
+                    ForEach(groups) { group in
                         if let title = group.title {
                             Section {
-                                if !group.isCollapsed { rows(group.topics) }
+                                if !group.isCollapsed { rows(group.topics, states: states, actions: actions) }
                             } header: {
                                 header(group, title: title).themedBandHeader()
                             }
                         } else {
-                            rows(group.topics)
+                            rows(group.topics, states: states, actions: actions)
                         }
                     }
                 }
@@ -148,74 +154,28 @@ struct TopicListView: View {
         return RowTint(tint: accent.color, weight: accent.weight)
     }
 
-    private func rows(_ topics: [TopicSummary]) -> some View {
-        ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
-            let isSuper = counting(.row(topic.id), model.isSuperFavorite(topic))
-            TopicRowView(
-                topic: topic, isSuperFavorite: isSuper, markedRead: model.isMarkedRead(topic), showsFlag: model.hasFlag(topic),
-                flagIsTinted: TopicListView.flagPills(for: model.source)
+    /// The rows of a group (#1510): each a `TopicListRow` of values, skipped by SwiftUI while its values do not change.
+    private func rows(
+        _ topics: [TopicSummary], states: [TopicSummary.ID: TopicListRowState], actions: TopicListRowActions
+    ) -> some View {
+        ForEach(topics) { topic in
+            TopicListRow(
+                topic: topic, state: states[topic.id] ?? TopicListRowState(), model: model, filtering: filtering, actions: actions
             )
-                .themedRowText().listLookRow(isSelected: selection == topic, isAlternate: index.isMultiple(of: 2) == false)
-                .tag(topic)
-                .rowPill(
-                    TopicListView.rowTint(
-                        topic: topic, showsFlag: model.hasFlag(topic), isSuperFavorite: isSuper,
-                        flagPills: TopicListView.flagPills(for: model.source)
-                    ),
-                    isSuperFavorite: isSuper
-                )
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    if model.canMarkRead(topic) {
-                        Button { model.markRead(topic) } label: { Label("Lu", systemImage: "checkmark") }
-                    }
-                }
-                // #869: the favourite, then the super favourite, then legacy « Supprimer » (`TopicFlagButtons.swipe`).
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) { TopicFlagButtons(model: model).swipe(topic) }
-                .accessibilityActions {
-                    // The swipes, for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
-                    if model.canMarkRead(topic) { Button("Lu") { model.markRead(topic) } }
-                    TopicFlagButtons(model: model).voiceOver(topic)
-                }
-                .contextMenu { menu(topic) }
+            .equatable()
+            .tag(topic)
         }
     }
 
-    /// The row menu, in legacy order: the quick actions, then Lu, super favourite, Supprimer and the post filter. What cannot run
-    /// now is left out, not dimmed (HIG › Context menus, #1162).
-    @ViewBuilder
-    private func menu(_ topic: TopicSummary) -> some View {
-        if let open {
-            if let opening = TopicQuickActions.firstPage(of: topic) {
-                Button("Première page", systemImage: "backward.end") { open(topic, opening) }
-            }
-            if let opening = TopicQuickActions.lastPage(of: topic) {
-                Button("Dernière page", systemImage: "forward.end") { open(topic, opening) }
-            }
-            if let opening = TopicQuickActions.lastReply(of: topic, in: model.source) {
-                Button("Dernière réponse", systemImage: "text.append") { open(topic, opening) }
-            }
-            Button("Page numéro…", systemImage: "number") {
-                pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
-                pagePrompt = topic
-            }
+    /// Hands the rows' menus what this build of the list does (the owner's `open`, this list's page prompt). Not observed: the
+    /// menus read it when they open.
+    private func updatedRowActions() -> TopicListRowActions {
+        rowActions.open = open
+        rowActions.askPage = { [pageText = $pageText, pagePrompt = $pagePrompt] topic in
+            pageText.wrappedValue = "\(TopicQuickActions.suggestedPage(of: topic))"
+            pagePrompt.wrappedValue = topic
         }
-        if let link = TopicQuickActions.link(of: topic) {
-            Button("Copier le lien", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = link.absoluteString
-                AccessibilityNotification.Announcement("Lien copié").post()
-            }
-        }
-        Divider()
-        if model.canMarkRead(topic) {
-            Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
-        }
-        TopicFlagButtons(model: model).menu(topic)
-        if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isBusy) {
-            Divider()
-            Button { filtering.start(opening: topic) } label: {
-                Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease.circle")
-            }
-        }
+        return rowActions
     }
 
     /// EXPERIMENTAL(denseRows, #905 F): bold section titles in the dense view; nil keeps the default weight.

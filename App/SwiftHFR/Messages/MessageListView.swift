@@ -22,9 +22,21 @@ struct MessageListView: View {
     /// "Page numéro…" of a row menu: the row asked about, and the page typed.
     @State private var pagePrompt: TopicSummary?
     @State private var pageText = ""
+    /// What the rows' menus do that this list owns (#1510).
+    @State private var rowActions = TopicListRowActions()
 
     var body: some View {
         let loader = model.loader
+        // Built here, not in the rows' lazy builders (#1510): a row then observes nothing of the model and is built again only
+        // when its values change.
+        let actions = updatedRowActions()
+        let rows = loader.value == nil ? [] : model.visibleThreads.enumerated().map { index, thread in
+            // EXPERIMENTAL(mpDarkTopic, #858): `showsUnread` replaces `isUnread` (a group left before its last page).
+            MessageListRow(
+                thread: thread, isUnread: model.showsUnread(thread), flagLabel: model.flagLabel(for: thread),
+                isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false, model: model, actions: actions
+            )
+        }
         List(selection: Binding(get: { model.selected }, set: { model.selected = $0 })) {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
@@ -32,26 +44,8 @@ struct MessageListView: View {
                 // A row of the list under the large title, like the category list's filter: it scrolls away with the content (#1013).
                 if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
                 if loader.value != nil {
-                    ForEach(Array(model.visibleThreads.enumerated()), id: \.element.id) { index, thread in
-                        // EXPERIMENTAL(mpDarkTopic, #858): `showsUnread` replaces `isUnread` (a group left before its last page).
-                        MessageRowView(
-                            thread: thread, isUnread: model.showsUnread(thread),
-                            flagLabel: model.flagLabel(for: thread)
-                        )
-                        .themedRowText()
-                        // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
-                        .rowPill(MessageRowView.rowTint(isUnread: model.showsUnread(thread)))
-                        .listLookRow(isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false)
-                        .tag(thread)
-                        // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
-                        .contextMenu {
-                            TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in
-                                model.open(thread, at: opening)
-                            }, askPage: { topic in
-                                pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
-                                pagePrompt = topic
-                            })
-                        }
+                    ForEach(rows, id: \.thread.id) { row in
+                        row.equatable().tag(row.thread)
                     }
                 }
             }
@@ -112,6 +106,16 @@ struct MessageListView: View {
         }
     }
 
+    /// Hands the rows' menus this list's page prompt (« Page numéro… » opens on the row's current page). Not observed: the menus
+    /// read it when they open.
+    private func updatedRowActions() -> TopicListRowActions {
+        rowActions.askPage = { [pageText = $pageText, pagePrompt = $pagePrompt] topic in
+            pageText.wrappedValue = "\(TopicQuickActions.suggestedPage(of: topic))"
+            pagePrompt.wrappedValue = topic
+        }
+        return rowActions
+    }
+
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<MessageListContent>) -> some View {
         if let content = loader.value {
@@ -126,6 +130,40 @@ struct MessageListView: View {
         } else {
             ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
+    }
+}
+
+/// One conversation row with its menu (#1510): a view of values and stable references, skipped by SwiftUI while they do not
+/// change (`.equatable()` at the call site). The menu is `TopicRowMenu`, a view built when it opens.
+private struct MessageListRow: View {
+    let thread: PrivateMessageThread
+    let isUnread: Bool
+    let flagLabel: String?
+    let isSelected: Bool
+    let isAlternate: Bool
+    let model: MessageListModel
+    let actions: TopicListRowActions
+
+    var body: some View {
+        MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel)
+            .themedRowText()
+            // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
+            .rowPill(MessageRowView.rowTint(isUnread: isUnread))
+            .listLookRow(isSelected: isSelected, isAlternate: isAlternate)
+            // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
+            .contextMenu {
+                TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in
+                    model.open(thread, at: opening)
+                }, askPage: { [actions] topic in actions.askPage(topic) })
+            }
+    }
+}
+
+/// Equal inputs draw the same row.
+extension MessageListRow: Equatable {
+    nonisolated static func == (lhs: MessageListRow, rhs: MessageListRow) -> Bool {
+        lhs.thread == rhs.thread && lhs.isUnread == rhs.isUnread && lhs.flagLabel == rhs.flagLabel && lhs.isSelected == rhs.isSelected
+            && lhs.isAlternate == rhs.isAlternate && lhs.model === rhs.model && lhs.actions === rhs.actions
     }
 }
 

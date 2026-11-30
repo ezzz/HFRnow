@@ -148,6 +148,22 @@ final class TopicListModel {
     private let dataSource: any ForumDataSource
     private let isLoggedIn: @Sendable () async -> Bool
 
+    /// What `displayedGroups` is computed from.
+    private struct GroupsKey: Equatable {
+        let content: Int
+        let hasContent: Bool
+        let layout: FavoritesLayoutOptions?
+        let collapsed: Set<String>
+        let supers: Set<TopicID>
+        let removed: [TopicSummary.ID: Int]
+        let added: [TopicSummary.ID: Int]
+    }
+    @ObservationIgnored private var groupsMemo: (key: GroupsKey, groups: [TopicGroup])?
+    #if DEBUG
+    /// Test seam (#1510): how many times `displayedGroups` was computed rather than kept.
+    @ObservationIgnored private(set) var groupings = 0
+    #endif
+
     /// Creates the model; `isLoggedIn` is read when a load starts. `favorites` lays out the flags and favourites sources only
     /// (and gives the super-favourites when `superFavorites` is nil), `topicFilter` applies to a category's list.
     init(
@@ -166,7 +182,24 @@ final class TopicListModel {
 
     /// The groups to show: the loaded ones, laid out by the favourites options when there are some. On flags and favourites
     /// a row whose flag was removed leaves the list (legacy `removeTopic`); a forum row stays, without its flag.
+    /// Kept until one of its inputs changes (#1510): the list reads it at every build, a selection change included.
     var displayedGroups: [TopicGroup] {
+        // Every input is read here, so the reader observes each of them, even when the kept groups are returned.
+        let key = GroupsKey(
+            content: loader.valueVersion, hasContent: loader.value != nil, layout: favorites?.layout,
+            collapsed: favorites?.collapsedSections ?? [], supers: favorites?.superFavorites ?? [],
+            removed: removedFlags, added: addedFavorites
+        )
+        if let groupsMemo, groupsMemo.key == key { return groupsMemo.groups }
+        let groups = groupsNow()
+        groupsMemo = (key, groups)
+        #if DEBUG
+        groupings += 1
+        #endif
+        return groups
+    }
+
+    private func groupsNow() -> [TopicGroup] {
         guard let content = loader.value else { return [] }
         let groups: [TopicGroup]
         if let favorites, let page = content.favoritesPage { groups = favorites.groups(for: page) } else { groups = content.groups }

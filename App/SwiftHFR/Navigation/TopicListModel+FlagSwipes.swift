@@ -30,7 +30,7 @@ extension TopicListModel {
     /// The name of the flag removal on this row: « Retirer des favoris » on a favourite, legacy « Supprimer » on another flag
     /// (the same `manageaction.php` POST, `TopicFlagFlow.removeFavoriteFromList`).
     func removeFlagTitle(_ topic: TopicSummary) -> String {
-        isFavorite(topic) ? "Retirer des favoris" : "Supprimer"
+        TopicRowFlagState(isFavorite: isFavorite(topic)).removeTitle
     }
 
     /// « Ajouter aux favoris » is offered: logged in, a forum topic that is not a favourite. It is the row's first trailing
@@ -76,7 +76,7 @@ extension TopicListModel {
 
     /// The super-favourite label that follows the row's state.
     func superFavoriteTitle(_ topic: TopicSummary) -> String {
-        isMarkedSuperFavorite(topic) ? "Retirer des super favoris" : "Ajouter aux super favoris"
+        TopicRowFlagState(isMarkedSuper: isMarkedSuperFavorite(topic)).superTitle
     }
 
     /// The title of the row-action alert: what failed (HIG › Alerts, #1175).

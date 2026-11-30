@@ -1,5 +1,6 @@
 import Foundation
 import HFRModels
+import Synchronization
 
 /// A topic page to open from a row's menu, and where on it.
 struct TopicOpening: Hashable, Sendable {
@@ -22,7 +23,7 @@ enum TopicQuickActions {
 
     /// "Dernière page", at its top (legacy `aURLOfLastPage ?? aURL`): the row's last-page link, page taken from the link.
     static func lastPage(of topic: TopicSummary) -> TopicOpening? {
-        if let target = ReaderTarget(link: topic.lastPagePath, fallbackTopic: topic.topicID), target.numreponse == nil {
+        if let target = read(topic.lastPagePath, fallbackTopic: topic.topicID), target.numreponse == nil {
             return TopicOpening(target: target.atPage(target.page))
         }
         return page(topic.pageCount, of: topic)
@@ -38,7 +39,7 @@ enum TopicQuickActions {
     /// "Dernière réponse" of a list that is no topic list (search results: legacy `lastReplyURL`, last post first).
     static func lastReply(of topic: TopicSummary, usingLastPost: Bool) -> TopicOpening? {
         if usingLastPost, let path = topic.lastPost?.path,
-           let target = ReaderTarget(link: path, fallbackTopic: topic.topicID) {
+           let target = read(path, fallbackTopic: topic.topicID) {
             return TopicOpening(target: target, atLastMessage: true)
         }
         guard var opening = lastPage(of: topic) else { return nil }
@@ -50,7 +51,7 @@ enum TopicQuickActions {
     /// `searchMatchURL`, `initialScroll: .top`). Nil when the row names no match.
     static func searchMatch(of topic: TopicSummary) -> TopicOpening? {
         guard let hit = topic.searchHit,
-              let target = ReaderTarget(link: hit.postPath, fallbackTopic: topic.topicID) else { return nil }
+              let target = read(hit.postPath, fallbackTopic: topic.topicID) else { return nil }
         return TopicOpening(target: target)
     }
 
@@ -66,7 +67,7 @@ enum TopicQuickActions {
     static func page(_ number: Int, of topic: TopicSummary) -> TopicOpening? {
         guard pages(of: topic).contains(number) else { return nil }
         if let topicID = topic.topicID { return TopicOpening(target: ReaderTarget(source: .topic(topicID), page: number)) }
-        guard let target = ReaderTarget(link: topic.firstPagePath ?? topic.path) else { return nil }
+        guard let target = read(topic.firstPagePath ?? topic.path) else { return nil }
         return TopicOpening(target: target.atPage(number))
     }
 
@@ -74,7 +75,28 @@ enum TopicQuickActions {
     /// last page, else the last post); nil when none is a forum link.
     static func link(of topic: TopicSummary) -> URL? {
         let candidates = [topic.firstPagePath, topic.path, topic.lastPagePath, topic.lastPost?.path]
-        return candidates.lazy.compactMap { $0.flatMap(ReaderTarget.forumURL) }.first
+        return candidates.lazy.compactMap { candidate in
+            candidate.flatMap { link in
+                countLinkRead()
+                return ReaderTarget.forumURL(link)
+            }
+        }.first
+    }
+
+    /// Test seam (#1510): the links these actions have routed. Routing a row's links costs main-thread time (measured on device: about
+    /// 45 % of a return to Favoris when every row built its menu), so a list must route them only when a menu opens or runs.
+    static let linkReads = Atomic<Int>(0)
+
+    /// `link` read by LOT-095's router, counted for `linkReads`.
+    private static func read(_ link: String, fallbackTopic: TopicID? = nil) -> ReaderTarget? {
+        countLinkRead()
+        return ReaderTarget(link: link, fallbackTopic: fallbackTopic)
+    }
+
+    private static func countLinkRead() {
+        #if DEBUG
+        linkReads.add(1, ordering: .relaxed)
+        #endif
     }
 }
 

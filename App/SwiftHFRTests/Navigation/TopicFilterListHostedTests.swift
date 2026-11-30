@@ -7,6 +7,16 @@ import SwiftUI
 import Testing
 import UIKit
 
+/// #870: the hosted list drew this page's rows through `TopicRowView`. Since #1510 the list builds the rows it shows, no longer
+/// every loaded row, so the rows below the screen are not built: the check is that the rows drawn came through `TopicRowView`.
+@MainActor
+func expectRowsDrawnThroughTopicRowView(
+    _ topics: [TopicSummary], since baseline: [String: Int], sourceLocation: SourceLocation = #_sourceLocation
+) {
+    let drawn = topics.filter { (TopicRowView.builds[$0.id] ?? 0) > (baseline[$0.id] ?? 0) }
+    #expect(topics.isEmpty || !drawn.isEmpty, "no row of the page reached TopicRowView", sourceLocation: sourceLocation)
+}
+
 /// A topic list of one forum on a filter, hosted as a window.
 struct HostedFilteredList {
     let window: UIWindow
@@ -111,10 +121,8 @@ struct TopicFilterListHostedTests {
             hosted.window.rootViewController = nil
         }
         #expect(hosted.model.loadedFilter == filter.flag.filter)
-        // `TopicRowView` itself was built for every loaded row, whatever the filter.
-        for topic in hosted.page.topics {
-            #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
-        }
+        // `TopicRowView` itself drew the rows on screen, whatever the filter.
+        expectRowsDrawnThroughTopicRowView(hosted.page.topics, since: baseline)
         #expect(!hosted.page.topics.isEmpty, "\(filter) capture has no rows")
         // The Tous / Favoris / Suivis / Lus control is the one `TopicFlagFilterPicker` of `ForumScopeBar`
         // (`MainWindow.swift:683-696` @ 87fe0d1c).
@@ -139,9 +147,7 @@ struct TopicFilterListHostedTests {
         #expect(hosted.model.loader.value?.groups.flatMap(\.topics).count == hosted.page.topics.count)
         #expect(hosted.model.loadedFilter == filter.flag.filter)
         #expect(!hosted.page.topics.isEmpty)
-        for topic in hosted.page.topics {
-            #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
-        }
+        expectRowsDrawnThroughTopicRowView(hosted.page.topics, since: baseline)
     }
 
     /// Screenshots for the issue: only when `SHOTS_DIR` names a folder (fixture data, anonymized).
