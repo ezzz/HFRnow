@@ -74,7 +74,7 @@ struct TopicListRow: View {
             topic: topic, isSuperFavorite: state.isSuperFavorite, markedRead: state.markedRead, showsFlag: state.showsFlag,
             flagIsTinted: state.flagPills, now: state.now
         )
-        .themedRowText().listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
+        .themedRowText()
         .rowPill(
             TopicListView.rowTint(
                 topic: topic, showsFlag: state.showsFlag, isSuperFavorite: state.isSuperFavorite, flagPills: state.flagPills

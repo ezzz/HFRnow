@@ -148,15 +148,24 @@ struct RegularWidthListStyleTests {
             return rows.count >= 3
         }
         model.favorites.selectedTopic = topicSummary(1)
-        try await Task.sleep(for: .milliseconds(800))
-        window.layoutIfNeeded()
-        // The two topic rows are the list's last two cells (the large title and the section come first).
-        let cells = try #require(contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY }, "no list")
-        try #require(cells.count >= 2, "rows \(cells.count)")
-        let selected = cells[cells.count - 2].convert(cells[cells.count - 2].bounds, to: nil)
-        let other = cells[cells.count - 1].convert(cells[cells.count - 1].bounds, to: nil)
-        let selectedColour = colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3))
-        let otherColour = colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3))
-        #expect(selectedColour.count == 3 && selectedColour != otherColour, "selected \(selectedColour), other \(otherColour)")
+        // Polled, not a fixed wait, with a layout pass on every try: the highlight has to survive repeated layout passes. A fixed
+        // 800 ms wait and a single layout hid a highlight that a later pass dropped (#1572, failed twice on CI).
+        var selectedColour: [UInt8] = []
+        var otherColour: [UInt8] = []
+        var rowCount = 0
+        await until(every: .milliseconds(50)) {
+            window.layoutIfNeeded()
+            // The two topic rows are the list's last two cells (the large title and the section come first).
+            let cells = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
+            rowCount = cells.count
+            guard cells.count >= 2 else { return false }
+            let selected = cells[cells.count - 2].convert(cells[cells.count - 2].bounds, to: nil)
+            let other = cells[cells.count - 1].convert(cells[cells.count - 1].bounds, to: nil)
+            selectedColour = colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3))
+            otherColour = colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3))
+            return selectedColour.count == 3 && selectedColour != otherColour
+        }
+        #expect(selectedColour.count == 3 && selectedColour != otherColour,
+                "selected \(selectedColour), other \(otherColour), rows \(rowCount)")
     }
 }

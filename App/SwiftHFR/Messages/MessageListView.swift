@@ -49,7 +49,9 @@ struct MessageListView: View {
                 if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
                 if loader.value != nil {
                     ForEach(rows, id: \.thread.id) { row in
-                        row.equatable().tag(row.thread)
+                        // The row background outside the equatable row, beside the tag: set inside it, the dense look's
+                        // selection highlight was lost on a later layout pass (#1572).
+                        row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate).tag(row.thread)
                     }
                 }
             }
@@ -156,7 +158,6 @@ struct MessageListRow: View {
             .themedRowText()
             // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
             .rowPill(MessageRowView.rowTint(isUnread: isUnread))
-            .listLookRow(isSelected: isSelected, isAlternate: isAlternate)
             // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
             .contextMenu {
                 TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in

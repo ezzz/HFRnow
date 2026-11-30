@@ -162,11 +162,13 @@ struct TopicListView: View {
         _ topics: [TopicSummary], states: [TopicSummary.ID: TopicListRowState], actions: TopicListRowActions
     ) -> some View {
         ForEach(topics) { topic in
-            TopicListRow(
-                topic: topic, state: states[topic.id] ?? TopicListRowState(), model: model, filtering: filtering, actions: actions
-            )
-            .equatable()
-            .tag(topic)
+            let state = states[topic.id] ?? TopicListRowState()
+            TopicListRow(topic: topic, state: state, model: model, filtering: filtering, actions: actions)
+                .equatable()
+                // The row background outside the equatable row, beside the tag: set inside it, the dense look's selection
+                // highlight was lost on a later layout pass (#1572, `denseLookKeepsTheSelectedTopicHighlighted`).
+                .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
+                .tag(topic)
         }
     }
 
