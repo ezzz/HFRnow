@@ -31,27 +31,39 @@ struct ListLookSourceTests {
         return result
     }
 
-    /// Whether the file builds a `List` (a line that starts with `List {` or `List(`; `ForEach` and `LazyVStack` are not lists).
-    static func buildsList(_ text: String) -> Bool {
-        text.contains(/(?m)^\s*List(\(|\s*\{)/)
+    private static func codeLines(_ text: String) -> [Substring] {
+        text.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.drop { $0 == " " }.hasPrefix("//") }
     }
 
-    static func callsListLook(_ text: String) -> Bool { text.contains(".listLook()") }
+    /// How many `List` the file builds (a code line that starts with `List {` or `List(`; `ForEach` and `LazyVStack` are not lists).
+    static func listCount(_ text: String) -> Int {
+        codeLines(text).count { $0.contains(/^\s*List(\(|\s*\{)/) }
+    }
+
+    /// How many `.listLook()` the file calls, comments left out.
+    static func listLookCount(_ text: String) -> Int { codeLines(text).count { $0.contains(".listLook()") } }
+
+    static func buildsList(_ text: String) -> Bool { listCount(text) > 0 }
+    /// Every list of the file takes the look: a file with two lists and one call fails.
+    static func allListsCallListLook(_ text: String) -> Bool { listLookCount(text) >= listCount(text) }
 
     @Test func detectsAListAndTheLook() {
         #expect(Self.buildsList("        List {\n            Text(\"a\")\n        }"))
         #expect(Self.buildsList("    List(selection: $selection) {"))
         #expect(!Self.buildsList("    let rows = ForEach(items) { Text($0) }"))
         #expect(!Self.buildsList("    // a List { in a comment's middle"))
-        #expect(Self.callsListLook("}\n.listLook()\n.navigationTitle(\"a\")"))
-        #expect(!Self.callsListLook(".listLookRows()"))
+        #expect(Self.listLookCount("}\n.listLook()\n.navigationTitle(\"a\")") == 1)
+        #expect(Self.listLookCount(".listLookRows()") == 0)
+        #expect(Self.listLookCount("// .listLook() in a comment") == 0)
+        #expect(!Self.allListsCallListLook("List {\n}\n.listLook()\nList {\n}"))
+        #expect(Self.allListsCallListLook("List {\n}\n.listLook()\nList {\n}\n.listLook()"))
     }
 
     /// Every list of the app takes `listLook()`: Offline was the one screen of the set that did not.
     @Test func everyListCallsListLook() throws {
         let missing = try Self.sources()
             .filter { !$0.file.hasPrefix("Experimental/") && Self.exempt[$0.file] == nil }
-            .filter { Self.buildsList($0.text) && !Self.callsListLook($0.text) }
+            .filter { !Self.allListsCallListLook($0.text) }
             .map(\.file)
         #expect(missing.isEmpty, "a List without listLook(): \(missing.joined(separator: ", "))")
     }
@@ -62,7 +74,7 @@ struct ListLookSourceTests {
         let sources = Dictionary(uniqueKeysWithValues: try Self.sources().map { ($0.file, $0.text) })
         for file in Self.exempt.keys.sorted() {
             let text = try #require(sources[file], "\(file) no longer exists: remove it from the allowlist")
-            #expect(Self.buildsList(text) && !Self.callsListLook(text), "\(file) no longer needs its exemption")
+            #expect(Self.buildsList(text) && !Self.allListsCallListLook(text), "\(file) no longer needs its exemption")
         }
     }
 

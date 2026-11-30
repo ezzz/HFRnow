@@ -19,35 +19,39 @@ struct OfflineTopicsView: View {
 
     var body: some View {
         List {
-            if let message = model.errorMessage {
-                Section { ThemedRows { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.themedError) } }
-            }
-            if model.topics.isEmpty, model.hasLoaded {
-                ContentUnavailableView(
-                    "Aucun sujet enregistré", systemImage: "arrow.down.circle",
-                    description: Text(
-                        "Dans un sujet, le menu « … » puis « Enregistrer cette page hors ligne » "
-                            + "garde ses pages pour les lire sans réseau."
+            // #1107: every row of the list takes its look, once for the whole content.
+            Group {
+                if let message = model.errorMessage {
+                    Section { ThemedRows { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.themedError) } }
+                }
+                if model.topics.isEmpty, model.hasLoaded {
+                    ContentUnavailableView(
+                        "Aucun sujet enregistré", systemImage: "arrow.down.circle",
+                        description: Text(
+                            "Dans un sujet, le menu « … » puis « Enregistrer cette page hors ligne » "
+                                + "garde ses pages pour les lire sans réseau."
+                        )
                     )
-                )
-                .listRowBackground(Color.clear)
-            }
-            ThemedRows {
-                ForEach(model.topics, id: \.topic) { topic in
-                    Button { opened = OfflineReaderTarget(topic: topic) } label: { OfflineTopicRow(topic: topic).themedRowText() }
-                        .buttonStyle(.plain)
-                        .swipeActions {
-                            Button("Supprimer", role: .destructive) { Task { await model.remove(topic) } }
-                        }
+                    .listRowBackground(Color.clear)
+                }
+                ThemedRows {
+                    ForEach(model.topics, id: \.topic) { topic in
+                        Button { opened = OfflineReaderTarget(topic: topic) } label: { OfflineTopicRow(topic: topic).themedRowText() }
+                            .buttonStyle(.plain)
+                            .swipeActions {
+                                Button("Supprimer", role: .destructive) { Task { await model.remove(topic) } }
+                            }
+                    }
+                }
+                if !model.topics.isEmpty {
+                    Section {
+                        ThemedRows { LabeledContent("Espace utilisé", value: OfflineSize.text(model.sizeOnDisk)) }
+                    }
                 }
             }
-            if !model.topics.isEmpty {
-                Section {
-                    ThemedRows { LabeledContent("Espace utilisé", value: OfflineSize.text(model.sizeOnDisk)) }
-                }
-            }
+            .listLookRows()
         }
-        // #572: the one list style, margins and dense look of every native list; the rows keep `ThemedRows`' outline positions.
+        // #572: the one list style, margins and dense look of every native list.
         .listLook()
         .navigationTitle("Sujets hors ligne")
         .navigationBarTitleDisplayMode(.inline)
