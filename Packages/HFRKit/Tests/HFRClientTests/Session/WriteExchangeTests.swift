@@ -119,6 +119,41 @@ struct WriteExchangeTests {
         #expect(outcome.requests.count == 2)
     }
 
+    /// #1521's write part: every write reads HFR's answer through `WriteAnswer.read`, fenced paths included.
+    @Test("A logged-out answer to a flag, an MP delete or a vote drops the confirmed check", arguments: ["flag", "list", "mp", "vote"])
+    func everyWriteDropsTheCheckOnLoggedOut(write: String) async throws {
+        let session = ScriptedFlagSession(
+            [.success(try Self.answer("W17c-mp-reply-logged-out-rejected"))], hashCheck: "fake-token"
+        )
+        let seed = await session.hashCheckSeed()
+        switch write {
+        case "flag":
+            let link = try #require(try FlagCapture.links(in: "R21-topic-p1-logged-in", path: "/user/addflag.php").first)
+            await #expect(throws: TopicFlagError.notLoggedIn) {
+                try await TopicFlagFlow().follow(.addFavorite, link: link, through: session, since: seed)
+            }
+        case "list":
+            await #expect(throws: TopicFlagError.notLoggedIn) {
+                try await TopicFlagFlow().removeFavoriteFromList(
+                    TopicID(category: .forum(13), topic: 1), through: session, since: seed
+                )
+            }
+        case "mp":
+            await #expect(throws: MPThreadDeleteError.notLoggedIn) {
+                try await DeletePrivateMessageFlow().send(
+                    TopicID(category: .privateMessages, topic: 1), through: session, since: seed
+                )
+            }
+        default:
+            let form = try PollVoteForm(poll: PollVoteFlowTests.poll("R83-public-own-topic-poll-form-logged-in"), choice: 1)
+            await #expect(throws: PollVoteError.notLoggedIn) {
+                try await PollVoteFlow().vote(form, through: session, since: seed)
+            }
+        }
+        #expect(await session.requests.count == 1)
+        #expect(await session.clearedChecks == 1)
+    }
+
     // MARK: - The gate
 
     @Test("The gate refuses a session with no identity after a valid check (drift 5: the vote's gate)")
@@ -134,6 +169,30 @@ struct WriteExchangeTests {
             result = .failure(error)
         }
         #expect(result == .failure(.loginChanged))
+        #expect(await session.requests.isEmpty)
+    }
+
+    /// LESSONS 50: the cancellation runs in a child task, whose value is awaited.
+    /// The cancellation wins over the gate's own refusals: a session with no identity, cancelled during its check, is a
+    /// cancellation, not `loginChanged`.
+    @Test("A write cancelled during its session check sends nothing and is a plain cancellation")
+    func cancelledDuringTheCheck() async throws {
+        let poll = try PollVoteFlowTests.poll("R83-public-own-topic-poll-form-logged-in")
+        let session = ScriptedFlagSession(
+            [.success(try Capture.response("W42-poll-vote-success", url: PollVoteFlow.voteURL))], hashCheck: "fake-token",
+            identity: nil
+        )
+        let result = await Task { () -> Result<PollVoteResult, PollVoteError> in
+            do throws(PollVoteError) {
+                return .success(try await PollVoteFlow().vote(1, in: poll, through: session, after: {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return .valid
+                }))
+            } catch {
+                return .failure(error)
+            }
+        }.value
+        #expect(result == .failure(.network(.cancelled)))
         #expect(await session.requests.isEmpty)
     }
 }

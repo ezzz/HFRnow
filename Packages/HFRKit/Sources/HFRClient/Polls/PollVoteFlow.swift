@@ -35,8 +35,8 @@ public struct PollVoteFlow: Sendable {
     /// The form is checked first, then the session (one GET of the profile page, which also records a fresh token, unless
     /// one confirmed it less than 60 s ago, #1424),
     /// then one POST to `/user/vote.php?config=hfr.inc` carries the account's token.
-    /// - Throws: `notVotable`, `unsupportedPoll`, `invalidChoice`, `sessionNotConfirmed`, `missingToken`, `alreadyVoted`,
-    ///   `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
+    /// - Throws: `notVotable`, `unsupportedPoll`, `invalidChoice`, `sessionNotConfirmed`, `loginChanged`, `missingToken`,
+    ///   `alreadyVoted`, `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
     public func vote(_ choice: Int, in poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult {
         try await refresh.gatedWrite(in: session) { check async throws(PollVoteError) -> PollVoteResult in
             try await vote(choice, in: poll, through: session, after: check)

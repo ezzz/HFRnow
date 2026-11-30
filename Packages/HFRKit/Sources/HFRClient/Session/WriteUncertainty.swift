@@ -10,7 +10,8 @@ public enum WriteUncertainty: Sendable, Equatable {
     /// context's confirmation); `message` is its `.hop` text, if any.
     case unrecognizedAnswer(message: String?)
     /// HFR confirmed something, but not this write (another write's sentence, or this one's with a refresh to another
-    /// page); `message` is HFR's sentence.
+    /// page); `message` is HFR's sentence. Optional for `PostingUncertainty`'s callers (the composer's texts match on
+    /// it); since #1544 every write sets it. A vote never gives this case: its sentence is its own (`Context.pollVote`).
     case unexpectedConfirmation(message: String?)
 }
 

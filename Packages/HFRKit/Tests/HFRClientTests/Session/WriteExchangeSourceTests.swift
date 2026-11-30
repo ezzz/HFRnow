@@ -17,28 +17,25 @@ import Testing
         }
     }
 
-    /// The write flows: the rules below hold in every one of them.
-    private static let writeFlows = [
-        "Flags/", "MPDelete/", "Polls/", "Posting/", "Alert/"
-    ]
-
-    private func writeFlowFiles() throws -> [(name: String, text: String)] {
-        let files = try swiftFiles(excluding: ["Session/WriteExchange.swift"])
-            .filter { file in Self.writeFlows.contains { file.name.hasPrefix($0) } }
-        #expect(files.count > 20)
+    /// Every file of `HFRClient` but `excluded`, so a write flow in a new folder is covered too.
+    private func files(but excluded: [String]) throws -> [(name: String, text: String)] {
+        let files = try swiftFiles(excluding: ["Session/WriteExchange.swift"] + excluded)
+        #expect(files.count > 80)
         return files
     }
 
+    /// `AQClient` reports to another service with its own uncertainty type (`AQCreateUncertainty`).
     @Test func theSendFailureRuleIsWrittenOnce() throws {
-        for file in try writeFlowFiles() {
+        for file in try files(but: ["AQ/AQClient.swift"]) {
             #expect(!file.text.contains(".unconfirmed(.transport("), "\(file.name) maps a send failure by hand: use WriteExchange.send")
             #expect(!file.text.contains("catch .invalidRequest"), "\(file.name) maps a send failure by hand: use WriteExchange.send")
         }
     }
 
     @Test func theSessionGateIsWrittenOnce() throws {
-        for file in try writeFlowFiles() {
-            #expect(!file.text.contains("health == .valid"), "\(file.name) gates a write by hand: use WriteExchange.confirmSession")
+        for file in try files(but: ["Session/SessionCheckWindow.swift"]) {
+            let gates = file.text.contains("health == .valid") || file.text.contains("case .valid")
+            #expect(!gates, "\(file.name) gates a write by hand: use WriteExchange.confirmSession")
             #expect(
                 !file.text.contains("() async throws(NetworkError) -> SessionHealth"),
                 "\(file.name) declares its own check type: use SessionRefreshFlow.WriteCheck"
@@ -46,21 +43,25 @@ import Testing
         }
     }
 
-    /// The `.hop` reads that remain in the flows are of pages read before a write (a form, a mark-read page), not of
-    /// HFR's answer to one.
+    /// The `.hop` reads that remain are of pages read before or instead of a write (a form, a mark-read page, a search),
+    /// not of HFR's answer to one. `PostingFlow` keeps its synchronous `confirmation(of:in:requestURL:postNumber:)` for the
+    /// capture tests; its `submit` reads through `WriteAnswer.read`.
     @Test func theAnswerClassifierIsWrittenOnce() throws {
-        for file in try writeFlowFiles() {
-            #expect(!file.text.contains("response.isRedirect"), "\(file.name) reads a write answer by hand: use WriteAnswer.read")
+        for file in try files(but: ["Search/TopicSearchFlow.swift"]) {
             let readsAnAnswer = file.text.contains("classify(html: response.decodedText()")
             #expect(!readsAnAnswer, "\(file.name) reads a write answer by hand: use WriteAnswer.read")
             #expect(!file.text.contains("catch .notLoggedIn"), "\(file.name) drops the confirmed check by hand: use WriteAnswer.read")
         }
+        for file in try files(but: ["Posting/PostingFlow.swift"]) {
+            #expect(!file.text.contains("WriteAnswer.classify("), "\(file.name) skips the check drop: use WriteAnswer.read")
+        }
+        let posting = try #require(try files(but: []).first { $0.name.hasSuffix("Posting/PostingFlow.swift") })
+        #expect(posting.text.components(separatedBy: "WriteAnswer.classify(").count == 2, "only the synchronous wrapper classifies")
     }
 
     /// `TopicFlagFlow.favoriteLink` keeps its own switch: it is a read before the write, whose failures are all `network`.
     @Test func theFencedSendIsSwitchedOnceForWrites() throws {
-        let owners = ["Session/WriteExchange.swift", "Posting/PostingSession.swift", "Flags/TopicFlagFlow.swift"]
-        for file in try swiftFiles(excluding: owners) {
+        for file in try files(but: ["Posting/PostingSession.swift", "Flags/TopicFlagFlow.swift"]) {
             #expect(!file.text.contains("FencedSend"), "\(file.name) switches a fenced send by hand: use WriteExchange.send")
         }
     }
