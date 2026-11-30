@@ -31,7 +31,8 @@ struct OwnPostMarkerTests {
     @Test func theQuoteBarsAndTheAvatarRingKeepTheirColours() throws {
         let css = try Self.css()
         #expect(css.contains("border: none; border-left: 2px solid var(--quote-border); background: transparent;"))
-        let quoteMe = "table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }"
+        let quoteMe = "table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent);"
+            + " border-left: 2px solid var(--action); }"
         #expect(css.contains(quoteMe))
         #expect(css.contains(".message.me .avatar { box-sizing: border-box; border: 2px solid var(--action); }"))
     }
