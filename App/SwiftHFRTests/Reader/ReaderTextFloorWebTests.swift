@@ -167,7 +167,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
             return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
             return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
         const a = lum(style.color), b = lum(background);
-        // The footer's content edge is the article's own padding edge (`--edge`, where the header row ends, #1561).
+        // The footer's content edge is the article's own side padding edge (where the header row ends, #1561).
         const edge = (f) => f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight);
         const headerRight = document.querySelector('.message .header').getBoundingClientRect().right;
         const footer = { right: edge(document.querySelector('.message .trailer')) };

@@ -193,7 +193,7 @@ a { color: var(--link); }
    a deliberate difference from legacy's speech-bubble image, `.quotedhfrlink`, `style-liste.css:419-431` @ 87fe0d1c). Border and text take
    the trailer's colour (`--secondary`, the continuation's faded one in a continuation) and its size: never larger than the "édité par"
    note, so it sets no size of its own. The note and the pill share a baseline (`align-items: baseline`, equal top margins), which replaces
-   the 0.2em raise of the old bubble (#1039, 2026-11-18). The footer ends at the article's own padding edge (the `--edge` inset, where the header row ends, so the pill lines up with the header's « + » side; operator, 2026-11-30: against the card's right edge with a margin, not on the text column), so with no count the note is flush with that edge; with one, `gap`
+   the 0.2em raise of the old bubble (#1039, 2026-11-18). The footer ends at the article's own padding edge (the article's own side padding, where the header row ends, so the pill lines up with the header's « + » side; operator, 2026-11-30: against the card's right edge with a margin, not on the text column), so with no count the note is flush with that edge; with one, `gap`
    keeps the two apart and a long note wraps (`min-width: 0`) instead of running under the pill (`flex: none`), and where the pill is too wide for the note to keep 6em beside it (the largest Dynamic Type sizes) the pill drops to its own line at the right (`flex-wrap`). With a link it is a
    tap target: a box of at least 44 px by 44 px centred on the pill, and the system's own press highlight (no custom effect); the "+"
    button of the next message is positioned too and comes later, so it wins where the two overlap. */
@@ -394,6 +394,8 @@ table.quote-blocked { background: color-mix(in srgb, var(--text) var(--blocked-t
 /* The children's 1em stops at the side padding's cap (#1439), as the article's own padding. */
 .message.blocked .blocked-post > :not(summary) { margin-left: min(1em, var(--type-cap)); margin-right: min(1em, var(--type-cap)); }
 .message.blocked .blocked-post[open] { padding-bottom: 0.75em; }
+/* The footer's 1em is its own small size, the header row's is the body size: take the header's so both end on the same edge (#1561). */
+.message.blocked .blocked-post > .trailer { margin-right: min(var(--fs-body), var(--type-cap)); }
 .blocked-summary { display: flex; align-items: center; gap: 0.5em; padding: 0.5em min(1em, var(--type-cap)); color: var(--secondary); font-size: var(--fs-85); cursor: pointer; }
 .blocked-author { font-weight: 600; }
 .blocked-note { margin-left: auto; }
