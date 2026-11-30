@@ -148,9 +148,7 @@ struct TopicReaderView: View {
         }
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
-        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { action in
-            if let controller { controller.openConfirmed(action, otherwise: { open($0) }) } else { open(action) }
-        }))
+        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
         .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
