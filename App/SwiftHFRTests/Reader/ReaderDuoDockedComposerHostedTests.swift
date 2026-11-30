@@ -21,6 +21,8 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
         case cover
         /// The inner screen in landscape: 890 × 626, regular in both dimensions, the split with the list beside the reader.
         case innerLandscape
+        /// The inner screen in portrait: 1004 × 1427, regular in both dimensions, the topic alone (LOT-147).
+        case innerPortrait
         /// A regular iPhone in portrait (402 × 874, compact width): only off a foldable.
         case regularIPhone
     }

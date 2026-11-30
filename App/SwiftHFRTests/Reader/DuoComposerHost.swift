@@ -12,14 +12,33 @@ import UIKit
 struct DuoComposerHost {
     let window: UIWindow
     let root: RootModel
-    /// The tab whose topic is open: Favoris, or Catégories.
+    /// The tab whose topic is open: Favoris, or Catégories (Favoris' for a conversation of Messages).
     let navigation: NavigationModel
     let reader: TopicReaderModel
     let drafts: DraftStore
     let box: DuoFramesBox
 
+    /// Where the topic is opened from.
+    enum Tab: CaseIterable, Sendable {
+        case favorites, categories, messages
+
+        var rootTab: RootTab {
+            switch self {
+            case .favorites: .favorites
+            case .categories: .categories
+            case .messages: .messages
+            }
+        }
+    }
+
     /// The roots in `layout`, a topic open, its page shown with its reply form; in Catégories when `categories`.
     static func open(layout: ReaderDuoDockedComposerHostedTests.Layout, categories: Bool = false) async throws -> DuoComposerHost {
+        try await open(layout: layout, tab: categories ? .categories : .favorites)
+    }
+
+    /// The roots in `layout`, a topic of `tab` open (a conversation in Messages), its page shown with its reply form.
+    static func open(layout: ReaderDuoDockedComposerHostedTests.Layout, tab: Tab) async throws -> DuoComposerHost {
+        let categories = tab == .categories
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
         let pages = FakeTopicPages { target in page(target.page) }
@@ -30,20 +49,28 @@ struct DuoComposerHost {
             favorites: NavigationModel(dataSource: data, forums: forums, sessionIsLoggedIn: { true }, topicPages: pages,
                                        startupSource: .flagged),
             messages: MessageListModel(source: FakePrivateMessages(), isLoggedIn: { true }, topicPages: pages),
-            store: InMemorySettingsStore(), initial: .tab(categories ? .categories : .favorites)
+            store: InMemorySettingsStore(), initial: .tab(tab.rootTab)
         )
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let box = DuoFramesBox()
         let window = try hostedWindow(root: root, environment: environment(data: data, pages: pages, drafts: drafts), box: box,
                                       layout: layout)
         let navigation = categories ? root.categories : root.favorites
-        if categories {
+        let shownReader: @MainActor () -> TopicReaderModel?
+        switch tab {
+        case .categories:
             navigation.selectedSource = .forum(.forum(13), title: "Forum")
             navigation.selectedTopic = topicSummary(10) // the first topic of `topicPage(page: 1)`
-        } else {
+            shownReader = { navigation.selectedTopic.flatMap(navigation.reader(for:)) }
+        case .favorites:
             navigation.selectedTopic = favoriteTopic(1)
+            shownReader = { navigation.selectedTopic.flatMap(navigation.reader(for:)) }
+        case .messages:
+            let thread = messageThread(4242)
+            root.messages.selected = thread
+            shownReader = { root.messages.selected.flatMap(root.messages.reader(for:)) }
         }
-        let reader = try #require(await readerShown(navigation, window: window), "the topic is shown with its reply form")
+        let reader = try #require(await readerShown(shownReader, window: window), "the topic is shown with its reply form")
         return DuoComposerHost(window: window, root: root, navigation: navigation, reader: reader, drafts: drafts, box: box)
     }
 
@@ -86,12 +113,11 @@ struct DuoComposerHost {
         return try #require(last, "the composer's card is never laid out: \(box.frames)")
     }
 
-    private static func readerShown(_ navigation: NavigationModel, window: UIWindow) async -> TopicReaderModel? {
+    private static func readerShown(_ current: @MainActor () -> TopicReaderModel?, window: UIWindow) async -> TopicReaderModel? {
         var shown: TopicReaderModel?
         await until(every: .milliseconds(50), timeout: .seconds(120)) {
             window.layoutIfNeeded()
-            guard let topic = navigation.selectedTopic, let reader = navigation.reader(for: topic),
-                  reader.hasShownDocument, reader.replyTarget != nil else { return false }
+            guard let reader = current(), reader.hasShownDocument, reader.replyTarget != nil else { return false }
             shown = reader
             return true
         }
@@ -144,6 +170,7 @@ struct DuoComposerHost {
         let (size, horizontal): (CGSize, UIUserInterfaceSizeClass) = switch layout {
         case .cover: (CGSize(width: 466, height: 678), .compact)
         case .innerLandscape: (CGSize(width: 890, height: 626), .regular)
+        case .innerPortrait: (CGSize(width: 1004, height: 1427), .regular)
         case .regularIPhone: (CGSize(width: 402, height: 874), .compact)
         }
         if layout == .cover, ReaderDuoDockedComposerHostedTests.isAFoldable { return }
