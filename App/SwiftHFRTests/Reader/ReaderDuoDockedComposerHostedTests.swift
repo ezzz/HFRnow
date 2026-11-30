@@ -90,9 +90,10 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
         #expect(hosted.reader.suspendsPageInteractions, "its composer is still open")
     }
 
-    /// #1568 (review of #1574): in Catégories the topic list is pushed over the forum list; its back button (and edge swipe)
+    /// #1568 (review of #1574): in Catégories the topic list is pushed over the forum list; its back button (or a back swipe)
     /// would clear the source, the topic and the reader with its draft. While the guard shields, the back button is hidden, a
-    /// touch where it was reaches no control, and a row's touch reaches the shield.
+    /// touch where it was reaches no control, neither back swipe (the edge's, the content's since iOS 26) would begin, and a
+    /// row's touch reaches the shield; once the composer is sent and closed, the back button and both swipes are back.
     @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
     func thePushedListsBackIsGoneWhileADraftIsOpen() async throws {
         let hosted = try await DuoComposerHost.open(layout: .innerLandscape, categories: true)
@@ -101,22 +102,32 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
         let pushed = try #require(stack.topViewController)
         #expect(!pushed.navigationItem.hidesBackButton, "a back button with no composer")
         let controlsBefore = Self.barControls(stack)
-        let swipeBefore = Self.swipeBegins(stack)
+        let swipesBefore = Self.swipes(stack)
+        print("[1568] swipes with no composer \(swipesBefore)")
+        try #require(swipesBefore.values.allSatisfy { $0 } && swipesBefore.count == 2, "both back swipes begin: \(swipesBefore)")
         try await openDraft(in: hosted)
         let hidden = await until({ hosted.window.layoutIfNeeded(); return pushed.navigationItem.hidesBackButton }, timeout: .seconds(10))
         #expect(hidden, "the pushed list's back button is hidden under a draft")
         // The back button is the bar's control that goes (the split's sidebar button, at the leading edge, stays).
         let gone = controlsBefore.filter { old in !Self.barControls(stack).contains { $0 === old } }
-        print("[1568] bar controls \(controlsBefore.map(Self.label)), gone \(gone.map(Self.label)), swipe begins \(swipeBefore)")
+        let swipesLocked = Self.swipes(stack)
+        print("[1568] bar controls \(controlsBefore.map(Self.label)), gone \(gone.map(Self.label)), swipes \(swipesLocked)")
         #expect(!gone.isEmpty, "every control of the bar still takes touches: \(controlsBefore.map(Self.label))")
         for back in gone {
             let centre = back.convert(CGPoint(x: back.bounds.midX, y: back.bounds.midY), to: hosted.window)
             #expect(Self.control(hosted, at: centre) !== back, "the back button still takes a touch")
         }
-        #expect(!swipeBefore || !Self.swipeBegins(stack), "the edge swipe would still go back")
+        #expect(!swipesLocked.values.contains(true), "a back swipe would still go back: \(swipesLocked)")
         let row = try #require(hosted.rowCentre(of: .supplementary), "a row of the topic list")
         #expect(!hosted.touchReachesTheColumn(at: row), "a row took a touch: \(String(describing: hit(hosted, row)))")
         #expect(hosted.navigation.selectedSource != nil && hosted.reader.suspendsPageInteractions)
+        // Sent and closed: the guard lets go, and what it locked is as it was.
+        try await send(hosted)
+        let restored = await until({
+            hosted.window.layoutIfNeeded()
+            return !pushed.navigationItem.hidesBackButton && Self.swipes(stack) == swipesBefore
+        }, timeout: .seconds(10))
+        #expect(restored, "back button hidden \(pushed.navigationItem.hidesBackButton), swipes \(Self.swipes(stack))")
     }
 
     /// Review of #1574: a reader view rebuilt over its kept model (a fold or unfold swaps the roots) while its composer was open
@@ -175,9 +186,25 @@ extension ReaderDuoDockedComposerHostedTests {
         hosted.window.hitTest(point, with: nil).flatMap { hit in sequence(first: hit, next: \.superview).first { $0 is UIControl } }
     }
 
-    /// Whether the stack's edge swipe would start: UIKit asks its delegate, which refuses with the back button hidden.
-    private static func swipeBegins(_ stack: UINavigationController) -> Bool {
-        guard let swipe = stack.interactivePopGestureRecognizer, swipe.isEnabled else { return false }
-        return swipe.delegate?.gestureRecognizerShouldBegin?(swipe) ?? true
+    /// Whether each of the stack's back swipes would start, by name: the edge's and, since iOS 26, the content's
+    /// (`interactiveContentPopGestureRecognizer`). Off (`isEnabled` false) or refused by its delegate, it does not.
+    private static func swipes(_ stack: UINavigationController) -> [String: Bool] {
+        func begins(_ swipe: UIGestureRecognizer) -> Bool {
+            swipe.isEnabled && (swipe.delegate?.gestureRecognizerShouldBegin?(swipe) ?? true)
+        }
+        var result: [String: Bool] = [:]
+        if let edge = stack.interactivePopGestureRecognizer { result["edge"] = begins(edge) }
+        if let content = stack.interactiveContentPopGestureRecognizer { result["content"] = begins(content) }
+        return result
+    }
+
+    /// Sends the open reply with its « Envoyer » button (the host's poster confirms it), and waits for the composer to close.
+    private func send(_ hosted: DuoComposerHost) async throws {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        let button = { HostedAccessibility.elements(under: hosted.window).first { $0.accessibilityLabel == "Envoyer" } }
+        try #require(await until { button() != nil }, "the send button")
+        #expect(try #require(button()).accessibilityActivate())
+        try #require(await until { !hosted.reader.suspendsPageInteractions }, "the composer closed after the send")
     }
 }

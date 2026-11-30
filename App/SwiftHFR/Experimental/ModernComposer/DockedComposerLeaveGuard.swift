@@ -52,8 +52,9 @@ extension View {
 
     /// Shields a list screen pushed in a column (#1568, review of #1574), with the split's guard from the environment. In
     /// Catégories the topic list is pushed over the forum list: the column's shield covers the stack's root only (measured on the
-    /// Duo simulator: a row of the pushed list took the touch), and its back button (and edge swipe) would clear the source, then
-    /// the topic, then the reader with its composer (`NavigationModel.selectedSource`). The back button is hidden meanwhile.
+    /// Duo simulator: a row of the pushed list took the touch), and its back button or a back swipe would clear the source, then
+    /// the topic, then the reader with its composer (`NavigationModel.selectedSource`). Meanwhile the back button is hidden and
+    /// both back swipes are off (`PopGestureLock`).
     func dockedComposerShieldsPushedScreen() -> some View {
         modifier(DockedComposerPushedShield())
     }
@@ -67,8 +68,8 @@ private struct DockedComposerPushedShield: ViewModifier {
             content
                 .dockedComposerLeaveShield(leaveGuard)
                 .navigationBarBackButtonHidden(leaveGuard.isShielding)
-                // A hidden back button leaves the stack's edge swipe on (measured on the Duo simulator), and the swipe's
-                // recogniser sits on the stack's view, above the shield.
+                // A hidden back button leaves the stack's back swipes on (measured on the Duo simulator), and their
+                // recognisers sit on the stack's view, above the shield.
                 .background { PopGestureLock(isLocked: leaveGuard.isShielding) }
         } else {
             content
@@ -76,7 +77,8 @@ private struct DockedComposerPushedShield: ViewModifier {
     }
 }
 
-/// Turns off the edge swipe of the navigation controller that shows this view while `isLocked`, and back on after.
+/// Turns off both back swipes of the navigation controller that shows this view while `isLocked`: the edge's and, since iOS 26,
+/// the content's (`interactiveContentPopGestureRecognizer`, a swipe anywhere on the page). Each gets back the `isEnabled` it had.
 private struct PopGestureLock: UIViewRepresentable {
     let isLocked: Bool
 
@@ -84,26 +86,59 @@ private struct PopGestureLock: UIViewRepresentable {
 
     func updateUIView(_ view: LockView, context: Context) { view.isLocked = isLocked }
 
+    /// The locks held on each swipe and the `isEnabled` it had before the first: two shielded lists of one stack (Favoris' root
+    /// and a category pushed over it) lock the same swipes, and the last to let go gives back the first one's value.
+    @MainActor
+    enum Holds {
+        private static var held: [ObjectIdentifier: (count: Int, wasEnabled: Bool)] = [:]
+
+        static func take(_ swipe: UIGestureRecognizer) {
+            let key = ObjectIdentifier(swipe)
+            let hold = held[key] ?? (0, swipe.isEnabled)
+            held[key] = (hold.count + 1, hold.wasEnabled)
+            swipe.isEnabled = false
+        }
+
+        static func give(_ swipe: UIGestureRecognizer) {
+            let key = ObjectIdentifier(swipe)
+            guard let hold = held[key] else { return }
+            if hold.count > 1 {
+                held[key] = (hold.count - 1, hold.wasEnabled)
+            } else {
+                held[key] = nil
+                swipe.isEnabled = hold.wasEnabled
+            }
+        }
+    }
+
     final class LockView: UIView {
         var isLocked = false { didSet { apply() } }
-        /// The swipe this view turned off, to turn back on.
-        private weak var locked: UIGestureRecognizer?
+        /// The swipes this view holds locked (`Holds`).
+        private var locked: [UIGestureRecognizer] = []
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window == nil { release() } else { apply() }
         }
 
+        /// The navigation controller may not be in the responder chain yet when the view enters the window: tried again on
+        /// each layout pass until the swipes are locked.
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            apply()
+        }
+
         private func apply() {
-            guard isLocked else { return release() }
-            guard locked == nil, window != nil, let swipe = navigationController?.interactivePopGestureRecognizer else { return }
-            swipe.isEnabled = false
-            locked = swipe
+            guard isLocked, window != nil else { return release() }
+            guard locked.isEmpty, let navigation = navigationController else { return }
+            let swipes = [navigation.interactivePopGestureRecognizer, navigation.interactiveContentPopGestureRecognizer]
+            locked = swipes.compactMap { $0 }
+            locked.forEach(Holds.take)
         }
 
         private func release() {
-            locked?.isEnabled = true
-            locked = nil
+            locked.forEach(Holds.give)
+            locked = []
         }
 
         private var navigationController: UINavigationController? {

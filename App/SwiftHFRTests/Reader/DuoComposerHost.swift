@@ -125,7 +125,9 @@ struct DuoComposerHost {
         AppEnvironment(
             session: HFRSession(), dataSource: data, visibility: ForumVisibility(), currentAccountName: nil, topicPages: pages,
             reader: readerServices(), privateMessages: FakePrivateMessages(),
-            composer: ComposerFixture.services(poster: ScriptedPoster([]), drafts: drafts), filteredPosts: .unavailable,
+            // One reply confirmed: the tests that send it see the composer close.
+            composer: ComposerFixture.services(poster: ScriptedPoster([.success(replyConfirmed)]), drafts: drafts),
+            filteredPosts: .unavailable,
             favoriteStores: FavoritesStores(
                 layout: FavoritesLayoutStore(persistence: InMemorySmallStorePersistence()),
                 superFavorites: SuperFavoritesStore(persistence: InMemorySmallStorePersistence()), account: nil
