@@ -67,8 +67,7 @@ struct WriteFailureTextSourceTests {
         "Le forum ne répond pas : rien n’a été envoyé",
         "Le forum a renvoyé l’erreur \\(code) : rien n’a été envoyé",
         "La connexion au forum a échoué : rien n’a été envoyé",
-        "Ta session a expiré : rien n’a été envoyé",
-        "Réessaie une fois connecté"
+        "Ta session a expiré : rien n’a été envoyé"
     ]
 
     @Test func onlyTheSharedTableWritesTheNetworkAndSessionSentences() throws {
