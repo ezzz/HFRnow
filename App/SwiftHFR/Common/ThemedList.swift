@@ -126,9 +126,11 @@ private struct LightStyleSeparators: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.listLook) private var look
 
     func body(content: Content) -> some View {
-        let separator = appearance.lightSeparator(scheme, contrast: contrast)
+        // The classic card only: the dense look keeps the system's separators (THEMES.md §3).
+        let separator = look == .classic ? appearance.lightSeparator(scheme, contrast: contrast) : nil
         content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
     }
 }
