@@ -6,7 +6,8 @@ import SwiftUI
 // for the topic lists, #1239 for Catégories and Messages, following #1206), so `refreshToolbarPlacement` has nothing to move and
 // only « Retour » is added, on a pushed list. A pushed topic gets none: its system back button already heads the column and a second
 // « ‹ » sat right on « Page précédente » (device check, operator, 2026-11-30, #1558). iOS 27.2 lays a list's `.bottomBar` items in
-// the cover screen's strip right after the top items, which is legacy's measured defect (« Actualiser » at the top of Catégories and Messages, Mac check of `87fe0d1c` on #372, checks 2b, 2e);
+// the cover screen's strip right after the top items, which is legacy's measured defect (« Actualiser » at the top of Catégories
+// and Messages, Mac check of `87fe0d1c` on #372, checks 2b, 2e);
 // a flexible spacer, honoured once the trailing slot holds an item (`AccountMenuButton.placement(on:)`), pushes « Retour » down to
 // the tab bar (measured on the Duo simulator, #1239).
 extension PhoneDisplayKind {
