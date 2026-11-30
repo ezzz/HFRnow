@@ -137,3 +137,19 @@ struct ReaderPageSheet: View {
         .accessibilityLabel(label)
     }
 }
+
+/// The « Page numéro… » sheet of the reader, kept out of `TopicReaderView` (file length).
+struct ReaderPageSheetFlow: ViewModifier {
+    let model: TopicReaderModel
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            if let page = model.page {
+                ReaderPageSheet(currentPage: page.currentPage, maxPage: page.maxPage) { number in
+                    Task { await model.goToPage(number) }
+                }
+            }
+        }
+    }
+}
