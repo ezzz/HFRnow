@@ -4,10 +4,9 @@ import HFRNetwork
 @testable import SwiftHFR
 import Testing
 
-/// #1037: a plain YouTube link of a message shows its thumbnail; a tap opens the YouTube app (universal link only), else Safari.
-/// The thumbnail goes through the reader's cookie-less image client under policy C, and without it nothing shows but the
-/// link (#1564). The LOT-108 players
-/// are untouched (`VideoPlayerSheetTests`, `TopicHTMLBuilderTests`).
+/// #1037: a plain YouTube link of a message shows its thumbnail; a tap opens the YouTube app (universal link only), else the
+/// browser Réglages chooses. The thumbnail goes through the reader's cookie-less image client under policy C, and without it
+/// nothing shows but the link (#1564). The LOT-108 players are untouched (`VideoPlayerSheetTests`, `TopicHTMLBuilderTests`).
 @MainActor
 @Suite(.serialized)
 struct ReaderVideoLinkTests: ReaderWebTesting {
