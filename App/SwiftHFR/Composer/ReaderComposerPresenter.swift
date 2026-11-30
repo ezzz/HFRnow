@@ -4,21 +4,23 @@ import SwiftUI
 /// modern composer only, #904), the composer is a bottom bar of the reader (`safeAreaInset`, so it rides on the keyboard and
 /// the page's safe area ends above it) until it closes, whatever the keyboard does; as a sheet, the system's; as legacy's
 /// full-screen cover (an iPhone with the option off, #855), the system's `fullScreenCover`. All three are always attached and
-/// the content is never wrapped in a branch: a change of width while writing (a rotation) moves the composer between the bar
-/// and a sheet without rebuilding the page. The presenter alone watches the composer's close (once, whichever view shows it,
-/// `initial` for a close that landed before), and clears the binding, which removes the bar or dismisses the sheet or cover. The page
-/// learns about the bar through `dockedComposer`, set only while this presenter's composer is docked. A move between the bar
-/// and a sheet rebuilds the composer's view: its text, draft and history are the model's and stay; the "Aa" bar, the chosen
-/// height and an image upload in flight are the view's and start over.
+/// the content is never wrapped in a branch: a change of the placement while writing (the switch, flipped in another window)
+/// moves the composer without rebuilding the page; a rotation no longer does (#1568: docked at any width). While docked, the
+/// open composer is handed to the split's `DockedComposerLeaveGuard` (`dockedComposerLeaveGuard`). The presenter alone watches
+/// the composer's close (once, whichever view shows it, `initial` for a close that landed before), and clears the binding, which
+/// removes the bar or dismisses the sheet or cover. The page learns about the bar through `dockedComposer`, set only while this
+/// presenter's composer is docked. A move between the bar and a sheet rebuilds the composer's view: its text, draft and history
+/// are the model's and stay; the "Aa" bar, the chosen height and an image upload in flight are the view's and start over.
 struct ReaderComposerPresenter: ViewModifier {
     @Binding var composer: ReplyComposerModel?
-    /// Forces a placement (tests); nil follows the device, the width and « Composer moderne ».
+    /// Forces a placement (tests); nil follows the device and « Composer moderne ».
     var placement: ComposerPlacement?
     /// Called once with the composer and the reason, right before it goes away.
     let onClose: (ReplyComposerModel, ReplyComposerModel.CloseReason) -> Void
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Réglages › Expérimental (#903); nil keeps each option's default (hosted tests, previews).
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The split's guard of its other columns (#1568); nil outside the split root.
+    @Environment(\.dockedComposerLeaveGuard) private var leaveGuard
     @State private var dockedHeight: ComposerHeight?
     @State private var live = LivePlacement()
 
@@ -56,6 +58,12 @@ struct ReaderComposerPresenter: ViewModifier {
                 onClose(model, reason)
                 composer = nil
             }
+            // EXPERIMENTAL(modernComposer, #904): replaces the sheet's modality on the split's other columns (#1568).
+            .onChange(of: isDocked ? composer?.id : nil, initial: true) { old, _ in
+                if let old { leaveGuard?.closed(old) }
+                if isDocked, let composer { leaveGuard?.opened(composer) }
+            }
+            .onDisappear { if let composer { leaveGuard?.closed(composer.id) } }
     }
 
     /// What the page sees of this presenter's composer: docked and open, its height (partial until the composer says).
@@ -65,7 +73,7 @@ struct ReaderComposerPresenter: ViewModifier {
     }
 
     private var current: ComposerPlacement {
-        placement ?? .reader(horizontalSizeClass: horizontalSizeClass, experimental: experimental)
+        placement ?? .reader(experimental: experimental)
     }
 
     private var isDocked: Bool { current == .docked }

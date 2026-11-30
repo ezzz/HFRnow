@@ -40,7 +40,6 @@ struct ReaderComposerGuard: ViewModifier {
     let controller: ReaderWebController?
     /// "Editer" has its composer open.
     let isEditing: Bool
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
@@ -59,12 +58,13 @@ struct ReaderComposerGuard: ViewModifier {
 
     private var hidesBottomBar: Bool {
         Self.hidesBottomBar(
-            placement: .reader(horizontalSizeClass: horizontalSizeClass, experimental: experimental),
+            placement: .reader(experimental: experimental),
             composerIsOpen: model.suspendsPageInteractions
         )
     }
 
-    /// The bottom bar makes way for a docked composer; under a sheet it stays, as before.
+    /// The bottom bar makes way for a docked composer, and so does the page strip under it (`ReaderPageStrip`, #1569); under a
+    /// sheet they stay, as before.
     static func hidesBottomBar(placement: ComposerPlacement, composerIsOpen: Bool) -> Bool {
         placement == .docked && composerIsOpen
     }

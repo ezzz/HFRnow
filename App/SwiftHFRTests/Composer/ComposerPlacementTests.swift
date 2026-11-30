@@ -11,19 +11,20 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ComposerPlacementTests: ReaderWebTesting {
-    @Test(arguments: [true, false], [UserInterfaceSizeClass.compact, .regular])
-    func theReaderDocksItsComposersOnlyOnAnIPhoneInCompactWidth(isPhone: Bool, width: UserInterfaceSizeClass) {
-        // Regular width on an iPhone is a Pro Max in landscape: the list column beside a docked bar could tear the reader down.
-        let expected: ComposerPlacement = isPhone && width == .compact ? .docked : .sheet
-        #expect(ComposerPlacement.reader(isPhone: isPhone, horizontalSizeClass: width, modernComposer: true) == expected)
+    /// #1568: an iPhone docks at any width, the iPhone Duo's inner screen (regular width, the list beside the reader) too, where
+    /// it was a sheet; an iPad keeps its sheet. The width is not an input any more: there is none to pass.
+    @Test(arguments: [true, false])
+    func theReaderDocksItsComposersOnAnIPhoneAtAnyWidth(isPhone: Bool) {
+        let expected: ComposerPlacement = isPhone ? .docked : .sheet
+        #expect(ComposerPlacement.reader(isPhone: isPhone, modernComposer: true) == expected)
     }
 
     /// The docked bar is the modern composer's (#904): with « Composer moderne » off an iPhone's reader composers are legacy's
     /// full-screen cover (#855, `MessagesView.swift:5429-5443` @ 87fe0d1c) at any width; an iPad keeps its sheet.
-    @Test(arguments: [true, false], [UserInterfaceSizeClass.compact, .regular])
-    func withTheModernComposerOffAnIPhonesReaderShowsLegacysCover(isPhone: Bool, width: UserInterfaceSizeClass) {
+    @Test(arguments: [true, false])
+    func withTheModernComposerOffAnIPhonesReaderShowsLegacysCover(isPhone: Bool) {
         let expected: ComposerPlacement = isPhone ? .cover : .sheet
-        #expect(ComposerPlacement.reader(isPhone: isPhone, horizontalSizeClass: width, modernComposer: false) == expected)
+        #expect(ComposerPlacement.reader(isPhone: isPhone, modernComposer: false) == expected)
     }
 
     /// The app's placement reads the switch from `ExperimentalSettings`; without one, the option's default.
@@ -31,11 +32,11 @@ struct ComposerPlacementTests: ReaderWebTesting {
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         settings.set(.modernComposer, isOn: false)
-        #expect(ComposerPlacement.reader(horizontalSizeClass: .compact, experimental: settings) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .cover : .sheet))
         settings.set(.modernComposer, isOn: true)
-        #expect(ComposerPlacement.reader(horizontalSizeClass: .compact, experimental: settings) == (isPhone ? .docked : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .docked : .sheet))
         // The default is legacy's (#855): the cover on an iPhone.
-        #expect(ComposerPlacement.reader(horizontalSizeClass: .compact, experimental: nil) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: nil) == (isPhone ? .cover : .sheet))
     }
 
     @Test func thePageSeesAComposerOnlyWhileItIsDockedAndOpenAtItsHeight() {
