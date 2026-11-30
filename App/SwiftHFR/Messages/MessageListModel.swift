@@ -76,8 +76,6 @@ final class MessageListModel {
     var loadCount = 0
     /// The reader of the selected conversation (#1537), shared with the other lists that open their rows in a reader.
     let readerSlot: ReaderSlot<String>
-    /// Bumped by every `open(_:at:)`, so the reader's view is rebuilt even when the conversation stays selected.
-    var readerGeneration: Int { readerSlot.generation }
 
     /// Creates the model; `isLoggedIn` is read when a load starts.
     init(

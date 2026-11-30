@@ -98,8 +98,6 @@ final class ForumSearchModel {
     @ObservationIgnored private var requestedPath: String?
     /// The reader of the selected result (#1537), shared with the other lists that open their rows in a reader.
     let readerSlot: ReaderSlot<String>
-    /// Bumped by every `open(_:at:)`, so the reader's view is rebuilt even when the result stays selected.
-    var readerGeneration: Int { readerSlot.generation }
 
     /// Creates the model over `source`.
     init(

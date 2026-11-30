@@ -17,7 +17,7 @@ struct ReaderSlotSourceTests {
     ])
     func noModelDeclaresItsOwnReaderState(path: String) throws {
         let text = try source(path)
-        for name in ["currentReader", "requestedOpening", "private(set) var readerGeneration"] {
+        for name in ["currentReader", "requestedOpening", "var readerGeneration"] {
             #expect(!text.contains(name), "\(path) declares its own `\(name)`: use ReaderSlot (#1537)")
         }
         #expect(text.contains("ReaderSlot<"), "\(path) holds no ReaderSlot")

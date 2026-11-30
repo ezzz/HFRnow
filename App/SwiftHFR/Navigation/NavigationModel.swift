@@ -33,9 +33,6 @@ final class NavigationModel {
             readerSlot.selectionChanged(to: selectedTopic?.id)
         }
     }
-    /// Changes each time a row's menu opens a page (LOT-125), so the detail column builds a new reader for it even when the
-    /// topic was already selected.
-    var readerGeneration: Int { readerSlot.generation }
     /// The post filter (LOT-114), started from a favourite or the reader menu; one per navigation, so a run survives a
     /// change of column.
     let filtering: FilteredPostsModel
