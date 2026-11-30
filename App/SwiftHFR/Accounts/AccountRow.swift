@@ -33,6 +33,7 @@ struct AccountRow: Sendable, Equatable, Identifiable {
     var sessionExpiry: Date?
     /// The account's stored jar holds no live `md_id` (`StoredCookie.isLiveMemberID`, the rule `UserProfileSource` applies to a
     /// session): an import from legacy, or a login past its 30 days. HFR then refuses profiles until a new login (#1420, #1531).
+    /// Computed when the rows are published (every cookie write-back does), so a lapse mid-run shows at the next publish.
     var lacksMemberID = false
 }
 

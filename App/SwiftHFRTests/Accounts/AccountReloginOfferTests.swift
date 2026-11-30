@@ -34,12 +34,11 @@ struct AccountReloginOfferTests {
     }
 
     @Test func theModelPublishesTheStoredJarsMemberIDState() throws {
-        var imported = Fake.account("user1", main: true)
+        let imported = Fake.account("user1", main: true)
         var fresh = Fake.account("user2")
         fresh.cookies.append(Self.memberID)
         var lapsed = Fake.account("user3")
         lapsed.cookies.append(Self.lapsedMemberID)
-        imported.cookies = Fake.cookies(user: "user1")
         let model = makeModel(store: try InMemoryCredentialStore(accounts: [imported, fresh, lapsed]))
         let byID = Dictionary(uniqueKeysWithValues: model.rows.map { ($0.id, $0.lacksMemberID) })
         #expect(byID == ["user1": true, "user2": false, "user3": true])
