@@ -362,6 +362,13 @@ if [ "$(plist_get "$APP_PATH/Info.plist" ITSAppUsesNonExemptEncryption)" = "fals
 else
   warn "ITSAppUsesNonExemptEncryption missing or not NO: App Store Connect will ask the export question."
 fi
+# #1581: an archive built without App/Config/Secrets.xcconfig ships with image upload and GIF search off. Lengths only, never a value.
+for key in RehostAPIKey GiphyAPIKey; do
+  KEY_LENGTH="$(plist_get "$APP_PATH/Info.plist" "$key" | tr -d '\n' | wc -c | tr -d ' ')"
+  [ "${KEY_LENGTH:-0}" -gt 0 ] \
+    || die "Archived Info.plist has an empty $key: App/Config/Secrets.xcconfig is missing from this checkout (copy it from Secrets.xcconfig.example and fill it in, ADR 0007)."
+  ok "Info.plist $key present ($KEY_LENGTH characters, value not shown)"
+done
 [ -f "$APP_PATH/PrivacyInfo.xcprivacy" ] || die "PrivacyInfo.xcprivacy missing from the archived app."
 ok "PrivacyInfo.xcprivacy in the bundle (LOT-160)"
 if [ "$UNSIGNED" -eq 0 ]; then

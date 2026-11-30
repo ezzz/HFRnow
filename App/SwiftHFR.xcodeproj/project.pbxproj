@@ -94,6 +94,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 080A00000000000000000B02 /* Build configuration list for PBXNativeTarget "SwiftHFR" */;
 			buildPhases = (
+				080A00000000000000000E01 /* Check secrets */,
 				080A00000000000000000901 /* Sources */,
 				080A00000000000000000701 /* Frameworks */,
 				080A00000000000000000A01 /* Resources */,
@@ -198,6 +199,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		080A00000000000000000E01 /* Check secrets */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../scripts/check-secrets.sh",
+			);
+			name = "Check secrets";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SCRIPT_INPUT_FILE_0}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		080A00000000000000000901 /* Sources */ = {

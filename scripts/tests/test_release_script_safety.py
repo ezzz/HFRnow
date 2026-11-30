@@ -53,6 +53,8 @@ case "$1" in
 <key>CFBundleShortVersionString</key><string>$ver</string>
 <key>CFBundleVersion</key><string>$build</string>
 <key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>RehostAPIKey</key><string>${STUB_REHOST_KEY-stub-key}</string>
+<key>GiphyAPIKey</key><string>${STUB_GIPHY_KEY-stub-key}</string>
 </dict></plist>
 EOF
     exit 0 ;;
@@ -175,6 +177,19 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
         return f"upload {bundle_id} {version} ({build})"
 
     # ------------------------------------------------------------ app record and scheme
+    def test_archive_with_an_empty_key_is_refused_without_printing_values(self):
+        # #1581: an archive built without Secrets.xcconfig has empty RehostAPIKey / GiphyAPIKey.
+        for variable, key in (("STUB_REHOST_KEY", "RehostAPIKey"), ("STUB_GIPHY_KEY", "GiphyAPIKey")):
+            rc, out = self.run_plain("--version", "5.0", "--build", "40", "--dry-run", **{variable: ""})
+            self.assertNotEqual(rc, 0)
+            self.assertIn(f"empty {key}", out)
+
+    def test_archive_with_keys_reports_lengths_only(self):
+        rc, out = self.run_plain("--version", "5.0", "--build", "40", "--dry-run", STUB_REHOST_KEY="zq9-sentinel")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("RehostAPIKey present (11 characters", out)
+        self.assertNotIn("zq9-sentinel", out)
+
     def test_store_run_refuses_an_archive_with_another_bundle_id(self):
         rc, out = self.run_plain("--version", "5.0", "--build", "40", "--dry-run", STUB_BUNDLE_ID=BETA_ID)
         self.assertEqual(rc, 1, out)
