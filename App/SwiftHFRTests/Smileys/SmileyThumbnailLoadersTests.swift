@@ -1,5 +1,5 @@
 import Foundation
-import HFRNetwork
+@testable import HFRNetwork
 @testable import SwiftHFR
 import Testing
 
@@ -16,6 +16,14 @@ struct SmileyThumbnailLoadersTests {
             try? await Task.sleep(for: .milliseconds(50))
             return HTTPResponse(statusCode: 200, url: request.url, body: Data("not an image".utf8))
         }
+    }
+
+    /// Holds every request until `release()`, so the cells' loads overlap without relying on a delay.
+    private actor Gate {
+        private var open = false
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+        func wait() async { if !open { await withCheckedContinuation { waiters.append($0) } } }
+        func release() { open = true; waiters.forEach { $0.resume() }; waiters = [] }
     }
 
     private func loaders(_ transport: MockTransport) -> SmileyThumbnailLoaders {
@@ -57,6 +65,29 @@ struct SmileyThumbnailLoadersTests {
         }
         #expect(await transport.requests.count == 30)
         #expect(Set(await transport.requests.map(\.url)).count == 30)
+    }
+
+    /// 30 cells showing the same smiley at once cost one GET: the shared loader sits on the coalescing transport. The base is held
+    /// on a gate until every cell has joined the exchange in flight (a condition, not a delay: `CoalescingTransportTests`).
+    @Test func thirtyCellsOfOneSmileyCostOneRequest() async throws {
+        let gate = Gate()
+        let transport = MockTransport { request async throws(NetworkError) -> HTTPResponse in
+            await gate.wait()
+            return HTTPResponse(statusCode: 200, url: request.url, body: Data("not an image".utf8))
+        }
+        let coalescing = CoalescingTransport(base: transport)
+        let shared = SmileyThumbnailLoaders(fetcher: ReaderImageFetcher(transport: coalescing))
+        let url = try #require(URL(string: Self.smileyBase + "same-\(UUID().uuidString).gif"))
+        let coordinators = (0..<30).map { _ in SmileyThumbnailView(url: url, loaders: shared).makeCoordinator() }
+        await withTaskGroup(of: Void.self) { group in
+            for coordinator in coordinators {
+                let loader = coordinator.loader
+                group.addTask { _ = await loader.image(at: url) }
+            }
+            while coalescing.waitingCallers < 30 { await Task.yield() }
+            await gate.release()
+        }
+        #expect(await transport.requests.count == 1)
     }
 
     /// The GIF cells use the GIF rules: an off-host thumbnail sends nothing, a Giphy one is asked.
