@@ -163,8 +163,8 @@ jobs:
       ${{ !cancelled()
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27' }}
-    # The test step's 45 minutes plus the Release build and the simulator setup (#801).
-    timeout-minutes: 75
+    # The test step's 60 minutes plus the Release build and the simulator setup (#801, #1556).
+    timeout-minutes: 90
     steps:
       - name: Draft PR (the macOS run starts when the PR is marked ready for review)
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
@@ -196,11 +196,12 @@ jobs:
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)
-        # A green run builds and tests in about 16 minutes. A hung test (a wait that never ends) once held a runner for the
-        # 6-hour default, twice (#801, PR #810): fail it at 45 minutes instead.
+        # A green run builds in about 12 minutes and tests in about 26 (2869 tests, run 46327618735, 2026-11-30); a slow runner
+        # went past 45 minutes with no failing test (#1556). A hung test (a wait that never ends) once held a runner for the
+        # 6-hour default, twice (#801, PR #810): fail it at 60 minutes instead.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
-        timeout-minutes: 45
+        timeout-minutes: 60
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         run: >-

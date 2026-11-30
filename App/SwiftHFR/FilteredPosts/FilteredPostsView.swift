@@ -9,7 +9,7 @@ import UIKit
 // open in the in-app browser (a forum link does not open a reader from here yet); the result line stays under VoiceOver, is
 // announced and goes after 4 s otherwise, not legacy's 3 s timer (#1152, `Favorites.swift:1054-1063` @ 87fe0d1c).
 // LOT-185: "Résultats suivants" is a `safeAreaBar` with `.glassProminent`, not legacy's `.bottomBar` toolbar item (it holds a
-// state line, a hint and Cancel); the banner is glass; GAP row pending #545.
+// state line, a hint and Cancel); the banner is glass; GAP-221, GAP-226.
 
 /// Shows the progress banner, the filtered posts sheet and the failure alert of `model` over its content.
 private struct FilteredPostsPresentation: ViewModifier {

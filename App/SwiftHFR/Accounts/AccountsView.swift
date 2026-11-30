@@ -163,7 +163,7 @@ struct AccountRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if row.status == .expired {
+            if row.offersRelogin {
                 Button("Se reconnecter", action: onRelogin)
                     .buttonStyle(.bordered)
             }
