@@ -11,7 +11,7 @@ private final class PullCounter: @unchecked Sendable {
         lock.unlock()
     }
 
-    var count: Int {
+    var pulls: Int {
         lock.lock()
         defer { lock.unlock() }
         return value
@@ -48,7 +48,7 @@ struct CappedBodyReaderTests {
         let counter = PullCounter()
         let data = try await CappedBodyReader.read(CountingBytes(data: Data(), pulled: counter), limit: 10)
         #expect(data.isEmpty)
-        #expect(counter.count == 0)
+        #expect(counter.pulls == 0)
     }
 
     /// Sizes around the chunk size (16 KiB), so a partial last chunk and exact multiples are covered.
@@ -58,7 +58,7 @@ struct CappedBodyReaderTests {
         let counter = PullCounter()
         let data = try await CappedBodyReader.read(CountingBytes(data: expected, pulled: counter), limit: size)
         #expect(data == expected)
-        #expect(counter.count == size)
+        #expect(counter.pulls == size)
     }
 
     /// One byte over the limit is refused, after pulling exactly `limit + 1` bytes: never more.
@@ -67,7 +67,7 @@ struct CappedBodyReaderTests {
         let counter = PullCounter()
         let source = CountingBytes(data: Self.body(limit + 1_000), pulled: counter)
         await #expect(throws: NetworkError.invalidResponse) { try await CappedBodyReader.read(source, limit: limit) }
-        #expect(counter.count == limit + 1)
+        #expect(counter.pulls == limit + 1)
     }
 
     @Test func aBodyUnderTheLimitIsReturnedIntact() async throws {
