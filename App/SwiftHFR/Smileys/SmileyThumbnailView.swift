@@ -58,7 +58,7 @@ struct SmileyThumbnailView: UIViewRepresentable {
         private var current: URL?
         private var task: Task<Void, Never>?
         /// The picker's shared loader for this source (#1256): a cell builds none of its own.
-        private(set) var loader: SmileyImageLoader
+        let loader: SmileyImageLoader
 
         init(loader: SmileyImageLoader) {
             self.loader = loader

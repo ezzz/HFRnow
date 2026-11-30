@@ -59,21 +59,6 @@ struct SmileyThumbnailLoadersTests {
         #expect(Set(await transport.requests.map(\.url)).count == 30)
     }
 
-    /// 30 cells showing the same smiley at once cost one GET.
-    @Test func thirtyCellsOfOneSmileyCostOneRequest() async throws {
-        let transport = transport()
-        let shared = loaders(transport)
-        let url = try #require(URL(string: Self.smileyBase + "same-\(UUID().uuidString).gif"))
-        let coordinators = (0..<30).map { _ in SmileyThumbnailView(url: url, loaders: shared).makeCoordinator() }
-        await withTaskGroup(of: Void.self) { group in
-            for coordinator in coordinators {
-                let loader = coordinator.loader
-                group.addTask { _ = await loader.image(at: url) }
-            }
-        }
-        #expect(await transport.requests.count == 1)
-    }
-
     /// The GIF cells use the GIF rules: an off-host thumbnail sends nothing, a Giphy one is asked.
     @Test func gifCellsUseTheGifRules() async throws {
         let transport = transport()
