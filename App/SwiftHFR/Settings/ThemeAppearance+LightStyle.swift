@@ -16,7 +16,7 @@ extension ThemeAppearance {
     /// « Doux »'s page: an off-white, warmer than white (#1213, validated on the PR's screenshot).
     static let douxPage = ThemeColor(hex: 0xF5F4EF)
     /// « Doux »'s native list rows: a warm white a notch lighter than the page (#1221; `#FBFAF7` holds 16.3:1 for `#1C1C1E` text and
-    /// 5.0:1 for the `#636366` secondary text), and the separators of the reader's own `--app-light-separator`.
+    /// 5.74:1 for the `#636366` secondary text), and the separators of the reader's own `--app-light-separator`.
     static let douxRow = ThemeColor(hex: 0xFBFAF7)
     /// « Doux »'s list separators: the same warm line the reader draws (`--app-light-separator`).
     static let douxSeparator = ThemeColor(hex: 0xD6D3C8)
@@ -53,8 +53,11 @@ extension ThemeAppearance {
     /// « Doux »'s card for a Legacy row in `scheme`: nil in dark, for « Blanc » and for a theme (the system's card).
     func lightCardFill(_ scheme: ColorScheme) -> Color? { scheme == .light ? lightListColors?.row : nil }
 
-    /// « Doux »'s list separator in `scheme`, nil where the system's stays.
-    func lightSeparator(_ scheme: ColorScheme) -> Color? { scheme == .light ? lightListColors?.separator : nil }
+    /// « Doux »'s list separator in `scheme`, nil where the system's stays: in dark, and with Increase Contrast (the system's line
+    /// darkens then; this fixed warm one would not).
+    func lightSeparator(_ scheme: ColorScheme, contrast: ColorSchemeContrast = .standard) -> Color? {
+        scheme == .light && contrast == .standard ? lightListColors?.separator : nil
+    }
 
     /// What a « Thème » tile draws for the light or the dark variant (#1213): the surface the reader shows (the light style's page,
     /// the dark style's page at the chosen brightness, or a gallery theme's `surface`), a secondary-text colour for its two lines,

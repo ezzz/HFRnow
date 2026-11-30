@@ -91,6 +91,7 @@ struct ThemeLightStyleTests {
         #expect(doux.lightSeparator(.light) != nil)
         #expect(doux.lightCardFill(.dark) == nil)
         #expect(doux.lightSeparator(.dark) == nil)
+        #expect(doux.lightSeparator(.light, contrast: .increased) == nil) // the system's line darkens
     }
 
     /// The row keeps the text contrast: the system's primary and `#636366` secondary text, and it stays close to the page.
