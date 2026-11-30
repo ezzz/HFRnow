@@ -2,9 +2,9 @@ import Foundation
 
 /// JSON file persistence with atomic writes, for any small store's document.
 ///
-/// Dates use `JSONEncoder`'s default form (seconds since 2001, a plain JSON number on Darwin and Linux), which reads
-/// back the exact same `Date`: seconds since 1970 shifts the low bits, which would change `RehostedImage.id` after a
-/// relaunch. Legacy wrote `smileySearchHistory_v1` and `rehostImagesSwiftUI.json` with the same default.
+/// The file's form comes from `Document.fileFormat`. The default keeps `JSONEncoder`'s date form (seconds since 2001),
+/// which reads back the exact same `Date`: seconds since 1970 shifts the low bits, which would change
+/// `RehostedImage.id` after a relaunch. Legacy wrote `smileySearchHistory_v1` and `rehostImagesSwiftUI.json` with it.
 public struct FileSmallStorePersistence<Document: SmallStoreDocument>: SmallStorePersistence {
     private let fileURL: URL
 
@@ -25,13 +25,11 @@ public struct FileSmallStorePersistence<Document: SmallStoreDocument>: SmallStor
         let version = try StoredVersion.read(data)
         guard version <= Document.currentVersion else { throw SmallStoreError.unsupportedVersion(version) }
         guard version >= 1 else { throw SmallStoreError.loadFailed(reason: "invalid version \(version)") }
-        return try JSONDecoder().decode(Document.self, from: data)
+        return try Document.fileFormat.makeDecoder().decode(Document.self, from: data)
     }
 
     public func save(_ document: Document) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        let data = try encoder.encode(document)
+        let data = try Document.fileFormat.makeEncoder().encode(document)
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: fileURL, options: .atomic)
     }
