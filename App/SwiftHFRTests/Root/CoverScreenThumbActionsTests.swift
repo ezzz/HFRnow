@@ -8,7 +8,8 @@ import UIKit
 
 /// LOT-147 (GAP-713): the real roots (`RootLayout`) in a cover-screen window (466 × 678 pt, compact width, the system chrome as
 /// a side safe-area inset, the model not taken for a foldable so the inset alone is the signal) and, off a foldable, in a regular
-/// iPhone window. On the cover screen a pushed topic list gets « Retour » as a bottom-bar item, a topic none (#1558); no list gets an
+/// iPhone window. On the cover screen no pushed screen gets a « Retour » (#1558, operator 2026-11-30: the system back button is the
+/// column's only one; it was added by LOT-147 and removed from the topic, then the lists); no list gets an
 /// « Actualiser » there (a pull refreshes it, #1206, operator on #1239); on a regular iPhone nothing is added. Read from the items
 /// SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups); the strip probe reads the `UIButton`s UIKit draws for them.
 @MainActor
@@ -129,16 +130,6 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
             .contains { $0.viewControllers.last?.navigationItem.title == title }
     }
 
-    /// Every view of the tree under `view`, itself included.
-    private static func views(in view: UIView) -> [UIView] {
-        [view] + view.subviews.flatMap { views(in: $0) }
-    }
-
-    /// Whether `view` is drawn inside a `UITabBar` (the strip's tab buttons, never a bar item).
-    private static func isInTabBar(_ view: UIView) -> Bool {
-        sequence(first: view, next: \.superview).contains { $0 is UITabBar }
-    }
-
     /// A bar item's title; nil for a spacer, which the lists put before their items.
     private static func title(of item: UIBarButtonItem) -> String? { item.title ?? item.accessibilityLabel }
 
@@ -177,29 +168,23 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         return items
     }
 
-    /// On the cover screen a pushed topic list gets « Retour » as its first bottom-bar item; the Catégories, Favoris and Messages
-    /// roots, never pushed and refreshed by a pull, not a button (#1206, operator on #1239), get nothing; the topic gets no « Retour »
-    /// either (#1558, operator 2026-11-30: the system back button above it is the only one, a second « ‹ » sat on « Page
-    /// précédente ») and keeps its top « Actualiser ».
+    /// On the cover screen no screen carries a « Retour » (#1558, operator 2026-11-30: the system back button heading the column is
+    /// the only one; a second « ‹ » sat on « Page précédente » on a topic): the lists' bottom bar is empty
+    /// (Catégories, Favoris and Messages are refreshed by a pull, #1206, operator on #1239), the topic's holds at most its page controls and it keeps its
+    /// top « Actualiser ».
     @Test(arguments: Screen.allCases)
-    func theCoverScreenPutsTheThumbActionsInTheBottomBar(screen: Screen) async throws {
+    func theCoverScreenHasNoRetourButton(screen: Screen) async throws {
         let hosted = try host(screen, cover: true)
         defer { hosted.window.isHidden = true }
-        let wanted: [String] = screen == .topicList ? ["Retour"] : []
-        var items = await settle(screen, in: hosted.window) {
-            Array($0.bottom.prefix(wanted.count)) == wanted && (screen != .reader || $0.topTrailing.contains("Actualiser"))
-        }
-        if wanted.isEmpty {
-            // Nothing to wait for: a later layout pass is given its chance to add an item it should not.
-            try await Task.sleep(for: .milliseconds(500))
-            items = await settle(screen, in: hosted.window)
-        }
+        _ = await settle(screen, in: hosted.window) { screen != .reader || $0.topTrailing.contains("Actualiser") }
+        // Nothing to wait for: a later layout pass is given its chance to add an item it should not.
+        try await Task.sleep(for: .milliseconds(500))
+        let items = await settle(screen, in: hosted.window)
         print("CoverScreenThumbActionsTests cover \(screen): \(items)")
-        #expect(Array(items.bottom.prefix(wanted.count)) == wanted, "\(screen): \(items)")
+        #expect(!items.bottom.contains("Retour"), "\(screen): \(items)")
+        #expect(!items.topTrailing.contains("Retour"), "\(screen): \(items)")
         #expect(items.topTrailing.contains("Actualiser") == (screen == .reader), "\(screen): \(items)")
-        // The reader's bottom bar may hold its page controls; whatever it holds, never a « Retour » (#1558).
-        if screen != .topicList { #expect(!items.bottom.contains("Retour"), "\(screen): \(items)") }
-        if wanted.isEmpty, screen != .reader { #expect(items.bottom.isEmpty, "\(screen): \(items)") }
+        if screen != .reader { #expect(items.bottom.isEmpty, "\(screen): \(items)") }
         #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
     }
 
@@ -215,59 +200,5 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         #expect(!items.bottom.contains("Retour"), "\(screen): \(items)")
         #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
         #expect(items.topTrailing.contains("Actualiser") == hasTopRefresh, "\(screen): \(items)")
-    }
-
-    /// On a foldable (the Duo simulator's own cover screen, 466 × 678 pt), a pushed list's « Retour » is drawn in the lower half
-    /// of the column, right above the tab bar, not under the top items: iOS 27.2 lays a `.bottomBar` item in an empty trailing
-    /// slot and honours its flexible spacer only once that slot holds an item (`AccountMenuButton.placement(on:)`). Measured with
-    /// the account button leading at y 299–307, with it trailing at 387–395, the tab bar at 442 (the root lists carry no bottom
-    /// item since the operator's decision on #1239). A regular iPhone has no column: the bar is the system bottom bar, left to
-    /// `aRegularIPhoneKeepsItsBars`.
-    @Test(.enabled(if: !Self.isNotAFoldable), arguments: [Screen.topicList])
-    func onTheDuoTheListsActionsSitAboveTheTabBar(screen: Screen) async throws {
-        let hosted = try host(screen, cover: true)
-        defer { hosted.window.isHidden = true }
-        let count = 1
-        _ = await settle(screen, in: hosted.window) { $0.bottom.count >= count }
-        try await Task.sleep(for: .milliseconds(500))
-        hosted.window.layoutIfNeeded()
-        let window = hosted.window
-        // The strip's bar buttons: the `UIButton`s drawn in the right-edge column, outside the tab bar (its tab buttons and the bar
-        // items' wrappers are plain `UIControl`s). Not the button accessibility trait: the iOS 27.1 runtime sets none in a test
-        // process (the probe found nothing there, 2026-11-20, same positions), 27.2 does; the class holds on both.
-        let tops = Self.views(in: window).compactMap { $0 as? UIButton }
-            .filter { $0.window != nil && !$0.isHidden && $0.alpha > 0.01 && !Self.isInTabBar($0) }
-            .map { window.convert($0.bounds, from: $0) }
-            .filter { $0.minX > window.bounds.width - 70 }
-            .map(\.minY).sorted()
-        let lowest = tops.suffix(count)
-        print("CoverScreenThumbActionsTests strip \(screen): \(tops)")
-        #expect(lowest.count == count && lowest.allSatisfy { $0 > window.bounds.midY }, "\(screen): strip buttons at \(tops)")
-    }
-
-    /// « Retour » goes back: on the pushed topic list it pops to Catégories (the collapsed split clears the forum).
-    @Test(arguments: [Screen.topicList])
-    func retourGoesBack(screen: Screen) async throws {
-        let hosted = try host(screen, cover: true)
-        defer { hosted.window.isHidden = true }
-        let (window, root) = (hosted.window, hosted.root)
-        let items = await settle(screen, in: window) { $0.bottom.contains("Retour") }
-        let retour = try #require(
-            controllers(in: window).flatMap { $0.toolbarItems ?? [] }.first { Self.title(of: $0) == "Retour" }, "\(screen): \(items)"
-        )
-        // SwiftUI's bar items carry a `UIAction`; a control given that action runs it, as a tap on the button does.
-        if let target = retour.target, let action = retour.action {
-            _ = UIApplication.shared.sendAction(action, to: target, from: retour, for: nil)
-        } else if let primary = retour.primaryAction as UIAction? {
-            UIButton(primaryAction: primary).sendActions(for: .primaryActionTriggered)
-        } else {
-            Issue.record("\(screen): « Retour » has no action")
-        }
-        let back = await until({
-            window.layoutIfNeeded()
-            return root.categories.selectedSource == nil
-        }, timeout: .seconds(10))
-        let left = "forum \(String(describing: root.categories.selectedSource)), topic \(String(describing: root.favorites.selectedTopic))"
-        #expect(back, "\(screen): « Retour » did not go back; \(left)")
     }
 }

@@ -2,44 +2,14 @@ import SwiftUI
 
 // Port of HFRswift/Swift/CoverScreenThumbActions.swift (`refreshToolbarPlacement`, `coverScreenBottomBackButton`, `:1-35`) and
 // HFRswift/Swift/MainToolbar.swift (`MainToolbarContent`, the « Actualiser » item, `:46-58`) @ 87fe0d1c. Differences (GAP-713,
-// LOT-147, #1558): no list has an « Actualiser » button in SwiftHFR, on the cover screen either: a pull refreshes it (operator, #1206
-// for the topic lists, #1239 for Catégories and Messages, following #1206), so `refreshToolbarPlacement` has nothing to move and
-// only « Retour » is added, on a pushed list. A pushed topic gets none: its system back button already heads the column and a second
-// « ‹ » sat right on « Page précédente » (device check, operator, 2026-11-30, #1558). iOS 27.2 lays a list's `.bottomBar` items in
-// the cover screen's strip right after the top items, which is legacy's measured defect (« Actualiser » at the top of Catégories
-// and Messages, Mac check of `87fe0d1c` on #372, checks 2b, 2e);
-// a flexible spacer, honoured once the trailing slot holds an item (`AccountMenuButton.placement(on:)`), pushes « Retour » down to
-// the tab bar (measured on the Duo simulator, #1239).
+// LOT-147, #1558): nothing of it is ported but the question « is this the cover screen? ». No list has an « Actualiser » button in
+// SwiftHFR (a pull refreshes it, #1206, #1239), and no pushed screen has a « Retour » of its own on the cover screen either: the
+// system back button already heads the column, and a second « ‹ » sat right on « Page précédente » on a topic (device check,
+// operator, 2026-11-30, #1558; the lists' one was removed with it).
 extension PhoneDisplayKind {
-    /// Whether a pushed screen's « Retour » goes to the bottom of the toolbar column (the cover screen, thumb reach) instead of
-    /// the top (`PhoneDisplayPolicy.placesThumbActionsAtBottom`).
+    /// Whether the screen's toolbar items are laid out for the cover screen's column, where only the bottom is within thumb reach
+    /// (`PhoneDisplayPolicy.placesThumbActionsAtBottom`; read by `AccountMenuButton.placement(on:)`).
     var placesThumbActionsAtBottom: Bool {
         PhoneDisplayPolicy.placesThumbActionsAtBottom(kind: self)
-    }
-}
-
-extension View {
-    /// On the iPhone Duo cover screen, puts a list's thumb action at the bottom of the toolbar column, within reach: a flexible
-    /// spacer, then « Retour » when the list is a pushed screen (`CoverScreenThumbActions.swift:11-35` @ 87fe0d1c; the system back
-    /// button and the edge swipe stay). Nothing on a root list, nothing elsewhere.
-    func coverScreenListActions() -> some View {
-        modifier(CoverScreenThumbActions())
-    }
-}
-
-private struct CoverScreenThumbActions: ViewModifier {
-    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
-    @Environment(\.isPresented) private var isPresented
-    @Environment(\.dismiss) private var dismiss
-
-    func body(content: Content) -> some View {
-        content.toolbar {
-            if phoneDisplayKind.placesThumbActionsAtBottom, isPresented {
-                ToolbarSpacer(.flexible, placement: .bottomBar)
-                ToolbarItem(placement: .bottomBar) {
-                    Button("Retour", systemImage: "chevron.backward") { dismiss() }
-                }
-            }
-        }
     }
 }

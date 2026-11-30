@@ -88,7 +88,6 @@ struct MessageListView: View {
                 }
             }
         }
-        .coverScreenListActions()
         .sheet(item: $newMessage) { composer in
             ReplyComposerView(model: composer) { reason in
                 Task { await model.newMessageDidClose(reason, subject: composer.subject) }

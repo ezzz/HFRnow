@@ -42,7 +42,6 @@ struct ForumListView: View {
             }
         }
         .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reload() }
-        .coverScreenListActions()
         .task { await navigation.forums.loadIfNeeded() }
     }
 
