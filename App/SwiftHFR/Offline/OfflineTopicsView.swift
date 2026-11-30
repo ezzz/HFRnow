@@ -47,6 +47,8 @@ struct OfflineTopicsView: View {
                 }
             }
         }
+        // #572: the one list style, margins and dense look of every native list; the rows keep `ThemedRows`' outline positions.
+        .listLook()
         .navigationTitle("Sujets hors ligne")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

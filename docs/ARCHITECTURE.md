@@ -50,6 +50,14 @@ Protocols exist only where a second implementation is realistic ([ADR 0001](adr/
 | HTML backend (`HFRParsing`) | SwiftSoup replaceable without touching parsers' callers |
 | Persistence (`HFRStorage`) | in-memory store in tests |
 
+## Native lists and the reader (#572)
+
+One definition of a row, a separator and a state tint, so no screen draws its own:
+
+- **Native lists** (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts, profile): one explicit `List` style, set only by `listLook()` (`App/SwiftHFR/Common/ListLook.swift`: inset-grouped card by default, the « Lignes denses » view behind Réglages › Expérimental, #1107), with system separators and system background colours. A row's state (unread, super favourite, flag, selection) goes through `RowTint`, always with a dot or a text cue too. Insets, avatar size and density come from `ListDensity` only.
+- **Held by a test**: `ListLookSourceTests` fails a `List` that does not call `listLook()` (the sidebar and the sheet forms are on its allowlist, with their reason) and any `.listStyle(` outside `ListLook.swift`.
+- **Reader**: one token set (`--surface-alt`, `--separator-strong`, `--alt-strength`) derived from `--text` and `--background` in `reader.css`, so light, dark, OLED, classic and the dark-brightness slider inherit it.
+
 ## Why this shape
 
 - **Parallel work**: several agents can work in different modules without conflicts; contracts are explicit.
