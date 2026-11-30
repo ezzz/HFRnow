@@ -5,7 +5,8 @@ import HFRNetwork
 import Testing
 
 /// #1037: a plain YouTube link of a message shows its thumbnail; a tap opens the YouTube app (universal link only), else Safari.
-/// The thumbnail goes through the reader's cookie-less image client under policy C, and without it nothing shows but the link (#1564). The LOT-108 players
+/// The thumbnail goes through the reader's cookie-less image client under policy C, and without it nothing shows but the
+/// link (#1564). The LOT-108 players
 /// are untouched (`VideoPlayerSheetTests`, `TopicHTMLBuilderTests`).
 @MainActor
 @Suite(.serialized)
@@ -78,17 +79,16 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         controller.show(document(token: 1, content: Self.plainLink))
         #expect(await until { recorder.ready == [1] })
         #expect(await until(async: { (try? await domCount(".video-card.has-thumb", in: controller)) == 1 }))
+        #expect(try await cardIsShown(in: controller))
         #expect(await transport.requests.contains { $0.url.absoluteString == Self.thumbnail })
         #expect(await transport.requests.allSatisfy { $0.headers["Cookie"] == nil && $0.headers["Referer"] == nil })
     }
 
     /// Whether the first card is drawn: the CSS hides a card until `has-thumb`, so a card without a thumbnail is no box at all.
-    private func cardIsShown(in controller: ReaderWebController) async throws -> Bool? {
-        let value = try await evaluate(
-            "const card = document.querySelector(\"a.video-card\"); return card === null ? null : getComputedStyle(card).display !== \"none\";",
-            in: controller
-        )
-        return (value as? NSNumber)?.boolValue
+    private func cardIsShown(in controller: ReaderWebController) async throws -> Bool {
+        let script = "const card = document.querySelector(\"a.video-card\"); "
+            + "return card !== null && getComputedStyle(card).display !== \"none\";"
+        return (try await evaluate(script, in: controller) as? NSNumber)?.boolValue ?? false
     }
 
     @Test func aFailedThumbnailLeavesNothingButTheLink() async throws {

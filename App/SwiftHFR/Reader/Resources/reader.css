@@ -290,7 +290,7 @@ button.image-tap, button.video {
   font: inherit; font-size: var(--fs-85-content); color: var(--text); background: var(--placeholder);
   border: none; border-radius: 8px; padding: 0.6em 0.8em; margin: 0.25em 0; display: inline-block; max-width: 100%;
 }
-/* The video button and pill are children of the article, not of the message text: 0.85 of the body. */
+/* The video button is children of the article, not of the message text: 0.85 of the body. */
 button.video { font-size: var(--fs-85); }
 .videos { margin-top: 0.5em; }
 /* The thumbnail card of a plain YouTube link (#1037): hidden until the thumbnail has loaded (`reader.js` adds `has-thumb`; no pill, #1564), then the
