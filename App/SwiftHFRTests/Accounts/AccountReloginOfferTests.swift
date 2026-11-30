@@ -34,13 +34,16 @@ struct AccountReloginOfferTests {
         #expect(row(.expired, lacksMemberID: false).offersRelogin)
     }
 
-    @Test func theModelPublishesTheStoredJarsMemberIDState() throws {
+    @Test func theModelPublishesTheStoredJarsMemberIDState() async throws {
         let imported = Fake.account("user1", main: true)
         var fresh = Fake.account("user2")
         fresh.cookies.append(Self.memberID)
         var lapsed = Fake.account("user3")
         lapsed.cookies.append(Self.lapsedMemberID)
         let model = makeModel(store: try InMemoryCredentialStore(accounts: [imported, fresh, lapsed]))
+        // Rows exist once the store is read.
+        await model.restore()
+        #expect(model.rows.count == 3)
         let byID = Dictionary(uniqueKeysWithValues: model.rows.map { ($0.id, $0.lacksMemberID) })
         #expect(byID == ["user1": true, "user2": false, "user3": true])
     }
