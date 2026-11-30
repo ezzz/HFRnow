@@ -153,7 +153,7 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(spy.opened.isEmpty)
     }
 
-    @Test func whenTheYouTubeAppTakesTheLinkSafariIsNotOpened() async throws {
+    @Test func whenTheYouTubeAppTakesTheLinkNoBrowserOpens() async throws {
         let (controller, recorder) = makeController(transport: imageTransport())
         let spy = OpenSpy(appTakesLinks: true)
         controller.linkMenuEnvironment = spy.environment
