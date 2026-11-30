@@ -175,17 +175,24 @@ struct RegularWidthListStyleTests {
         return window
     }
 
+    /// One sample of the content list's last two cells: the selected row, then the other one, and how many cells there were.
+    private struct RowColours {
+        var selected: [UInt8] = []
+        var other: [UInt8] = []
+        var rows = 0
+    }
+
     /// The colours of the content list's last two cells (the selected row, then the other one), sampled after a layout pass.
-    private func lastTwoRowColours(in window: UIWindow) -> (selected: [UInt8], other: [UInt8], rows: Int) {
+    private func lastTwoRowColours(in window: UIWindow) -> RowColours {
         window.layoutIfNeeded()
         let cells = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
-        guard cells.count >= 2 else { return ([], [], cells.count) }
+        guard cells.count >= 2 else { return RowColours(rows: cells.count) }
         let selected = cells[cells.count - 2].convert(cells[cells.count - 2].bounds, to: nil)
         let other = cells[cells.count - 1].convert(cells[cells.count - 1].bounds, to: nil)
-        return (
-            colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3)),
-            colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3)),
-            cells.count
+        return RowColours(
+            selected: colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3)),
+            other: colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3)),
+            rows: cells.count
         )
     }
 
