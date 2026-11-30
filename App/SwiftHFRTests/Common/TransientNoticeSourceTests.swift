@@ -14,7 +14,7 @@ struct TransientNoticeSourceTests {
 
     /// The views that showed a notice and slept in their own `.task` before #1541.
     private static let noticeViews = [
-        "Reader/ReaderStatusViews.swift", "Smileys/SmileyPickerView.swift", "Reader/Viewer/ImageViewerView.swift",
+        "Reader/ReaderStatusViews.swift", "Smileys/SmileyPickerView.swift", "Reader/Viewer/ImageViewerView.swift"
     ]
 
     @Test func noNoticeViewDismissesItselfWithASleep() throws {

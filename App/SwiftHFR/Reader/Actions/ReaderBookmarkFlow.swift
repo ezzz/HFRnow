@@ -21,9 +21,10 @@ struct ReaderBookmarkFlow: ViewModifier {
                     navigationTitle: "Bookmark", question: "Créer un bookmark sur le post de \(draft.author) ?",
                     placeholder: "Ajoute un titre", discardTitle: "Abandonner ce bookmark ?",
                     // Said under the field: the emoji the storage cannot keep (LOT-062).
-                    problem: BookmarkActionModel.titleProblem
-                ) { title in Task { await bookmarks?.create(draft, title: title) } }
-                    .presentationDetents([.medium])
+                    problem: BookmarkActionModel.titleProblem,
+                    create: { title in Task { await bookmarks?.create(draft, title: title) } }
+                )
+                .presentationDetents([.medium])
             }
     }
 

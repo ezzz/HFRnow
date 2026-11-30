@@ -27,9 +27,10 @@ struct ReaderQualityAlertFlow: ViewModifier {
                     navigationTitle: "AQ", question: "Créer une Alerte Qualitay sur le post de \(draft.author) ?",
                     placeholder: "Titre de l'alerte", discardTitle: "Abandonner cette alerte ?",
                     // The AQ only refuses a blank title, with nothing to say.
-                    problem: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : nil }
-                ) { title in Task { await alerts?.create(draft, title: title) } }
-                    .presentationDetents([.medium])
+                    problem: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : nil },
+                    create: { title in Task { await alerts?.create(draft, title: title) } }
+                )
+                .presentationDetents([.medium])
             }
     }
 
