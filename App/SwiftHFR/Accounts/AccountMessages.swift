@@ -68,18 +68,8 @@ enum AccountMessages {
 
     /// Text for a transport failure; nil for a cancellation, which the user asked for.
     static func message(for error: NetworkError) -> String? {
-        switch error {
-        case .cancelled:
-            nil
-        case .offline:
-            "Pas de connexion à internet. Vérifie le réseau puis réessaie."
-        case .timedOut:
-            "Le forum ne répond pas. Réessaie dans quelques instants."
-        case .httpStatus(let code, _):
-            "Le forum a renvoyé l’erreur \(code). Réessaie plus tard."
-        case .invalidRequest, .invalidResponse, .transport, .unscripted:
-            "La connexion au forum a échoué. Réessaie."
-        }
+        if case .cancelled = error { return nil }
+        return WriteFailureText.network(error, cancelled: "", consequence: nil)
     }
 
     /// Text for a store failure after a successful login or on select/remove.

@@ -41,7 +41,7 @@ enum PollMessages {
     private static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired:
-            "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis vote."
+            WriteFailureText.sessionExpired(then: "vote")
         case .unconfirmed(.sessionChanged):
             "Le compte connecté a changé : rien n’a été envoyé. Vote à nouveau."
         case .valid, .unconfirmed:
@@ -50,17 +50,6 @@ enum PollMessages {
     }
 
     private static func network(_ error: NetworkError) -> String {
-        switch error {
-        case .offline:
-            "Pas de connexion à internet : rien n’a été envoyé. Réessaie une fois connecté."
-        case .timedOut:
-            "Le forum ne répond pas : rien n’a été envoyé. Réessaie dans quelques instants."
-        case .cancelled:
-            "Vote annulé : rien n’a été envoyé."
-        case .httpStatus(let code, _):
-            "Le forum a renvoyé l’erreur \(code) : rien n’a été envoyé. Réessaie plus tard."
-        case .invalidRequest, .invalidResponse, .transport, .unscripted:
-            "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."
-        }
+        WriteFailureText.network(error, cancelled: "Vote annulé")
     }
 }

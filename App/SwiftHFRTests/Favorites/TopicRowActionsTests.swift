@@ -281,10 +281,10 @@ extension TopicRowActionsTests {
             .invalidLink, .invalidTopic, .sessionNotConfirmed(.expired(.noIdentityCookie)), .sessionChanged, .missingToken,
             .favoriteLinkMissing, .network(.offline)
         ]
-        for error in notSent { #expect(TopicFlagActions.reason(for: error).contains("rien n'a été envoyé")) }
+        for error in notSent { #expect(TopicFlagActions.reason(for: error).contains("rien n’a été envoyé")) }
         #expect(TopicFlagActions.reason(for: .unconfirmed(.transport(.timedOut))).contains("a pu être faite"))
-        #expect(TopicFlagActions.reason(for: .rejected(message: "Non")) == "HFR a refusé : Non")
-        #expect(TopicFlagActions.reason(for: .rejected(message: nil)) == "HFR a refusé l'action.")
+        #expect(TopicFlagActions.reason(for: .rejected(message: "Non")) == "Le forum a refusé : Non")
+        #expect(TopicFlagActions.reason(for: .rejected(message: nil)) == "Le forum a refusé l’action.")
     }
 
     /// #1056: « Reconnectez-vous » only when HFR proved the session logged out; an unconfirmed check says which check failed
@@ -295,7 +295,7 @@ extension TopicRowActionsTests {
             .unconfirmed(.unrecognizedPage), .unconfirmed(.identityNotConfirmed), .unconfirmed(.sessionChanged)
         ]
         for health in expired + unconfirmed {
-            #expect(TopicFlagActions.session(health).contains("rien n'a été envoyé"), "\(health)")
+            #expect(TopicFlagActions.session(health).contains("rien n’a été envoyé"), "\(health)")
         }
         for health in expired { #expect(TopicFlagActions.session(health).contains("Reconnecte-toi"), "\(health)") }
         for health in unconfirmed {

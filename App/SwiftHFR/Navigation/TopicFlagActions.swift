@@ -122,24 +122,25 @@ struct TopicFlagActions: Sendable {
     static func reason(for error: TopicFlagError) -> String {
         switch error {
         case .invalidLink, .invalidTopic:
-            "Sujet invalide : rien n'a été envoyé."
+            "Sujet invalide : rien n’a été envoyé."
         case .sessionNotConfirmed(let health):
             session(health)
         case .sessionChanged:
             // A login landed between the check and the write (#1200 P2): the same words as a check that saw it.
             session(.unconfirmed(.sessionChanged))
         case .favoriteLinkMissing:
-            "La dernière page du sujet ne propose pas l'ajout aux favoris : rien n'a été envoyé. Actualise la liste puis réessaie."
+            "La dernière page du sujet ne propose pas l’ajout aux favoris : rien n’a été envoyé. "
+                + "Actualise la liste puis réessaie."
         case .missingToken:
-            "Session incomplète : rien n'a été envoyé. Actualise la liste puis réessaie."
+            "Session incomplète : rien n’a été envoyé. Actualise la liste puis réessaie."
         case .notLoggedIn:
-            "HFR demande d'être connecté : reconnecte-toi puis réessaie."
+            WriteFailureText.sessionExpired(then: "réessaie")
         case .rejected(let message):
-            message.map { "HFR a refusé : \($0)" } ?? "HFR a refusé l'action."
+            message.map { "Le forum a refusé : \($0)" } ?? "Le forum a refusé l’action."
         case .unconfirmed:
-            "HFR n'a pas confirmé l'action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
-        case .network:
-            "Réseau indisponible : rien n'a été envoyé."
+            "Le forum n’a pas confirmé l’action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
+        case .network(let failure):
+            WriteFailureText.network(failure, cancelled: "Action annulée")
         }
     }
 
@@ -148,17 +149,17 @@ struct TopicFlagActions: Sendable {
     static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired(.noIdentityCookie):
-            "Session expirée : rien n'a été envoyé. Reconnecte-toi puis réessaie."
+            WriteFailureText.sessionExpired(then: "réessaie")
         case .expired(.credentialsRefused):
-            "HFR refuse les identifiants de ce compte : rien n'a été envoyé. Reconnecte-toi puis réessaie."
+            "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. Reconnecte-toi puis réessaie."
         case .unconfirmed(.sessionChanged):
-            "Le compte connecté a changé pendant la vérification : rien n'a été envoyé. Réessaie."
+            "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessaie."
         case .unconfirmed(.unrecognizedPage):
-            "Session non vérifiée (page de profil inattendue) : rien n'a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (page de profil inattendue) : rien n’a été envoyé. Réessaie dans quelques instants."
         case .unconfirmed(.identityNotConfirmed):
-            "Session non vérifiée (identité non confirmée par HFR) : rien n'a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (identité non confirmée par le forum) : rien n’a été envoyé. Réessaie dans quelques instants."
         case .valid:
-            "Session non vérifiée : rien n'a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée : rien n’a été envoyé. Réessaie dans quelques instants."
         }
     }
 }
