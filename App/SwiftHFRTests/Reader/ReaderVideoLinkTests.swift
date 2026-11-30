@@ -154,7 +154,7 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
     }
 
     @Test func whenTheYouTubeAppTakesTheLinkSafariIsNotOpened() async throws {
-        let (controller, _) = makeController(transport: imageTransport())
+        let (controller, recorder) = makeController(transport: imageTransport())
         let spy = OpenSpy(appTakesLinks: true)
         controller.linkMenuEnvironment = spy.environment
         _ = controller.handle(.videoLink(url: Self.address), in: document(token: 1))

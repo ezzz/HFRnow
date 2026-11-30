@@ -179,7 +179,8 @@ extension ReaderWebController {
         }
     }
 
-    /// A tap on a video: LOT-108's player placeholder opens the player sheet, a YouTube card or its link the YouTube app, else the browser Réglages chooses (#1564).
+    /// A tap on a video: LOT-108's player placeholder opens the player sheet, a YouTube card or its link the YouTube app, else the
+    /// browser Réglages chooses (#1564).
     func openVideo(_ message: ReaderBridgeMessage, token: Int) {
         switch message {
         case .video(let post, let index): events.video(post, index, token)
