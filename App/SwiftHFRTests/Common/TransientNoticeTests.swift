@@ -16,11 +16,15 @@ struct TransientNoticeTests {
         let first = state.serial
         state.show("Lien copié")
         #expect(state.serial == first + 1)
-        #expect(!state.clear(serial: first))
+        // `clear` mutates: `#expect` would call it on an immutable copy, so each result is read first.
+        let oldSerialCleared = state.clear(serial: first)
+        #expect(!oldSerialCleared)
         #expect(state.text == "Lien copié")
-        #expect(state.clear(serial: first + 1))
+        let newSerialCleared = state.clear(serial: first + 1)
+        #expect(newSerialCleared)
         #expect(state.text == nil)
-        #expect(!state.clear(serial: first + 1), "an already hidden notice reports no change")
+        let hiddenCleared = state.clear(serial: first + 1)
+        #expect(!hiddenCleared, "an already hidden notice reports no change")
     }
 
     // MARK: The smiley picker
