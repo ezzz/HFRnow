@@ -2,9 +2,9 @@ import HFRModels
 import SwiftUI
 import UIKit
 
-/// The values one row of a topic list draws from (#1510), read from the list's model when the list builds: a row compares them
-/// with its last ones and keeps its body when they are equal, so « Lu » on one row, a selection or an addition in flight
-/// rebuilds the rows it concerns, not every row on screen.
+/// The values one row of a topic list draws from (#1510), read from the list's model when the list builds: « Lu » on one row,
+/// a selection or an addition in flight changes the values of the rows it concerns only. Whether SwiftUI then keeps the other
+/// rows' bodies is its choice: a settled hosted `List` was seen rebuilding every visible row on any update.
 struct TopicListRowState: Equatable {
     var isSuperFavorite = false
     var markedRead = false
@@ -16,8 +16,8 @@ struct TopicListRowState: Equatable {
     var isAlternate = false
     var canMarkRead = false
     var flags = TopicRowFlagState()
-    /// The time the row's relative date (« il y a 3 min ») is told against: the list's load, or the window's return (#1510). Part
-    /// of the value, so the same content loaded later draws its dates again instead of keeping the old ones.
+    /// The time the row's relative date (« il y a 3 min ») is told against: the list's load, its appearance, the window's return
+    /// or the minute (`RelativeDateClock`, #1510). Part of the value, so a kept row never shows an older age than a rebuilt one.
     var now: Date?
 }
 
@@ -47,8 +47,8 @@ extension TopicListModel {
 }
 
 /// What a row menu does that the list owns: opening a page, asking for a page number (#1510). One object per list, so a row
-/// holds no closure: SwiftUI cannot compare closures, and a row holding one is built again at every build of the list. The
-/// list sets both at each build; the menu reads them when it opens.
+/// holds no closure: SwiftUI cannot compare closures, so a row holding one is never equal to its last build. The list sets
+/// both at each build; the menu reads them when it opens.
 @MainActor
 final class TopicListRowActions {
     /// Opens the topic at a page the menu names (LOT-125); nil hides those entries.
@@ -58,8 +58,8 @@ final class TopicListRowActions {
 }
 
 /// One row of a topic list with its swipes, VoiceOver actions and menu (#1510): a view of its own whose inputs are values and
-/// stable references, so SwiftUI skips it while they do not change. The body reads nothing of the model; its actions call it.
-/// The menu is a view too, built when it opens.
+/// stable references, equal while what it shows is the same. The body reads nothing of the model; its actions call it. The
+/// menu is a view too, built when it opens, so no link is routed while the list draws.
 struct TopicListRow: View {
     let topic: TopicSummary
     let state: TopicListRowState

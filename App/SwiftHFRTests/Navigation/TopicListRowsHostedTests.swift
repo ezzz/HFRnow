@@ -51,8 +51,10 @@ struct TopicListRowsHostedTests {
         for _ in 0..<frames { try? await Task.sleep(for: .milliseconds(17)) }
     }
 
-    private func host() async throws -> Hosted {
+    /// The list shown through `TopicsColumn`; `clock`, when given, is the time its loader reads from the start.
+    private func host(at clock: Date? = nil) async throws -> Hosted {
         let navigation = NavigationModel(dataSource: Self.dataSource(), sessionIsLoggedIn: { true }, startupSource: Self.source)
+        if let clock { navigation.topicList(for: Self.source).loader.clock = { clock } }
         let root = NavigationStack { TopicsColumn(navigation: navigation, composer: nil) }
             .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
@@ -132,21 +134,102 @@ struct TopicListRowsHostedTests {
         #expect(after.state.now == later)
     }
 
-    @Test("Shown, the same page loaded three hours later says « il y a 3 h » (#1510)")
+    /// The fixture's last-post date, and a clock two minutes after it.
+    private static var lastPostDate: Date { topics[0].lastPost?.date ?? .distantPast }
+    private static var twoMinutesLater: Date { lastPostDate.addingTimeInterval(120) }
+
+    /// The accessibility labels of the hosted window (a row's label holds its info line).
+    private static func labels(in window: UIWindow) -> [String] {
+        HostedAccessibility.elements(under: window).compactMap(\.accessibilityLabel)
+    }
+
+    /// Whether a row says `TopicRowInfoLine`'s label of the fixture's last post at `now`.
+    private static func showsAge(at now: Date, in window: UIWindow) -> Bool {
+        let label = TopicRowInfoLine.dateLabel(lastPostDate, now: now)
+        return labels(in: window).contains { $0.contains("user1 - \(label)") }
+    }
+
+    @Test("Shown, the same page loaded three hours later tells the new age (#1510)")
     func laterLoadRedrawsTheLabel() async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
-        let hosted = try await host()
+        let hosted = try await host(at: Self.twoMinutesLater)
         defer { hosted.close() }
-        func labels() -> [String] { HostedAccessibility.elements(under: hosted.window).compactMap(\.accessibilityLabel) }
-        #expect(labels().contains { $0.contains("il y a 2 min") }, "\(labels())")
-        let later = hosted.model.loader.loadedAt.addingTimeInterval(3 * 3600)
+        #expect(Self.showsAge(at: Self.twoMinutesLater, in: hosted.window), "\(Self.labels(in: hosted.window))")
+        let later = Self.twoMinutesLater.addingTimeInterval(3 * 3600)
         hosted.model.loader.clock = { later }
         await hosted.model.refresh()
         await Self.settle(frames: 20)
         hosted.window.layoutIfNeeded()
-        #expect(labels().contains { $0.contains("il y a 3 h") }, "\(labels())")
-        #expect(!labels().contains { $0.contains("il y a 2 min") }, "\(labels())")
+        #expect(Self.showsAge(at: later, in: hosted.window), "\(Self.labels(in: hosted.window))")
+        #expect(!Self.showsAge(at: Self.twoMinutesLater, in: hosted.window), "\(Self.labels(in: hosted.window))")
+    }
+
+    @Test("Back on the list 40 minutes later, with no reload, the rows tell the new age (#1510)")
+    func backToTheListRedrawsTheAge() async throws {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        let hosted = try await host(at: Self.twoMinutesLater)
+        defer { hosted.close() }
+        let loadedAt = hosted.model.loader.loadedAt
+        #expect(Self.showsAge(at: Self.twoMinutesLater, in: hosted.window), "\(Self.labels(in: hosted.window))")
+        // Another list covers this one (a pushed category, as a reader would), then the user comes back 40 minutes later.
+        hosted.navigation.openedCategory = .forum(.forum(14), title: "Autre")
+        await Self.settle(frames: 40)
+        let later = Self.twoMinutesLater.addingTimeInterval(40 * 60)
+        hosted.model.loader.clock = { later }
+        hosted.navigation.openedCategory = nil
+        await Self.settle(frames: 40)
+        hosted.window.layoutIfNeeded()
+        // A paged forum list is not reloaded when it shows again (`TopicListModel.onAppear`): only the age moved.
+        #expect(hosted.model.loader.loadedAt == loadedAt)
+        #expect(Self.showsAge(at: later, in: hosted.window), "\(Self.labels(in: hosted.window))")
+    }
+
+    @Test("The Messages list tells its rows' age against its load (#1510)")
+    func messageRowsTellTheirAgeAgainstTheLoad() async throws {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        let posted = Date.now.addingTimeInterval(-300)
+        var summary = TopicSummary(
+            topicID: TopicID(category: .privateMessages, topic: 77), title: "Sujet 77",
+            path: "/forum2.php?config=hfr.inc&cat=prive&post=77&page=1", starterOrInterlocutors: "user2", readState: .read
+        )
+        summary.lastPost = LastPost(author: "user2", path: "/forum2.php?config=hfr.inc&cat=prive&post=77&page=1#bas", date: posted)
+        let page = PrivateMessageListPage(
+            threads: [PrivateMessageThread(summary: summary, interlocutors: ["user2"])],
+            navigation: PageNavigation(current: 1, last: 1, isExact: true, nextPath: nil, previousPath: nil)
+        )
+        let source = FakePrivateMessages()
+        source.handler = { _ in page }
+        let model = MessageListModel(source: source, isLoggedIn: { true })
+        let first = posted.addingTimeInterval(300)
+        model.loader.clock = { first }
+        let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        window.rootViewController = UIHostingController(rootView: NavigationStack { MessageListView(model: model, composer: nil) }
+            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+            .environment(AccountsModel.preview()))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func shows(_ now: Date) -> Bool {
+            let age = MessageRowInfoLine.age(of: posted, now: now)
+            return Self.labels(in: window).contains { $0.contains("user2 - \(age)") }
+        }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while ContinuousClock.now < deadline, !shows(first) { await Self.settle(frames: 1) }
+        #expect(shows(first), "\(Self.labels(in: window))")
+        // Three hours later the same page loads again: « 5 min » becomes « 3 h ».
+        let later = first.addingTimeInterval(3 * 3600)
+        model.loader.clock = { later }
+        await model.refresh()
+        await Self.settle(frames: 20)
+        window.layoutIfNeeded()
+        #expect(shows(later), "\(Self.labels(in: window))")
     }
 
     @Test("A selection groups nothing; a reload groups once (#1510)")
