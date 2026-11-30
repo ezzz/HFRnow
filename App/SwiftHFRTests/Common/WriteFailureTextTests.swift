@@ -12,7 +12,7 @@ struct WriteFailureTextTests {
         (.timedOut, "Le forum ne répond pas : rien n’a été envoyé. Réessaie dans quelques instants."),
         (.cancelled, "Vote annulé : rien n’a été envoyé."),
         (.httpStatus(code: 503, url: Self.url), "Le forum a renvoyé l’erreur 503 : rien n’a été envoyé. Réessaie plus tard."),
-        (.invalidRequest, "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."),
+        (.invalidRequest(reason: "x"), "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."),
         (.invalidResponse, "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."),
         (.unscripted, "La connexion au forum a échoué : rien n’a été envoyé. Réessaie.")
     ]
@@ -30,11 +30,11 @@ struct WriteFailureTextTests {
 
     /// The login sentences say what failed without « rien n’a été envoyé ».
     @Test func withoutConsequenceTheSentencesStayShort() {
-        let none: String? = nil
-        #expect(WriteFailureText.network(.offline, cancelled: "", consequence: none) == "Pas de connexion à internet. Vérifie le réseau puis réessaie.")
-        #expect(WriteFailureText.network(.timedOut, cancelled: "", consequence: none) == "Le forum ne répond pas. Réessaie dans quelques instants.")
-        #expect(WriteFailureText.network(.httpStatus(code: 500, url: Self.url), cancelled: "", consequence: none) == "Le forum a renvoyé l’erreur 500. Réessaie plus tard.")
-        #expect(WriteFailureText.network(.transport, cancelled: "", consequence: none) == "La connexion au forum a échoué. Réessaie.")
+        func short(_ error: NetworkError) -> String { WriteFailureText.network(error, cancelled: "", consequence: nil) }
+        #expect(short(.offline) == "Pas de connexion à internet. Vérifie le réseau puis réessaie.")
+        #expect(short(.timedOut) == "Le forum ne répond pas. Réessaie dans quelques instants.")
+        #expect(short(.httpStatus(code: 500, url: Self.url)) == "Le forum a renvoyé l’erreur 500. Réessaie plus tard.")
+        #expect(short(.transport(code: -1)) == "La connexion au forum a échoué. Réessaie.")
     }
 
     @Test func theExpiredSessionSentenceNamesTheNextStep() {
