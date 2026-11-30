@@ -187,7 +187,7 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
     def test_archive_with_keys_reports_lengths_only(self):
         rc, out = self.run_plain("--version", "5.0", "--build", "40", "--dry-run", STUB_REHOST_KEY="zq9-sentinel")
         self.assertEqual(rc, 0, out)
-        self.assertIn("RehostAPIKey present (11 characters", out)
+        self.assertIn("RehostAPIKey present (12 characters", out)
         self.assertNotIn("zq9-sentinel", out)
 
     def test_store_run_refuses_an_archive_with_another_bundle_id(self):

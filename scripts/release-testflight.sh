@@ -9,6 +9,8 @@
 # outside the repository (default ~/.config/swifthfr/release.env, see scripts/release.env.example). Nothing secret is
 # ever read from or written to the repository. Runs with the macOS bash 3.2: no associative arrays, no mapfile.
 set -euo pipefail
+# A shell-exported opt-out of the missing-keys build check (#1581) must never reach the archive: CI-only setting.
+unset ALLOW_MISSING_SECRETS
 
 # Highest legacy version found for the bundle id hfrplus.red.super (legacy SuperHFRplus.xcodeproj/project.pbxproj,
 # target HFRswift, MARKETING_VERSION 4.0.3 / CURRENT_PROJECT_VERSION 36 on ezzz/HFRnow master @ 21173e77, lines 6056-6173). A SwiftHFR
@@ -364,7 +366,7 @@ else
 fi
 # #1581: an archive built without App/Config/Secrets.xcconfig ships with image upload and GIF search off. Lengths only, never a value.
 for key in RehostAPIKey GiphyAPIKey; do
-  KEY_LENGTH="$(plist_get "$APP_PATH/Info.plist" "$key" | tr -d '\n' | wc -c | tr -d ' ')"
+  KEY_LENGTH="$({ plist_get "$APP_PATH/Info.plist" "$key" || true; } | tr -d '\n' | wc -c | tr -d ' ')"
   [ "${KEY_LENGTH:-0}" -gt 0 ] \
     || die "Archived Info.plist has an empty $key: App/Config/Secrets.xcconfig is missing from this checkout (copy it from Secrets.xcconfig.example and fill it in, ADR 0007)."
   ok "Info.plist $key present ($KEY_LENGTH characters, value not shown)"

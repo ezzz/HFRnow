@@ -59,14 +59,15 @@ class WiringTests(unittest.TestCase):
         hits = []
         for path in [*ROOT.glob("scripts/**/*"), *ROOT.glob("App/**/*"), *WORKFLOWS.glob("*.yml"),
                      *ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")]:
-            if path.is_file() and path != SCRIPT and path.name != "test_check_secrets.py":
+            if path.is_file() and path != SCRIPT and path.suffix != ".py":
                 try:
                     text = path.read_text(encoding="utf-8")
                 except UnicodeDecodeError:
                     continue
                 if "ALLOW_MISSING_SECRETS" in text:
                     hits.append(path.relative_to(ROOT).as_posix())
-        self.assertEqual(sorted(hits), [".github/workflows/ci.yml", ".github/workflows/compile-check.yml"])
+        self.assertEqual(sorted(hits), [".github/workflows/ci.yml", ".github/workflows/compile-check.yml",
+                                        "scripts/release-testflight.sh"])
         ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
         compile_check = (WORKFLOWS / "compile-check.yml").read_text(encoding="utf-8")
         for text, expected in ((ci, 2), (compile_check, 1)):
@@ -75,7 +76,14 @@ class WiringTests(unittest.TestCase):
             self.assertEqual(text.count("ALLOW_MISSING_SECRETS"), expected)
 
     def test_release_script_never_passes_the_opt_out(self):
-        self.assertNotIn("ALLOW_MISSING_SECRETS", (ROOT / "scripts/release-testflight.sh").read_text(encoding="utf-8"))
+        text = (ROOT / "scripts/release-testflight.sh").read_text(encoding="utf-8")
+        # The only mention is the unset that keeps an exported opt-out out of the archive.
+        self.assertEqual(re.findall(r"^.*ALLOW_MISSING_SECRETS.*$", text, re.M), ["unset ALLOW_MISSING_SECRETS"])
+
+    def test_pbxproj_object_ids_are_unique(self):
+        project = PROJECT.read_text(encoding="utf-8")
+        ids = re.findall(r"^\t\t([0-9A-F]{24}) /\* .*? \*/ = \{", project, re.M)
+        self.assertEqual(sorted(i for i in set(ids) if ids.count(i) > 1), [])
 
     def test_app_target_runs_the_check_before_compiling(self):
         project = PROJECT.read_text(encoding="utf-8")
@@ -83,6 +91,8 @@ class WiringTests(unittest.TestCase):
         phases = re.findall(r"\(\) /\* (.*?) \*/|[0-9A-F]{24} /\* (.*?) \*/", target.group(1))
         names = [a or b for a, b in phases]
         self.assertEqual(names[0], "Check secrets")
+        first = re.match(r"\s*([0-9A-F]{24})", target.group(1)).group(1)
+        self.assertRegex(project, first + r" /\* Check secrets \*/ = \{\n\t\t\tisa = PBXShellScriptBuildPhase;")
         shell = re.search(r"/\* Check secrets \*/ = \{\n\t\t\tisa = PBXShellScriptBuildPhase;(.*?)\n\t\t\};", project, re.S).group(1)
         self.assertIn("scripts/check-secrets.sh", shell)
         self.assertIn("alwaysOutOfDate = 1;", shell)

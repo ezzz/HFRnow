@@ -94,7 +94,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 080A00000000000000000B02 /* Build configuration list for PBXNativeTarget "SwiftHFR" */;
 			buildPhases = (
-				080A00000000000000000E01 /* Check secrets */,
+				080A00000000000000000F01 /* Check secrets */,
 				080A00000000000000000901 /* Sources */,
 				080A00000000000000000701 /* Frameworks */,
 				080A00000000000000000A01 /* Resources */,
@@ -201,7 +201,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		080A00000000000000000E01 /* Check secrets */ = {
+		080A00000000000000000F01 /* Check secrets */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
