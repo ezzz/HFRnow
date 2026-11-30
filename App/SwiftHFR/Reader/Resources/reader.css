@@ -63,6 +63,9 @@
   /* The grey silhouette of a member without an avatar (legacy `avatar_male_gray_*`, `style-liste-light.css:203-205`). */
   --silhouette: #aeaeb2;
   --silhouette-background: #e5e5ea;
+  /* The own post's bar (#1466): 70 % accent in the page, so lighter than the accent on a light page; a derived token, so every
+     theme gets it from its own --action and --background (THEMES.md §3). */
+  --me-bar: color-mix(in srgb, var(--action) 70%, var(--background));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -81,6 +84,9 @@
     --silhouette: #636366;
     --silhouette-background: #2c2c2e;
     --blocked-tint: 3%;
+    /* 80 % accent in the page: darker than the accent, 5.5:1 on the legacy grey with the default night accent. A user hue whose full
+       accent is under about 4:1 there (about 218-290 degrees, then 331-4) drops under 3:1: decorative, THEMES.md §3. */
+    --me-bar: color-mix(in srgb, var(--action) 80%, var(--background));
   }
   /* A continuation (75 % opacity) keeps its date and note readable on the legacy grey (#1210): secondary text at 75 % was 3.45:1 there, the
      page text at 75 % is far above 4.5:1. */
@@ -322,6 +328,9 @@ a.video-card.has-thumb .video-play::after { content: ""; position: absolute; top
 .style-classic .message.me .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
 .message.me .avatar { box-sizing: border-box; border: 2px solid var(--action); }
 .message.me .content { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); padding-left: 0.6em; }
+/* One's own post must not read as a quote (#1466, operator): its two bars take the toned-down --me-bar, the accent mixed into the page
+   (darker in dark, lighter in light); the quote bars above and the avatar ring keep the full accent or their own colour. */
+.message.me .header, .message.me .content { border-left-color: var(--me-bar); }
 .style-modern .message.me .content, .style-modern .message.whitelist .content { padding-left: calc(var(--indent) + 0.5em); }
 .message.whitelist .header { background: color-mix(in srgb, var(--love) 40%, transparent); border-left-color: var(--love-border); }
 .style-classic .message.whitelist .header { background: var(--love); }
