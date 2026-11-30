@@ -109,16 +109,15 @@ public final class URLSessionTransport: HTTPTransport {
             bytes.task.cancel()
             throw NetworkError.invalidResponse
         }
-        var data = Data()
-        data.reserveCapacity(Int(max(0, response.expectedContentLength)))
-        for try await byte in bytes {
-            guard data.count < limit else {
-                bytes.task.cancel()
-                throw NetworkError.invalidResponse
-            }
-            data.append(byte)
+        do {
+            let data = try await CappedBodyReader.read(
+                bytes, limit: limit, expected: Int(clamping: response.expectedContentLength)
+            )
+            return (data, response)
+        } catch NetworkError.invalidResponse {
+            bytes.task.cancel()
+            throw NetworkError.invalidResponse
         }
-        return (data, response)
         #endif
     }
 
