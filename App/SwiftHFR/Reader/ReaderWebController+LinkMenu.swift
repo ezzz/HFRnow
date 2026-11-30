@@ -179,7 +179,8 @@ extension ReaderWebController {
         }
     }
 
-    /// A tap on a video: LOT-108's player placeholder opens the player sheet, a YouTube card or its link the YouTube app or Safari.
+    /// A tap on a video: LOT-108's player placeholder opens the player sheet, a YouTube card or its link the YouTube app, else the
+    /// browser Réglages chooses (#1564).
     func openVideo(_ message: ReaderBridgeMessage, token: Int) {
         switch message {
         case .video(let post, let index): events.video(post, index, token)
@@ -188,12 +189,37 @@ extension ReaderWebController {
         }
     }
 
-    /// A tap on a YouTube thumbnail card or on its plain link (#1037): the YouTube app when it takes the link (universal links
-    /// only), Safari otherwise, never an in-app browser nor the player sheet. The page's `link` is a claim: only a YouTube video
-    /// link opens, over `https`, with its start time.
+    /// A tap on a YouTube thumbnail card or on its plain link (#1037): one rule for both (#1564), the YouTube app when it takes the
+    /// link (universal links only), otherwise the browser Réglages chooses (in-app or default), through `events.link`; never the
+    /// player sheet. The page's `link` is a claim: only a YouTube video link opens, over `https`, with its start time.
     func openVideoLink(_ link: String) {
         guard !ignoresPageTaps, let url = URL(string: link), let video = YouTubeLinkDetector.video(for: url) else { return }
-        performLinkEntry(.app(provider: .youtube), url: video.openURL)
+        openVideoLink(video)
+    }
+
+    /// The same rule for a plain link tap that `route(link:)` recognises as a YouTube video, so « Vidéos: Lien » (no card) behaves alike.
+    func openVideoLink(_ video: YouTubeVideoLink) {
+        let environment = linkMenuEnvironment
+        Task { [weak self] in
+            // Only the answer tells whether an app took the link.
+            if await !environment.open(video.openURL, true) { self?.openInBrowserOfSettings(video.openURL) }
+        }
+    }
+
+    /// A picture link the member confirmed (#912): a YouTube video link tries the YouTube app first like any tap on one (#1564), then
+    /// the browser of Réglages; any other action goes to `otherwise`.
+    func openConfirmed(_ action: ReaderLinkAction, otherwise: (ReaderLinkAction) -> Void) {
+        if let url = action.externalURL, let video = YouTubeLinkDetector.video(for: url) {
+            openVideoLink(video)
+        } else {
+            otherwise(action)
+        }
+    }
+
+    /// The ordinary link route without the YouTube check, which already ran: no loop back into `route(link:)`.
+    private func openInBrowserOfSettings(_ url: URL) {
+        guard !ignoresPageTaps else { return }
+        events.link(url)
     }
 
     /// Opens the viewer on the image of `url`; the viewer's own policy check (`ImageGallery`) refuses a blocked host.

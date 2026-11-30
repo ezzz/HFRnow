@@ -24,6 +24,8 @@ extension TopicReaderModel {
     func video(post: Int, index: Int, token: Int) -> MessageEmbed? {
         guard !suspendsPageInteractions, token == document?.token, let message = page?.messages.first(where: { $0.numreponse == post }),
               message.content.embeds.indices.contains(index) else { return nil }
-        return message.content.embeds[index]
+        // YouTube never reaches the player: a card opens the app or the browser of Réglages (#1564).
+        let embed = message.content.embeds[index]
+        return embed.provider == .youtube ? nil : embed
     }
 }
