@@ -64,7 +64,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         ProbedElement("content", ".content", 15 / 17.0),
         ProbedElement("date", ".date", 0.85),
         ProbedElement("quote header", "table.oldcitation b.s1", 0.85 * 15 / 17),
-        ProbedElement("bubble", ".quoted-bubble", 0.765),
         ProbedElement("badge", ".separator1::after", 0.7),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
         ProbedElement("video button", ".videos button.video", 0.85),
@@ -170,11 +169,16 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         const a = lum(style.color), b = lum(background);
         const footer = document.querySelector('.message .trailer').getBoundingClientRect();
         const bubble = document.querySelector('.message .quoted-bubble').getBoundingClientRect();
+        // The second message has a note and no count: the note is against the footer's right edge (#1561).
+        const lastFooter = [...document.querySelectorAll('.message .trailer')].pop().getBoundingClientRect();
+        const lastNote = [...document.querySelectorAll('.message .trailer p')].pop().getBoundingClientRect();
         return JSON.stringify([
             parseFloat(style.fontSize), parseFloat(getComputedStyle(signature).fontSize),
             style.textAlign === 'right' || style.textAlign === 'end' ? 1 : 0, style.fontStyle === 'italic' ? 1 : 0,
             (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), note.getBoundingClientRect().right <= bubble.left + 0.5 ? 1 : 0,
-            Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize)]);
+            Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
+            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
+            Math.abs(lastFooter.right - lastNote.right)]);
         """
     }
 
@@ -191,7 +195,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     guard await until({ recorder.ready == [token] }) else { Issue.record("not ready"); continue }
                     let json = (try? await evaluate(trailerProbe(rootPixels: root), in: controller)) as? String ?? "[]"
                     let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
-                    guard seen.count == 8 else { Issue.record("seen: \(json)"); continue }
+                    guard seen.count == 10 else { Issue.record("seen: \(json)"); continue }
                     let label = "dark \(dark), root \(seen[7]), \(percent) %: \(seen)"
                     let expected = min(seen[1], max(0.7 * Double(percent) / 100 * 15 / 17 * seen[7], 11))
                     #expect(abs(seen[0] - expected) < 0.05, "\(label): expected \(expected) px")
@@ -200,7 +204,9 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     #expect(seen[3] == 1, "\(label): not italic")
                     #expect(seen[4] >= 4.5, "\(label): contrast")
                     #expect(seen[5] == 1, "\(label): overlaps the bubble")
-                    #expect(seen[6] < 0.5, "\(label): the bubble left the right edge of the footer")
+                    #expect(seen[6] < 0.5, "\(label): the pill left the right edge of the footer")
+                    #expect(seen[9] < 0.5, "\(label): without a count the note is not against the right edge")
+                    #expect(seen[8] <= seen[0] + 0.01, "\(label): the pill is larger than the note")
                 }
             }
         }
