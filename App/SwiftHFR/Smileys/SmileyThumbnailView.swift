@@ -47,7 +47,7 @@ struct SmileyThumbnailView: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(loader: source == .gif ? .gif() : SmileyImageLoader())
+        Coordinator(loader: SmileyThumbnailLoaders.live.loader(for: source))
     }
 
     /// Remembers which URL the view shows and the download in flight.
@@ -55,7 +55,7 @@ struct SmileyThumbnailView: UIViewRepresentable {
     final class Coordinator {
         private var current: URL?
         private var task: Task<Void, Never>?
-        /// Built once per cell: a loader per update would leak an HTTP session each time.
+        /// The picker's shared loader for this source (#1256): a cell builds none of its own.
         private let loader: SmileyImageLoader
 
         init(loader: SmileyImageLoader) {
@@ -91,5 +91,26 @@ struct SmileyThumbnailView: UIViewRepresentable {
             task?.cancel()
             task = nil
         }
+    }
+}
+
+/// The image loaders of the smiley and GIF pickers: one per source, shared by every thumbnail cell (#1256), so a grid of N cells
+/// builds no loader, fetcher or transport of its own and all of them go through the app-wide cookie-less transport (#1397).
+/// The host rules stay per source: smileys on the forum image host only, the GIF panel on Giphy's CDN only (`GifMediaPolicy`).
+struct SmileyThumbnailLoaders: Sendable {
+    let smiley: SmileyImageLoader
+    let gif: SmileyImageLoader
+
+    /// The loaders of the app, built once on first use.
+    static let live = SmileyThumbnailLoaders()
+
+    /// Both loaders over `fetcher` (the shared cookie-less one by default; tests pass a counting transport).
+    init(fetcher: ReaderImageFetcher = ReaderImageFetcher()) {
+        smiley = SmileyImageLoader(fetcher: fetcher)
+        gif = .gif(fetcher: fetcher)
+    }
+
+    func loader(for source: SmileyThumbnailView.Source) -> SmileyImageLoader {
+        source == .gif ? gif : smiley
     }
 }
