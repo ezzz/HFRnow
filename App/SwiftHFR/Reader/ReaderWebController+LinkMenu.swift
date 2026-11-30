@@ -190,16 +190,26 @@ extension ReaderWebController {
     }
 
     /// A tap on a YouTube thumbnail card or on its plain link (#1037): one rule for both (#1564), the YouTube app when it takes the
-    /// link (universal links only), otherwise the browser Réglages chooses (in-app or default), through the ordinary link route
-    /// (`route(link:)`); never the player sheet. The page's `link` is a claim: only a YouTube video link opens, over `https`, with
-    /// its start time.
+    /// link (universal links only), otherwise the browser Réglages chooses (in-app or default), through `events.link`; never the
+    /// player sheet. The page's `link` is a claim: only a YouTube video link opens, over `https`, with its start time.
     func openVideoLink(_ link: String) {
         guard !ignoresPageTaps, let url = URL(string: link), let video = YouTubeLinkDetector.video(for: url) else { return }
+        openVideoLink(video)
+    }
+
+    /// The same rule for a plain link tap that `route(link:)` recognises as a YouTube video, so « Vidéos: Lien » (no card) behaves alike.
+    func openVideoLink(_ video: YouTubeVideoLink) {
         let environment = linkMenuEnvironment
         Task { [weak self] in
             // Only the answer tells whether an app took the link.
-            if await !environment.open(video.openURL, true) { self?.route(link: video.openURL) }
+            if await !environment.open(video.openURL, true) { self?.openInBrowserOfSettings(video.openURL) }
         }
+    }
+
+    /// The ordinary link route without the YouTube check, which already ran: no loop back into `route(link:)`.
+    private func openInBrowserOfSettings(_ url: URL) {
+        guard !ignoresPageTaps else { return }
+        events.link(url)
     }
 
     /// Opens the viewer on the image of `url`; the viewer's own policy check (`ImageGallery`) refuses a blocked host.

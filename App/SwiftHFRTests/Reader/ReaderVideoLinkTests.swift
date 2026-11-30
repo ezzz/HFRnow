@@ -170,8 +170,9 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         }
     }
 
-    /// Only the message's own text link is the card's link: the same address in a quote, or around a picture, behaves as any link.
-    @Test func theSameAddressInAQuoteOrAroundAPictureIsNotTheCard() async throws {
+    /// Only the message's own text link is the card's link; the same address in a quote, or around a picture, is no card, but a tap on
+    /// a YouTube link tries the app first wherever it is (`route(link:)`, #1564), then the browser of Réglages.
+    @Test func theSameAddressInAQuoteOrAroundAPictureIsNotTheCardButStillTriesTheApp() async throws {
         let quoted = "<table class=\"citation\"><tr><td><a class=\"cLink\" href=\"\(Self.address)\">\(Self.address)</a></td></tr></table>"
         let picture = "<img src=\"https://forum-images.hardware.fr/i.png\">"
         let pictured = "<p><b><a class=\"cLink\" id=\"pic\" href=\"\(Self.address)\">\(picture)</a></b></p>"
@@ -185,8 +186,34 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(await until { recorder.links == [url] })
         _ = try await evaluate("document.getElementById(\"pic\").click(); return true;", in: controller)
         #expect(await until { recorder.links == [url, url] })
-        try await Task.sleep(for: .milliseconds(200))
-        #expect(spy.opened.isEmpty)
+        #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true), OpenSpy.Opened(url: url, universalOnly: true)])
+    }
+
+    /// « Vidéos: Lien » (#691) leaves a plain link with no card, and the tap still follows the one rule (#1564): the YouTube app first
+    /// (universal link only), then the browser of Réglages; a link to another site goes straight to it, with no app asked.
+    @Test func withVideosOnLinkATapOnAYouTubeLinkTakesTheSameDecisionAsTheCard() async throws {
+        let other = "https://example.org/page"
+        let content = Self.plainLink + "<p><a class=\"cLink\" id=\"other\" href=\"\(other)\">\(other)</a></p>"
+        let message = ReaderMessage(
+            numreponse: 7, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
+            dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: content)
+        )
+        let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
+        let lien = TopicHTMLBuilder.document(for: page, token: 1, options: ReaderRenderOptions(embedsVideos: false))
+        #expect(!lien.contains("video-card"))
+        let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: true)
+        let spy = OpenSpy(appTakesLinks: false)
+        controller.linkMenuEnvironment = spy.environment
+        controller.show(ReaderDocument(token: 1, html: lien, anchor: nil, keepsScrollPosition: false))
+        #expect(await until { recorder.ready == [1] })
+        let url = try #require(URL(string: Self.address))
+        _ = try await evaluate("document.querySelector(\".content a.cLink\").click(); return true;", in: controller)
+        #expect(await until { recorder.links == [url] })
+        #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)])
+        let site = try #require(URL(string: other))
+        _ = try await evaluate("document.getElementById(\"other\").click(); return true;", in: controller)
+        #expect(await until { recorder.links == [url, site] })
+        #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)], "no app is asked for another site")
     }
 
     @Test func whenTheYouTubeAppTakesTheLinkNoBrowserOpens() async throws {
