@@ -103,6 +103,26 @@ struct FlagCanonicalPageTests {
             try HFREndpoint.topicPage(topic: topic, page: 4).url.absoluteString
         ])
     }
+
+    @Test("The public add, through the session check, asks the row's canonical path: the gate keeps lastPagePath")
+    func publicAddFavoriteReachesTheRequest() async throws {
+        let topic = TopicID(category: .forum(13), topic: 7_150_402)
+        let fixture = WindowFixture()
+        let factory = ProbeFactory(try fixture.step(user: "user1"))
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RecordingProtocol.self]
+        let session = HFRSession(
+            cookies: fixture.identity("user1"), hashCheck: Self.token, now: fixture.start, configuration: configuration, hosts: .forum
+        )
+        let path = "/hfr/Discussions/Cuisine/pizza-maison-sujet_7150402_9.htm"
+        // The recorded page holds no addflag link: the add fails after the page read, only that read's URL matters.
+        _ = try? await TopicFlagFlow(refresh: fixture.refresh(factory))
+            .addFavorite(topic, fromLastMessageOfPage: 4, lastPagePath: path, in: session)
+        #expect(factory.probes.count == 1)
+        #expect(RecordingProtocol.urls(containing: "7150402") == [
+            "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_7150402_4.htm"
+        ])
+    }
 }
 
 /// Answers every request with an empty page and remembers its URL, so a real `HFRSession` can be observed without a network.
