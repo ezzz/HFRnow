@@ -17,7 +17,7 @@ struct ListLookSourceTests {
         "Polls/PollSheet.swift": "a sheet form",
         "Composer/ImageUpload/ImageUploadView.swift": "a sheet form of `ThemedSection`",
         "LegacyImport/LegacyImportSummaryView.swift": "a sheet form (`themedListScreen`)",
-        "Messages/GroupParticipants.swift": "a sheet of pseudos",
+        "Messages/GroupParticipants.swift": "a sheet of pseudos"
     ]
 
     private static func sources() throws -> [(file: String, text: String)] {
