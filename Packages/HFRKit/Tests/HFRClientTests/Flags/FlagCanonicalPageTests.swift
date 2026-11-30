@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import HFRModels
 @testable import HFRNetwork
 import Testing
@@ -134,8 +137,8 @@ private final class RecordingProtocol: URLProtocol, @unchecked Sendable {
         lock.withLock { recorded.filter { $0.contains(marker) } }
     }
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         if let url = request.url { Self.lock.withLock { Self.recorded.append(url.absoluteString) } }
