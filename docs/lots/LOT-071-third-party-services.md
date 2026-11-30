@@ -162,11 +162,11 @@ shows the placeholder; the player request follows R1 and R3 (YouTube's player ex
 
 **Amendment (operator, 2026-11-18, #1037): thumbnails of plain YouTube links (T9).** A link whose text is the video's own address
 (`youtu.be/<id>`, `youtube.com/watch?v=<id>`, `m.youtube.com`, `youtube.com/shorts/<id>`) outside a quote, a spoiler or code, and that is not
-one of LOT-035's player candidates, shows a card under the text: the thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg` (T9), or the pill
-« Vidéo YouTube · toucher pour lire » when the thumbnail is refused (images on tap, or on Wi-Fi without it), fails or times out
+one of LOT-035's player candidates, shows a card under the text: the thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg` (T9), or nothing (the link alone; no pill, #1564)
+when the thumbnail is refused (images on tap, or on Wi-Fi without it), fails or times out
 (`RequestTimeout.standard`, as every reader image, #683). The thumbnail is an ordinary image of the page: policy C, the cookie-less client, no
-`Referer`, a 15 MB cap, one hop at a time. A tap on the card, the pill or the link opens the video as a universal link only (the YouTube app),
-else in Safari (`UIApplication.open`), never in an in-app browser nor in the player sheet; the long press stays the #596 menu. A link LOT-035
+`Referer`, a 15 MB cap, one hop at a time. A tap on the card or the link opens the video as a universal link only (the YouTube app),
+else through the ordinary link route, the browser Réglages chooses, in-app or default (#1564), never the player sheet; the long press stays the #596 menu. A link LOT-035
 turns into a player (a `youtube.com/watch?v=` or `youtu.be` link alone in a top-level paragraph) keeps its LOT-108 placeholder and gets no card, so the two
 never show for one link; a Shorts link or an upper-case host, which LOT-035 does not embed, gets the card. The link text counts as the address when it is the
 address or HFR's shortened form `<start> [...] <last 10 characters>` (captures `R20`, `R21`, `R27`); the id is ASCII, and a link with a port is no video. The page tells
