@@ -71,14 +71,16 @@ extension TopicFilterListHostedTests {
         }
         // Row builds are counted per topic id and ids repeat across runs: read what this run adds.
         let baseline = TopicRowView.builds
-        root.categories.selectedSource = .forum(.forum(13), title: "Discussions")
+        let source = TopicSource.forum(.forum(13), title: "Discussions")
+        // The model first, so its render counts are read before any list of it is built (an identifier can be reused).
+        let model = root.categories.topicList(for: source)
+        let listBaseline = TopicListView.renders[ObjectIdentifier(model)] ?? [:]
+        root.categories.selectedSource = source
         for _ in 0..<60 {
             try await Task.sleep(for: .milliseconds(50))
             window.layoutIfNeeded()
         }
-        for topic in page.topics {
-            #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
-        }
+        expectRowsDrawnThroughTopicRowView(page.topics, model: model, listBaseline: listBaseline, rowBaseline: baseline)
         if filter == .read { #expect(!page.topics.isEmpty) }
     }
 

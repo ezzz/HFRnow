@@ -7,61 +7,29 @@ import UIKit
 struct FeteNationaleLayer: View {
     let seasonal: SeasonalThemeModel
     let isCovered: @MainActor () -> Bool
-    @State private var scene = UUID()
-    @State private var keyboardVisible = false
-    @State private var window = WindowReference()
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var scene = SceneScreen()
 
     private var fete: FeteNationaleModel { seasonal.fete }
 
     var body: some View {
         GeometryReader { proxy in
-            if fete.isPlaying(in: scene) {
+            if fete.isPlaying(in: scene.id) {
                 FeteNationaleScene(area: proxy.size) { fete.finish() }
             }
         }
-        .background(WindowReader(reference: window))
         .task(id: fete.current != nil) {
-            await watch()
-        }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillShowNotification) {
-                keyboardVisible = true
-                fete.screenChanged(for: scene, screen: screen)
+            await fete.overlay.watch(scene: scene, duration: FeteNationaleModel.duration) {
+                fete.start(for: scene.id, screen: scene.state, animationsAllowed: seasonal.animationsAllowed) != nil
+            } announce: {
+                AccessibilityNotification.Announcement(FeteNationaleLayout.text).post()
             }
         }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidHideNotification) {
-                keyboardVisible = false
-            }
-        }
-        // Each scene reports its own phase: only an active scene plays the overlay, and another window leaving never ends it.
-        .onChange(of: scenePhase, initial: true) { _, phase in fete.sceneChanged(scene, active: phase == .active) }
-        .onDisappear { fete.release(scene: scene) }
-    }
-
-    private var screen: SeasonalThemeModel.ScreenState {
-        SeasonalThemeModel.ScreenState(isCovered: isCovered(), isPresenting: window.isPresenting, isKeyboardVisible: keyboardVisible)
-    }
-
-    /// Asks until the overlay starts here (or another scene, or nothing, takes it), plays it to its end, and asks again if it
-    /// was cut in its first second and waits to replay.
-    private func watch() async {
-        while !Task.isCancelled, fete.current != nil {
-            guard fete.start(for: scene, screen: screen, animationsAllowed: seasonal.animationsAllowed) != nil else {
-                try? await Task.sleep(for: .milliseconds(500))
-                continue
-            }
-            // The overlay is hidden from VoiceOver (rule 6): its words are announced instead, once, not per replay.
-            if fete.shouldAnnounce() { AccessibilityNotification.Announcement(FeteNationaleLayout.text).post() }
-            let end = Date().addingTimeInterval(FeteNationaleModel.duration)
-            while !Task.isCancelled, fete.isPlaying(in: scene), Date() < end {
-                try? await Task.sleep(for: .milliseconds(250))
-                fete.screenChanged(for: scene, screen: screen)
-            }
-            // Played to the end on a clear screen: done. Cut, it waits to replay or is over; the loop asks again.
-            if fete.isPlaying(in: scene) { fete.finish() }
-        }
+        .sceneScreenWatch(
+            scene, isCovered: isCovered,
+            onKeyboardShow: { fete.screenChanged(for: scene.id, screen: scene.state) },
+            onPhase: { fete.sceneChanged(scene.id, active: $0) },
+            onRelease: { fete.release(scene: scene.id) }
+        )
     }
 }
 

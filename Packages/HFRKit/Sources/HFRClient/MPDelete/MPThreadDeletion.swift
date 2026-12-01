@@ -49,14 +49,3 @@ public enum MPThreadDeleteError: Error, Sendable, Equatable {
     /// the profile page may have reached HFR, the delete did not).
     case network(NetworkError)
 }
-
-/// Why a delete that may have reached HFR is not reported as done.
-public enum MPThreadDeleteUncertainty: Sendable, Equatable {
-    /// The exchange failed after the request was handed to the network (timeout, lost connection, HTTP error).
-    case transport(NetworkError)
-    /// HFR answered a page that is neither a confirmation nor a refusal (a redirect, another page); `message` is its
-    /// `.hop` text, if any.
-    case unrecognizedAnswer(message: String?)
-    /// HFR confirmed something, but not this delete (another sentence, or a refresh to another page than the MP list).
-    case unexpectedConfirmation(message: String)
-}

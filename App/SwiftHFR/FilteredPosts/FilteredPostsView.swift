@@ -212,7 +212,7 @@ struct FilteredPostsView: View {
             video: { post, index, token in
                 guard token == document?.token,
                       let message = model.result?.page.messages.first(where: { $0.numreponse == post }),
-                      message.content.embeds.indices.contains(index) else { return }
+                      message.content.embeds.indices.contains(index), message.content.embeds[index].provider != .youtube else { return }
                 video = VideoItem(embed: message.content.embeds[index])
             },
             menu: { [weak controller, weak menus] post, source, anchor, token in

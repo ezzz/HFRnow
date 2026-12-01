@@ -62,12 +62,14 @@ struct SecuritySettingsSections: View {
 /// The « Synchro des comptes dans iCloud » switch and its ⓘ (#1065), apart from the section so a test hosts it alone (#1457).
 struct AccountSyncRow: View {
     @Binding var isOn: Bool
+    /// Starts the row with its explanation shown (hosted tests cannot tap).
+    var showsExplanation = false
 
     var body: some View {
-        SettingsInfoRow(infoLabel: AccountSyncMessages.infoLabel) {
+        SettingsInfoRow(infoLabel: AccountSyncMessages.infoLabel, isExplained: showsExplanation) {
             Toggle(AccountSyncMessages.title, isOn: $isOn)
-        } bubble: {
-            InfoBubbleText([AccountSyncMessages.explanation])
+        } explanation: {
+            SettingsInfoText([AccountSyncMessages.explanation])
         }
     }
 }

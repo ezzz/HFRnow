@@ -18,9 +18,10 @@ final class MessageListModel {
     let loader = ContentLoader<MessageListContent>()
     /// Conversation chosen in the list, shown by the reader.
     var selected: PrivateMessageThread? {
-        // Leaving the conversation drops its reader, so opening it again fetches the current messages.
+        // Another conversation, or none, drops the reader and the ones its links pushed, so opening it again fetches the current
+        // messages and never opens under a page a link had pushed (#1533).
         didSet {
-            if selected == nil { currentReader = nil }
+            readerSlot.selectionChanged(to: selected?.id)
             conversationChanged(from: oldValue, to: selected) // EXPERIMENTAL(mpDarkTopic, #858): sends the flags reading moved.
         }
     }
@@ -61,8 +62,6 @@ final class MessageListModel {
 
     private let source: any PrivateMessageSource
     private let isLoggedIn: @Sendable () async -> Bool
-    private let topicPages: any TopicPageSource
-    private let renderOptions: @Sendable () -> ReaderRenderOptions
     /// Where the switch position is kept, per account; nil keeps it in memory only.
     private let segments: MPListSegmentStore?
     /// The account whose choice this list shows (a new account rebuilds the root, so it never changes); nil logged out.
@@ -75,12 +74,8 @@ final class MessageListModel {
     private var markedUnread: Set<String> = []
     /// Loads started so far; tells a load that is still the newest from one that was superseded (not private: `suspendLoad`).
     var loadCount = 0
-    /// The reader of the selected conversation, created once per selection so a view update never refetches the page (E25).
-    @ObservationIgnored private var currentReader: (id: String, model: TopicReaderModel)?
-    /// A row menu's opening, taken by the next `reader(for:)` of that conversation (#1311).
-    @ObservationIgnored private var requestedOpening: (id: String, opening: TopicOpening)?
-    /// Bumped by every `open(_:at:)`, so the reader's view is rebuilt even when the conversation stays selected.
-    private(set) var readerGeneration = 0
+    /// The reader of the selected conversation (#1537), shared with the other lists that open their rows in a reader.
+    let readerSlot: ReaderSlot<String>
 
     /// Creates the model; `isLoggedIn` is read when a load starts.
     init(
@@ -105,8 +100,7 @@ final class MessageListModel {
         self.account = account
         self.source = source
         self.isLoggedIn = isLoggedIn
-        self.topicPages = topicPages
-        self.renderOptions = renderOptions
+        readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
         // The first read seeds the new key from the retired setting and stores it, so the old key is never read again.
         if let segments {
             segment = segments.segment(for: account)
@@ -234,33 +228,21 @@ final class MessageListModel {
 
     /// Closes the readers the open conversation's links opened, keeping its reader and page (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
-        currentReader?.model.closeLinkedReaders()
+        readerSlot.closeLinkedReaders()
     }
 
     /// The reader of `thread`: the same model while it stays selected, a new one (a new load) for another conversation.
     /// Nil when the row names no thread page.
     func reader(for thread: PrivateMessageThread) -> TopicReaderModel? {
-        if let currentReader, currentReader.id == thread.id { return currentReader.model }
-        let requested = requestedOpening?.id == thread.id ? requestedOpening?.opening : nil
-        requestedOpening = nil
-        let opening = requested.map { (target: $0.target, fromLatestMessage: $0.atLastMessage) } ?? openingTarget(of: thread)
-        guard let opening else { return nil }
-        let model = TopicReaderModel(
-            target: opening.target, title: thread.summary.title, source: topicPages,
-            opensAtLastMessage: opening.fromLatestMessage, renderOptions: renderOptions
-        )
-        currentReader = (thread.id, model)
-        return model
+        readerSlot.reader(id: thread.id, title: thread.summary.title) {
+            openingTarget(of: thread).map { TopicOpening(target: $0.target, atLastMessage: $0.fromLatestMessage) }
+        }
     }
 
     /// Opens `thread` at `opening` (a row menu's "Première page", "Dernière page", "Page numéro…", #1311): a new reader, even
     /// for the conversation on screen.
     func open(_ thread: PrivateMessageThread, at opening: TopicOpening) {
-        requestedOpening = (thread.id, opening)
-        // The pushed readers go with it: a stack that only changes identity keeps what a link pushed on top (#1089).
-        currentReader?.model.closeLinkedReaders()
-        currentReader = nil
-        readerGeneration += 1
+        readerSlot.open(id: thread.id, at: opening)
         selected = thread
     }
 
@@ -335,7 +317,7 @@ final class MessageListModel {
         switch outcome {
         case .failed(let reason), .retryable(let reason):
             // Only the reader that sent it holds the failure: the same conversation opened again has a new one, which shows nothing.
-            if currentReader?.model !== reader { actionFailure = reason }
+            if readerSlot.model !== reader { actionFailure = reason }
         case .done(let message):
             sentConfirmation = message
             // Legacy adds one for a row that showed read (`MPListView.swift:536-540` @ 87fe0d1c).

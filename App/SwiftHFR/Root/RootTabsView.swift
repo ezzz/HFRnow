@@ -231,7 +231,7 @@ struct ReaderColumn: View {
                 )
             }
             // A row menu's page (LOT-125) is a new reader even for the topic on screen.
-            .id("\(topic.id)#\(navigation.readerGeneration)")
+            .id(navigation.readerSlot.columnID(for: topic.id))
         } else {
             MessagePlaceholderView(topic: navigation.selectedTopic)
         }

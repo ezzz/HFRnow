@@ -80,17 +80,16 @@ final class AboutModel {
     /// The topic whose reader is open, nil when none is.
     var selected: AboutTopicLink?
 
-    private let topicPages: any TopicPageSource
-    private let renderOptions: @Sendable () -> ReaderRenderOptions
-    private var current: (link: AboutTopicLink, model: TopicReaderModel)?
+    /// The reader of the selected link (#1537). Not dropped on a selection change: the link stays selected while the page is up,
+    /// so a rotation does not reload it.
+    private let readerSlot: ReaderSlot<AboutTopicLink>
 
     /// An About model over the app's topic page source; `renderOptions` are the reader's display choices.
     init(
         topicPages: any TopicPageSource,
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
     ) {
-        self.topicPages = topicPages
-        self.renderOptions = renderOptions
+        readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
     }
 
     /// « Sur le forum : Topic Unique »: opens the app's topic in the reader (LOT-159).
@@ -101,10 +100,6 @@ final class AboutModel {
     /// The reader of `link`: the same model while the link stays selected, so a rotation does not reload the page. Nil when the
     /// router does not read the link as a topic.
     func reader(for link: AboutTopicLink) -> TopicReaderModel? {
-        if let current, current.link == link { return current.model }
-        guard let target = link.target else { return nil }
-        let model = TopicReaderModel(target: target, title: link.title, source: topicPages, renderOptions: renderOptions)
-        current = (link, model)
-        return model
+        readerSlot.reader(id: link, title: link.title) { link.target.map { TopicOpening(target: $0) } }
     }
 }

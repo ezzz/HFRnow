@@ -146,15 +146,35 @@ struct TopicHTMLBuilderTests {
 
     @Test func aVideoIsAPlaceholderThatNamesNoProviderURL() {
         let embed = MessageEmbed(
-            provider: .youtube, sourceURL: url("https://www.youtube.com/watch?v=abc"),
-            embedURL: url("https://www.youtube.com/embed/abc")
+            provider: .vimeo, sourceURL: url("https://vimeo.com/123"),
+            embedURL: url("https://player.vimeo.com/video/123")
         )
         let html = TopicHTMLBuilder.document(
             for: page([message(content: MessageContent(html: "<p>v</p>", embeds: [embed]))]), token: 1
         )
         #expect(html.contains("<button type=\"button\" class=\"video\" data-post=\"42\" data-video=\"0\""))
-        #expect(!html.contains("youtube.com/embed"))
+        #expect(!html.contains("player.vimeo.com"))
         #expect(!html.contains("<iframe"))
+    }
+
+    /// #1564: YouTube never gets LOT-108's placeholder, whatever the embed list holds; another provider's keeps its own index.
+    @Test func aYouTubeEmbedGetsNoPlaceholderAndTheOthersKeepTheirIndex() {
+        let youtube = MessageEmbed(
+            provider: .youtube, sourceURL: url("https://www.youtube.com/watch?v=abc"),
+            embedURL: url("https://www.youtube.com/embed/abc")
+        )
+        let vimeo = MessageEmbed(
+            provider: .vimeo, sourceURL: url("https://vimeo.com/123"), embedURL: url("https://player.vimeo.com/video/123")
+        )
+        let alone = TopicHTMLBuilder.document(
+            for: page([message(content: MessageContent(html: "<p>v</p>", embeds: [youtube]))]), token: 1
+        )
+        #expect(!alone.contains("class=\"video\"") && !alone.contains("class=\"videos\""))
+        let both = TopicHTMLBuilder.document(
+            for: page([message(content: MessageContent(html: "<p>v</p>", embeds: [youtube, vimeo]))]), token: 1
+        )
+        #expect(both.contains("data-post=\"42\" data-video=\"1\""))
+        #expect(!both.contains("data-video=\"0\"") && !both.contains("Vidéo YouTube"))
     }
 
     // MARK: Avatar and monogram (issue #595)

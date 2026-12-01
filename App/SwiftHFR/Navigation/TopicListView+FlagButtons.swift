@@ -1,29 +1,58 @@
 import HFRModels
 import SwiftUI
 
+/// What a row's flag swipes and VoiceOver actions show, read from the list's model when the list builds its rows (#1510): a row
+/// holds values, not the model's sets, so a change to another row (a « Lu », an addition in flight) leaves its body alone.
+struct TopicRowFlagState: Equatable {
+    var canAdd = false
+    var isAdding = false
+    var canRemove = false
+    var isRemoving = false
+    var isFavorite = false
+    var canToggleSuper = false
+    var isMarkedSuper = false
+
+    /// « Retirer des favoris » on a favourite, legacy « Supprimer » on another flag (`TopicListModel.removeFlagTitle`).
+    var removeTitle: String { isFavorite ? "Retirer des favoris" : "Supprimer" }
+    /// The super-favourite label that follows the row's state (`TopicListModel.superFavoriteTitle`).
+    var superTitle: String { isMarkedSuper ? "Retirer des super favoris" : "Ajouter aux super favoris" }
+}
+
+extension TopicListModel {
+    /// The flag state of `topic`'s swipes and VoiceOver actions.
+    func flagState(_ topic: TopicSummary) -> TopicRowFlagState {
+        TopicRowFlagState(
+            canAdd: canAddFavorite(topic), isAdding: isAddingFavorite(topic), canRemove: canRemoveFlag(topic),
+            isRemoving: isRemovingFlag(topic), isFavorite: isFavorite(topic), canToggleSuper: canToggleSuperFavorite(topic),
+            isMarkedSuper: isMarkedSuperFavorite(topic)
+        )
+    }
+}
+
 /// The flag buttons of a row (#869): its trailing swipe, VoiceOver actions and menu entries, shared by the topic lists and the
-/// search results (`ForumSearchModel.rowFlags`); apart so the views stay under their length limit.
+/// search results (`ForumSearchModel.rowFlags`); apart so the views stay under their length limit. The swipe and VoiceOver
+/// buttons draw from a `TopicRowFlagState`; every action goes to the model.
 @MainActor
 struct TopicFlagButtons {
     let model: TopicListModel
 
     /// "Supprimer", « Retirer des favoris » on a favourite (legacy trailing swipe and menu entry, #869): "Suppression…" and
     /// disabled while the removal is in flight.
-    func remove(_ topic: TopicSummary) -> some View {
-        let removing = model.isRemovingFlag(topic)
+    func remove(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
+        let removing = state.isRemoving
         // Not the super favourite's `star.circle`: this one is an HFR write the list cannot undo (#869 review).
-        let icon = model.isFavorite(topic) ? "star.slash" : "trash"
+        let icon = state.isFavorite ? "star.slash" : "trash"
         return Button(role: .destructive) {
             Task { await model.removeFlag(topic) }
         } label: {
-            Label(removing ? "Suppression…" : model.removeFlagTitle(topic), systemImage: removing ? "hourglass" : icon)
+            Label(removing ? "Suppression…" : state.removeTitle, systemImage: removing ? "hourglass" : icon)
         }
         .disabled(removing)
     }
 
     /// « Ajouter aux favoris » (#869, option A): « Ajout… » and disabled while it is in flight.
-    func add(_ topic: TopicSummary) -> some View {
-        let adding = model.isAddingFavorite(topic)
+    func add(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
+        let adding = state.isAdding
         return Button {
             Task { await model.addFavorite(topic) }
         } label: {
@@ -35,11 +64,11 @@ struct TopicFlagButtons {
 
     /// « Ajouter aux / Retirer des super favoris » (#869; legacy had it in the Favoris row menu only, `Favorites.swift:1150-1158`
     /// @ 87fe0d1c).
-    func superFavorite(_ topic: TopicSummary) -> some View {
+    func superFavorite(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
         Button {
             Task { await model.toggleSuperFavorite(topic) }
         } label: {
-            Label(model.superFavoriteTitle(topic), systemImage: "star.circle")
+            Label(state.superTitle, systemImage: "star.circle")
         }
         .tint(.orange)
     }
@@ -47,28 +76,34 @@ struct TopicFlagButtons {
     /// The trailing swipe: the first button (at the edge) is the favourite, then the super favourite, labelled by the row's state;
     /// a followed or read row that is no favourite keeps legacy « Supprimer » last.
     @ViewBuilder
-    func swipe(_ topic: TopicSummary) -> some View {
-        let adds = model.canAddFavorite(topic)
-        if adds { add(topic) } else if model.canRemoveFlag(topic) { remove(topic) }
-        if model.canToggleSuperFavorite(topic) { superFavorite(topic) }
-        if adds, model.canRemoveFlag(topic) { remove(topic) }
+    func swipe(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
+        if state.canAdd { add(topic, state) } else if state.canRemove { remove(topic, state) }
+        if state.canToggleSuper { superFavorite(topic, state) }
+        if state.canAdd, state.canRemove { remove(topic, state) }
     }
+
+    /// The trailing swipe, its state read from the model now (the search results).
+    func swipe(_ topic: TopicSummary) -> some View { swipe(topic, model.flagState(topic)) }
 
     /// The swipes for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
     @ViewBuilder
-    func voiceOver(_ topic: TopicSummary) -> some View {
-        if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
+    func voiceOver(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
+        if state.canAdd, !state.isAdding {
             Button("Ajouter aux favoris") { Task { await model.addFavorite(topic) } }
         }
-        if model.canRemoveFlag(topic), !model.isRemovingFlag(topic) {
-            Button(model.removeFlagTitle(topic)) { Task { await model.removeFlag(topic) } }
+        if state.canRemove, !state.isRemoving {
+            Button(state.removeTitle) { Task { await model.removeFlag(topic) } }
         }
-        if model.canToggleSuperFavorite(topic) {
-            Button(model.superFavoriteTitle(topic)) { Task { await model.toggleSuperFavorite(topic) } }
+        if state.canToggleSuper {
+            Button(state.superTitle) { Task { await model.toggleSuperFavorite(topic) } }
         }
     }
 
-    /// The context menu entries: what cannot run now is left out, not dimmed (HIG › Context menus, #1162).
+    /// The VoiceOver actions, their state read from the model now (the search results).
+    func voiceOver(_ topic: TopicSummary) -> some View { voiceOver(topic, model.flagState(topic)) }
+
+    /// The context menu entries: what cannot run now is left out, not dimmed (HIG › Context menus, #1162). Read when the menu is
+    /// built, which is when it opens (`TopicListRowMenu`).
     @ViewBuilder
     func menu(_ topic: TopicSummary) -> some View {
         if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
@@ -77,7 +112,7 @@ struct TopicFlagButtons {
         if model.canToggleSuperFavorite(topic) {
             Button(model.superFavoriteTitle(topic), systemImage: "star.circle") { Task { await model.toggleSuperFavorite(topic) } }
         }
-        if model.menuOffersRemove(topic) { remove(topic) }
+        if model.menuOffersRemove(topic) { remove(topic, model.flagState(topic)) }
     }
 }
 
