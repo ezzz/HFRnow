@@ -4,7 +4,7 @@ import SwiftUI
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
 // `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the "N / M" page bubble of SwiftHFR is kept, but only at the
 // end of the page, with the bottom refresh (operator, #820, 2026-11-15); the top refresh stays and the bottom one is the same
-// button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" asks in an alert, not a sheet; under a
+// button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" opens the page sheet (`ReaderPageSheet`); under a
 // visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's readers since #431 hid it in the others,
 // #649) the controls are a strip above it, as the lists' pager (#565); at the end of a page the bubble is its own pill between
 // ‹ › and refresh + reply (operator, #961); where the iPhone Duo lays the bars in its side column (cover screen, inner screen in

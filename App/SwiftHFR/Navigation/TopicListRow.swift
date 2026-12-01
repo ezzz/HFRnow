@@ -116,24 +116,7 @@ struct TopicListRowMenu: View {
     let actions: TopicListRowActions
 
     var body: some View {
-        if let open = actions.open {
-            if let opening = TopicQuickActions.firstPage(of: topic) {
-                Button("Première page", systemImage: "backward.end") { open(topic, opening) }
-            }
-            if let opening = TopicQuickActions.lastPage(of: topic) {
-                Button("Dernière page", systemImage: "forward.end") { open(topic, opening) }
-            }
-            if let opening = TopicQuickActions.lastReply(of: topic, in: model.source) {
-                Button("Dernière réponse", systemImage: "text.append") { open(topic, opening) }
-            }
-            Button("Page numéro…", systemImage: "number") { actions.askPage(topic) }
-        }
-        if let link = TopicQuickActions.link(of: topic) {
-            Button("Copier le lien", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = link.absoluteString
-                AccessibilityNotification.Announcement("Lien copié").post()
-            }
-        }
+        TopicRowMenu(topic: topic, context: .topicList(model.source), open: actions.open, askPage: actions.askPage)
         Divider()
         if model.canMarkRead(topic) {
             Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
