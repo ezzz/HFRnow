@@ -182,7 +182,9 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
             (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), !touches && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
             Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
             parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
-            Math.abs(lastFooter.right - lastNote.right), Math.abs(headerRight - footer.right)]);
+            Math.abs(lastFooter.right - lastNote.right), Math.abs(headerRight - footer.right),
+            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontWeight),
+            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).borderTopWidth)]);
         """
     }
 
@@ -199,7 +201,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     guard await until({ recorder.ready == [token] }) else { Issue.record("not ready"); continue }
                     let json = (try? await evaluate(trailerProbe(rootPixels: root), in: controller)) as? String ?? "[]"
                     let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
-                    guard seen.count == 11 else { Issue.record("seen: \(json)"); continue }
+                    guard seen.count == 13 else { Issue.record("seen: \(json)"); continue }
                     let label = "dark \(dark), root \(seen[7]), \(percent) %: \(seen)"
                     let expected = min(seen[1], max(0.7 * Double(percent) / 100 * 15 / 17 * seen[7], 11))
                     #expect(abs(seen[0] - expected) < 0.05, "\(label): expected \(expected) px")
@@ -212,6 +214,13 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     #expect(seen[10] < 0.5, "\(label): the footer's right edge is not the header row's")
                     #expect(seen[9] < 0.5, "\(label): without a count the note is not against the right edge")
                     #expect(seen[8] <= seen[0] + 0.01, "\(label): the pill is larger than the note")
+                    #expect(seen[8] >= min(seen[0], 11) - 0.01, "\(label): the pill is under the 11 px floor")
+                    if seen[0] > 11.5 {
+                        #expect(seen[8] < seen[0] - 0.1, "\(label): above the floor the pill is not smaller than the note")
+                    }
+                    // Operator, 2026-12-01: the pill was too present. Regular weight and a hairline border keep it quieter than the note.
+                    #expect(seen[11] <= 400, "\(label): the pill text is bold")
+                    #expect(seen[12] <= 1, "\(label): the pill border is thicker than 1 px")
                 }
             }
         }
