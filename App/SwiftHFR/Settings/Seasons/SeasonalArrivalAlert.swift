@@ -9,14 +9,11 @@ import UIKit
 struct SeasonalArrivalAlert: ViewModifier {
     let model: SeasonalThemeModel
     let isCovered: @MainActor () -> Bool
-    @State private var scene = UUID()
+    @State private var scene = SceneScreen()
     @State private var shown: SeasonalThemeModel.Alert?
-    @State private var keyboardVisible = false
-    @State private var window = WindowReference()
 
     func body(content: Content) -> some View {
         content
-            .background(WindowReader(reference: window))
             // A normal alert, spoken by VoiceOver (THEMES.md §4 rule 6). The setter ignores the dismissal: each button answers,
             // « OK » being the cancel role, so Esc on a hardware keyboard keeps the theme (#1174).
             .alert(shown.map(model.title(for:)) ?? "", isPresented: Binding(get: { shown != nil }, set: { _ in }), presenting: shown) { _ in
@@ -27,10 +24,7 @@ struct SeasonalArrivalAlert: ViewModifier {
             }
             .task(id: model.pendingAlert) {
                 while !Task.isCancelled, model.pendingAlert != nil, shown == nil {
-                    let screen = SeasonalThemeModel.ScreenState(
-                        isCovered: isCovered(), isPresenting: window.isPresenting, isKeyboardVisible: keyboardVisible
-                    )
-                    if let alert = model.alert(for: scene, screen: screen) {
+                    if let alert = model.alert(for: scene.id, screen: scene.state) {
                         shown = alert
                     } else {
                         try? await Task.sleep(for: .seconds(1))
@@ -40,17 +34,7 @@ struct SeasonalArrivalAlert: ViewModifier {
             .onChange(of: model.pendingAlert) { _, pending in
                 if pending == nil { shown = nil }
             }
-            .task {
-                for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidShowNotification) {
-                    keyboardVisible = true
-                }
-            }
-            .task {
-                for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidHideNotification) {
-                    keyboardVisible = false
-                }
-            }
-            .onDisappear { model.releaseAlert(for: scene) }
+            .sceneScreenWatch(scene, isCovered: isCovered, onRelease: { model.releaseAlert(for: scene.id) })
     }
 
     private func answer(disable: Bool) {
