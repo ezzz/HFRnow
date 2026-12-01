@@ -70,8 +70,8 @@ extension ReaderLinkAction {
     /// The web address the user would leave the app for, when it is not a forum page (the confirmation of #912 names its domain).
     var externalURL: URL? {
         switch self {
-        case .inAppBrowser(let url), .defaultBrowser(let url): url
-        case .reader, .profile, .ignored: nil
+        case .web(.inAppBrowser(let url)), .web(.defaultBrowser(let url)): url
+        case .web(.ignored), .reader, .profile: nil
         }
     }
 }

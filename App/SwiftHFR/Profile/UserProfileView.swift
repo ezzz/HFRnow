@@ -11,7 +11,7 @@ import SwiftUI
 struct UserProfileView: View {
     let model: UserProfileModel
     let services: ReaderServices
-    @State private var external: ProfileExternalLink?
+    @State private var external: ExternalLink?
     /// The login the error screen opens for the current account (#1531), pushed on this sheet's stack, never a second sheet
     /// over it (#1176, HIG › Sheets).
     @State private var loginTarget: LoginTarget?
@@ -43,7 +43,7 @@ struct UserProfileView: View {
                 .onChange(of: loginTarget) { old, new in
                     if old != nil, new == nil { Task { await model.reload() } }
                 }
-                .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
+                .webLinkOpener($external)
         }
     }
 
@@ -98,17 +98,9 @@ struct UserProfileView: View {
     }
 
     private func open(_ url: URL) {
-        switch model.action(forLink: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser()) {
-        case .inAppBrowser(let url): external = ProfileExternalLink(url: url)
-        case .defaultBrowser(let url): openURL(url)
-        case .ignored: break
-        }
+        model.action(forLink: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser())
+            .open(in: $external, openURL: openURL)
     }
-}
-
-private struct ProfileExternalLink: Identifiable {
-    let url: URL
-    var id: String { url.absoluteString }
 }
 
 /// Avatar, pseudo, status, the three figures and the quick actions.

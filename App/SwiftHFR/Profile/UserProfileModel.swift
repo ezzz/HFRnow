@@ -2,17 +2,6 @@ import Foundation
 import HFRParsing
 import Observation
 
-/// Where a link of the profile screen opens. Never in the app with the session: action rows and member links go to a browser
-/// (LESSONS 43, legacy `UserProfileView.openLink`).
-enum ProfileLinkAction: Equatable, Sendable {
-    /// In Safari's view inside the app.
-    case inAppBrowser(URL)
-    /// In the system's default browser ("Navigateur par défaut", LOT-119).
-    case defaultBrowser(URL)
-    /// Not an `http(s)` link: nothing happens.
-    case ignored
-}
-
 // Port of HFRswift/Swift/UserProfileView.swift (GAP-167: UserProfileViewModel, UserProfileQuickActions) @ 2440d79. Differences: the
 // quick actions are hooks set by the lots that own them (LOT-128 MP, LOT-118 lists: "Liste noire" / "Love list", legacy
 // `toggleProfileBlacklist` / `toggleProfileWhitelist`, `MessagesView.swift:3663-3694`); see the LOT-116 spec. Opened from a link,
@@ -157,9 +146,8 @@ final class UserProfileModel: Identifiable {
     }
 
     /// What tapping a field link or an action row does: a browser, never the reader with the session (LESSONS 43).
-    func action(forLink url: URL, defaultBrowser: Bool) -> ProfileLinkAction {
-        guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return .ignored }
-        return defaultBrowser ? .defaultBrowser(url) : .inAppBrowser(url)
+    func action(forLink url: URL, defaultBrowser: Bool) -> WebLinkAction {
+        WebLinkAction(url: url, defaultBrowser: defaultBrowser)
     }
 }
 

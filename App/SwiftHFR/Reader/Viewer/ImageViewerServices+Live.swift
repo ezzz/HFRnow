@@ -18,7 +18,7 @@ extension ImageViewerServices {
                 return ViewerImage(data: result.data, mimeType: result.mimeType)
             },
             save: { image async throws(ImageSaveError) in try await PhotoLibrarySaver.save(image.data) },
-            copy: { UIPasteboard.general.string = $0.absoluteString }
+            copy: { LinkClipboard.copy($0) }
         )
     }
 }
