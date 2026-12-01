@@ -92,6 +92,7 @@ public actor SyncedListsStore {
     public internal(set) var unsyncedAccounts: Set<String> = []
     /// Whether the last look found no Apple ID (a nil identity token). Nothing syncs then; the app can log it, since the
     /// token is the iCloud Drive identity and has not been checked against the key-value store on a device (#1596).
+    /// With an unreadable device file the sync stops at launch and the flag is set only there.
     public internal(set) var noAppleIDSeen = false
     /// Why the device state file could not be read or written, or nil. Unreadable, it stops the sync: the owner of the
     /// local lists is unknown, so nothing may be pushed.

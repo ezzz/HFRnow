@@ -20,18 +20,23 @@ final class IdentityProbe: NSObject, NSSecureCoding {
 /// How the stored account identity is read back (#1596). The token's own class is `NSData`: the stored archive is decoded
 /// as that class only.
 @Suite struct UbiquitousKeyValueStoreIdentityTests {
-    @Test func theCurrentIdentityIsTheCurrentAccount() {
+    /// Skipped, not passed, where the machine has no iCloud identity token (a CI runner without an Apple ID).
+    private static let hasToken = FileManager.default.ubiquityIdentityToken != nil
+
+    @Test(.enabled(if: hasToken)) func theTokenDecodesAsNSDataAndMatchesTheCurrentAccount() throws {
         let store = UbiquitousKeyValueStore()
-        // No iCloud account on this machine: nothing to compare.
-        guard let identity = store.accountIdentity() else { return }
+        let token = try #require(FileManager.default.ubiquityIdentityToken)
+        let archive = try NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true)
+        let decoded = try #require(try NSKeyedUnarchiver.unarchivedObject(ofClass: NSData.self, from: archive))
+        #expect(decoded.isEqual(token))
+        let identity = try #require(store.accountIdentity())
         #expect(store.isCurrentAccount(identity))
         #expect(store.isCurrentAccount(nil) == false)
         #expect(store.isCurrentAccount(Data([1, 2, 3]).base64EncodedString()) == false)
     }
 
-    @Test func aStoredIdentityOfAnotherClassIsNotDecodedAsAnObject() throws {
+    @Test(.enabled(if: hasToken)) func aStoredIdentityOfAnotherClassIsNotDecodedAsAnObject() throws {
         let store = UbiquitousKeyValueStore()
-        guard store.accountIdentity() != nil else { return }
         let archive = try NSKeyedArchiver.archivedData(withRootObject: IdentityProbe(), requiringSecureCoding: true)
         IdentityProbe.decoded.withLock { $0 = 0 }
         #expect(store.isCurrentAccount(archive.base64EncodedString()) == false)
