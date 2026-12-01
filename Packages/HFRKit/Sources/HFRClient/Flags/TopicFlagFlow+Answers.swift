@@ -22,30 +22,13 @@ extension TopicFlagFlow {
 
     /// Success needs LOT-037's confirmation **and** one of this write's own sentences: `W18` (mark unread) and `P03d`
     /// (flag removed) are confirmations too, of other writes.
-    static func confirmation(
-        of action: TopicFlagAction, topic: TopicID, in response: HTTPResponse, requestURL: URL
-    ) throws(TopicFlagError) -> TopicFlagResult {
-        guard !response.isRedirect else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
-        let answer: HopResponse
-        do {
-            answer = try HopResponseParser.classify(html: response.decodedText().text, context: .write, requestURL: requestURL)
-        } catch {
-            throw .unconfirmed(.unrecognizedAnswer(message: nil))
-        }
-        switch answer.kind {
-        case .success:
-            guard let message = answer.message, let refreshURL = answer.refreshURL else {
-                throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-            }
-            guard action.confirmations.contains(message) else { throw .unconfirmed(.unexpectedConfirmation(message: message)) }
-            return TopicFlagResult(action: action, topic: topic, message: message, refreshURL: refreshURL)
-        case .rejected:
-            throw .rejected(message: answer.message)
-        case .loggedOut:
-            throw .notLoggedIn
-        case .alreadyAlerted, .unrecognized:
-            throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-        }
+    static func confirmation(of action: TopicFlagAction, topic: TopicID, _ answer: WriteAnswer) throws(TopicFlagError)
+        -> TopicFlagResult {
+        let confirmation = try WriteExchange<TopicFlagError>.confirmation(answer)
+        let refreshURL = try WriteExchange<TopicFlagError>.refreshURL(of: confirmation)
+        let message = confirmation.message
+        guard action.confirmations.contains(message) else { throw .unconfirmed(.unexpectedConfirmation(message: message)) }
+        return TopicFlagResult(action: action, topic: topic, message: message, refreshURL: refreshURL)
     }
 
     /// The `.hop` sentence of a page that is not the expected one, to show the user what HFR said.
