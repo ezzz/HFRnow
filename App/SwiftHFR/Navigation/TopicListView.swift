@@ -76,10 +76,7 @@ struct TopicListView: View {
             }
             .listLookRows()
         }
-        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
-        .screenTitle(model.source.navigationTitle, style: titleStyle, visibility: titleVisibility)
-        .seasonalScrollTracking()
-        .overlay { overlay(loader) }
+        .listScreenHead(title: model.source.navigationTitle, style: titleStyle, visibility: titleVisibility) { overlay(loader) }
         .safeAreaBar(edge: .top) {
             if let favorites = model.favorites, let problem = favorites.storeProblem {
                 VStack(alignment: .leading, spacing: 4) {
@@ -95,18 +92,10 @@ struct TopicListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .safeAreaInset(edge: .top) {
-            // Content-layer cards: they push the list down, so they stay materials in an inset (LOT-185).
-            VStack(spacing: 8) {
-                if let confirmation = model.sentConfirmation {
-                    ConfirmationBanner(text: confirmation, close: model.clearSentConfirmation)
-                }
-                if let error = loader.error, loader.value != nil {
-                    LoadFailureBanner(error: error, retry: model.retry)
-                }
-            }
-        }
-        .pagerBar(PageBar.isShown(for: loader.value, source: model.source) ? PageBar(model: model).pager : nil)
+        .listScreenFooter(
+            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry,
+            pager: Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil
+        )
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
@@ -129,15 +118,17 @@ struct TopicListView: View {
                 Task { await model.newTopicDidClose(reason) }
             }
         }
-        .onChange(of: model.sentConfirmation) { _, text in
-            // The banner is not on the focused element: say what HFR confirmed, once, when it arrives.
-            if let text { AccessibilityNotification.Announcement(text).post() }
-        }
         .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
         .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText) { topic, opening in open?(topic, opening) })
+    }
+
+    /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
+    /// `MainWindow.swift:407-409` @ 87fe0d1c); the pager itself is `PagedList.pager` (#980, #1543).
+    static func isPagerShown(for content: TopicListContent?, source: TopicSource) -> Bool {
+        source.isPaged && content.map { $0.page > 1 || $0.hasNext } == true
     }
 
     /// Whether a flagged row is a pill: not in Favoris and Drapeaux, legacy's one Favoris view (`Favorites.swift:1134` @ 87fe0d1c).
@@ -224,7 +215,7 @@ extension TopicListView {
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
         if let content = loader.value {
             if content.isEmpty, let reason = content.emptyReason {
-                EmptyListView(reason: reason, prompt: model.signInPrompt(current:), refresh: model.refresh)
+                EmptyReasonView(reason: reason, texts: .topics, prompt: model.signInPrompt(current:), refresh: model.refresh)
             } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
                 // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
                 NoUnreadTopicsView(options: favorites)
@@ -234,25 +225,6 @@ extension TopicListView {
         } else {
             ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
-    }
-}
-
-/// « page x / y » (y+ when HFR's pager gives only a lower bound) with its menu, and the ‹ › pills (#980, as the MP list's). Shown on a
-/// paged list of more than one page (legacy `shouldShowPagination`, `MainWindow.swift:407-409` @ 87fe0d1c).
-@MainActor private struct PageBar {
-    let model: TopicListModel
-    static func isShown(for content: TopicListContent?, source: TopicSource) -> Bool {
-        source.isPaged && content.map { $0.page > 1 || $0.hasNext } == true
-    }
-    var pager: PagerToolbar {
-        PagerToolbar(
-            first: .init(enabled: model.canGoToPrevious) { Task { await model.goToFirstPage() } },
-            previous: .init(enabled: model.canGoToPrevious) { Task { await model.goToPreviousPage() } },
-            next: .init(enabled: model.canGoToNext) { Task { await model.goToNextPage() } },
-            last: .init(enabled: model.canGoToLast) { Task { await model.goToLastPage() } },
-            status: .pageOf(model.currentPage, model.pageCount, isExact: model.pageCountIsExact),
-            jump: { jump in Task { await model.perform(jump) } }, isLoading: model.loader.isLoading
-        )
     }
 }
 

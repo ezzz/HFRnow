@@ -32,17 +32,11 @@ struct ForumListView: View {
             }
             .listLookRows()
         }
-        .listLook()
-        .seasonalScrollTracking()
-        .screenTitle("Catégories", style: .largeThenPill, visibility: titleVisibility)
-        .overlay { overlay(loader) }
-        .safeAreaInset(edge: .top) {
-            if let error = loader.error, loader.value != nil {
-                LoadFailureBanner(error: error, retry: navigation.forums.reload)
-            }
-        }
+        .listScreenHead(title: "Catégories", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
+        .listScreenFooter(loader: loader, retry: navigation.forums.reload)
         .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reload() }
-        .task { await navigation.forums.loadIfNeeded() }
+        // Loaded as the two other lists are: not while the window is away, a load in flight stopped and asked again on return (#1404).
+        .sceneAwareListLoad(navigation.forums, id: 0)
     }
 
     @ViewBuilder

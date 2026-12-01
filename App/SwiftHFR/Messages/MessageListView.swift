@@ -57,26 +57,11 @@ struct MessageListView: View {
             }
             .listLookRows()
         }
-        .listLook() // explicit: legacy's rounded block (#803); the dense look behind « Lignes denses » (#1107)
-        .screenTitle("Messages", style: .largeThenPill, visibility: titleVisibility)
-        .seasonalScrollTracking()
-        .overlay { overlay(loader) }
-        .safeAreaInset(edge: .top) {
-            // Both can show: a message HFR confirmed stays confirmed when the reload after it fails.
-            VStack(spacing: 8) {
-                if let confirmation = model.sentConfirmation {
-                    ConfirmationBanner(text: confirmation, close: model.clearSentConfirmation)
-                }
-                if let error = loader.error, loader.value != nil {
-                    LoadFailureBanner(error: error, retry: model.retry)
-                }
-            }
-        }
-        .onChange(of: model.sentConfirmation) { _, text in
-            // The banner is not on the focused element: say what HFR confirmed, once, when it arrives.
-            if let text { AccessibilityNotification.Announcement(text).post() }
-        }
-        .pagerBar(loader.value.map { $0.page > 1 || $0.hasNext } == true ? MessagePageBar(model: model).pager : nil)
+        .listScreenHead(title: "Messages", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
+        .listScreenFooter(
+            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry,
+            pager: loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil
+        )
         .toolbar {
             if let composer, let target = model.newMessageTarget {
                 ToolbarItem(placement: .primaryAction) {
@@ -128,9 +113,9 @@ struct MessageListView: View {
             if model.isSearchingSegment, model.visibleThreads.isEmpty {
                 ProgressView("Recherche dans « \(model.segment.title) »")
             } else if model.visibleThreads.isEmpty {
-                EmptyMessagesView(
-                    reason: content.emptyReason ?? .nothing, segment: model.segment,
-                    prompt: model.signInPrompt(current:), refresh: model.refresh
+                EmptyReasonView(
+                    reason: content.emptyReason ?? .nothing,
+                    texts: .messages(segment: model.segment), prompt: model.signInPrompt(current:), refresh: model.refresh
                 )
             }
         } else {
@@ -171,66 +156,6 @@ extension MessageListRow: Equatable {
     nonisolated static func == (lhs: MessageListRow, rhs: MessageListRow) -> Bool {
         lhs.thread == rhs.thread && lhs.isUnread == rhs.isUnread && lhs.flagLabel == rhs.flagLabel && lhs.isSelected == rhs.isSelected
             && lhs.isAlternate == rhs.isAlternate && lhs.now == rhs.now && lhs.model === rhs.model && lhs.actions === rhs.actions
-    }
-}
-
-private struct EmptyMessagesView: View {
-    let reason: EmptyReason
-    /// The switch position: the page may hold none of it though later pages exist.
-    let segment: MPSegment
-    /// Logged out: legacy's prompt with its button instead of a refresh (#1317).
-    let prompt: (AccountRow?) -> SignInPrompt?
-    let refresh: () async -> Void
-    @Environment(AccountsModel.self) private var accounts: AccountsModel?
-
-    var body: some View {
-        if let prompt = prompt(accounts?.current) {
-            SignInPromptView(prompt: prompt, refresh: refresh)
-        } else {
-            EmptyStateView(title: title, symbol: symbol, message: message, refresh: refresh)
-        }
-    }
-
-    private var title: String {
-        switch reason {
-        case .nothing:
-            switch segment {
-            case .group: "Aucun MP multiple"
-            case .oneToOne: "Aucun MP individuel"
-            case .all: "Aucun message privé"
-            }
-        case .signInRequired: "Connexion requise"
-        case .notice: "Rien à afficher"
-        }
-    }
-
-    private var symbol: String {
-        if case .signInRequired = reason { "lock" } else { "envelope" }
-    }
-
-    private var message: String? {
-        switch reason {
-        case .nothing: nil
-        case .signInRequired(let notice): notice ?? "Connecte-toi pour lire tes messages privés."
-        case .notice(let notice): notice
-        }
-    }
-}
-
-/// The list's pager: « page x / y » (y+ when HFR's pager does not give the real last page) with its menu, and the ‹ › pills.
-@MainActor private struct MessagePageBar {
-    let model: MessageListModel
-
-    var pager: PagerToolbar {
-        PagerToolbar(
-            first: .init(enabled: model.canGoToPrevious) { Task { await model.goToFirstPage() } },
-            previous: .init(enabled: model.canGoToPrevious) { Task { await model.goToPreviousPage() } },
-            next: .init(enabled: model.canGoToNext) { Task { await model.goToNextPage() } },
-            last: .init(enabled: model.canGoToLast) { Task { await model.goToLastPage() } },
-            status: .pageOf(model.currentPage, model.pageCount, isExact: model.pageCountIsExact),
-            jump: { jump in Task { await model.perform(jump) } },
-            isLoading: model.loader.isLoading
-        )
     }
 }
 

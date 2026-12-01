@@ -55,7 +55,7 @@ struct TopicListContent: Sendable, Equatable {
         groups = [TopicGroup(id: "topics", title: nil, topics: page.topics)]
         self.page = page.navigation.current
         hasNext = page.navigation.nextPath != nil
-        pageCount = max(page.navigation.last, page.navigation.current + (hasNext ? 1 : 0))
+        pageCount = PagerPageCount.lowerBound(last: page.navigation.last, current: page.navigation.current, hasNext: hasNext)
         pageCountIsExact = page.navigation.isExact || !hasNext
         emptyReason = Self.reason(isEmpty: page.topics.isEmpty, notice: page.notice, isLoggedIn: isLoggedIn)
         newTopicPath = page.newTopicPath
@@ -88,7 +88,7 @@ struct TopicListContent: Sendable, Equatable {
 /// Refresh reloads the page on screen, not page 1, keeps the rows meanwhile and after a failure (LOTS "Issues to open" #6).
 @MainActor
 @Observable
-final class TopicListModel {
+final class TopicListModel: PagedList {
     let source: TopicSource
     let loader = ContentLoader<TopicListContent>()
 
@@ -192,11 +192,12 @@ final class TopicListModel {
 
     /// Page on screen; 1 before the first load.
     var currentPage: Int { loader.value?.page ?? 1 }
-    var canGoToPrevious: Bool { source.isPaged && currentPage > 1 && !loader.isLoading }
     /// Pages in the list and whether that is the real last page; 1 and true before the first load.
     var pageCount: Int { loader.value?.pageCount ?? 1 }
     var pageCountIsExact: Bool { loader.value?.pageCountIsExact ?? true }
-    var canGoToNext: Bool { source.isPaged && (loader.value?.hasNext ?? false) && !loader.isLoading }
+    var hasNext: Bool { loader.value?.hasNext ?? false }
+    var isLoadingPage: Bool { loader.isLoading }
+    var isPaged: Bool { source.isPaged }
 
     /// The new-topic composer the page on screen links to (legacy "+" button, `MainWindow.swift:748-757` @ 2440d79, enabled
     /// when `newTopicURL`, GAP-098, read from `md_btn_new_topic`, exists); nil before a load, on flags and favourites, in the private
@@ -283,29 +284,8 @@ final class TopicListModel {
     /// Asks again for the last page that was asked for (after a failure).
     func retry() async { await load(page: requestedPage) }
 
-    func goToNextPage() async { if canGoToNext { await load(page: currentPage + 1) } }
-    func goToPreviousPage() async { if canGoToPrevious { await load(page: currentPage - 1) } }
-    func goToFirstPage() async { if canGoToPrevious { await load(page: 1) } }
-    /// Offered only when `pageCount` is the real last page.
-    var canGoToLast: Bool { canGoToNext && (loader.value?.pageCountIsExact ?? false) }
-    func goToLastPage() async { if canGoToLast { await load(page: pageCount) } }
-    /// Exactly HFR page `page`; clamped to 1...`pageCount` unless that is only a lower bound.
-    func goToPage(_ page: Int) async {
-        guard source.isPaged, !loader.isLoading else { return }
-        let target = pageCountIsExact ? min(max(page, 1), pageCount) : max(page, 1)
-        if target != currentPage { await load(page: target) }
-    }
-
-    /// What the pager's page menu asks for (#980); the same rules as the MP list's (#968).
-    func perform(_ jump: PagerJump) async {
-        switch jump {
-        case .first: await goToFirstPage()
-        case .previous: await goToPreviousPage()
-        case .next: await goToNextPage()
-        case .last: await goToLastPage()
-        case .page(let page): await goToPage(page)
-        }
-    }
+    /// A topic list has no search past a page: `exact` changes nothing.
+    func loadPage(_ page: Int, exact: Bool) async { await load(page: page) }
 
     private func load(page: Int) async {
         requestedPage = page
