@@ -38,7 +38,7 @@ struct VideoPlayerSheet: View {
                 SheetCloseToolbarItem { dismiss() }
                 if let link = VideoPlayerSheet.fallbackURL(for: embed) {
                     ToolbarItem(placement: .primaryAction) {
-                        // Always the system browser: the fallback of a player that failed, over the player sheet (not routed through `WebLinkAction`, #1547).
+                        // Always the system browser: the fallback of a failed player, outside `WebLinkAction` (#1547).
                         Button("Ouvrir le lien", systemImage: "safari") { openURL(link) }
                     }
                 }
