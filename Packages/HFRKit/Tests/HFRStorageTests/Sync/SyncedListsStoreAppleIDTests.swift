@@ -397,3 +397,18 @@ extension SyncedListsStoreTests {
         #expect(fixture.cloudSuperFavorites() == [Self.favorite()])
     }
 }
+
+/// A nil identity token is reported, not a silent no-sync (#1596).
+extension SyncedListsStoreTests {
+    @Test func noAppleIDSeenIsReportedAtLaunchAndFollowsSignOutAndSignIn() async {
+        let signedOut = await Self.make(identity: nil, owner: nil)
+        #expect(await signedOut.sync.noAppleIDSeen)
+
+        let fixture = await Self.make()
+        #expect(await fixture.sync.noAppleIDSeen == false)
+        await fixture.switchAppleID(to: nil)
+        #expect(await fixture.sync.noAppleIDSeen)
+        await fixture.switchAppleID(to: "apple-1")
+        #expect(await fixture.sync.noAppleIDSeen == false)
+    }
+}

@@ -14,7 +14,7 @@ No legacy code: the legacy app has no iCloud (audit E §2, "No App Group, no iCl
 ### `SyncedKeyValueStore` (protocol) and its two implementations
 `value(forKey:)`, `set(_:forKey:)`, `removeValue(forKey:)`, `synchronize()`, `accountIdentity()`, `changes() -> AsyncStream<SyncedStoreChange>` (each call its own stream). Values are `SyncedValue`: the four settings shapes plus `data` for part 2's JSON documents.
 
-- `UbiquitousKeyValueStore` wraps `NSUbiquitousKeyValueStore.default`, under `#if canImport(Darwin)` (not in swift-corelibs-foundation, ARCHITECTURE "Linux rules"); it compiles in the macOS and iOS CI jobs. Its `accountIdentity()` is the archived `ubiquityIdentityToken`, base64 (Apple's way to remember the account across launches), and `isCurrentAccount(_:)` compares it with the current token with `isEqual(_:)`. The change reasons map one to one.
+- `UbiquitousKeyValueStore` wraps `NSUbiquitousKeyValueStore.default`, under `#if canImport(Darwin)` (not in swift-corelibs-foundation, ARCHITECTURE "Linux rules"); it compiles in the macOS and iOS CI jobs. Its `accountIdentity()` is the archived `ubiquityIdentityToken`, base64 (Apple's way to remember the account across launches), and `isCurrentAccount(_:)` compares it with the current token with `isEqual(_:)`, after decoding the stored identity as the token's own class (`NSData`, checked on macOS 27: the token is an `NSData` subclass and round-trips as such), not as any `NSObject` (#1596). The change reasons map one to one.
 - `InMemorySyncedKeyValueStore`: tests, Linux, previews; `receive(_:updates:identity:)` plays what the system reports, an account switch included.
 
 ### `Setting.scope`
@@ -33,7 +33,7 @@ A `SettingsStore` over the local store (the `UserDefaults` mirror `@AppStorage` 
 |---|---|
 | server change | each synced key of the change takes the cloud value in the mirror (removed when the cloud removed it): last writer wins per key |
 | initial sync | for every synced key, the cloud value wins; a key the cloud lacks is pushed from the mirror (a first device, or values imported from legacy, ADR 0013 §5 step 2) |
-| account change (another Apple ID, or signed out) | the mirror's synced values move to the quarantine under the previous account and leave the mirror, so nothing of that account is ever uploaded under the new one; the new account's own quarantine comes back for the keys the mirror lacks; then the initial-sync rule runs on the store's content, which the system has already replaced. No wait for an initial-sync notification: Apple does not guarantee one after an account change (ADR 0013 Amendment 1). Device-scoped settings are untouched |
+| account change (another Apple ID, or signed out) | the mirror's synced values move to the quarantine under the previous account and leave the mirror, so nothing of that account is ever uploaded under the new one; the new account's own quarantine comes back for the keys the mirror lacks; then, when an Apple ID is signed in, the initial-sync rule runs on the store's content, which the system has already replaced (signed out: the rule stops after the quarantine, #1596). No wait for an initial-sync notification: Apple does not guarantee one after an account change (ADR 0013 Amendment 1). Device-scoped settings are untouched |
 | account change while the app was not running | the device file keeps the last account seen (Apple's archived `ubiquityIdentityToken`, compared with `isEqual(_:)`); at launch a different account runs the account-change rule. **Known limitation**: if the token is already the new account's while the system has not replaced the store's content yet, the old account's cloud values can reach the mirror under the new identity, and the later account-change notification (same token) does not quarantine them; a small window inherent to Apple's API |
 | first launch (no device file) | the account is recorded and the initial-sync rule runs: device values first (defaults set, the LOT-067 legacy import, which must therefore run before the store is built), then the cloud (ADR 0013 §5 step 2) |
 | quota violation | the local value is kept; the keys are reported in `quotaViolations` (the app logs them) |
@@ -41,7 +41,9 @@ A `SettingsStore` over the local store (the `UserDefaults` mirror `@AppStorage` 
 - **Quarantine lifetime**: entries older than 90 days are deleted at creation of the store, at every account change and initial sync.
 - **A device file that cannot be written** keeps a quarantine in memory, never in the mirror: it is not uploaded, comes back if its account returns during the process's life, and `deviceStateFailure` says so.
 - **Schema version**: while the cloud's `schemaVersion` is above this build's (1), the store neither applies cloud values nor writes to the cloud; it keeps working locally.
-- **No account**: values written while no Apple ID is signed in belong to none: at the first sign-in they stay in the mirror and meet the new account's values (cloud wins, the rest is pushed). Signing out quarantines the signed-out account's values; while signed out, writes go to the store's device-local copy, which the system replaces at the next sign-in.
+- **No account**: values written while no Apple ID is signed in belong to none: at the first sign-in they stay in the mirror and meet the new account's values (cloud wins, the rest is pushed). Signing out quarantines the signed-out account's values; while signed out, the store neither reads nor writes the cloud store (#1596: its content at a sign-out is not documented, and may still be the previous Apple ID's), so writes stay in the mirror until an Apple ID signs in.
+- **Device file unreadable or newer** (#1596): not taken for a first launch. The store records nothing, pushes nothing (the mirror's values may belong to another Apple ID; `deviceStateFailure` says so) and still applies the cloud's values. Pushes stay stopped for the run.
+- **`noAppleIDSeen`** (list sync, #1596): true when the last look at the identity token found none, so a nil token is reported rather than a silent no-sync; the app can log it.
 - **Identity**: `UbiquitousKeyValueStore.accountIdentity()` is the archived token, base64; a token that cannot be archived reads as "no account" (the change is then handled as a sign-out). The in-memory store compares identities as strings.
 - **Pending writes**: a write the system has not uploaded yet is also in the mirror, so it is quarantined with it; the system's own upload queue cannot be cancelled from the app.
 - **App wiring** (building this store instead of `UserDefaultsSettingsStore`, running `run()`, calling `synchronize()` at launch and on foreground, the device-state file location) needs the iCloud entitlement (LOT-160, ADR 0013 §9) and is [#447](https://github.com/ezzz/HFRnow/issues/447).
@@ -114,6 +116,19 @@ The rehost upload history (#966, ADR 0013 Amendment 4) is a fifth slot, `rehosth
 - A synced key the cloud holds as `data` (a newer format) is not a setting value: the mirror keeps its own value.
 - The settings mirror's `run()` ends when the store's stream ends; the list sync's `run()` ends when its task is cancelled. The app starts each once and calls `synchronize()` at launch and on foreground (ADR 0013 §4, #447).
 - Without the iCloud entitlement (LOT-160) or an iCloud account, `NSUbiquitousKeyValueStore` keeps values on the device; the mirror behaves the same.
+
+## Verified and assumed (#1596)
+
+Nothing here was verified on a device yet: it needs the key-value store entitlement (#447), and the device check is owed on #893. Until then these stay **assumptions**, and the engine does not rely on them where it can avoid it:
+
+| Point | Status |
+|---|---|
+| `FileManager.ubiquityIdentityToken` follows the key-value store's account (non-nil with only the key-value store entitlement, with iCloud Drive off for the Apple ID or the app) | Assumption. Apple documents it as the iCloud Drive Documents identity and says nothing of the key-value store. One data point: an unentitled command-line tool on macOS 27 gets a non-nil token of class `NSData`. A nil token is reported (`noAppleIDSeen`), never a silent no-sync. If it does not follow the store's account, another identity source needs an ADR 0013 amendment before #447 |
+| The store's content right after a sign-out | Assumption, not relied on: the settings store neither reads nor writes the cloud store while signed out |
+| Values written while signed out are uploaded at the next sign-in | Assumption, not relied on: they stay in the mirror and meet the cloud by the initial-sync rule |
+| An unreadable or newer device file | Handled without an assumption: no push, cloud values applied |
+
+The device check, with the iOS version recorded here when done: the token with only the key-value store entitlement; with iCloud Drive off for the Apple ID and for the app; the store's content right after a sign-out; whether values written while signed out are uploaded at the next sign-in.
 
 ## Fixtures
 None: no HFR page; synthetic values.
