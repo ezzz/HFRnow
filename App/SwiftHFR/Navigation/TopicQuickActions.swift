@@ -101,7 +101,7 @@ enum TopicQuickActions {
     }
 }
 
-/// One entry of a row menu that is not a topic list's: what it does when chosen.
+/// One entry of a row menu: what it does when chosen.
 enum TopicRowMenuEntry: Hashable {
     case searchMatch(TopicOpening)
     case firstPage(TopicOpening)

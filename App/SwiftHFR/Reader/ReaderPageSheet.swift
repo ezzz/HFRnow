@@ -40,7 +40,7 @@ enum ReaderPagePicker {
     /// The field's text as a page: a number out of range is held in range, text that is no number reads as page 1
     /// (legacy `resolvedPage`).
     static func resolved(_ input: String, maxPage: Int) -> Int {
-        clamped(Int(input.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 1, maxPage: maxPage)
+        clamped(PageEntryRule.number(fromEntry: input) ?? 1, maxPage: maxPage)
     }
 
     /// The field after a step button: the resolved page moved by the step, held in range (legacy `offsetPage`).

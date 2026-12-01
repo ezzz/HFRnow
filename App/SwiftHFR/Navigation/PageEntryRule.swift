@@ -20,10 +20,13 @@ struct PageEntryRule: Equatable {
     /// The page an entry names: digits (surrounding whitespace ignored) within 1...`total` (1 or more when `total` is only a lower
     /// bound), else nil (the entry is refused).
     func page(fromEntry text: String) -> Int? {
-        guard let page = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)), page >= 1, !isExact || page <= total else {
-            return nil
-        }
+        guard let page = Self.number(fromEntry: text), page >= 1, !isExact || page <= total else { return nil }
         return page
+    }
+
+    /// The number an entry holds (surrounding whitespace ignored), whatever its range; nil when it is no number.
+    static func number(fromEntry text: String) -> Int? {
+        Int(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Whether the confirm button may be pressed for `text`: a refused entry never closes the prompt on nothing.

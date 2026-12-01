@@ -8,18 +8,18 @@ struct TopicPagePrompt: ViewModifier {
     /// The row being asked about; nil closes the prompt.
     @Binding var topic: TopicSummary?
     let open: (TopicSummary, TopicOpening) -> Void
-    @State private var text = ""
+    /// What the member typed for the row asked about; nil until they type, so the field shows the suggested page.
+    @State private var typed: String?
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: topic) { _, row in
-                if let row { text = "\(TopicQuickActions.suggestedPage(of: row))" }
-            }
+            .onChange(of: topic) { typed = nil }
             .alert(
                 PageEntryRule.title, isPresented: Binding(get: { topic != nil }, set: { if !$0 { topic = nil } }), presenting: topic
             ) { topic in
                 let rule = PageEntryRule(total: topic.pageCount)
-                TextField(rule.placeholder, text: $text).keyboardType(.numberPad)
+                let text = typed ?? "\(TopicQuickActions.suggestedPage(of: topic))"
+                TextField(rule.placeholder, text: Binding(get: { text }, set: { typed = $0 })).keyboardType(.numberPad)
                 Button("Annuler", role: .cancel) {}
                 Button("Aller") {
                     if let page = rule.page(fromEntry: text), let opening = TopicQuickActions.page(page, of: topic) { open(topic, opening) }

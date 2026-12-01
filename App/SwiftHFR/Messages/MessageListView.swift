@@ -19,7 +19,7 @@ struct MessageListView: View {
     let composer: ComposerServices?
     @State private var newMessage: ReplyComposerModel?
     @State private var titleVisibility = TitleVisibility()
-    /// "Page numéro…" of a row menu: the row asked about, and the page typed.
+    /// The row whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
     /// What the rows' menus do that this list owns (#1510).
     @State private var rowActions = TopicListRowActions()
@@ -97,7 +97,7 @@ struct MessageListView: View {
         }
     }
 
-    /// Hands the rows' menus this list's page prompt (« Page numéro… » opens on the row's current page). Not observed: the menus
+    /// Hands the rows' menus this list's page prompt (the page prompt opens on the row's current page). Not observed: the menus
     /// read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
         rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }

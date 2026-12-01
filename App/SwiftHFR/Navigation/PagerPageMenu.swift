@@ -77,7 +77,7 @@ struct PagerPageMenuPill: View {
                 Button("Précédente", systemImage: "chevron.left") { onJump(.previous) }.disabled(!menu.canGoPrevious)
                 Button("Suivante", systemImage: "chevron.right") { onJump(.next) }.disabled(!menu.canGoNext)
                 Button("Dernière page", systemImage: "forward.end") { onJump(.last) }.disabled(!menu.canGoLast)
-                Button("Aller à la page…", systemImage: "number") {
+                Button("\(PageEntryRule.title)…", systemImage: "number") {
                     entry = ""
                     isEntering = true
                 }

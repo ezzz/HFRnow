@@ -38,7 +38,7 @@ struct TopicListView: View {
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
-    /// The row whose "Page numéro…" prompt is shown.
+    /// The row whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
     /// What the rows' menus do that this list owns (#1510).
     @State private var rowActions = TopicListRowActions()

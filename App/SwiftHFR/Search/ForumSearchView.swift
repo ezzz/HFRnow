@@ -20,7 +20,7 @@ struct ForumSearchView: View {
     /// "Annuler" ended the load: no result to announce (the loader keeps the previous value).
     @State private var cancelledLoad = false
     @State private var titleVisibility = TitleVisibility()
-    /// "Page numéro…" of a result's menu: the result asked about, and the page typed.
+    /// The result whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
 
     var body: some View {

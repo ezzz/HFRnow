@@ -124,7 +124,7 @@ struct QuickActionSourceTests {
         ]
         for path in screens {
             let source = try text(path)
-            let labels = ["\"Première page\"", "\"Dernière page\"", "\"Dernière réponse\"", "\"Page numéro…\"", "\"Copier le lien\""]
+            let labels = ["Première page", "Dernière page", "Dernière réponse", "Page numéro…", "Copier le lien"].map { "Button(\"\($0)\"" }
             for label in labels {
                 #expect(!source.contains(label), "\(path) declares \(label) itself: use TopicRowMenu")
             }
