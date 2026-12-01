@@ -34,6 +34,37 @@ struct ThemedSectionSourceTests {
         }
     }
 
+    /// The 1-based lines of a plain `Section { … }` that closes with a `header:` or `footer:`: the hand-built section itself.
+    static func handBuiltSections(in text: String) -> [Int] {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        var found: [Int] = []
+        for (index, line) in lines.enumerated() {
+            let indent = line.prefix { $0 == " " }
+            guard line.dropFirst(indent.count) == "Section {" else { continue }
+            let close = lines[(index + 1)...].first { $0.hasPrefix(indent + "}") && !$0.hasPrefix(indent + " ") }
+            if let close, close.contains("} header:") || close.contains("} footer:") { found.append(index + 1) }
+        }
+        return found
+    }
+
+    @Test func detectsAHandBuiltSection() {
+        #expect(Self.handBuiltSections(in: "  Section {\n    ThemedRows {}\n  } header: {\n  }") == [1])
+        #expect(Self.handBuiltSections(in: "  ThemedSection {\n  } header: {\n  }").isEmpty)
+        #expect(Self.handBuiltSections(in: "  Section {\n    x\n  }").isEmpty)
+    }
+
+    @Test func noScreenBuildsASectionWithAHeaderOrFooterByHand() throws {
+        let exempt: [String: String] = [
+            "Common/ThemedList.swift": "ThemedSection itself",
+            "Navigation/TopicListView.swift": "topic list's own grouped header",
+            "Root/RootSidebarView.swift": "sidebar (#572)",
+            "Settings/Seasons/NoelSnowPile.swift": "the snow caps are a decoration, not a themed header"
+        ]
+        let offenders = try Self.sources().filter { exempt[$0.file] == nil }
+            .flatMap { source in Self.handBuiltSections(in: source.text).map { "\(source.file):\($0)" } }
+        #expect(offenders.isEmpty, "use ThemedSection: \(offenders)")
+    }
+
     @Test func detectsAHandStyledHeader() {
         #expect(Self.handStyledLines(in: "} header: {\n  Text(\"A\").themedSectionHeader()\n}") == [2])
         #expect(Self.handStyledLines(in: "Text(\"A\").themedBandHeader()") == [1])
