@@ -14,7 +14,7 @@ import Observation
 /// the page on screen). Logged out, nothing is requested: the list says a login is needed.
 @MainActor
 @Observable
-final class MessageListModel {
+final class MessageListModel: PagedList {
     let loader = ContentLoader<MessageListContent>()
     /// Conversation chosen in the list, shown by the reader.
     var selected: PrivateMessageThread? {
@@ -190,9 +190,8 @@ final class MessageListModel {
     /// Pages in the list and whether that is the real last page (`MessageListContent`); 1 and true before the first load.
     var pageCount: Int { loader.value?.pageCount ?? 1 }
     var pageCountIsExact: Bool { loader.value?.pageCountIsExact ?? true }
-    var canGoToPrevious: Bool { currentPage > 1 && !loader.isLoading }
-    var canGoToNext: Bool { (loader.value?.hasNext ?? false) && !loader.isLoading }
-    var canGoToLast: Bool { canGoToNext && pageCountIsExact }
+    var hasNext: Bool { loader.value?.hasNext ?? false }
+    var isLoadingPage: Bool { loader.isLoading }
 
     /// The list became visible: first load, or a refresh, because reading a conversation elsewhere changes its unread state.
     /// Rows stay meanwhile.
@@ -214,17 +213,9 @@ final class MessageListModel {
     /// Asks again for the last page that was asked for (after a failure).
     func retry() async { await load(page: requestedPage) }
 
-    func goToNextPage() async { if canGoToNext { await load(page: currentPage + 1) } }
-    /// Going back never searches forward: the member asked for that page.
-    func goToPreviousPage() async { if canGoToPrevious { await load(page: currentPage - 1, advancing: false) } }
-    func goToFirstPage() async { await goToPage(1) }
-    func goToLastPage() async { if canGoToLast { await goToPage(pageCount) } }
-    /// Exactly HFR page `page`, nothing searched past it; clamped to 1...`pageCount` unless that is only a lower bound.
-    func goToPage(_ page: Int) async {
-        let target = pageCountIsExact ? min(max(page, 1), pageCount) : max(page, 1)
-        guard target != currentPage, !loader.isLoading else { return }
-        await load(page: target, advancing: false)
-    }
+    /// The shared moves (`PagedList`): « next » searches on in a split list whose segment is empty on the page it reaches
+    /// (LOT-171); every other move is exactly the page asked for, nothing searched past it.
+    func loadPage(_ page: Int, exact: Bool) async { await load(page: page, advancing: !exact) }
 
     /// Closes the readers the open conversation's links opened, keeping its reader and page (`RootModel.rootSwapped`).
     func closeLinkedReaders() {

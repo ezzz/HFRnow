@@ -31,6 +31,14 @@ extension MessageListModel: SceneAwareList {
     var hasSuspendedLoad: Bool { loader.wasSuspended }
 }
 
+extension ForumListModel: SceneAwareList {
+    /// The forum list loads once; the home page is refreshed by the pull.
+    func onAppear() async { await loadIfNeeded() }
+    func suspendLoad() -> Bool { loader.suspend() }
+    var hasSuspendedLoad: Bool { loader.wasSuspended }
+    func retry() async { await reload() }
+}
+
 extension EnvironmentValues {
     /// The window went to the background and is not active again yet (#1404), as `SceneAwayTracking` above the root says.
     @Entry var sceneIsAway = false
