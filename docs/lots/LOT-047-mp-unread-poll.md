@@ -15,7 +15,7 @@ Legacy app: `master` of ezzz/HFRnow (same lines as ezzz/HFRnow @ `2440d79`).
 | `Classes/HFRplusAppDelegate.m:236-246` (foreground poll, same page and `cCatTopic red` regex) | same call |
 
 ## Behaviour
-`MPUnreadPoll(session: HFRSession).unreadCount() async throws(MPUnreadPollError) -> Int?`, in `Packages/HFRKit/Sources/HFRClient/MPPoll/`.
+`MPUnreadPoll(session: HFRSession).unreadCount() async throws(MPUnreadPollError) -> Int?`, in `Packages/HFRKit/Sources/HFRClient/MPPoll/`; `MPUnreadPollError` is an alias of `AccountPollError` (`Updates/`), which `FlaggedTopicsPoll` shares, and the probe read is `AccountProbe` (`Session/`, #1550).
 
 1. One GET of the home page (`HFREndpoint.privateMessageCheck()`, `GET /` with the 5 s background timeout) with the account's cookies in a probe session (see "Session" below). It is the cheapest page
    that carries the entry (the legacy choice): a forum list header also does (P03f, R08-2) but needs a category and a longer page; the MP list has none.

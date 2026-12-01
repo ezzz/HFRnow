@@ -44,7 +44,8 @@ struct LiveTopicPageSource: TopicPageSource {
                 if let numreponse = target.numreponse {
                     // `forum2.php?…&page=1&numreponse=M`: HFR redirects to the page holding M (R25); the final URL gives it.
                     if Task.isCancelled { throw .cancelled }
-                    return RawPage(response: try await session.send(try Self.messageRequest(topic: topic, numreponse: numreponse)))
+                    let request = try HFREndpoint.topicPage(topic: topic, page: 1, numreponse: numreponse)
+                    return RawPage(response: try await session.send(request))
                 }
                 return try await fetcher.topicPage(
                     topic: topic, page: target.page, servedAt: target.servedPage, as: .authenticated
@@ -52,28 +53,13 @@ struct LiveTopicPageSource: TopicPageSource {
             case .quotingMessages(let link):
                 // `R126a`: the posts quoting one message, through the account session like the page the user is reading.
                 if Task.isCancelled { throw .cancelled }
-                return RawPage(response: try await session.send(try Self.quotingRequest(link)))
+                let request = try HFREndpoint.quotingMessages(
+                    topic: link.topic, subcategory: link.subcategory, numreponse: link.numreponse
+                )
+                return RawPage(response: try await session.send(request))
             }
         } catch {
             throw ListLoadError(error)
-        }
-    }
-
-    /// LOT-095's request for a message whose page is unknown: page 1 plus `numreponse`, exactly the shape of `R25`.
-    static func messageRequest(topic: TopicID, numreponse: Int) throws(NetworkError) -> HTTPRequest {
-        do {
-            return try HFREndpoint.topicPage(topic: topic, page: 1, numreponse: numreponse)
-        } catch {
-            throw .invalidRequest(reason: "message link")
-        }
-    }
-
-    /// `R126a`'s request for the quote view of `link`: the endpoint throws untyped, the reader's `do throws(NetworkError)` wants its own.
-    static func quotingRequest(_ link: HFRQuotingLink) throws(NetworkError) -> HTTPRequest {
-        do {
-            return try HFREndpoint.quotingMessages(topic: link.topic, subcategory: link.subcategory, numreponse: link.numreponse)
-        } catch {
-            throw .invalidRequest(reason: "quote view link")
         }
     }
 

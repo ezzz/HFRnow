@@ -20,22 +20,34 @@ import Testing
         return files
     }
 
-    /// `SessionRefreshFlow` reads its profile page in a probe whose cookies it may adopt (LOT-044): not a read-only probe.
+    /// `SessionRefreshFlow` reads its profile page in a probe whose cookies it may adopt (LOT-044), and `LoginFlow` validates
+    /// a login in an empty probe it then installs (LOT-043): neither is a read-only probe of the account. `SmileyLookupFlow`
+    /// may have no account at all (a forum session then), which `AccountProbe.Source` does not model.
     @Test func theProbeReadIsWrittenOnce() throws {
         let allowed = ["Session/AccountProbe.swift", "Session/SessionRefreshFlow.swift", "Session/StaleSessionAnswer.swift"]
-        for file in try swiftFiles(in: "HFRClient") where !allowed.contains(where: { file.name.hasSuffix($0) }) {
-            #expect(
-                !file.text.contains("StaleSessionAnswer.matches("), "\(file.name) reads the stale-session page by hand: use AccountProbe"
-            )
-            #expect(!file.text.contains("confirmStaleSession("), "\(file.name) confirms a stale session by hand: use AccountProbe")
-            #expect(!file.text.contains("account.probe(cookies:"), "\(file.name) builds its own probe: use AccountProbe.Source")
+        let ownProbes = ["Session/AccountProbe.swift", "Session/SessionRefreshFlow.swift", "Login/LoginFlow.swift",
+                         "Smileys/SmileyLookupFlow.swift"]
+        for file in try swiftFiles(in: "HFRClient") {
+            if !allowed.contains(where: { file.name.hasSuffix($0) }) {
+                #expect(
+                    !file.text.contains("StaleSessionAnswer.matches("),
+                    "\(file.name) reads the stale-session page by hand: use AccountProbe"
+                )
+                #expect(!file.text.contains("confirmStaleSession("), "\(file.name) confirms a stale session by hand: use AccountProbe")
+            }
+            if !ownProbes.contains(where: { file.name.hasSuffix($0) }) {
+                #expect(!file.text.contains(".probe(cookies:"), "\(file.name) builds its own probe: use AccountProbe.Source")
+            }
         }
     }
 
     @Test func noCallerRebuildsAnEndpointError() throws {
         for module in ["HFRClient", "HFRNetwork"] {
             for file in try swiftFiles(in: module) {
-                #expect(!file.text.contains("catch let error as NetworkError"), "\(module)/\(file.name) rebuilds a typed error")
+                #expect(
+                    file.text.firstMatch(of: /catch\s+let\s+\w+\s+as\s+NetworkError/) == nil,
+                    "\(module)/\(file.name) rebuilds a typed error"
+                )
                 #expect(!file.text.contains("could not be built\")"), "\(module)/\(file.name) invents a builder failure")
                 #expect(!file.text.contains("() throws -> HTTPRequest"), "\(module)/\(file.name) erases a builder's error type")
             }
@@ -52,7 +64,7 @@ import Testing
         }
         #expect(enums.isEmpty, "the two polls throw one error type")
         let flow = try #require(files.first { $0.name.hasSuffix("Updates/CheckUpdatesFlow.swift") })
-        #expect(flow.text.components(separatedBy: "case .sessionExpired(let reason): return .failed(").count <= 2, "one outcome mapper")
+        #expect(flow.text.components(separatedBy: "case .sessionExpired(let reason): return .failed(").count == 2, "one outcome mapper")
         let restFailures = files.filter { $0.text.contains("enum RESTFailure") }
         #expect(restFailures.count == 1, "one RESTFailure")
     }
