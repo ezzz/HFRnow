@@ -12,6 +12,7 @@ struct ThemedSectionSourceTests {
     private static let sharedFile = "Common/ThemedList.swift"
     /// Sections that keep `themedSectionHeader()` by hand, with the reason.
     private static let exempt: [String: String] = [
+        "Navigation/TopicListView.swift": "the topic list's own grouped header (a list of rows, not a Réglages or form section, #734)",
         "Root/RootSidebarView.swift": "sidebar list on the implicit list style, rows themed by `themedListRow(isSelected:)` (#572)"
     ]
 
@@ -29,12 +30,13 @@ struct ThemedSectionSourceTests {
     /// The 1-based lines that style a section header or footer by hand.
     static func handStyledLines(in text: String) -> [Int] {
         text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().compactMap { index, line in
-            line.contains("themedSectionHeader()") ? index + 1 : nil
+            (line.contains("themedSectionHeader()") || line.contains("themedBandHeader()")) ? index + 1 : nil
         }
     }
 
     @Test func detectsAHandStyledHeader() {
         #expect(Self.handStyledLines(in: "} header: {\n  Text(\"A\").themedSectionHeader()\n}") == [2])
+        #expect(Self.handStyledLines(in: "Text(\"A\").themedBandHeader()") == [1])
         #expect(Self.handStyledLines(in: "ThemedSection(\"A\") {}").isEmpty)
     }
 
