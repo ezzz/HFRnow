@@ -132,7 +132,7 @@ final class ImageViewerModel: Identifiable {
     func copyLink() {
         guard let url = currentLink else { return }
         services.copy(url)
-        say("Lien copié")
+        say(LinkClipboard.confirmation)
     }
 
     /// Saves the selected image to Photos; says so when it is not downloaded yet.

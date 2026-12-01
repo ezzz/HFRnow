@@ -8,6 +8,25 @@ struct ExternalLink: Identifiable {
     var id: String { url.absoluteString }
 }
 
+extension View {
+    /// Hosts the in-app Safari sheet that `WebLinkAction.open` fills (#1547): one sheet modifier for every screen that opens web links.
+    func webLinkOpener(_ link: Binding<ExternalLink?>) -> some View {
+        sheet(item: link) { SafariView(url: $0.url).ignoresSafeArea() }
+    }
+}
+
+extension WebLinkAction {
+    /// Does it: the sheet for the in-app browser, `openURL` for the default one, nothing for an ignored link.
+    @MainActor
+    func open(in link: Binding<ExternalLink?>, openURL: OpenURLAction) {
+        switch self {
+        case .inAppBrowser(let url): link.wrappedValue = ExternalLink(url: url)
+        case .defaultBrowser(let url): openURL(url)
+        case .ignored: break
+        }
+    }
+}
+
 struct VideoItem: Identifiable {
     let embed: MessageEmbed
     var id: String { embed.embedURL.absoluteString }
