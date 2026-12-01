@@ -70,6 +70,7 @@ Each sub-agent claims its issue (`/claim mac/lot-<NNN>`), works per AGENTS.md, a
 
 ## 6. Watchdog and housekeeping
 - A sub-agent that has made no commit and no comment for 30 minutes, or repeats the same failing command 3 times, is stopped. Note its state on its issue and `/release` it.
+- Before any device or TestFlight build in a new worktree or clone, copy the git-ignored `App/Config/Secrets.xcconfig` into it (`git clean -x` deletes it): a Beta or Release build without it now fails (`scripts/check-secrets.sh`, #1581).
 - At the end: remove every worktree you created (`git worktree remove`) and its DerivedData folder, delete the simulator clones you made, delete the raw captures of merged batches, and keep the raw captures of unmerged batches only (list their path in the report). Leave the main checkout on dev-swift, clean.
 
 ## 7. Final report

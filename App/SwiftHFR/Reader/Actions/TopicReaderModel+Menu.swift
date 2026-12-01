@@ -107,16 +107,4 @@ extension TopicReaderModel {
         guard menu.entries.contains(action) else { return }
         await registry.perform(action, with: menu.context)
     }
-
-    /// Shows `text` as the confirmation of the last action.
-    func showMenuFeedback(_ text: String) {
-        menuFeedback = text
-        menuFeedbackSerial += 1
-    }
-
-    /// Hides the confirmation `serial` stands for; a newer confirmation (same text, later serial) stays on screen.
-    func clearMenuFeedback(serial: Int) {
-        guard serial == menuFeedbackSerial else { return }
-        menuFeedback = nil
-    }
 }

@@ -11,7 +11,7 @@ struct StaticPageView: View {
     var store: any SettingsStore = UserDefaultsSettingsStore()
     /// Read once the page appears, not each time a parent's body is evaluated.
     @State private var html: String?
-    @State private var external: StaticPageExternalLink?
+    @State private var external: ExternalLink?
     @Environment(\.openURL) private var openURL
 
     /// A view of `page`.
@@ -32,21 +32,13 @@ struct StaticPageView: View {
         .task { if html == nil { html = page.html() } }
         .navigationTitle(page.title)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
+        .webLinkOpener($external)
     }
 
     private func open(_ url: URL) {
-        switch StaticPage.action(forLink: url, defaultBrowser: store.value(for: SettingKey.opensLinksInDefaultBrowser)) {
-        case .inAppBrowser(let url): external = StaticPageExternalLink(url: url)
-        case .defaultBrowser(let url): openURL(url)
-        case .ignored: break
-        }
+        StaticPage.action(forLink: url, defaultBrowser: store.value(for: SettingKey.opensLinksInDefaultBrowser))
+            .open(in: $external, openURL: openURL)
     }
-}
-
-private struct StaticPageExternalLink: Identifiable {
-    let url: URL
-    var id: String { url.absoluteString }
 }
 
 /// Hosts the `WKWebView`: no page script, a transparent background over the app's, links handed to `onLink`.

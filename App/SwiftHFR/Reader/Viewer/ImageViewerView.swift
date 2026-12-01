@@ -71,16 +71,9 @@ struct ImageViewerView: View {
     @ViewBuilder
     private var banner: some View {
         if let text = model.feedback {
-            Text(text)
-                .font(.footnote)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
+            ToastCapsule(text: text) { model.dismissFeedback() }
                 .padding(.bottom, 24)
-                .task(id: model.feedbackID) {
-                    AccessibilityNotification.Announcement(text).post()
-                    try? await Task.sleep(for: .seconds(2.5))
-                    model.dismissFeedback()
-                }
+                .task(id: model.feedbackID) { AccessibilityNotification.Announcement(text).post() }
         }
     }
 }

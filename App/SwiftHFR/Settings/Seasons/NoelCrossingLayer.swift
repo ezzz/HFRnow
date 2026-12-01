@@ -8,17 +8,14 @@ import UIKit
 struct NoelCrossingLayer: View {
     let seasonal: SeasonalThemeModel
     let isCovered: @MainActor () -> Bool
-    @State private var scene = UUID()
-    @State private var keyboardVisible = false
-    @State private var window = WindowReference()
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var scene = SceneScreen()
 
     private var crossings: NoelCrossingModel { seasonal.crossings }
 
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                if let crossing = crossings.current, crossing.scene == scene {
+                if let crossing = crossings.current, crossing.scene == scene.id {
                     CrossingSprite(crossing: crossing)
                         .id(crossing.id)
                     if crossing.isArrival {
@@ -42,21 +39,12 @@ struct NoelCrossingLayer: View {
             }
         }
         .accessibilityHidden(true)
-        .background(WindowReader(reference: window))
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillShowNotification) {
-                keyboardVisible = true
-                crossings.screenChanged(for: scene, screen: screen)
-            }
-        }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidHideNotification) {
-                keyboardVisible = false
-            }
-        }
-        // Each scene reports its own phase: one window leaving never stops another's crossing (iPad).
-        .onChange(of: scenePhase, initial: true) { _, phase in crossings.sceneChanged(scene, active: phase == .active) }
-        .onDisappear { crossings.release(scene: scene) }
+        .sceneScreenWatch(
+            scene, isCovered: isCovered,
+            onKeyboardShow: { crossings.screenChanged(for: scene.id, screen: scene.state) },
+            onPhase: { crossings.sceneChanged(scene.id, active: $0) },
+            onRelease: { crossings.release(scene: scene.id) }
+        )
     }
 
     /// What restarts the watch.
@@ -66,27 +54,23 @@ struct NoelCrossingLayer: View {
     }
 
     /// Something may cross: Noël soft is on, or the sleigh is due.
-    private var isWatching: Bool { crossings.shouldWatch(scene: scene, theme: seasonal.activeTheme) }
-
-    private var screen: SeasonalThemeModel.ScreenState {
-        SeasonalThemeModel.ScreenState(isCovered: isCovered(), isPresenting: window.isPresenting, isKeyboardVisible: keyboardVisible)
-    }
+    private var isWatching: Bool { crossings.shouldWatch(scene: scene.id, theme: seasonal.activeTheme) }
 
     /// Asks for a crossing until one comes, plays it to its end (or until the screen is no longer clear), and asks again.
     private func watch(area: CGSize) async {
         while !Task.isCancelled {
             seasonal.dropOverlaysOutOfSeason()
-            let windowHeight = window.window?.bounds.height ?? area.height
+            let windowHeight = scene.window.window?.bounds.height ?? area.height
             let items = seasonal.activeTheme?.crossingItems ?? NoelCrossingItem.crossing
             if let crossing = crossings.crossing(
-                for: scene, on: .init(area: area, windowHeight: windowHeight, items: items), screen: screen,
+                for: scene.id, on: .init(area: area, windowHeight: windowHeight, items: items), screen: scene.state,
                 animationsAllowed: seasonal.animationsAllowed, crossingsOn: seasonal.activeTheme?.hasCrossings == true
             ) {
                 // Real time on screen: the model's clock schedules, it does not animate.
                 let end = Date().addingTimeInterval(crossing.path.duration)
                 while !Task.isCancelled, crossings.current?.id == crossing.id, Date() < end {
                     try? await Task.sleep(for: .milliseconds(250))
-                    crossings.screenChanged(for: scene, screen: screen)
+                    crossings.screenChanged(for: scene.id, screen: scene.state)
                 }
                 // Cancelled because the band was resized: the arrival is queued again, not lost. (A scene that goes away has
                 // already stopped its crossing in `release(scene:)`, so `interrupt` finds nothing to queue.)

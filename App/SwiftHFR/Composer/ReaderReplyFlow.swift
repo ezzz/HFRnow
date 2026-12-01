@@ -43,7 +43,8 @@ struct ReaderReplyFlow: ViewModifier {
             .modifier(ReaderComposerPresenter(composer: $reply) { _, reason in
                 Task { await model.composerDidClose(reason) }
             })
-            // The page under the composer scrolls but ignores its taps while it is open (#653).
-            .onChange(of: reply != nil) { _, isOpen in model.composer(.reply, isOpen: isOpen) }
+            // The page under the composer scrolls but ignores its taps while it is open (#653). `initial`: a view rebuilt over a
+            // kept model (a fold or unfold swaps the roots) starts with no composer, and must free the slot the old one held.
+            .onChange(of: reply != nil, initial: true) { _, isOpen in model.composer(.reply, isOpen: isOpen) }
     }
 }

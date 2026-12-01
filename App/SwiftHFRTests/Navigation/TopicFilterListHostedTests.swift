@@ -7,11 +7,34 @@ import SwiftUI
 import Testing
 import UIKit
 
+/// #870: every row of the page the list built reached `TopicRowView`, and the page's first row is one of them. Since #1510 the
+/// list builds the rows it shows, no longer every loaded row, so the rows below the screen are not built.
+/// `listBaseline` is `TopicListView.renders` of `model` taken when the model was made, before its list was shown.
+@MainActor
+func expectRowsDrawnThroughTopicRowView(
+    _ topics: [TopicSummary], model: TopicListModel, listBaseline: [TopicListView.RenderPart: Int], rowBaseline: [String: Int],
+    sourceLocation: SourceLocation = #_sourceLocation
+) {
+    let renders = TopicListView.renders[ObjectIdentifier(model)] ?? [:]
+    let built = topics.filter { (renders[.row($0.id)] ?? 0) > (listBaseline[.row($0.id)] ?? 0) }
+    if let first = topics.first {
+        #expect(built.contains(first), "the list did not build the page's first row \(first.id)", sourceLocation: sourceLocation)
+    }
+    for topic in built {
+        #expect(
+            (TopicRowView.builds[topic.id] ?? 0) > (rowBaseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)",
+            sourceLocation: sourceLocation
+        )
+    }
+}
+
 /// A topic list of one forum on a filter, hosted as a window.
 struct HostedFilteredList {
     let window: UIWindow
     let model: TopicListModel
     let page: TopicListPage
+    /// `TopicListView.renders` of `model` when it was made, before its list was shown.
+    let listBaseline: [TopicListView.RenderPart: Int]
 }
 
 /// What each filter shows comes from a captured page (anonymized fixtures of `HFRParsingTests`), parsed by the engine's parser.
@@ -81,6 +104,9 @@ struct TopicFilterListHostedTests {
             .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             // The pushed category list shows the account button, which reads the accounts (`showsAccountMenu: true`).
             .environment(AccountsModel.preview())
+        // The model first, so its render counts are read before any list of it is built (an identifier can be reused).
+        let model = navigation.topicList(for: source)
+        let listBaseline = TopicListView.renders[ObjectIdentifier(model)] ?? [:]
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: width, height: 874)
@@ -88,12 +114,11 @@ struct TopicFilterListHostedTests {
         window.rootViewController = UIHostingController(rootView: root)
         window.isHidden = false
         if pushed { navigation.openedCategory = source }
-        let model = navigation.topicList(for: source)
         for _ in 0..<60 {
             try await Task.sleep(for: .milliseconds(50))
             window.layoutIfNeeded()
         }
-        return HostedFilteredList(window: window, model: model, page: page)
+        return HostedFilteredList(window: window, model: model, page: page, listBaseline: listBaseline)
     }
 
     @Test(
@@ -111,10 +136,10 @@ struct TopicFilterListHostedTests {
             hosted.window.rootViewController = nil
         }
         #expect(hosted.model.loadedFilter == filter.flag.filter)
-        // `TopicRowView` itself was built for every loaded row, whatever the filter.
-        for topic in hosted.page.topics {
-            #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
-        }
+        // `TopicRowView` itself drew every row the list built, whatever the filter.
+        expectRowsDrawnThroughTopicRowView(
+            hosted.page.topics, model: hosted.model, listBaseline: hosted.listBaseline, rowBaseline: baseline
+        )
         #expect(!hosted.page.topics.isEmpty, "\(filter) capture has no rows")
         // The Tous / Favoris / Suivis / Lus control is the one `TopicFlagFilterPicker` of `ForumScopeBar`
         // (`MainWindow.swift:683-696` @ 87fe0d1c).
@@ -139,9 +164,9 @@ struct TopicFilterListHostedTests {
         #expect(hosted.model.loader.value?.groups.flatMap(\.topics).count == hosted.page.topics.count)
         #expect(hosted.model.loadedFilter == filter.flag.filter)
         #expect(!hosted.page.topics.isEmpty)
-        for topic in hosted.page.topics {
-            #expect((TopicRowView.builds[topic.id] ?? 0) > (baseline[topic.id] ?? 0), "no TopicRowView build for \(topic.id)")
-        }
+        expectRowsDrawnThroughTopicRowView(
+            hosted.page.topics, model: hosted.model, listBaseline: hosted.listBaseline, rowBaseline: baseline
+        )
     }
 
     /// Screenshots for the issue: only when `SHOTS_DIR` names a folder (fixture data, anonymized).

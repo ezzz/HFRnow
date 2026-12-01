@@ -8,16 +8,16 @@ import Testing
 /// LOT-139: what is fetched to be saved, and how a save ends. Pages are the LOT-001 captures.
 @MainActor
 struct OfflineSaveTests {
-    private static let canonical = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm"
+    static let canonical = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm"
 
-    private static func response(_ file: String, url: String) throws -> HTTPResponse {
+    static func response(_ file: String, url: String) throws -> HTTPResponse {
         HTTPResponse(
             statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"], url: try #require(URL(string: url)),
             body: try LiveTopicPageSourceTests.capture(file)
         )
     }
 
-    private static func model(
+    static func model(
         _ cache: OfflineTempCache, onStart: @escaping @Sendable () -> Void = {}, fetcher: FakeOfflineFetcher
     ) -> OfflineSaveModel {
         OfflineSaveModel(store: LiveOfflineStore(store: OfflineTopicStore(cache: cache.cache), onStart: onStart), fetcher: fetcher)
@@ -32,7 +32,7 @@ struct OfflineSaveTests {
         let fetcher = LiveOfflinePageFetcher(
             fetcher: PageFetcher(session: session, anonymous: anonymous), normalizer: LiveContentNormalizer()
         )
-        let fetched = try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1)
+        let fetched = try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil)
         #expect(fetched.page == 1)
         #expect(await session.requests.isEmpty)
         #expect(await anonymous.requests.count == 1)
@@ -45,7 +45,7 @@ struct OfflineSaveTests {
         let fetcher = LiveOfflinePageFetcher(
             fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: anonymous), normalizer: LiveContentNormalizer()
         )
-        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1) }
+        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil) }
     }
 
     @Test func theServedPageNumberFilesThePage() async throws {
@@ -56,7 +56,7 @@ struct OfflineSaveTests {
             fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body }),
             normalizer: LiveContentNormalizer()
         )
-        #expect(try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 2202).page == 2201)
+        #expect(try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 2202, servedAt: nil).page == 2201)
     }
 
     // MARK: - Saving
@@ -138,7 +138,7 @@ struct OfflineSaveTests {
             fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body }),
             normalizer: LiveContentNormalizer()
         )
-        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1) }
+        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil) }
     }
 
     @Test func theBatchStopsAtTheLastPageAndTheTitleFallsBack() async throws {

@@ -131,7 +131,6 @@ struct TopicReaderView: View {
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
-        .coverScreenTopicActions() // GAP-713: « Retour » above the page controls, as legacy (MessagesView.swift:5696 @ 87fe0d1c)
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
@@ -146,8 +145,8 @@ struct TopicReaderView: View {
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
-        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { open($0) }))
-        .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
+        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
+        .webLinkOpener($external)
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .sheet(item: $authorMenu.profile, onDismiss: { [model, authorMenu] in
@@ -247,9 +246,7 @@ struct TopicReaderView: View {
         case .reader(let target): model.follow(target)
         // The hook holds the model weakly: the sheet outlives this tap (`UserProfileModel.onListsChanged`).
         case .profile(let id): authorMenu.show(services.profileModel(memberID: id, listsChanged: model.displaySettingsHook))
-        case .inAppBrowser(let url): external = ExternalLink(url: url)
-        case .defaultBrowser(let url): openURL(url)
-        case .ignored: break
+        case .web(let link): link.open(in: $external, openURL: openURL)
         }
     }
 
@@ -360,7 +357,7 @@ extension TopicReaderView {
         let rebuild: @MainActor () -> Void = { [weak model] in model?.applyDisplaySettings() }
         model.quoting = composer?.quoting
         var handlers: [any MessageActionHandler] = [
-            LinkActionHandler(copy: { UIPasteboard.general.string = $0.absoluteString }, confirm: confirm)
+            LinkActionHandler(copy: { LinkClipboard.copy($0) }, confirm: confirm)
         ]
         handlers += model.quoteHandlers(confirm: confirm)
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).

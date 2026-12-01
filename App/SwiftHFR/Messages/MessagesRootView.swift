@@ -59,7 +59,7 @@ struct MessageReaderColumn: View {
                     participants: GroupParticipants.names(of: thread)
                 )
             }
-                .id("\(thread.id)#\(model.readerGeneration)")
+                .id(model.readerSlot.columnID(for: thread.id))
                 // Shown read only once the conversation's last page was fetched: a failed or abandoned load, or an earlier page
                 // with newer messages unseen, leaves the row unread.
                 .onChange(of: readerModel.page.map { $0.currentPage >= $0.maxPage } ?? false, initial: true) { _, onLastPage in

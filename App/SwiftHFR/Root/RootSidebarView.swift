@@ -15,6 +15,8 @@ struct RootSidebarView: View {
     /// choice, `MainWindow.swift:1351`, `:1434-1505`).
     @State private var visibility: NavigationSplitViewVisibility
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
+    /// The reader's docked composer, which the sidebar and list columns must not tear down (#1568, modern composer only).
+    @State private var leaveGuard = DockedComposerLeaveGuard()
     @Environment(\.themeAppearance) private var appearance
     /// The Duo portrait rule (`DuoSplitColumns.prefersDetailOnlyTopic`), measured by `RootLayout`, which outlives a fold.
     private let detailOnlyTopic: Bool
@@ -32,6 +34,7 @@ struct RootSidebarView: View {
 
     var body: some View {
         layout
+            .environment(\.dockedComposerLeaveGuard, leaveGuard)
             .filteredPosts(model.categories.filtering, reader: environment.reader)
             .filteredPosts(model.favorites.filtering, reader: environment.reader)
             .onChange(of: detailLayout) { old, new in
@@ -52,7 +55,8 @@ struct RootSidebarView: View {
             // Legacy: these Plus entries have no list, so a two-column split with the entry in a stack in the detail column
             // (`MainWindow.swift:1326-1333`, `:1865-1872` @ 87fe0d1c).
             NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
-                sidebar.appScreenBackground()
+                // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over this column (#1568).
+                sidebar.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } detail: {
                 // A new identity per entry, so the stack drops what the previous entry had pushed.
                 ThemedNavigationStack { PlusEntryView(entry: entry, model: model, environment: environment) }
@@ -60,9 +64,10 @@ struct RootSidebarView: View {
             }
         } else {
             NavigationSplitView(columnVisibility: $visibility) {
-                sidebar.appScreenBackground()
+                // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over these columns (#1568).
+                sidebar.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } content: {
-                content.appScreenBackground()
+                content.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } detail: {
                 detail.appScreenBackground()
             }

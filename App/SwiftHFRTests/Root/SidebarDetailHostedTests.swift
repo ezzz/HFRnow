@@ -224,7 +224,7 @@ struct SidebarDetailHostedTests: ReaderWebTesting {
 // MARK: - Helpers
 
 extension SidebarDetailHostedTests {
-    private struct Hosted {
+    struct Hosted {
         let window: UIWindow
         let root: RootModel
         let pages: FakeTopicPages
@@ -239,7 +239,7 @@ extension SidebarDetailHostedTests {
         return page
     }
 
-    private func host(initial: SidebarDestination = .tab(.favorites)) throws -> Hosted {
+    func host(initial: SidebarDestination = .tab(.favorites)) throws -> Hosted {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
         let pages = FakeTopicPages { target in Self.page(for: target) }
@@ -286,7 +286,7 @@ extension SidebarDetailHostedTests {
     }
 
     /// The title stacks of the navigation controllers on screen, outermost first: a pushed reader is a second title.
-    private func stacks(in window: UIWindow) -> [[String]] {
+    func stacks(in window: UIWindow) -> [[String]] {
         var result: [[String]] = []
         var queue: [UIViewController] = window.rootViewController.map { [$0] } ?? []
         while !queue.isEmpty {
@@ -301,11 +301,11 @@ extension SidebarDetailHostedTests {
     }
 
     /// The stack whose top shows `title`, nil when no stack on screen shows it on top.
-    private func stack(topped title: String, in window: UIWindow) -> [String]? {
+    func stack(topped title: String, in window: UIWindow) -> [String]? {
         stacks(in: window).first { $0.last == title }
     }
 
-    private func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
+    func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
         await until({
             window.layoutIfNeeded()
             return condition()

@@ -12,7 +12,9 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct RegularWidthListStyleTests {
-    private func rootModel(favorites topics: [TopicSummary] = [topicSummary(1)]) -> RootModel {
+    private func rootModel(
+        favorites topics: [TopicSummary] = [topicSummary(1)], messages: FakePrivateMessages = FakePrivateMessages()
+    ) -> RootModel {
         let data = FakeDataSource()
         data.forumHandler = {
             ForumListPage(forums: [ForumCategory(categoryID: .forum(13), title: "Discussions", path: "/hfr/Discussions/liste_sujet-1.htm")])
@@ -30,7 +32,7 @@ struct RegularWidthListStyleTests {
                 dataSource: data, forums: forums, sessionIsLoggedIn: { true }, startupSource: .favorites,
                 favorites: FavoritesOptionsModel(settings: InMemorySettingsStore())
             ),
-            messages: MessageListModel(source: FakePrivateMessages(), isLoggedIn: { true }),
+            messages: MessageListModel(source: messages, isLoggedIn: { true }),
             store: InMemorySettingsStore(), initial: .tab(.categories)
         )
     }
@@ -123,8 +125,39 @@ struct RegularWidthListStyleTests {
     /// #1107: the dense look draws its rows on a clear background, which would hide the list's own selection in an iPad
     /// column; the selected topic keeps a highlight there.
     @Test func denseLookKeepsTheSelectedTopicHighlighted() async throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let model = rootModel(favorites: [topicSummary(1), topicSummary(2)])
+        let window = try denseRoot(model)
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(.favorites)
+        await until(every: .milliseconds(50)) {
+            window.layoutIfNeeded()
+            return (contentList(in: window)?.visibleCells.count ?? 0) >= 3
+        }
+        model.favorites.selectedTopic = topicSummary(1)
+        await expectSelectedRowHighlighted(in: window)
+    }
+
+    /// #1107, #1572: the same in Messages, whose rows are equatable views too (#1510).
+    @Test func denseLookKeepsTheSelectedConversationHighlighted() async throws {
+        let source = FakePrivateMessages()
+        source.handler = { _ in
+            PrivateMessageListPage(threads: [messageThread(1), messageThread(2)], navigation: PageNavigation(current: 1, last: 1))
+        }
+        let model = rootModel(messages: source)
+        let window = try denseRoot(model)
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(.messages)
+        await until(every: .milliseconds(50)) {
+            window.layoutIfNeeded()
+            return model.messages.loader.value != nil && (contentList(in: window)?.visibleCells.count ?? 0) >= 3
+        }
+        model.messages.selected = messageThread(1)
+        await expectSelectedRowHighlighted(in: window)
+    }
+
+    /// The iPad root of `model` in a window, with the dense look on (light appearance).
+    private func denseRoot(_ model: RootModel) throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let experimentalStore = InMemorySettingsStore()
         experimentalStore.set(true, for: SettingKey.experimentalDenseRows)
         let host = UIHostingController(rootView: RootSidebarView(
@@ -139,24 +172,47 @@ struct RegularWidthListStyleTests {
         window.frame = CGRect(x: 0, y: 0, width: 1376, height: 1032)
         window.rootViewController = host
         window.isHidden = false
-        defer { window.isHidden = true }
-        model.selectedDestination = .tab(.favorites)
-        var rows: [UICollectionViewCell] = []
-        await until(every: .milliseconds(50)) {
-            window.layoutIfNeeded()
-            rows = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
-            return rows.count >= 3
-        }
-        model.favorites.selectedTopic = topicSummary(1)
-        try await Task.sleep(for: .milliseconds(800))
+        return window
+    }
+
+    /// One sample of the content list's last two cells: the selected row, then the other one, and how many cells there were.
+    private struct RowColours {
+        var selected: [UInt8] = []
+        var other: [UInt8] = []
+        var rows = 0
+    }
+
+    /// The colours of the content list's last two cells (the selected row, then the other one), sampled after a layout pass.
+    private func lastTwoRowColours(in window: UIWindow) -> RowColours {
         window.layoutIfNeeded()
-        // The two topic rows are the list's last two cells (the large title and the section come first).
-        let cells = try #require(contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY }, "no list")
-        try #require(cells.count >= 2, "rows \(cells.count)")
+        let cells = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
+        guard cells.count >= 2 else { return RowColours(rows: cells.count) }
         let selected = cells[cells.count - 2].convert(cells[cells.count - 2].bounds, to: nil)
         let other = cells[cells.count - 1].convert(cells[cells.count - 1].bounds, to: nil)
-        let selectedColour = colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3))
-        let otherColour = colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3))
-        #expect(selectedColour.count == 3 && selectedColour != otherColour, "selected \(selectedColour), other \(otherColour)")
+        return RowColours(
+            selected: colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3)),
+            other: colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3)),
+            rows: cells.count
+        )
+    }
+
+    /// The selected row (the second last) is drawn unlike the other one (the last), and stays so. Polled with a layout pass on
+    /// every try, never a fixed wait, then checked again after 20 more passes: the highlight has to survive repeated layout
+    /// passes. A fixed 800 ms wait and a single layout hid a highlight that a later pass dropped (#1572, failed twice on CI).
+    private func expectSelectedRowHighlighted(in window: UIWindow) async {
+        var sample = lastTwoRowColours(in: window)
+        await until(every: .milliseconds(50)) {
+            sample = lastTwoRowColours(in: window)
+            return sample.selected.count == 3 && sample.selected != sample.other
+        }
+        #expect(sample.selected.count == 3 && sample.selected != sample.other,
+                "selected \(sample.selected), other \(sample.other), rows \(sample.rows)")
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+        }
+        let later = lastTwoRowColours(in: window)
+        #expect(later.selected.count == 3 && later.selected != later.other,
+                "after 20 layout passes: selected \(later.selected), other \(later.other), rows \(later.rows)")
     }
 }

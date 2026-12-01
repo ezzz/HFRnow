@@ -111,9 +111,12 @@ struct FilteredPostsView: View {
     var body: some View {
         ZStack {
             if let controller {
-                ReaderWebView(controller: controller, document: document, scrollRequest: nil)
-                    .opacity(readyToken == nil ? 0 : 1)
-                    .accessibilityHidden(readyToken == nil)
+                // The reader's owner of the bars' insets (#1534, #641, #852): the banner and the « next batch » bar are counted.
+                ReaderUnderBars { obscured in
+                    ReaderWebView(controller: controller, document: document, scrollRequest: nil, obscured: obscured)
+                }
+                .opacity(readyToken == nil ? 0 : 1)
+                .accessibilityHidden(readyToken == nil)
             }
             if readyToken == nil {
                 if failed {
@@ -147,7 +150,7 @@ struct FilteredPostsView: View {
         // first value (the menus made with the first document) is no change.
         .onChange(of: menus?.listsRevision) { old, _ in if old != nil { rebuild(model.result) } }
         .signInToBlockSheet(isPresented: Binding(get: { menus?.wantsSignIn ?? false }, set: { menus?.wantsSignIn = $0 }))
-        .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
+        .webLinkOpener($external)
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .onAppear(perform: makeController)
@@ -185,7 +188,7 @@ struct FilteredPostsView: View {
         if let menus { return menus }
         let openURL = self.openURL
         let made = FilteredPostsMenuModel(
-            services: services, copy: { UIPasteboard.general.string = $0.absoluteString }, openMail: { openURL($0) }
+            services: services, copy: { LinkClipboard.copy($0) }, openMail: { openURL($0) }
         )
         menus = made
         return made
@@ -206,13 +209,13 @@ struct FilteredPostsView: View {
                 failed = true
             },
             link: { url in
-                guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return }
-                if services.settings.opensLinksInDefaultBrowser() { openURL(url) } else { external = ExternalLink(url: url) }
+                WebLinkAction(url: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser())
+                    .open(in: $external, openURL: openURL)
             },
             video: { post, index, token in
                 guard token == document?.token,
                       let message = model.result?.page.messages.first(where: { $0.numreponse == post }),
-                      message.content.embeds.indices.contains(index) else { return }
+                      message.content.embeds.indices.contains(index), message.content.embeds[index].provider != .youtube else { return }
                 video = VideoItem(embed: message.content.embeds[index])
             },
             menu: { [weak controller, weak menus] post, source, anchor, token in
@@ -225,7 +228,9 @@ struct FilteredPostsView: View {
             },
             image: { images, index, _ in
                 viewer = ImageViewerModel(images: images, index: index, services: .live(fetcher: services.imageFetcher))
-            }
+            },
+            // The link long-press's « Lien copié » and photo notices, as the reader shows them (#1547).
+            notice: { [weak menus] in menus?.showMenuFeedback($0) }
         )
         self.controller = controller
     }

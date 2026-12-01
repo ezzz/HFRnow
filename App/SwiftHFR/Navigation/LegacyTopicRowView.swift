@@ -14,6 +14,9 @@ struct LegacyTopicRowView: View {
     var flagIsTinted = false
     var markedRead = false
     var showsFlag = true
+    /// The time the last post's date is told against (« il y a 3 min »); nil reads the clock when the row is drawn. A list passes
+    /// its load's time, so a row kept by SwiftUI and one drawn again agree (#1510).
+    var now: Date?
     @Environment(\.listDensity) private var density
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -54,7 +57,7 @@ struct LegacyTopicRowView: View {
         let leading = Text(TopicRowInfoLine.leading(topic, showsFlag: showsFlag))
             .themedCounter()
             .accessibilityLabel(TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag))
-        let trailing = TopicRowInfoLine.trailing(topic)
+        let trailing = TopicRowInfoLine.trailing(topic, now: now ?? .now)
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: density.lineSpacing) {
                 leading

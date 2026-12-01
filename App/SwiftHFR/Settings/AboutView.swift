@@ -80,7 +80,7 @@ struct AboutView: View {
             if let reader = model.reader(for: link) {
                 TopicReaderView(model: reader, services: services, composer: composer)
             } else {
-                ContentUnavailableView("Sujet introuvable", systemImage: "questionmark.folder").appScreenBackground()
+                ReaderUnavailableView(title: "Sujet introuvable")
             }
         }
     }

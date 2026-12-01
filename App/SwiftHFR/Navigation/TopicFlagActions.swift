@@ -12,8 +12,10 @@ protocol TopicFlagWriting: Sendable {
     /// Puts the topic in the favourites by following a message's `addflag.php` link (`TopicFlagFlow.addFavorite`).
     func addFavorite(link: URL) async throws(TopicFlagError) -> TopicFlagResult
     /// Puts `topic` in the favourites from a list: its `page` is read and its last message's `addflag.php` link followed
-    /// (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:in:)`, #869).
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult
+    /// (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)`, #869). `lastPagePath` is the row's last-page link:
+    /// the page is asked at that canonical path, one request instead of the `forum2.php` redirects (#1504).
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
+        -> TopicFlagResult
     /// Marks a private conversation unread by following its page's `nonlu.php` link (`TopicFlagFlow.markUnread`).
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult
 }
@@ -32,8 +34,9 @@ struct LiveTopicFlagWriter: TopicFlagWriting {
         try await flow.addFavorite(link: link, in: session)
     }
 
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult {
-        try await flow.addFavorite(topic, fromLastMessageOfPage: page, in: session)
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
+        -> TopicFlagResult {
+        try await flow.addFavorite(topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath, in: session)
     }
 
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult {
@@ -80,9 +83,9 @@ struct TopicFlagActions: Sendable {
     }
 
     /// Adds `topic` to the favourites from a list row (#869): its `page` is read first, which moves the read flag to its end.
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async -> TopicFlagOutcome {
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String? = nil) async -> TopicFlagOutcome {
         do throws(TopicFlagError) {
-            return .done(try await writer.addFavorite(topic, fromLastMessageOfPage: page).message)
+            return .done(try await writer.addFavorite(topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath).message)
         } catch {
             return Self.outcome(for: error)
         }
@@ -122,24 +125,25 @@ struct TopicFlagActions: Sendable {
     static func reason(for error: TopicFlagError) -> String {
         switch error {
         case .invalidLink, .invalidTopic:
-            "Sujet invalide : rien n'a été envoyé."
+            "Sujet invalide : rien n’a été envoyé."
         case .sessionNotConfirmed(let health):
             session(health)
         case .sessionChanged:
             // A login landed between the check and the write (#1200 P2): the same words as a check that saw it.
             session(.unconfirmed(.sessionChanged))
         case .favoriteLinkMissing:
-            "La dernière page du sujet ne propose pas l'ajout aux favoris : rien n'a été envoyé. Actualise la liste puis réessaie."
+            "La dernière page du sujet ne propose pas l’ajout aux favoris : rien n’a été envoyé. "
+                + "Actualise la liste puis réessaie."
         case .missingToken:
-            "Session incomplète : rien n'a été envoyé. Actualise la liste puis réessaie."
+            "Session incomplète : rien n’a été envoyé. Actualise la liste puis réessaie."
         case .notLoggedIn:
-            "HFR demande d'être connecté : reconnecte-toi puis réessaie."
+            WriteFailureText.sessionExpired(then: "réessaie")
         case .rejected(let message):
-            message.map { "HFR a refusé : \($0)" } ?? "HFR a refusé l'action."
+            message.map { "Le forum a refusé : \($0)" } ?? "Le forum a refusé l’action."
         case .unconfirmed:
-            "HFR n'a pas confirmé l'action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
-        case .network:
-            "Réseau indisponible : rien n'a été envoyé."
+            "Le forum n’a pas confirmé l’action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
+        case .network(let failure):
+            WriteFailureText.network(failure, cancelled: "Action annulée")
         }
     }
 
@@ -148,17 +152,17 @@ struct TopicFlagActions: Sendable {
     static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired(.noIdentityCookie):
-            "Session expirée : rien n'a été envoyé. Reconnecte-toi puis réessaie."
+            WriteFailureText.sessionExpired(then: "réessaie")
         case .expired(.credentialsRefused):
-            "HFR refuse les identifiants de ce compte : rien n'a été envoyé. Reconnecte-toi puis réessaie."
+            "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. Reconnecte-toi puis réessaie."
         case .unconfirmed(.sessionChanged):
-            "Le compte connecté a changé pendant la vérification : rien n'a été envoyé. Réessaie."
+            "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessaie."
         case .unconfirmed(.unrecognizedPage):
-            "Session non vérifiée (page de profil inattendue) : rien n'a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (page de profil inattendue) : rien n’a été envoyé. Réessaie dans quelques instants."
         case .unconfirmed(.identityNotConfirmed):
-            "Session non vérifiée (identité non confirmée par HFR) : rien n'a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (identité non confirmée par le forum) : rien n’a été envoyé. Réessaie dans quelques instants."
         case .valid:
-            "Session non vérifiée : rien n'a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée : rien n’a été envoyé. Réessaie dans quelques instants."
         }
     }
 }
