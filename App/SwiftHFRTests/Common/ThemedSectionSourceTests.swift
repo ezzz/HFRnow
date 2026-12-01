@@ -10,12 +10,9 @@ struct ThemedSectionSourceTests {
         .appending(path: "SwiftHFR")
 
     private static let sharedFile = "Common/ThemedList.swift"
-    /// Sections that keep `themedSectionHeader()` by hand, with the reason: their rows are not `ThemedRows` (the list's
-    /// `listLookRows()` themes them, so `ThemedSection` would theme each row twice), and their list is not Réglages or a form.
+    /// Sections that keep `themedSectionHeader()` by hand, with the reason.
     private static let exempt: [String: String] = [
-        "Accounts/AccountsView.swift": "footer of a `listLookRows()` list",
-        "Profile/UserProfileView.swift": "headers of a `listLookRows()` list, with `densityHeaderMargin()`",
-        "Root/RootSidebarView.swift": "sidebar list, implicit list style (#572)"
+        "Root/RootSidebarView.swift": "sidebar list on the implicit list style, rows themed by `themedListRow(isSelected:)` (#572)"
     ]
 
     private static func sources() throws -> [(file: String, text: String)] {
@@ -44,7 +41,7 @@ struct ThemedSectionSourceTests {
     @Test func onlyTheSharedFileAndTheExemptListStyleASectionByHand() throws {
         let offenders = try Self.sources().filter { $0.file != Self.sharedFile && Self.exempt[$0.file] == nil }
             .flatMap { source in Self.handStyledLines(in: source.text).map { "\(source.file):\($0)" } }
-        #expect(offenders.isEmpty, "use ThemedSection(_:footer:content:) or ThemedSection(header:footer:content:): \(offenders)")
+        #expect(offenders.isEmpty, "use ThemedSection(_:content:footer:) or ThemedSection(content:header:footer:): \(offenders)")
     }
 
     @Test func theExemptFilesStillNeedTheirExemption() throws {

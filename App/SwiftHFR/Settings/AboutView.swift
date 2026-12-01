@@ -23,9 +23,7 @@ struct AboutView: View {
             ThemedSection("Version") {
                 VersionRow()
             }
-            ThemedSection("Sujets HFR+", footer: {
-                Text("Les sujets de l'app sur le forum, ouverts dans l'app.")
-            }) {
+            ThemedSection("Sujets HFR+") {
                 ForEach(AboutTopicLink.allCases, id: \.self) { link in
                     Button { model.selected = link } label: {
                         HStack {
@@ -39,6 +37,8 @@ struct AboutView: View {
                         }
                     }
                 }
+            } footer: {
+                Text("Les sujets de l'app sur le forum, ouverts dans l'app.")
             }
             // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
             ThemedSection("Nous contacter") {

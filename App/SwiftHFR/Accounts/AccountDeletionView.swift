@@ -27,14 +27,7 @@ struct AccountDeletionView: View {
                     }
                 }
             }
-            ThemedSection("Cet appareil", footer: {
-                Group {
-                    Text(
-                        "La liste blanche, les sujets hors ligne, l’historique des images envoyées, les caches et les réglages sont "
-                            + "communs à tous les comptes : ils restent sur l’appareil."
-                    )
-                }
-            }) {
+            ThemedSection("Cet appareil") {
                 if accounts.rows.isEmpty {
                     Text("Aucun compte n’est enregistré sur cet appareil.")
                         .foregroundStyle(.secondary)
@@ -55,6 +48,13 @@ struct AccountDeletionView: View {
                     .disabled(deletion.isErasing)
                 }
                 result
+            } footer: {
+                Group {
+                    Text(
+                        "La liste blanche, les sujets hors ligne, l’historique des images envoyées, les caches et les réglages sont "
+                            + "communs à tous les comptes : ils restent sur l’appareil."
+                    )
+                }
             }
         }
         .navigationTitle("Supprimer mon compte")

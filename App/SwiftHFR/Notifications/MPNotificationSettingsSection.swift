@@ -16,9 +16,7 @@ struct MPNotificationSettingsSection: View {
     static let notificationSettingsURL = URL(string: UIApplication.openNotificationSettingsURLString)
 
     var body: some View {
-        ThemedSection("Notifications MP", footer: {
-            Text(model.interval.footer)
-        }) {
+        ThemedSection("Notifications MP") {
             Toggle("Notifications", isOn: $model.notificationsEnabled)
                 .onChange(of: model.notificationsEnabled) { _, isOn in
                     if isOn { Task { await model.notificationsTurnedOn() } }
@@ -38,6 +36,8 @@ struct MPNotificationSettingsSection: View {
             Button("Réglages des notifications", systemImage: "bell.badge") {
                 if let url = Self.notificationSettingsURL { openURL(url) }
             }
+        } footer: {
+            Text(model.interval.footer)
         }
         .task(id: accounts.current?.id) { await model.loadLastCheck(account: accounts.current?.id) }
     }

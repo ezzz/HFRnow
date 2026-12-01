@@ -9,11 +9,7 @@ struct SeasonalThemesSection: View {
     @Bindable var model: SeasonalThemeModel
 
     var body: some View {
-        ThemedSection("Thèmes de saison", footer: {
-            Group {
-                Text(model.selectableFamily == .samain ? Self.samainFooter : Self.noelFooter)
-            }
-        }) {
+        ThemedSection("Thèmes de saison") {
             Picker("Thème de saison", selection: Binding(get: { model.activeTheme }, set: { model.select($0) })) {
                 Text("Thème habituel").tag(SeasonalTheme?.none)
                 ForEach(SeasonalTheme.allCases.filter { $0.family == model.selectableFamily }) {
@@ -24,6 +20,10 @@ struct SeasonalThemesSection: View {
             .labelsHidden()
             Toggle("Thèmes de saison automatiques", isOn: $model.isAutomatic)
             Toggle("Animations de saison", isOn: $model.animationsEnabled)
+        } footer: {
+            Group {
+                Text(model.selectableFamily == .samain ? Self.samainFooter : Self.noelFooter)
+            }
         }
     }
 

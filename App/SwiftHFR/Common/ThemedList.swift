@@ -271,9 +271,10 @@ struct ThemedSection<Header: View, Footer: View, Content: View>: View {
     private let hasHeader: Bool
 
     /// A header that is not plain text (a count, a custom view), a footer that may be empty (`EmptyView`, or a `Group` whose
-    /// condition is false: the footer then draws nothing).
+    /// condition is false: the footer then draws nothing). The order is `Section(content:header:footer:)`'s, so a call reads
+    /// `ThemedSection { rows } header: { … } footer: { … }`.
     init(
-        @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content
+        @ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer
     ) {
         self.header = header()
         self.footer = footer()
@@ -302,7 +303,7 @@ struct ThemedSection<Header: View, Footer: View, Content: View>: View {
 
 extension ThemedSection where Header == EmptyView {
     /// A section with a footer and no header (the first section of a form).
-    init(@ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content) {
+    init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
         header = EmptyView()
         self.footer = footer()
         self.content = content()
@@ -310,34 +311,34 @@ extension ThemedSection where Header == EmptyView {
     }
 }
 
-extension ThemedSection where Header == Text {
-    /// A localized header, as `Section(_ titleKey:content:footer:)`.
-    init(_ titleKey: LocalizedStringKey, @ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content) {
-        self.init(header: { Text(titleKey) }, footer: footer, content: content)
-    }
-
-    /// A header read verbatim, as `Section(_ title:content:footer:)` with a string value.
-    init(verbatim title: some StringProtocol, @ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content) {
-        self.init(header: { Text(title) }, footer: footer, content: content)
+extension ThemedSection where Footer == EmptyView {
+    /// A header that is not plain text and no footer.
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header) {
+        self.init(content: content, header: header, footer: { EmptyView() })
     }
 }
 
-extension ThemedSection where Footer == EmptyView {
-    /// A header that is not plain text and no footer.
-    init(@ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content) {
-        self.init(header: header, footer: { EmptyView() }, content: content)
+extension ThemedSection where Header == Text {
+    /// A localized header, as `Section(_ titleKey:content:footer:)`.
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content, header: { Text(titleKey) }, footer: footer)
+    }
+
+    /// A header read verbatim, as `Section(_ title:content:footer:)` with a string value.
+    init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content, header: { Text(title) }, footer: footer)
     }
 }
 
 extension ThemedSection where Header == Text, Footer == EmptyView {
     /// A localized header and no footer, as `Section(_ titleKey:content:)`.
     init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        self.init(titleKey, footer: { EmptyView() }, content: content)
+        self.init(titleKey, content: content, footer: { EmptyView() })
     }
 
     /// A header read verbatim and no footer, as `Section(_ title:content:)` with a string value.
     init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content) {
-        self.init(verbatim: title, footer: { EmptyView() }, content: content)
+        self.init(verbatim: title, content: content, footer: { EmptyView() })
     }
 }
 

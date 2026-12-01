@@ -39,9 +39,7 @@ struct PseudoListEditorView: View {
                         }
                     }
                 } else {
-                    ThemedSection(header: { Text(model.kind.title) }, footer: {
-                        Text(model.kind.footer)
-                    }) {
+                    ThemedSection {
                         if model.pseudos.isEmpty {
                             if model.hasLoaded { Text(model.kind.emptyMessage).foregroundStyle(.secondary) }
                         } else {
@@ -49,6 +47,8 @@ struct PseudoListEditorView: View {
                             ForEach(model.pseudos, id: \.self) { Text(verbatim: $0) }
                                 .onDelete { model.remove(at: $0) }
                         }
+                    } header: { Text(model.kind.title) } footer: {
+                        Text(model.kind.footer)
                     }
                 }
             }

@@ -54,18 +54,18 @@ struct ExperimentalPageView: View {
     var body: some View {
         Form {
             ForEach(groups, id: \.theme) { group in
-                ThemedSection(header: { Text(group.theme.title) }, footer: {
-                    Group {
-                        if group.theme == groups.last?.theme {
-                            Text("Options en cours de mise au point, désactivées par défaut.")
-                        }
-                    }
-                }) {
+                ThemedSection {
                     ForEach(group.features) { feature in
                         ExperimentalFeatureRow(feature: feature, settings: settings, isExplained: showsExplanations)
                         // EXPERIMENTAL(imageLoadingChoice, #902): the picker shows once the option is on.
                         if feature == .imageLoadingChoice, settings.isOn(feature) {
                             ImageLoadingChoicePicker(store: settings.store)
+                        }
+                    }
+                } header: { Text(group.theme.title) } footer: {
+                    Group {
+                        if group.theme == groups.last?.theme {
+                            Text("Options en cours de mise au point, désactivées par défaut.")
                         }
                     }
                 }

@@ -34,13 +34,7 @@ struct LoginView: View {
     var body: some View {
         LoginStack(presentation: presentation) {
             Form {
-                ThemedSection(footer: {
-                    Group {
-                        if case .existing = model.target {
-                            Text("Saisis le mot de passe de ce compte pour renouveler sa session.")
-                        }
-                    }
-                }) {
+                ThemedSection {
                     TextField("Pseudo", text: $model.pseudo)
                         .textContentType(.username)
                         .textInputAutocapitalization(.never)
@@ -54,6 +48,12 @@ struct LoginView: View {
                         .focused($focusedField, equals: .password)
                         .submitLabel(.go)
                         .onSubmit { model.submit() }
+                } footer: {
+                    Group {
+                        if case .existing = model.target {
+                            Text("Saisis le mot de passe de ce compte pour renouveler sa session.")
+                        }
+                    }
                 }
 
                 if let message = model.errorMessage {

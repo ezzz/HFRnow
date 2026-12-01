@@ -24,18 +24,18 @@ struct TitlePromptSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                ThemedSection(footer: {
-                    Group {
-                        // Said before « Créer », so the title is never lost to a refused write (LOT-062).
-                        if let text = problem(title), !text.isEmpty { Text(text) }
-                    }
-                }) {
+                ThemedSection {
                     Text(question).scaledFont(.callout).foregroundStyle(.secondary)
                     TextField(placeholder, text: $title)
                         .textInputAutocapitalization(.sentences)
                         .focused($focused)
                         .submitLabel(.done)
                         .onSubmit(submit)
+                } footer: {
+                    Group {
+                        // Said before « Créer », so the title is never lost to a refused write (LOT-062).
+                        if let text = problem(title), !text.isEmpty { Text(text) }
+                    }
                 }
             }
             .themedListScreen()
