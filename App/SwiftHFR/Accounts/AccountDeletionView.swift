@@ -22,6 +22,7 @@ struct AccountDeletionView: View {
                             + "de tes données."
                     )
                     if let url = AccountDeletionModel.procedureURL {
+                        // The system browser by design: a procedure page of the account screen, outside `WebLinkAction` (#1547).
                         Link(destination: url) {
                             Label("Ouvrir la page Données personnelles", systemImage: "safari")
                         }

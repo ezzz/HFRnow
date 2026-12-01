@@ -7,7 +7,7 @@ enum LinkClipboard {
     static let confirmation = "Lien copié"
 
     /// Puts `url` on `pasteboard` as a string and returns the sentence to show.
-    @discardableResult
+    @MainActor @discardableResult
     static func copy(_ url: URL, to pasteboard: UIPasteboard = .general) -> String {
         pasteboard.string = url.absoluteString
         return confirmation
