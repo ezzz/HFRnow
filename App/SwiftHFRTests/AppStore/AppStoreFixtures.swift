@@ -74,10 +74,11 @@ enum AppStoreFixtures {
         ])
     }
 
-    /// One post of a reader page: pseudo, date as HFR writes it, body HTML (a quote is HFR's `oldcitation` table).
+    /// One post of a reader page: pseudo, minutes before now (the date is written as HFR writes it, so it agrees with the list's
+    /// relative dates), body HTML (a quote is HFR's `oldcitation` table).
     struct Post {
         let author: String
-        let date: String
+        let minutesAgo: Double
         let html: String
     }
 
@@ -88,29 +89,40 @@ enum AppStoreFixtures {
         """
     }
 
-    /// The lamp topic's last page (the reader's title, page 1997 of 1997).
+    /// The lamp topic's last page (page 1997 of 1997); its last post is the list row's, user7 4 minutes ago.
     static let lampPosts: [Post] = [
-        Post(author: "user7", date: "30-11-2026 à 09:38:12",
+        Post(author: "user7", minutesAgo: 9,
              html: "<p>Reçue ce matin : 4\u{202F}000 lumens, de quoi éclairer le fond du jardin et le voisin avec.</p>"),
-        Post(author: "user3", date: "30-11-2026 à 09:39:47",
+        Post(author: "user3", minutesAgo: 8,
              html: quote("user7", "4\u{202F}000 lumens, de quoi éclairer le fond du jardin")
                 + "<p>Et l'autonomie en mode turbo ? Parce que 4\u{202F}000 lumens pendant douze secondes…</p>"),
-        Post(author: "user12", date: "30-11-2026 à 09:41:03", html: "<p>Douze secondes, mais <b>quelles</b> secondes.</p>"),
-        Post(author: "user1", date: "30-11-2026 à 09:41:30",
-             html: "<p>Je note pour la liste de Noël. Elle rentre dans une poche, au moins ?</p>")
+        Post(author: "user12", minutesAgo: 6, html: "<p>Douze secondes, mais <b>quelles</b> secondes.</p>"),
+        Post(author: "user1", minutesAgo: 5,
+             html: "<p>Je note pour la liste de Noël. Elle rentre dans une poche, au moins ?</p>"),
+        Post(author: "user7", minutesAgo: 4, html: "<p>Elle rentre. Dans une grande poche.</p>")
     ]
 
-    /// The pizza topic's last page, for the side-by-side screens.
+    /// The pizza topic's last page; its last post is the list row's, user3 9 minutes ago.
     static let pizzaPosts: [Post] = [
-        Post(author: "user3", date: "30-11-2026 à 12:02:10",
+        Post(author: "user3", minutesAgo: 15,
              html: "<p>Pâte à 65\u{202F}% d'hydratation, 48\u{202F}h au frigo. Résultat ce soir.</p>"),
-        Post(author: "user5", date: "30-11-2026 à 12:04:55",
+        Post(author: "user5", minutesAgo: 14,
              html: quote("user3", "Résultat ce soir.") + "<p>Photos ou ça n'a pas eu lieu.</p>"),
-        Post(author: "user8", date: "30-11-2026 à 12:06:31",
+        Post(author: "user8", minutesAgo: 12,
              html: "<p>Rappel du premier post : l'ananas reste interdit sur ce topic.</p>"),
-        Post(author: "user2", date: "30-11-2026 à 12:09:02",
-             html: "<p>Four à 450\u{202F}°C, 90 secondes. Je ne reviendrai pas en arrière.</p>")
+        Post(author: "user2", minutesAgo: 10,
+             html: "<p>Four à 450\u{202F}°C, 90 secondes. Je ne reviendrai pas en arrière.</p>"),
+        Post(author: "user3", minutesAgo: 9, html: "<p>Photos dans l'heure, promis.</p>")
     ]
+
+    /// A date as HFR's post headers write it (Paris time).
+    private static func dateText(minutesAgo: Double) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.timeZone = TimeZone(identifier: "Europe/Paris")
+        formatter.dateFormat = "dd-MM-yyyy 'à' HH:mm:ss"
+        return formatter.string(from: Date.now.addingTimeInterval(-minutesAgo * 60))
+    }
 
     /// A reader page of `posts`, the last of `lastPage` pages.
     static func readerPage(topic: TopicID, title: String, lastPage: Int, posts: [Post]) -> ReaderPage {
@@ -119,7 +131,8 @@ enum AppStoreFixtures {
             messages: posts.enumerated().map { index, post in
                 ReaderMessage(
                     numreponse: 1_000 + index, author: post.author, isDeleted: false, isContinuation: false, avatarURL: nil,
-                    dateText: post.date, editNote: nil, quotedByCount: nil, content: MessageContent(html: post.html)
+                    dateText: dateText(minutesAgo: post.minutesAgo), editNote: nil, quotedByCount: nil,
+                    content: MessageContent(html: post.html)
                 )
             }
         )

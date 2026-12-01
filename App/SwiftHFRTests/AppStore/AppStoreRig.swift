@@ -98,9 +98,49 @@ final class AppStoreRig {
             .appTheme(theme, seasonal: nil)
     }
 
-    /// A window of `size` points showing `view`, dark; `regular` forces the regular size classes an iPad window has (the
-    /// simulator is an iPhone, whose window stays compact whatever its frame).
-    func window<Content: View>(_ view: Content, size: CGSize, regular: Bool) throws -> UIWindow {
+    /// The screens the store shows, each with the root and the idiom the shipped app decides for it.
+    enum Screen {
+        /// An iPhone in portrait: the tab bar root.
+        case phone
+        /// The iPhone Duo's inner screen in landscape (890 x 626, `ReaderCoverRailHostedTests.shape`): a `.phone` idiom that is
+        /// regular in both dimensions, so `RootLayout` takes the split root with the Duo rules.
+        case duoInner
+        /// An iPad in portrait (820 x 1180): the sidebar root, the pager in the bottom bar.
+        case pad
+
+        var size: CGSize {
+            switch self {
+            case .phone: CGSize(width: 402, height: 874)
+            case .duoInner: CGSize(width: 890, height: 626)
+            case .pad: CGSize(width: 820, height: 1180)
+            }
+        }
+    }
+
+    /// A window showing the app's own `RootLayout` for `screen`, as `DuoComposerHost.hostedWindow` and `ReaderCoverRailHostedTests`
+    /// build theirs: the layout decides the root, `rootHasTabBar`, the display kind and the side column. The simulator is an iPhone
+    /// whose window stays compact whatever its frame, so the iPad and the Duo get their idiom and size classes by override.
+    func window(_ screen: Screen) throws -> UIWindow {
+        let layout = RootLayout(model: root, environment: environment)
+        switch screen {
+        case .phone:
+            return try window(layout, size: screen.size, regular: false)
+        case .duoInner:
+            // A phone idiom on a non-foldable model id: the inner screen is the split root on a `.phone` (`.duoInner`).
+            return try window(
+                layout.environment(\.rootLayoutIdiom, .phone).environment(\.tabSplitIdiom, .phone)
+                    .environment(\.rootLayoutModelIdentifier, "iPhone18,1"),
+                size: screen.size, regular: true
+            )
+        case .pad:
+            return try window(
+                layout.environment(\.rootLayoutIdiom, .pad).environment(\.tabSplitIdiom, .pad), size: screen.size, regular: true
+            )
+        }
+    }
+
+    /// A window of `size` points showing `view`, dark; `regular` forces the regular size classes.
+    private func window<Content: View>(_ view: Content, size: CGSize, regular: Bool) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let host = UIHostingController(rootView: themed(view))
         host.overrideUserInterfaceStyle = .dark

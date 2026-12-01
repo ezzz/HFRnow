@@ -15,7 +15,7 @@ extension AppStoreRig {
             found = Self.lists(in: window).max { $0.visibleCells.count < $1.visibleCells.count }
             return (found?.visibleCells.count ?? 0) >= rows
         }
-        #expect(shown, "no list with \(rows) rows")
+        try #require(shown, "no list with \(rows) rows")
         return try #require(found)
     }
 
@@ -25,7 +25,7 @@ extension AppStoreRig {
         let shown = await Self.wait(window, seconds: 90) {
             reader.page != nil && reader.hasShownDocument && Self.webView(in: window) != nil
         }
-        #expect(shown, "the reader did not show its page")
+        try #require(shown, "the reader did not show its page")
         try await Task.sleep(for: .seconds(2.5))
         window.layoutIfNeeded()
     }
@@ -69,14 +69,14 @@ extension AppStoreRig {
         let seen = Self.lists(in: window).map { list in
             list.visibleCells.map { HostedAccessibility.elements(under: $0).compactMap(\.accessibilityLabel) }
         }
-        #expect(found, "no row « \(label) »; lists: \(seen)")
+        try #require(found, "no row « \(label) »; lists: \(seen)")
         let (list, path) = try #require(target)
         list.selectItem(at: path, animated: false, scrollPosition: [])
         list.delegate?.collectionView?(list, didSelectItemAt: path)
     }
 
     /// Scrolls the list that has the row labelled `label` until that row sits `top` points below the list's top edge.
-    func scroll(toRow label: String, top: CGFloat, in window: UIWindow) async {
+    func scroll(toRow label: String, top: CGFloat, in window: UIWindow) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let done = await Self.wait(window) {
@@ -91,20 +91,30 @@ extension AppStoreRig {
             }
             return false
         }
-        #expect(done, "no row « \(label) » to scroll to")
-        try? await Task.sleep(for: .seconds(1.5))
+        try #require(done, "no row « \(label) » to scroll to")
+        try await Task.sleep(for: .seconds(1.5))
         window.layoutIfNeeded()
     }
 
+    /// Waits until something on screen has an accessibility label containing `text`.
+    func waitForLabel(containing text: String, in window: UIWindow) async throws {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        let shown = await Self.wait(window) {
+            HostedAccessibility.elements(under: window).contains { $0.accessibilityLabel?.contains(text) == true }
+        }
+        try #require(shown, "no « \(text) » on screen")
+    }
+
     /// Waits until a navigation bar on screen shows `title`.
-    func waitForTitle(_ title: String, in window: UIWindow) async {
+    func waitForTitle(_ title: String, in window: UIWindow) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let shown = await Self.wait(window) {
             HostedAccessibility.elements(under: window).contains { $0.accessibilityLabel == title }
         }
-        #expect(shown, "no « \(title) » on screen")
-        try? await Task.sleep(for: .seconds(1.5))
+        try #require(shown, "no « \(title) » on screen")
+        try await Task.sleep(for: .seconds(1.5))
         window.layoutIfNeeded()
     }
 }
