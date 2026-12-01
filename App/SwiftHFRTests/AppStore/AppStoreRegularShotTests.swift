@@ -10,7 +10,8 @@ import UIKit
 @MainActor
 @Suite(.serialized, .enabled(if: AppStoreRig.folder != nil))
 struct AppStoreRegularShotTests {
-    private let duo = CGSize(width: 760, height: 940)
+    /// The inner screen in landscape, as `ReaderCoverRailHostedTests.shape` sizes it (890 x 626): list and reader are tiled there.
+    private let duo = CGSize(width: 890, height: 626)
     private let pad = CGSize(width: 820, height: 1180)
 
     private func root(_ rig: AppStoreRig) -> RootSidebarView {
@@ -22,16 +23,12 @@ struct AppStoreRegularShotTests {
         let rig = try AppStoreRig(initial: .tab(.favorites))
         let window = try rig.window(root(rig), size: duo, regular: true)
         defer { window.isHidden = true }
-        _ = try await rig.waitForRows(8, in: window)
+        _ = try await rig.waitForRows(3, in: window)
         let topic = AppStoreFixtures.summary(1)
         rig.root.favorites.selectedTopic = topic
         try await rig.waitForReader(rig.root.favorites.reader(for: topic), in: window)
-        // The 760 pt screen shows the sidebar over the two columns: hidden, the list and the reader sit side by side.
-        for _ in 0..<4 {
-            AppStoreRig.hideSidebar(in: window)
-            try await Task.sleep(for: .seconds(0.7))
-        }
-        try AppStoreRig.shoot(window, name: "iphone-03", scale: 2)
+        try await Task.sleep(for: .seconds(1))
+        try AppStoreRig.shoot(window, name: "iphone-03", scale: 3)
     }
 
     /// ipad-01: Favoris and the reader.
@@ -46,7 +43,7 @@ struct AppStoreRegularShotTests {
         try AppStoreRig.shoot(window, name: "ipad-01", scale: 2)
     }
 
-    /// ipad-02: Catégories, and the topic list of Hardware beside it.
+    /// ipad-02: Catégories › Hardware (the topic list in the content column) and a topic open in the detail column.
     @Test func ipad02CategoriesAndTopics() async throws {
         let rig = try AppStoreRig(initial: .tab(.categories))
         let window = try rig.window(root(rig), size: pad, regular: true)
@@ -59,7 +56,9 @@ struct AppStoreRegularShotTests {
             HostedAccessibility.elements(under: window).contains { $0.accessibilityLabel?.contains("TALMMQSAR") == true }
         }
         #expect(shown, "the topic list is not on screen")
-        try await Task.sleep(for: .seconds(1))
+        let topic = AppStoreFixtures.summary(0)
+        rig.root.categories.selectedTopic = topic
+        try await rig.waitForReader(rig.root.categories.reader(for: topic), in: window)
         try AppStoreRig.shoot(window, name: "ipad-02", scale: 2)
     }
 

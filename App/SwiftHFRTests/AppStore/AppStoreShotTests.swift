@@ -52,6 +52,8 @@ struct AppStoreShotTests {
         rig.root.plusEntry = .settings
         try await rig.tapRow("Thème", in: window)
         await rig.waitForTitle("Thème", in: window)
+        // The gallery under the mode tiles and the seasonal themes: the list scrolls until its first row sits near the top.
+        await rig.scroll(toRow: "Legacy", top: 200, in: window)
         try AppStoreRig.shoot(window, name: "iphone-05", scale: 3)
     }
 

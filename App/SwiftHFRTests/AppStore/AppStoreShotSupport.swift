@@ -75,20 +75,25 @@ extension AppStoreRig {
         list.delegate?.collectionView?(list, didSelectItemAt: path)
     }
 
-    /// Asks the split on screen for two columns, the sidebar hidden (honoured from 820 pt; at 760 pt SwiftUI keeps the overlay).
-    static func hideSidebar(in window: UIWindow) {
-        var queue: [UIViewController] = window.rootViewController.map { [$0] } ?? []
-        while !queue.isEmpty {
-            let controller = queue.removeFirst()
-            if let split = controller as? UISplitViewController, split.viewIfLoaded?.window != nil {
-                split.preferredSplitBehavior = .tile
-                split.preferredDisplayMode = .oneBesideSecondary
-                split.hide(.primary)
-                split.show(.supplementary)
-                return
+    /// Scrolls the list that has the row labelled `label` until that row sits `top` points below the list's top edge.
+    func scroll(toRow label: String, top: CGFloat, in window: UIWindow) async {
+        HostedAccessibility.beginAutomation()
+        defer { HostedAccessibility.endAutomation() }
+        let done = await Self.wait(window) {
+            for list in Self.lists(in: window) {
+                for cell in list.visibleCells where HostedAccessibility.elements(under: cell).contains(where: {
+                    $0.accessibilityLabel?.hasPrefix(label) == true
+                }) {
+                    let y = list.contentOffset.y + cell.frame.minY - list.bounds.minY - top
+                    list.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+                    return true
+                }
             }
-            queue.append(contentsOf: controller.children)
+            return false
         }
+        #expect(done, "no row « \(label) » to scroll to")
+        try? await Task.sleep(for: .seconds(1.5))
+        window.layoutIfNeeded()
     }
 
     /// Waits until a navigation bar on screen shows `title`.
