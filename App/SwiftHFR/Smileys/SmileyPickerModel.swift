@@ -85,6 +85,10 @@ final class SmileyPickerModel: Identifiable {
     var presented: PickerSmiley?
     /// A short French message after a favourite change or a store failure; nil when nothing to say.
     private(set) var notice: String?
+    /// Clears the notice by itself, and never under VoiceOver (#1541).
+    let noticeTimer = ConfirmationAutoDismiss()
+    /// Grows with every notice, so the same text twice is announced twice (the timer no longer clears it under VoiceOver).
+    private(set) var noticeSerial = 0
     /// The favourites store cannot be read: its section says so and offers « Repartir de zéro » (#1182).
     private(set) var favoritesAreUnreadable = false
     /// The smiley the user chose to insert; the sheet reads it once and closes.
@@ -122,7 +126,7 @@ final class SmileyPickerModel: Identifiable {
         favorites = await store.favorites(for: account).map { PickerSmiley(code: $0.code, imageURL: $0.url) }
         favoritesAreUnreadable = await store.loadFailure() != nil
         if favoritesAreUnreadable {
-            notice = "Les favoris sont illisibles pour le moment : ils ne seront pas enregistrés."
+            say("Les favoris sont illisibles pour le moment : ils ne seront pas enregistrés.")
         }
     }
 
@@ -132,10 +136,10 @@ final class SmileyPickerModel: Identifiable {
         do throws(SmallStoreError) {
             try await store.discardUnreadableData()
         } catch {
-            notice = UnreadableDataRecovery.failure
+            say(UnreadableDataRecovery.failure)
             return
         }
-        notice = nil
+        clearNotice()
         await loadFavorites()
     }
 
@@ -284,17 +288,25 @@ final class SmileyPickerModel: Identifiable {
                 try await store.remove(code: smiley.code, account: account)
             }
         } catch {
-            notice = "Erreur :/"
+            say("Erreur :/")
             return
         }
         favorites = await store.favorites(for: account).map { PickerSmiley(code: $0.code, imageURL: $0.url) }
-        notice = add ? "Smiley ajouté aux favoris" : "Smiley retiré des favoris"
+        say(add ? "Smiley ajouté aux favoris" : "Smiley retiré des favoris")
         // A removed favourite has no detail to show any more.
         if !add, presented?.code == smiley.code { presented = nil }
     }
 
+    /// Shows `text` and arms the timer that clears it.
+    private func say(_ text: String) {
+        notice = text
+        noticeSerial += 1
+        noticeTimer.arm(delay: MenuFeedbackState.noticeDelay) { [weak self] in self?.clearNotice() }
+    }
+
     /// Clears the notice once shown.
     func clearNotice() {
+        noticeTimer.cancel()
         notice = nil
     }
 }
