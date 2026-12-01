@@ -32,6 +32,7 @@ struct ForumListView: View {
             }
             .listLookRows()
         }
+        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Catégories", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
         .listScreenFooter(loader: loader, retry: navigation.forums.reload)
         .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reload() }

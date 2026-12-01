@@ -4,7 +4,8 @@ import SwiftUI
 /// toolbar, the sheets and the loading stay the screen's own. A screen with a strip of its own above the banners (the favourites'
 /// store problem) puts it between the two.
 ///
-/// The list look, the title, the seasonal scroll tracking and the state overlay.
+/// The title, the seasonal scroll tracking and the state overlay. The list look stays each screen's own `.listLook()` on its `List`,
+/// so `ListLookSourceTests` finds it next to the list.
 struct ListScreenHead<Overlay: View>: ViewModifier {
     let title: String
     let style: ScreenTitleStyle
@@ -13,7 +14,6 @@ struct ListScreenHead<Overlay: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
             .screenTitle(title, style: style, visibility: visibility)
             .seasonalScrollTracking()
             .overlay { overlay() }

@@ -76,6 +76,7 @@ struct TopicListView: View {
             }
             .listLookRows()
         }
+        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: model.source.navigationTitle, style: titleStyle, visibility: titleVisibility) { overlay(loader) }
         .safeAreaBar(edge: .top) {
             if let favorites = model.favorites, let problem = favorites.storeProblem {
