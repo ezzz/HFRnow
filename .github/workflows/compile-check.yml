@@ -42,4 +42,4 @@ jobs:
         run: >-
           xcodebuild build-for-testing -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
           -destination 'generic/platform=iOS Simulator'
-          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
