@@ -59,9 +59,9 @@ struct MessageListView: View {
         }
         .listScreenHead(title: "Messages", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
         .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry,
-            pager: loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil
+            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
         )
+        .pagerBar(loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
             if let composer, let target = model.newMessageTarget {
                 ToolbarItem(placement: .primaryAction) {

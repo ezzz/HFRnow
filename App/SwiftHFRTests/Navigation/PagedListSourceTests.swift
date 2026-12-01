@@ -41,6 +41,9 @@ struct PagedListSourceTests {
             #expect(text.contains(".listScreenHead(") && text.contains(".listScreenFooter("), "\(file) frames its screen with ListScreen")
             #expect(!text.contains("LoadFailureBanner("), "\(file) draws its own failure banner")
         }
-        #expect(try Self.text("Navigation/ForumListView.swift").contains(".sceneAwareListLoad("))
+        let forums = try Self.text("Navigation/ForumListView.swift")
+        #expect(forums.contains(".sceneAwareListLoad("))
+        #expect(!forums.contains(".pagerBar("), "the categories list has no pager: it must not carry the bar's scroll tracking")
+        #expect(!(try Self.text("Navigation/ListScreen.swift")).contains(".pagerBar("), "the pager stays the paged lists' own")
     }
 }

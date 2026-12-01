@@ -20,16 +20,15 @@ struct ListScreenHead<Overlay: View>: ViewModifier {
     }
 }
 
-/// The banners under the bar (a confirmation HFR gave, the failure of a reload that kept its rows), the announcement of that
-/// confirmation and the pager's bottom bar.
+/// The banners under the bar (a confirmation HFR gave, the failure of a reload that kept its rows) and the announcement of that
+/// confirmation. The pager's bottom bar stays the paged lists' own `.pagerBar(_:)`: a list without one must not carry its scroll
+/// tracking and bottom-bar toggling.
 struct ListScreenFooter<Value: Sendable>: ViewModifier {
     let loader: ContentLoader<Value>
     /// HFR's confirmation of a write made from this list, shown above it until closed; nil on a list that has none.
     let confirmation: String?
     let closeConfirmation: () -> Void
     let retry: () async -> Void
-    /// The pager; nil hides it (a single page, or a list that has none).
-    let pager: PagerToolbar?
 
     func body(content: Content) -> some View {
         content
@@ -45,7 +44,6 @@ struct ListScreenFooter<Value: Sendable>: ViewModifier {
                 // The banner is not on the focused element: say what HFR confirmed, once, when it arrives.
                 if let text { AccessibilityNotification.Announcement(text).post() }
             }
-            .pagerBar(pager)
     }
 }
 
@@ -60,10 +58,8 @@ extension View {
     /// The footer of a list screen (`ListScreenFooter`).
     func listScreenFooter<Value: Sendable>(
         loader: ContentLoader<Value>, confirmation: String? = nil, closeConfirmation: @escaping () -> Void = {},
-        retry: @escaping () async -> Void, pager: PagerToolbar? = nil
+        retry: @escaping () async -> Void
     ) -> some View {
-        modifier(ListScreenFooter(
-            loader: loader, confirmation: confirmation, closeConfirmation: closeConfirmation, retry: retry, pager: pager
-        ))
+        modifier(ListScreenFooter(loader: loader, confirmation: confirmation, closeConfirmation: closeConfirmation, retry: retry))
     }
 }

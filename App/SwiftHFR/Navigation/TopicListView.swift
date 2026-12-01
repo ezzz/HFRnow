@@ -93,9 +93,9 @@ struct TopicListView: View {
             }
         }
         .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry,
-            pager: Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil
+            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
         )
+        .pagerBar(Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
