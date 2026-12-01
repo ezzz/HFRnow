@@ -15,19 +15,17 @@ struct TopicSearchSheet: View {
         @Bindable var model = model
         ThemedNavigationStack {
             Form {
-                Section {
-                    ThemedRows {
-                        TextField("Mot-clé", text: $model.word)
-                            .focused($focus, equals: .word)
-                            .submitLabel(.next)
-                            .onSubmit { focus = .author }
-                        TextField("Pseudo", text: $model.author)
-                            .focused($focus, equals: .author)
-                            .submitLabel(.search)
-                            .onSubmit(submit)
-                    }
-                } footer: {
-                    Text("Renseigne un mot-clé, un pseudo, ou les deux.").themedSectionHeader()
+                ThemedSection(footer: {
+                    Text("Renseigne un mot-clé, un pseudo, ou les deux.")
+                }) {
+                    TextField("Mot-clé", text: $model.word)
+                        .focused($focus, equals: .word)
+                        .submitLabel(.next)
+                        .onSubmit { focus = .author }
+                    TextField("Pseudo", text: $model.author)
+                        .focused($focus, equals: .author)
+                        .submitLabel(.search)
+                        .onSubmit(submit)
                 }
                 if case .failed(let message) = model.state {
                     Section {

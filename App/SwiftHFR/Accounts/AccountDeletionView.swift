@@ -12,57 +12,49 @@ struct AccountDeletionView: View {
 
     var body: some View {
         Form {
-            Section {
-                ThemedRows {
-                    Text(
-                        "Ton compte appartient au forum Hardware.fr, pas à cette app : l’app ne peut pas le supprimer à ta place."
-                    )
-                    Text(
-                        "Hardware.fr explique sur sa page « Données personnelles » comment exercer tes droits, dont la suppression "
-                            + "de tes données."
-                    )
-                    if let url = AccountDeletionModel.procedureURL {
-                        // The system browser by design: a procedure page of the account screen, outside `WebLinkAction` (#1547).
-                        Link(destination: url) {
-                            Label("Ouvrir la page Données personnelles", systemImage: "safari")
-                        }
+            ThemedSection("Ton compte HFR") {
+                Text(
+                    "Ton compte appartient au forum Hardware.fr, pas à cette app : l’app ne peut pas le supprimer à ta place."
+                )
+                Text(
+                    "Hardware.fr explique sur sa page « Données personnelles » comment exercer tes droits, dont la suppression "
+                        + "de tes données."
+                )
+                if let url = AccountDeletionModel.procedureURL {
+                    // The system browser by design: a procedure page of the account screen, outside `WebLinkAction` (#1547).
+                    Link(destination: url) {
+                        Label("Ouvrir la page Données personnelles", systemImage: "safari")
                     }
                 }
-            } header: {
-                Text("Ton compte HFR").themedSectionHeader()
             }
-            Section {
-                ThemedRows {
-                    if accounts.rows.isEmpty {
-                        Text("Aucun compte n’est enregistré sur cet appareil.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(accounts.rows) { row in
-                        Button("Effacer les données de \(row.displayName)", systemImage: "trash", role: .destructive) {
-                            pendingErase = row
-                        }
-                        .themedDestructive()
-                        .disabled(deletion.isErasing)
-                    }
-                    // Data of accounts no longer in the app ("Retirer", a wipe that failed in part).
-                    ForEach(deletion.leftovers, id: \.self) { key in
-                        Button("Effacer les données restantes de \(key)", systemImage: "trash", role: .destructive) {
-                            pendingLeftover = key
-                        }
-                        .themedDestructive()
-                        .disabled(deletion.isErasing)
-                    }
-                    result
-                }
-            } header: {
-                Text("Cet appareil").themedSectionHeader()
-            } footer: {
+            ThemedSection("Cet appareil", footer: {
                 Group {
                     Text(
                         "La liste blanche, les sujets hors ligne, l’historique des images envoyées, les caches et les réglages sont "
                             + "communs à tous les comptes : ils restent sur l’appareil."
                     )
-                }.themedSectionHeader()
+                }
+            }) {
+                if accounts.rows.isEmpty {
+                    Text("Aucun compte n’est enregistré sur cet appareil.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(accounts.rows) { row in
+                    Button("Effacer les données de \(row.displayName)", systemImage: "trash", role: .destructive) {
+                        pendingErase = row
+                    }
+                    .themedDestructive()
+                    .disabled(deletion.isErasing)
+                }
+                // Data of accounts no longer in the app ("Retirer", a wipe that failed in part).
+                ForEach(deletion.leftovers, id: \.self) { key in
+                    Button("Effacer les données restantes de \(key)", systemImage: "trash", role: .destructive) {
+                        pendingLeftover = key
+                    }
+                    .themedDestructive()
+                    .disabled(deletion.isErasing)
+                }
+                result
             }
         }
         .navigationTitle("Supprimer mon compte")

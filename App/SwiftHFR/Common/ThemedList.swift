@@ -260,30 +260,84 @@ struct ThemedRows<Content: View>: View {
     }
 }
 
-/// A list section with a text header, as `Section("…") { … }`, whose rows and header follow the theme (#842); Legacy draws what
-/// `Section("…")` draws.
-struct ThemedSection<Content: View>: View {
-    private let title: Text
+/// A list section whose rows, header and footer follow the theme (#842, #1540); Legacy draws what `Section` draws. The header is
+/// the table look's band (`themedBandHeader()`), the footer the plain section text (`themedSectionHeader()`, never a band).
+/// Every Réglages or form section goes through this, so a theme's band reaches all of them.
+struct ThemedSection<Header: View, Footer: View, Content: View>: View {
+    private let header: Header
+    private let footer: Footer
     private let content: Content
+    /// False for a section with no header: no empty band is drawn above it in the table look.
+    private let hasHeader: Bool
 
-    /// A localized header, as `Section(_ titleKey:content:)`.
-    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        title = Text(titleKey)
+    /// A header that is not plain text (a count, a custom view), a footer that may be empty (`EmptyView`, or a `Group` whose
+    /// condition is false: the footer then draws nothing).
+    init(
+        @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content
+    ) {
+        self.header = header()
+        self.footer = footer()
         self.content = content()
+        hasHeader = true
     }
 
-    /// A header read verbatim, as `Section(_ title:content:)` with a string value.
-    init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content) {
-        self.title = Text(title)
-        self.content = content()
-    }
-
-    var body: some View {
-        Section {
-            ThemedRows { content }
-        } header: {
-            title.themedBandHeader()
+    @ViewBuilder var body: some View {
+        if hasHeader {
+            Section {
+                ThemedRows { content }
+            } header: {
+                header.themedBandHeader()
+            } footer: {
+                footer.themedSectionHeader()
+            }
+        } else {
+            Section {
+                ThemedRows { content }
+            } footer: {
+                footer.themedSectionHeader()
+            }
         }
+    }
+}
+
+extension ThemedSection where Header == EmptyView {
+    /// A section with a footer and no header (the first section of a form).
+    init(@ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content) {
+        header = EmptyView()
+        self.footer = footer()
+        self.content = content()
+        hasHeader = false
+    }
+}
+
+extension ThemedSection where Header == Text {
+    /// A localized header, as `Section(_ titleKey:content:footer:)`.
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content) {
+        self.init(header: { Text(titleKey) }, footer: footer, content: content)
+    }
+
+    /// A header read verbatim, as `Section(_ title:content:footer:)` with a string value.
+    init(verbatim title: some StringProtocol, @ViewBuilder footer: () -> Footer, @ViewBuilder content: () -> Content) {
+        self.init(header: { Text(title) }, footer: footer, content: content)
+    }
+}
+
+extension ThemedSection where Footer == EmptyView {
+    /// A header that is not plain text and no footer.
+    init(@ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content) {
+        self.init(header: header, footer: { EmptyView() }, content: content)
+    }
+}
+
+extension ThemedSection where Header == Text, Footer == EmptyView {
+    /// A localized header and no footer, as `Section(_ titleKey:content:)`.
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.init(titleKey, footer: { EmptyView() }, content: content)
+    }
+
+    /// A header read verbatim and no footer, as `Section(_ title:content:)` with a string value.
+    init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content) {
+        self.init(verbatim: title, footer: { EmptyView() }, content: content)
     }
 }
 

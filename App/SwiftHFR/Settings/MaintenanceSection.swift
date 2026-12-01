@@ -52,15 +52,11 @@ struct MaintenanceSection: View {
     let model: MaintenanceModel
 
     var body: some View {
-        Section {
-            ThemedRows {
-                CacheRows(snapshot: model.cacheStorage)
-                Button("Ouvrir les réglages système") { model.openSystemSettings() }
-            }
-        } header: {
-            Text("Maintenance").themedSectionHeader()
-        } footer: {
-            Text(CacheStorageText.purgeRule()).themedSectionHeader()
+        ThemedSection("Maintenance", footer: {
+            Text(CacheStorageText.purgeRule())
+        }) {
+            CacheRows(snapshot: model.cacheStorage)
+            Button("Ouvrir les réglages système") { model.openSystemSettings() }
         }
     }
 }
