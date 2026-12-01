@@ -1,4 +1,5 @@
 import HFRModels
+import HFRStorage
 import SwiftUI
 
 // The states and banners of `TopicListView`, in a file of their own to keep it under SwiftLint's length limits (#425).
@@ -44,9 +45,33 @@ struct SignInPromptView: View {
     }
 }
 
-struct EmptyListView: View {
+/// What a list says when it has no row, besides HFR's own notice (#1543): the topic lists and Messages differ only by these.
+struct EmptyReasonTexts: Equatable {
+    /// Title when the list is legitimately empty.
+    let nothingTitle: String
+    /// Symbol of every reason but the login wall, which is a lock on every list.
+    let symbol: String
+    /// What a login wall says when HFR gave no notice.
+    let signInMessage: String
+
+    static let topics = EmptyReasonTexts(nothingTitle: "Aucun sujet", symbol: "tray", signInMessage: "Connecte-toi pour voir cette liste.")
+
+    /// The Messages list; the switch position names what is missing (the page may hold none of it though later pages exist).
+    static func messages(segment: MPSegment) -> EmptyReasonTexts {
+        let title = switch segment {
+        case .group: "Aucun MP multiple"
+        case .oneToOne: "Aucun MP individuel"
+        case .all: "Aucun message privé"
+        }
+        return EmptyReasonTexts(nothingTitle: title, symbol: "envelope", signInMessage: "Connecte-toi pour lire tes messages privés.")
+    }
+}
+
+/// The empty state of a list, by reason (#1543). The login wall draws a lock on every list (the topic lists drew a tray).
+struct EmptyReasonView: View {
     let reason: EmptyReason
-    /// Favoris without an account: legacy's prompt, with its button instead of a refresh (#824); nil on every other list.
+    let texts: EmptyReasonTexts
+    /// Logged out: legacy's prompt with its button instead of a refresh (#824, #1317); nil on a list that has none.
     var prompt: (AccountRow?) -> SignInPrompt? = { _ in nil }
     let refresh: () async -> Void
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
@@ -55,22 +80,26 @@ struct EmptyListView: View {
         if let prompt = prompt(accounts?.current) {
             SignInPromptView(prompt: prompt, refresh: refresh)
         } else {
-            EmptyStateView(title: title, symbol: "tray", message: message, refresh: refresh)
+            EmptyStateView(title: title, symbol: symbol, message: message, refresh: refresh)
         }
     }
 
-    private var title: String {
+    var title: String {
         switch reason {
-        case .nothing: "Aucun sujet"
+        case .nothing: texts.nothingTitle
         case .signInRequired: "Connexion requise"
         case .notice: "Rien à afficher"
         }
     }
 
-    private var message: String? {
+    var symbol: String {
+        if case .signInRequired = reason { "lock" } else { texts.symbol }
+    }
+
+    var message: String? {
         switch reason {
         case .nothing: nil
-        case .signInRequired(let notice): notice ?? "Connecte-toi pour voir cette liste."
+        case .signInRequired(let notice): notice ?? texts.signInMessage
         case .notice(let notice): notice
         }
     }
