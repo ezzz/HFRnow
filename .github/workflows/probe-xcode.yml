@@ -1,0 +1,27 @@
+# One-off probe (operator, 2026-12-01): does a standard macOS image ship Xcode 27 and the iOS 27 SDK?
+# The `xcode-27` preview runner is not serving; this PR is closed unmerged once the answer is read.
+name: Probe macOS images for Xcode 27
+on:
+  pull_request:
+    paths: [.github/workflows/probe-xcode.yml]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-26, macos-latest]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 10
+    steps:
+      - name: Image, Xcode versions and SDKs
+        run: |
+          sw_vers
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          ls -d /Applications/Xcode* || true
+          xcode-select -p
+          for x in /Applications/Xcode*.app; do
+            echo "== $x"; DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version || true
+            DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -showsdks 2>/dev/null | grep -E 'iOS|Simulator' || true
+          done
+          xcrun simctl list runtimes || true
