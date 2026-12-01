@@ -63,10 +63,7 @@ enum ReaderLinkMenu {
             open: { url, universalOnly in
                 await UIApplication.shared.open(url, options: universalOnly ? [.universalLinksOnly: true] : [:])
             },
-            copy: { url in
-                UIPasteboard.general.url = url
-                AccessibilityNotification.Announcement("Lien copié").post()
-            },
+            copy: { LinkClipboard.copy($0) },
             savePhoto: { data async throws(ImageSaveError) in try await PhotoLibrarySaver.save(data) }
         )
     }
@@ -158,6 +155,8 @@ extension ReaderWebController {
         case .copy:
             // An image link gives the full-size address (#1035), like the viewer's "Copier le lien"; any other link as posted.
             linkMenuEnvironment.copy(ReaderLinkMenu.isImageLink(url) ? ImageGallery.fullSize(of: url) : url)
+            // The toast is the visible confirmation and announces itself (#1547); the pasteboard write itself says nothing.
+            events.notice(LinkClipboard.confirmation)
         case .openImage:
             openLinkedImage(url)
         case .saveImage:
