@@ -5,11 +5,20 @@ import HFRModels
 /// #1606: the invented content of the App Store screenshots. Only `userN` pseudos, made-up titles and posts; nothing comes from
 /// the forum. The category ids are the real ones so each row gets the app's own bundled icon (`ForumCategoryIcon`).
 enum AppStoreFixtures {
-    /// The Catégories rows: title, HFR category id, number of sub-forums.
-    static let categories: [(title: String, id: Int, subforums: Int)] = [
-        ("Hardware", 1, 15), ("Hardware - Périphériques", 16, 8), ("Ordinateurs portables", 15, 8),
-        ("Overclocking, Cooling & Modding", 2, 6), ("Electronique, domotique, DIY", 30, 7),
-        ("Technologies Mobiles", 23, 10), ("Video & Son", 3, 4), ("Photo numérique", 14, 10), ("Jeux Video", 5, 7)
+    /// One Catégories row: title, HFR category id, number of sub-forums.
+    struct Category {
+        let title: String
+        let id: Int
+        let subforums: Int
+    }
+
+    static let categories: [Category] = [
+        Category(title: "Hardware", id: 1, subforums: 15), Category(title: "Hardware - Périphériques", id: 16, subforums: 8),
+        Category(title: "Ordinateurs portables", id: 15, subforums: 8),
+        Category(title: "Overclocking, Cooling & Modding", id: 2, subforums: 6),
+        Category(title: "Electronique, domotique, DIY", id: 30, subforums: 7),
+        Category(title: "Technologies Mobiles", id: 23, subforums: 10), Category(title: "Video & Son", id: 3, subforums: 4),
+        Category(title: "Photo numérique", id: 14, subforums: 10), Category(title: "Jeux Video", id: 5, subforums: 7)
     ]
 
     /// One topic row: title, last poster, minutes since the last post, last page, unread pages.
