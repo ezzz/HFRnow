@@ -84,16 +84,9 @@ struct SmileyPickerView: View {
             Task { await model.search?.refreshSuggestions() }
         }
         .onDisappear { model.search?.stop() }
-        .task(id: model.notice) {
+        .task(id: model.noticeSerial) {
             guard let notice = model.notice else { return }
             AccessibilityNotification.Announcement(notice).post()
-            do {
-                try await Task.sleep(for: .seconds(2.5))
-            } catch {
-                // A newer notice replaced this one: its own timer clears it.
-                return
-            }
-            model.clearNotice()
         }
         .onChange(of: model.chosen) { _, chosen in
             guard let chosen else { return }
@@ -105,10 +98,7 @@ struct SmileyPickerView: View {
     @ViewBuilder
     private var noticeBanner: some View {
         if let notice = model.notice {
-            Text(notice)
-                .font(.callout)
-                .padding(10)
-                .glassEffect(.regular, in: .capsule)
+            ToastCapsule(text: notice) { model.clearNotice() }
                 .padding(.top, 8)
         }
     }
