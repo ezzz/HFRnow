@@ -1,4 +1,5 @@
 import Foundation
+import HFRNetwork
 @testable import SwiftHFR
 import Testing
 import UIKit
@@ -106,7 +107,7 @@ struct WebLinkOpeningSourceTests {
 @Suite(.serialized)
 struct LinkLongPressCopyTests: ReaderWebTesting {
     @Test func copyingFromTheLongPressMenuShowsLienCopie() throws {
-        let (controller, recorder) = makeController(transport: quietTransport())
+        let (controller, recorder) = makeController(transport: MockTransport { HTTPResponse(statusCode: 404, url: $0.url) })
         var copied: [URL] = []
         controller.linkMenuEnvironment = ReaderLinkMenu.Environment(
             open: { _, _ in true }, copy: { copied.append($0) }, savePhoto: { _ in }
