@@ -33,10 +33,8 @@ public struct TopicSearchFlow: Sendable {
         let request: HTTPRequest
         do {
             request = try HFREndpoint.topicSearch(query, hashCheck: token)
-        } catch let error as NetworkError {
-            throw .network(error)
         } catch {
-            throw .network(.invalidRequest(reason: "search request could not be built"))
+            throw .network(error)
         }
         guard !Task.isCancelled else { throw .network(.cancelled) }
         let response: HTTPResponse

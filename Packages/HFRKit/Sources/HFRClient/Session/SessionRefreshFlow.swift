@@ -92,13 +92,7 @@ public struct SessionRefreshFlow: Sendable {
     // MARK: - Rules
 
     private static func profilePageRequest() throws(NetworkError) -> HTTPRequest {
-        do {
-            return try HFREndpoint.editProfile(page: .cookieRefresh)
-        } catch let error as NetworkError {
-            throw error
-        } catch {
-            throw .invalidRequest(reason: "profile page request")
-        }
+        try HFREndpoint.editProfile(page: .cookieRefresh)
     }
 
     /// The page's `hash_check` when the answer is the profile edit page of a logged-in account, else nil.

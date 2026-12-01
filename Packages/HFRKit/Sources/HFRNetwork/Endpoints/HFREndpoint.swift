@@ -5,7 +5,8 @@ import HFRModels
 ///
 /// Pure: each builder returns an `HTTPRequest` and never touches the network, cookies or the session.
 /// Cookies, `hash_check` ownership and redirects handling beyond the request's `redirectPolicy` belong to the callers.
-/// Invalid input (page below 1, private category in a forum list, too short a query) throws `NetworkError.invalidRequest`.
+/// Invalid input (page below 1, private category in a forum list, too short a query) throws `NetworkError.invalidRequest`,
+/// the only error a builder throws (typed, #1550).
 public enum HFREndpoint {
     /// Scheme and host of the forum (`Classes/k.m:37-40`).
     public static let host = "https://forum.hardware.fr"
@@ -15,13 +16,13 @@ public enum HFREndpoint {
     static let searchConfig = "hardwarefr.inc"
 
     /// R1: the home page, with the forum list, `hash_check` and the private message count (`ObjCForumsLoaderWorker.m:20`).
-    public static func home() throws -> HTTPRequest {
+    public static func home() throws(NetworkError) -> HTTPRequest {
         try .get(url(path: "/"))
     }
 
     /// R8: the home page fetched by the background private message check, with its short time limit
     /// (`MPBackgroundService.swift:80-135`).
-    public static func privateMessageCheck() throws -> HTTPRequest {
+    public static func privateMessageCheck() throws(NetworkError) -> HTTPRequest {
         try .get(url(path: "/"), timeout: RequestTimeout.background)
     }
 
@@ -30,7 +31,7 @@ public enum HFREndpoint {
     /// `owntopic` is 3 (favourites) by default, or 1 (tracked topics) when the legacy `vos_sujets` setting is not 1.
     /// `.read` (`owntopic=2`, "Vos sujets", LOT-057) is the URL captured for it (`R603e`), the form of HFR's own links, which
     /// legacy never built. `.all` is refused: `forum1f.php` lists filtered topics only.
-    public static func favorites(filter: TopicListFilter = .favorites) throws -> HTTPRequest {
+    public static func favorites(filter: TopicListFilter = .favorites) throws(NetworkError) -> HTTPRequest {
         switch filter {
         case .favorites, .flagged:
             return try .get(url(path: "/forum1f.php", query: [("owntopic", String(filter.rawValue))]))
@@ -44,7 +45,7 @@ public enum HFREndpoint {
     }
 
     /// R4: the private message list (`ObjCMPTopicsLoaderWorker.m:9`); legacy only ever reads page 1.
-    public static func privateMessages(page: Int = 1) throws -> HTTPRequest {
+    public static func privateMessages(page: Int = 1) throws(NetworkError) -> HTTPRequest {
         try requirePage(page)
         return try .get(url(path: "/forum1.php", query: [
             ("config", config), ("cat", CategoryID.privateMessages.queryValue), ("page", String(page))
@@ -52,12 +53,12 @@ public enum HFREndpoint {
     }
 
     /// R6: the account's own profile editor, `page=5` for `hash_check` and avatar, `page=1` for a cookie refresh.
-    public static func editProfile(page: EditProfilePage) throws -> HTTPRequest {
+    public static func editProfile(page: EditProfilePage) throws(NetworkError) -> HTTPRequest {
         try .get(url(path: "/user/editprofil.php", query: [("config", config), ("page", String(page.rawValue))]))
     }
 
     /// R9: the public profile page of a member (`UserProfileView.swift:113-430`).
-    public static func publicProfile(memberID: Int) throws -> HTTPRequest {
+    public static func publicProfile(memberID: Int) throws(NetworkError) -> HTTPRequest {
         guard memberID >= 0 else { throw NetworkError.invalidRequest(reason: "negative member id") }
         return try .get(url(path: "/hfr/profil-\(memberID).htm"))
     }
@@ -85,7 +86,7 @@ public enum HFREndpoint {
     }
 
     /// Builds `host + path + ?query` with each value percent-encoded; query order is the array order.
-    static func url(path: String, query: [(name: String, value: String)] = [], literals: Set<UInt8> = []) throws -> URL {
+    static func url(path: String, query: [(name: String, value: String)] = [], literals: Set<UInt8> = []) throws(NetworkError) -> URL {
         var text = host + path
         if !query.isEmpty {
             text += "?" + query.map { "\($0.name)=\(QueryEncoding.encode($0.value, extraLiterals: literals))" }.joined(separator: "&")
@@ -95,7 +96,7 @@ public enum HFREndpoint {
     }
 
     /// Refuses pages below 1, which HFR does not serve.
-    static func requirePage(_ page: Int) throws {
+    static func requirePage(_ page: Int) throws(NetworkError) {
         guard page >= 1 else { throw NetworkError.invalidRequest(reason: "page must be 1 or more") }
     }
 }
