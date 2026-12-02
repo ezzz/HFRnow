@@ -14,22 +14,18 @@ struct ThemeGallery: View {
     var body: some View {
         let families = theme.catalog.galleryFamilies
         ForEach(Array(families.enumerated()), id: \.element.family) { index, group in
-            Section {
-                ThemedRows {
-                    ForEach(group.themes) { item in
-                        ThemeGalleryRow(theme: item, legacy: theme.appearance, isSelected: item.id == theme.theme.id) {
-                            theme.select(item)
-                        }
+            ThemedSection {
+                ForEach(group.themes) { item in
+                    ThemeGalleryRow(theme: item, legacy: theme.appearance, isSelected: item.id == theme.theme.id) {
+                        theme.select(item)
                     }
                 }
-            } header: {
-                Text(group.family).themedSectionHeader()
-            } footer: {
+            } header: { Text(group.family) } footer: {
                 Group {
                     if index == families.count - 1 {
                         Text("Envie de proposer un thème ? Les règles sont dans le dépôt : docs/THEMES.md (voir le README).")
                     }
-                }.themedSectionHeader()
+                }
             }
         }
     }

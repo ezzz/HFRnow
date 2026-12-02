@@ -9,27 +9,23 @@ struct SeasonalThemesSection: View {
     @Bindable var model: SeasonalThemeModel
 
     var body: some View {
-        Section {
-            ThemedRows {
-                Picker("Thème de saison", selection: Binding(get: { model.activeTheme }, set: { model.select($0) })) {
-                    Text("Thème habituel").tag(SeasonalTheme?.none)
-                    ForEach(SeasonalTheme.allCases.filter { $0.family == model.selectableFamily }) {
-                        Text($0.title).tag(SeasonalTheme?.some($0))
-                    }
+        ThemedSection("Thèmes de saison") {
+            Picker("Thème de saison", selection: Binding(get: { model.activeTheme }, set: { model.select($0) })) {
+                Text("Thème habituel").tag(SeasonalTheme?.none)
+                ForEach(SeasonalTheme.allCases.filter { $0.family == model.selectableFamily }) {
+                    Text($0.title).tag(SeasonalTheme?.some($0))
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                Toggle("Thèmes de saison automatiques", isOn: $model.isAutomatic)
-                Toggle("Animations de saison", isOn: $model.animationsEnabled)
-                // The fir and its gift are Noël soft's (#1616; Noël abusé's tree is its own art, until #1617 shares them).
-                if model.activeTheme == .noelSoft { Toggle("Sapin et cadeau", isOn: $model.firEnabled) }
             }
-        } header: {
-            Text("Thèmes de saison").themedSectionHeader()
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Toggle("Thèmes de saison automatiques", isOn: $model.isAutomatic)
+            Toggle("Animations de saison", isOn: $model.animationsEnabled)
+            // The fir and its gift are Noël soft's (#1616; Noël abusé's tree is its own art, until #1617 shares them).
+            if model.activeTheme == .noelSoft { Toggle("Sapin et cadeau", isOn: $model.firEnabled) }
         } footer: {
             Group {
                 Text(model.selectableFamily == .samain ? Self.samainFooter : Self.noelFooter)
-            }.themedSectionHeader()
+            }
         }
     }
 
