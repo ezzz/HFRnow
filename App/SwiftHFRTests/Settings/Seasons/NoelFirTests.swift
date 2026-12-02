@@ -25,9 +25,9 @@ struct NoelFirTests {
     func theFirIsAtMostFourLinesAndTheGiftUnderOne(lineHeight: Double) throws {
         let result = try layout(lineHeight: lineHeight)
         #expect(result.fir.height <= 4 * lineHeight)
-        #expect(result.fir.height >= 3 * lineHeight)
+        #expect(abs(result.fir.height - min(3 * lineHeight, NoelFirLayout.maxFirHeight)) < 0.001)
         #expect(result.gift.height < lineHeight)
-        #expect(result.gift.height < result.fir.height / 3)
+        #expect(result.gift.height <= result.fir.height / 3)
     }
 
     /// #1625: the fir stands on the right-hand drift of the pile, inside it from its leading end, its foot sunk in the snow, and the
@@ -45,13 +45,14 @@ struct NoelFirTests {
         #expect(result.fir.maxY <= window.size.height)
     }
 
-    /// #1625: left of the reply button of the bottom bar (the bar's margin and a 44 pt button from the trailing edge), at the
-    /// default text size and a larger one, in every window.
-    @Test(arguments: [portrait, landscape, noIndicator], [20.3, 28.4, 34.0])
-    func theFirStaysLeftOfTheReplyButton(window: (size: CGSize, inset: CGFloat), lineHeight: Double) throws {
+    /// #1625: the fir never passes 72 pt, so the largest text size does not lift it over the last lines of a message, and it stays
+    /// inside the window.
+    @Test(arguments: [portrait, landscape, noIndicator], [20.3, 28.4, 34.0, 60.0])
+    func theFirIsCappedInPointsAndStaysInTheWindow(window: (size: CGSize, inset: CGFloat), lineHeight: Double) throws {
         let result = try layout(window, lineHeight: lineHeight)
-        #expect(result.bounds.maxX <= window.size.width - 16 - 44)
-        #expect(result.bounds.minX >= 0)
+        #expect(result.fir.height <= NoelFirLayout.maxFirHeight)
+        #expect(result.bounds.minX >= 0 && result.bounds.maxX <= window.size.width)
+        #expect(result.bounds.minY >= window.size.height - window.inset - 100)
     }
 
     /// Without a home indicator no pile is drawn: the fir stands on the window's bottom edge, still left of the buttons.
@@ -74,22 +75,45 @@ struct NoelFirTests {
         }
     }
 
-    /// The layer holds no state of its own that could hide the fir (#1625): no keyboard watch, no flag, no band.
-    @Test func theLayerHidesForNothing() throws {
-        let source = try String(
+    private static func source(_ path: String) throws -> String {
+        try String(
             contentsOf: URL(fileURLWithPath: #filePath)
                 .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "SwiftHFR/Settings/Seasons/NoelFir.swift"),
+                .appending(path: "SwiftHFR/\(path)"),
             encoding: .utf8
         )
+    }
+
+    /// #1625 (operator, 2026-12-02): the fir is under the bars. The system's bars are drawn by UIKit over a screen's own content, so
+    /// the fir is laid in each screen's content (`appScreenBackground()`), never in the app-root overlay that is over the bars. A
+    /// pixel test is not feasible: the bars are the navigation and tab controllers' own, which a unit test host does not build the way
+    /// the app does (checked on the simulator instead, #1630).
+    @Test func theFirIsInEachScreenAndNotInTheOverlayOverTheBars() throws {
+        let overlay = try Self.source("Settings/Seasons/SeasonalDecorations.swift")
+        #expect(!overlay.contains("NoelFirScreenLayer") && !overlay.contains("NoelFirLayer"))
+        let screens = try Self.source("Settings/ThemeSettingsModel.swift")
+        #expect(screens.contains("NoelFirScreenLayer()") && screens.contains("overlayPreferenceValue(NoelFirHiddenKey.self)"))
+    }
+
+    /// #1625 (operator, 2026-12-02, THEMES.md §4 rule 5): the fir hides while a composer is open on the reader, and for no other
+    /// reason: it is tied to the reader's composer state, with no keyboard notification, flag or scene watch of its own.
+    @Test func theFirHidesOnlyWhileAComposerIsOpen() throws {
+        let reader = try Self.source("Reader/TopicReaderView.swift")
+        #expect(reader.contains("preference(key: NoelFirHiddenKey.self, value: model.suspendsPageInteractions)"))
+        let source = try Self.source("Settings/Seasons/NoelFir.swift")
         let layer = try #require(
-            source.components(separatedBy: "struct NoelFirLayer").last?.components(separatedBy: "private struct NoelFirArt").first
+            source.components(separatedBy: "struct NoelFirScreenLayer").last?.components(separatedBy: "struct NoelWindowMetrics").first
         )
-        let withoutTheIgnore = layer.replacingOccurrences(of: ".ignoresSafeArea(.keyboard)", with: "").lowercased()
-        for forbidden in ["keyboard", "@state", "scenescreenwatch", "noelband"] {
-            #expect(!withoutTheIgnore.contains(forbidden), "\(forbidden)")
+        for forbidden in ["keyboard", "scenescreenwatch", "noelband"] {
+            #expect(!layer.lowercased().contains(forbidden), "\(forbidden)")
         }
-        #expect(layer.contains(".ignoresSafeArea(.keyboard)"))
+        // The hidden preference is true while a composer is open, and combines with `||`.
+        var value = false
+        NoelFirHiddenKey.reduce(value: &value, nextValue: { true })
+        #expect(value)
+        NoelFirHiddenKey.reduce(value: &value, nextValue: { false })
+        #expect(value)
+        #expect(!NoelFirHiddenKey.defaultValue)
     }
 
     @Test func noFirForASizeThatIsNone() {

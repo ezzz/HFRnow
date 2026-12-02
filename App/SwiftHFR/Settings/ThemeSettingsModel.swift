@@ -278,6 +278,10 @@ private struct AppScreenBackground: ViewModifier {
         // screen root carries this modifier. Measured: the automatic style draws a hard-edged frosted band 116 pt tall; the soft
         // one fades the content out toward the bar. No custom blur or material (#1070).
         screen(content).scrollEdgeEffectStyle(.soft, for: .top)
+            // Noël soft's fir: over the content, under the bars (#1625). One overlay on every screen, drawing only where it belongs.
+            .overlayPreferenceValue(NoelFirHiddenKey.self) { hidden in
+                if !hidden { NoelFirScreenLayer() }
+            }
     }
 
     @ViewBuilder private func screen(_ content: Content) -> some View {

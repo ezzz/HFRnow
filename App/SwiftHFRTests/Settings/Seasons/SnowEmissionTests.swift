@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 @testable import SwiftHFR
 import Testing
+import UIKit
 
 /// Noël soft's falling snow (LOT-166, #1616): a Core Animation emitter given light, slow flakes that cross the whole band, and a
 /// pause that depends on the scene and Low Power Mode only, never on a scroll.
@@ -131,5 +132,41 @@ struct SnowEmitterViewTests {
         #expect(state.frame.height == 600)
         // The slowest flake lives long enough to cross the band.
         #expect(Double(state.lifetime) * Double(state.velocity) > 600)
+    }
+
+    /// #1628, on the rendered pixels: flakes reach the lower part of the band. With the direction at `.pi / 2` they flew along the
+    /// top edge and none was ever below it. The band is hosted in a real window and drawn after a few seconds of falling.
+    @Test func flakesAreDrawnInTheLowerPartOfTheBand() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
+        let view = SnowEmitterUIView(frame: window.bounds)
+        window.addSubview(view)
+        window.isHidden = false
+        view.apply(color: .black, paused: false)
+        view.layoutIfNeeded()
+        try await Task.sleep(for: .seconds(2))
+        let lower = CGRect(x: 0, y: 300, width: 300, height: 300)
+        let renderer = UIGraphicsImageRenderer(size: window.bounds.size)
+        let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        let drawn = Self.drawnPixels(of: image, in: lower)
+        window.isHidden = true
+        #expect(drawn > 0, "no flake drawn in the lower half of the band")
+    }
+
+    /// Pixels of `rect` that are not the window's clear background (black flakes on a transparent or white window).
+    private static func drawnPixels(of image: UIImage, in rect: CGRect) -> Int {
+        guard let cgImage = image.cgImage else { return 0 }
+        let scale = image.scale
+        let crop = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
+        guard let part = cgImage.cropping(to: crop) else { return 0 }
+        let width = part.width, height = part.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return 0 }
+        context.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return stride(from: 0, to: data.count, by: 4).filter { data[$0 + 3] > 0 && data[$0] < 200 }.count
     }
 }

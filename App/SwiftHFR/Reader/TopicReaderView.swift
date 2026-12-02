@@ -157,6 +157,8 @@ struct TopicReaderView: View {
             // A private conversation too: it answers through its own page, as when opened from Messages (LOT-128, #1189).
             TopicReaderView(model: linked.model, services: services, composer: composer)
         }
+        // The fir goes while a composer is open on this reader, and only then (#1625, THEMES.md §4 rule 5).
+        .preference(key: NoelFirHiddenKey.self, value: model.suspendsPageInteractions)
         .appScreenBackground().onAppear(perform: makeController)
         // A view that comes back hands the document again: its load may have been stopped before it was ready (issue #566).
         .onAppear {

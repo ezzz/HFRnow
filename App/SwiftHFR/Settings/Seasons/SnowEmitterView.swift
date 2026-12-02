@@ -76,9 +76,17 @@ final class SnowEmitterUIView: UIView {
     var emitterLocalTime: TimeInterval { emitter.convertTime(CACurrentMediaTime(), from: nil) }
 
     /// What the emitter is set to now, read back from the layer. For tests.
-    var emitterState: (velocity: CGFloat, longitude: CGFloat, lifetime: Float, frame: CGRect)? {
+    var emitterState: EmitterState? {
         guard let cell = emitter.emitterCells?.first else { return nil }
-        return (cell.velocity, cell.emissionLongitude, cell.lifetime, emitter.frame)
+        return EmitterState(velocity: cell.velocity, longitude: cell.emissionLongitude, lifetime: cell.lifetime, frame: emitter.frame)
+    }
+
+    /// The emitter's settings as read back from the layer.
+    struct EmitterState {
+        var velocity: CGFloat
+        var longitude: CGFloat
+        var lifetime: Float
+        var frame: CGRect
     }
 
     /// A new band size for a running emitter: the frame, the line flakes are born on, and the cell's speeds, set in place.

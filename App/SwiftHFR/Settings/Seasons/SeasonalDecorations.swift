@@ -26,8 +26,7 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                 // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play.
                 if model.drawnTheme == .noelSoft {
                     ZStack {
-                        // The fir stands behind the flakes (#1616); static, so it stays with Reduce Motion.
-                        if model.showsFir { NoelFirLayer() }
+                        // The fir is not here: each screen draws it under the bars (#1625).
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
                     }
