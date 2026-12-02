@@ -1,8 +1,11 @@
 import CoreGraphics
 import Foundation
+import HFRModels
+import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
+import UIKit
 
 /// LOT-186: the reader's bottom bar (legacy ‹ › and page menu, #428) and the scroll math with the page under the bars.
 @MainActor
