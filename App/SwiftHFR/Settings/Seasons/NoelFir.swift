@@ -4,10 +4,12 @@ import UIKit
 
 /// Where Noël soft's snowy fir and its gift stand (#1616, #1625; THEMES.md §2 and §4 rules 5, 7 and 9): one fir for the whole
 /// window, in the strip of the snow pile that shows below the bottom bars (the floating tab bar, the reader's refresh and reply
-/// pill, the toolbar), between the bars' bottom edge and the window's bottom edge, at the leading end of the pile's trailing drift
-/// (`SnowPileLayout.bottomFrames`), so it touches no bar and no button. The strip is the home indicator's inset less the bars'
+/// pill, the toolbar), between the bars' bottom edge and the window's bottom edge: in the snow strip below the trailing tab or pill,
+/// clear of them (operator arbitration, 2026-12-02), on the pile's trailing drift (`SnowPileLayout.bottomFrames`), so it touches
+/// no bar and no button. The strip is the home indicator's inset less the bars'
 /// own margin (`stripFraction`, measured: the floating tab bar of an iPhone 18 Pro ends 19 pt above the bottom of its 874 pt
-/// window, which has a 34 pt inset), so the fir is small, and a window without a home indicator has no strip: no fir there (a
+/// window, which has a 34 pt inset; measured in portrait on that phone only: landscape, iPad and the Duo are unmeasured, #893), so
+/// the fir is small, and a window without a home indicator has no strip: no fir there (a
 /// rule, the same on every screen of that device).
 /// A function of the window's size and its bottom inset only, not of the screen, the keyboard or the text size, so it is the same
 /// place on every screen and never moves with a push, a pop, a tab or a column. Pure, so the limits are tested.

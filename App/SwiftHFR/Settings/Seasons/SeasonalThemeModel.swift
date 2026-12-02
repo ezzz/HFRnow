@@ -104,15 +104,22 @@ final class SeasonalThemeModel {
     /// not matter (THEMES.md §4 rule 1).
     var showsFir: Bool { drawnTheme == .noelSoft && firEnabled }
 
-    /// The composers open in the app, by view (reply, new topic, private message, edit, the moderator's alert; docked, sheet or
-    /// cover; any window): one source for « a composer is open », kept by `marksComposerOpen()` as each one appears and goes.
-    private(set) var openComposers: Set<UUID> = []
+    /// The composers open in the app, by view and the scene each is in (reply, new topic, private message, edit, the moderator's
+    /// alert; docked, sheet or cover): one source for « a composer is open », kept by `marksComposerOpen()` as each one appears and
+    /// goes, and cleared of a scene's entries when that scene disconnects, so a closed window never leaves the fir hidden.
+    private(set) var openComposers: [UUID: String?] = [:]
     /// A composer is open anywhere: the fir hides (THEMES.md §4 rule 5).
     var hasOpenComposer: Bool { !openComposers.isEmpty }
 
-    /// A composer view appeared (`isOpen`) or went; idempotent, so a view that appears twice counts once.
-    func composer(_ id: UUID, isOpen: Bool) {
-        if isOpen { openComposers.insert(id) } else { openComposers.remove(id) }
+    /// A composer view appeared (`isOpen`) or went; idempotent, so a view that appears twice counts once. `scene` is its scene's
+    /// session identifier, when known.
+    func composer(_ id: UUID, scene: String? = nil, isOpen: Bool) {
+        if isOpen { openComposers[id] = .some(scene) } else { openComposers[id] = nil }
+    }
+
+    /// A scene went away (a closed window): its composers are gone with it, whether or not their views saw it.
+    func sceneDisconnected(_ scene: String) {
+        openComposers = openComposers.filter { $0.value != scene }
     }
 
     /// The arrival sleigh and the objects crossing Noël soft (PR 2).

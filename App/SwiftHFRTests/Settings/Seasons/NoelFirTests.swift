@@ -112,6 +112,63 @@ struct NoelFirTests {
         #expect(!model.hasOpenComposer)
     }
 
+    /// #1630 round 3: a window closed with its composer open takes the composer with it, so the fir is never stuck hidden, and
+    /// the composers of another window still hide it.
+    @MainActor @Test func aDisconnectedSceneTakesItsComposersWithIt() {
+        let model = SeasonalThemeModel(store: InMemorySettingsStore())
+        let first = UUID(), second = UUID(), third = UUID()
+        model.composer(first, scene: "A", isOpen: true)
+        model.composer(second, scene: "A", isOpen: true)
+        model.composer(third, scene: "B", isOpen: true)
+        model.sceneDisconnected("A")
+        #expect(model.hasOpenComposer, "the composer of scene B still hides the fir")
+        model.sceneDisconnected("B")
+        #expect(!model.hasOpenComposer, "every scene is gone: the fir shows again")
+        // A late `onDisappear` of a composer the disconnect already cleared is harmless.
+        model.composer(first, isOpen: false)
+        #expect(!model.hasOpenComposer)
+    }
+
+    /// #1630 round 3, hosted: the modifier every composer carries marks the model open while its view is in a window and clears it
+    /// once the view is removed (not a source-text check).
+    @MainActor @Test func aComposerViewMarksTheModelWhileItIsShown() async throws {
+        let model = SeasonalThemeModel(store: InMemorySettingsStore())
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        window.rootViewController = UIHostingController(rootView: Color.clear.marksComposerOpen().environment(model))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        #expect(await Self.wait { model.hasOpenComposer }, "the composer was never marked open")
+        window.rootViewController = UIHostingController(rootView: Color.clear)
+        #expect(await Self.wait { !model.hasOpenComposer }, "the composer's mark stayed after its view went")
+    }
+
+    /// Polls `condition` for up to five seconds.
+    @MainActor private static func wait(_ condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(5)
+        while !condition() {
+            if clock.now > deadline { return false }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return true
+    }
+
+    /// #1625, round 3 (operator arbitration, 2026-12-02): the fir's frame lies entirely below the frames of the bars. Stand-ins are
+    /// the frames measured on an iPhone 18 Pro (402 x 874, portrait) in the round-3 review probe: the floating tab bar's Plus tab
+    /// platter at x 282-377, y 791-853, and the reader's refresh and reply pill at x 268-374, y 798-846.
+    @Test func theFirLiesBelowTheFramesOfTheBars() throws {
+        let plusTabPlatter = CGRect(x: 282, y: 791, width: 95, height: 62)
+        let readerPill = CGRect(x: 268, y: 798, width: 106, height: 48)
+        let result = try layout()
+        for bar in [plusTabPlatter, readerPill] {
+            #expect(result.fir.minY >= bar.maxY, "the fir starts above the bottom of a bar")
+            #expect(!result.fir.intersects(bar))
+            #expect(!result.gift.intersects(bar))
+        }
+    }
+
     /// #1625, on the rendered pixels: the layer is hosted in a real window with a home indicator's inset and drawn. There is no pixel
     /// of the fir where the bars are (a floating bar ends at the strip's top; a pill and a tab bar are above it), and there are some
     /// in the strip, in the trailing half and clear of the home indicator.

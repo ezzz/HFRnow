@@ -22,6 +22,10 @@ private struct SeasonalDecorationsModifier: ViewModifier {
         content
             // The Samain art on the screens' backgrounds fades while the witch sweeps (`SamainBackdrop`).
             .environment(\.seasonalDecorationsHidden, model.packing.hidesDecorations)
+            // A window closed with a composer open takes its composers with it (iPad), so the fir never stays hidden.
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
+                if let scene = note.object as? UIScene { model.sceneDisconnected(scene.session.persistentIdentifier) }
+            }
             .overlay {
                 // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play.
                 if model.drawnTheme == .noelSoft {
@@ -113,10 +117,12 @@ extension View {
 private struct ComposerOpenMark: ViewModifier {
     @Environment(SeasonalThemeModel.self) private var seasonal: SeasonalThemeModel?
     @State private var id = UUID()
+    @State private var window = WindowReference()
 
     func body(content: Content) -> some View {
         content
-            .onAppear { seasonal?.composer(id, isOpen: true) }
+            .background(WindowReader(reference: window))
+            .onAppear { seasonal?.composer(id, scene: window.window?.windowScene?.session.persistentIdentifier, isOpen: true) }
             .onDisappear { seasonal?.composer(id, isOpen: false) }
     }
 }

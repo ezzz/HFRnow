@@ -105,8 +105,8 @@ struct SnowEmitterViewTests {
         #expect(view.emitterLocalTime >= before)
     }
 
-    /// #1628: flakes leave the emitter downwards. A `CAEmitterLayer` measures the direction from the x axis, so `.pi` is down the
-    /// screen and `.pi / 2` is sideways: with the latter every flake flew along the top edge, a thin strip of snow (measured on the
+    /// #1628: flakes leave the emitter downwards. On a `CAEmitterLayer`, `.pi` sends flakes down the screen and `.pi / 2` sideways
+    /// (measured on the simulator): with the latter every flake flew along the top edge, a thin strip of snow (measured on the
     /// simulator: flakes stayed within about 25 pt of the band's top at any velocity).
     @Test func flakesLeaveTheEmitterDownwards() throws {
         let view = SnowEmitterUIView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
