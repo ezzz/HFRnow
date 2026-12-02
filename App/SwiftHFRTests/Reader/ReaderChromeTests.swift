@@ -87,6 +87,7 @@ struct ReaderChromeTests {
         doux.lightStyle = .doux
         let noelModel = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: ThemeCatalog.bundled)
         noelModel.select(try #require(ThemeCatalog.bundled.themes.first { $0.id == "noel-abuse" }))
+        #expect(rgb(ReaderPageStrip.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF]) // Legacy, light
         // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
         #expect(rgb(ReaderPageStrip.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
         #expect(rgb(ReaderPageStrip.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
@@ -101,6 +102,7 @@ struct ReaderChromeTests {
             .appending(path: "SwiftHFR/Reader/ReaderPageControls.swift")
         let text = try String(contentsOf: url, encoding: .utf8)
         #expect(text.components(separatedBy: ".background(Self.backdrop(for: appearance)").count == 2, "the bubble's strip draws it")
+        #expect(text.contains("state.strip.centre.isEmpty ? Color.clear : Self.backdrop"), "and only while it holds the bubble")
         // The web view's own fill follows the theme too, not `.systemBackground` (black in dark).
         let controller = try String(
             contentsOf: url.deletingLastPathComponent().appending(path: "ReaderWebController+Scripts.swift"), encoding: .utf8

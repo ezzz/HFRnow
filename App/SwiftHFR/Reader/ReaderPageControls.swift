@@ -181,7 +181,8 @@ struct ReaderPageStrip: View {
                         .buttonStyle(.glass)
                 }
                 .padding(.vertical, 4)
-                .background(Self.backdrop(for: appearance), ignoresSafeAreaEdges: .bottom)
+                // Only while it holds the bubble (the page's end): mid page the page still runs under the empty strip (LOT-186).
+                .background(state.strip.centre.isEmpty ? Color.clear : Self.backdrop(for: appearance), ignoresSafeAreaEdges: .bottom)
         } else if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
             let state = buttons.state(page)
             HStack {
