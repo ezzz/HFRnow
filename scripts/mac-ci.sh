@@ -6,7 +6,7 @@
 #
 # TEMPORARY WORKAROUND, NOT THE NORM (operator, 2026-12-02): used only when GitHub's hosted macOS runners fail on
 # infrastructure (« not acquired », lost or stalled runner) on an approved PR. No required check is skipped (#1632): with
-# the operator's repository variable MAC_CI_WORKAROUND on, the CI jobs pass on the commit statuses this script posts on the
+# the operator's flag file .github/mac-ci-workaround set to `on`, the CI jobs pass on the commit statuses this script posts on the
 # exact head sha it validated (contexts app-tests/mac and engine-tests/mac, read by scripts/mac_validation_gate.py).
 # Procedure and limits: docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
 #
@@ -301,7 +301,7 @@ post_status() {  # <sha> <context> <success|failure> <description> <target url>
 
 POST_RC=0
 if [ "$POST" -eq 1 ]; then
-  body="$LINE"$'\n'"$ENGINE_LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623, #1632): no required check is skipped; the Mac's commit statuses on this head satisfy the CI jobs only while the operator has switched MAC_CI_WORKAROUND on."
+  body="$LINE"$'\n'"$ENGINE_LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623, #1632): no required check is skipped; the Mac's commit statuses on this head satisfy the CI jobs only while the operator has switched the workaround on (.github/mac-ci-workaround)."
   # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIEL); a human's does not.
   [ -z "${CLAUDECODE:-}" ] || body="$body$FOOTER_CLAUDE"
   if COMMENT_URL="$(gh pr comment "$PR" --repo "$REPO" --body "$body")" && COMMENT_URL="$(printf '%s\n' "$COMMENT_URL" | tail -n 1)"; then
