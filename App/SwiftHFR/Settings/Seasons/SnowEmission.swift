@@ -13,6 +13,10 @@ nonisolated struct SnowEmission: Equatable, Sendable {
     static let radii: ClosedRange<Double> = 1.5...3
     /// A flake's opacity, faintest to strongest: the snow stays behind the text in importance.
     static let opacities: ClosedRange<Double> = 0.55...0.90
+    /// The direction a flake leaves the emitter in, in radians. `.pi` sends flakes down the screen. #1619 had `.pi / 2`, which flew
+    /// them sideways along the band's top edge: a thin strip of snow instead of the band (#1628; measured on the simulator, where
+    /// flakes stayed within about 25 pt of the top at any velocity and filled the band with `.pi`).
+    static let emissionLongitude = Double.pi
     /// Sideways drift of a flake as an angle either side of straight down, in radians.
     static let drift = 0.15
     /// Diameter in points of the one image every flake scales from (the largest flake).

@@ -104,6 +104,29 @@ final class SeasonalThemeModel {
     /// not matter (THEMES.md §4 rule 1).
     var showsFir: Bool { drawnTheme == .noelSoft && firEnabled }
 
+    /// The composers open in the app, by view, each with a way to ask which scene it is in now (reply, new topic, private message,
+    /// edit, the moderator's alert; docked, sheet or cover): one source for « a composer is open », kept by `marksComposerOpen()`
+    /// as each one appears and goes. The scene is resolved when a scene disconnects, not when the composer appears: a sheet's
+    /// content appears before its window exists.
+    private(set) var openComposers: [UUID: @MainActor () -> String?] = [:]
+    /// A composer is open anywhere: the fir hides (THEMES.md §4 rule 5).
+    var hasOpenComposer: Bool { !openComposers.isEmpty }
+
+    /// A composer view appeared (`isOpen`) or went; idempotent, so a view that appears twice counts once. `scene` answers the
+    /// session identifier of the scene the view is in at the time of the question (nil: no window).
+    func composer(_ id: UUID, scene: @escaping @MainActor () -> String? = { nil }, isOpen: Bool) {
+        if isOpen { openComposers[id] = scene } else { openComposers[id] = nil }
+    }
+
+    /// A scene went away (a closed window): its composers are gone with it, whether or not their views saw it. A composer that
+    /// is in no window any more goes too.
+    func sceneDisconnected(_ scene: String) {
+        openComposers = openComposers.filter { entry in
+            let current = entry.value()
+            return current != nil && current != scene
+        }
+    }
+
     /// The arrival sleigh and the objects crossing Noël soft (PR 2).
     @ObservationIgnored let crossings: NoelCrossingModel
     /// The elves of the packing (PR 3).

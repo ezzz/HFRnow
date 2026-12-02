@@ -75,6 +75,20 @@ final class SnowEmitterUIView: UIView {
     /// The emitter's clock, in its own time: stands still while paused. For tests.
     var emitterLocalTime: TimeInterval { emitter.convertTime(CACurrentMediaTime(), from: nil) }
 
+    /// What the emitter is set to now, read back from the layer. For tests.
+    var emitterState: EmitterState? {
+        guard let cell = emitter.emitterCells?.first else { return nil }
+        return EmitterState(velocity: cell.velocity, longitude: cell.emissionLongitude, lifetime: cell.lifetime, frame: emitter.frame)
+    }
+
+    /// The emitter's settings as read back from the layer.
+    struct EmitterState {
+        var velocity: CGFloat
+        var longitude: CGFloat
+        var lifetime: Float
+        var frame: CGRect
+    }
+
     /// A new band size for a running emitter: the frame, the line flakes are born on, and the cell's speeds, set in place.
     private func retune(for emission: SnowEmission) {
         // A standalone layer animates these implicitly: the new band applies at once.
@@ -115,7 +129,7 @@ final class SnowEmitterUIView: UIView {
         cell.lifetime = Float(emission.lifetime)
         cell.velocity = emission.velocity
         cell.velocityRange = emission.velocityRange
-        cell.emissionLongitude = .pi / 2
+        cell.emissionLongitude = SnowEmission.emissionLongitude
         cell.emissionRange = SnowEmission.drift
         cell.scale = emission.scale
         cell.scaleRange = emission.scaleRange
