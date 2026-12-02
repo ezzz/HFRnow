@@ -172,9 +172,7 @@ public enum HopResponseParser {
             else { continue }
             guard
                 let url = HFRURL.absolute(raw, relativeTo: requestURL),
-                url.scheme == "https",
-                url.host(percentEncoded: false) == HFRURL.forumHost,
-                url.port == nil || url.port == 443
+                ForumOrigin.isForumPage(url)
             else { return nil }
             return url
         }

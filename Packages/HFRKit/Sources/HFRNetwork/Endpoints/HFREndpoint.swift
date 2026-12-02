@@ -8,7 +8,7 @@ import HFRModels
 /// Invalid input (page below 1, private category in a forum list, too short a query) throws `NetworkError.invalidRequest`.
 public enum HFREndpoint {
     /// Scheme and host of the forum (`Classes/k.m:37-40`).
-    public static let host = "https://forum.hardware.fr"
+    public static let host = "https://" + ForumOrigin.host
     /// The `config` of every page except the global search (HFR-PROTOCOL header).
     static let config = "hfr.inc"
     /// The `config` of the global search only (`ObjCForumSearchWorker.m:31`).

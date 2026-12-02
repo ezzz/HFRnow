@@ -193,7 +193,7 @@ public struct TopicFlagFlow: Sendable {
                 throw .network(error)
             }
         }
-        guard PostingFlow.isForumPage(response.url),
+        guard ForumOrigin.isForumPage(response.url),
               let actions = try? MessageActionsParser.actions(in: response.decodedText().text),
               let link = actions.last?.favoriteURL,
               FlagLink(link, path: TopicFlagAction.addFavorite.linkPath ?? "")?.topic == topic
@@ -256,7 +256,7 @@ public struct TopicFlagFlow: Sendable {
         let seed = await session.hashCheckSeed()
         let response = try await Exchange.send(request, through: session)
         // The session follows redirects to any `hardware.fr` host (LOT-042): only a forum page can be this topic's.
-        guard PostingFlow.isForumPage(response.url) else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
+        guard ForumOrigin.isForumPage(response.url) else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
         let html = response.decodedText().text
         guard
             let metadata = try? TopicPageMetadataParser.parse(html: html, pageURL: response.url.absoluteString),

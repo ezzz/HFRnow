@@ -124,7 +124,7 @@ public struct DeletePrivateMessageFlow: Sendable {
     /// The MP list page HFR refreshes to after the delete: `/forum1.php` of the forum with exactly one `cat=prive`.
     static func isPrivateMessageList(_ url: URL) -> Bool {
         guard
-            url.scheme == "https", url.host == "forum.hardware.fr", url.path == "/forum1.php",
+            ForumOrigin.isForumPage(url), url.path == "/forum1.php",
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
         else { return false }
         return items.filter { $0.name == "cat" }.map(\.value) == ["prive"]

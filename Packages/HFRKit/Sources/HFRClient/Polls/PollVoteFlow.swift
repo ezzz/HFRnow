@@ -117,7 +117,7 @@ extension PollVoteFlow {
         else { return false }
         guard name.hasPrefix("sujet_\(topic.topic)_"), name.hasSuffix(".htm") else { return false }
         let page = name.dropFirst("sujet_\(topic.topic)_".count).dropLast(".htm".count)
-        return FlagLink.positiveInteger(String(page)) != nil
+        return PositiveInteger.parse(String(page)) != nil
     }
 }
 
@@ -154,8 +154,8 @@ struct PollVoteForm: Sendable, Equatable {
             values.append(value)
         }
         guard
-            let category = hiddenFields["cat"].flatMap(FlagLink.positiveInteger),
-            let post = hiddenFields["numeropost"].flatMap(FlagLink.positiveInteger)
+            let category = hiddenFields["cat"].flatMap(PositiveInteger.parse),
+            let post = hiddenFields["numeropost"].flatMap(PositiveInteger.parse)
         else { throw .unsupportedPoll }
         guard options.contains(where: { $0.id == choice }) else { throw .invalidChoice }
         self.values = values

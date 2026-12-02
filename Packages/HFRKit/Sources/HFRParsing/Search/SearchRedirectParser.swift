@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 import SwiftSoup
 
 /// Reads the redirect of the global search waiting page (HFR-PROTOCOL S1, S2).
@@ -35,8 +36,7 @@ public enum SearchRedirectParser {
             else { continue }
             guard
                 let url = HFRURL.absolute(target),
-                url.scheme == "https",
-                url.host(percentEncoded: false) == HFRURL.forumHost
+                ForumOrigin.isForumPage(url)
             else { throw .invalidValue(field: "search redirect URL") }
             return url
         }

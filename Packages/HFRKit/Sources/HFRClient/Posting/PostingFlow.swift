@@ -131,7 +131,7 @@ public struct PostingFlow: Sendable {
     func loadForm(
         at url: URL, through session: any PostingSession, timeout: Double = formTimeout
     ) async throws(PostingError) -> PostingForm {
-        guard Self.isForumPage(url) else { throw .invalidFormURL }
+        guard ForumOrigin.isForumPage(url) else { throw .invalidFormURL }
         if Task.isCancelled { throw .network(.cancelled) }
         let seed = await session.hashCheckSeed()
         let response: HTTPResponse
@@ -141,7 +141,7 @@ public struct PostingFlow: Sendable {
             throw .network(error)
         }
         // Redirects may end on another `hardware.fr` host: its token and pseudo must not be posted to the forum.
-        guard Self.isForumPage(response.url) else { throw .invalidFormURL }
+        guard ForumOrigin.isForumPage(response.url) else { throw .invalidFormURL }
         let html = response.decodedText().text
         let form: ForumForm
         let layout: HopFormLayout
@@ -186,7 +186,7 @@ public struct PostingFlow: Sendable {
         guard
             let path = form.form.action,
             let url = URL(string: path, relativeTo: HFRURL.base)?.absoluteURL,
-            Self.isForumPage(url)
+            ForumOrigin.isForumPage(url)
         else { throw .missingAction }
         let body = try PostingBody.make(
             form: form.form, layout: form.layout, text: text, overrides: overrides, checkboxes: boxes
@@ -261,14 +261,6 @@ public struct PostingFlow: Sendable {
     /// 1463-1470` @ 87fe0d1c), not the 10 s of the list loads: a forum slow to start the page must not fail a send that
     /// legacy completed (#1375).
     static let formTimeout: Double = 60
-
-    /// An `https` page of the forum host, default port, no user info: where the session's cookies and token may go.
-    static func isForumPage(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "https"
-            && url.host(percentEncoded: false)?.lowercased() == HFRURL.forumHost
-            && (url.port == nil || url.port == 443)
-            && url.user == nil && url.password == nil
-    }
 
     /// A page without the form: HFR's logged-out sentence means the session expired, anything else is reported with the
     /// page's own `.hop` text.
