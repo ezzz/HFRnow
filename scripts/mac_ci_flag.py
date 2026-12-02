@@ -2,7 +2,7 @@
 """Switch of the CI's Mac-validated macOS jobs (#1637): the file `.github/mac-ci-workaround`, read from the commit under test.
 
 The workaround is on only when the file holds `on` (trimmed, case-insensitive). An absent file, an unreadable one or any
-other content is off. Temporary, operator-switched, never the norm: docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
+other content is off (a UTF-8 byte-order mark included: save the file without one). Temporary, operator-switched, never the norm: docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
 
   scripts/mac_ci_flag.py [.github/mac-ci-workaround]   # prints `workaround=on` or `workaround=off` (a job output line)
 """
