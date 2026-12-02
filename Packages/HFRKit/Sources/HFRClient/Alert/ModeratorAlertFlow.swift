@@ -79,7 +79,7 @@ public struct ModeratorAlertFlow: Sendable {
             throw .network(error)
         }
         // Redirects may end on another `hardware.fr` host: its token must not be posted to the forum.
-        guard PostingFlow.isForumPage(response.url) else { throw .invalidLink }
+        guard ForumOrigin.isForumPage(response.url) else { throw .invalidLink }
         let html = response.decodedText().text
         let page = try? HopResponseParser.classify(html: html, context: .alertPrepare, requestURL: response.url)
         switch page?.kind {

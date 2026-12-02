@@ -72,6 +72,8 @@ public struct GroupRosterFlow: Sendable {
     /// The `newdest` value of `members`, joined as HFR serves it and as the captured edits sent it (", ", `W74`, `W75`).
     static func roster(_ members: [String], for form: PostingForm) throws(GroupRosterError) -> String {
         guard form.shape == .reply, form.isPrivateThread, form.groupMembers != nil else { throw .rosterNotOffered }
+        // Lower-case only, not `PseudoKey`: this dedupes the names HFR itself compares for `newdest`, and only case is known to
+        // matter there (`W74`, `W75`); dropping format characters could merge two names HFR keeps apart (#1552).
         var seen: Set<String> = []
         let names = members.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }

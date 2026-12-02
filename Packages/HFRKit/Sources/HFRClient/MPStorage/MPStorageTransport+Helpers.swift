@@ -29,7 +29,7 @@ extension MPStorageTransport {
     /// (`R60a`'s toolbar: `/message.php?config=hfr.inc&cat=prive&post=<post>&numreponse=<n>&…`, HFR-PROTOCOL §6c LOT-031).
     static func isEditLink(_ url: URL, post: Int, numreponse: Int) -> Bool {
         guard
-            PostingFlow.isForumPage(url),
+            ForumOrigin.isForumPage(url),
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
             components.path == "/message.php"
         else { return false }

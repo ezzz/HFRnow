@@ -34,7 +34,7 @@ once (the transport never retries). The only other request is a write's session 
 
 1. **Link writes** — `addFavorite(link:in:)` (`addflag.php`) and `removeFlag(link:in:)` (`delflag.php`) are
    state-changing GETs of a link HFR printed. `FlagLink` accepts the link only when it is `https` on `forum.hardware.fr`,
-   default port, no user info (the posting rule, `PostingFlow.isForumPage`), its path is **exactly** the write's
+   default port, no user info (the posting rule, `ForumOrigin.isForumPage`), its path is **exactly** the write's
    (`/user/addflag.php`, `/user/delflag.php`), and its query has `config=hfr.inc`, one `cat` that is a forum category above 0
    and one positive ASCII `post` (`R21`, `P03a`, `P03d`); a repeated one of those is refused (the server may read either
    copy). Anything else is `invalidLink`, nothing sent. The fragment is dropped; the other parameters (`numreponse`,
