@@ -2,16 +2,19 @@
 # Local run of the CI "App build + tests" job on the maintainer's Mac, for one pull request (#1623).
 #
 #   scripts/mac-ci.sh 1608            # run, print the result line
-#   scripts/mac-ci.sh 1608 --post     # run, then post the result line on the PR
+#   scripts/mac-ci.sh 1608 --post     # run App and engine jobs, post the result comment and the two commit statuses
 #
 # TEMPORARY WORKAROUND, NOT THE NORM (operator, 2026-12-02): used only when GitHub's hosted macOS runners fail on
-# infrastructure (« not acquired », lost or stalled runner) on an approved PR. The required check stays the GitHub job;
-# a green local run lets the operator decide a bypass merge for that PR, nothing more. Procedure and limits:
-# docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
+# infrastructure (« not acquired », lost or stalled runner) on an approved PR. No required check is skipped (#1632): with
+# the operator's repository variable MAC_CI_WORKAROUND on, the CI jobs pass on the commit statuses this script posts on the
+# exact head sha it validated (contexts app-tests/mac and engine-tests/mac, read by scripts/mac_validation_gate.py).
+# Procedure and limits: docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
 #
 # What it does: refuses a fork PR, a closed PR or one not based on dev-swift; builds a clean detached worktree at the
 # PR's head with dev-swift merged in (as CI's merge ref has it); runs the CI App job's commands, flags included, on a
 # fresh simulator of its own, then the generic Release build; refuses to report when the PR's head moved during the run.
+# With --post it also runs the CI engine job (swift test on HFRKit, the iOS Simulator build of HFRKit-Package), posts the
+# result comment, then one commit status per context on the validated sha (never on a moved head, re-read right before).
 # It builds without the keys file, exactly as CI does (operator, 2026-12-02, #1624): xcodebuild writes every build
 # setting into its log, so a copied keys file would end up in the logs kept on the Mac. Runs with the macOS bash 3.2.
 set -euo pipefail
@@ -22,6 +25,11 @@ SCHEME="SwiftHFR"
 PROJECT="App/SwiftHFR.xcodeproj"
 # The CI test step's limit (.github/workflows/ci.yml): a hung test fails the run instead of holding the Mac.
 TEST_TIMEOUT_MIN="${MAC_CI_TEST_TIMEOUT_MIN:-85}"
+# The engine job's step limit: CI has none, a hung test must not hold the Mac for ever.
+ENGINE_TIMEOUT_MIN="${MAC_CI_ENGINE_TIMEOUT_MIN:-30}"
+# Commit status contexts read by scripts/mac_validation_gate.py (#1634).
+CTX_APP="app-tests/mac"
+CTX_ENGINE="engine-tests/mac"
 # Seconds between the TERM and the KILL of a build that has to stop (timeout, interruption).
 KILL_GRACE_SEC="${MAC_CI_KILL_GRACE_SEC:-30}"
 # Seconds between two reads of the PR's head after the run, when gh fails.
@@ -54,13 +62,17 @@ Temporary workaround for starved GitHub macOS runners, operator-validated, not t
 (docs/agents/ORCHESTRATION.md, "Local App run on the Mac").
 
 Options:
-  --post          post the result line as a comment on the PR (gh)
+  --post          also run the engine job (swift test on HFRKit + iOS Simulator build), post the result as a comment on
+                  the PR, then post the commit statuses app-tests/mac and engine-tests/mac (state success|failure,
+                  target = the comment) on the exact head sha validated; nothing is posted if the head moved
   --keep          keep the worktree and DerivedData (default: removed after the run; logs are kept)
   --ignore-load   run even if the 1-minute load is >= 8 or free memory < 30 %
   -h, --help      this help
 
-Environment: MAC_CI_DIR (work folder, default <repo>/build/mac-ci), MAC_CI_TEST_TIMEOUT_MIN (default 85).
-Exit status: 0 green, 1 tests or a build failed, 2 refused (nothing reported).
+Environment: MAC_CI_DIR (work folder, default <repo>/build/mac-ci), MAC_CI_TEST_TIMEOUT_MIN (default 85),
+MAC_CI_ENGINE_TIMEOUT_MIN (default 30).
+Exit status: 0 green, 1 tests or a build failed (wins over 3, the warning still prints), 2 refused (nothing reported),
+3 green but the comment or a status could not be posted.
 EOF
 }
 
@@ -82,6 +94,7 @@ esac
 for tool in git gh xcodebuild xcrun python3; do
   command -v "$tool" >/dev/null 2>&1 || refuse "$tool not found on PATH."
 done
+[ "$POST" -eq 0 ] || command -v swift >/dev/null 2>&1 || refuse "swift not found on PATH (needed for the engine job)."
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || refuse "Run it from a checkout of $REPO."
 
 if [ "$IGNORE_LOAD" -eq 0 ]; then
@@ -124,13 +137,14 @@ stop_build() {
   wait "$BUILD_PID" 2>/dev/null || true
   BUILD_PID=""
 }
+# shellcheck disable=SC2329  # invoked by the EXIT trap below
 cleanup() {
   stop_build
   if [ -n "$SIM_ID" ]; then xcrun simctl delete "$SIM_ID" >/dev/null 2>&1 || true; fi
   git -C "$ROOT" update-ref -d "$PR_REF" >/dev/null 2>&1 || true
   if [ "$KEEP" -eq 0 ]; then
     git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || true
-    rm -rf "$DD"
+    rm -rf "$DD" "$DD-engine"
   fi
 }
 trap cleanup EXIT
@@ -220,14 +234,44 @@ BUILD_PID=$!
 wait "$BUILD_PID" || RELEASE="FAILED"
 BUILD_PID=""
 
+# ---------------------------------------------------------------- engine job (--post only)
+# The commands of the CI "HFRKit tests (macOS) + iOS 27 build" job (ci.yml, engine-apple). Sets STEP_RC (124: limit hit).
+run_step() {  # <log> <minutes> <dir under the worktree> <command...>
+  local log="$1" mins="$2" dir="$3"; shift 3
+  ( cd "$WT/$dir" && exec "$@" ) >"$log" 2>&1 &
+  BUILD_PID=$!
+  local limit=$(( $(date +%s) + mins * 60 )); STEP_RC=0
+  while kill -0 "$BUILD_PID" 2>/dev/null; do
+    if [ "$(date +%s)" -gt "$limit" ]; then stop_build; STEP_RC=124; break; fi
+    sleep 1
+  done
+  if [ -n "$BUILD_PID" ]; then wait "$BUILD_PID" || STEP_RC=$?; BUILD_PID=""; fi
+}
+ENGINE_TEST="n/a"; ENGINE_BUILD="n/a"
+if [ "$POST" -eq 1 ]; then
+  info "Engine: swift test on HFRKit (CI command, up to $ENGINE_TIMEOUT_MIN min; log: $LOGS/engine-test.log)"
+  run_step "$LOGS/engine-test.log" "$ENGINE_TIMEOUT_MIN" . swift test --package-path Packages/HFRKit --parallel
+  if [ "$STEP_RC" -eq 0 ]; then ENGINE_TEST="OK"; elif [ "$STEP_RC" -eq 124 ]; then ENGINE_TEST="STOPPED AT $ENGINE_TIMEOUT_MIN MIN"; else ENGINE_TEST="FAILED"; fi
+  info "Engine: iOS Simulator build of HFRKit-Package (log: $LOGS/engine-build.log)"
+  # ci.yml's command, run from Packages/HFRKit; only the DerivedData is the run's own, so the cleanup removes it.
+  run_step "$LOGS/engine-build.log" "$ENGINE_TIMEOUT_MIN" Packages/HFRKit xcodebuild build -scheme HFRKit-Package \
+    -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+    -derivedDataPath "$DD-engine"
+  if [ "$STEP_RC" -eq 0 ]; then ENGINE_BUILD="OK"; elif [ "$STEP_RC" -eq 124 ]; then ENGINE_BUILD="STOPPED AT $ENGINE_TIMEOUT_MIN MIN"; else ENGINE_BUILD="FAILED"; fi
+fi
+
 # ---------------------------------------------------------------- result
-# A gh hiccup is not a moved head: retry, and tell an unreadable answer from a different sha.
-NOW_SHA=""
-for attempt in 1 2 3; do
-  NOW_SHA="$(pr_field headRefOid 2>/dev/null)" || NOW_SHA=""
-  [ -z "$NOW_SHA" ] || break
-  [ "$attempt" -eq 3 ] || sleep "$RETRY_SEC"
-done
+# A gh hiccup is not a moved head: retry, and tell an unreadable answer from a different sha. Sets NOW_SHA ("" if unreadable).
+read_head() {
+  NOW_SHA=""
+  local attempt
+  for attempt in 1 2 3; do
+    NOW_SHA="$(pr_field headRefOid 2>/dev/null)" || NOW_SHA=""
+    [ -z "$NOW_SHA" ] || break
+    [ "$attempt" -eq 3 ] || sleep "$RETRY_SEC"
+  done
+}
+read_head
 [ -n "$NOW_SHA" ] || refuse "Could not read #$PR's head after the run (gh): check it, then post by hand or run again."
 [ "$NOW_SHA" = "$HEAD_SHA" ] || refuse "#$PR's head moved during the run (was $SHORT): nothing reported, run again."
 
@@ -237,15 +281,59 @@ elif [ "$PASSED" = "?" ]; then LINE="$LINE. Result bundle unreadable (test step 
 elif [ "$TEST_RC" -ne 0 ] && [ "$FAILED" = "0" ]; then LINE="$LINE. Test step failed (exit $TEST_RC) with no failed test: build or launch error"; fi
 [ -z "$FAILED_NAMES" ] || LINE="$LINE. Failed: $FAILED_NAMES"
 
+ENGINE_GREEN=1
+if [ "$POST" -eq 1 ] && { [ "$ENGINE_TEST" != "OK" ] || [ "$ENGINE_BUILD" != "OK" ]; }; then ENGINE_GREEN=0; fi
 GREEN=0
 [ "$TEST_RC" -eq 0 ] && [ "$TIMED_OUT" -eq 0 ] && [ "$FAILED" = "0" ] && [ "$RELEASE" = "OK" ] && GREEN=1
-if [ "$GREEN" -eq 1 ]; then ok "$LINE"; else ko "$LINE"; fi
-
+APP_GREEN="$GREEN"
+ENGINE_LINE=""
 if [ "$POST" -eq 1 ]; then
-  body="$LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623): the required GitHub check is unchanged; a bypass merge is the operator's decision for this PR."
+  ENGINE_LINE="Local engine run: #$PR head $SHORT — swift test $ENGINE_TEST, iOS 27 simulator build $ENGINE_BUILD, Xcode $XCODE_VERSION"
+  if [ "$ENGINE_GREEN" -eq 1 ]; then ok "$ENGINE_LINE"; else ko "$ENGINE_LINE"; GREEN=0; fi
+fi
+if [ "$APP_GREEN" -eq 1 ]; then ok "$LINE"; else ko "$LINE"; fi
+
+# One commit status of the validated sha. The description is cut at 140 characters (GitHub's limit).
+post_status() {  # <sha> <context> <success|failure> <description> <target url>
+  local desc="${4:0:140}"
+  gh api -X POST "repos/$REPO/statuses/$1" -f "state=$3" -f "context=$2" -f "description=$desc" -f "target_url=$5" >/dev/null
+}
+
+POST_RC=0
+if [ "$POST" -eq 1 ]; then
+  body="$LINE"$'\n'"$ENGINE_LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623, #1632): no required check is skipped; the Mac's commit statuses on this head satisfy the CI jobs only while the operator has switched MAC_CI_WORKAROUND on."
   # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIEL); a human's does not.
   [ -z "${CLAUDECODE:-}" ] || body="$body$FOOTER_CLAUDE"
-  gh pr comment "$PR" --repo "$REPO" --body "$body" >/dev/null
-  ok "Posted on #$PR"
+  if COMMENT_URL="$(gh pr comment "$PR" --repo "$REPO" --body "$body")" && COMMENT_URL="$(printf '%s\n' "$COMMENT_URL" | tail -n 1)"; then
+    ok "Posted on #$PR"
+  else
+    COMMENT_URL=""
+    warn "Could not post the result comment on #$PR (gh): the statuses link to the PR instead."
+    POST_RC=3
+  fi
+  case "$COMMENT_URL" in https://*) ;; *) COMMENT_URL="https://github.com/$REPO/pull/$PR" ;; esac
+  # Never a status on a moved head: read it again right before posting (the comment and the retries took time).
+  read_head
+  if [ -z "$NOW_SHA" ]; then
+    warn "Could not read #$PR's head before posting the statuses (gh): no status posted. Post them by hand or run again."
+    POST_RC=3
+  elif [ "$NOW_SHA" != "$HEAD_SHA" ]; then
+    warn "#$PR's head moved to ${NOW_SHA:0:8} (validated $SHORT): no status posted, run again."
+    POST_RC=3
+  else
+    app_state=failure; [ "$APP_GREEN" -eq 1 ] && app_state=success
+    eng_state=failure; [ "$ENGINE_GREEN" -eq 1 ] && eng_state=success
+    app_desc="$PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator iOS $RUNTIME_VER"
+    [ "$TIMED_OUT" -eq 0 ] || app_desc="$app_desc, test step timed out"
+    eng_desc="swift test $ENGINE_TEST, iOS 27 simulator build $ENGINE_BUILD, Xcode $XCODE_VERSION"
+    if post_status "$HEAD_SHA" "$CTX_APP" "$app_state" "$app_desc" "$COMMENT_URL" \
+       && post_status "$HEAD_SHA" "$CTX_ENGINE" "$eng_state" "$eng_desc" "$COMMENT_URL"; then
+      ok "Statuses posted on ${SHORT}: $CTX_APP $app_state, $CTX_ENGINE $eng_state"
+    else
+      warn "Posting a commit status failed (gh): check ${SHORT}'s statuses, post by hand or run again."
+      POST_RC=3
+    fi
+  fi
 fi
 [ "$GREEN" -eq 1 ] || exit 1
+exit "$POST_RC"
