@@ -222,6 +222,9 @@ public enum SettingKey {
     public static let seasonalThemesAutomatic = Setting.bool("season.automatic", default: true)
     /// `season.animations` (new): seasonal animations play (THEMES.md §4); off counts as Reduce Motion. Device-only.
     public static let seasonalAnimations = Setting.bool("season.animations", default: true)
+    /// `season.fir` (#1616, new): the snowy fir and its gift stand in the corner (THEMES.md §4). Static art, so it is independent of
+    /// the animation setting and Reduce Motion. Device-only.
+    public static let seasonalFir = Setting.bool("season.fir", default: true)
     /// `season.noel.activeYear` (new): the season whose Noël theme is on, so a theme left on any number of years ago is restored.
     public static let noelActiveYear = Setting<Int?>(
         key: "season.noel.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
@@ -274,7 +277,8 @@ public enum SettingKey {
         nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
         mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
-        seasonalThemesAutomatic, seasonalAnimations, noelActiveYear, samainActiveYear, experimentalModernComposer, experimentalSearchTab,
+        seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
+        experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted
     ]
 

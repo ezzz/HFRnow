@@ -37,7 +37,7 @@ import Testing
             "HFRswiftGlobalTopicListFlag",
             "icon_previous", "icon_revert_asked",
             // LOT-166: the two seasonal toggles, new.
-            "season.automatic", "season.animations", "season.noel.activeYear", "season.samain.activeYear",
+            "season.automatic", "season.animations", "season.fir", "season.noel.activeYear", "season.samain.activeYear",
             // #903: the Réglages › Expérimental switches, new.
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
             "experimental.denseRows", "experimental.imageLoadingChoice",
@@ -95,6 +95,7 @@ import Testing
         #expect(store.value(for: SettingKey.rehostMaxDimension) == .px1200)
         #expect(store.value(for: SettingKey.seasonalThemesAutomatic))
         #expect(store.value(for: SettingKey.seasonalAnimations))
+        #expect(store.value(for: SettingKey.seasonalFir))
         #expect(store.value(for: SettingKey.noelActiveYear) == nil)
         // #903: every experimental switch is off; the modern composer too since #855 delivered legacy's.
         #expect(!store.value(for: SettingKey.experimentalModernComposer))

@@ -38,10 +38,10 @@ struct AccountsView: View {
                         }
                     }
                     if accounts.storeProblem == nil {
-                        Section {
+                        ThemedSection {
                             Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
                         } footer: {
-                            Text(Self.footer).themedSectionHeader()
+                            Text(Self.footer)
                         }
                     }
                 }

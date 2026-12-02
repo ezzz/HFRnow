@@ -136,8 +136,6 @@ final class ReaderWebController: NSObject {
         webView.backgroundColor = .systemBackground
         trackUnderPageBackground()
         configureScrollEdges()
-        // Falling snow pauses while the page scrolls (LOT-166).
-        SeasonalScrollActivity.shared.track(webView.scrollView)
         messageMenu.attach(to: webView)
         pullWatcher.track(webView.scrollView, progress: { [weak self] in self?.pullProgressChanged(top: $0, bottom: $1) },
                           pulled: { [weak self] in self?.pulledPastEnd($0) })
