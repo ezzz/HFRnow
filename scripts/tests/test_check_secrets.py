@@ -67,7 +67,7 @@ class WiringTests(unittest.TestCase):
                 if "ALLOW_MISSING_SECRETS" in text:
                     hits.append(path.relative_to(ROOT).as_posix())
         self.assertEqual(sorted(hits), [".github/workflows/ci.yml", ".github/workflows/compile-check.yml",
-                                        "scripts/release-testflight.sh"])
+                                        "scripts/mac-ci.sh", "scripts/release-testflight.sh"])
         ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
         compile_check = (WORKFLOWS / "compile-check.yml").read_text(encoding="utf-8")
         for text, expected in ((ci, 2), (compile_check, 1)):
@@ -79,6 +79,14 @@ class WiringTests(unittest.TestCase):
         text = (ROOT / "scripts/release-testflight.sh").read_text(encoding="utf-8")
         # The only mention is the unset that keeps an exported opt-out out of the archive.
         self.assertEqual(re.findall(r"^.*ALLOW_MISSING_SECRETS.*$", text, re.M), ["unset ALLOW_MISSING_SECRETS"])
+
+    def test_mac_ci_passes_the_opt_out_exactly_as_ci_does(self):
+        text = (ROOT / "scripts/mac-ci.sh").read_text(encoding="utf-8")
+        # One mention: the flags shared by its two xcodebuild commands, as the CI App job passes them (#1624).
+        lines = re.findall(r"^.*ALLOW_MISSING_SECRETS.*$", text, re.M)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES)", lines[0])
+        self.assertEqual(len(re.findall(r'exec xcodebuild build [^\n]*"\$\{COMMON\[@\]\}"', text)), 2)
 
     def test_pbxproj_object_ids_are_unique(self):
         project = PROJECT.read_text(encoding="utf-8")

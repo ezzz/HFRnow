@@ -101,7 +101,11 @@ jobs:
     if: >-
       ${{ !cancelled()
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true') }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27' }}
+    # MAC_CI_WORKAROUND (#1632): while the operator has set the repository variable to `on`, this job does not use a macOS runner;
+    # it passes only on the Mac's own status on this exact sha (scripts/mac_validation_gate.py). Off or absent: unchanged.
+    runs-on: ${{ vars.MAC_CI_WORKAROUND == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
+    permissions: { contents: read, statuses: read }
     steps:
       - name: Draft PR (the macOS run starts when the PR is marked ready for review)
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
@@ -110,10 +114,21 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Mac validation (MAC_CI_WORKAROUND is on, #1632)
+        if: ${{ vars.MAC_CI_WORKAROUND == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 scripts/mac_validation_gate.py --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && swift --version
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
       - name: Test on macOS
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
         run: swift test --package-path Packages/HFRKit --parallel
       - name: Build for iOS 27 (simulator SDK)
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
         working-directory: Packages/HFRKit
         run: >-
           xcodebuild build -scheme HFRKit-Package
@@ -162,7 +177,11 @@ jobs:
     if: >-
       ${{ !cancelled()
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27' }}
+    # MAC_CI_WORKAROUND (#1632): while the operator has set the repository variable to `on`, this job does not use a macOS runner;
+    # it passes only on the Mac's own status on this exact sha (scripts/mac_validation_gate.py). Off or absent: unchanged.
+    runs-on: ${{ vars.MAC_CI_WORKAROUND == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
+    permissions: { contents: read, statuses: read }
     # The test step's 85 minutes plus the Release build (3 to 8 minutes) and the setup (under 1); kept tight because a stalled
     # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
     timeout-minutes: 100
@@ -174,8 +193,18 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Mac validation (MAC_CI_WORKAROUND is on, #1632)
+        if: ${{ vars.MAC_CI_WORKAROUND == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 scripts/mac_validation_gate.py --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
       - name: Pick an iPhone simulator on iOS 27.0
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
         id: sim
         shell: bash
         # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
@@ -197,6 +226,7 @@ jobs:
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
         # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
@@ -211,6 +241,7 @@ jobs:
           -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
           -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
+        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
         run: >-
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
