@@ -18,12 +18,9 @@ nonisolated enum NoelTitleArt {
     static let snowDepth: CGFloat = 0.12
 
     /// The garland pieces side by side from the leading edge, as many as cover `width` (the last one cut at the text's end); none
-    /// for an empty width.
+    /// for an empty width. The backdrop's tiling, at the title's height.
     static func garland(width: CGFloat) -> [CGRect] {
-        guard width.isFinite, width > 0 else { return [] }
-        let piece = garlandHeight * NoelAbuseLayout.garlandAspectRatio
-        let count = Int((width / piece).rounded(.up))
-        return (0..<count).map { CGRect(x: CGFloat($0) * piece, y: 0, width: piece, height: garlandHeight) }
+        NoelAbuseLayout.garlandPieces(width: width, height: garlandHeight, y: 0)
     }
 
     static var color: Color { Color(uiColor: red.uiColor) }
@@ -68,10 +65,7 @@ private struct NoelTitleArtModifier: ViewModifier {
     private var garland: some View {
         GeometryReader { proxy in
             ForEach(NoelTitleArt.garland(width: proxy.size.width).enumerated(), id: \.offset) { piece in
-                Image("NoelGarland")
-                    .resizable()
-                    .frame(width: piece.element.width, height: piece.element.height)
-                    .position(x: piece.element.midX, y: piece.element.midY)
+                ArtImage(name: "NoelGarland", frame: piece.element)
             }
         }
         .frame(height: NoelTitleArt.garlandHeight)

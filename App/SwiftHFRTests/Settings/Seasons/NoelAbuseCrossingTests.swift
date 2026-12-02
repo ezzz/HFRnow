@@ -115,5 +115,40 @@ struct NoelAbuseCrossingTests {
         #expect(NoelCrossingLayer.pause(arrivalPending: false, remaining: 0.1) == .milliseconds(250))
         #expect(NoelCrossingLayer.pause(arrivalPending: false, remaining: 0) == .seconds(15))
         #expect(NoelCrossingLayer.pause(arrivalPending: false, remaining: 20 * 60) == .seconds(15))
+        // Noël abusé's early one, due but held back (the lock, the keyboard): asked again every half second, not 15 s later.
+        #expect(NoelCrossingLayer.pause(arrivalPending: false, remaining: 0, awaitsFirst: true) == .milliseconds(500))
+        #expect(NoelCrossingLayer.pause(arrivalPending: false, remaining: 1.7, awaitsFirst: true) == .milliseconds(1700))
+    }
+
+    @Test func theEarlyOneIsAwaitedUntilSomethingCrosses() throws {
+        let crossings = model()
+        #expect(crossings.awaitsFirst(under: .noelAbuse))
+        #expect(!crossings.awaitsFirst(under: .soft))
+        crossings.sceneChanged(scene, active: true)
+        clock.now += 2
+        let first = try #require(ask(crossings))
+        #expect(!crossings.awaitsFirst(under: .noelAbuse))
+        crossings.finish(first.id)
+    }
+
+    private static func source(_ path: String) throws -> String {
+        try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appending(path: "SwiftHFR/\(path)"),
+            encoding: .utf8
+        )
+    }
+
+    /// What reaches the screen: the layer asks with the active theme's schedule and pause, and the app-root overlay draws the snow,
+    /// drifts and fir for both Noël themes (a revert to `.noelSoft` or to the default schedule fails here).
+    @Test func theLayersUseTheThemesScheduleAndBothNoelThemesDrawTheSnow() throws {
+        let layer = try Self.source("Settings/Seasons/NoelCrossingLayer.swift")
+        #expect(layer.contains("let schedule = seasonal.activeTheme?.crossingSchedule ?? .soft"))
+        #expect(layer.contains("items: items, schedule: schedule)"))
+        #expect(layer.contains("awaitsFirst: crossings.awaitsFirst(under: schedule)"))
+        let root = try Self.source("Settings/Seasons/SeasonalDecorations.swift")
+        #expect(root.contains("if model.drawsNoelSnow {"))
+        #expect(!root.contains("drawnTheme == .noelSoft"))
     }
 }

@@ -48,11 +48,11 @@ struct NoelCrossingLayer: View {
         )
     }
 
-    /// How long the watch waits before asking again: half a second while the arrival waits for a clear screen, else 15 s, or just
-    /// the time left when the next crossing is due sooner than that (Noël abusé's first one, 2 s after the launch; never under a
-    /// quarter of a second). A crossing already due waits for a clear screen at the usual 15 s.
-    static func pause(arrivalPending: Bool, remaining: TimeInterval) -> Duration {
-        if arrivalPending { return .milliseconds(500) }
+    /// How long the watch waits before asking again: half a second while the arrival, or Noël abusé's early first crossing once
+    /// due (`awaitsFirst`), waits for a clear screen; else 15 s, or just the time left when the next crossing is due sooner than
+    /// that (never under a quarter of a second). Any other crossing already due waits for a clear screen at the usual 15 s.
+    static func pause(arrivalPending: Bool, remaining: TimeInterval, awaitsFirst: Bool = false) -> Duration {
+        if arrivalPending || (awaitsFirst && remaining <= 0) { return .milliseconds(500) }
         guard remaining > 0, remaining < 15 else { return .seconds(15) }
         return .milliseconds(Int((max(remaining, 0.25) * 1000).rounded()))
     }
@@ -92,8 +92,11 @@ struct NoelCrossingLayer: View {
                     crossings.finish(crossing.id)
                 }
             } else {
-                let remaining = crossings.remaining(under: schedule)
-                try? await Task.sleep(for: Self.pause(arrivalPending: crossings.arrivalPending, remaining: remaining))
+                let pause = Self.pause(
+                    arrivalPending: crossings.arrivalPending, remaining: crossings.remaining(under: schedule),
+                    awaitsFirst: crossings.awaitsFirst(under: schedule)
+                )
+                try? await Task.sleep(for: pause)
             }
         }
     }

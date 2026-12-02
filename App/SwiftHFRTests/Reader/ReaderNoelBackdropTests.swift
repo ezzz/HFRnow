@@ -98,8 +98,10 @@ struct ReaderNoelBackdropWebTests: ReaderWebTesting {
     }
 
     private struct Probe: Decodable {
-        /// The body's background alpha.
+        /// The background alpha of the page's root, body and message.
+        var root: Double
         var body: Double
+        var message: Double
         /// Per selector, its contrast over each base; nil when nothing matches.
         var ratios: [[Double]?]
     }
@@ -124,7 +126,9 @@ struct ReaderNoelBackdropWebTests: ReaderWebTesting {
                 return Math.max(a, b) / Math.min(a, b);
             };
             return JSON.stringify({
+                root: rgba(getComputedStyle(document.documentElement).backgroundColor)[3],
                 body: rgba(getComputedStyle(document.body).backgroundColor)[3],
+                message: rgba(getComputedStyle(document.querySelector('article.message')).backgroundColor)[3],
                 ratios: \(selectors).map((s) => {
                     const e = document.querySelector(s);
                     return e ? \(bases).map((b) => ratioOver(e, b)) : null;
@@ -158,7 +162,7 @@ struct ReaderNoelBackdropWebTests: ReaderWebTesting {
             return seen != nil
         })
         let result = try #require(seen)
-        #expect(result.body == 0, "the page paints over the backdrop")
+        #expect(result.root == 0 && result.body == 0 && result.message == 0, "the page paints over the backdrop")
         for (selector, ratios) in zip(Self.selectors, result.ratios) {
             guard let ratios else {
                 Issue.record("nothing matches \(selector)")

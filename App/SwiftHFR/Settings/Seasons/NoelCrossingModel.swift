@@ -82,6 +82,10 @@ final class NoelCrossingModel {
         return schedule.gap(draw: gapDraw)
     }
 
+    /// The schedule's early first crossing is still to come: nothing has crossed since the launch (the layer then asks often once it
+    /// is due, so a screen that clears late does not hold it back 15 s).
+    func awaitsFirst(under schedule: CrossingSchedule) -> Bool { !hasCrossed && schedule.first != nil }
+
     /// How long the next crossing still waits under `schedule` (zero once due), for the layer's next question.
     func remaining(under schedule: CrossingSchedule) -> TimeInterval {
         max(0, due(under: schedule) - foregroundTime)
