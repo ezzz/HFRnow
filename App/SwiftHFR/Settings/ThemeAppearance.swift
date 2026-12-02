@@ -189,8 +189,10 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The reader page's background, for the web view's own layer (what shows while the page bounces past its ends): the system's
-    /// in light, the page's `--app-dark-background` in dark.
+    /// in light, the page's `--app-dark-background` in dark; nothing when the screen's drawn backdrop shows through the page
+    /// (`readerShowsBackdrop`, Noël abusé).
     var readerBackground: UIColor {
+        if readerShowsBackdrop { return .clear }
         if let surface = themeColor(\.surface) { return surface }
         let dark = readerSurfaces.first { $0.variable == "--app-dark-background" }?.color.uiColor ?? .black
         let light = lightScreenBackground?.uiColor
@@ -226,8 +228,11 @@ struct ThemeAppearance: Equatable, Sendable {
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
         }
         let font = readerFontFamily.map { "s.setProperty('--app-theme-font', '\($0)');" } ?? "s.removeProperty('--app-theme-font');"
+        // The page is transparent over the screen's drawn backdrop (`readerShowsBackdrop`, #1617), its surface otherwise (a live
+        // switch); read only under `data-app-theme`, so Legacy's page never sees it.
+        let page = readerShowsBackdrop ? "s.setProperty('--app-theme-page', 'transparent');" : "s.removeProperty('--app-theme-page');"
         let flag = "document.documentElement.setAttribute('data-app-theme', '');"
-        return (["(() => { const s = document.documentElement.style;"] + lines + [font, flag, "})();"]).joined(separator: " ")
+        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, flag, "})();"]).joined(separator: " ")
     }
 }
 

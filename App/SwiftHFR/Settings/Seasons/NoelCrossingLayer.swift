@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The arrival item and the objects crossing Noël soft or Spooktober soft, in the band between the bars of one scene (THEMES.md §4
-/// rules 4–9).
-/// It asks `NoelCrossingModel` now and then (every 15 s, every half second while the sleigh waits: never per frame), draws the
+/// The arrival item and the objects crossing Noël soft, Noël abusé or Spooktober soft, in the band between the bars of one scene
+/// (THEMES.md §4 rules 4–9).
+/// It asks `NoelCrossingModel` now and then (every 15 s, sooner when the next crossing is due before that, every half second while
+/// the sleigh waits: never per frame), draws the
 /// crossing only while it runs, and stops it as soon as the keyboard, a sheet, an alert or the lock comes up.
 struct NoelCrossingLayer: View {
     let seasonal: SeasonalThemeModel
@@ -47,6 +48,15 @@ struct NoelCrossingLayer: View {
         )
     }
 
+    /// How long the watch waits before asking again: half a second while the arrival waits for a clear screen, else 15 s, or just
+    /// the time left when the next crossing is due sooner than that (Noël abusé's first one, 2 s after the launch; never under a
+    /// quarter of a second). A crossing already due waits for a clear screen at the usual 15 s.
+    static func pause(arrivalPending: Bool, remaining: TimeInterval) -> Duration {
+        if arrivalPending { return .milliseconds(500) }
+        guard remaining > 0, remaining < 15 else { return .seconds(15) }
+        return .milliseconds(Int((max(remaining, 0.25) * 1000).rounded()))
+    }
+
     /// What restarts the watch.
     private struct WatchKey: Equatable {
         var isWatching: Bool
@@ -62,8 +72,10 @@ struct NoelCrossingLayer: View {
             seasonal.dropOverlaysOutOfSeason()
             let windowHeight = scene.window.window?.bounds.height ?? area.height
             let items = seasonal.activeTheme?.crossingItems ?? NoelCrossingItem.crossing
+            let schedule = seasonal.activeTheme?.crossingSchedule ?? .soft
             if let crossing = crossings.crossing(
-                for: scene.id, on: .init(area: area, windowHeight: windowHeight, items: items), screen: scene.state,
+                for: scene.id, on: .init(area: area, windowHeight: windowHeight, items: items, schedule: schedule),
+                screen: scene.state,
                 animationsAllowed: seasonal.animationsAllowed, crossingsOn: seasonal.activeTheme?.hasCrossings == true
             ) {
                 // Real time on screen: the model's clock schedules, it does not animate.
@@ -80,7 +92,8 @@ struct NoelCrossingLayer: View {
                     crossings.finish(crossing.id)
                 }
             } else {
-                try? await Task.sleep(for: crossings.arrivalPending ? .milliseconds(500) : .seconds(15))
+                let remaining = crossings.remaining(under: schedule)
+                try? await Task.sleep(for: Self.pause(arrivalPending: crossings.arrivalPending, remaining: remaining))
             }
         }
     }

@@ -311,6 +311,8 @@ struct NoelFirSwitchTests {
         #expect(store.value(for: SettingKey.seasonalFir) && later.showsFir)
     }
 
+    /// #1617 (operator, 2026-12-02): Noël abusé has the fir and gift too, in addition to its backdrop's tree, under the same switch;
+    /// a theme of another family, or none, has none.
     @Test func theFirIgnoresTheAnimationSettingButNotTheTheme() {
         let clock = SeasonTestClock(1, 12, 2026)
         let model = clock.model(store: InMemorySettingsStore())
@@ -319,6 +321,11 @@ struct NoelFirSwitchTests {
         #expect(!model.snowFalls)
         #expect(model.showsFir)
         model.select(.noelAbuse)
+        #expect(model.showsFir)
+        model.firEnabled = false
+        #expect(!model.showsFir)
+        model.firEnabled = true
+        model.select(nil)
         #expect(!model.showsFir)
     }
 }

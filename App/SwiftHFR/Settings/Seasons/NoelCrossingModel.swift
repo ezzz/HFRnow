@@ -3,10 +3,11 @@ import Foundation
 import Observation
 import UIKit
 
-/// The objects that cross the screen in Noël soft and Spooktober soft and the arrival item (the sleigh; a witch, a ghost, a bat or
-/// a vampire for Samain) (THEMES.md §4 rule 4, §5), one for the app. It counts
-/// foreground time, draws the next gap (20–90 min, never less than 20), and hands one crossing at a time to one scene, only on a
-/// clear screen and with animations allowed; each crossing starts with a light haptic through `HapticFeedback`.
+/// The objects that cross the screen in Noël soft, Noël abusé and Spooktober soft and the arrival item (the sleigh; a witch, a
+/// ghost, a bat or a vampire for Samain) (THEMES.md §4 rule 4, §5), one for the app. It counts foreground time, draws the next gap
+/// (the theme's `CrossingSchedule`: 20–90 min, never less than 20; Noël abusé one 2 s after launch, then 10–20 min), and hands one
+/// crossing at a time to one scene, only on a clear screen and with animations allowed; each crossing starts with a light haptic
+/// through `HapticFeedback`.
 @MainActor
 @Observable
 final class NoelCrossingModel {
@@ -25,9 +26,9 @@ final class NoelCrossingModel {
         let scene: UUID
     }
 
-    /// The shortest and longest foreground time between two crossings (operator, 2026-10-28).
-    static let minGap: TimeInterval = 20 * 60
-    static let maxGap: TimeInterval = 90 * 60
+    /// The shortest and longest foreground time between two crossings of a soft theme (operator, 2026-10-28).
+    static let minGap: TimeInterval = CrossingSchedule.soft.minGap
+    static let maxGap: TimeInterval = CrossingSchedule.soft.maxGap
     /// A crossing object's height (THEMES.md tokens `sizeSoftPt`).
     static let itemHeight: CGFloat = 64
     /// The arrival sleigh: a quarter of the window height, at most 240 pt.
@@ -56,18 +57,34 @@ final class NoelCrossingModel {
     @ObservationIgnored private var activeSince: Date?
     /// The scenes active now: foreground time runs while any is, and a scene gets a crossing only while it is.
     @ObservationIgnored private var activeScenes: Set<UUID> = []
-    /// The foreground time the next crossing waits for.
-    @ObservationIgnored private(set) var nextGap: TimeInterval
+    /// Where the next gap falls in its schedule's range (0 the shortest, 1 the longest): drawn once per gap, so a theme changed
+    /// while it runs keeps the same place in its own range.
+    @ObservationIgnored private var gapDraw: Double
+    /// Something has crossed since the launch: a schedule's `first` crossing is spent.
+    @ObservationIgnored private var hasCrossed = false
+    /// The foreground time the next crossing of a soft theme waits for.
+    var nextGap: TimeInterval { CrossingSchedule.soft.gap(draw: gapDraw) }
     @ObservationIgnored private var lastID = 0
     /// When the current arrival sleigh first started; it is queued again when cut only within `arrivalReplayWindow` of it.
     @ObservationIgnored private var arrivalFirstStart: Date?
 
-    /// Draws the first gap: nothing crosses in the first 20 minutes of foreground time.
+    /// Draws the first gap: on a soft theme nothing crosses in the first 20 minutes of foreground time.
     init(now: @escaping @MainActor () -> Date, random: any SeasonalRandom, haptics: HapticFeedback = .live) {
         self.now = now
         self.random = random
         self.haptics = haptics
-        nextGap = Self.minGap + random.unit() * (Self.maxGap - Self.minGap)
+        gapDraw = random.unit()
+    }
+
+    /// The foreground time, since the last crossing (or the launch), after which the next one may start under `schedule`.
+    func due(under schedule: CrossingSchedule) -> TimeInterval {
+        if !hasCrossed, let first = schedule.first { return first }
+        return schedule.gap(draw: gapDraw)
+    }
+
+    /// How long the next crossing still waits under `schedule` (zero once due), for the layer's next question.
+    func remaining(under schedule: CrossingSchedule) -> TimeInterval {
+        max(0, due(under: schedule) - foregroundTime)
     }
 
     /// Foreground time since the last crossing: only the time the app was active counts.
@@ -112,7 +129,7 @@ final class NoelCrossingModel {
     /// cannot hold the alert back for ever.
     static let arrivalReplayWindow: TimeInterval = 15
 
-    /// `scene`'s layer watches for crossings: Noël soft is on, the sleigh is due, or `scene`'s crossing is playing. The last
+    /// `scene`'s layer watches for crossings: a theme with crossings is on, the sleigh is due, or `scene`'s crossing is playing. The last
     /// one keeps the arrival sleigh going on 25–26/12 (or with automatic themes off), when nothing else is on once it started.
     func shouldWatch(scene: UUID, theme: SeasonalTheme?) -> Bool {
         theme?.hasCrossings == true || arrivalPending || current?.scene == scene
@@ -124,6 +141,8 @@ final class NoelCrossingModel {
         var windowHeight: CGFloat
         /// What may cross while the theme's crossings are on (Noël soft's by default, Spooktober soft's for LOT-191).
         var items: [NoelCrossingItem] = NoelCrossingItem.crossing
+        /// How often they cross (the soft themes' by default, Noël abusé's for #1617).
+        var schedule: CrossingSchedule = .soft
     }
 
     /// The crossing `scene` may start now on `stage`: the arrival item when due, else one of `stage.items` once the gap is spent while
@@ -147,7 +166,7 @@ final class NoelCrossingModel {
             if arrival != nil { arrivalPending = false }
             return arrival
         }
-        guard crossingsOn, !stage.items.isEmpty, foregroundTime >= nextGap else { return nil }
+        guard crossingsOn, !stage.items.isEmpty, foregroundTime >= due(under: stage.schedule) else { return nil }
         let item = pick(from: stage.items)
         let duration = 2.2 + 0.8 * random.unit()
         let height = item == .lightning ? LightningStrike.flashHeight : Self.itemHeight
@@ -198,11 +217,13 @@ final class NoelCrossingModel {
         let size = launch.size
         let arrival = launch.isArrival
         guard let shape = shape(of: launch, area: area) else { return nil }
-        // The gap restarts with the crossing: the next one waits at least 20 minutes of foreground time.
+        // The gap restarts with the crossing: the next one waits a whole gap of foreground time (20 minutes at least on a soft
+        // theme, 10 on Noël abusé).
         let date = now()
         foregroundBefore = 0
         activeSince = date
-        nextGap = Self.minGap + random.unit() * (Self.maxGap - Self.minGap)
+        hasCrossed = true
+        gapDraw = random.unit()
         lastID += 1
         if arrival, arrivalFirstStart == nil { arrivalFirstStart = date }
         let crossing = Crossing(
@@ -239,4 +260,21 @@ final class NoelCrossingModel {
         var path: CrossingPath
         var flashes: [LightningFlash]
     }
+}
+
+/// How often a theme's objects cross (THEMES.md §4 rule 4), in foreground time.
+nonisolated struct CrossingSchedule: Equatable, Sendable {
+    /// The first crossing after the launch, when it comes sooner than a gap; nil: it waits a whole gap like the others.
+    var first: TimeInterval?
+    /// The shortest and longest gap between two crossings.
+    var minGap: TimeInterval
+    var maxGap: TimeInterval
+
+    /// Noël soft and Spooktober soft: 20–90 min apart, never sooner than 20, the first one too (operator, 2026-10-28).
+    static let soft = CrossingSchedule(first: nil, minGap: 20 * 60, maxGap: 90 * 60)
+    /// Noël abusé: one 2 s after the launch, then one every 10–20 min (operator, 2026-12-02, #1617).
+    static let noelAbuse = CrossingSchedule(first: 2, minGap: 10 * 60, maxGap: 20 * 60)
+
+    /// The gap at `draw` in the range (0 the shortest, 1 the longest).
+    func gap(draw: Double) -> TimeInterval { minGap + min(max(draw, 0), 1) * (maxGap - minGap) }
 }
