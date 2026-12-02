@@ -38,6 +38,11 @@ class GateTests(unittest.TestCase):
                          st("failure", created="2026-12-02T10:00:00Z", ident=1)]
         self.assertTrue(gate.check(SHA, CTX, pages(newer_success))[0])
 
+    def test_created_at_orders_before_id(self):
+        rows = [st("failure", created="2026-12-02T11:00:00Z", ident=1),
+                st("success", created="2026-12-02T10:00:00Z", ident=2)]
+        self.assertFalse(gate.check(SHA, CTX, pages(rows))[0])
+
     def test_pending_and_error_fail(self):
         for state in ("pending", "error", "failure"):
             self.assertFalse(gate.check(SHA, CTX, pages([st(state)]))[0], state)
