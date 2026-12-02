@@ -5,7 +5,8 @@ import SwiftUI
 // Section titles, sidebar title and the three-column Bookmarks and Alertes Qualitay follow `iPadSidebarRoot` @ 87fe0d1c
 // (`MainWindow.swift:1849-1901`, GAP-211, GAP-218, #685). The iPhone Duo's inner screen gets it too, its topic full width in
 // portrait (`prefersDetailOnlyTopic`, `MainWindow.swift:1390-1396, 1755-1762, 2128-2135, 2215-2217, 2281-2290` @ 87fe0d1c,
-// LOT-147, GAP-215).
+// LOT-147, GAP-215). Rounded section cards (`listLook()`) where legacy keeps the system sidebar style (`MainWindow.swift:1878-1903`
+// @ 87fe0d1c, no list style): operator decision of 2026-12-02, #1627, extending GAP-1107 to the sidebar.
 /// The split root of a regular-width iPad and of the unfolded iPhone Duo: the legacy sidebar (lists, tools, Plus entries), with
 /// the topic list and the reader beside it.
 struct RootSidebarView: View {

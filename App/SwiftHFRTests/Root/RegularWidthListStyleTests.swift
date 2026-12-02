@@ -129,6 +129,31 @@ struct RegularWidthListStyleTests {
         collectionViews(in: view).min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
     }
 
+    /// The sidebar's rows, the card's frame and the colours sampled after a layout pass (#1627).
+    private struct SidebarSample {
+        var frames: [CGRect] = []
+        var list = CGRect.zero
+        var beside: [UInt8] = []
+        var inside: [UInt8] = []
+        var tinted: [UInt8] = []
+    }
+
+    /// One sample of the sidebar with `row` (0 to 2, the Forum section) selected: the column beside its card, another row of the
+    /// card, and the selected row's right side.
+    private func sidebarSample(in window: UIWindow, row: Int) -> SidebarSample {
+        window.layoutIfNeeded()
+        guard let list = sidebarList(in: window) else { return SidebarSample() }
+        let frames = list.visibleCells.sorted { $0.frame.minY < $1.frame.minY }.map { $0.convert($0.bounds, to: nil) }
+        guard frames.count >= 4 else { return SidebarSample(frames: frames) }
+        let selected = frames[row], other = frames[(row + 1) % 3]
+        return SidebarSample(
+            frames: frames, list: list.convert(list.bounds, to: nil),
+            beside: colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY)),
+            inside: colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY)),
+            tinted: colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
+        )
+    }
+
     /// #1627: the sidebar's section groups are the rounded cards of every other list, and the selected row's tint follows the
     /// card at its first, middle and last row. The Forum section is Catégories, Favoris, Messages (rows 0 to 2 of the list).
     @Test(arguments: [(RootTab.categories, 0), (.favorites, 1), (.messages, 2)])
@@ -148,39 +173,18 @@ struct RegularWidthListStyleTests {
         window.isHidden = false
         defer { window.isHidden = true }
         model.selectedDestination = .tab(tab)
-        /// The sidebar's rows, the card's frame and the colours sampled after a layout pass.
-        struct Sample {
-            var frames: [CGRect] = []
-            var list = CGRect.zero
-            var beside: [UInt8] = []
-            var inside: [UInt8] = []
-            var tinted: [UInt8] = []
-        }
-        func sample() -> Sample {
-            window.layoutIfNeeded()
-            guard let list = sidebarList(in: window) else { return Sample() }
-            let frames = list.visibleCells.sorted { $0.frame.minY < $1.frame.minY }.map { $0.convert($0.bounds, to: nil) }
-            guard frames.count >= 4 else { return Sample(frames: frames) }
-            let selected = frames[row], other = frames[(row + 1) % 3]
-            return Sample(
-                frames: frames, list: list.convert(list.bounds, to: nil),
-                beside: colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY)),
-                inside: colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY)),
-                tinted: colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
-            )
-        }
         // Polled on every try with a layout pass (the selection reaches the sidebar a frame later), then again after 20 more
         // passes: the highlight has to survive them (#1572).
-        var now = sample()
+        var now = sidebarSample(in: window, row: row)
         await until(every: .milliseconds(50)) {
-            now = sample()
+            now = sidebarSample(in: window, row: row)
             return now.tinted.count == 3 && now.tinted != now.inside
         }
         for _ in 0..<20 {
             try await Task.sleep(for: .milliseconds(20))
             window.layoutIfNeeded()
         }
-        now = sample()
+        now = sidebarSample(in: window, row: row)
         try #require(now.frames.count >= 4, "sidebar rows: \(now.frames.count)")
         let selected = now.frames[row]
         // The column beside the card is read inside the sidebar, not off its edge.
