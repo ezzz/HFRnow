@@ -1,5 +1,6 @@
 import CoreGraphics
 @testable import SwiftHFR
+import SwiftUI
 import Testing
 
 /// LOT-186: the reader's bottom bar (legacy ‹ › and page menu, #428) and the scroll math with the page under the bars.
@@ -67,6 +68,30 @@ struct ReaderChromeTests {
         #expect(state(true, .inset).bar.isEmpty && state(false, .inset).bar.isEmpty)
         #expect(state(false, .inset).strip.leading == [.previous, .next] && state(true, .inset).strip.leading == [.previous, .next])
         #expect(!state(true, .inset).stripKeepsHeight && !state(true, .bottomBar).stripKeepsHeight)
+    }
+
+    /// #1622: the strip under the page drew nothing, so the reader's black showed through under the « N / M » bubble. It now has
+    /// the reader's page colour for the theme (what the web view's layer shows), in light and in dark.
+    @Test func theStripUnderThePageHasTheReadersBackgroundForTheTheme() throws {
+        func rgb(_ color: Color, dark: Bool) -> [Int] {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+                .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return [red, green, blue].map { Int(($0 * 255).rounded()) }
+        }
+        let catalog = try ThemeFixtures.catalog()
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
+        var doux = ThemeAppearance.standard
+        doux.lightStyle = .doux
+        for theme in [ThemeAppearance.standard, doux, model.appearance] {
+            for dark in [false, true] {
+                #expect(rgb(ReaderPageStrip.backdrop(for: theme), dark: dark) == rgb(Color(uiColor: theme.readerBackground), dark: dark))
+            }
+        }
+        // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
+        #expect(rgb(ReaderPageStrip.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
+        #expect(rgb(ReaderPageStrip.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
     }
 
     @Test func thePageMenuOffersTheLastThreePagesAfterPageOne() {

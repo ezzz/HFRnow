@@ -158,6 +158,12 @@ struct ReaderPageStrip: View {
     @ScaledMetric(relativeTo: .body) private var keptHeight: CGFloat = 44
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    @Environment(\.themeAppearance) private var appearance
+
+    /// What lies behind the strip (#1622): the reader's page colour for the theme, the one the web view's layer shows
+    /// (`ReaderWebController.applyUnderPageBackground`), so the strip continues the page instead of showing what is under the
+    /// reader (black). A dynamic colour: a flip of light and dark changes a value, not the view's identity.
+    static func backdrop(for theme: ThemeAppearance) -> Color { Color(uiColor: theme.readerBackground) }
 
     var body: some View {
         // EXPERIMENTAL(modernComposer, #904): replaces the strip by the docked composer while it is open (#1569).
@@ -175,6 +181,7 @@ struct ReaderPageStrip: View {
                         .buttonStyle(.glass)
                 }
                 .padding(.vertical, 4)
+                .background(Self.backdrop(for: appearance), ignoresSafeAreaEdges: .bottom)
         } else if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
             let state = buttons.state(page)
             HStack {
@@ -192,6 +199,7 @@ struct ReaderPageStrip: View {
             .buttonStyle(.glass)
             .padding(.horizontal)
             .padding(.vertical, 4)
+            .background(Self.backdrop(for: appearance), ignoresSafeAreaEdges: .bottom)
         }
     }
 }
