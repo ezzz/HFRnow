@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import HFRStorage
 @testable import SwiftHFR
+import SwiftUI
 import Testing
 import UIKit
 
@@ -17,7 +18,7 @@ struct NoelFirTests {
     private static var band: CGSize {
         CGSize(
             width: window.width,
-            height: window.height - safeTop - safeBottom - NoelBand.topBand - NoelBand.bottomBand
+            height: window.height - safeTop - safeBottom - NoelBand<EmptyView>.topBand - NoelBand<EmptyView>.bottomBand
         )
     }
 
@@ -57,14 +58,14 @@ struct NoelFirTests {
     /// toolbar with the reader's « + » and the composer's controls, and the home indicator under it.
     @Test func theFirStaysBetweenTheBarsOfTheWindow() throws {
         let result = try layout()
-        let top = Self.safeTop + NoelBand.topBand
-        let bottomLimit = Self.window.height - Self.safeBottom - NoelBand.bottomBand
+        let top = Self.safeTop + NoelBand<EmptyView>.topBand
+        let bottomLimit = Self.window.height - Self.safeBottom - NoelBand<EmptyView>.bottomBand
         let inWindow = result.bounds.offsetBy(dx: 0, dy: top)
         #expect(inWindow.minY >= top)
         #expect(inWindow.maxY <= bottomLimit + 0.001)
         #expect(inWindow.maxX <= Self.window.width)
         // The bottom band is at least what the tab bar and the toolbar need (the reader's « + » sits in it).
-        #expect(NoelBand.bottomBand >= 64)
+        #expect(NoelBand<EmptyView>.bottomBand >= 64)
     }
 
     @Test func noFirInABandTooSmallForIt() throws {
