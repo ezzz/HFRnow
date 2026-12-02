@@ -459,6 +459,10 @@ table.quote-blocked.quote-hide-author:not(.open) > * > tr > td > b.s1::before { 
    spoiler writes --text on its own background, not the spoiler's text. --app-theme-font is the theme's design (unset: the
    declaration is invalid and the body keeps the system family it inherits). */
 :where(:root[data-app-theme]) body { font-family: var(--app-theme-font); }
+/* The screen's drawn backdrop shows through the page (Noël abusé, #1617; ThemeAppearance.readerShowsBackdrop sets --app-theme-page
+   to transparent): the body paints nothing; quotes, code and spoilers keep their own surfaces, and --background stays the surface
+   for the mixes. */
+:where(:root[data-app-theme]) body { background: var(--app-theme-page, var(--background)); }
 :where(:root[data-app-theme]) a { color: var(--link); }
 :where(:root[data-app-theme]) :is(table.citation, table.oldcitation, table.quote) { color: var(--text); }
 /* A theme's quote surface (the default look has none, #819); the visibility tints keep theirs. */

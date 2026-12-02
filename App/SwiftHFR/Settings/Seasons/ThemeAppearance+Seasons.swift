@@ -1,5 +1,6 @@
 import HFRModels
 import HFRStorage
+import UIKit
 
 // Port of HFRswift/Swift/Common.swift (ThemeUserColorStore.actionTintColor, dynamicActionTintColor: `.red` while
 // theme_noel_disabled is off, `:610-612, 625-627`) @ 87fe0d1c. Differences: drawn over the user's colours, never stored (GAP-147).
@@ -31,5 +32,17 @@ extension ThemeAppearance {
         copy.themeFontDesign = theme.fontDesign
         copy.themeDecorations = theme.decorations
         return copy
+    }
+
+    /// The screens' drawn backdrop shows behind the reader too (#1617, THEMES.md « Where LOT-188 draws each token »): Noël abusé's
+    /// art, at `NoelAbuseLayout.artOpacity` on its `background`, as in the lists. The page, the web view and the strip under the
+    /// page are transparent over it; the quotes, code and spoilers keep their own opaque surfaces.
+    var readerShowsBackdrop: Bool { themeDecorations == SeasonalTheme.noelAbuseDecorations }
+
+    /// An opaque colour for what stands in for the page (the refresh cover): the page's background, or with the drawn backdrop
+    /// the screen's `background` under it.
+    var readerOpaqueBackground: UIColor {
+        guard readerShowsBackdrop, let background = themeColor(\.background) else { return readerBackground }
+        return background
     }
 }

@@ -63,8 +63,8 @@ private struct NoelAbuseBackdrop: View {
     }
 }
 
-/// One piece of art at its frame, in the backdrop's coordinates.
-private struct ArtImage: View {
+/// One piece of art at its frame, in its container's coordinates (the backdrop's, a title's garland band).
+struct ArtImage: View {
     let name: String
     let frame: CGRect
 

@@ -27,8 +27,9 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                 if let scene = note.object as? UIScene { model.sceneDisconnected(scene.session.persistentIdentifier) }
             }
             .overlay {
-                // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play.
-                if model.drawnTheme == .noelSoft {
+                // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play. Noël abusé has them too
+                // (#1617): it forces the dark appearance, so its flakes are white on its green.
+                if model.drawsNoelSnow {
                     ZStack {
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
@@ -41,7 +42,7 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                     .animation(.easeIn(duration: NoelPackingModel.duration * 0.6), value: model.packing.hidesDecorations)
                 }
             }
-            // The sleigh crosses on any theme (25–26/12, automatic themes off); the small objects in Noël soft only.
+            // The sleigh crosses on any theme (25–26/12, automatic themes off); the small objects in Noël soft and Noël abusé.
             .overlay { NoelBand { NoelCrossingLayer(seasonal: model, isCovered: isCovered) } }
             .overlay { NoelBand { NoelPackingLayer(seasonal: model, isCovered: isCovered) } }
             // 14 July, on any theme (LOT-194).

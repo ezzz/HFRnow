@@ -94,7 +94,11 @@ struct ReaderChromeTests {
         // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
         #expect(rgb(ReaderPageStrip.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
         #expect(rgb(ReaderPageStrip.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
-        #expect(rgb(ReaderPageStrip.backdrop(for: noelModel.appearance), dark: true) == [0x0B, 0x3A, 0x22])
+        // #1617: Noël abusé's drawn backdrop runs behind the reader, so its strip paints nothing over it.
+        var alpha: CGFloat = 1
+        UIColor(ReaderPageStrip.backdrop(for: noelModel.appearance)).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            .getRed(nil, green: nil, blue: nil, alpha: &alpha)
+        #expect(alpha == 0)
     }
 
     /// #1622: the strip's views have no unit seam; this guards that the bubble's strip draws the backdrop (the pills above a tab bar
