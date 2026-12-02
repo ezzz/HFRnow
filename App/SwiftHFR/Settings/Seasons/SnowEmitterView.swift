@@ -77,9 +77,13 @@ final class SnowEmitterUIView: UIView {
 
     /// A new band size for a running emitter: the frame, the line flakes are born on, and the cell's speeds, set in place.
     private func retune(for emission: SnowEmission) {
+        // A standalone layer animates these implicitly: the new band applies at once.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         emitter.frame = bounds
         emitter.emitterPosition = CGPoint(x: bounds.midX, y: -SnowEmission.radii.upperBound)
         emitter.emitterSize = CGSize(width: bounds.width, height: 1)
+        CATransaction.commit()
         let values: [(String, Any)] = [
             ("lifetime", Float(emission.lifetime)), ("velocity", emission.velocity), ("velocityRange", emission.velocityRange)
         ]

@@ -93,13 +93,14 @@ struct SnowEmitterViewTests {
         #expect(view.emitterLocalTime - frozen > 0.25)
     }
 
-    @Test func aResizeKeepsTheFlakesInTheAir() {
+    @Test func aResizeKeepsTheFlakesInTheAir() async throws {
         let view = view()
+        try await Task.sleep(for: .milliseconds(300))
         let before = view.emitterLocalTime
         view.frame.size.height = 560
         view.setNeedsLayout()
         view.layoutIfNeeded()
-        // A rebuild would restart the clock one lifetime back; a retune leaves it running.
+        // A rebuild restarts the clock at one lifetime (about 25.3 s), 0.3 s behind where it was; a retune leaves it running.
         #expect(view.emitterLocalTime >= before)
     }
 }
