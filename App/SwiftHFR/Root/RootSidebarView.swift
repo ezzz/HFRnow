@@ -103,13 +103,16 @@ struct RootSidebarView: View {
                             )
                             .badge(badge(of: destination))
                             .tag(destination)
-                            .themedListRow(isSelected: destination == model.sidebarDestination)
+                            .listLookRow(isSelected: destination == model.sidebarDestination)
                     }
                 } header: {
                     Text(section.title).themedSectionHeader()
                 }
             }
         }
+        // The canonical list look (#1627, operator 2026-12-02 on #572): each section is the rounded card of every other list, and a
+        // selected row's tint (`listLookRow`) is clipped to its shape, so no square corner sticks out of the first or last row.
+        .listLook()
         .navigationTitle("Hardware.fr")
         .accountMenuToolbarItem()
         // Legacy's sidebar column, in both splits (`MainWindow.swift:1903` @ 87fe0d1c).

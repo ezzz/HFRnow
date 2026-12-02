@@ -122,6 +122,64 @@ struct RegularWidthListStyleTests {
         }
     }
 
+    /// The sidebar's list: the leftmost one of the root.
+    private func sidebarList(in view: UIView) -> UICollectionView? {
+        func lists(_ view: UIView) -> [UICollectionView] {
+            ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
+        }
+        return lists(view).min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+    }
+
+    /// #1627: the sidebar's section groups are the rounded cards of every other list, and the selected row's tint follows the
+    /// card at its first, middle and last row. The Forum section is Catégories, Favoris, Messages (rows 0 to 2 of the list).
+    @Test(arguments: [(RootTab.categories, 0), (.favorites, 1), (.messages, 2)])
+    func sidebarSectionIsARoundedCardWithItsSelection(tab: RootTab, row: Int) async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
+        let model = rootModel()
+        let host = UIHostingController(rootView: RootSidebarView(
+            model: model, environment: AppEnvironment.make(session: HFRSession(), accountName: nil)
+        )
+        .environment(makeModel(store: InMemoryCredentialStore())))
+        host.overrideUserInterfaceStyle = .light
+        host.traitOverrides.horizontalSizeClass = .regular
+        host.traitOverrides.verticalSizeClass = .regular
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 1376, height: 1032)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(tab)
+        var cells: [UICollectionViewCell] = []
+        await until(every: .milliseconds(50)) {
+            window.layoutIfNeeded()
+            cells = (sidebarList(in: window)?.visibleCells ?? []).sorted { $0.frame.minY < $1.frame.minY }
+            return cells.count >= 4
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        window.layoutIfNeeded()
+        cells = (sidebarList(in: window)?.visibleCells ?? []).sorted { $0.frame.minY < $1.frame.minY }
+        try #require(cells.count >= 4, "sidebar rows: \(cells.count)")
+        let frames = cells.map { $0.convert($0.bounds, to: nil) }
+        let selected = frames[row]
+        let other = frames[(row + 1) % 3]
+        let beside = colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY))
+        // A block: the row differs from the column beside it (the system sidebar style has no card).
+        let inside = colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY))
+        #expect(beside.count == 3 && beside != inside, "no card: beside \(beside), inside \(inside)")
+        // The selection is a tint on the row.
+        let tinted = colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
+        #expect(tinted != inside, "row \(row) not highlighted: selected \(tinted), other \(inside)")
+        // Rounded: the section's outer corners show the column, tint included, never a square corner.
+        if row == 0 {
+            let corner = colour(of: window, at: CGPoint(x: selected.minX + 1, y: selected.minY + 1))
+            #expect(corner == beside, "square top corner: \(corner), column \(beside)")
+        }
+        if row == 2 {
+            let corner = colour(of: window, at: CGPoint(x: selected.minX + 1, y: selected.maxY - 2))
+            #expect(corner == beside, "square bottom corner: \(corner), column \(beside)")
+        }
+    }
+
     /// #1107: the dense look draws its rows on a clear background, which would hide the list's own selection in an iPad
     /// column; the selected topic keeps a highlight there.
     @Test func denseLookKeepsTheSelectedTopicHighlighted() async throws {
