@@ -15,9 +15,18 @@ struct ComposerImageChip: Identifiable, Equatable {
     let thumbnail: URL
 
     /// The chips whose snippet is still in `text`: typing, "Vider le texte" or an undo that takes it out hides the chip, a redo
-    /// that puts it back shows it again.
+    /// that puts it back shows it again. At most one chip per occurrence of a snippet: the ✕ keeps its chip for the undo, so an
+    /// image removed and inserted again has several chips for one snippet (#1587); an image inserted twice keeps two.
     static func shown(_ chips: [ComposerImageChip], in text: String) -> [ComposerImageChip] {
-        chips.filter { text.contains($0.snippet) }
+        var occurrences: [String: Int] = [:]
+        var shown: [ComposerImageChip] = []
+        for chip in chips {
+            let available = occurrences[chip.snippet] ?? text.ranges(of: chip.snippet).count
+            guard available > 0 else { continue }
+            occurrences[chip.snippet] = available - 1
+            shown.append(chip)
+        }
+        return shown
     }
 
     /// `text` without the last occurrence of this chip's snippet (the one inserted last); nil when it is not there any more.
