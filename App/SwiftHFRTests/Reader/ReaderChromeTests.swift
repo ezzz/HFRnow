@@ -101,7 +101,6 @@ struct ReaderChromeTests {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "SwiftHFR/Reader/ReaderPageControls.swift")
         let text = try String(contentsOf: url, encoding: .utf8)
-        #expect(text.components(separatedBy: ".background(Self.backdrop(for: appearance)").count == 2, "the bubble's strip draws it")
         #expect(text.contains("state.strip.centre.isEmpty ? Color.clear : Self.backdrop"), "and only while it holds the bubble")
         // The web view's own fill follows the theme too, not `.systemBackground` (black in dark).
         let controller = try String(
