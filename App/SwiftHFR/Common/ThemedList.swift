@@ -77,7 +77,7 @@ extension View {
     /// nothing.
     /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
     /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
-    /// `GroupOutline.swift`); a row with none draws no outline, so a list with no card (the iPad sidebar) is never boxed.
+    /// `GroupOutline.swift`); a row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed.
     func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil) -> some View {
         modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position))
     }

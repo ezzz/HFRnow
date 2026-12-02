@@ -101,12 +101,13 @@ struct RootSidebarView: View {
                             .foregroundStyle(
                                 destination == .plus(.deleteAccount) ? AnyShapeStyle(.themedError) : AnyShapeStyle(primaryText)
                             )
+                            .densityRowMargin()
                             .badge(badge(of: destination))
                             .tag(destination)
                             .listLookRow(isSelected: destination == model.sidebarDestination)
                     }
                 } header: {
-                    Text(section.title).themedSectionHeader()
+                    Text(section.title).themedSectionHeader().densityHeaderMargin()
                 }
             }
         }
