@@ -103,4 +103,33 @@ struct SnowEmitterViewTests {
         // A rebuild restarts the clock at one lifetime (about 25.3 s), 0.3 s behind where it was; a retune leaves it running.
         #expect(view.emitterLocalTime >= before)
     }
+
+    /// #1628: flakes leave the emitter downwards. A `CAEmitterLayer` measures the direction from the x axis, so `.pi` is down the
+    /// screen and `.pi / 2` is sideways: with the latter every flake flew along the top edge, a thin strip of snow (measured on the
+    /// simulator: flakes stayed within about 25 pt of the band's top at any velocity).
+    @Test func flakesLeaveTheEmitterDownwards() throws {
+        let view = SnowEmitterUIView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        view.apply(color: .white, paused: false)
+        view.layoutIfNeeded()
+        let state = try #require(view.emitterState)
+        #expect(SnowEmission.emissionLongitude == .pi)
+        #expect(abs(Double(state.longitude) - Double.pi) < 1e-6)
+    }
+
+    /// #1628: a view laid out small first (SwiftUI proposes 20 x 0 then a 26 pt band before the real one) and then full size falls
+    /// at the full band's speed, and every flake crosses the whole height.
+    @Test func aViewLaidOutSmallThenFullFallsAtTheFullBandsSpeed() throws {
+        let view = SnowEmitterUIView(frame: CGRect(x: 0, y: 0, width: 240, height: 26))
+        view.apply(color: .white, paused: false)
+        view.layoutIfNeeded()
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        let state = try #require(view.emitterState)
+        let expected = try #require(SnowEmission(size: CGSize(width: 390, height: 600)))
+        #expect(abs(Double(state.velocity) - expected.velocity) < 0.5)
+        #expect(state.frame.height == 600)
+        // The slowest flake lives long enough to cross the band.
+        #expect(Double(state.lifetime) * Double(state.velocity) > 600)
+    }
 }

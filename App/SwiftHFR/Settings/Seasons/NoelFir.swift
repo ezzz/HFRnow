@@ -2,42 +2,53 @@ import CoreGraphics
 import SwiftUI
 import UIKit
 
-/// Where Noël soft's snowy fir and its gift stand (#1616, THEMES.md §2 and §4 rules 7 and 9): in the trailing bottom corner of the
-/// band between the bars (`NoelBand`), almost flush with the trailing edge, sized from a line of body text so that it follows
-/// Dynamic Type. The band is already clear of the status bar, the navigation bar, the tab bar or toolbar (with the reader's « + »
-/// and the composer's controls) and of the home indicator, so the fir never reaches them; it also gives way to the keyboard.
-/// Pure, so the limits are tested.
+/// Where Noël soft's snowy fir and its gift stand (#1616, #1625; THEMES.md §2 and §4 rules 7 and 9): on the snow piled in the
+/// window's bottom trailing corner (`SnowPileLayout.bottomFrames`), at the pile's leading end, so just left of where the reader's
+/// reply button sits in the bottom bar, never under it. Sized from a line of body text so that it follows Dynamic Type.
+/// A function of the window's size and its bottom inset only (no band, no keyboard, no scroll), so it is the same place on every
+/// screen and never absent: the former layout asked a band between the bars for room and drew nothing in a short one (a phone in
+/// landscape, the Duo's cover screen), and its band shrank with the keyboard (#1625). Pure, so the limits are tested.
 nonisolated struct NoelFirLayout: Equatable, Sendable {
     /// A line of body text at the default size, in points (`UIFont.preferredFont(forTextStyle: .body).lineHeight` is 20.3).
     static let defaultLineHeight: CGFloat = 20.3
-    /// The fir is at most 4 lines of body text high (operator, 2026-12-02: « 3 à 4 lignes de texte »).
-    static let firLines: CGFloat = 3.5
+    /// The fir is at most 4 lines of body text high (operator, 2026-12-02: « 3 à 4 lignes de texte », kept at 3 so that it stays
+    /// left of the reply button on a narrow window).
+    static let firLines: CGFloat = 3
     /// The gift is shorter than one line (operator, 2026-12-02).
     static let giftLines: CGFloat = 0.8
     /// Width over height of the fir, and of the trimmed gift render (`derive.swift`: 241 × 256).
     static let firAspectRatio: CGFloat = 0.72
     static let giftAspectRatio: CGFloat = 241.0 / 256
-    /// Distance from the trailing edge: « presque collé à droite ».
-    static let trailingInset: CGFloat = 4
+    /// How far in from the pile's leading end the fir stands.
+    static let pileInset: CGFloat = 8
+    /// Where the fir's trailing edge stands from the window's trailing edge when no pile is drawn (no home indicator): left of the
+    /// reply button and of the refresh next to it (the bar's margin, two 44 pt buttons and the gap between them).
+    static let composerClearance: CGFloat = 112
+    /// The reply button's leading edge from the window's trailing edge (the bar's 16 pt margin and a 44 pt button) and a gap: the
+    /// fir never reaches past it, whatever the text size.
+    static let replyClearance: CGFloat = 16 + 44 + 8
     /// The gift stands this far in from the fir's leading edge, in fractions of the fir's width, left of the trunk.
     static let giftInset: CGFloat = 0.06
-    /// The fir is not drawn in a band shorter than this many times its height, nor narrower than this many times its width.
-    static let roomFactor: CGFloat = 4
 
-    /// The fir and the gift, in the band's coordinates.
+    /// The fir and the gift, in the window's coordinates (origin at its top leading corner, the home indicator's inset included).
     let fir: CGRect
     let gift: CGRect
 
-    /// Nil when the band is too small for the fir to stand without crowding it (a landscape phone, a narrow split column).
-    init?(area: CGSize, lineHeight: CGFloat) {
-        guard area.width.isFinite, area.height.isFinite, lineHeight.isFinite, lineHeight > 0 else { return nil }
+    /// Nil only for a size that is not one (zero, infinite or not a number): any real window has the fir.
+    init?(window: CGSize, bottomInset: CGFloat, lineHeight: CGFloat) {
+        guard window.width.isFinite, window.height.isFinite, bottomInset.isFinite, lineHeight.isFinite, lineHeight > 0,
+              window.width > 0, window.height > 0, bottomInset >= 0 else { return nil }
         let height = lineHeight * Self.firLines
         let width = height * Self.firAspectRatio
-        guard area.height >= height * Self.roomFactor, area.width >= width * Self.roomFactor else { return nil }
-        fir = CGRect(x: area.width - Self.trailingInset - width, y: area.height - height, width: width, height: height)
+        let pile = SnowPileLayout.bottomFrames(width: window.width, height: window.height, bottomInset: bottomInset).last
+        // On the pile: the trunk's foot sinks half way into the mound. Without a pile, on the window's bottom edge.
+        let base = pile.map { $0.minY + $0.height / 2 } ?? window.height
+        let leading = pile.map { $0.minX + Self.pileInset } ?? window.width - Self.composerClearance - width
+        let x = max(0, min(leading, window.width - Self.replyClearance - width))
+        fir = CGRect(x: x, y: base - height, width: width, height: height)
         let giftHeight = lineHeight * Self.giftLines
         gift = CGRect(
-            x: fir.minX + width * Self.giftInset, y: area.height - giftHeight,
+            x: fir.minX + width * Self.giftInset, y: base - giftHeight,
             width: giftHeight * Self.giftAspectRatio, height: giftHeight
         )
     }
@@ -102,16 +113,17 @@ nonisolated enum NoelFirPalette {
 }
 
 /// The snowy fir and its gift, drawn once per size, never touched, never read by VoiceOver; static, so it stays with Reduce Motion
-/// (THEMES.md §4 rules 1, 6, 8). Not drawn while the keyboard is up (rule 5): a composer's controls and the text being typed come
-/// first.
+/// (THEMES.md §4 rules 1, 6, 8). Always there (#1625): it hides for nothing, not the keyboard, a screen or the composer, so it never
+/// comes and goes. It fills the window like `NoelBottomDrifts` (the safe area's frame, plus the bottom inset) and ignores the
+/// keyboard, so the keyboard moves nothing.
 struct NoelFirLayer: View {
     @ScaledMetric(relativeTo: .body) private var lineHeight = NoelFirLayout.defaultLineHeight
-    @State private var scene = SceneScreen()
-    @State private var keyboardIsUp = false
 
     var body: some View {
         GeometryReader { proxy in
-            if !keyboardIsUp, let layout = NoelFirLayout(area: proxy.size, lineHeight: lineHeight) {
+            let bottomInset = proxy.safeAreaInsets.bottom
+            let window = CGSize(width: proxy.size.width, height: proxy.size.height + bottomInset)
+            if let layout = NoelFirLayout(window: window, bottomInset: bottomInset, lineHeight: lineHeight) {
                 ZStack(alignment: .topLeading) {
                     NoelFirArt()
                         .frame(width: layout.fir.width, height: layout.fir.height)
@@ -124,14 +136,9 @@ struct NoelFirLayer: View {
                 .opacity(NoelFirPalette.opacity)
             }
         }
-        // The keyboard moves nothing here: the fir leaves while it is up and stands where it was after.
         .ignoresSafeArea(.keyboard)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .sceneScreenWatch(
-            scene, isCovered: { false }, onKeyboardShow: { keyboardIsUp = true }, onKeyboardHide: { keyboardIsUp = false },
-            onRelease: {}
-        )
     }
 }
 

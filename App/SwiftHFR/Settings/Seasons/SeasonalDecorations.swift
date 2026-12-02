@@ -27,10 +27,12 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                 if model.drawnTheme == .noelSoft {
                     ZStack {
                         // The fir stands behind the flakes (#1616); static, so it stays with Reduce Motion.
-                        if model.showsFir { NoelBand { NoelFirLayer() } }
+                        if model.showsFir { NoelFirLayer() }
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
                     }
+                    // The keyboard moves none of it: the pile and the fir stay where they are (#1625).
+                    .ignoresSafeArea(.keyboard)
                     .opacity(model.packing.hidesDecorations ? 0 : 1)
                     .animation(.easeIn(duration: NoelPackingModel.duration * 0.6), value: model.packing.hidesDecorations)
                 }
