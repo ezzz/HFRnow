@@ -71,7 +71,8 @@ Options:
 
 Environment: MAC_CI_DIR (work folder, default <repo>/build/mac-ci), MAC_CI_TEST_TIMEOUT_MIN (default 85),
 MAC_CI_ENGINE_TIMEOUT_MIN (default 30).
-Exit status: 0 green, 1 tests or a build failed, 2 refused (nothing reported), 3 a status could not be posted.
+Exit status: 0 green, 1 tests or a build failed (wins over 3, the warning still prints), 2 refused (nothing reported),
+3 green but the comment or a status could not be posted.
 EOF
 }
 
@@ -250,13 +251,13 @@ ENGINE_TEST="n/a"; ENGINE_BUILD="n/a"
 if [ "$POST" -eq 1 ]; then
   info "Engine: swift test on HFRKit (CI command, up to $ENGINE_TIMEOUT_MIN min; log: $LOGS/engine-test.log)"
   run_step "$LOGS/engine-test.log" "$ENGINE_TIMEOUT_MIN" . swift test --package-path Packages/HFRKit --parallel
-  if [ "$STEP_RC" -eq 0 ]; then ENGINE_TEST="OK"; else ENGINE_TEST="FAILED"; fi
+  if [ "$STEP_RC" -eq 0 ]; then ENGINE_TEST="OK"; elif [ "$STEP_RC" -eq 124 ]; then ENGINE_TEST="STOPPED AT $ENGINE_TIMEOUT_MIN MIN"; else ENGINE_TEST="FAILED"; fi
   info "Engine: iOS Simulator build of HFRKit-Package (log: $LOGS/engine-build.log)"
   # ci.yml's command, run from Packages/HFRKit; only the DerivedData is the run's own, so the cleanup removes it.
   run_step "$LOGS/engine-build.log" "$ENGINE_TIMEOUT_MIN" Packages/HFRKit xcodebuild build -scheme HFRKit-Package \
     -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
     -derivedDataPath "$DD-engine"
-  if [ "$STEP_RC" -eq 0 ]; then ENGINE_BUILD="OK"; else ENGINE_BUILD="FAILED"; fi
+  if [ "$STEP_RC" -eq 0 ]; then ENGINE_BUILD="OK"; elif [ "$STEP_RC" -eq 124 ]; then ENGINE_BUILD="STOPPED AT $ENGINE_TIMEOUT_MIN MIN"; else ENGINE_BUILD="FAILED"; fi
 fi
 
 # ---------------------------------------------------------------- result
@@ -303,9 +304,14 @@ if [ "$POST" -eq 1 ]; then
   body="$LINE"$'\n'"$ENGINE_LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623, #1632): no required check is skipped; the Mac's commit statuses on this head satisfy the CI jobs only while the operator has switched MAC_CI_WORKAROUND on."
   # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIEL); a human's does not.
   [ -z "${CLAUDECODE:-}" ] || body="$body$FOOTER_CLAUDE"
-  COMMENT_URL="$(gh pr comment "$PR" --repo "$REPO" --body "$body" | tail -n 1)" || COMMENT_URL=""
+  if COMMENT_URL="$(gh pr comment "$PR" --repo "$REPO" --body "$body")" && COMMENT_URL="$(printf '%s\n' "$COMMENT_URL" | tail -n 1)"; then
+    ok "Posted on #$PR"
+  else
+    COMMENT_URL=""
+    warn "Could not post the result comment on #$PR (gh): the statuses link to the PR instead."
+    POST_RC=3
+  fi
   case "$COMMENT_URL" in https://*) ;; *) COMMENT_URL="https://github.com/$REPO/pull/$PR" ;; esac
-  ok "Posted on #$PR"
   # Never a status on a moved head: read it again right before posting (the comment and the retries took time).
   read_head
   if [ -z "$NOW_SHA" ]; then
