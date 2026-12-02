@@ -49,6 +49,12 @@ struct RootSidebarView: View {
         DuoSplitColumns.Layout(detailOnlyTopic: detailOnlyTopic, topic: model.splitDetailTopic, destination: model.sidebarDestination)
     }
 
+    /// The sidebar and the list take legacy's column widths (`MainWindow.swift:1859, 1903` @ 87fe0d1c): with the system's
+    /// default widths (280 and 340) the three columns do not fit the Duo's landscape inner screen (951 pt), so the sidebar opens
+    /// over the list; with these (at most 280, 300 to 480) UIKit tiles them, the sidebar beside the list (#1631, measured on an
+    /// iPad simulator at 951 × 669, `SidebarColumnsHostedTests.swift`). Both splits are `.balanced`, as legacy (`:1863, 1873`): the
+    /// style alone changes nothing here, but one style type for every size keeps a rotation from rebuilding the split and the
+    /// topic being read (`:1392-1393`).
     @ViewBuilder
     private var layout: some View {
         if case .plus(let entry) = model.sidebarDestination, !entry.usesTopicList {
@@ -62,15 +68,18 @@ struct RootSidebarView: View {
                 ThemedNavigationStack { PlusEntryView(entry: entry, model: model, environment: environment) }
                     .id(entry)
             }
+            .navigationSplitViewStyle(.balanced)
         } else {
             NavigationSplitView(columnVisibility: $visibility) {
                 // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over these columns (#1568).
                 sidebar.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } content: {
                 content.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
+                    .navigationSplitViewColumnWidth(min: 300, ideal: 380, max: 480) // Legacy's list column (`MainWindow.swift:1859`).
             } detail: {
                 detail.appScreenBackground()
             }
+            .navigationSplitViewStyle(.balanced)
         }
     }
 
@@ -103,6 +112,8 @@ struct RootSidebarView: View {
         }
         .navigationTitle("Hardware.fr")
         .accountMenuToolbarItem()
+        // Legacy's sidebar column, in both splits (`MainWindow.swift:1903` @ 87fe0d1c).
+        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
     }
 
     /// The labels' colour: the system's primary for Legacy, as before; a theme's `textPrimary` (#842).
