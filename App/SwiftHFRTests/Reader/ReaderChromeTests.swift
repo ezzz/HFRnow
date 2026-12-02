@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 @testable import SwiftHFR
 import SwiftUI
 import Testing
@@ -84,7 +85,9 @@ struct ReaderChromeTests {
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         var doux = ThemeAppearance.standard
         doux.lightStyle = .doux
-        for theme in [ThemeAppearance.standard, doux, model.appearance] {
+        let noelModel = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: ThemeCatalog.bundled)
+        noelModel.select(try #require(ThemeCatalog.bundled.themes.first { $0.id == "noel-abuse" }))
+        for theme in [ThemeAppearance.standard, doux, model.appearance, noelModel.appearance] {
             for dark in [false, true] {
                 #expect(rgb(ReaderPageStrip.backdrop(for: theme), dark: dark) == rgb(Color(uiColor: theme.readerBackground), dark: dark))
             }
@@ -92,6 +95,17 @@ struct ReaderChromeTests {
         // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
         #expect(rgb(ReaderPageStrip.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
         #expect(rgb(ReaderPageStrip.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
+        #expect(rgb(ReaderPageStrip.backdrop(for: noelModel.appearance), dark: true) == [0x0B, 0x3A, 0x22])
+    }
+
+    /// #1622: the strip's views have no unit seam; this guards that both of its forms (the bubble's kept height and the pills)
+    /// draw the backdrop, and that the composer-open branch (#1569) stays empty. Deleting either line brings the black band back.
+    @Test func bothFormsOfTheStripDrawTheBackdrop() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Reader/ReaderPageControls.swift")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text.components(separatedBy: ".background(Self.backdrop(for: appearance)").count == 3)
     }
 
     @Test func thePageMenuOffersTheLastThreePagesAfterPageOne() {
