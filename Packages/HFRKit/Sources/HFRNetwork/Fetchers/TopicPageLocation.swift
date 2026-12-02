@@ -21,8 +21,8 @@ public struct TopicPageLocation: Sendable, Equatable {
     ///
     /// Looser than `CanonicalTopicPath` on purpose: it reads the final URL of a page HFR already served, not a link to follow,
     /// so the slug may be absent (`sujet_5_2.htm`, pinned by `PageFetcherTests`) and the path outside `/hfr/` is not checked.
-    /// The numbers are read like every other (`PositiveInteger`: ASCII digits, topic and page at least 1; topic 0 and Unicode
-    /// digits no longer pass, #1552).
+    /// The numbers are read like every other (`PositiveInteger`: ASCII digits, topic and page at least 1; topic 0 no longer
+    /// passes, and the ASCII rule is now stated rather than left to `Int(_:)`, #1552).
     public init?(url: URL) {
         let name = url.lastPathComponent
         guard let match = name.firstMatch(of: /(?:^|-)sujet_([0-9]+)_([0-9]+)\.htm$/),
