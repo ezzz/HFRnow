@@ -94,7 +94,8 @@ struct NoelCrossingLayer: View {
             } else {
                 let pause = Self.pause(
                     arrivalPending: crossings.arrivalPending, remaining: crossings.remaining(under: schedule),
-                    awaitsFirst: crossings.awaitsFirst(under: schedule)
+                    // Only while it can start: without animations it never does, and the watch keeps its 15 s.
+                    awaitsFirst: seasonal.animationsAllowed && crossings.awaitsFirst(under: schedule)
                 )
                 try? await Task.sleep(for: pause)
             }

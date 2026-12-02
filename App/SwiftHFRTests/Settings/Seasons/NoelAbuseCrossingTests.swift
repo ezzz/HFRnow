@@ -146,7 +146,7 @@ struct NoelAbuseCrossingTests {
         let layer = try Self.source("Settings/Seasons/NoelCrossingLayer.swift")
         #expect(layer.contains("let schedule = seasonal.activeTheme?.crossingSchedule ?? .soft"))
         #expect(layer.contains("items: items, schedule: schedule)"))
-        #expect(layer.contains("awaitsFirst: crossings.awaitsFirst(under: schedule)"))
+        #expect(layer.contains("awaitsFirst: seasonal.animationsAllowed && crossings.awaitsFirst(under: schedule)"))
         let root = try Self.source("Settings/Seasons/SeasonalDecorations.swift")
         #expect(root.contains("if model.drawsNoelSnow {"))
         #expect(!root.contains("drawnTheme == .noelSoft"))
