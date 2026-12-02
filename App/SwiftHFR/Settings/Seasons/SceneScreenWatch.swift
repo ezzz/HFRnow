@@ -28,6 +28,8 @@ struct SceneScreenWatch: ViewModifier {
     let screen: SceneScreen
     /// The keyboard comes up: the overlay stops what it plays.
     let onKeyboardShow: @MainActor () -> Void
+    /// The keyboard went away (the overlay may show again).
+    let onKeyboardHide: @MainActor () -> Void
     /// This scene became active (`true`) or left.
     let onPhase: @MainActor (_ active: Bool) -> Void
     /// The view goes away.
@@ -46,6 +48,7 @@ struct SceneScreenWatch: ViewModifier {
             .task {
                 for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidHideNotification) {
                     screen.isKeyboardVisible = false
+                    onKeyboardHide()
                 }
             }
             // Each scene reports its own phase: only an active scene plays, and another window leaving never ends it.
@@ -59,11 +62,14 @@ extension View {
     func sceneScreenWatch(
         _ screen: SceneScreen, isCovered: @escaping @MainActor () -> Bool,
         onKeyboardShow: @escaping @MainActor () -> Void = {},
+        onKeyboardHide: @escaping @MainActor () -> Void = {},
         onPhase: @escaping @MainActor (_ active: Bool) -> Void = { _ in },
         onRelease: @escaping @MainActor () -> Void
     ) -> some View {
         screen.isCovered = isCovered
-        return modifier(SceneScreenWatch(screen: screen, onKeyboardShow: onKeyboardShow, onPhase: onPhase, onRelease: onRelease))
+        return modifier(SceneScreenWatch(
+            screen: screen, onKeyboardShow: onKeyboardShow, onKeyboardHide: onKeyboardHide, onPhase: onPhase, onRelease: onRelease
+        ))
     }
 }
 

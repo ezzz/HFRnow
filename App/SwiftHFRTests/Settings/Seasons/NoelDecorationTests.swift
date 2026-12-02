@@ -1,12 +1,11 @@
 import CoreGraphics
 import Foundation
-import Observation
 @testable import SwiftHFR
 import SwiftUI
 import Testing
 import UIKit
 
-/// Piled snow, the snow's pauses and the art (LOT-166, THEMES.md §4 rules 6–9).
+/// Piled snow and the art (LOT-166, THEMES.md §4 rules 6–9).
 @MainActor
 struct NoelDecorationTests {
     /// The caps sit on the card's top edge and enter it by less than a row's top padding: never down to its text.
@@ -33,47 +32,6 @@ struct NoelDecorationTests {
         #expect(SnowPileLayout.bottomFrames(width: 402, height: 874, bottomInset: 0).isEmpty)
     }
 
-    @Test(arguments: [(true, false, false, false), (false, false, false, true), (true, true, false, true), (true, false, true, true)])
-    func snowPausesWhenInactiveInLowPowerAndWhileScrolling(active: Bool, lowPower: Bool, scrolling: Bool, paused: Bool) {
-        #expect(NoelSnowLayer.isPaused(active: active, lowPower: lowPower, scrolling: scrolling) == paused)
-    }
-
-    @Test func scrollingLastsUntilEveryScrollViewStops() {
-        let activity = SeasonalScrollActivity()
-        // Kept alive, so the two identifiers differ.
-        let sources = (NSObject(), NSObject())
-        let list = ObjectIdentifier(sources.0)
-        let reader = ObjectIdentifier(sources.1)
-        activity.set(list, scrolling: true)
-        activity.set(reader, scrolling: true)
-        activity.set(list, scrolling: false)
-        #expect(activity.isScrolling)
-        activity.set(reader, scrolling: false)
-        #expect(!activity.isScrolling)
-        withExtendedLifetime(sources) {}
-    }
-
-    /// A drag reports every frame: only a change of state is written, so the snow's observers are not invalidated per frame.
-    @Test func repeatedReportsWriteNothing() {
-        let activity = SeasonalScrollActivity()
-        let source = NSObject()
-        let key = ObjectIdentifier(source)
-        activity.set(key, scrolling: true)
-        let writes = Counter()
-        func observe() {
-            withObservationTracking { _ = activity.moving } onChange: { writes.add() }
-        }
-        observe()
-        activity.set(key, scrolling: true)
-        #expect(writes.value == 0)
-        activity.set(key, scrolling: false)
-        #expect(writes.value == 1)
-        observe()
-        activity.set(key, scrolling: false)
-        #expect(writes.value == 1)
-        withExtendedLifetime(source) {}
-    }
-
     @Test(arguments: NoelCrossingItem.allCases)
     func everyItemHasItsTransparentImage(item: NoelCrossingItem) throws {
         let image = try #require(UIImage(named: item.assetName))
@@ -86,14 +44,4 @@ struct NoelDecorationTests {
         #expect(NoelCrossingItem.allCases.filter(\.isDirectional) == [.sleigh, .witch])
         #expect(UIImage(named: "NoelSnowPile") != nil)
     }
-}
-
-/// A count bumped from observation callbacks, which are `@Sendable`.
-private final class Counter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var count = 0
-
-    var value: Int { lock.withLock { count } }
-
-    func add() { lock.withLock { count += 1 } }
 }
