@@ -2,52 +2,51 @@ import CoreGraphics
 import SwiftUI
 import UIKit
 
-/// Where Noël soft's snowy fir and its gift stand (#1616, #1625; THEMES.md §2 and §4 rules 5, 7 and 9): on the snow piled in the
-/// window's bottom trailing corner (`SnowPileLayout.bottomFrames`), at the pile's leading end, sized from a line of body text so
-/// that it follows Dynamic Type, up to a height in points. It is drawn behind the bottom bars (`NoelFirScreenLayer`), so the tab
-/// bar, the reader's refresh and reply pill and the toolbar are over it.
-/// A function of the window's size and its bottom inset only (no band, no keyboard, no scroll), so it is the same place on every
-/// screen and never absent: the former layout asked a band between the bars for room and drew nothing in a short one (a phone in
-/// landscape, the Duo's cover screen), and its band shrank with the keyboard (#1625). Pure, so the limits are tested.
+/// Where Noël soft's snowy fir and its gift stand (#1616, #1625; THEMES.md §2 and §4 rules 5, 7 and 9): one fir for the whole
+/// window, in the strip of the snow pile that shows below the bottom bars (the floating tab bar, the reader's refresh and reply
+/// pill, the toolbar), between the bars' bottom edge and the window's bottom edge, at the leading end of the pile's trailing drift
+/// (`SnowPileLayout.bottomFrames`), so it touches no bar and no button. The strip is the home indicator's inset less the bars'
+/// own margin (`stripFraction`, measured: the floating tab bar of an iPhone 18 Pro ends 19 pt above the bottom of its 874 pt
+/// window, which has a 34 pt inset), so the fir is small, and a window without a home indicator has no strip: no fir there (a
+/// rule, the same on every screen of that device).
+/// A function of the window's size and its bottom inset only, not of the screen, the keyboard or the text size, so it is the same
+/// place on every screen and never moves with a push, a pop, a tab or a column. Pure, so the limits are tested.
 nonisolated struct NoelFirLayout: Equatable, Sendable {
-    /// A line of body text at the default size, in points (`UIFont.preferredFont(forTextStyle: .body).lineHeight` is 20.3).
-    static let defaultLineHeight: CGFloat = 20.3
-    /// The fir is 3 lines of body text high (operator, 2026-12-02: « 3 à 4 lignes de texte »), but never more than `maxFirHeight`.
-    static let firLines: CGFloat = 3
-    /// The fir's height never passes this many points, so the largest text size does not lift it over the last lines of a message
-    /// (#1625): 3.5 lines of body text at the default size.
-    static let maxFirHeight: CGFloat = 72
-    /// The gift is shorter than one line (operator, 2026-12-02).
-    static let giftLines: CGFloat = 0.8
+    /// The share of the bottom inset that is free below the bars (19 pt of 34 on an iPhone 18 Pro, measured).
+    static let stripFraction: CGFloat = 0.55
     /// Width over height of the fir, and of the trimmed gift render (`derive.swift`: 241 × 256).
     static let firAspectRatio: CGFloat = 0.72
     static let giftAspectRatio: CGFloat = 241.0 / 256
     /// How far in from the pile's leading end the fir stands.
     static let pileInset: CGFloat = 8
-    /// Where the fir's trailing edge stands from the window's trailing edge when no pile is drawn (no home indicator).
-    static let composerClearance: CGFloat = 112
+    /// The gift's height in fractions of the fir's.
+    static let giftShare: CGFloat = 0.3
     /// The gift stands this far in from the fir's leading edge, in fractions of the fir's width, left of the trunk.
     static let giftInset: CGFloat = 0.06
+
+    /// The free strip below the bars for a window whose bottom inset is `bottomInset`.
+    static func strip(bottomInset: CGFloat) -> CGFloat { bottomInset * stripFraction }
 
     /// The fir and the gift, in the window's coordinates (origin at its top leading corner, the home indicator's inset included).
     let fir: CGRect
     let gift: CGRect
 
-    /// Nil only for a size that is not one (zero, infinite or not a number): any real window has the fir.
-    init?(window: CGSize, bottomInset: CGFloat, lineHeight: CGFloat) {
-        guard window.width.isFinite, window.height.isFinite, bottomInset.isFinite, lineHeight.isFinite, lineHeight > 0,
-              window.width > 0, window.height > 0, bottomInset >= 0 else { return nil }
-        let height = min(lineHeight * Self.firLines, Self.maxFirHeight)
+    /// Nil without a free strip (no home indicator, or a size that is not one).
+    init?(window: CGSize, bottomInset: CGFloat) {
+        guard window.width.isFinite, window.height.isFinite, bottomInset.isFinite, window.width > 0, window.height > 0,
+              bottomInset > 0 else { return nil }
+        // One point short of the strip, so the fir's top never touches the bar's bottom edge.
+        let height = Self.strip(bottomInset: bottomInset) - 1
+        guard height > 0 else { return nil }
         let width = height * Self.firAspectRatio
         let pile = SnowPileLayout.bottomFrames(width: window.width, height: window.height, bottomInset: bottomInset).last
-        // On the pile: the trunk's foot sinks half way into the mound. Without a pile, on the window's bottom edge.
-        let base = pile.map { $0.minY + $0.height / 2 } ?? window.height
-        let leading = pile.map { $0.minX + Self.pileInset } ?? window.width - Self.composerClearance - width
+        let leading = pile.map { $0.minX + Self.pileInset } ?? window.width - 16 - width
         let x = max(0, min(leading, window.width - width))
-        fir = CGRect(x: x, y: base - height, width: width, height: height)
-        let giftHeight = min(lineHeight * Self.giftLines, height / 3)
+        // Standing on the window's bottom edge, in front of the mound's back.
+        fir = CGRect(x: x, y: window.height - height, width: width, height: height)
+        let giftHeight = height * Self.giftShare
         gift = CGRect(
-            x: fir.minX + width * Self.giftInset, y: base - giftHeight,
+            x: fir.minX + width * Self.giftInset, y: window.height - giftHeight,
             width: giftHeight * Self.giftAspectRatio, height: giftHeight
         )
     }
@@ -111,117 +110,30 @@ nonisolated enum NoelFirPalette {
     static func color(_ rgb: RGB) -> Color { Color(red: rgb.red, green: rgb.green, blue: rgb.blue) }
 }
 
-/// The preference a screen sets while a composer is open on it: the fir is hidden then and only then (operator, 2026-12-02, #1625;
-/// THEMES.md §4 rule 5). It follows the composer's own presented state, not a keyboard notification, so the keyboard of another
-/// screen moves and hides nothing.
-struct NoelFirHiddenKey: PreferenceKey {
-    static let defaultValue = false
-    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
-}
-
-/// The snowy fir and its gift of a screen, drawn over the screen's content and under the system's bars, so the bars' glass and
-/// buttons are over them (operator, 2026-12-02, #1625). Applied by `appScreenBackground()` to every screen root; it draws only in
-/// the screen that holds the fir's place, in a window the screen is not presented over (a sheet is not a screen of the window),
-/// and only while the « Sapin et cadeau » switch is on. Static, never touched, never read by VoiceOver (THEMES.md §4 rules 1, 6, 8).
-struct NoelFirScreenLayer: View {
-    @Environment(SeasonalThemeModel.self) private var seasonal: SeasonalThemeModel?
-    @ScaledMetric(relativeTo: .body) private var lineHeight = NoelFirLayout.defaultLineHeight
-    @State private var window: NoelWindowMetrics?
-
+/// The one snowy fir and its gift of the window, drawn in the app-root overlay (`SeasonalDecorationsModifier`), over the screens and
+/// under nothing else, in the strip below the bars (`NoelFirLayout`). It fills the window like `NoelBottomDrifts` (the safe area's
+/// frame, plus the bottom inset), so no screen, keyboard or scroll can move it; the Noël overlay ignores the keyboard. The caller
+/// hides it while a composer is open (THEMES.md §4 rule 5). Static, never touched, never read by VoiceOver (rules 1, 6, 8).
+struct NoelFirLayer: View {
     var body: some View {
         GeometryReader { proxy in
-            ZStack(alignment: .topLeading) {
-                NoelWindowProbe(metrics: $window).frame(maxWidth: .infinity, maxHeight: .infinity)
-                if seasonal?.showsFir == true, let window, !window.isPresented,
-                   let layout = NoelFirLayout(window: window.size, bottomInset: window.bottomInset, lineHeight: lineHeight) {
-                    // Window coordinates to this screen's: the fir belongs to the screen that holds its place (the one column of
-                    // a split view that reaches the window's bottom trailing corner).
-                    let frame = proxy.frame(in: .global)
-                    // The bars are under the screen's own frame: its reach goes down to the window's bottom.
-                    let reach = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: window.size.height - frame.minY)
-                    if reach.contains(CGPoint(x: layout.fir.midX, y: layout.fir.maxY - 1)) {
-                        NoelFirPieces(layout: layout).offset(x: -frame.minX, y: -frame.minY)
-                    }
+            let bottomInset = proxy.safeAreaInsets.bottom
+            let window = CGSize(width: proxy.size.width, height: proxy.size.height + bottomInset)
+            if let layout = NoelFirLayout(window: window, bottomInset: bottomInset) {
+                ZStack(alignment: .topLeading) {
+                    NoelFirArt()
+                        .frame(width: layout.fir.width, height: layout.fir.height)
+                        .offset(x: layout.fir.minX, y: layout.fir.minY)
+                    Image("NoelGift")
+                        .resizable()
+                        .frame(width: layout.gift.width, height: layout.gift.height)
+                        .offset(x: layout.gift.minX, y: layout.gift.minY)
                 }
+                .opacity(NoelFirPalette.opacity)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-/// What a screen needs of its window to place the fir.
-struct NoelWindowMetrics: Equatable {
-    var size: CGSize
-    var bottomInset: CGFloat
-    /// The screen is inside a presented controller (a sheet, a cover, a popover).
-    var isPresented: Bool
-}
-
-/// Reads the window's size, its bottom inset and whether the screen is presented, and keeps `metrics` up to date.
-private struct NoelWindowProbe: UIViewRepresentable {
-    @Binding var metrics: NoelWindowMetrics?
-
-    final class Probe: UIView {
-        var onChange: ((NoelWindowMetrics?) -> Void)?
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            report()
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            report()
-        }
-
-        override func safeAreaInsetsDidChange() {
-            super.safeAreaInsetsDidChange()
-            report()
-        }
-
-        private func report() {
-            let value = window.map {
-                NoelWindowMetrics(size: $0.bounds.size, bottomInset: $0.safeAreaInsets.bottom, isPresented: isInsidePresentedController)
-            }
-            // Never during a SwiftUI update.
-            DispatchQueue.main.async { [weak self] in self?.onChange?(value) }
-        }
-
-        private var isInsidePresentedController: Bool {
-            var responder: UIResponder? = self
-            while let next = responder?.next, !(next is UIViewController) { responder = next }
-            guard var controller = responder?.next as? UIViewController else { return false }
-            while let parent = controller.parent { controller = parent }
-            return controller.presentingViewController != nil
-        }
-    }
-
-    func makeUIView(context: Context) -> Probe {
-        let probe = Probe()
-        probe.isUserInteractionEnabled = false
-        probe.onChange = { [binding = $metrics] value in if binding.wrappedValue != value { binding.wrappedValue = value } }
-        return probe
-    }
-
-    func updateUIView(_ probe: Probe, context: Context) {}
-}
-
-/// The fir and the gift at their frames, in the coordinates of the view they are offset in.
-private struct NoelFirPieces: View {
-    let layout: NoelFirLayout
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            NoelFirArt()
-                .frame(width: layout.fir.width, height: layout.fir.height)
-                .offset(x: layout.fir.minX, y: layout.fir.minY)
-            Image("NoelGift")
-                .resizable()
-                .frame(width: layout.gift.width, height: layout.gift.height)
-                .offset(x: layout.gift.minX, y: layout.gift.minY)
-        }
-        .opacity(NoelFirPalette.opacity)
     }
 }
 

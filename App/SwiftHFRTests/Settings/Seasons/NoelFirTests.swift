@@ -6,72 +6,61 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// Noël soft's snowy fir and its red gift (#1616, #1625, THEMES.md §2, §4 rules 7 and 9): small, standing on the snow pile left of
-/// the reply button, the same place on every screen, and readable on a light and a dark screen.
+/// Noël soft's snowy fir and its red gift (#1616, #1625, THEMES.md §2, §4 rules 5, 7 and 9): small, one for the window, in the
+/// strip of the snow pile below the bars, hidden while a composer is open, and readable on a light and a dark screen.
 struct NoelFirTests {
-    private static let line = NoelFirLayout.defaultLineHeight
-    /// An iPhone 18 Pro window, in portrait and in landscape, and a phone with no home indicator (no pile).
+    /// An iPhone 18 Pro window, in portrait and in landscape, and a phone with no home indicator (no strip below the bars).
     private static let portrait = (size: CGSize(width: 402, height: 874), inset: CGFloat(34))
     private static let landscape = (size: CGSize(width: 874, height: 402), inset: CGFloat(21))
     private static let noIndicator = (size: CGSize(width: 375, height: 667), inset: CGFloat(0))
 
-    private func layout(
-        _ window: (size: CGSize, inset: CGFloat) = portrait, lineHeight: CGFloat = line
-    ) throws -> NoelFirLayout {
-        try #require(NoelFirLayout(window: window.size, bottomInset: window.inset, lineHeight: lineHeight))
+    private func layout(_ window: (size: CGSize, inset: CGFloat) = portrait) throws -> NoelFirLayout {
+        try #require(NoelFirLayout(window: window.size, bottomInset: window.inset))
     }
 
-    @Test(arguments: [20.3, 23.6, 28.4, 34.0])
-    func theFirIsAtMostFourLinesAndTheGiftUnderOne(lineHeight: Double) throws {
-        let result = try layout(lineHeight: lineHeight)
-        #expect(result.fir.height <= 4 * lineHeight)
-        #expect(abs(result.fir.height - min(3 * lineHeight, NoelFirLayout.maxFirHeight)) < 0.001)
-        #expect(result.gift.height < lineHeight)
-        #expect(result.gift.height <= result.fir.height / 3)
-    }
-
-    /// #1625: the fir stands on the right-hand drift of the pile, inside it from its leading end, its foot sunk in the snow, and the
-    /// gift at its foot.
+    /// #1625 (operator, 2026-12-02): the fir is small and stands in the strip below the bars, between their bottom edge and the
+    /// window's: its top is under the bars' bottom edge, its foot on the window's bottom edge, the gift at its foot.
     @Test(arguments: [portrait, landscape])
-    func theFirStandsOnTheSnowPile(window: (size: CGSize, inset: CGFloat)) throws {
+    func theFirStandsInTheStripBelowTheBars(window: (size: CGSize, inset: CGFloat)) throws {
+        let result = try layout(window)
+        let barsBottom = window.size.height - NoelFirLayout.strip(bottomInset: window.inset)
+        #expect(result.fir.minY > barsBottom)
+        #expect(result.fir.maxY == window.size.height)
+        #expect(result.gift.maxY == result.fir.maxY)
+        #expect(result.bounds.minX >= 0 && result.bounds.maxX <= window.size.width)
+        #expect(result.gift.height < result.fir.height / 2)
+    }
+
+    /// On the pile: inside the trailing drift, from its leading end, which is clear of the home indicator's width.
+    @Test(arguments: [portrait, landscape])
+    func theFirStandsOnTheTrailingDriftOfThePile(window: (size: CGSize, inset: CGFloat)) throws {
         let result = try layout(window)
         let pile = try #require(
             SnowPileLayout.bottomFrames(width: window.size.width, height: window.size.height, bottomInset: window.inset).last
         )
         #expect(result.fir.minX >= pile.minX)
         #expect(result.fir.maxX <= pile.maxX)
-        #expect(result.fir.maxY > pile.minY && result.fir.maxY <= pile.maxY)
-        #expect(result.gift.maxY == result.fir.maxY)
-        #expect(result.fir.maxY <= window.size.height)
+        #expect(result.fir.midX > window.size.width / 2 + SnowPileLayout.homeIndicatorClearance / 2)
     }
 
-    /// #1625: the fir never passes 72 pt, so the largest text size does not lift it over the last lines of a message, and it stays
-    /// inside the window.
-    @Test(arguments: [portrait, landscape, noIndicator], [20.3, 28.4, 34.0, 60.0])
-    func theFirIsCappedInPointsAndStaysInTheWindow(window: (size: CGSize, inset: CGFloat), lineHeight: Double) throws {
-        let result = try layout(window, lineHeight: lineHeight)
-        #expect(result.fir.height <= NoelFirLayout.maxFirHeight)
-        #expect(result.bounds.minX >= 0 && result.bounds.maxX <= window.size.width)
-        #expect(result.bounds.minY >= window.size.height - window.inset - 100)
+    /// Rule: a window without a home indicator has no free strip below the bars, and so no fir; the same on every screen of it.
+    @Test func withoutAHomeIndicatorThereIsNoFir() {
+        #expect(NoelFirLayout(window: Self.noIndicator.size, bottomInset: 0) == nil)
+        #expect(NoelFirLayout(window: .zero, bottomInset: 34) == nil)
+        #expect(NoelFirLayout(window: CGSize(width: CGFloat.infinity, height: 800), bottomInset: 34) == nil)
+        #expect(NoelFirLayout(window: Self.portrait.size, bottomInset: -1) == nil)
+        #expect(NoelFirLayout(window: Self.portrait.size, bottomInset: .nan) == nil)
     }
 
-    /// Without a home indicator no pile is drawn: the fir stands on the window's bottom edge, still left of the buttons.
-    @Test func withoutAPileTheFirStandsOnTheBottomEdge() throws {
-        let result = try layout(Self.noIndicator)
-        #expect(result.fir.maxY == Self.noIndicator.size.height)
-        #expect(abs(Self.noIndicator.size.width - NoelFirLayout.composerClearance - result.fir.maxX) < 0.001)
-    }
-
-    /// #1625: the place depends on the window and its inset alone: no band, keyboard or scroll state enters it, so it is the same
-    /// on every screen; and it exists for every real window, a short one (landscape, a narrow column) included: the former layout
-    /// asked a band between the bars for four times its height and returned nil in a landscape band of about 200 pt.
-    @Test(arguments: [CGSize(width: 874, height: 402), CGSize(width: 360, height: 300), CGSize(width: 320, height: 200),
-                      CGSize(width: 402, height: 874), CGSize(width: 1024, height: 1366)])
-    func theFirIsNeverAbsentFromARealWindow(size: CGSize) throws {
-        for inset in [CGFloat(0), 21, 34] {
-            let first = try #require(NoelFirLayout(window: size, bottomInset: inset, lineHeight: Self.line))
-            #expect(first == NoelFirLayout(window: size, bottomInset: inset, lineHeight: Self.line))
-            #expect(first.bounds.minY >= 0 && first.bounds.maxY <= size.height)
+    /// #1625: the place depends on the window and its inset alone (the function takes nothing else: no screen, keyboard or text
+    /// size), so a push, a pop, a tab or a column change re-lays nothing out: the same inputs give the same frames.
+    @Test(arguments: [CGSize(width: 874, height: 402), CGSize(width: 360, height: 300), CGSize(width: 402, height: 874),
+                      CGSize(width: 1024, height: 1366)])
+    func theLayoutIsAFunctionOfTheWindowAndItsInsetAlone(size: CGSize) throws {
+        for inset in [CGFloat(21), 34] {
+            let first = try #require(NoelFirLayout(window: size, bottomInset: inset))
+            #expect(first == NoelFirLayout(window: size, bottomInset: inset))
+            #expect(first.bounds.minY >= size.height - inset && first.bounds.maxY <= size.height)
         }
     }
 
@@ -84,44 +73,87 @@ struct NoelFirTests {
         )
     }
 
-    /// #1625 (operator, 2026-12-02): the fir is under the bars. The system's bars are drawn by UIKit over a screen's own content, so
-    /// the fir is laid in each screen's content (`appScreenBackground()`), never in the app-root overlay that is over the bars. A
-    /// pixel test is not feasible: the bars are the navigation and tab controllers' own, which a unit test host does not build the way
-    /// the app does (checked on the simulator instead, #1630).
-    @Test func theFirIsInEachScreenAndNotInTheOverlayOverTheBars() throws {
-        let overlay = try Self.source("Settings/Seasons/SeasonalDecorations.swift")
-        #expect(!overlay.contains("NoelFirScreenLayer") && !overlay.contains("NoelFirLayer"))
-        let screens = try Self.source("Settings/ThemeSettingsModel.swift")
-        #expect(screens.contains("NoelFirScreenLayer()") && screens.contains("overlayPreferenceValue(NoelFirHiddenKey.self)"))
-    }
-
-    /// #1625 (operator, 2026-12-02, THEMES.md §4 rule 5): the fir hides while a composer is open on the reader, and for no other
-    /// reason: it is tied to the reader's composer state, with no keyboard notification, flag or scene watch of its own.
-    @Test func theFirHidesOnlyWhileAComposerIsOpen() throws {
-        let reader = try Self.source("Reader/TopicReaderView.swift")
-        #expect(reader.contains("preference(key: NoelFirHiddenKey.self, value: model.suspendsPageInteractions)"))
-        let source = try Self.source("Settings/Seasons/NoelFir.swift")
-        let layer = try #require(
-            source.components(separatedBy: "struct NoelFirScreenLayer").last?.components(separatedBy: "struct NoelWindowMetrics").first
-        )
-        for forbidden in ["keyboard", "scenescreenwatch", "noelband"] {
-            #expect(!layer.lowercased().contains(forbidden), "\(forbidden)")
+    /// #1625 (operator, 2026-12-02): one fir for the window, drawn by the app-root overlay, not by a screen: no screen root, composer
+    /// or reader draws or hides it, so nothing duplicates and nothing moves with a screen change.
+    @Test func theFirIsDrawnOnceByTheRootOverlayAndByNoScreen() throws {
+        let root = try Self.source("Settings/Seasons/SeasonalDecorations.swift")
+        #expect(root.components(separatedBy: "NoelFirLayer()").count - 1 == 1)
+        #expect(root.contains("model.showsFir && !model.hasOpenComposer"))
+        for screen in ["Settings/ThemeSettingsModel.swift", "Reader/TopicReaderView.swift", "Composer/ReplyComposerView.swift",
+                       "Root/RootTabsView.swift", "Root/RootSidebarView.swift", "Messages/MessagesRootView.swift"] {
+            let text = try Self.source(screen)
+            #expect(!text.contains("NoelFir"), "\(screen)")
         }
-        // The hidden preference is true while a composer is open, and combines with `||`.
-        var value = false
-        NoelFirHiddenKey.reduce(value: &value, nextValue: { true })
-        #expect(value)
-        NoelFirHiddenKey.reduce(value: &value, nextValue: { false })
-        #expect(value)
-        #expect(!NoelFirHiddenKey.defaultValue)
     }
 
-    @Test func noFirForASizeThatIsNone() {
-        #expect(NoelFirLayout(window: .zero, bottomInset: 0, lineHeight: Self.line) == nil)
-        #expect(NoelFirLayout(window: Self.portrait.size, bottomInset: 0, lineHeight: 0) == nil)
-        #expect(NoelFirLayout(window: Self.portrait.size, bottomInset: 0, lineHeight: .nan) == nil)
-        #expect(NoelFirLayout(window: CGSize(width: CGFloat.infinity, height: 800), bottomInset: 0, lineHeight: Self.line) == nil)
-        #expect(NoelFirLayout(window: Self.portrait.size, bottomInset: -1, lineHeight: Self.line) == nil)
+    /// #1625 (rule 5): « a composer is open » has one source, the seasonal model, fed by every composer view; the reply composer
+    /// (docked, sheet, cover; reply, new topic, private message, edit) and the moderator's alert carry the mark.
+    @Test func everyComposerViewMarksItselfOpen() throws {
+        let reply = try Self.source("Composer/ReplyComposerView.swift")
+        let alert = try Self.source("Reader/Actions/ModeratorAlertComposerView.swift")
+        #expect(reply.contains(".marksComposerOpen()"))
+        #expect(alert.contains(".marksComposerOpen()"))
+    }
+
+    /// The model hides the fir while any composer is open, in any window and of any kind, and shows it again once all are closed.
+    @MainActor @Test func theFirHidesWhileAnyComposerIsOpen() {
+        let model = SeasonalThemeModel(store: InMemorySettingsStore())
+        let reader = UUID(), newTopic = UUID()
+        #expect(!model.hasOpenComposer)
+        model.composer(reader, isOpen: true)
+        model.composer(reader, isOpen: true)
+        model.composer(newTopic, isOpen: true)
+        #expect(model.hasOpenComposer)
+        model.composer(reader, isOpen: false)
+        #expect(model.hasOpenComposer)
+        model.composer(newTopic, isOpen: false)
+        #expect(!model.hasOpenComposer)
+        model.composer(newTopic, isOpen: false)
+        #expect(!model.hasOpenComposer)
+    }
+
+    /// #1625, on the rendered pixels: the layer is hosted in a real window with a home indicator's inset and drawn. There is no pixel
+    /// of the fir where the bars are (a floating bar ends at the strip's top; a pill and a tab bar are above it), and there are some
+    /// in the strip, in the trailing half and clear of the home indicator.
+    @MainActor @Test func theFirIsDrawnInTheStripAndNowhereInTheBars() async throws {
+        let size = CGSize(width: 402, height: 874)
+        let host = UIHostingController(rootView: ZStack { Color.white; NoelFirLayer() }.ignoresSafeArea(.container, edges: .top))
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        let image = UIGraphicsImageRenderer(size: size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        let stripTop = size.height - NoelFirLayout.strip(bottomInset: window.safeAreaInsets.bottom)
+        // The simulator's window has a home indicator's inset, as the iPhone the layout is made for.
+        try #require(window.safeAreaInsets.bottom > 0)
+        // The bars: the floating tab bar or the reader's pill, as one frame from well above the strip down to its top.
+        let bars = CGRect(x: 0, y: stripTop - 90, width: size.width, height: 90)
+        let strip = CGRect(x: 0, y: stripTop, width: size.width, height: size.height - stripTop)
+        #expect(Self.inkedPixels(of: image, in: bars) == 0, "fir pixels in the bars")
+        #expect(Self.inkedPixels(of: image, in: strip) > 20, "no fir pixel in the strip")
+        let leading = CGRect(x: 0, y: stripTop, width: size.width / 2, height: strip.height)
+        #expect(Self.inkedPixels(of: image, in: leading) == 0, "fir pixels in the leading half of the strip")
+    }
+
+    /// Pixels of `rect` that are not the white of the stand-in screen.
+    private static func inkedPixels(of image: UIImage, in rect: CGRect) -> Int {
+        guard let cgImage = image.cgImage else { return 0 }
+        let scale = image.scale
+        let crop = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
+        guard let part = cgImage.cropping(to: crop) else { return 0 }
+        let width = part.width, height = part.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return 0 }
+        context.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return stride(from: 0, to: data.count, by: 4).filter { data[$0] < 235 || data[$0 + 1] < 235 || data[$0 + 2] < 235 }.count
     }
 
     /// The tiers are in the unit square, narrower going up, and each snow cap lies inside its own tier's triangle.

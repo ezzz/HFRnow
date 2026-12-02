@@ -104,6 +104,17 @@ final class SeasonalThemeModel {
     /// not matter (THEMES.md §4 rule 1).
     var showsFir: Bool { drawnTheme == .noelSoft && firEnabled }
 
+    /// The composers open in the app, by view (reply, new topic, private message, edit, the moderator's alert; docked, sheet or
+    /// cover; any window): one source for « a composer is open », kept by `marksComposerOpen()` as each one appears and goes.
+    private(set) var openComposers: Set<UUID> = []
+    /// A composer is open anywhere: the fir hides (THEMES.md §4 rule 5).
+    var hasOpenComposer: Bool { !openComposers.isEmpty }
+
+    /// A composer view appeared (`isOpen`) or went; idempotent, so a view that appears twice counts once.
+    func composer(_ id: UUID, isOpen: Bool) {
+        if isOpen { openComposers.insert(id) } else { openComposers.remove(id) }
+    }
+
     /// The arrival sleigh and the objects crossing Noël soft (PR 2).
     @ObservationIgnored let crossings: NoelCrossingModel
     /// The elves of the packing (PR 3).
