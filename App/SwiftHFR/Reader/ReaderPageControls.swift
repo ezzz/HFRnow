@@ -199,8 +199,8 @@ struct ReaderPageStrip: View {
             .buttonStyle(.glass)
             .padding(.horizontal)
             .padding(.vertical, 4)
-            // Not under the safe area: above a visible tab bar the page keeps showing through its glass (#649).
-            .background(Self.backdrop(for: appearance), ignoresSafeAreaEdges: [])
+            // No backdrop here (#1622, review round 2): above a visible tab bar the page scrolls under these pills all along and
+            // shows through their glass (LOT-186, #649).
         }
     }
 }
