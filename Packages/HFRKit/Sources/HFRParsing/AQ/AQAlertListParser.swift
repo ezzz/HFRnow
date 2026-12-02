@@ -66,7 +66,7 @@ public enum AQAlertListParser {
     }
 
     private static func positiveInteger(_ text: String, field: String) throws(ParsingError) -> Int {
-        guard text.wholeMatch(of: /[0-9]+/) != nil, let value = Int(text), value > 0 else { throw .invalidValue(field: field) }
+        guard let value = PositiveInteger.parse(text) else { throw .invalidValue(field: field) }
         return value
     }
 }

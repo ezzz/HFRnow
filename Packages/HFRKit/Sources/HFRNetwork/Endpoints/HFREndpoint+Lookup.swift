@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 
 extension HFREndpoint {
     /// Minimum length of a smiley search, counted on the trimmed text (`SmileySearchService.swift:15`).
@@ -68,8 +69,7 @@ extension HFREndpoint {
     /// own host over HTTPS (`R716a`, `R716c`). Nil for an empty id (`R716d`, unknown pseudo), any other answer or location.
     public static func memberID(inProfileRedirect response: HTTPResponse) -> Int? {
         guard response.isRedirect, let location = response.redirectLocation,
-              location.scheme?.lowercased() == "https", location.host()?.lowercased() == "forum.hardware.fr",
-              location.port == nil, location.user == nil, location.query == nil,
+              ForumOrigin.isForumPage(location), location.query == nil,
               let match = location.path(percentEncoded: true).wholeMatch(of: /\/hfr\/profil-([0-9]{1,18})\.htm/)
         else { return nil }
         return Int(match.1)

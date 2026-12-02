@@ -9,7 +9,7 @@ import HFRParsing
 /// - one of its quotes, at any depth, cites `pseudo` (LOT-032 authors, legacy rule `:198-206`);
 /// - its content mentions `pseudo`, as text anywhere in the content HTML, case-insensitive (`:327-331`);
 /// - `includesAllowlist` is on and its author is in `allowlist` (`:187-189`).
-/// Pseudos compare like `HFRText.pseudoComparisonKey` (zero-width spaces removed, trimmed, lower-cased).
+/// Pseudos compare like `HFRText.pseudoComparisonKey` (`PseudoKey`: every format character such as U+200B removed, trimmed, lower-cased).
 public struct FilteredPostsCriteria: Sendable, Hashable {
     /// Legacy's default and floor: a stored value of 0 or less reads as 3 (`ParseMessagesOperation.m:340-343`).
     public static let defaultMinimumQuoteCount = 3

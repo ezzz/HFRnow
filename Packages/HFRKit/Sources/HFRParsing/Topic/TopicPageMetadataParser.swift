@@ -94,8 +94,7 @@ public enum TopicPageMetadataParser {
             link.hasAttr("href"),
             let href = try? link.attr("href"),
             let url = HFRURL.absolute(href),
-            url.scheme == "https",
-            url.host(percentEncoded: false) == HFRURL.forumHost
+            ForumOrigin.isForumPage(url)
         else { return nil }
         return url
     }
@@ -114,8 +113,7 @@ public enum TopicPageMetadataParser {
                 link.hasAttr("href"),
                 let href = try? link.attr("href"),
                 let url = HFRURL.absolute(href),
-                url.scheme?.lowercased() == "https", url.host(percentEncoded: false)?.lowercased() == HFRURL.forumHost,
-                url.port == nil || url.port == 443, url.user == nil, url.password == nil,
+                ForumOrigin.isForumPage(url),
                 url.path(percentEncoded: true) == "/user/delflag.php"
             else { continue }
             let icon = (try? link.getElementsByTag("img").first()).flatMap { try? $0.attr("src") }

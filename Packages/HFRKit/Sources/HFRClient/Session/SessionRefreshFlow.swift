@@ -115,9 +115,6 @@ public struct SessionRefreshFlow: Sendable {
     }
 
     private static func isForumProfilePage(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "https"
-            && url.host?.lowercased() == HFRURL.base.host?.lowercased()
-            && (url.port == nil || url.port == 443)
-            && url.path == "/user/editprofil.php"
+        ForumOrigin.isForumPage(url) && url.path == "/user/editprofil.php"
     }
 }

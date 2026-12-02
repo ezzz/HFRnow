@@ -28,6 +28,7 @@ if [ "$1 $2" = "pr view" ]; then
   field=""; while [ $# -gt 0 ]; do [ "$1" = "--json" ] && field="$2"; shift; done
   if [ "$field" = headRefOid ]; then
     n=$(( $(cat "$STUB_DIR/head-calls" 2>/dev/null || echo 0) + 1 )); echo "$n" >"$STUB_DIR/head-calls"
+    if [ "$n" -gt 2 ] && [ -n "${STUB_HEAD_MOVES_AFTER_COMMENT:-}" ]; then echo "$STUB_HEAD_MOVES_AFTER_COMMENT"; exit 0; fi
     if [ "$n" -gt 1 ] && [ -n "${STUB_HEAD_FAILS_LATER:-}" ]; then exit 1; fi
     if [ "$n" -gt 1 ] && [ -n "${STUB_HEAD_LATER:-}" ]; then echo "$STUB_HEAD_LATER"; exit 0; fi
   fi
@@ -35,16 +36,24 @@ if [ "$1 $2" = "pr view" ]; then
   exit 0
 fi
 if [ "$1 $2" = "pr comment" ]; then
+  [ -z "${STUB_COMMENT_FAILS:-}" ] || exit 1
   while [ $# -gt 0 ]; do [ "$1" = "--body" ] && printf '%s' "$2" >"$STUB_DIR/comment.txt"; shift; done
+  echo "https://github.com/ezzz/HFRnow/pull/7#issuecomment-4242"
+  exit 0
+fi
+if [ "$1" = "api" ]; then
+  [ -z "${STUB_API_FAILS:-}" ] || exit 1
+  printf '%s\n' "$*" >>"$STUB_DIR/statuses.txt"
   exit 0
 fi
 exit 1
 """
 
 XCODEBUILD = r"""#!/bin/bash
-printf 'xcodebuild %s\n' "$*" >>"$STUB_LOG"
-if [ "$1" = "-version" ]; then echo "Xcode 27.2"; echo "Build version 27B52"; exit 0; fi
+printf 'xcodebuild %s (in %s)\n' "$*" "$(basename "$PWD")" >>"$STUB_LOG"
+if [ "$1" = "-version" ]; then echo "Xcode 27.2${STUB_XCODE_PAD:-}"; echo "Build version 27B52"; exit 0; fi
 [ "$1 $2" = "build test" ] && echo $$ >"$STUB_DIR/test-pid"
+case "$*" in *HFRKit-Package*) exit "${STUB_ENGINE_BUILD_RC:-0}" ;; esac
 [ -f App/Config/Secrets.xcconfig ] && echo "keys-present" >>"$STUB_LOG"
 [ -f base-extra.txt ] && echo "base-merged" >>"$STUB_LOG"
 [ -f feature.txt ] && echo "head-present" >>"$STUB_LOG"
@@ -68,6 +77,12 @@ if [ -n "${STUB_TEST_SLEEP:-}" ]; then
 fi
 [ -n "$rb" ] && [ -z "${STUB_NO_BUNDLE:-}" ] && mkdir -p "$rb"
 exit "${STUB_TEST_RC:-0}"
+"""
+
+SWIFT = r"""#!/bin/bash
+printf 'swift %s (in %s)\n' "$*" "$(basename "$PWD")" >>"$STUB_LOG"
+[ -z "${STUB_SWIFT_SLEEP:-}" ] || { trap '' TERM; sleep "$STUB_SWIFT_SLEEP"; }
+exit "${STUB_SWIFT_RC:-0}"
 """
 
 XCRUN = r"""#!/bin/bash
@@ -115,6 +130,8 @@ class MacCITests(unittest.TestCase):
         git(self.tmp, "clone", "--quiet", str(origin), str(seed))
         ident = ["-c", "user.name=t", "-c", "user.email=t@invalid"]
         (seed / "App/Config").mkdir(parents=True)
+        (seed / "Packages/HFRKit").mkdir(parents=True)
+        (seed / "Packages/HFRKit/Package.swift").write_text("// stub\n")
         (seed / ".gitignore").write_text("/build/\nApp/Config/Secrets.xcconfig\n")
         (seed / "App/Config/Base.xcconfig").write_text("// base\n")
         git(seed, "add", ".")
@@ -140,7 +157,7 @@ class MacCITests(unittest.TestCase):
 
         self.stubs = self.tmp / "stubs"
         self.stubs.mkdir()
-        for name, body in (("gh", GH), ("xcodebuild", XCODEBUILD), ("xcrun", XCRUN)):
+        for name, body in (("gh", GH), ("xcodebuild", XCODEBUILD), ("xcrun", XCRUN), ("swift", SWIFT)):
             path = self.stubs / name
             path.write_text(body)
             path.chmod(0o755)
@@ -183,6 +200,10 @@ class MacCITests(unittest.TestCase):
     def comment(self):
         path = self.stubs / "comment.txt"
         return path.read_text() if path.exists() else None
+
+    def statuses(self):
+        path = self.stubs / "statuses.txt"
+        return path.read_text().splitlines() if path.exists() else []
 
     def assert_nothing_built(self):
         self.assertNotIn("xcodebuild build", self.stub_log())
@@ -346,6 +367,94 @@ class MacCITests(unittest.TestCase):
         self.assertFalse(alive(int(pid_file.read_text())))
         self.assertFalse((self.work / "worktree").exists())
         self.assertIn("xcrun simctl delete NEW-SIM-UDID", self.stub_log())
+
+    # ------------------------------------------------------------ statuses and the engine job
+    def test_a_green_run_posts_both_statuses_on_the_validated_sha_targeting_the_comment(self):
+        result = self.run_script(PR, "--ignore-load", "--post")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        app, engine = self.statuses()
+        for row, context in ((app, "app-tests/mac"), (engine, "engine-tests/mac")):
+            self.assertIn(f"api -X POST repos/ezzz/HFRnow/statuses/{self.head} ", row)
+            self.assertIn("-f state=success", row)
+            self.assertIn(f"-f context={context}", row)
+            self.assertIn("-f target_url=https://github.com/ezzz/HFRnow/pull/7#issuecomment-4242", row)
+        self.assertIn("-f description=2997 passed / 0 failed, Release build OK, Xcode 27.2 (27B52), simulator iOS 27.0", app)
+        self.assertIn("-f description=swift test OK, iOS 27 simulator build OK, Xcode 27.2 (27B52)", engine)
+        self.assertIn("Local engine run:", self.comment())
+
+    def test_it_runs_the_ci_engine_commands(self):
+        self.run_script(PR, "--ignore-load", "--post")
+        log = self.stub_log().splitlines()
+        self.assertIn("swift test --package-path Packages/HFRKit --parallel (in worktree)", log)
+        build = next(l for l in log if "-scheme HFRKit-Package" in l)
+        self.assertTrue(build.endswith("(in HFRKit)"), build)
+        for part in ("xcodebuild build", "-destination generic/platform=iOS Simulator", "-skipPackagePluginValidation",
+                     "CODE_SIGNING_ALLOWED=NO"):
+            self.assertIn(part, build)
+
+    def test_without_post_nothing_engine_nor_status_runs(self):
+        self.run_script(PR, "--ignore-load")
+        self.assertNotIn("swift test", self.stub_log())
+        self.assertNotIn("HFRKit-Package", self.stub_log())
+        self.assertEqual(self.statuses(), [])
+
+    def test_a_failed_app_run_posts_failure_for_the_app_and_success_for_the_engine(self):
+        self.set_results(passed=2990, failed=2, failed_names=("A/one()",))
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_TEST_RC="65")
+        self.assertEqual(result.returncode, 1)
+        app, engine = self.statuses()
+        self.assertIn("-f state=failure", app)
+        self.assertIn("-f description=2990 passed / 2 failed, Release build OK", app)
+        self.assertIn("-f state=success", engine)
+
+    def test_a_failed_engine_job_posts_failure_for_the_engine_only(self):
+        for env in ({"STUB_SWIFT_RC": "1"}, {"STUB_ENGINE_BUILD_RC": "65"}):
+            with self.subTest(**env):
+                (self.stubs / "statuses.txt").unlink(missing_ok=True)
+                result = self.run_script(PR, "--ignore-load", "--post", **env)
+                self.assertEqual(result.returncode, 1)
+                app, engine = self.statuses()
+                self.assertIn("-f state=success", app)
+                self.assertIn("-f state=failure", engine)
+                self.assertIn("FAILED", engine)
+
+    def test_a_head_that_moves_after_the_comment_posts_no_status(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_HEAD_MOVES_AFTER_COMMENT="e" * 40)
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("no status posted", result.stdout)
+        self.assertEqual(self.statuses(), [])
+
+    def test_a_failed_comment_is_a_warning_and_the_statuses_link_to_the_pr(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_COMMENT_FAILS="1")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("Could not post the result comment", result.stdout)
+        self.assertNotIn("Posted on #7", result.stdout)
+        for row in self.statuses():
+            self.assertIn("-f target_url=https://github.com/ezzz/HFRnow/pull/7 ", row + " ")
+
+    def test_a_failed_job_wins_over_a_failed_status_post(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_SWIFT_RC="1", STUB_API_FAILS="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Posting a commit status failed", result.stdout)
+
+    def test_an_engine_step_past_its_limit_is_named(self):
+        result = self.run_script(PR, "--ignore-load", "--post", MAC_CI_ENGINE_TIMEOUT_MIN="0",
+                                 MAC_CI_KILL_GRACE_SEC="1", STUB_SWIFT_SLEEP="60")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("swift test STOPPED AT 0 MIN", result.stderr)
+        self.assertIn("-f description=swift test STOPPED AT 0 MIN", self.statuses()[1])
+
+    def test_a_failing_status_post_is_reported_not_silent(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_API_FAILS="1")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("Posting a commit status failed", result.stdout)
+
+    def test_a_long_description_is_cut_at_140_characters(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_XCODE_PAD="-pad" + "x" * 200)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for row in self.statuses():
+            description = row.split("-f description=")[1].split(" -f target_url")[0]
+            self.assertEqual(len(description), 140)
 
     # ------------------------------------------------------------ keys
     def test_the_keys_file_is_never_copied_nor_printed(self):

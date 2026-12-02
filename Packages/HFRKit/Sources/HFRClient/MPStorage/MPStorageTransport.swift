@@ -79,7 +79,7 @@ extension MPStorageTransport {
         let first = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateMessages(page: 1) }
         func fetch(_ url: URL) async throws(MPStorageTransportError) -> MPStorageThreadSearch {
             let response = try await Self.get(.get(url), through: session)
-            guard PostingFlow.isForumPage(response.url) else { throw .unexpectedPage }
+            guard ForumOrigin.isForumPage(response.url) else { throw .unexpectedPage }
             do throws(ListPageFailure) {
                 return try MPStoragePageParser.findThread(in: response.decodedText().text, pageURL: response.url.absoluteString)
             } catch {
@@ -123,7 +123,7 @@ extension MPStorageTransport {
             guard let path = navigation.nextPath else { return nil }
             guard
                 navigation.current > previous,
-                let next = HFREndpoint.absoluteURL(href: path), PostingFlow.isForumPage(next)
+                let next = HFREndpoint.absoluteURL(href: path), ForumOrigin.isForumPage(next)
             else { throw .unexpectedPage }
             previous = navigation.current
             url = next
@@ -141,7 +141,7 @@ extension MPStorageTransport {
         let request = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateThreadFirstPage(post: post) }
         let response = try await Self.get(request, through: session)
         // Not followed: a redirect answer is somewhere else than the thread asked for.
-        guard PostingFlow.isForumPage(response.url), !(300..<400).contains(response.statusCode) else {
+        guard ForumOrigin.isForumPage(response.url), !(300..<400).contains(response.statusCode) else {
             throw .unexpectedPage
         }
         // Locate only: the document comes from the edit form, so a page HFR renders unlike the stored text still reads.

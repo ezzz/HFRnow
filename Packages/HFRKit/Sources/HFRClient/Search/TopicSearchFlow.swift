@@ -66,6 +66,6 @@ public struct TopicSearchFlow: Sendable {
 
     /// Whether `url` is a `forum2.php` page of the forum for `topic` (category and number).
     static func isPage(_ url: URL, of topic: TopicID) -> Bool {
-        PostingFlow.isForumPage(url) && url.path() == "/forum2.php" && HFRURL.topicID(in: url.absoluteString) == topic
+        ForumOrigin.isForumPage(url) && url.path() == "/forum2.php" && HFRURL.topicID(in: url.absoluteString) == topic
     }
 }

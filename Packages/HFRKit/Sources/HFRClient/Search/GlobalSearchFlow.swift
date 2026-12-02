@@ -60,7 +60,7 @@ public struct GlobalSearchFlow: Sendable {
     public func page(atPath path: String) async throws(GlobalSearchError) -> GlobalSearchResult {
         guard
             let url = HFRURL.absolute(path),
-            PostingFlow.isForumPage(url),
+            ForumOrigin.isForumPage(url),
             url.path() == "/forum1.php",
             HFRURL.queryValue(named: "recherches", in: url.absoluteString) == "1"
         else { throw .invalidPage(path) }
@@ -78,8 +78,8 @@ public struct GlobalSearchFlow: Sendable {
         } catch {
             throw .noResultsPage(error)
         }
-        // The parser checks scheme and host; a port or user info is refused here, before any request.
-        guard PostingFlow.isForumPage(url) else { throw .noResultsPage(.invalidValue(field: "search redirect URL")) }
+        // The parser checks the origin too; this stays as the guard before any request (#1552).
+        guard ForumOrigin.isForumPage(url) else { throw .noResultsPage(.invalidValue(field: "search redirect URL")) }
         return url
     }
 

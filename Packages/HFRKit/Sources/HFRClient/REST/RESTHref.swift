@@ -64,7 +64,7 @@ enum RESTHref {
     static func target(of href: String) throws(ParsingError) -> Target {
         guard
             let url = URL(string: href),
-            PostingFlow.isForumPage(url),
+            ForumOrigin.isForumPage(url),
             url.port == nil,
             url.fragment == nil,
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false),

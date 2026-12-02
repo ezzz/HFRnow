@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 
 extension HFRURL {
     /// Forum-relative form (`/path?query#fragment`) of a link read from a page, or nil when it must not be followed.
@@ -18,9 +19,7 @@ extension HFRURL {
         }
         guard
             let url = absolute(link),
-            url.scheme == "https",
-            url.host(percentEncoded: false) == forumHost,
-            url.port == nil || url.port == 443,
+            ForumOrigin.isForumPage(url),
             let components = URLComponents(url: url, resolvingAgainstBaseURL: true)
         else { return nil }
         // `https://forum.hardware.fr//evil.example/x` has a forum host but a path that, once the origin is dropped,
