@@ -4,7 +4,7 @@
 - **Difficulty / model:** easy (Opus 5.5 → Fable)
 - **Issue:** ezzz/HFRnow#76; audit D5 in [D](../audit/D-posting.md) §2.6
 - **Depends on:** LOT-036 (`HopFormParser.parseModerationForm`), LOT-037 (`HopResponseParser`, `.alertPrepare`); uses LOT-031's
-  alert link (`MessageActions.alertURL`) and LOT-048's write conventions (`PostingSession`, `PostingBody`, `isForumPage`)
+  alert link (`MessageActions.alertURL`) and LOT-048's write conventions (`PostingSession`, `PostingBody`, `ForumOrigin.isForumPage`)
 
 Report a message to the moderators with a reason, through the selected account's session: read HFR's alert page for the
 message, which either says the message was already reported or serves the form, then post the form like a browser.
@@ -30,7 +30,7 @@ inputs (`inputData`), its submit URL (`formSubmit`) and the POST it would send (
 Code in `Sources/HFRClient/Alert/`, tests in `Tests/HFRClientTests/Alert/`.
 
 1. **Link** — `ModeratorAlertTarget` accepts the link only when it is an `https` page of `forum.hardware.fr`, default
-   port, no user info (`PostingFlow.isForumPage`, LESSONS 37, 43), whose path is exactly `/user/modo.php`, with
+   port, no user info (`ForumOrigin.isForumPage`, LESSONS 37, 43), whose path is exactly `/user/modo.php`, with
    `config=hfr.inc` and one forum `cat` above 0, one positive `post` and one positive `numreponse` (LOT-031's alert link,
    `R21`). A repeated parameter is refused (the server may read either copy). Anything else is `invalidLink`, nothing
    sent. The topic-level `modo.php?…&ref=0` link of `R21` has no `numreponse` and is refused: its page is not captured.

@@ -100,6 +100,8 @@ struct PageFetcherTests {
         #expect(location("/hfr/Programmation/Divers-6/hfr-android-sujet_148745_1.htm") == TopicPageLocation(topic: 148_745, page: 1))
         #expect(location("/hfr/Discussions/x-sujet_5_12.htm") == TopicPageLocation(topic: 5, page: 12))
         #expect(location("/forum2.php") == nil)
+        #expect(location("/hfr/Discussions/x-sujet_0_2.htm") == nil)  // topic 0 (#1552)
+        #expect(location("/hfr/Discussions/x-sujet_\u{0664}_2.htm") == nil)  // Arabic-Indic digit (#1552)
         #expect(location("/hfr/Discussions/x-sujet_5_0.htm") == nil)
         #expect(location("/hfr/Discussions/x_5_2.htm") == nil)
         #expect(location("/hfr/Discussions/notsujet_5_2.htm") == nil)
