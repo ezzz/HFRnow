@@ -5,7 +5,7 @@ extension HFREndpoint {
     /// R60a: the first page of a private thread with its first message, the URL legacy reads the MPStorage thread with
     /// (`MPStorage.m:769-777` @ 2440d79). HFR answers it 200 without redirect (`R60a`), so a redirect is not followed:
     /// legacy's callers did not follow one either (`setShouldRedirect:NO`, `MPStorage.m:841, 943`).
-    public static func privateThreadFirstPage(post: Int) throws -> HTTPRequest {
+    public static func privateThreadFirstPage(post: Int) throws(NetworkError) -> HTTPRequest {
         guard post >= 1 else { throw NetworkError.invalidRequest(reason: "post must be 1 or more") }
         return try .get(
             url(path: "/forum2.php", query: [
@@ -18,7 +18,7 @@ extension HFREndpoint {
 
     /// R45b: the new-MP composer with its recipient prefilled, the link of a profile page and of a message's MP button
     /// (`ParseMessagesOperation.m:389-390`, HFR-PROTOCOL R9).
-    public static func newPrivateMessageForm(to recipient: String) throws -> HTTPRequest {
+    public static func newPrivateMessageForm(to recipient: String) throws(NetworkError) -> HTTPRequest {
         guard !recipient.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw NetworkError.invalidRequest(reason: "empty recipient")
         }

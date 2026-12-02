@@ -76,7 +76,7 @@ public struct MPStorageTransport: Sendable {
 
 extension MPStorageTransport {
     func findThread(through session: any PostingSession) async throws(MPStorageTransportError) -> Int? {
-        let first = try Self.endpoint { () throws -> HTTPRequest in try HFREndpoint.privateMessages(page: 1) }
+        let first = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateMessages(page: 1) }
         func fetch(_ url: URL) async throws(MPStorageTransportError) -> MPStorageThreadSearch {
             let response = try await Self.get(.get(url), through: session)
             guard ForumOrigin.isForumPage(response.url) else { throw .unexpectedPage }
@@ -138,7 +138,7 @@ extension MPStorageTransport {
     /// The storage message of thread `post`, from its first page: its `numreponse` and the account's edit link. A first
     /// message without that link is another member's (`RU1`, `R44`): `editLinkMissing`.
     func locate(post: Int, through session: any PostingSession) async throws(MPStorageTransportError) -> MPStorageLocation {
-        let request = try Self.endpoint { () throws -> HTTPRequest in try HFREndpoint.privateThreadFirstPage(post: post) }
+        let request = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateThreadFirstPage(post: post) }
         let response = try await Self.get(request, through: session)
         // Not followed: a redirect answer is somewhere else than the thread asked for.
         guard ForumOrigin.isForumPage(response.url), !(300..<400).contains(response.statusCode) else {
@@ -190,7 +190,7 @@ extension MPStorageTransport {
             return .existing(try await read(post: post, through: session))
         }
         let text = try Self.encode(Self.emptyDocument(stamp: stamp))
-        let request = try Self.endpoint { () throws -> HTTPRequest in
+        let request = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in
             try HFREndpoint.newPrivateMessageForm(to: MPStorageDocument.recipient)
         }
         do {

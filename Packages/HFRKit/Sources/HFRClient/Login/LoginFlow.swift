@@ -50,7 +50,7 @@ public struct LoginFlow: Sendable {
         guard !pseudo.isEmpty, !password.isEmpty else { throw .missingCredentials }
         let jar = jar(for: session, now: now)
 
-        let answer = try await send({ try HFREndpoint.login(pseudo: pseudo, password: password) }, through: jar)
+        let answer = try await send({ () throws(NetworkError) in try HFREndpoint.login(pseudo: pseudo, password: password) }, through: jar)
         switch LoginResponse.classify(answer.decodedText().text) {
         case .accepted: break
         case .refused: throw .invalidCredentials
@@ -60,7 +60,7 @@ public struct LoginFlow: Sendable {
         if let expectedUserKey, expectedUserKey != userKey { throw .accountMismatch }
 
         // Page 5 is read with the new cookies: a non-empty token proves they work (logged-out pages print it empty).
-        let profile = try await send({ try HFREndpoint.editProfile(page: .hashAndAvatar) }, through: jar)
+        let profile = try await send({ () throws(NetworkError) in try HFREndpoint.editProfile(page: .hashAndAvatar) }, through: jar)
         let page: ProfileEditPage
         do {
             page = try ProfileEditPageParser.parse(profile.decodedText().text)
@@ -76,14 +76,14 @@ public struct LoginFlow: Sendable {
         return LoginResult(userKey: userKey, displayName: pseudo, avatarURL: page.avatarURL)
     }
 
-    private func send(_ build: () throws -> HTTPRequest, through jar: any SessionJar) async throws(LoginError) -> HTTPResponse {
+    private func send(
+        _ build: () throws(NetworkError) -> HTTPRequest, through jar: any SessionJar
+    ) async throws(LoginError) -> HTTPResponse {
         let request: HTTPRequest
         do {
             request = try build()
-        } catch let error as NetworkError {
-            throw .network(error)
         } catch {
-            throw .network(.invalidRequest(reason: "request could not be built"))
+            throw .network(error)
         }
         if Task.isCancelled { throw .network(.cancelled) }
         do {

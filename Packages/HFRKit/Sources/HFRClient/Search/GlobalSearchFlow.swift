@@ -43,10 +43,8 @@ public struct GlobalSearchFlow: Sendable {
         var post: HTTPRequest
         do {
             post = try HFREndpoint.globalSearch(query, hashCheck: hashCheck)
-        } catch let error as NetworkError {
-            throw .network(error)
         } catch {
-            throw .network(.invalidRequest(reason: "search request could not be built"))
+            throw .network(error)
         }
         // A followed 307 or 308 would send the body, token included, wherever it points.
         post.redirectPolicy = .doNotFollow
