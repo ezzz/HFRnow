@@ -49,6 +49,9 @@ struct RootSidebarView: View {
         DuoSplitColumns.Layout(detailOnlyTopic: detailOnlyTopic, topic: model.splitDetailTopic, destination: model.sidebarDestination)
     }
 
+    /// Both splits are `.balanced`, as legacy (`MainWindow.swift:1863, 1873` @ 87fe0d1c): the automatic style overlays the
+    /// sidebar on the list in the Duo's landscape inner screen (#1631), and one style type for every size keeps a rotation from
+    /// rebuilding the split and the topic being read (`MainWindow.swift:1392-1393` @ 87fe0d1c).
     @ViewBuilder
     private var layout: some View {
         if case .plus(let entry) = model.sidebarDestination, !entry.usesTopicList {
@@ -62,6 +65,7 @@ struct RootSidebarView: View {
                 ThemedNavigationStack { PlusEntryView(entry: entry, model: model, environment: environment) }
                     .id(entry)
             }
+            .navigationSplitViewStyle(.balanced)
         } else {
             NavigationSplitView(columnVisibility: $visibility) {
                 // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over these columns (#1568).
@@ -71,6 +75,7 @@ struct RootSidebarView: View {
             } detail: {
                 detail.appScreenBackground()
             }
+            .navigationSplitViewStyle(.balanced)
         }
     }
 
