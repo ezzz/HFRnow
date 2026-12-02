@@ -85,6 +85,8 @@ struct NoelSnowLayer: View {
         }
         // Flakes that come back after Reduce Motion or the setting was off fade in instead of appearing at once.
         .animation(.easeIn(duration: 0.6), value: falls)
+        // The keyboard resizes nothing: a new band size would lay the flakes out again (#1616).
+        .ignoresSafeArea(.keyboard)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {

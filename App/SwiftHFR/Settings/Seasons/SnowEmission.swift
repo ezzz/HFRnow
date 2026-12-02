@@ -31,8 +31,8 @@ nonisolated struct SnowEmission: Equatable, Sendable {
     var velocity: Double { Self.mean(Self.speedFractions) * size.height }
     /// How far the speeds differ either side of the mean, in points per second.
     var velocityRange: Double { Self.halfWidth(Self.speedFractions) * size.height }
-    /// Seconds a flake lives: long enough for the slowest to cross the whole band (the band's clip ends the faster ones).
-    var lifetime: Double { size.height / (Self.speedFractions.lowerBound * size.height) }
+    /// Seconds a flake lives: long enough for the slowest, at the widest drift angle, to cross the band (its clip ends the others).
+    var lifetime: Double { size.height / (Self.speedFractions.lowerBound * size.height * cos(Self.drift)) }
     /// Flakes born per second so that `flakeCount` are in view on average: each stays in view `height / meanSpeed` seconds.
     var birthRate: Double { Double(Self.flakeCount) * Self.mean(Self.speedFractions) }
     /// Scale of the flake image (diameter `imageDiameter`) for the mean radius, and how far it differs either side.

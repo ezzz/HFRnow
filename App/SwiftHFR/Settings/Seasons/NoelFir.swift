@@ -94,7 +94,8 @@ nonisolated enum NoelFirPalette {
     static let snow = RGB(red: 0.96, green: 0.98, blue: 1.0)
     /// The outline of the flat style: dark, so the snow and the fir read against a light screen.
     static let outline = RGB(red: 0.07, green: 0.23, blue: 0.17)
-    /// Over the content, so the text under it stays readable (rule 7).
+    /// A little see-through, since the fir is drawn over the content: text under it still shows (rule 7). The device check decides
+    /// whether that is enough (#1616).
     static let opacity = 0.85
 
     static func color(_ rgb: RGB) -> Color { Color(red: rgb.red, green: rgb.green, blue: rgb.blue) }
@@ -105,6 +106,7 @@ nonisolated enum NoelFirPalette {
 /// first.
 struct NoelFirLayer: View {
     @ScaledMetric(relativeTo: .body) private var lineHeight = NoelFirLayout.defaultLineHeight
+    @State private var scene = SceneScreen()
     @State private var keyboardIsUp = false
 
     var body: some View {
@@ -122,18 +124,14 @@ struct NoelFirLayer: View {
                 .opacity(NoelFirPalette.opacity)
             }
         }
+        // The keyboard moves nothing here: the fir leaves while it is up and stands where it was after.
+        .ignoresSafeArea(.keyboard)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillShowNotification) {
-                keyboardIsUp = true
-            }
-        }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidHideNotification) {
-                keyboardIsUp = false
-            }
-        }
+        .sceneScreenWatch(
+            scene, isCovered: { false }, onKeyboardShow: { keyboardIsUp = true }, onKeyboardHide: { keyboardIsUp = false },
+            onRelease: {}
+        )
     }
 }
 

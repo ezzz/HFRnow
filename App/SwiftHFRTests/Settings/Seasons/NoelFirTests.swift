@@ -68,6 +68,17 @@ struct NoelFirTests {
         #expect(NoelBand<EmptyView>.bottomBand >= 64)
     }
 
+    /// The bars and controls of the window, as frames: the navigation bar, the tab bar and the reader's « + » in the bottom bar.
+    @Test(arguments: [20.3, 34.0])
+    func theFirTouchesNoBarNorTheReplyButton(lineHeight: Double) throws {
+        let result = try layout(lineHeight: lineHeight)
+        let inWindow = result.bounds.offsetBy(dx: 0, dy: Self.safeTop + NoelBand<EmptyView>.topBand)
+        let navigationBar = CGRect(x: 0, y: 0, width: Self.window.width, height: Self.safeTop + 96)
+        let bottomBar = CGRect(x: 0, y: Self.window.height - Self.safeBottom - 62, width: Self.window.width, height: 62 + Self.safeBottom)
+        let replyButton = CGRect(x: Self.window.width - 16 - 44, y: bottomBar.minY + 9, width: 44, height: 44)
+        for frame in [navigationBar, bottomBar, replyButton] { #expect(!inWindow.intersects(frame)) }
+    }
+
     @Test func noFirInABandTooSmallForIt() throws {
         let height = Self.line * NoelFirLayout.firLines
         #expect(NoelFirLayout(area: CGSize(width: 400, height: height * 3.9), lineHeight: Self.line) == nil)

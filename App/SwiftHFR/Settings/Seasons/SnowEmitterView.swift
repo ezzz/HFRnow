@@ -66,8 +66,24 @@ final class SnowEmitterUIView: UIView {
         super.layoutSubviews()
         let next = SnowEmission(size: bounds.size)
         guard next != emission else { return }
+        let hadFlakes = emission != nil
         emission = next
-        rebuild()
+        // A resize keeps the flakes in the air and only retunes the emitter; a new field would blink (#1616).
+        if hadFlakes, let next { retune(for: next) } else { rebuild() }
+    }
+
+    /// The emitter's clock, in its own time: stands still while paused. For tests.
+    var emitterLocalTime: TimeInterval { emitter.convertTime(CACurrentMediaTime(), from: nil) }
+
+    /// A new band size for a running emitter: the frame, the line flakes are born on, and the cell's speeds, set in place.
+    private func retune(for emission: SnowEmission) {
+        emitter.frame = bounds
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: -SnowEmission.radii.upperBound)
+        emitter.emitterSize = CGSize(width: bounds.width, height: 1)
+        let values: [(String, Any)] = [
+            ("lifetime", Float(emission.lifetime)), ("velocity", emission.velocity), ("velocityRange", emission.velocityRange)
+        ]
+        for (key, value) in values { emitter.setValue(value, forKeyPath: "emitterCells.flake.\(key)") }
     }
 
     /// The flakes' colour at their mean opacity (each cell differs from it by `alphaRange`).

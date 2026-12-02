@@ -35,7 +35,7 @@ struct SnowEmissionTests {
         let emission = try #require(SnowEmission(size: Self.band))
         let slowest = emission.velocity - emission.velocityRange
         #expect(slowest > 0)
-        #expect(emission.lifetime * slowest >= Self.band.height - 0.001)
+        #expect(emission.lifetime * slowest * cos(SnowEmission.drift) >= Self.band.height - 0.001)
     }
 
     @Test func flakeScaleAndOpacityStayInsideTheirRanges() throws {
@@ -64,5 +64,42 @@ struct SnowEmissionTests {
         func layerTime(atWallClock wall: Double) -> Double { wall - begin }
         #expect(abs(layerTime(atWallClock: localNow) - pausedAt) < 1e-9)
         #expect(abs(layerTime(atWallClock: localNow + 2) - (pausedAt + 2)) < 1e-9)
+    }
+}
+
+/// The real emitter view: the layer's clock stands still while paused and carries on from there when resumed (#1616).
+@MainActor
+struct SnowEmitterViewTests {
+    private func view() -> SnowEmitterUIView {
+        let view = SnowEmitterUIView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        view.apply(color: .white, paused: false)
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        return view
+    }
+
+    @Test func aResumeContinuesFromTheInstantThePauseStoppedAt() async throws {
+        let view = view()
+        // Warmed up: it starts one lifetime in, never empty.
+        #expect(view.emitterLocalTime > 20)
+        view.apply(color: .white, paused: true)
+        let frozen = view.emitterLocalTime
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(abs(view.emitterLocalTime - frozen) < 0.001)
+        view.apply(color: .white, paused: false)
+        // Not the 0.4 s of the pause: the clock resumes where it stopped.
+        #expect(abs(view.emitterLocalTime - frozen) < 0.1)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(view.emitterLocalTime - frozen > 0.25)
+    }
+
+    @Test func aResizeKeepsTheFlakesInTheAir() {
+        let view = view()
+        let before = view.emitterLocalTime
+        view.frame.size.height = 560
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        // A rebuild would restart the clock one lifetime back; a retune leaves it running.
+        #expect(view.emitterLocalTime >= before)
     }
 }
