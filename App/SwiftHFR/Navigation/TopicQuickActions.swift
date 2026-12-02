@@ -101,7 +101,7 @@ enum TopicQuickActions {
     }
 }
 
-/// One entry of a row menu that is not a topic list's: what it does when chosen.
+/// One entry of a row menu: what it does when chosen.
 enum TopicRowMenuEntry: Hashable {
     case searchMatch(TopicOpening)
     case firstPage(TopicOpening)
@@ -112,12 +112,15 @@ enum TopicRowMenuEntry: Hashable {
     case copyLink(URL)
 }
 
-/// The lists whose rows carry the quick actions besides the topic lists (legacy `TopicOpenContext`).
+/// The lists whose rows carry the quick actions (legacy `TopicOpenContext`).
 enum TopicRowMenuContext: Equatable {
     /// Legacy `.privateMessages`: no "Dernière réponse" (`showOpenLastReply: false`, `Common.swift:2587-2625` @ 87fe0d1c).
     case privateMessages
     /// Legacy `.globalSearch`: "Dernière correspondance" first, then the five (`Common.swift:3558-3600` @ 87fe0d1c).
     case globalSearch
+    /// A topic list (forum, Favoris, Drapeaux; legacy `.forum` and `.favorites`): the five entries, "Dernière réponse" by the
+    /// list's source (the flags list opens the last page, the others the last post's link).
+    case topicList(TopicSource)
 }
 
 extension TopicQuickActions {
@@ -129,9 +132,20 @@ extension TopicQuickActions {
         if context == .globalSearch, let opening = searchMatch(of: topic) { entries.append(.searchMatch(opening)) }
         if let opening = firstPage(of: topic) { entries.append(.firstPage(opening)) }
         if let opening = lastPage(of: topic) { entries.append(.lastPage(opening)) }
-        if context == .globalSearch, let opening = lastReply(of: topic, usingLastPost: true) { entries.append(.lastReply(opening)) }
+        if let opening = lastReplyOpening(of: topic, in: context) { entries.append(.lastReply(opening)) }
         if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
         if let link = link(of: topic) { entries.append(.copyLink(link)) }
         return entries
+    }
+}
+
+private extension TopicQuickActions {
+    /// "Dernière réponse" of a context: none for the MP list, the last post's link for search, the source's rule for a topic list.
+    static func lastReplyOpening(of topic: TopicSummary, in context: TopicRowMenuContext) -> TopicOpening? {
+        switch context {
+        case .privateMessages: nil
+        case .globalSearch: lastReply(of: topic, usingLastPost: true)
+        case .topicList(let source): lastReply(of: topic, in: source)
+        }
     }
 }
