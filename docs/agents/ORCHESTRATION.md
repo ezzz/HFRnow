@@ -53,10 +53,10 @@ Push refused → another session pushed meanwhile: fetch, merge or rebase on top
 ## Local App run on the Mac (temporary workaround, #1623)
 **A temporary workaround, operator-validated, not the norm** (operator, 2026-12-02). The required check stays the GitHub « App build + tests » job: no ruleset or `ci.yml` change, and the macOS job keeps running on every ready PR. This section replaces the manual procedure of #893 (2026-11-30 16:50 UTC).
 - **When:** only on a PR with an adversarial APPROVE on its head whose App job failed on infrastructure (« not acquired », lost runner, stalled run), after the infrastructure re-runs of the macOS tempo above. Never for a test or build failure, never to skip the queue.
-- **How:** on the maintainer's Mac, from a checkout that holds `App/Config/Secrets.xcconfig`, run `scripts/mac-ci.sh <PR> --post`. The script:
+- **How:** on the maintainer's Mac, from any checkout, run `scripts/mac-ci.sh <PR> --post`. The script:
   - refuses a fork PR, a closed PR and a PR not based on `dev-swift`;
-  - builds the head merged with `dev-swift`, as CI's merge ref does, in a clean worktree, with the keys file copied in and never printed;
-  - runs the CI App job's test command on a fresh simulator of its own, deleted by its UDID afterwards, then the generic Release build;
+  - builds the head merged with `dev-swift`, as CI's merge ref does, in a clean worktree, without the keys file, exactly as CI builds it (a copied keys file would end up in the build logs);
+  - runs the CI App job's commands with its flags and its 85-minute limit, on a fresh simulator of the type and runtime CI picks, deleted by its UDID afterwards, then the generic Release build;
   - refuses to start while the Mac is loaded (1-minute load ≥ 8 or free memory < 30 %; `--ignore-load` overrides);
   - posts nothing if the head moved during the run.
 - **The result** is one comment on the PR: `Local App run: #PR head <sha> — <N> passed / <F> failed, Release build OK|FAILED, Xcode <version>, simulator iOS <runtime>, <date>`, with the failing test names. A known flaky test that fails goes on its flaky-test issue as well. Logs stay on the Mac, in `build/mac-ci/` (git-ignored); they are never posted.

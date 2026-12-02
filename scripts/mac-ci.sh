@@ -10,20 +10,22 @@
 # docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
 #
 # What it does: refuses a fork PR, a closed PR or one not based on dev-swift; builds a clean detached worktree at the
-# PR's head with dev-swift merged in (as CI's merge ref has it); copies the git-ignored App/Config/Secrets.xcconfig in
-# (never printed, ADR 0007); runs the CI App job's test command on a fresh simulator of its own, then the generic
-# Release build; refuses to report when the PR's head moved during the run. Runs with the macOS bash 3.2.
+# PR's head with dev-swift merged in (as CI's merge ref has it); runs the CI App job's commands, flags included, on a
+# fresh simulator of its own, then the generic Release build; refuses to report when the PR's head moved during the run.
+# It builds without the keys file, exactly as CI does (operator, 2026-12-02, #1624): xcodebuild writes every build
+# setting into its log, so a copied keys file would end up in the logs kept on the Mac. Runs with the macOS bash 3.2.
 set -euo pipefail
-# CI-only opt-out of the missing-keys build check (#1581): the local run builds with the real keys file.
-unset ALLOW_MISSING_SECRETS
 
 REPO="${MAC_CI_REPO:-ezzz/HFRnow}"
 BASE_BRANCH="dev-swift"
 SCHEME="SwiftHFR"
 PROJECT="App/SwiftHFR.xcodeproj"
-SECRETS_REL="App/Config/Secrets.xcconfig"
 # The CI test step's limit (.github/workflows/ci.yml): a hung test fails the run instead of holding the Mac.
 TEST_TIMEOUT_MIN="${MAC_CI_TEST_TIMEOUT_MIN:-85}"
+# Seconds between the TERM and the KILL of a build that has to stop (timeout, interruption).
+KILL_GRACE_SEC="${MAC_CI_KILL_GRACE_SEC:-30}"
+# Seconds between two reads of the PR's head after the run, when gh fails.
+RETRY_SEC="${MAC_CI_RETRY_SEC:-10}"
 # The Mac sessions' rule (operator, 2026-11-17): no simulator run while the Mac is loaded.
 MAX_LOAD=8
 MIN_FREE_MEM_PCT=30
@@ -81,10 +83,6 @@ for tool in git gh xcodebuild xcrun python3; do
   command -v "$tool" >/dev/null 2>&1 || refuse "$tool not found on PATH."
 done
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || refuse "Run it from a checkout of $REPO."
-# The keys file lives in the main checkout; a linked worktree has its own (or none).
-MAIN_ROOT="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)/.." && pwd)"
-SECRETS_SRC="$MAIN_ROOT/$SECRETS_REL"
-[ -f "$SECRETS_SRC" ] || refuse "$SECRETS_REL is missing from $MAIN_ROOT: a local App run builds with the real keys (ADR 0007)."
 
 if [ "$IGNORE_LOAD" -eq 0 ]; then
   load="$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}')" || load=""
@@ -99,7 +97,7 @@ fi
 # ---------------------------------------------------------------- the pull request
 pr_field() { gh pr view "$PR" --repo "$REPO" --json "$1" --jq ".$1"; }
 info "Reading #$PR on $REPO"
-[ "$(pr_field isCrossRepository)" = "false" ] || refuse "#$PR comes from a fork: a local run never builds a fork's code with our keys."
+[ "$(pr_field isCrossRepository)" = "false" ] || refuse "#$PR comes from a fork: a local run never builds a fork's code."
 [ "$(pr_field state)" = "OPEN" ] || refuse "#$PR is not open."
 [ "$(pr_field baseRefName)" = "$BASE_BRANCH" ] || refuse "#$PR does not target $BASE_BRANCH."
 HEAD_SHA="$(pr_field headRefOid)"
@@ -110,13 +108,26 @@ SHORT="${HEAD_SHA:0:8}"
 
 WORK="${MAC_CI_DIR:-$ROOT/build/mac-ci}/pr$PR-$SHORT"
 WT="$WORK/worktree"; DD="$WORK/DerivedData"; LOGS="$WORK/logs"; RESULT="$WORK/tests.xcresult"
+PR_REF="refs/mac-ci/pr$PR"
 [ ! -e "$WT" ] || refuse "$WT already exists: remove it (git worktree remove --force) or wait for the other run."
 mkdir -p "$LOGS"
 chmod 700 "$WORK"
 
-SIM_ID=""
+SIM_ID=""; BUILD_PID=""
+# TERM, then KILL after the grace period: a build that ignores TERM never outlives the script.
+stop_build() {
+  [ -n "$BUILD_PID" ] || return 0
+  kill "$BUILD_PID" 2>/dev/null || true
+  local waited=0
+  while kill -0 "$BUILD_PID" 2>/dev/null && [ "$waited" -lt "$KILL_GRACE_SEC" ]; do sleep 1; waited=$((waited + 1)); done
+  kill -9 "$BUILD_PID" 2>/dev/null || true
+  wait "$BUILD_PID" 2>/dev/null || true
+  BUILD_PID=""
+}
 cleanup() {
+  stop_build
   if [ -n "$SIM_ID" ]; then xcrun simctl delete "$SIM_ID" >/dev/null 2>&1 || true; fi
+  git -C "$ROOT" update-ref -d "$PR_REF" >/dev/null 2>&1 || true
   if [ "$KEEP" -eq 0 ]; then
     git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || true
     rm -rf "$DD"
@@ -126,80 +137,103 @@ trap cleanup EXIT
 trap 'ko "Interrupted."; exit 130' INT TERM
 
 info "Fetching the head and $BASE_BRANCH"
-git -C "$ROOT" fetch --quiet origin "+refs/pull/$PR/head:refs/mac-ci/pr$PR" "$BASE_BRANCH"
-[ "$(git -C "$ROOT" rev-parse "refs/mac-ci/pr$PR")" = "$HEAD_SHA" ] || refuse "#$PR's head moved while fetching: run again."
+git -C "$ROOT" fetch --quiet origin "+refs/pull/$PR/head:$PR_REF" "$BASE_BRANCH"
+[ "$(git -C "$ROOT" rev-parse "$PR_REF")" = "$HEAD_SHA" ] || refuse "#$PR's head moved while fetching: run again."
 BASE_SHA="$(git -C "$ROOT" rev-parse "origin/$BASE_BRANCH")"
 git -C "$ROOT" worktree add --quiet --detach "$WT" "$HEAD_SHA"
 # CI tests the PR merged into its base (refs/pull/N/merge): do the same, locally, without touching any branch.
 git -C "$WT" -c user.name=mac-ci -c user.email=mac-ci@invalid merge --quiet --no-edit --no-ff "$BASE_SHA" >"$LOGS/merge.log" 2>&1 \
   || refuse "#$PR does not merge cleanly into $BASE_BRANCH ${BASE_SHA:0:8}: the author merges $BASE_BRANCH first."
-install -m 600 "$SECRETS_SRC" "$WT/$SECRETS_REL"
-ok "Worktree at ${SHORT} + $BASE_BRANCH ${BASE_SHA:0:8}, keys file copied"
+ok "Worktree at ${SHORT} + $BASE_BRANCH ${BASE_SHA:0:8}"
 
 # ---------------------------------------------------------------- simulator
-# A fresh device of its own, of the type CI would pick (the first iPhone of the newest iOS 27 runtime), deleted by its
-# UDID at the end; other sessions' simulators are never touched.
-read -r RUNTIME_ID RUNTIME_VER DEVICE_TYPE < <(xcrun simctl list devices available --json | python3 -c '
-import json, re, sys
-devices = json.load(sys.stdin)["devices"]
-best = None
-for runtime, items in devices.items():
-    m = re.search(r"\.iOS-27-(\d+)$", runtime)
-    phones = [d for d in items if d["name"].startswith("iPhone")]
-    if m and phones and (best is None or int(m.group(1)) > best[0]):
-        best = (int(m.group(1)), runtime, phones[0]["deviceTypeIdentifier"])
-if best is None:
-    sys.exit("no iPhone simulator on an iOS 27 runtime")
-print(best[1], "27.%d" % best[0], best[2])
+# CI's own pick (ci.yml, "Pick an iPhone simulator on iOS 27.0"): the first iPhone of an iOS 27.0 runtime, else of any
+# iOS 27 runtime, in sorted order. The run then uses a fresh device of that type and runtime, deleted by its UDID at the
+# end, so other sessions' simulators are never touched.
+read -r RUNTIME_ID DEVICE_TYPE < <(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+runtimes = json.load(sys.stdin)["devices"]
+for prefix in ("iOS-27-0", "iOS-27-"):
+    for runtime, devices in sorted(runtimes.items()):
+        if runtime.rsplit(".", 1)[-1].startswith(prefix):
+            for device in devices:
+                if device["name"].startswith("iPhone"):
+                    print(runtime, device["deviceTypeIdentifier"])
+                    sys.exit(0)
+sys.exit("no iPhone simulator on an iOS 27 runtime")
 ') || refuse "No iPhone simulator on an iOS 27 runtime."
+RUNTIME_VER="$(printf '%s' "$RUNTIME_ID" | sed -E 's/.*\.iOS-([0-9]+)-([0-9]+).*/\1.\2/')"
 SIM_ID="$(xcrun simctl create "mac-ci-pr$PR" "$DEVICE_TYPE" "$RUNTIME_ID")"
 ok "Simulator mac-ci-pr$PR (iOS $RUNTIME_VER)"
 
 # ---------------------------------------------------------------- build and test
 XCODE_VERSION="$(xcodebuild -version | awk 'NR==1 {v=$2} /Build version/ {b=$3} END {print v " (" b ")"}')"
+# The CI commands' flags (ci.yml, App job), the keys-file opt-out included, plus a DerivedData of the run's own.
 COMMON=(-project "$PROJECT" -scheme "$SCHEME" -derivedDataPath "$DD"
-        -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO)
+        -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES)
 
 info "Build and test (CI command, up to $TEST_TIMEOUT_MIN min; log: $LOGS/test.log)"
 rm -rf "$RESULT"
 ( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO \
     -resultBundlePath "$RESULT" ) >"$LOGS/test.log" 2>&1 &
-TEST_PID=$!
+BUILD_PID=$!
 deadline=$(( $(date +%s) + TEST_TIMEOUT_MIN * 60 )); TIMED_OUT=0
-while kill -0 "$TEST_PID" 2>/dev/null; do
-  if [ "$(date +%s)" -ge "$deadline" ]; then TIMED_OUT=1; kill "$TEST_PID" 2>/dev/null || true; break; fi
+while kill -0 "$BUILD_PID" 2>/dev/null; do
+  if [ "$(date +%s)" -gt "$deadline" ]; then
+    TIMED_OUT=1
+    stop_build
+    xcrun simctl shutdown "$SIM_ID" >/dev/null 2>&1 || true
+    break
+  fi
   sleep 1
 done
-TEST_RC=0; wait "$TEST_PID" || TEST_RC=$?
+TEST_RC=0
+if [ -n "$BUILD_PID" ]; then wait "$BUILD_PID" || TEST_RC=$?; BUILD_PID=""; fi
 
-PASSED=0; FAILED=0; FAILED_NAMES=""
+# Counts and names from the result bundle; "?" when it cannot be read (the build failed before testing, or a crash).
+PASSED="?"; FAILED="?"; FAILED_NAMES=""
 if [ -d "$RESULT" ]; then
-  read -r PASSED FAILED < <(xcrun xcresulttool get test-results summary --path "$RESULT" --compact \
-    | python3 -c 'import json, sys; d = json.load(sys.stdin); print(d.get("passedTests", 0), d.get("failedTests", 0))') || true
-  FAILED_NAMES="$(xcrun xcresulttool get test-results tests --path "$RESULT" --compact | python3 -c '
-import json, sys
+  counts="$(xcrun xcresulttool get test-results summary --path "$RESULT" --compact 2>/dev/null \
+    | python3 -c 'import json, sys; d = json.load(sys.stdin); print(int(d["passedTests"]), int(d["failedTests"]))' 2>/dev/null)" \
+    || counts=""
+  if [ -n "$counts" ]; then PASSED="${counts% *}"; FAILED="${counts#* }"; fi
+  # Test ids reach a PR comment: keep only the characters a Swift test id uses (no newline, no @mention, no markup).
+  FAILED_NAMES="$(xcrun xcresulttool get test-results tests --path "$RESULT" --compact 2>/dev/null | python3 -c '
+import json, re, sys
 names = []
 def walk(node):
     if node.get("nodeType") == "Test Case" and node.get("result") == "Failed":
-        names.append(node.get("nodeIdentifier") or node.get("name", "?"))
+        names.append(re.sub(r"[^A-Za-z0-9_./():,-]", "_", node.get("nodeIdentifier") or node.get("name", "?")))
     for child in node.get("children", []):
         walk(child)
 for node in json.load(sys.stdin).get("testNodes", []):
     walk(node)
 print(", ".join(names))
-')" || FAILED_NAMES=""
+' 2>/dev/null)" || FAILED_NAMES=""
 fi
 
 info "Release build for a generic iOS device (log: $LOGS/release.log)"
 RELEASE="OK"
 ( cd "$WT" && exec xcodebuild build "${COMMON[@]}" -configuration Release -destination 'generic/platform=iOS' ) \
-  >"$LOGS/release.log" 2>&1 || RELEASE="FAILED"
+  >"$LOGS/release.log" 2>&1 &
+BUILD_PID=$!
+wait "$BUILD_PID" || RELEASE="FAILED"
+BUILD_PID=""
 
 # ---------------------------------------------------------------- result
-[ "$(pr_field headRefOid)" = "$HEAD_SHA" ] || refuse "#$PR's head moved during the run (was $SHORT): nothing reported, run again."
+# A gh hiccup is not a moved head: retry, and tell an unreadable answer from a different sha.
+NOW_SHA=""
+for attempt in 1 2 3; do
+  NOW_SHA="$(pr_field headRefOid 2>/dev/null)" || NOW_SHA=""
+  [ -z "$NOW_SHA" ] || break
+  [ "$attempt" -eq 3 ] || sleep "$RETRY_SEC"
+done
+[ -n "$NOW_SHA" ] || refuse "Could not read #$PR's head after the run (gh): check it, then post by hand or run again."
+[ "$NOW_SHA" = "$HEAD_SHA" ] || refuse "#$PR's head moved during the run (was $SHORT): nothing reported, run again."
 
 LINE="Local App run: #$PR head $SHORT — $PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator iOS $RUNTIME_VER, $(date -u +%Y-%m-%d)"
 if [ "$TIMED_OUT" -eq 1 ]; then LINE="$LINE. Test step stopped at $TEST_TIMEOUT_MIN min"
+elif [ "$PASSED" = "?" ]; then LINE="$LINE. Result bundle unreadable (test step exit $TEST_RC)"
 elif [ "$TEST_RC" -ne 0 ] && [ "$FAILED" = "0" ]; then LINE="$LINE. Test step failed (exit $TEST_RC) with no failed test: build or launch error"; fi
 [ -z "$FAILED_NAMES" ] || LINE="$LINE. Failed: $FAILED_NAMES"
 

@@ -1,15 +1,19 @@
 """Rules of scripts/mac-ci.sh (#1623), run end to end against stub tools.
 
-Each test builds a throwaway repository whose "origin" is a local bare repository holding dev-swift and the PR's
-refs/pull/<n>/head, with a fake App/Config/Secrets.xcconfig in the main checkout. Stub `gh`, `xcodebuild` and `xcrun`
-come first on PATH: they log their arguments, answer from a JSON file and never contact GitHub or Apple. Runs on
-Linux (the CI "Pre-commit" job) as on a Mac: the load check is skipped with --ignore-load.
+Each test builds a throwaway repository whose "origin" is a local bare repository holding dev-swift (one commit ahead
+of the PR's base) and the PR's refs/pull/<n>/head, with a fake App/Config/Secrets.xcconfig in the main checkout. Stub
+`gh`, `xcodebuild` and `xcrun` come first on PATH: they log their arguments, answer from files and never contact
+GitHub or Apple. The stub xcodebuild prints its environment and every xcconfig of the tree it builds, as the real one
+writes build settings into its log. Runs on Linux (the CI job "Fixture tooling tests") as on a Mac: the load check is
+skipped with --ignore-load.
 """
 import json
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -24,7 +28,8 @@ if [ "$1 $2" = "pr view" ]; then
   field=""; while [ $# -gt 0 ]; do [ "$1" = "--json" ] && field="$2"; shift; done
   if [ "$field" = headRefOid ]; then
     n=$(( $(cat "$STUB_DIR/head-calls" 2>/dev/null || echo 0) + 1 )); echo "$n" >"$STUB_DIR/head-calls"
-    if [ -n "${STUB_HEAD_LATER:-}" ] && [ "$n" -gt 1 ]; then echo "$STUB_HEAD_LATER"; exit 0; fi
+    if [ "$n" -gt 1 ] && [ -n "${STUB_HEAD_FAILS_LATER:-}" ]; then exit 1; fi
+    if [ "$n" -gt 1 ] && [ -n "${STUB_HEAD_LATER:-}" ]; then echo "$STUB_HEAD_LATER"; exit 0; fi
   fi
   python3 -c 'import json, sys; v = json.load(open(sys.argv[1]))[sys.argv[2]]; print(str(v).lower() if isinstance(v, bool) else v)' "$STUB_DIR/pr.json" "$field"
   exit 0
@@ -39,42 +44,65 @@ exit 1
 XCODEBUILD = r"""#!/bin/bash
 printf 'xcodebuild %s\n' "$*" >>"$STUB_LOG"
 if [ "$1" = "-version" ]; then echo "Xcode 27.2"; echo "Build version 27B52"; exit 0; fi
-# The real build reads the keys file from the worktree: record that it is there, never its content.
-[ -f App/Config/Secrets.xcconfig ] && echo "keys-present $(pwd)" >>"$STUB_LOG"
-rb=""; release=0
+[ "$1 $2" = "build test" ] && echo $$ >"$STUB_DIR/test-pid"
+[ -f App/Config/Secrets.xcconfig ] && echo "keys-present" >>"$STUB_LOG"
+[ -f base-extra.txt ] && echo "base-merged" >>"$STUB_LOG"
+[ -f feature.txt ] && echo "head-present" >>"$STUB_LOG"
+# What the real xcodebuild leaks into its log: the environment and every build setting.
+env | sort
+cat App/Config/*.xcconfig 2>/dev/null
+rb=""; dd=""; release=0
 while [ $# -gt 0 ]; do
-  case "$1" in -resultBundlePath) rb="$2"; shift 2 ;; Release) release=1; shift ;; *) shift ;; esac
+  case "$1" in
+    -resultBundlePath) rb="$2"; shift 2 ;;
+    -derivedDataPath) dd="$2"; shift 2 ;;
+    Release) release=1; shift ;;
+    *) shift ;;
+  esac
 done
+[ -n "$dd" ] && mkdir -p "$dd"
 if [ "$release" = 1 ]; then exit "${STUB_RELEASE_RC:-0}"; fi
-[ -n "$rb" ] && mkdir -p "$rb"
+if [ -n "${STUB_TEST_SLEEP:-}" ]; then
+  trap '' TERM
+  sleep "$STUB_TEST_SLEEP"
+fi
+[ -n "$rb" ] && [ -z "${STUB_NO_BUNDLE:-}" ] && mkdir -p "$rb"
 exit "${STUB_TEST_RC:-0}"
 """
 
 XCRUN = r"""#!/bin/bash
 printf 'xcrun %s\n' "$*" >>"$STUB_LOG"
 case "$1 $2" in
-  "simctl list")
-    cat <<'EOF'
-{"devices": {
-  "com.apple.CoreSimulator.SimRuntime.iOS-26-4": [{"name": "iPhone 16", "deviceTypeIdentifier": "type.old", "udid": "OLD"}],
-  "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4": [{"name": "iPhone 19", "deviceTypeIdentifier": "type.variant", "udid": "VAR"}],
-  "com.apple.CoreSimulator.SimRuntime.iOS-27-0": [{"name": "iPhone 17", "deviceTypeIdentifier": "type.27-0", "udid": "A"}],
-  "com.apple.CoreSimulator.SimRuntime.iOS-27-2": [{"name": "iPad Pro", "deviceTypeIdentifier": "type.pad", "udid": "B"},
-                                                 {"name": "iPhone 17 Pro", "deviceTypeIdentifier": "type.17pro", "udid": "C"}]
-}}
-EOF
-    ;;
+  "simctl list") cat "$STUB_DIR/devices.json" ;;
   "simctl create") echo "NEW-SIM-UDID" ;;
-  "simctl delete") ;;
+  "simctl delete"|"simctl shutdown") ;;
   "xcresulttool get")
     if [ "$4" = summary ]; then cat "$STUB_DIR/summary.json"; else cat "$STUB_DIR/tests.json"; fi ;;
   *) exit 1 ;;
 esac
 """
 
+DEVICES = {
+    "com.apple.CoreSimulator.SimRuntime.iOS-26-4": [{"name": "iPhone 16", "deviceTypeIdentifier": "type.old"}],
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4": [{"name": "iPhone 19", "deviceTypeIdentifier": "type.variant"}],
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2": [{"name": "iPad Pro", "deviceTypeIdentifier": "type.pad"},
+                                                   {"name": "iPhone 17 Pro", "deviceTypeIdentifier": "type.17pro"}],
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-0": [{"name": "iPhone 17", "deviceTypeIdentifier": "type.27-0"}],
+}
+
 
 def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    # A zombie is dead for our purpose; on Linux, read its state.
+    stat = Path(f"/proc/{pid}/stat")
+    return not (stat.exists() and stat.read_text().split(")")[-1].split()[0] == "Z")
 
 
 class MacCITests(unittest.TestCase):
@@ -88,7 +116,6 @@ class MacCITests(unittest.TestCase):
         ident = ["-c", "user.name=t", "-c", "user.email=t@invalid"]
         (seed / "App/Config").mkdir(parents=True)
         (seed / ".gitignore").write_text("/build/\nApp/Config/Secrets.xcconfig\n")
-        (seed / "README").write_text("base\n")
         (seed / "App/Config/Base.xcconfig").write_text("// base\n")
         git(seed, "add", ".")
         git(seed, *ident, "commit", "--quiet", "-m", "base")
@@ -99,6 +126,12 @@ class MacCITests(unittest.TestCase):
         git(seed, *ident, "commit", "--quiet", "-m", "pr")
         self.head = git(seed, "rev-parse", "HEAD")
         git(seed, "push", "--quiet", "origin", f"HEAD:refs/pull/{PR}/head")
+        # dev-swift moves on after the PR branched: CI's merge ref holds both.
+        git(seed, "switch", "--quiet", "dev-swift")
+        (seed / "base-extra.txt").write_text("later\n")
+        git(seed, "add", ".")
+        git(seed, *ident, "commit", "--quiet", "-m", "later on dev-swift")
+        git(seed, "push", "--quiet", "origin", "HEAD:dev-swift")
         self.repo = self.tmp / "repo"
         git(self.tmp, "clone", "--quiet", "-b", "dev-swift", str(origin), str(self.repo))
         (self.repo / "scripts").mkdir()
@@ -112,13 +145,18 @@ class MacCITests(unittest.TestCase):
             path.write_text(body)
             path.chmod(0o755)
         self.log = self.tmp / "stub.log"
+        self.work = self.tmp / "work" / f"pr7-{self.head[:8]}"
         self.set_pr()
+        self.set_devices(DEVICES)
         self.set_results(passed=2997, failed=0)
 
     def set_pr(self, **overrides):
         pr = {"isCrossRepository": False, "state": "OPEN", "baseRefName": "dev-swift", "headRefOid": self.head}
         pr.update(overrides)
         (self.stubs / "pr.json").write_text(json.dumps(pr))
+
+    def set_devices(self, devices):
+        (self.stubs / "devices.json").write_text(json.dumps({"devices": devices}))
 
     def set_results(self, passed, failed, failed_names=()):
         (self.stubs / "summary.json").write_text(json.dumps({"passedTests": passed, "failedTests": failed}))
@@ -127,12 +165,16 @@ class MacCITests(unittest.TestCase):
         tree = {"testNodes": [{"nodeType": "Test Plan", "children": [{"nodeType": "Test Suite", "children": cases}]}]}
         (self.stubs / "tests.json").write_text(json.dumps(tree))
 
-    def run_script(self, *args, **env):
-        environ = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+    def environ(self, **env):
+        environ = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "ALLOW_MISSING_SECRETS")}
         environ.update({"PATH": f"{self.stubs}:{environ['PATH']}", "STUB_LOG": str(self.log),
-                        "STUB_DIR": str(self.stubs), "NO_COLOR": "1", "MAC_CI_DIR": str(self.tmp / "work")})
+                        "STUB_DIR": str(self.stubs), "NO_COLOR": "1", "MAC_CI_DIR": str(self.tmp / "work"),
+                        "MAC_CI_RETRY_SEC": "0"})
         environ.update(env)
-        return subprocess.run(["bash", "scripts/mac-ci.sh", *args], cwd=self.repo, env=environ,
+        return environ
+
+    def run_script(self, *args, **env):
+        return subprocess.run(["bash", "scripts/mac-ci.sh", *args], cwd=self.repo, env=self.environ(**env),
                               capture_output=True, text=True, timeout=120)
 
     def stub_log(self):
@@ -141,6 +183,9 @@ class MacCITests(unittest.TestCase):
     def comment(self):
         path = self.stubs / "comment.txt"
         return path.read_text() if path.exists() else None
+
+    def assert_nothing_built(self):
+        self.assertNotIn("xcodebuild build", self.stub_log())
 
     # ------------------------------------------------------------ refusals
     def test_a_fork_pr_is_refused_before_anything_is_fetched_or_built(self):
@@ -158,20 +203,30 @@ class MacCITests(unittest.TestCase):
                 self.set_pr(**overrides)
                 result = self.run_script(PR, "--ignore-load")
                 self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertNotIn("xcodebuild build", self.stub_log())
+                self.assert_nothing_built()
+
+    def test_a_head_that_differs_from_the_fetched_one_is_refused_before_building(self):
+        self.set_pr(headRefOid="a" * 40)
+        result = self.run_script(PR, "--ignore-load", "--post")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("moved while fetching", result.stderr)
+        self.assert_nothing_built()
+        self.assertIsNone(self.comment())
 
     def test_a_head_that_moved_during_the_run_is_refused_and_nothing_is_posted(self):
         result = self.run_script(PR, "--ignore-load", "--post", STUB_HEAD_LATER="f" * 40)
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn("moved", result.stderr)
+        self.assertIn("moved during the run", result.stderr)
         self.assertIsNone(self.comment())
-        self.assertNotIn("Local App run:", result.stdout)
+        self.assertNotIn("Local App run:", result.stdout + result.stderr)
 
-    def test_a_missing_keys_file_is_refused(self):
-        (self.repo / "App/Config/Secrets.xcconfig").unlink()
-        result = self.run_script(PR, "--ignore-load")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("Secrets.xcconfig", result.stderr)
+    def test_an_unreadable_head_after_the_run_is_not_called_a_move(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_HEAD_FAILS_LATER="1")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Could not read", result.stderr)
+        self.assertNotIn("moved", result.stderr)
+        self.assertEqual(self.stub_log().count("--json headRefOid"), 4)
+        self.assertIsNone(self.comment())
 
     def test_bad_arguments_are_refused(self):
         for args in ((), ("12a",), ("7", "8"), ("7", "--nope")):
@@ -184,7 +239,7 @@ class MacCITests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         line = next(l for l in result.stdout.splitlines() if "Local App run:" in l)
         self.assertRegex(line, r"Local App run: #7 head %s — 2997 passed / 0 failed, Release build OK, "
-                               r"Xcode 27\.2 \(27B52\), simulator iOS 27\.2, \d{4}-\d\d-\d\d$" % self.head[:8])
+                               r"Xcode 27\.2 \(27B52\), simulator iOS 27\.0, \d{4}-\d\d-\d\d$" % self.head[:8])
         body = self.comment()
         self.assertTrue(body.startswith(line.split("] ", 1)[1]))
         self.assertIn("operator", body)
@@ -194,45 +249,115 @@ class MacCITests(unittest.TestCase):
         self.run_script(PR, "--ignore-load", "--post", CLAUDECODE="1")
         self.assertTrue(self.comment().endswith("_Generated by [Claude Code](https://claude.ai/code)_"))
 
-    def test_it_runs_the_ci_commands_on_a_fresh_simulator_of_the_newest_ios_27_and_deletes_it(self):
+    def test_it_runs_the_ci_commands_with_the_ci_flags(self):
+        self.run_script(PR, "--ignore-load")
+        log = self.stub_log().splitlines()
+        test_cmd = next(l for l in log if l.startswith("xcodebuild build test"))
+        release_cmd = next(l for l in log if "-configuration Release" in l)
+        for cmd in (test_cmd, release_cmd):
+            for part in ("-project App/SwiftHFR.xcodeproj", "-scheme SwiftHFR", "-disableAutomaticPackageResolution",
+                         "-skipPackagePluginValidation", "CODE_SIGNING_ALLOWED=NO", "ALLOW_MISSING_SECRETS=YES"):
+                self.assertIn(part, cmd)
+        self.assertIn("-destination id=NEW-SIM-UDID", test_cmd)
+        self.assertIn("-parallel-testing-enabled NO", test_cmd)
+        self.assertIn("-destination generic/platform=iOS", release_cmd)
+
+    def test_it_picks_the_simulator_ci_picks_on_a_fresh_device_and_deletes_it(self):
+        cases = (
+            (DEVICES, "type.27-0 com.apple.CoreSimulator.SimRuntime.iOS-27-0", "iOS 27.0"),
+            ({k: v for k, v in DEVICES.items() if not k.endswith("iOS-27-0")},
+             "type.17pro com.apple.CoreSimulator.SimRuntime.iOS-27-2", "iOS 27.2"),
+        )
+        for devices, created, shown in cases:
+            with self.subTest(shown=shown):
+                self.log.unlink(missing_ok=True)
+                self.set_devices(devices)
+                result = self.run_script(PR, "--ignore-load")
+                self.assertIn(f"xcrun simctl create mac-ci-pr7 {created}", self.stub_log())
+                self.assertIn(f"simulator {shown},", result.stdout)
+                self.assertIn("xcrun simctl delete NEW-SIM-UDID", self.stub_log())
+                self.assertNotIn("shutdown", self.stub_log())
+
+    def test_it_builds_the_head_merged_with_the_current_dev_swift_and_cleans_up(self):
         self.run_script(PR, "--ignore-load")
         log = self.stub_log()
-        self.assertIn("xcrun simctl create mac-ci-pr7 type.17pro com.apple.CoreSimulator.SimRuntime.iOS-27-2", log)
-        self.assertIn("xcrun simctl delete NEW-SIM-UDID", log)
-        self.assertNotIn("shutdown", log)
-        test_cmd = next(l for l in log.splitlines() if l.startswith("xcodebuild build test"))
-        for part in ("-scheme SwiftHFR", "-destination id=NEW-SIM-UDID", "-parallel-testing-enabled NO",
-                     "-disableAutomaticPackageResolution", "-skipPackagePluginValidation", "CODE_SIGNING_ALLOWED=NO"):
-            self.assertIn(part, test_cmd)
-        release_cmd = next(l for l in log.splitlines() if "-configuration Release" in l)
-        self.assertIn("-destination generic/platform=iOS", release_cmd)
-        self.assertNotIn("ALLOW_MISSING_SECRETS", log)
-
-    def test_it_builds_the_head_merged_with_dev_swift_and_cleans_up(self):
-        self.run_script(PR, "--ignore-load")
-        self.assertIn("keys-present", self.stub_log())
+        self.assertIn("head-present", log)
+        self.assertIn("base-merged", log)
         self.assertEqual(git(self.repo, "rev-parse", "--abbrev-ref", "HEAD"), "dev-swift")
         self.assertEqual(len(git(self.repo, "worktree", "list").splitlines()), 1)
-        self.assertFalse((self.tmp / "work" / f"pr7-{self.head[:8]}" / "worktree").exists())
-        self.assertTrue((self.tmp / "work" / f"pr7-{self.head[:8]}" / "logs").is_dir())
+        self.assertEqual(git(self.repo, "for-each-ref", "refs/mac-ci"), "")
+        self.assertFalse((self.work / "worktree").exists())
+        self.assertFalse((self.work / "DerivedData").exists())
+        self.assertTrue((self.work / "logs").is_dir())
 
-    def test_failures_are_named_and_the_exit_status_is_1(self):
-        self.set_results(passed=2990, failed=2, failed_names=("A/one()", "B/two()"))
+    def test_keep_keeps_the_worktree_and_derived_data(self):
+        self.run_script(PR, "--ignore-load", "--keep")
+        self.assertTrue((self.work / "worktree").is_dir())
+        self.assertTrue((self.work / "DerivedData").is_dir())
+
+    def test_failures_are_named_sanitised_and_the_exit_status_is_1(self):
+        self.set_results(passed=2990, failed=2, failed_names=("A/one()", "B/two()\n@someone <b>x</b>"))
         result = self.run_script(PR, "--ignore-load", "--post", STUB_TEST_RC="65")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("2990 passed / 2 failed", self.comment())
-        self.assertIn("Failed: A/one(), B/two()", self.comment())
+        body = self.comment()
+        self.assertIn("2990 passed / 2 failed", body)
+        self.assertIn("Failed: A/one(), B/two()__someone__b_x_/b_", body)
+        self.assertNotIn("@", body)
+
+    def test_a_failed_test_step_without_failed_tests_is_not_green(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_TEST_RC="65")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("0 failed", self.comment())
+        self.assertIn("build or launch error", self.comment())
+
+    def test_an_unreadable_result_bundle_says_so(self):
+        result = self.run_script(PR, "--ignore-load", "--post", STUB_TEST_RC="65", STUB_NO_BUNDLE="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("? passed / ? failed", self.comment())
+        self.assertIn("Result bundle unreadable (test step exit 65)", self.comment())
 
     def test_a_failed_release_build_is_reported(self):
         result = self.run_script(PR, "--ignore-load", STUB_RELEASE_RC="65")
         self.assertEqual(result.returncode, 1)
         self.assertIn("Release build FAILED", result.stderr)
 
-    def test_the_keys_are_never_printed(self):
-        result = self.run_script(PR, "--ignore-load", "--post", "--keep", STUB_TEST_RC="65")
-        self.assertNotIn(SECRET, result.stdout + result.stderr + self.stub_log() + (self.comment() or ""))
-        for path in (self.tmp / "work").rglob("*.log"):
-            self.assertNotIn(SECRET, path.read_text())
+    def test_a_test_step_past_the_limit_is_stopped_even_if_it_ignores_term(self):
+        start = time.monotonic()
+        result = self.run_script(PR, "--ignore-load", MAC_CI_TEST_TIMEOUT_MIN="0", MAC_CI_KILL_GRACE_SEC="1",
+                                 STUB_TEST_SLEEP="60")
+        self.assertLess(time.monotonic() - start, 30)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Test step stopped at 0 min", result.stderr)
+        self.assertIn("xcrun simctl shutdown NEW-SIM-UDID", self.stub_log())
+        self.assertFalse(alive(int((self.stubs / "test-pid").read_text())))
+
+    def test_an_interrupted_run_stops_the_build_and_cleans_up(self):
+        proc = subprocess.Popen(["bash", "scripts/mac-ci.sh", PR, "--ignore-load"], cwd=self.repo,
+                                env=self.environ(STUB_TEST_SLEEP="60", MAC_CI_KILL_GRACE_SEC="1"),
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        pid_file = self.stubs / "test-pid"
+        deadline = time.monotonic() + 30
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.2)
+        self.assertTrue(pid_file.exists())
+        proc.send_signal(signal.SIGTERM)
+        proc.communicate(timeout=30)
+        self.assertEqual(proc.returncode, 130)
+        self.assertFalse(alive(int(pid_file.read_text())))
+        self.assertFalse((self.work / "worktree").exists())
+        self.assertIn("xcrun simctl delete NEW-SIM-UDID", self.stub_log())
+
+    # ------------------------------------------------------------ keys
+    def test_the_keys_file_is_never_copied_nor_printed(self):
+        result = self.run_script(PR, "--ignore-load", "--post", "--keep", STUB_TEST_RC="65",
+                                 ALLOW_MISSING_SECRETS="NO")
+        self.assertNotIn("keys-present", self.stub_log())
+        self.assertFalse((self.work / "worktree/App/Config/Secrets.xcconfig").exists())
+        texts = [result.stdout, result.stderr, self.stub_log(), self.comment() or ""]
+        texts += [p.read_text() for p in self.work.rglob("*.log")]
+        self.assertIn("PATH=", (self.work / "logs/test.log").read_text())  # the stub's settings dump reached the log
+        for text in texts:
+            self.assertNotIn(SECRET, text)
 
 
 if __name__ == "__main__":
