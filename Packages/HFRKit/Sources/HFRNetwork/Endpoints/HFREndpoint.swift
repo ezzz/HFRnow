@@ -76,7 +76,7 @@ public enum HFREndpoint {
         let defaultPorts = ["https": 443, "http": 80]
         guard let scheme = components.scheme?.lowercased(), let defaultPort = defaultPorts[scheme],
               components.port == nil || components.port == defaultPort, components.user == nil, components.password == nil,
-              let linkHost = components.host?.lowercased(), linkHost == base.host()?.lowercased()
+              let linkHost = components.host?.lowercased(), linkHost == ForumOrigin.host
         else { return nil }
         components.scheme = "https"
         components.host = linkHost

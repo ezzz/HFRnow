@@ -76,7 +76,9 @@ public enum HFRURL {
         return path.firstMatch(of: legacyPagePattern).flatMap { positiveInteger($0.output.1) }
     }
 
-    /// Topic and page of a canonical topic URL `…-sujet_<post>_<page>.htm` (HFR-PROTOCOL R5); nil for other shapes.
+    /// Topic and page of a canonical topic URL `…-sujet_<post>_<page>.htm` (HFR-PROTOCOL R5); nil for other shapes. Read as HFR
+    /// writes it (`CanonicalTopicPath`): `SUJET`, `.HTM` and a leading zero are not canonical (`page(in:)` still reads `_<page>.htm`
+    /// of any case).
     public static func canonicalTopicPath(in raw: String) -> CanonicalTopicPath? {
         CanonicalTopicPath(path: String(Parts(decodingAmpersands(raw)).path))
     }

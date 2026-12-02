@@ -80,7 +80,7 @@ public struct GlobalSearchFlow: Sendable {
         } catch {
             throw .noResultsPage(error)
         }
-        // The parser checks scheme and host; a port or user info is refused here, before any request.
+        // The parser checks the origin too; this stays as the guard before any request (#1552).
         guard ForumOrigin.isForumPage(url) else { throw .noResultsPage(.invalidValue(field: "search redirect URL")) }
         return url
     }

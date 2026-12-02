@@ -21,19 +21,36 @@ import Testing
         try files().filter { matches($0.text) && !allowed.contains($0.path) }.map(\.path)
     }
 
+    /// Non-comment lines of a file, trimmed.
+    private static func codeLines(_ text: String) -> [Substring] {
+        text.split(separator: "\n").map { $0.drop { $0 == " " } }.filter { !$0.hasPrefix("//") }
+    }
+
     @Test func formatCharactersAreRemovedOnlyByPseudoKey() throws {
         let found = try Self.offenders { $0.contains("generalCategory != .format") || $0.contains("generalCategory == .format") }
         #expect(found == ["HFRModels/Rules/PseudoKey.swift"], "a second pseudo rule: \(found)")
     }
 
-    /// `https` + the forum host in one file is a hand-written origin check. The three allowed files resolve a link (they accept
-    /// `http` and upgrade it), they do not decide where the session may go.
+    /// A U+200B filter in code is a hand-written pseudo rule. Allowed: `HFRText.normalizedPseudo` (the display form), the frozen
+    /// `AccountKey` (ADR 0013 §7), and the avatar file names, whose spelling is already on disk (`AvatarCache`,
+    /// `LegacyAvatarName`).
+    @Test func zeroWidthSpaceIsFilteredOnlyWhereTheSpellingIsFrozen() throws {
+        let found = try Self.offenders({ text in Self.codeLines(text).contains { $0.contains("\\u{200B}") } }, allowed: [
+            "HFRParsing/Core/HFRText.swift", "HFRStorage/SmallStores/Core/AccountKey.swift",
+            "HFRStorage/Caches/AvatarCache.swift", "HFRStorage/Caches/LegacyAvatarName.swift"
+        ])
+        #expect(found.isEmpty, "a hand-written pseudo rule, use PseudoKey.comparisonKey: \(found)")
+    }
+
+    /// A host compared with the forum's name in code is a hand-written origin check, whatever way the scheme is written. The
+    /// allowed files resolve a link (they accept `http` and upgrade it), they do not decide where the session may go.
     @Test func originIsCheckedOnlyByForumOrigin() throws {
+        let names = ["forumHost", "ForumOrigin.host", "base.host", "\"forum.hardware.fr\""]
         let found = try Self.offenders({ text in
-            let names = text.contains("forumHost") || text.contains("\"forum.hardware.fr\"") || text.contains("ForumOrigin.host")
-            return text.contains("== \"https\"") && names
+            Self.codeLines(text).contains { line in line.contains("host") && line.contains("==") && names.contains { line.contains($0) } }
         }, allowed: [
-            "HFRModels/Rules/ForumOrigin.swift", "HFRParsing/Core/HFRURL.swift", "HFRParsing/Links/HFRLinkRoute+Target.swift"
+            "HFRModels/Rules/ForumOrigin.swift", "HFRParsing/Core/HFRURL.swift", "HFRParsing/Links/HFRLinkRoute+Target.swift",
+            "HFRNetwork/Endpoints/HFREndpoint.swift"
         ])
         #expect(found.isEmpty, "a hand-written forum-origin check, use ForumOrigin.isForumPage: \(found)")
     }

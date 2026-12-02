@@ -8,10 +8,11 @@ public enum ForumOrigin {
 
     /// Whether `url` is an `https` page of the forum host on the scheme's default port (absent or 443) with no user info:
     /// where the session's cookies and token may go. The scheme and the host compare case-insensitively (URL syntax does);
-    /// `http`, `:80` and any other port, a look-alike host (`forum.hardware.fr.example.net`) and `user@host` are refused.
+    /// a percent-encoded host (`forum%2Ehardware.fr`), `http`, `:80` and any other port, a look-alike host
+    /// (`forum.hardware.fr.example.net`) and `user@host` are refused.
     public static func isForumPage(_ url: URL) -> Bool {
         url.scheme?.lowercased() == "https"
-            && url.host(percentEncoded: false)?.lowercased() == host
+            && url.host(percentEncoded: true)?.lowercased() == host
             && (url.port == nil || url.port == 443)
             && url.user() == nil && url.password() == nil
     }

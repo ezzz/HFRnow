@@ -21,6 +21,7 @@ import Testing
         "https://user:pw@forum.hardware.fr/forum2.php",
         "https://:pw@forum.hardware.fr/forum2.php",
         "https://forum.hardware.fr.example.net/forum2.php",
+        "https://forum%2Ehardware.fr/forum2.php",
         "https://forum-images.hardware.fr/x.png",
         "https://example.com/forum.hardware.fr",
         "ftp://forum.hardware.fr/x",
