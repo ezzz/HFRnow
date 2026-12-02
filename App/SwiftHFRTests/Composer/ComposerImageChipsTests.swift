@@ -51,6 +51,38 @@ struct ComposerImageChipsTests {
         #expect(composer.shownImageChips.count == 1)
     }
 
+    /// #1587: the panel appends a chip on every insert and the ✕ keeps its chip (for the undo), so an image removed and inserted
+    /// again leaves two chips for one snippet.
+    @Test func anImageRemovedThenInsertedAgainShowsOneChip() async {
+        let composer = ComposerFixture.model(poster: ScriptedPoster([]))
+        await composer.start()
+        composer.update(text: snippet)
+        composer.imageChips = [chip]
+        #expect(composer.removeImage(composer.imageChips[0]))
+        composer.update(text: composer.text + snippet)
+        composer.imageChips.append(chip)
+        #expect(composer.shownImageChips.count == 1)
+    }
+
+    @Test func theSameImageInsertedTwiceOnPurposeShowsTwoChips() async {
+        let composer = ComposerFixture.model(poster: ScriptedPoster([]))
+        await composer.start()
+        composer.update(text: "\(snippet) et \(snippet)")
+        composer.imageChips = [chip, chip]
+        #expect(composer.shownImageChips.count == 2)
+    }
+
+    @Test func removingThenUndoingBringsTheChipBack() async {
+        let composer = ComposerFixture.model(poster: ScriptedPoster([]))
+        await composer.start()
+        composer.update(text: snippet)
+        composer.imageChips = [chip]
+        #expect(composer.removeImage(composer.imageChips[0]))
+        #expect(composer.shownImageChips.isEmpty)
+        composer.undo()
+        #expect(composer.shownImageChips.count == 1)
+    }
+
     @Test func noChipIsRemovedWhileTheEditorIsLocked() async {
         let composer = ComposerFixture.model(poster: ScriptedPoster([]))
         await composer.start()

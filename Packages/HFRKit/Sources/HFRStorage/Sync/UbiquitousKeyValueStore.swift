@@ -58,7 +58,8 @@ public final class UbiquitousKeyValueStore: SyncedKeyValueStore, @unchecked Send
         let current = FileManager.default.ubiquityIdentityToken
         guard let identity, let data = Data(base64Encoded: identity) else { return identity == nil && current == nil }
         guard let current else { return false }
-        if let stored = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSObject.self], from: data) as? NSObject {
+        // The token is an `NSData` (checked on macOS 27): decode the stored identity as that class, not as any `NSObject`.
+        if let stored = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSData.self, from: data) {
             return stored.isEqual(current)
         }
         return Self.archive(current) == data

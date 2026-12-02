@@ -20,9 +20,8 @@ struct ForumSearchView: View {
     /// "Annuler" ended the load: no result to announce (the loader keeps the previous value).
     @State private var cancelledLoad = false
     @State private var titleVisibility = TitleVisibility()
-    /// "Page numéro…" of a result's menu: the result asked about, and the page typed.
+    /// The result whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
-    @State private var pageText = ""
 
     var body: some View {
         List {
@@ -54,7 +53,7 @@ struct ForumSearchView: View {
                 AccessibilityNotification.Announcement(summary(content)).post()
             }
         }
-        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText, open: model.open))
+        .modifier(TopicPagePrompt(topic: $pagePrompt, open: model.open))
         .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
@@ -119,10 +118,7 @@ struct ForumSearchView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
                         .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
-                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { topic in
-                                pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
-                                pagePrompt = topic
-                            })
+                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
                             flagButtons.menu(topic)
                         }
                 }

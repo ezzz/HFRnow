@@ -20,6 +20,8 @@ struct SeasonalThemesSection: View {
             .labelsHidden()
             Toggle("Thèmes de saison automatiques", isOn: $model.isAutomatic)
             Toggle("Animations de saison", isOn: $model.animationsEnabled)
+            // The fir and its gift are Noël soft's (#1616; Noël abusé's tree is its own art, until #1617 shares them).
+            if model.activeTheme == .noelSoft { Toggle("Sapin et cadeau", isOn: $model.firEnabled) }
         } footer: {
             Group {
                 Text(model.selectableFamily == .samain ? Self.samainFooter : Self.noelFooter)

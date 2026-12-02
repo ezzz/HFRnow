@@ -17,8 +17,11 @@ import Synchronization
 ///   not running, at the next launch (the last account seen is kept on the device): the mirror's synced values are
 ///   moved into a device-only quarantine under the previous account, so they are never uploaded under the new one; the
 ///   new account's own quarantine, if any, comes back; then the initial-sync rule applies to the store's content, which
-///   the system has already replaced. Values written while no account was signed in belong to none and stay. A
-///   quarantine is deleted after `quarantineLifetime`.
+///   the system has already replaced. Signed out, the store neither reads nor writes the cloud store (its content is not
+///   documented, #1596). Values written while no account was signed in belong to none and stay. A quarantine is deleted
+///   after `quarantineLifetime`.
+/// - **Device file unreadable or newer**: not a first launch; nothing is pushed, cloud values are still applied, and
+///   `deviceStateFailure` is set.
 /// - **Quota violation**: the local value is kept; the keys are reported in `quotaViolations`.
 /// - **Schema version**: `schemaVersionKey` holds the newest format any device wrote; while it is above
 ///   `schemaVersion`, this build neither applies nor writes cloud values (it keeps working locally).
@@ -44,6 +47,9 @@ public final class SyncedSettingsStore: SettingsStore {
         var identity: String?
         var quotaViolations: Set<String> = []
         var deviceStateFailure: SmallStoreError?
+        /// Whether the device file is unreadable or newer than this build: the Apple ID the mirror's values belong to is
+        /// unknown, so nothing is pushed (cloud values may still be applied).
+        var deviceFileUnusable = false
         /// The keys copied to iCloud: `SettingKey.syncedKeys` and the keys `syncKeys(_:)` added since.
         var syncedKeys: Set<String>
     }
@@ -68,12 +74,21 @@ public final class SyncedSettingsStore: SettingsStore {
         state = Mutex(State(device: SmallStoreState(persistence: deviceState), syncedKeys: syncedKeys))
         state.withLock { state in
             purge(&state)
+            if let failure = state.device.failure() {
+                // The file exists but cannot be read, or a newer build wrote it: this is not a first launch. The values in
+                // the mirror may belong to another Apple ID, so they are never pushed (#1596); the cloud's still apply.
+                state.deviceFileUnusable = true
+                state.deviceStateFailure = failure
+                state.identity = cloud.accountIdentity()
+                merge(state.syncedKeys, pushing: false)
+                return
+            }
             guard let document = state.device.document(), document.identityRecorded else {
                 // A first launch: the values already on the device (defaults set, a legacy import) meet the cloud's,
                 // as at an initial sync (ADR 0013 §5 step 2).
                 state.identity = cloud.accountIdentity()
                 record(&state)
-                merge(state.syncedKeys)
+                merge(state.syncedKeys, pushing: true)
                 recordMergedKeys(&state)
                 return
             }
@@ -85,7 +100,7 @@ public final class SyncedSettingsStore: SettingsStore {
                 // device's value is pushed.
                 let merged = document.mergedKeys ?? state.syncedKeys.subtracting(Self.syncedSince1148)
                 let pending = state.syncedKeys.subtracting(merged)
-                if !pending.isEmpty { merge(pending) }
+                if !pending.isEmpty { merge(pending, pushing: !state.deviceFileUnusable) }
             }
             recordMergedKeys(&state)
         }
@@ -100,7 +115,7 @@ public final class SyncedSettingsStore: SettingsStore {
     public func setRawValue(_ value: SettingRawValue, forKey key: String) {
         state.withLock { state in
             local.setRawValue(value, forKey: key)
-            guard state.syncedKeys.contains(key), cloudSchemaIsReadable else { return }
+            guard state.syncedKeys.contains(key), canPush(state) else { return }
             cloud.set(SyncedValue(value), forKey: key)
             stampSchema()
         }
@@ -109,7 +124,7 @@ public final class SyncedSettingsStore: SettingsStore {
     public func removeValue(forKey key: String) {
         state.withLock { state in
             local.removeValue(forKey: key)
-            guard state.syncedKeys.contains(key), cloudSchemaIsReadable else { return }
+            guard state.syncedKeys.contains(key), canPush(state) else { return }
             cloud.removeValue(forKey: key)
         }
     }
@@ -122,7 +137,7 @@ public final class SyncedSettingsStore: SettingsStore {
             let added = keys.subtracting(state.syncedKeys)
             guard !added.isEmpty else { return }
             state.syncedKeys.formUnion(added)
-            merge(added)
+            merge(added, pushing: !state.deviceFileUnusable)
         }
     }
 
@@ -156,7 +171,7 @@ public final class SyncedSettingsStore: SettingsStore {
                 }
             case .initialSync:
                 purge(&state)
-                merge(state.syncedKeys)
+                merge(state.syncedKeys, pushing: !state.deviceFileUnusable)
             case .quotaViolation:
                 state.quotaViolations.formUnion(change.keys.filter(state.syncedKeys.contains))
             case .accountChange:
@@ -167,9 +182,17 @@ public final class SyncedSettingsStore: SettingsStore {
 
     // MARK: Internals (called inside the critical section)
 
+    /// Whether the store's content may be read: an Apple ID is signed in (nothing is read from or written to the store
+    /// without one, #1596) and the format is one this build reads.
     private var cloudSchemaIsReadable: Bool {
+        guard cloud.accountIdentity() != nil else { return false }
         guard case .int(let version)? = cloud.value(forKey: Self.schemaVersionKey) else { return true }
         return version <= Self.schemaVersion
+    }
+
+    /// Whether a value may be written to the store: readable, and the device file says whose values the mirror holds.
+    private func canPush(_ state: State) -> Bool {
+        !state.deviceFileUnusable && cloudSchemaIsReadable
     }
 
     private func stampSchema() {
@@ -186,13 +209,14 @@ public final class SyncedSettingsStore: SettingsStore {
     }
 
     /// The initial-sync rule over `keys`: the cloud wins where it has a value, the mirror's value is pushed where it has none.
-    private func merge(_ keys: Set<String>) {
+    /// With `pushing` false (an unreadable device file) the cloud's values are still applied but none is pushed.
+    private func merge(_ keys: Set<String>, pushing: Bool) {
         guard cloudSchemaIsReadable else { return }
         var pushed = false
         for key in keys.sorted() {
             if cloud.value(forKey: key) != nil {
                 copyCloudValue(forKey: key)
-            } else if let raw = local.rawValue(forKey: key) {
+            } else if pushing, let raw = local.rawValue(forKey: key) {
                 cloud.set(SyncedValue(raw), forKey: key)
                 pushed = true
             }
@@ -217,7 +241,11 @@ public final class SyncedSettingsStore: SettingsStore {
         state.identity = current
         record(&state)
         purge(&state)
-        merge(state.syncedKeys)
+        // Signed out: the store's content may still be the previous Apple ID's, so nothing is read from it or written to
+        // it; values written now stay in the mirror until an Apple ID signs in (#1596).
+        guard current != nil else { return }
+        merge(state.syncedKeys, pushing: !state.deviceFileUnusable)
+        recordMergedKeys(&state)
     }
 
     private func quarantine(_ values: [String: SyncedValue], for owner: String, in state: inout State) {

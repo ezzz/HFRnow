@@ -4,7 +4,7 @@ import SwiftUI
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
 // `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the "N / M" page bubble of SwiftHFR is kept, but only at the
 // end of the page, with the bottom refresh (operator, #820, 2026-11-15); the top refresh stays and the bottom one is the same
-// button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" asks in an alert, not a sheet; under a
+// button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" opens the page sheet (`ReaderPageSheet`); under a
 // visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's readers since #431 hid it in the others,
 // #649) the controls are a strip above it, as the lists' pager (#565); at the end of a page the bubble is its own pill between
 // ‹ › and refresh + reply (operator, #961); where the iPhone Duo lays the bars in its side column (cover screen, inner screen in
@@ -158,6 +158,12 @@ struct ReaderPageStrip: View {
     @ScaledMetric(relativeTo: .body) private var keptHeight: CGFloat = 44
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    @Environment(\.themeAppearance) private var appearance
+
+    /// What lies behind the strip (#1622): the reader's page colour for the theme, the one the web view's layer shows
+    /// (`ReaderWebController.applyUnderPageBackground`), so the strip continues the page instead of showing what is under the
+    /// reader (black). A dynamic colour: a flip of light and dark changes a value, not the view's identity.
+    static func backdrop(for theme: ThemeAppearance) -> Color { Color(uiColor: theme.readerBackground) }
 
     var body: some View {
         // EXPERIMENTAL(modernComposer, #904): replaces the strip by the docked composer while it is open (#1569).
@@ -175,6 +181,8 @@ struct ReaderPageStrip: View {
                         .buttonStyle(.glass)
                 }
                 .padding(.vertical, 4)
+                // Only while it holds the bubble (the page's end): mid page the page still runs under the empty strip (LOT-186).
+                .background(state.strip.centre.isEmpty ? Color.clear : Self.backdrop(for: appearance), ignoresSafeAreaEdges: .bottom)
         } else if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
             let state = buttons.state(page)
             HStack {
@@ -192,6 +200,8 @@ struct ReaderPageStrip: View {
             .buttonStyle(.glass)
             .padding(.horizontal)
             .padding(.vertical, 4)
+            // No backdrop here (#1622, review round 2): above a visible tab bar the page scrolls under these pills all along and
+            // shows through their glass (LOT-186, #649).
         }
     }
 }

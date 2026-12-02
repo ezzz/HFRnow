@@ -89,12 +89,20 @@ final class SeasonalThemeModel {
         didSet { if animationsEnabled != oldValue { store.set(animationsEnabled, for: SettingKey.seasonalAnimations) } }
     }
 
+    /// « Sapin et cadeau » (#1616): the snowy fir and its gift stand in the corner.
+    var firEnabled: Bool {
+        didSet { if firEnabled != oldValue { store.set(firEnabled, for: SettingKey.seasonalFir) } }
+    }
+
     /// Animations may play: the setting is on and Reduce Motion is off (THEMES.md §4 rules 1–2).
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
     /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
     var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
     /// Snow falls: Noël soft is drawn and animations are allowed (static snow stays otherwise).
     var snowFalls: Bool { drawnTheme == .noelSoft && animationsAllowed }
+    /// The fir and gift are drawn: Noël soft is drawn and the switch is on. Static art: Reduce Motion and the animation setting do
+    /// not matter (THEMES.md §4 rule 1).
+    var showsFir: Bool { drawnTheme == .noelSoft && firEnabled }
 
     /// The arrival sleigh and the objects crossing Noël soft (PR 2).
     @ObservationIgnored let crossings: NoelCrossingModel
@@ -128,6 +136,7 @@ final class SeasonalThemeModel {
         self.reduceMotion = reduceMotion
         isAutomatic = store.value(for: SettingKey.seasonalThemesAutomatic)
         animationsEnabled = store.value(for: SettingKey.seasonalAnimations)
+        firEnabled = store.value(for: SettingKey.seasonalFir)
         refresh()
     }
 
