@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import HFRStorage
 @testable import SwiftHFR
 import Testing
 import UIKit
@@ -128,5 +129,39 @@ struct NoelFirTests {
         let lighter = max(luminance(blended), backdrop)
         let darker = min(luminance(blended), backdrop)
         return (lighter + 0.05) / (darker + 0.05)
+    }
+}
+
+/// « Sapin et cadeau » (#1616): the switch is on by default, stored per device, and decides on the fir alone, whatever the
+/// animations setting and Reduce Motion say (the fir is static art, THEMES.md §4 rule 1).
+@MainActor
+struct NoelFirSwitchTests {
+    @Test func theFirIsOnByDefaultInNoelSoftAndStoredWhenSwitchedOff() {
+        let clock = SeasonTestClock(1, 12, 2026)
+        let store = InMemorySettingsStore()
+        let model = clock.model(store: store)
+        model.sceneDidBecomeActive()
+        #expect(model.activeTheme == .noelSoft)
+        #expect(model.firEnabled && model.showsFir)
+        model.firEnabled = false
+        #expect(!model.showsFir)
+        #expect(!store.value(for: SettingKey.seasonalFir))
+        // A relaunch finds it off; the other switches are untouched.
+        let later = clock.model(store: store)
+        #expect(!later.firEnabled && !later.showsFir)
+        #expect(later.animationsEnabled)
+        later.firEnabled = true
+        #expect(store.value(for: SettingKey.seasonalFir) && later.showsFir)
+    }
+
+    @Test func theFirIgnoresTheAnimationSettingButNotTheTheme() {
+        let clock = SeasonTestClock(1, 12, 2026)
+        let model = clock.model(store: InMemorySettingsStore())
+        model.sceneDidBecomeActive()
+        model.animationsEnabled = false
+        #expect(!model.snowFalls)
+        #expect(model.showsFir)
+        model.select(.noelAbuse)
+        #expect(!model.showsFir)
     }
 }

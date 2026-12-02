@@ -27,7 +27,7 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                 if model.drawnTheme == .noelSoft {
                     ZStack {
                         // The fir stands behind the flakes (#1616); static, so it stays with Reduce Motion.
-                        NoelBand { NoelFirLayer() }
+                        if model.showsFir { NoelBand { NoelFirLayer() } }
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
                     }
