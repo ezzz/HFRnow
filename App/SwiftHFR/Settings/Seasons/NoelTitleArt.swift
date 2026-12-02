@@ -2,6 +2,7 @@ import CoreGraphics
 import HFRStorage
 import SwiftUI
 
+// New in SwiftHFR (#1617, operator 2026-12-02): legacy's Christmas mode had no title art (GAP-147).
 /// Noël abusé's large titles (#1617, THEMES.md §4 rules 7 and 9): red, with snow lying on the letters and a coloured garland hung
 /// over them. Everything is in the title's own row (the garland in a band added above the text), so it scrolls with the title and
 /// never covers the status bar, a bar button or a badge, like `SamainTitleArt`. The text itself is never changed in size or
