@@ -11,7 +11,7 @@ struct SnowEmissionTests {
     @Test func anEmptyOrInvalidBandHasNoEmission() {
         #expect(SnowEmission(size: .zero) == nil)
         #expect(SnowEmission(size: CGSize(width: 100, height: 0)) == nil)
-        #expect(SnowEmission(size: CGSize(width: .nan, height: 100)) == nil)
+        #expect(SnowEmission(size: CGSize(width: CGFloat.nan, height: 100)) == nil)
         #expect(SnowEmission(size: Self.band) != nil)
     }
 
