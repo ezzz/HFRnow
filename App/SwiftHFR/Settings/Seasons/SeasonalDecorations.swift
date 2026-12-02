@@ -122,7 +122,10 @@ private struct ComposerOpenMark: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(WindowReader(reference: window))
-            .onAppear { seasonal?.composer(id, scene: window.window?.windowScene?.session.persistentIdentifier, isOpen: true) }
+            .onAppear {
+                let window = window
+                seasonal?.composer(id, scene: { window.window?.windowScene?.session.persistentIdentifier }, isOpen: true)
+            }
             .onDisappear { seasonal?.composer(id, isOpen: false) }
     }
 }
