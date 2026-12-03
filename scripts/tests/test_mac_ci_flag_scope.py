@@ -68,8 +68,22 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("set -euo pipefail", step)
         self.assertNotIn("| python3", step)
 
-    def test_both_macos_jobs_fail_on_a_failed_scope(self):
-        self.assertEqual(self.workflow.count("needs.mac-ci-flag.outputs.scope == 'failure'"), 4)  # 2 runs-on, 2 steps
+    def macos_job(self, key, next_key):
+        start = self.workflow.index(f"\n  {key}:")
+        return self.workflow[start:self.workflow.index(f"\n  {next_key}:", start)]
+
+    def test_both_macos_jobs_run_and_fail_on_a_failed_scope(self):
+        failed = "needs.mac-ci-flag.outputs.scope == 'failure'"
+        for key, nxt in (("engine-apple", "app-changes"), ("app", "")):
+            job = self.macos_job(key, nxt) if nxt else self.workflow[self.workflow.index(f"\n  {key}:"):]
+            head = job[:job.index("steps:")]
+            self.assertIn(failed, head[head.index("if:"):head.index("runs-on")], key + " if")  # runs when change detection skips
+            self.assertIn(failed, head[head.index("runs-on"):], key + " runs-on")
+            self.assertIn(failed, job[job.index("steps:"):], key + " failing step")
+
+    def test_scripts_run_from_the_base_branch_on_a_pull_request(self):
+        self.assertIn('git show "origin/$BASE_REF:$script"', self.job)  # flag parser
+        self.assertEqual(self.workflow.count('contents/$script?ref=$BASE_REF'), 2)  # the gate, in each macOS job
 
     def test_scope_outcome_is_a_job_output(self):
         self.assertIn("scope: ${{ steps.scope.outcome }}", self.job)
