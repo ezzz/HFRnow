@@ -53,7 +53,7 @@ struct IconWindow: Equatable, Sendable {
 // Port of HFRswift/Swift/AppSettingsView.swift (AppIconOption, lines 33-83) @ 87fe0d1c. Differences: the art is the layered `.icon` of
 // each legacy set (redone or reused by the Mac art PR, same names); `redface3dbig` is new (`Icon-RedFace3DBig`, no legacy value);
 // packs, date windows and the seasonal icons are new (GAP-148, LOT-189); the X-face, Halloween, spring, summer and winter
-// icons, Orange, Classique Blue and Beta rouge are the art of LOT-190 (#731); the Liquid Glass pack is new (#1409).
+// icons, Orange, Classique Blue and Beta rouge are the art of LOT-190 (#731); the Liquid Glass pack is new (#1409, #1618).
 // The `.icon` names live here only: a redrawn icon swaps in under the same name with no code change; adding an icon is a new case
 // here (raw value, title, name, pack, window) plus its `.icon`, its previews and its name in the build settings (ICONS.md §5).
 /// One choice of the icon picker.
@@ -93,6 +93,13 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     case glassH = "glass-h"
     case glassFaceRing = "glass-face-ring"
     case glassFaceDisc = "glass-face-disc"
+    case glassDefault = "glass-default"
+    case glassRedfaceBlue = "glass-redface-blue"
+    case glassBeta = "glass-beta"
+    case glassXfacePride = "glass-xface-pride"
+    case glassXfaceGradientLight = "glass-xface-gradient-light"
+    case glassXfaceGradientDark = "glass-xface-gradient-dark"
+    case glassXfaceGoldOnBlack = "glass-xface-gold-on-black"
 
     var id: String { rawValue }
 
@@ -133,6 +140,13 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .glassH: "H plein cadre"
         case .glassFaceRing: "Face anneau"
         case .glassFaceDisc: "Face disque"
+        case .glassDefault: "Défaut verre"
+        case .glassRedfaceBlue: "REDFACE Blue verre"
+        case .glassBeta: "Beta verre"
+        case .glassXfacePride: "Fierté verre"
+        case .glassXfaceGradientLight: "Dégradé clair verre"
+        case .glassXfaceGradientDark: "Dégradé sombre verre"
+        case .glassXfaceGoldOnBlack: "Or sur noir verre"
         }
     }
 
@@ -174,6 +188,13 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .glassH: "Icon-GLASS-H"
         case .glassFaceRing: "Icon-GLASS-FACE-RING"
         case .glassFaceDisc: "Icon-GLASS-FACE-DISC"
+        case .glassDefault: "Icon-GLASS-DEFAULT"
+        case .glassRedfaceBlue: "Icon-GLASS-REDFACE-BLUE"
+        case .glassBeta: "Icon-GLASS-BETA"
+        case .glassXfacePride: "Icon-GLASS-XFACE-PRIDE"
+        case .glassXfaceGradientLight: "Icon-GLASS-XFACE-GRADIENT-LIGHT"
+        case .glassXfaceGradientDark: "Icon-GLASS-XFACE-GRADIENT-DARK"
+        case .glassXfaceGoldOnBlack: "Icon-GLASS-XFACE-GOLD-ON-BLACK"
         }
     }
 
@@ -186,7 +207,9 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
              .xfaceGoldOutline, .xface5250, .xfaceNegative, .xfaceNegativeInverted, .xfaceSunset:
             .xface
         case .noelRedface, .noelHfr, .halloweenJack, .halloweenHfr, .spring, .summer, .winter: .season
-        case .glassH, .glassFaceRing, .glassFaceDisc: .glass
+        case .glassH, .glassFaceRing, .glassFaceDisc, .glassDefault, .glassRedfaceBlue, .glassBeta, .glassXfacePride,
+             .glassXfaceGradientLight, .glassXfaceGradientDark, .glassXfaceGoldOnBlack:
+            .glass
         }
     }
 

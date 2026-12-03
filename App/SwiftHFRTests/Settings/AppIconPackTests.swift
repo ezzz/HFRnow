@@ -121,6 +121,32 @@ struct AppIconPackTests {
         }
     }
 
+    /// #1618: the glass versions of Défaut, REDFACE Blue, Beta and four X-face icons (Fierté, Dégradé clair and sombre, Or sur
+    /// noir), after the three of #1409 in the pack.
+    @Test func theLiquidGlassV2IconsHaveTheirRawValueNameTitlePackAndNoWindow() {
+        let expected: [Expected] = [
+            Expected("glass-default", "Icon-GLASS-DEFAULT", .glass, false),
+            Expected("glass-redface-blue", "Icon-GLASS-REDFACE-BLUE", .glass, false),
+            Expected("glass-beta", "Icon-GLASS-BETA", .glass, false),
+            Expected("glass-xface-pride", "Icon-GLASS-XFACE-PRIDE", .glass, false),
+            Expected("glass-xface-gradient-light", "Icon-GLASS-XFACE-GRADIENT-LIGHT", .glass, false),
+            Expected("glass-xface-gradient-dark", "Icon-GLASS-XFACE-GRADIENT-DARK", .glass, false),
+            Expected("glass-xface-gold-on-black", "Icon-GLASS-XFACE-GOLD-ON-BLACK", .glass, false)
+        ]
+        #expect(expected.map { AppIconOption(rawValue: $0.raw)?.title } == [
+            "Défaut verre", "REDFACE Blue verre", "Beta verre", "Fierté verre", "Dégradé clair verre", "Dégradé sombre verre",
+            "Or sur noir verre"
+        ])
+        for row in expected {
+            let option = AppIconOption(rawValue: row.raw)
+            #expect(option?.alternateIconName == row.name, "\(row.raw)")
+            #expect(option?.pack == row.pack, "\(row.raw)")
+            #expect(option?.window == nil, "\(row.raw)")
+        }
+        let glassPack = AppIconOption.allCases.filter { $0.pack == .glass }.map(\.rawValue)
+        #expect(glassPack == ["glass-h", "glass-face-ring", "glass-face-disc"] + expected.map(\.raw))
+    }
+
     @Test func halloweenIconsAreOfferedOnlyInOctober() {
         #expect(offered(on: IconTestCalendar.date(2026, 9, 30)).isDisjoint(with: [.halloweenJack, .halloweenHfr]))
         #expect(offered(on: IconTestCalendar.date(2026, 10, 1)).isSuperset(of: [.halloweenJack, .halloweenHfr]))
