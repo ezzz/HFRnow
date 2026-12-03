@@ -49,5 +49,31 @@ class MainTests(unittest.TestCase):
         self.assertIn("::error", out)
 
 
+class WorkflowWiringTests(unittest.TestCase):
+    """ci.yml's job `mac-ci-flag` (text checks: no YAML parser in the stdlib)."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
+        start = text.index("\n  mac-ci-flag:")
+        cls.job = text[start:text.index("\n  engine-apple:", start)]
+        cls.workflow = text
+
+    def test_scope_step_precedes_the_flag_step_and_is_fail_closed(self):
+        scope, flag = self.job.index("id: scope"), self.job.index("id: flag")
+        self.assertLess(scope, flag)
+        step = self.job[scope:flag]
+        self.assertIn("github.event_name == 'pull_request'", step)
+        self.assertIn("shell: bash", step)
+        self.assertIn("set -euo pipefail", step)
+        self.assertNotIn("| python3", step)
+
+    def test_both_macos_jobs_fail_on_a_failed_scope(self):
+        self.assertEqual(self.workflow.count("needs.mac-ci-flag.outputs.scope == 'failure'"), 4)  # 2 runs-on, 2 steps
+
+    def test_scope_outcome_is_a_job_output(self):
+        self.assertIn("scope: ${{ steps.scope.outcome }}", self.job)
+
+
 if __name__ == "__main__":
     unittest.main()
