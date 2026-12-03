@@ -102,7 +102,14 @@ jobs:
       workaround: ${{ steps.flag.outputs.workaround }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: { fetch-depth: 0, persist-credentials: false }
+      # #1639: a PR that touches the flag touches nothing else. Before the flag step on purpose: when it fails, the flag step
+      # does not run, the output stays empty and reads as off, so a PR carrying the flag and other files never switches itself.
+      - name: The flag changes alone in a PR
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git diff --no-renames --name-only "origin/$BASE_REF...HEAD" | python3 scripts/mac_ci_flag_scope.py
       - id: flag
         name: Read .github/mac-ci-workaround (`on`, trimmed, any case, switches the workaround on; anything else is off)
         run: python3 scripts/mac_ci_flag.py .github/mac-ci-workaround >> "$GITHUB_OUTPUT"

@@ -10,8 +10,8 @@ SHA = "a" * 40
 CTX = "app-tests/mac"
 
 
-def st(state, context=CTX, created="2026-12-02T10:00:00Z", ident=1):
-    return {"context": context, "state": state, "created_at": created, "id": ident}
+def st(state, context=CTX, created="2026-12-02T10:00:00Z", ident=1, login="francoisgn"):
+    return {"context": context, "state": state, "created_at": created, "id": ident, "creator": {"login": login}}
 
 
 def pages(*chunks):
@@ -59,6 +59,35 @@ class GateTests(unittest.TestCase):
 
     def test_malformed_rows_are_ignored(self):
         self.assertFalse(gate.check(SHA, CTX, pages([None, "x", {}]))[0])
+
+    def test_status_of_another_account_never_counts(self):
+        ok, message = gate.check(SHA, CTX, pages([st("success", login="someone-else")]), pr="1608")
+        self.assertFalse(ok)
+        self.assertIn("scripts/mac-ci.sh 1608 --post", message)
+
+    def test_status_without_a_creator_never_counts(self):
+        for row in ({**st("success"), "creator": None}, {k: v for k, v in st("success").items() if k != "creator"},
+                    {**st("success"), "creator": {}}, {**st("success"), "creator": "francoisgn"}):
+            self.assertFalse(gate.check(SHA, CTX, pages([row]))[0], row)
+
+    def test_login_must_match_exactly(self):
+        for login in ("FrancoisGN", "francoisgn2", "ezzz", "francoisgn[bot]", ""):
+            self.assertFalse(gate.check(SHA, CTX, pages([st("success", login=login)]))[0], login)
+
+    def test_foreign_newer_success_does_not_hide_the_mac_failure(self):
+        rows = [st("success", created="2026-12-02T11:00:00Z", ident=2, login="someone-else"),
+                st("failure", created="2026-12-02T10:00:00Z", ident=1)]
+        ok, message = gate.check(SHA, CTX, pages(rows))
+        self.assertFalse(ok)
+        self.assertIn("newest app-tests/mac on this sha is failure", message)
+
+    def test_foreign_newer_failure_does_not_hide_the_mac_success(self):
+        rows = [st("failure", created="2026-12-02T11:00:00Z", ident=2, login="someone-else"),
+                st("success", created="2026-12-02T10:00:00Z", ident=1)]
+        self.assertTrue(gate.check(SHA, CTX, pages(rows))[0])
+
+    def test_the_allowlist_is_the_operator_account_only(self):
+        self.assertEqual(gate.ALLOWED_CREATORS, ("francoisgn",))
 
 
 if __name__ == "__main__":
