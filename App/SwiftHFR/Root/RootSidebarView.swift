@@ -18,7 +18,6 @@ struct RootSidebarView: View {
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     /// The reader's docked composer, which the sidebar and list columns must not tear down (#1568, modern composer only).
     @State private var leaveGuard = DockedComposerLeaveGuard()
-    @Environment(\.themeAppearance) private var appearance
     /// The Duo portrait rule (`DuoSplitColumns.prefersDetailOnlyTopic`), measured by `RootLayout`, which outlives a fold.
     private let detailOnlyTopic: Bool
 
@@ -63,7 +62,7 @@ struct RootSidebarView: View {
             // (`MainWindow.swift:1326-1333`, `:1865-1872` @ 87fe0d1c).
             NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
                 // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over this column (#1568).
-                sidebar.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
+                SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } detail: {
                 // A new identity per entry, so the stack drops what the previous entry had pushed.
                 ThemedNavigationStack { PlusEntryView(entry: entry, model: model, environment: environment) }
@@ -73,7 +72,7 @@ struct RootSidebarView: View {
         } else {
             NavigationSplitView(columnVisibility: $visibility) {
                 // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over these columns (#1568).
-                sidebar.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
+                SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } content: {
                 content.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
                     .navigationSplitViewColumnWidth(min: 300, ideal: 380, max: 480) // Legacy's list column (`MainWindow.swift:1859`).
@@ -82,51 +81,6 @@ struct RootSidebarView: View {
             }
             .navigationSplitViewStyle(.balanced)
         }
-    }
-
-    /// The count a sidebar row announces: unread private messages, or the new Alertes Qualitay.
-    private func badge(of destination: SidebarDestination) -> Int {
-        switch destination {
-        case .tab(.messages): model.unreadPrivateMessages
-        case .plus(let entry): model.badge(for: entry)
-        default: 0
-        }
-    }
-
-    private var sidebar: some View {
-        List(selection: selection) {
-            ForEach(SidebarDestination.sections, id: \.self) { section in
-                Section {
-                    ForEach(section.destinations, id: \.self) { destination in
-                        Label(destination.title, systemImage: destination.symbol)
-                            .foregroundStyle(
-                                destination == .plus(.deleteAccount) ? AnyShapeStyle(.themedError) : AnyShapeStyle(primaryText)
-                            )
-                            .densityRowMargin()
-                            .badge(badge(of: destination))
-                            .tag(destination)
-                            .listLookRow(isSelected: destination == model.sidebarDestination)
-                    }
-                } header: {
-                    Text(section.title).themedSectionHeader().densityHeaderMargin()
-                }
-            }
-        }
-        // The canonical list look (#1627, operator 2026-12-02 on #572): each section is the rounded card of every other list, and a
-        // selected row's tint (`listLookRow`) is clipped to its shape, so no square corner sticks out of the first or last row.
-        .listLook()
-        .navigationTitle("Hardware.fr")
-        .accountMenuToolbarItem()
-        // Legacy's sidebar column, in both splits (`MainWindow.swift:1903` @ 87fe0d1c).
-        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
-    }
-
-    /// The labels' colour: the system's primary for Legacy, as before; a theme's `textPrimary` (#842).
-    private var primaryText: Color { appearance.listColors.map { Color(uiColor: $0.text) } ?? Color.primary }
-
-    /// A sidebar list selects an optional; deselecting keeps the current destination, and the row already shown reloads its list (#426).
-    private var selection: Binding<SidebarDestination?> {
-        Binding(get: { model.sidebarDestination }, set: { if let new = $0 { model.selectFromSidebar(new) } })
     }
 
     @ViewBuilder
@@ -179,6 +133,58 @@ struct RootSidebarView: View {
             close: { model.closeDetail(for: entry) },
             besideTheList: besideTheList
         )
+    }
+}
+
+/// The sidebar column's list: the sections of `SidebarDestination.sections` as the rounded cards of every list (#1627). Its own
+/// view, so a hosted test can show it without the split view, whose sidebar column the phone-idiom CI simulator keeps hidden.
+struct SidebarList: View {
+    let model: RootModel
+    @Environment(\.themeAppearance) private var appearance
+
+    /// The count a sidebar row announces: unread private messages, or the new Alertes Qualitay.
+    private func badge(of destination: SidebarDestination) -> Int {
+        switch destination {
+        case .tab(.messages): model.unreadPrivateMessages
+        case .plus(let entry): model.badge(for: entry)
+        default: 0
+        }
+    }
+
+    var body: some View {
+        List(selection: selection) {
+            ForEach(SidebarDestination.sections, id: \.self) { section in
+                Section {
+                    ForEach(section.destinations, id: \.self) { destination in
+                        Label(destination.title, systemImage: destination.symbol)
+                            .foregroundStyle(
+                                destination == .plus(.deleteAccount) ? AnyShapeStyle(.themedError) : AnyShapeStyle(primaryText)
+                            )
+                            .densityRowMargin()
+                            .badge(badge(of: destination))
+                            .tag(destination)
+                            .listLookRow(isSelected: destination == model.sidebarDestination)
+                    }
+                } header: {
+                    Text(section.title).themedSectionHeader().densityHeaderMargin()
+                }
+            }
+        }
+        // The canonical list look (#1627, operator 2026-12-02 on #572): each section is the rounded card of every other list, and a
+        // selected row's tint (`listLookRow`) is clipped to its shape, so no square corner sticks out of the first or last row.
+        .listLook()
+        .navigationTitle("Hardware.fr")
+        .accountMenuToolbarItem()
+        // Legacy's sidebar column, in both splits (`MainWindow.swift:1903` @ 87fe0d1c).
+        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
+    }
+
+    /// The labels' colour: the system's primary for Legacy, as before; a theme's `textPrimary` (#842).
+    private var primaryText: Color { appearance.listColors.map { Color(uiColor: $0.text) } ?? Color.primary }
+
+    /// A sidebar list selects an optional; deselecting keeps the current destination, and the row already shown reloads its list (#426).
+    private var selection: Binding<SidebarDestination?> {
+        Binding(get: { model.sidebarDestination }, set: { if let new = $0 { model.selectFromSidebar(new) } })
     }
 }
 
