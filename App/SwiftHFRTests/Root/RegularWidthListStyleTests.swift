@@ -124,36 +124,6 @@ struct RegularWidthListStyleTests {
         }
     }
 
-    /// The sidebar's list: the leftmost one of the root.
-    private func sidebarList(in view: UIView) -> UICollectionView? {
-        collectionViews(in: view).min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
-    }
-
-    /// The sidebar's rows, the card's frame and the colours sampled after a layout pass (#1627).
-    private struct SidebarSample {
-        var frames: [CGRect] = []
-        var list = CGRect.zero
-        var beside: [UInt8] = []
-        var inside: [UInt8] = []
-        var tinted: [UInt8] = []
-    }
-
-    /// One sample of the sidebar with `row` (0 to 2, the Forum section) selected: the column beside its card, another row of the
-    /// card, and the selected row's right side.
-    private func sidebarSample(in window: UIWindow, row: Int) -> SidebarSample {
-        window.layoutIfNeeded()
-        guard let list = sidebarList(in: window) else { return SidebarSample() }
-        let frames = list.visibleCells.sorted { $0.frame.minY < $1.frame.minY }.map { $0.convert($0.bounds, to: nil) }
-        guard frames.count >= 4 else { return SidebarSample(frames: frames) }
-        let selected = frames[row], other = frames[(row + 1) % 3]
-        return SidebarSample(
-            frames: frames, list: list.convert(list.bounds, to: nil),
-            beside: colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY)),
-            inside: colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY)),
-            tinted: colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
-        )
-    }
-
     /// #1627: the sidebar's section groups are the rounded cards of every other list, and the selected row's tint follows the
     /// card at its first, middle and last row. The Forum section is Catégories, Favoris, Messages (rows 0 to 2 of the list).
     @Test(arguments: [(RootTab.categories, 0), (.favorites, 1), (.messages, 2)])
@@ -185,7 +155,7 @@ struct RegularWidthListStyleTests {
             window.layoutIfNeeded()
         }
         now = sidebarSample(in: window, row: row)
-        try #require(now.frames.count >= 4, "sidebar rows: \(now.frames.count)")
+        try #require(now.frames.count == 3, "no sidebar rows: \(describeLists(in: window))")
         let selected = now.frames[row]
         // The column beside the card is read inside the sidebar, not off its edge.
         #expect(selected.minX - 4 >= now.list.minX, "the card starts at the list's edge: \(selected), \(now.list)")
@@ -297,5 +267,55 @@ struct RegularWidthListStyleTests {
         let later = lastTwoRowColours(in: window)
         #expect(later.selected.count == 3 && later.selected != later.other,
                 "after 20 layout passes: selected \(later.selected), other \(later.other), rows \(later.rows)")
+    }
+}
+
+/// The sidebar's list and its sampling (#1627), apart from the suite's body.
+extension RegularWidthListStyleTests {
+    /// Items per section of the sidebar's list: Forum (3), Outils (2), Plus (5), plus one each if the list counts a header as an item.
+    private static let sidebarSections = [3, 2, 5]
+
+    /// The sidebar's list, found by its shape (three sections of 3, 2 and 5 rows), not by its place: the columns beside it are lists too.
+    private func sidebarList(in view: UIView) -> UICollectionView? {
+        collectionViews(in: view).first { list in
+            let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
+            return counts == Self.sidebarSections || counts == Self.sidebarSections.map { $0 + 1 }
+        }
+    }
+
+    /// What every collection view of `view` holds, for a failure message.
+    private func describeLists(in view: UIView) -> String {
+        collectionViews(in: view).map { list in
+            let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
+            return "\(counts)@\(Int(list.convert(list.bounds, to: nil).minX)) visible \(list.visibleCells.count)"
+        }.joined(separator: "; ")
+    }
+
+    /// The sidebar's rows, the card's frame and the colours sampled after a layout pass (#1627).
+    private struct SidebarSample {
+        var frames: [CGRect] = []
+        var list = CGRect.zero
+        var beside: [UInt8] = []
+        var inside: [UInt8] = []
+        var tinted: [UInt8] = []
+    }
+
+    /// One sample of the sidebar with `row` (0 to 2, the Forum section) selected: the column beside its card, another row of the
+    /// card, and the selected row's right side. `frames` holds the three rows of the Forum section, empty until all are laid out.
+    private func sidebarSample(in window: UIWindow, row: Int) -> SidebarSample {
+        window.layoutIfNeeded()
+        guard let list = sidebarList(in: window) else { return SidebarSample() }
+        // A header counted as an item shifts the rows by one.
+        let first = list.numberOfItems(inSection: 0) - Self.sidebarSections[0]
+        let frames = (0..<3).compactMap { list.cellForItem(at: IndexPath(item: first + $0, section: 0)) }
+            .map { $0.convert($0.bounds, to: nil) }
+        guard frames.count == 3 else { return SidebarSample() }
+        let selected = frames[row], other = frames[(row + 1) % 3]
+        return SidebarSample(
+            frames: frames, list: list.convert(list.bounds, to: nil),
+            beside: colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY)),
+            inside: colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY)),
+            tinted: colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
+        )
     }
 }
