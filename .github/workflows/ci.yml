@@ -100,12 +100,43 @@ jobs:
     permissions: { contents: read }
     outputs:
       workaround: ${{ steps.flag.outputs.workaround }}
+      # `failure` when the one-file rule below failed: the two macOS jobs then fail too (#1639), so the PR cannot merge.
+      scope: ${{ steps.scope.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: { fetch-depth: 0, persist-credentials: false }
+      # #1639: a PR that touches the flag touches nothing else. Before the flag step on purpose: when it fails, the flag step
+      # does not run, the output stays empty and reads as off, so a PR carrying the flag and other files never switches itself.
+      - id: scope
+        name: The flag changes alone in a PR
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        # Fail closed: the diff goes to a file first (a failing git diff must not read as an empty list), and the checker is
+        # the base branch's copy, so the PR cannot edit its own check; the PR's copy only while the base has none (the PR
+        # that adds it).
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
+          if git show "origin/$BASE_REF:scripts/mac_ci_flag_scope.py" > "$RUNNER_TEMP/scope.py" 2>/dev/null; then :; else cp scripts/mac_ci_flag_scope.py "$RUNNER_TEMP/scope.py"; fi
+          python3 "$RUNNER_TEMP/scope.py" < "$RUNNER_TEMP/changed.txt"
       - id: flag
         name: Read .github/mac-ci-workaround (`on`, trimmed, any case, switches the workaround on; anything else is off)
-        run: python3 scripts/mac_ci_flag.py .github/mac-ci-workaround >> "$GITHUB_OUTPUT"
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        # On a pull request the parser is the base branch's copy (a PR cannot make its own parser print `on`); the flag
+        # file stays the PR's own. A missing base copy fails the step, which reads as off.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_ci_flag.py
+          if [ "$EVENT" = pull_request ]; then
+            git show "origin/$BASE_REF:$script" > "$RUNNER_TEMP/mac_ci_flag.py"
+            script="$RUNNER_TEMP/mac_ci_flag.py"
+          fi
+          python3 "$script" .github/mac-ci-workaround >> "$GITHUB_OUTPUT"
 
   engine-apple:
     name: HFRKit tests (macOS) + iOS 27 build
@@ -116,14 +147,19 @@ jobs:
     # re-run included) can ever report it green; `ready_for_review` runs it for real before the merge.
     if: >-
       ${{ !cancelled()
-      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true') }}
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
     # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ needs.mac-ci-flag.outputs.workaround == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     steps:
+      - name: The Mac CI flag broke the one-file rule (#1639)
+        if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
+        run: |
+          echo "::error title=Mac CI flag::.github/mac-ci-workaround must be the only file of its PR (job 'Mac CI workaround flag')."
+          exit 1
       - name: Draft PR (the macOS run starts when the PR is marked ready for review)
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: |
@@ -138,7 +174,19 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 scripts/mac_validation_gate.py --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        # On a pull request the gate is the base branch's copy, read through the API (a PR cannot widen its own allowlist,
+        # #1639); a push to dev-swift uses its own checkout. A failed read fails the job.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_validation_gate.py
+          if [ "$EVENT" = pull_request ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$script?ref=$BASE_REF" > "$RUNNER_TEMP/gate.py"
+            script="$RUNNER_TEMP/gate.py"
+          fi
+          python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && swift --version
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
@@ -193,17 +241,22 @@ jobs:
     # it runs anyway if change detection failed. On a draft PR a Linux gate fails it at once (see engine-apple).
     if: >-
       ${{ !cancelled()
-      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
     # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ needs.mac-ci-flag.outputs.workaround == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     # The test step's 85 minutes plus the Release build (3 to 8 minutes) and the setup (under 1); kept tight because a stalled
     # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
     timeout-minutes: 100
     steps:
+      - name: The Mac CI flag broke the one-file rule (#1639)
+        if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
+        run: |
+          echo "::error title=Mac CI flag::.github/mac-ci-workaround must be the only file of its PR (job 'Mac CI workaround flag')."
+          exit 1
       - name: Draft PR (the macOS run starts when the PR is marked ready for review)
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: |
@@ -218,7 +271,19 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 scripts/mac_validation_gate.py --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        # On a pull request the gate is the base branch's copy, read through the API (a PR cannot widen its own allowlist,
+        # #1639); a push to dev-swift uses its own checkout. A failed read fails the job.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_validation_gate.py
+          if [ "$EVENT" = pull_request ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$script?ref=$BASE_REF" > "$RUNNER_TEMP/gate.py"
+            script="$RUNNER_TEMP/gate.py"
+          fi
+          python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Pick an iPhone simulator on iOS 27.0

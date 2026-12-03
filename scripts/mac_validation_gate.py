@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Gate of the CI's Mac-validated macOS jobs (#1632), used only while the operator's flag file .github/mac-ci-workaround is `on` (#1637).
 
-The gate passes only if the newest commit status of CONTEXT on the exact head SHA is `success`. A status on any other
-SHA, another context, or an older status of the same context never counts. Temporary workaround, never the norm:
+The gate passes only if the newest commit status of CONTEXT on the exact head SHA, posted by an account of
+ALLOWED_CREATORS, is `success`. A status on any other SHA, another context, another account (#1639) or an older status of
+the same context never counts. Temporary workaround, never the norm:
 docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
 
   scripts/mac_validation_gate.py --repo ezzz/HFRnow --sha <40 hex> --context app-tests/mac [--pr N]
@@ -14,13 +15,24 @@ import subprocess
 import sys
 
 SHA = re.compile(r"[0-9a-f]{40}")
+# The accounts the Mac posts its statuses with (scripts/mac-ci.sh uses the Mac's own `gh` login): the operator's, by the
+# operator's answer on #1639 (2026-12-03). Anything else counts as no Mac validation. Exact match, kept in the repository.
+# Validation runs only from the maintainer's Mac, `gh` logged in as francoisgn, through scripts/mac-ci.sh <PR> --post. The
+# whole workaround is temporary (macOS runner shortage). `ezzz`, the repository owner, can override the rule (ruleset, or this
+# tuple by PR), which is why that account is not listed.
+ALLOWED_CREATORS = ("francoisgn",)
 PAGE_SIZE = 100
 MAX_PAGES = 10
 
 
+def posted_by_mac(status):
+    creator = status.get("creator")
+    return isinstance(creator, dict) and creator.get("login") in ALLOWED_CREATORS
+
+
 def newest_state(statuses, context):
-    """State of the newest status of `context` in a statuses answer, or None when there is none."""
-    mine = [s for s in statuses if isinstance(s, dict) and s.get("context") == context]
+    """State of the newest status of `context` by an allowed account, or None when there is none."""
+    mine = [s for s in statuses if isinstance(s, dict) and s.get("context") == context and posted_by_mac(s)]
     if not mine:
         return None
     return max(mine, key=lambda s: (s.get("created_at") or "", s.get("id") or 0)).get("state")
