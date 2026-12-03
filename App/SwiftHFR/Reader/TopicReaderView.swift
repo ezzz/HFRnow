@@ -236,8 +236,7 @@ struct TopicReaderView: View {
         guard let page = model.page else { return nil }
         let shown = ReaderReplyButton.Page(
             servedLoggedIn: page.servedLoggedIn, hasMessages: !page.messages.isEmpty, hasAnswerForm: page.answerURL != nil,
-            hasReplyTarget: model.replyTarget != nil
-        )
+            hasReplyTarget: model.replyTarget != nil)
         return ReaderReplyButton.of(behavior: settings.replyButton, loggedIn: composer != nil, page: shown)
     }
 
