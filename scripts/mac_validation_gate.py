@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate of the CI's Mac-validated macOS jobs (#1632), used only while the operator's MAC_CI_WORKAROUND is on.
+"""Gate of the CI's Mac-validated macOS jobs (#1632), used only while the operator's flag file .github/mac-ci-workaround is `on` (#1637).
 
 The gate passes only if the newest commit status of CONTEXT on the exact head SHA is `success`. A status on any other
 SHA, another context, or an older status of the same context never counts. Temporary workaround, never the norm:

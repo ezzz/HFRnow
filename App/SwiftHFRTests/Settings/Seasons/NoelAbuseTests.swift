@@ -46,7 +46,8 @@ struct NoelAbuseTests {
         #expect(model.activeTheme == .noelAbuse)
         #expect(store.value(for: SettingKey.noelThemeID(year: 2026)) == "noel-abuse")
         #expect(store.value(for: SettingKey.noelPreviousThemeID(year: 2026)) == ThemeDefinition.legacyID)
-        #expect(!model.snowFalls)
+        // Noël soft's snow falls in Noël abusé too (#1617).
+        #expect(model.snowFalls)
         // A relaunch finds it on.
         clock.move(to: 11, 12, 2026)
         #expect(clock.model(store: store).activeTheme == .noelAbuse)

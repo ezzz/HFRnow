@@ -40,25 +40,21 @@ public enum RESTFlagBucket: String, Sendable, CaseIterable {
 /// never reach a topic page, the only page known to move a flag (E25). HFR's stale-session page on the fallback throws
 /// `.sessionExpired`, under `FlaggedTopicsPoll`'s rule.
 public struct RESTFlagBucketClient: Sendable {
-    private let account: HFRSession
-    private let makeProbe: (@Sendable ([StoredCookie]) -> any HTTPTransport)?
+    private let probes: AccountProbe.Source
 
     /// Creates a client that reads with the cookies of `session`, without ever changing it.
     public init(session: HFRSession) {
-        self.account = session
-        self.makeProbe = nil
+        self.probes = AccountProbe.Source(account: session, makeProbe: nil)
     }
 
     /// Creates a client with another probe factory (tests).
     init(session: HFRSession, makeProbe: @escaping @Sendable ([StoredCookie]) -> any HTTPTransport) {
-        self.account = session
-        self.makeProbe = makeProbe
+        self.probes = AccountProbe.Source(account: session, makeProbe: makeProbe)
     }
 
-    /// The transport the client sends through: the test factory's, else a fresh session seeded with `cookies` that keeps
-    /// the account session's host policy (#365).
+    /// The transport the client sends through (`AccountProbe.Source`).
     func probe(cookies: [StoredCookie]) -> any HTTPTransport {
-        makeProbe?(cookies) ?? account.probe(cookies: cookies, now: Date())
+        probes.transport(cookies: cookies)
     }
 
     /// The topics of `bucket`, grouped by category (`R335a`-`R335c`), or the favourites page of the same filter when the
@@ -78,118 +74,60 @@ public struct RESTFlagBucketClient: Sendable {
         in bucket: RESTFlagBucket, postsPerPage: Int
     ) async throws(RESTBrowsingError) -> RESTBrowsingResult<FavoritesPage> {
         guard postsPerPage >= 1 else { throw .invalidTarget }
-        let seed = await account.refreshSeed(now: Date())
-        let probe = probe(cookies: seed.cookies)
+        // One seed and one probe for the REST read and its fallback.
+        let probe = await probes.open()
         let reason: RESTFallbackReason
         do throws(RESTFailure) {
-            let data = try await json(RESTHref.Target(uri: RESTHref.bucketURI(bucket)), seed: seed, on: probe)
+            let data = try await json(RESTHref.Target(uri: RESTHref.bucketURI(bucket)), on: probe)
             let page = try RESTFailure.reading { () throws(ParsingError) in
                 try RESTDocument.bucket(from: data, bucket: bucket, postsPerPage: postsPerPage)
             }
             return RESTBrowsingResult(value: page, source: .rest)
         } catch {
-            reason = try Self.fallbackReason(for: error)
+            reason = try error.fallbackReason()
         }
-        return RESTBrowsingResult(value: try await favoritesPage(bucket, seed: seed, on: probe), source: .html(reason))
+        return RESTBrowsingResult(value: try await favoritesPage(bucket, on: probe), source: .html(reason))
     }
 
     // MARK: - Implementation
 
-    /// A REST failure, before it is turned into a fallback or an error.
-    private enum RESTFailure: Error {
-        case network(NetworkError)
-        case response(ParsingError)
-        case refused(code: Int)
-        case sessionExpired(SessionExpiry)
-
-        static func reading<Value>(_ read: () throws(ParsingError) -> Value) throws(RESTFailure) -> Value {
-            do {
-                return try read()
-            } catch {
-                throw .response(error)
-            }
-        }
-    }
-
     /// Sends the REST GET; a redirect is a failure, since HFR answers in place (`R335a`-`R335e`), and so is an error answer
     /// (`R57i`). HFR answers a stale session with its `.hop` page instead of JSON (`R830t`): `sessionExpired` under
     /// `FlaggedTopicsPoll`'s rule, else (the session changed meanwhile) a failure like any page that is not JSON.
-    private func json(
-        _ target: RESTHref.Target, seed: RefreshSeed, on probe: any HTTPTransport
-    ) async throws(RESTFailure) -> Data {
+    private func json(_ target: RESTHref.Target, on probe: AccountProbe) async throws(RESTFailure) -> Data {
         guard !Task.isCancelled else { throw .network(.cancelled) }
-        let request: HTTPRequest
-        let response: HTTPResponse
+        let answer: AccountProbe.Answer
         do throws(NetworkError) {
-            request = try RESTHref.request(for: target)
-            response = try await probe.send(request)
+            answer = try await probe.read(RESTHref.request(for: target))
         } catch {
             throw .network(error)
         }
+        let response = answer.response
         guard !response.isRedirect else { throw .network(.httpStatus(code: response.statusCode, url: response.url)) }
-        if StaleSessionAnswer.matches(response, requestedURL: request.url) {
-            let health: SessionHealth
-            do throws(NetworkError) {
-                health = try await account.confirmStaleSession(seed: seed, now: Date())
-            } catch {
-                throw .network(error)
-            }
-            if case .expired(let reason) = health { throw .sessionExpired(reason) }
-        }
+        if let reason = answer.expiry { throw .sessionExpired(reason) }
         if let code = RESTDocument.errorCode(in: response.body) { throw .refused(code: code) }
         return response.body
     }
 
-    /// The fallback's reason, or the error that ends the call (cancellation, offline, timeout).
-    private static func fallbackReason(for failure: RESTFailure) throws(RESTBrowsingError) -> RESTFallbackReason {
-        switch failure {
-        case .network(let error):
-            switch error {
-            case .cancelled, .offline, .timedOut: throw .network(error)
-            default: return .network(error)
-            }
-        case .response(let error):
-            return .response(error)
-        case .refused(let code):
-            return .refused(code: code)
-        case .sessionExpired(let reason):
-            throw .sessionExpired(reason)
-        }
-    }
-
     /// The favourites page of `bucket`, served in place (`R10`, `R603e`), read with `FavoritesParser`.
-    private func favoritesPage(
-        _ bucket: RESTFlagBucket, seed: RefreshSeed, on probe: any HTTPTransport
-    ) async throws(RESTBrowsingError) -> FavoritesPage {
-        let page: RawPage
-        let requestedURL: URL
-        do {
+    private func favoritesPage(_ bucket: RESTFlagBucket, on probe: AccountProbe) async throws(RESTBrowsingError) -> FavoritesPage {
+        let answer: AccountProbe.Answer
+        do throws(NetworkError) {
             var request = try HFREndpoint.favorites(filter: bucket.filter)
             // A redirect is not the list: refuse it below instead of sending the cookies on to wherever it leads.
             request.redirectPolicy = .doNotFollow
-            requestedURL = request.url
-            if Task.isCancelled { throw NetworkError.cancelled }
-            page = RawPage(response: try await probe.send(request))
-        } catch let error as NetworkError {
-            throw .network(error)
+            answer = try await probe.read(request)
         } catch {
-            throw .network(.invalidRequest(reason: "request could not be built"))
+            throw .network(error)
         }
-        if StaleSessionAnswer.matches(page, requestedURL: requestedURL) {
-            let health: SessionHealth
-            do {
-                health = try await account.confirmStaleSession(seed: seed, now: Date())
-            } catch {
-                throw .network(error)
-            }
-            // A session that changed meanwhile gets no verdict from an answer to its old cookies: the page is read as is.
-            if case .expired(let reason) = health { throw .sessionExpired(reason) }
-        }
-        guard (200..<300).contains(page.statusCode), page.finalURL == requestedURL else {
-            throw .page(.malformed("the favourites page was not served in place (status \(page.statusCode))"))
+        // Unlike the polls, a session that changed meanwhile gets no verdict from an answer to its old cookies but the
+        // page is read as is (a `.hop` notice the caller judges from its session).
+        if let reason = answer.expiry { throw .sessionExpired(reason) }
+        guard answer.isServedInPlace else {
+            throw .page(.malformed("the favourites page was not served in place (status \(answer.page.statusCode))"))
         }
         do {
-            return try FavoritesParser.parse(page.text)
+            return try FavoritesParser.parse(answer.page.text)
         } catch {
             throw .page(error)
         }

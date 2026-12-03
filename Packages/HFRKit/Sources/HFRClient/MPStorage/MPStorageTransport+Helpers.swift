@@ -15,13 +15,11 @@ extension MPStorageTransport {
     }
 
     /// Runs an endpoint builder, whose refusals are `NetworkError.invalidRequest`.
-    static func endpoint(_ build: () throws -> HTTPRequest) throws(MPStorageTransportError) -> HTTPRequest {
+    static func endpoint(_ build: () throws(NetworkError) -> HTTPRequest) throws(MPStorageTransportError) -> HTTPRequest {
         do {
             return try build()
-        } catch let error as NetworkError {
-            throw .network(error)
         } catch {
-            throw .network(.invalidRequest(reason: "endpoint"))
+            throw .network(error)
         }
     }
 

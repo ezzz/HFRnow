@@ -9,7 +9,7 @@ extension HFREndpoint {
     /// Values are sent as given: trimming the pseudo and refusing empty credentials belong to the
     /// caller. The answer is HTTP 200 whether the login succeeded or not; send it through a session whose jar may take
     /// the new cookies (LOT-043 uses a fresh one).
-    public static func login(pseudo: String, password: String) throws -> HTTPRequest {
+    public static func login(pseudo: String, password: String) throws(NetworkError) -> HTTPRequest {
         try .post(
             url(path: "/login_validation.php", query: [("config", config)]),
             form: FormBody([

@@ -234,6 +234,8 @@ struct SeasonalThemeModelTests {
         #expect(!model.snowFalls)
         model.select(.noelSoft)
         #expect(model.snowFalls)
+        model.select(.noelAbuse)
+        #expect(model.snowFalls)
     }
 
     // MARK: Helpers

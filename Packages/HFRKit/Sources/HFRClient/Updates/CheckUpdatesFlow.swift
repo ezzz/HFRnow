@@ -20,8 +20,8 @@ public struct CheckUpdatesCancelled: Error, Sendable, Equatable {
 /// information is `noInformation`, never zero news and never proof of an expiry. Only the stale-session page (#383) is
 /// reported as `sessionExpired`. When to check, how often (politeness) and what was already notified are the app's (LESSONS 48).
 public struct CheckUpdatesFlow: Sendable {
-    typealias MessagesRead = @Sendable () async throws(MPUnreadPollError) -> Int?
-    typealias FlagsRead = @Sendable () async throws(FlaggedTopicsPollError) -> [TopicSummary]?
+    typealias MessagesRead = @Sendable () async throws(AccountPollError) -> Int?
+    typealias FlagsRead = @Sendable () async throws(AccountPollError) -> [TopicSummary]?
 
     private let readMessages: MessagesRead
     private let readFlags: FlagsRead
@@ -45,8 +45,8 @@ public struct CheckUpdatesFlow: Sendable {
     }
 
     private init(messages: MPUnreadPoll, flags: FlaggedTopicsPoll) {
-        self.init(readMessages: { () async throws(MPUnreadPollError) -> Int? in try await messages.unreadCount() },
-                  readFlags: { () async throws(FlaggedTopicsPollError) -> [TopicSummary]? in try await flags.flaggedTopics() })
+        self.init(readMessages: { () async throws(AccountPollError) -> Int? in try await messages.unreadCount() },
+                  readFlags: { () async throws(AccountPollError) -> [TopicSummary]? in try await flags.flaggedTopics() })
     }
 
     /// Creates a flow over other readers (tests).
@@ -60,34 +60,24 @@ public struct CheckUpdatesFlow: Sendable {
     ///   failure is an outcome of its source.
     public func check() async throws(CheckUpdatesCancelled) -> UpdateSummary {
         if Task.isCancelled { throw CheckUpdatesCancelled() }
-        let messages = try await readMessagesOutcome()
+        let messages = try await Self.outcome(of: readMessages)
         if Task.isCancelled { throw CheckUpdatesCancelled() }
         let flags: UpdateOutcome<[TopicSummary]>
         if case .failed(.sessionExpired(let reason)) = messages {
             flags = .failed(.sessionExpired(reason))
         } else {
-            flags = try await readFlagsOutcome()
+            flags = try await Self.outcome(of: readFlags)
         }
         if Task.isCancelled { throw CheckUpdatesCancelled() }
         return UpdateSummary(unreadPrivateMessages: messages, flaggedTopics: flags)
     }
 
-    private func readMessagesOutcome() async throws(CheckUpdatesCancelled) -> UpdateOutcome<Int> {
-        do throws(MPUnreadPollError) {
-            return try await readMessages().map { .value($0) } ?? .noInformation
-        } catch {
-            switch error {
-            case .network(.cancelled): throw CheckUpdatesCancelled()
-            case .network(let failure): return .failed(.network(failure))
-            case .page(let failure): return .failed(.page(failure))
-            case .sessionExpired(let reason): return .failed(.sessionExpired(reason))
-            }
-        }
-    }
-
-    private func readFlagsOutcome() async throws(CheckUpdatesCancelled) -> UpdateOutcome<[TopicSummary]> {
-        do throws(FlaggedTopicsPollError) {
-            return try await readFlags().map { .value($0) } ?? .noInformation
+    /// One poll's outcome: its value, `noInformation` for its nil, or its failure; a cancellation ends the whole check.
+    private static func outcome<Value: Sendable & Equatable>(
+        of read: @Sendable () async throws(AccountPollError) -> Value?
+    ) async throws(CheckUpdatesCancelled) -> UpdateOutcome<Value> {
+        do throws(AccountPollError) {
+            return try await read().map { .value($0) } ?? .noInformation
         } catch {
             switch error {
             case .network(.cancelled): throw CheckUpdatesCancelled()

@@ -93,6 +93,19 @@ struct ReaderRefreshCoverWebTests: ReaderWebTesting {
         return (controller, recorder)
     }
 
+    /// #1617: under Noël abusé the page and the web view are transparent over the screen's backdrop; the cover stays opaque (the
+    /// theme's background), or the new document's top would show through the snapshot.
+    @Test func theCoverIsOpaqueOverNoelAbusesTransparentPage() async throws {
+        let shown = try await pageAt(2000)
+        let controller = shown.controller
+        controller.theme = ReaderNoelBackdropTests.noelAbuse
+        controller.show(tallDocument(token: 2, keepsScrollPosition: true))
+        let cover = try #require(controller.webView.subviews.first { $0.accessibilityIdentifier == ReaderWebController.refreshCoverID })
+        var alpha: CGFloat = 0
+        cover.backgroundColor?.getRed(nil, green: nil, blue: nil, alpha: &alpha)
+        #expect(alpha == 1)
+    }
+
     /// The operator's case: a refresh pulled from the page's end never shows the top of the new document, not even when the
     /// cover goes (Fable on #1486: the scroll view shows the page's scroll one commit after the page answers).
     @Test func aRefreshFromThePagesEndNeverShowsItsTop() async throws {

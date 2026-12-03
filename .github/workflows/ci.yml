@@ -91,9 +91,25 @@ jobs:
       - run: swift --version
       - run: swift test --package-path Packages/HFRKit --parallel
 
+  mac-ci-flag:
+    name: Mac CI workaround flag
+    runs-on: ubuntu-latest
+    # Least privilege: the checkout only. The runner of the two macOS jobs is chosen before their own checkout, so this
+    # small job reads the flag file of the commit under test (the same checkout the jobs build: the PR's merge ref on a
+    # pull request) and hands `on` or `off` to their `runs-on` and steps (#1637).
+    permissions: { contents: read }
+    outputs:
+      workaround: ${{ steps.flag.outputs.workaround }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: flag
+        name: Read .github/mac-ci-workaround (`on`, trimmed, any case, switches the workaround on; anything else is off)
+        run: python3 scripts/mac_ci_flag.py .github/mac-ci-workaround >> "$GITHUB_OUTPUT"
+
   engine-apple:
     name: HFRKit tests (macOS) + iOS 27 build
-    needs: app-changes
+    needs: [app-changes, mac-ci-flag]
     # Skipped when a PR leaves the engine alone (a skipped job satisfies the required check);
     # runs anyway if change detection failed, so a broken detector never waves a PR through.
     # On a draft PR (#477) it does not use a macOS runner: a Linux gate fails it at once, so no draft run (a stale
@@ -101,9 +117,10 @@ jobs:
     if: >-
       ${{ !cancelled()
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true') }}
-    # MAC_CI_WORKAROUND (#1632): while the operator has set the repository variable to `on`, this job does not use a macOS runner;
-    # it passes only on the Mac's own status on this exact sha (scripts/mac_validation_gate.py). Off or absent: unchanged.
-    runs-on: ${{ vars.MAC_CI_WORKAROUND == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
+    # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
+    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
+    runs-on: ${{ needs.mac-ci-flag.outputs.workaround == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     steps:
@@ -114,8 +131,8 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Mac validation (MAC_CI_WORKAROUND is on, #1632)
-        if: ${{ vars.MAC_CI_WORKAROUND == 'on' }}
+      - name: Mac validation (the Mac CI workaround flag is on, #1637)
+        if: ${{ needs.mac-ci-flag.outputs.workaround == 'on' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -123,12 +140,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 scripts/mac_validation_gate.py --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && swift --version
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         run: swift test --package-path Packages/HFRKit --parallel
       - name: Build for iOS 27 (simulator SDK)
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         working-directory: Packages/HFRKit
         run: >-
           xcodebuild build -scheme HFRKit-Package
@@ -171,15 +188,16 @@ jobs:
 
   app:
     name: App build + tests (iOS 27 simulator)
-    needs: app-changes
+    needs: [app-changes, mac-ci-flag]
     # A required check since #477. A job skipped by this condition reports "skipped", which satisfies it;
     # it runs anyway if change detection failed. On a draft PR a Linux gate fails it at once (see engine-apple).
     if: >-
       ${{ !cancelled()
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
-    # MAC_CI_WORKAROUND (#1632): while the operator has set the repository variable to `on`, this job does not use a macOS runner;
-    # it passes only on the Mac's own status on this exact sha (scripts/mac_validation_gate.py). Off or absent: unchanged.
-    runs-on: ${{ vars.MAC_CI_WORKAROUND == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
+    # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
+    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
+    runs-on: ${{ needs.mac-ci-flag.outputs.workaround == 'on' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     # The test step's 85 minutes plus the Release build (3 to 8 minutes) and the setup (under 1); kept tight because a stalled
@@ -193,8 +211,8 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Mac validation (MAC_CI_WORKAROUND is on, #1632)
-        if: ${{ vars.MAC_CI_WORKAROUND == 'on' }}
+      - name: Mac validation (the Mac CI workaround flag is on, #1637)
+        if: ${{ needs.mac-ci-flag.outputs.workaround == 'on' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -202,9 +220,9 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 scripts/mac_validation_gate.py --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Pick an iPhone simulator on iOS 27.0
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
         # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
@@ -226,7 +244,7 @@ jobs:
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
@@ -241,7 +259,7 @@ jobs:
           -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
           -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
-        if: ${{ vars.MAC_CI_WORKAROUND != 'on' }}
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         run: >-
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'

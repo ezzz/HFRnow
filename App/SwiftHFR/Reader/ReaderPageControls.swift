@@ -162,7 +162,8 @@ struct ReaderPageStrip: View {
 
     /// What lies behind the strip (#1622): the reader's page colour for the theme, the one the web view's layer shows
     /// (`ReaderWebController.applyUnderPageBackground`), so the strip continues the page instead of showing what is under the
-    /// reader (black). A dynamic colour: a flip of light and dark changes a value, not the view's identity.
+    /// reader (black); clear over Noël abusé's drawn backdrop, which shows through (#1617). A dynamic colour: a flip of light and
+    /// dark changes a value, not the view's identity.
     static func backdrop(for theme: ThemeAppearance) -> Color { Color(uiColor: theme.readerBackground) }
 
     var body: some View {

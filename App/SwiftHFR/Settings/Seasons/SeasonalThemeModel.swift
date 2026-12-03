@@ -98,11 +98,14 @@ final class SeasonalThemeModel {
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
     /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
     var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
-    /// Snow falls: Noël soft is drawn and animations are allowed (static snow stays otherwise).
-    var snowFalls: Bool { drawnTheme == .noelSoft && animationsAllowed }
-    /// The fir and gift are drawn: Noël soft is drawn and the switch is on. Static art: Reduce Motion and the animation setting do
-    /// not matter (THEMES.md §4 rule 1).
-    var showsFir: Bool { drawnTheme == .noelSoft && firEnabled }
+    /// A Noël theme is drawn (Noël soft or Noël abusé): the snow, the drifts and the fir are its (#1617).
+    var drawsNoelSnow: Bool { drawnTheme?.family == .noel }
+    /// Snow falls: a Noël theme is drawn and animations are allowed (static snow stays otherwise).
+    var snowFalls: Bool { drawsNoelSnow && animationsAllowed }
+    /// The fir and gift are drawn: a Noël theme is drawn and the switch is on; in Noël abusé in addition to the decorated tree of
+    /// its backdrop (operator, 2026-12-02, #1617). Static art: Reduce Motion and the animation setting do not matter (THEMES.md §4
+    /// rule 1).
+    var showsFir: Bool { drawsNoelSnow && firEnabled }
 
     /// The composers open in the app, by view, each with a way to ask which scene it is in now (reply, new topic, private message,
     /// edit, the moderator's alert; docked, sheet or cover): one source for « a composer is open », kept by `marksComposerOpen()`
