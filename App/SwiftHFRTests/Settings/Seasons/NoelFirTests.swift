@@ -194,7 +194,7 @@ struct NoelFirTests {
     /// of the fir where the bars are (a floating bar ends at the strip's top; a pill and a tab bar are above it), and there are some
     /// in the strip, in the trailing half and clear of the home indicator.
     @MainActor @Test func theFirIsDrawnInTheStripAndNowhereInTheBars() async throws {
-        let size = CGSize(width: 402, height: 874)
+        let size = Self.portrait.size
         let host = UIHostingController(rootView: ZStack { Color.white; NoelFirLayer() }.ignoresSafeArea(.container, edges: .top))
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -202,13 +202,15 @@ struct NoelFirTests {
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
+        // #1648: a window inherits the bottom inset only where it overlaps the screen's own: a 402 x 874 window on a taller screen
+        // (the iPhone 18 Pro Max of the Mac CI, 956 pt) has none. The host is given the iPhone 18 Pro's inset whatever the screen.
+        host.additionalSafeAreaInsets.bottom = max(0, Self.portrait.inset - window.safeAreaInsets.bottom)
         host.view.frame = window.bounds
         host.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(300))
         let image = UIGraphicsImageRenderer(size: size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        let stripTop = size.height - NoelFirLayout.strip(bottomInset: window.safeAreaInsets.bottom)
-        // The simulator's window has a home indicator's inset, as the iPhone the layout is made for.
-        try #require(window.safeAreaInsets.bottom > 0)
+        try #require(host.view.safeAreaInsets.bottom == Self.portrait.inset)
+        let stripTop = size.height - NoelFirLayout.strip(bottomInset: host.view.safeAreaInsets.bottom)
         // The bars: the floating tab bar or the reader's pill, as one frame from well above the strip down to its top.
         let bars = CGRect(x: 0, y: stripTop - 90, width: size.width, height: 90)
         let strip = CGRect(x: 0, y: stripTop, width: size.width, height: size.height - stripTop)
