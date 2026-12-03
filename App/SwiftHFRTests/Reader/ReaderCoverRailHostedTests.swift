@@ -97,6 +97,19 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
         #expect(itemStates.count <= 2, "\(what): the bar's items blinked: \(itemStates)")
         if rail { Self.expectStillColumn(before: before, seen: seen, move: move, what: what) }
     }
+
+    /// Issue #1650: logged in, a page without an answer form (a locked topic, `R122a`) keeps the reply button in the column, greyed
+    /// and disabled, titled « Sujet fermé », where it was hidden before; no « Répondre » is offered. Red before the change: the
+    /// column held ‹ › only.
+    @Test func aTopicWithoutAnAnswerFormShowsAClosedReplyInTheColumn() async throws {
+        let (window, web) = try await open(heights: [900, 900, 900], layout: .cover, answerForm: false, shows: "Sujet fermé")
+        defer { window.isHidden = true }
+        let bars = Self.bars(in: window, web: web)
+        #expect(bars.bottom.contains("Sujet fermé") && !bars.bottom.contains("Répondre"), "\(bars)")
+        let items = Self.controllers(in: window).flatMap { $0.toolbarItems ?? [] }
+        let closed = items.filter { ($0.title ?? $0.accessibilityLabel) == "Sujet fermé" }
+        #expect(!closed.isEmpty && closed.allSatisfy { !$0.isEnabled }, "\(closed.map { ($0.title, $0.isEnabled) })")
+    }
 }
 
 extension ReaderCoverRailHostedTests {
@@ -144,20 +157,22 @@ extension ReaderCoverRailHostedTests {
 
     /// The roots in a window of `layout` with topic 1 (page 1 of 3, one message per height) open from Favoris, once its page is
     /// shown and the column holds its items.
-    private func open(heights: [Int], layout: Layout) async throws -> (UIWindow, WKWebView) {
-        let window = try host(heights: heights, layout: layout)
+    private func open(
+        heights: [Int], layout: Layout, answerForm: Bool = true, shows reply: String = "Répondre"
+    ) async throws -> (UIWindow, WKWebView) {
+        let window = try host(heights: heights, layout: layout, answerForm: answerForm)
         #expect(await until({ Self.views(in: window).contains { $0 is WKWebView } }, timeout: .seconds(30)))
         let web = try #require(Self.views(in: window).compactMap { $0 as? WKWebView }.first)
         let total = CGFloat(heights.reduce(0, +))
         let ready = await until({
             window.layoutIfNeeded()
-            return web.scrollView.contentSize.height > total && Self.bars(in: window, web: web).bottom.contains("Répondre")
+            return web.scrollView.contentSize.height > total && Self.bars(in: window, web: web).bottom.contains(reply)
         }, timeout: .seconds(60))
         #expect(ready, "\(web.scrollView.contentSize), \(Self.bars(in: window, web: web))")
         return (window, web)
     }
 
-    nonisolated private static func page(_ number: Int, heights: [Int]) -> ReaderPage {
+    nonisolated private static func page(_ number: Int, heights: [Int], answerForm: Bool = true) -> ReaderPage {
         func message(_ index: Int) -> ReaderMessage {
             ReaderMessage(
                 numreponse: number * 100 + index, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
@@ -168,7 +183,7 @@ extension ReaderCoverRailHostedTests {
         var page = ReaderPage(
             topicID: readerTopic, title: "Sujet p\(number)", currentPage: number, maxPage: 3, messages: heights.indices.map(message)
         )
-        page.answerURL = replyFormURL
+        if answerForm { page.answerURL = replyFormURL }
         return page
     }
 
@@ -194,10 +209,10 @@ extension ReaderCoverRailHostedTests {
         )
     }
 
-    private func host(heights: [Int], layout: Layout) throws -> UIWindow {
+    private func host(heights: [Int], layout: Layout, answerForm: Bool = true) throws -> UIWindow {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
-        let pages = FakeTopicPages { target in Self.page(target.page, heights: heights) }
+        let pages = FakeTopicPages { target in Self.page(target.page, heights: heights, answerForm: answerForm) }
         let forums = ForumListModel(dataSource: data)
         let root = RootModel(
             forums: forums,

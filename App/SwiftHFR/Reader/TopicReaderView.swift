@@ -230,11 +230,14 @@ struct TopicReaderView: View {
         }
     }
 
-    /// The reply button's symbol, nil when there is none: logged out, no answer form, or `reply_button_behavior` hidden;
-    /// `forum` draws the pencil, `quick` the plus (legacy `replyButtonSystemImage`).
-    private var replySymbol: String? {
-        guard composer != nil, model.replyTarget != nil, settings.replyButton != .hidden else { return nil }
-        return settings.replyButton == .forum ? "square.and.pencil" : "plus"
+    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, no page yet); greyed « Sujet
+    /// fermé » on a page without an answer form while logged in (#1650).
+    private var replyButton: ReaderReplyButton? {
+        guard let page = model.page else { return nil }
+        return ReaderReplyButton.of(
+            behavior: settings.replyButton, loggedIn: composer != nil, hasAnswerForm: page.answerURL != nil,
+            hasReplyTarget: model.replyTarget != nil
+        )
     }
 
     /// Does what a tapped link means (LOT-137).
@@ -317,7 +320,7 @@ extension TopicReaderView {
     /// The bottom bar's buttons, for both placements.
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
-            model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replySymbol: replySymbol,
+            model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replyButton: replyButton,
             refresh: refresh, placement: bottomPlacement
         )
     }
