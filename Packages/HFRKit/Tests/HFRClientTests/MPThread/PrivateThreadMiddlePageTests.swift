@@ -82,7 +82,7 @@ struct PrivateThreadMiddlePageTests {
     func messageLinkOnALaterPageIsServedInPlace() throws {
         let meta = try Capture.meta("R1315c")
         let third = try MessageBlockParser.blocks(in: Capture.page(Self.pages[1].file)).map(\.numreponse)
-        // The request the reader sends for a message link (`TopicPageSource.messageRequest`) is the captured one.
+        // The request the reader sends for a message link (`LiveTopicPageSource.fetch`) is the captured one.
         #expect(try HFREndpoint.topicPage(topic: Self.thread, page: 1, numreponse: third[1]).url.absoluteString == meta.url)
         #expect(meta.status == 200)
         #expect(meta.redirects?.isEmpty ?? true)

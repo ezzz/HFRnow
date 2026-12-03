@@ -38,9 +38,8 @@ struct TopicListView: View {
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
-    /// The row whose "Page numéro…" prompt is shown.
+    /// The row whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
-    @State private var pageText = ""
     /// What the rows' menus do that this list owns (#1510).
     @State private var rowActions = TopicListRowActions()
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
@@ -123,7 +122,7 @@ struct TopicListView: View {
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
-        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText) { topic, opening in open?(topic, opening) })
+        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in open?(topic, opening) })
     }
 
     /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
@@ -168,10 +167,7 @@ struct TopicListView: View {
     /// menus read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
         rowActions.open = open
-        rowActions.askPage = { [pageText = $pageText, pagePrompt = $pagePrompt] topic in
-            pageText.wrappedValue = "\(TopicQuickActions.suggestedPage(of: topic))"
-            pagePrompt.wrappedValue = topic
-        }
+        rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }
         return rowActions
     }
 

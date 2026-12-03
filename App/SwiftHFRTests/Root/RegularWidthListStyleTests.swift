@@ -59,12 +59,14 @@ struct RegularWidthListStyleTests {
         return drawn ? Array(pixel.prefix(3)) : []
     }
 
+    /// Every collection view under `view`, `view` included.
+    private func collectionViews(in view: UIView) -> [UICollectionView] {
+        ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(collectionViews(in:))
+    }
+
     /// The content column's list: the widest one (the sidebar's is narrower).
     private func contentList(in view: UIView) -> UICollectionView? {
-        func lists(_ view: UIView) -> [UICollectionView] {
-            ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
-        }
-        return lists(view).max { $0.bounds.width < $1.bounds.width }
+        collectionViews(in: view).max { $0.bounds.width < $1.bounds.width }
     }
 
     /// For each list of the iPad root (Catégories, Favoris, Messages), the colours beside and inside its last row: the column
@@ -119,6 +121,57 @@ struct RegularWidthListStyleTests {
             let colours = try #require(found[tab])
             #expect(colours.beside == categories.beside, "\(tab) \(colours), Catégories \(categories)")
             #expect(colours.beside != colours.inside, "\(tab): no block, the row spans the column \(colours)")
+        }
+    }
+
+    /// #1627: the sidebar's section groups are the rounded cards of every other list, and the selected row's tint follows the
+    /// card at its first, middle and last row. The Forum section is Catégories, Favoris, Messages (rows 0 to 2 of the list).
+    @Test(arguments: [(RootTab.categories, 0), (.favorites, 1), (.messages, 2)])
+    func sidebarSectionIsARoundedCardWithItsSelection(tab: RootTab, row: Int) async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
+        let model = rootModel()
+        // The sidebar's list alone in its stack, as the split's sidebar column holds it: the phone-idiom CI simulator keeps that
+        // column hidden (CI of ddc3a105: one list, the content's), so the split itself cannot be what this test relies on.
+        let host = UIHostingController(rootView: ThemedNavigationStack { SidebarList(model: model).appScreenBackground() }
+            .environment(makeModel(store: InMemoryCredentialStore())))
+        host.overrideUserInterfaceStyle = .light
+        host.traitOverrides.horizontalSizeClass = .regular
+        host.traitOverrides.verticalSizeClass = .regular
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 1032)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(tab)
+        // Polled on every try with a layout pass (the selection reaches the sidebar a frame later), then again after 20 more
+        // passes: the highlight has to survive them (#1572).
+        var now = sidebarSample(in: window, row: row)
+        await until(every: .milliseconds(50)) {
+            now = sidebarSample(in: window, row: row)
+            return now.tinted.count == 3 && now.tinted != now.inside
+        }
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+        }
+        now = sidebarSample(in: window, row: row)
+        try #require(now.frames.count == 3, "no sidebar rows: \(describeLists(in: window))")
+        let selected = now.frames[row]
+        // The column beside the card is read inside the sidebar, not off its edge.
+        #expect(selected.minX - 4 >= now.list.minX, "the card starts at the list's edge: \(selected), \(now.list)")
+        let (beside, inside, tinted) = (now.beside, now.inside, now.tinted)
+        // A block: the row differs from the column beside it (the system sidebar style has no card).
+        #expect(beside.count == 3 && beside != inside, "no card: beside \(beside), inside \(inside)")
+        // The selection is a tint on the row.
+        #expect(tinted != inside, "row \(row) not highlighted: selected \(tinted), other \(inside)")
+        // Rounded: the section's outer corners show the column, tint included, never a square corner.
+        if row == 0 {
+            let corner = colour(of: window, at: CGPoint(x: selected.minX + 1, y: selected.minY + 1))
+            #expect(corner == beside, "square top corner: \(corner), column \(beside)")
+        }
+        if row == 2 {
+            let corner = colour(of: window, at: CGPoint(x: selected.minX + 1, y: selected.maxY - 2))
+            #expect(corner == beside, "square bottom corner: \(corner), column \(beside)")
         }
     }
 
@@ -214,5 +267,55 @@ struct RegularWidthListStyleTests {
         let later = lastTwoRowColours(in: window)
         #expect(later.selected.count == 3 && later.selected != later.other,
                 "after 20 layout passes: selected \(later.selected), other \(later.other), rows \(later.rows)")
+    }
+}
+
+/// The sidebar's list and its sampling (#1627), apart from the suite's body.
+extension RegularWidthListStyleTests {
+    /// Items per section of the sidebar's list: Forum (3), Outils (2), Plus (5), plus one each if the list counts a header as an item.
+    private static let sidebarSections = [3, 2, 5]
+
+    /// The sidebar's list, found by its shape (three sections of 3, 2 and 5 rows), not by its place: the columns beside it are lists too.
+    private func sidebarList(in view: UIView) -> UICollectionView? {
+        collectionViews(in: view).first { list in
+            let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
+            return counts == Self.sidebarSections || counts == Self.sidebarSections.map { $0 + 1 }
+        }
+    }
+
+    /// What every collection view of `window` holds, for a failure message.
+    private func describeLists(in window: UIWindow) -> String {
+        collectionViews(in: window).map { list in
+            let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
+            return "\(counts)@\(Int(list.convert(list.bounds, to: nil).minX)) visible \(list.visibleCells.count)"
+        }.joined(separator: "; ")
+    }
+
+    /// The sidebar's rows, the card's frame and the colours sampled after a layout pass (#1627).
+    private struct SidebarSample {
+        var frames: [CGRect] = []
+        var list = CGRect.zero
+        var beside: [UInt8] = []
+        var inside: [UInt8] = []
+        var tinted: [UInt8] = []
+    }
+
+    /// One sample of the sidebar with `row` (0 to 2, the Forum section) selected: the column beside its card, another row of the
+    /// card, and the selected row's right side. `frames` holds the three rows of the Forum section, empty until all are laid out.
+    private func sidebarSample(in window: UIWindow, row: Int) -> SidebarSample {
+        window.layoutIfNeeded()
+        guard let list = sidebarList(in: window) else { return SidebarSample() }
+        // A header counted as an item shifts the rows by one.
+        let first = list.numberOfItems(inSection: 0) - Self.sidebarSections[0]
+        let frames = (0..<3).compactMap { list.cellForItem(at: IndexPath(item: first + $0, section: 0)) }
+            .map { $0.convert($0.bounds, to: nil) }
+        guard frames.count == 3 else { return SidebarSample() }
+        let selected = frames[row], other = frames[(row + 1) % 3]
+        return SidebarSample(
+            frames: frames, list: list.convert(list.bounds, to: nil),
+            beside: colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY)),
+            inside: colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY)),
+            tinted: colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
+        )
     }
 }

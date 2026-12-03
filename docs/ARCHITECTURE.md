@@ -30,6 +30,7 @@ App (SwiftUI, iOS 27)                 composition root, navigation, views, view 
 4. Nothing in `HFRKit` imports SwiftUI, UIKit or WebKit. The engine must build and test on Linux.
 5. Third-party code is confined: SwiftSoup is visible only inside `HFRParsing` ([ADR 0002](adr/0002-swiftsoup-html-parser.md)).
 6. `package` access is for seams between HFRKit modules that the app must not use (`HFRSession.probe(cookies:now:)`, #320); `internal` stays per module and `public` is the app's API.
+7. A rule two of those modules both need lives once in `HFRModels/Rules` (they cannot import each other): `PseudoKey` (are two pseudos the same member), `ForumOrigin` (is this an `https` page of the forum), `CanonicalTopicPath` (topic and page of `…-sujet_<topic>_<page>.htm`), `PositiveInteger`, `QueryParameter` (#1552). `SharedRulesSourceTests` fails on a new copy.
 
 ## Linux rules
 

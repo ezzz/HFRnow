@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 import SwiftSoup
 
 /// Recognizes the page HFR serves, instead of the requested one, to a jar whose `md_passs` it refuses (#383).
@@ -57,10 +58,7 @@ public enum StaleSessionNoticeParser {
     /// `https://forum.hardware.fr/unlog.php?config=hfr.inc` exactly (port absent or 443, no fragment).
     private static func isUnlogTarget(_ url: URL) -> Bool {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return false }
-        return components.scheme == "https"
-            && components.host == HFRURL.forumHost
-            && (components.port == nil || components.port == 443)
-            && components.user == nil && components.password == nil
+        return ForumOrigin.isForumPage(url)
             && components.path == refreshPath
             && components.query == refreshQuery
             && components.fragment == nil

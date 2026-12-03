@@ -37,7 +37,7 @@ public struct RESTBrowsingClient: Sendable {
             let categories = try RESTFailure.reading { () throws(ParsingError) in try RESTDocument.categories(from: data) }
             return RESTBrowsingResult(value: categories, source: .rest)
         } catch {
-            reason = try Self.fallbackReason(for: error)
+            reason = try error.fallbackReason()
         }
         let page = try await html { fetcher async throws(NetworkError) in try await fetcher.home(as: .anonymous) }
         do {
@@ -63,7 +63,7 @@ public struct RESTBrowsingClient: Sendable {
             }
             return RESTBrowsingResult(value: links, source: .rest)
         } catch {
-            reason = try Self.fallbackReason(for: error)
+            reason = try error.fallbackReason()
         }
         let page = try await html { fetcher async throws(NetworkError) in try await fetcher.home(as: .anonymous) }
         let forums: [ForumCategory]
@@ -99,7 +99,7 @@ public struct RESTBrowsingClient: Sendable {
                 }
                 forum.subforums = ForumListCompletion.complete(forum.subforums, with: rows)
             } catch {
-                _ = try Self.fallbackReason(for: error)
+                _ = try error.fallbackReason()
             }
             completed.append(forum)
         }
@@ -127,8 +127,8 @@ public struct RESTBrowsingClient: Sendable {
             }
             return RESTBrowsingResult(value: list, source: .rest)
         } catch {
-            guard page == 1 else { throw Self.error(for: error) }
-            reason = try Self.fallbackReason(for: error)
+            guard page == 1 else { throw error.withoutFallback }
+            reason = try error.fallbackReason()
         }
         let page = try await html { fetcher async throws(NetworkError) in
             try await fetcher.topicList(category: .forum(category), page: 1, as: .anonymous)
@@ -152,28 +152,13 @@ public struct RESTBrowsingClient: Sendable {
             let data = try await json(RESTHref.Target(uri: RESTHref.topicURI(category: category, topic: topic.topic)))
             summary = try RESTFailure.reading { () throws(ParsingError) in try RESTDocument.topic(from: data, expected: topic) }
         } catch {
-            throw Self.error(for: error)
+            throw error.withoutFallback
         }
         guard let summary else { throw .notFound }
         return summary
     }
 
     // MARK: - Implementation
-
-    /// A REST failure, before it is turned into a fallback or an error.
-    private enum RESTFailure: Error {
-        case network(NetworkError)
-        case response(ParsingError)
-        case refused(code: Int)
-
-        static func reading<Value>(_ read: () throws(ParsingError) -> Value) throws(RESTFailure) -> Value {
-            do {
-                return try read()
-            } catch {
-                throw .response(error)
-            }
-        }
-    }
 
     /// Sends the REST GET; a redirect is a failure, since HFR answers in place, and so is HFR's error answer (`R57i`).
     private func json(_ target: RESTHref.Target) async throws(RESTFailure) -> Data {
@@ -187,30 +172,6 @@ public struct RESTBrowsingClient: Sendable {
         guard !response.isRedirect else { throw .network(.httpStatus(code: response.statusCode, url: response.url)) }
         if let code = RESTDocument.errorCode(in: response.body) { throw .refused(code: code) }
         return response.body
-    }
-
-    /// The error of a call without fallback.
-    private static func error(for failure: RESTFailure) -> RESTBrowsingError {
-        switch failure {
-        case .network(let network): .network(network)
-        case .response(let parsing): .response(parsing)
-        case .refused(let code): .refused(code: code)
-        }
-    }
-
-    /// The fallback's reason, or the error that ends the call (cancellation, offline, timeout).
-    private static func fallbackReason(for failure: RESTFailure) throws(RESTBrowsingError) -> RESTFallbackReason {
-        switch failure {
-        case .network(let error):
-            switch error {
-            case .cancelled, .offline, .timedOut: throw .network(error)
-            default: return .network(error)
-            }
-        case .response(let error):
-            return .response(error)
-        case .refused(let code):
-            return .refused(code: code)
-        }
     }
 
     /// Fetches an HTML page on the same cookie-less transport (LOT-045); `PageFetcher` sends nothing for a cancelled task.

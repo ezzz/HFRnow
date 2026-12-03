@@ -36,6 +36,17 @@ struct FilteredPostsCriteriaTests {
         #expect(listed.keeps(first.block, quotes: first.quotes))
     }
 
+    @Test("A format character other than U+200B (BOM, word joiner, soft hyphen) is dropped like the reader does (#1552)")
+    func pseudoKeyDropsEveryFormatCharacter() throws {
+        let first = try #require(try Self.page().first)
+        for (noise, name) in [("\u{FEFF}", "BOM"), ("\u{2060}", "word joiner"), ("\u{00AD}", "soft hyphen")] {
+            let listed = FilteredPostsCriteria(minimumQuoteCount: 1_000, allowlist: ["us\(noise)er3"])
+            #expect(listed.keeps(first.block, quotes: first.quotes), "allowlist entry with a \(name)")
+            let own = FilteredPostsCriteria(minimumQuoteCount: 1_000, pseudo: "user3\(noise)")
+            #expect(own.keeps(first.block, quotes: first.quotes), "own pseudo with a \(name)")
+        }
+    }
+
     @Test("A blank pseudo turns the account's rules off, so it never matches every message", arguments: [nil, "", " \u{200B}"])
     func blankPseudo(pseudo: String?) throws {
         #expect(try Self.kept(FilteredPostsCriteria(minimumQuoteCount: 1_000, pseudo: pseudo)).isEmpty)

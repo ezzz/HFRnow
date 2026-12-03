@@ -15,13 +15,11 @@ extension MPStorageTransport {
     }
 
     /// Runs an endpoint builder, whose refusals are `NetworkError.invalidRequest`.
-    static func endpoint(_ build: () throws -> HTTPRequest) throws(MPStorageTransportError) -> HTTPRequest {
+    static func endpoint(_ build: () throws(NetworkError) -> HTTPRequest) throws(MPStorageTransportError) -> HTTPRequest {
         do {
             return try build()
-        } catch let error as NetworkError {
-            throw .network(error)
         } catch {
-            throw .network(.invalidRequest(reason: "endpoint"))
+            throw .network(error)
         }
     }
 
@@ -29,7 +27,7 @@ extension MPStorageTransport {
     /// (`R60a`'s toolbar: `/message.php?config=hfr.inc&cat=prive&post=<post>&numreponse=<n>&…`, HFR-PROTOCOL §6c LOT-031).
     static func isEditLink(_ url: URL, post: Int, numreponse: Int) -> Bool {
         guard
-            PostingFlow.isForumPage(url),
+            ForumOrigin.isForumPage(url),
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
             components.path == "/message.php"
         else { return false }

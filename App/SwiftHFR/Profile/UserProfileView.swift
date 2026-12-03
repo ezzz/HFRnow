@@ -58,10 +58,10 @@ struct UserProfileView: View {
                     }
                     ProfileHeaderSection(profile: profile, fetcher: services.imageFetcher, model: model).densityRowMargin()
                     ForEach(profile.sections) { section in
-                        Section {
+                        ThemedSection {
                             ForEach(section.fields) { field in ProfileFieldRow(field: field, open: open).densityRowMargin() }
                         } header: {
-                            Text(section.title).densityHeaderMargin().themedSectionHeader()
+                            Text(section.title).densityHeaderMargin()
                         }
                     }
                     if !profile.personalSmilies.isEmpty {
@@ -71,10 +71,10 @@ struct UserProfileView: View {
                         .densityRowMargin()
                     }
                     if !profile.actions.isEmpty {
-                        Section {
+                        ThemedSection {
                             ForEach(profile.actions) { action in ProfileActionRow(action: action, open: open).densityRowMargin() }
                         } header: {
-                            Text("Liens").densityHeaderMargin().themedSectionHeader()
+                            Text("Liens").densityHeaderMargin()
                         }
                     }
                 }
@@ -210,7 +210,7 @@ private struct ProfileSmileysSection: View {
     let generation: Int
 
     var body: some View {
-        Section {
+        ThemedSection {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
                 ForEach(smileys) { smiley in
                     VStack(spacing: 8) {
@@ -226,7 +226,7 @@ private struct ProfileSmileysSection: View {
                 }
             }
         } header: {
-            Text("Smilies persos (\(smileys.count))").themedSectionHeader()
+            Text("Smilies persos (\(smileys.count))")
         }
     }
 }

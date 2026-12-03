@@ -7,7 +7,7 @@ import HFRModels
 /// Query parameters are matched by **exact name** (`page`, never `subpage`); numbers must be positive ASCII integers.
 public enum HFRURL {
     /// Host of the forum (`Classes/k.m:37-40`).
-    public static let forumHost = "forum.hardware.fr"
+    public static let forumHost = ForumOrigin.host
 
     /// Root every relative forum link is resolved against.
     public static let base: URL = {
@@ -76,15 +76,11 @@ public enum HFRURL {
         return path.firstMatch(of: legacyPagePattern).flatMap { positiveInteger($0.output.1) }
     }
 
-    /// Topic and page of a canonical topic URL `…-sujet_<post>_<page>.htm` (HFR-PROTOCOL R5); nil for other shapes.
+    /// Topic and page of a canonical topic URL `…-sujet_<post>_<page>.htm` (HFR-PROTOCOL R5); nil for other shapes. Read as HFR
+    /// writes it (`CanonicalTopicPath`): `SUJET`, `.HTM` and a leading zero are not canonical (`page(in:)` still reads `_<page>.htm`
+    /// of any case).
     public static func canonicalTopicPath(in raw: String) -> CanonicalTopicPath? {
-        let path = Parts(decodingAmpersands(raw)).path
-        guard
-            let match = canonicalMatch(in: path),
-            let topic = positiveInteger(match.topic),
-            let page = positiveInteger(match.page)
-        else { return nil }
-        return CanonicalTopicPath(topic: topic, page: page)
+        CanonicalTopicPath(path: String(Parts(decodingAmpersands(raw)).path))
     }
 
     /// Category of a link (`cat=13`, `cat=prive`); nil when absent or invalid. Canonical paths carry a slug, not the id.
@@ -137,10 +133,6 @@ public enum HFRURL {
             link.replaceSubrange(item.startIndex..<item.endIndex, with: "page=\(page)")
             return link
         }
-        if let match = canonicalMatch(in: parts.path) {
-            link.replaceSubrange(match.page.startIndex..<match.page.endIndex, with: String(page))
-            return link
-        }
         if let match = parts.path.firstMatch(of: legacyPagePattern) {
             link.replaceSubrange(match.output.1.startIndex..<match.output.1.endIndex, with: String(page))
             return link
@@ -151,17 +143,8 @@ public enum HFRURL {
 
     // MARK: - Implementation
 
-    /// Topic and page digits of a whole path `/hfr/<cat>[/<sub>]/<slug>-sujet_<post>_<page>.htm`, as slices of `path`.
-    private static func canonicalMatch(in path: Substring) -> (topic: Substring, page: Substring)? {
-        guard let match = path.firstMatch(of: canonicalPattern) else { return nil }
-        return (match.output.1, match.output.2)
-    }
-
     // `Regex` is not `Sendable` (its output type could hold non-Sendable captures). These literals capture
     // only `Substring`s and the compiled program is initialised atomically by the runtime, so sharing is safe.
-    nonisolated(unsafe) private static let canonicalPattern =
-        /^\/hfr\/[^\/]+\/(?:[^\/]+\/)?[^\/]+-sujet_([0-9]+)_([0-9]+)\.htm$/.ignoresCase()
-
     /// Older `…_<page>.htm` ending kept from legacy code (unverified shape, HFR-PROTOCOL R5).
     nonisolated(unsafe) private static let legacyPagePattern = /_([0-9]+)\.htm$/.ignoresCase()
 
@@ -170,10 +153,7 @@ public enum HFRURL {
 
     /// A positive integer written with ASCII digits only.
     static func positiveInteger(_ text: some StringProtocol) -> Int? {
-        guard !text.isEmpty, text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text), value > 0 else {
-            return nil
-        }
-        return value
+        PositiveInteger.parse(text)
     }
 
     /// Path, query and fragment of a raw link, as slices of the same string so indices can be reused.

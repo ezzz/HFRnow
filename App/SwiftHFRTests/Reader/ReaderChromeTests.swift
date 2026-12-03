@@ -1,6 +1,11 @@
 import CoreGraphics
+import Foundation
+import HFRModels
+import HFRStorage
 @testable import SwiftHFR
+import SwiftUI
 import Testing
+import UIKit
 
 /// LOT-186: the reader's bottom bar (legacy ‹ › and page menu, #428) and the scroll math with the page under the bars.
 @MainActor
@@ -67,6 +72,48 @@ struct ReaderChromeTests {
         #expect(state(true, .inset).bar.isEmpty && state(false, .inset).bar.isEmpty)
         #expect(state(false, .inset).strip.leading == [.previous, .next] && state(true, .inset).strip.leading == [.previous, .next])
         #expect(!state(true, .inset).stripKeepsHeight && !state(true, .bottomBar).stripKeepsHeight)
+    }
+
+    /// #1622: the strip under the page drew nothing, so the reader's black showed through under the « N / M » bubble. It now has
+    /// the reader's page colour for the theme (what the web view's layer shows), in light and in dark.
+    @Test func theStripUnderThePageHasTheReadersBackgroundForTheTheme() throws {
+        func rgb(_ color: Color, dark: Bool) -> [Int] {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+                .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return [red, green, blue].map { Int(($0 * 255).rounded()) }
+        }
+        let catalog = try ThemeFixtures.catalog()
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
+        var doux = ThemeAppearance.standard
+        doux.lightStyle = .doux
+        let noelModel = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: ThemeCatalog.bundled)
+        noelModel.select(try #require(ThemeCatalog.bundled.themes.first { $0.id == "noel-abuse" }))
+        #expect(rgb(ReaderPageStrip.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF]) // Legacy, light
+        // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
+        #expect(rgb(ReaderPageStrip.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
+        #expect(rgb(ReaderPageStrip.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
+        // #1617: Noël abusé's drawn backdrop runs behind the reader, so its strip paints nothing over it.
+        var alpha: CGFloat = 1
+        UIColor(ReaderPageStrip.backdrop(for: noelModel.appearance)).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            .getRed(nil, green: nil, blue: nil, alpha: &alpha)
+        #expect(alpha == 0)
+    }
+
+    /// #1622: the strip's views have no unit seam; this guards that the bubble's strip draws the backdrop (the pills above a tab bar
+    /// do not, the page shows through them) and that the web view's fill follows the theme. Deleting either brings the black back.
+    @Test func theStripAndTheWebViewDrawTheThemesBackground() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Reader/ReaderPageControls.swift")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text.contains("state.strip.centre.isEmpty ? Color.clear : Self.backdrop"), "and only while it holds the bubble")
+        // The web view's own fill follows the theme too, not `.systemBackground` (black in dark).
+        let controller = try String(
+            contentsOf: url.deletingLastPathComponent().appending(path: "ReaderWebController+Scripts.swift"), encoding: .utf8
+        )
+        #expect(controller.contains("webView.backgroundColor = background"))
     }
 
     @Test func thePageMenuOffersTheLastThreePagesAfterPageOne() {

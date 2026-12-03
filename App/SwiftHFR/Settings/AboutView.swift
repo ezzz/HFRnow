@@ -23,34 +23,11 @@ struct AboutView: View {
             ThemedSection("Version") {
                 VersionRow()
             }
-            Section {
-                ThemedRows {
-                    ForEach(AboutTopicLink.allCases, id: \.self) { link in
-                        Button { model.selected = link } label: {
-                            HStack {
-                                Label(link.title, systemImage: "bubble.left.and.text.bubble.right")
-                                    .foregroundStyle(Color.primary)
-                                Spacer()
-                                Image(systemName: "chevron.forward")
-                                    .scaledFont(.footnote).fontWeight(.semibold)
-                                    .foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                }
-            } header: {
-                Text("Sujets HFR+").themedSectionHeader()
-            } footer: {
-                Text("Les sujets de l'app sur le forum, ouverts dans l'app.").themedSectionHeader()
-            }
-            // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
-            Section {
-                ThemedRows {
-                    Text(AboutContact.notice).scaledFont(.footnote).foregroundStyle(.secondary)
-                    Button { model.openForumContact() } label: {
+            ThemedSection("Sujets HFR+") {
+                ForEach(AboutTopicLink.allCases, id: \.self) { link in
+                    Button { model.selected = link } label: {
                         HStack {
-                            Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
+                            Label(link.title, systemImage: "bubble.left.and.text.bubble.right")
                                 .foregroundStyle(Color.primary)
                             Spacer()
                             Image(systemName: "chevron.forward")
@@ -60,8 +37,23 @@ struct AboutView: View {
                         }
                     }
                 }
-            } header: {
-                Text("Nous contacter").themedSectionHeader()
+            } footer: {
+                Text("Les sujets de l'app sur le forum, ouverts dans l'app.")
+            }
+            // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
+            ThemedSection("Nous contacter") {
+                Text(AboutContact.notice).scaledFont(.footnote).foregroundStyle(.secondary)
+                Button { model.openForumContact() } label: {
+                    HStack {
+                        Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
+                            .foregroundStyle(Color.primary)
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .scaledFont(.footnote).fontWeight(.semibold)
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
             Section {
                 ThemedRows {

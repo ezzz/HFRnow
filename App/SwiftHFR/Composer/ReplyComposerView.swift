@@ -103,6 +103,7 @@ struct ReplyComposerView: View {
         // Docked at partial height the bar is as tall as its card; a sheet, or "Plein écran", fills what it is given.
         .frame(maxHeight: placement == .docked && height == .partial ? nil : .infinity, alignment: .top)
         .appScreenBackground()
+        .marksComposerOpen()
         .modifier(DockedComposerBar(isDocked: placement == .docked, height: height))
         .gifPanel(services: model.gifServices, formatting: formatting, request: $gifRequested) { focused = .text }
         .confirmationDialog(

@@ -19,9 +19,8 @@ struct MessageListView: View {
     let composer: ComposerServices?
     @State private var newMessage: ReplyComposerModel?
     @State private var titleVisibility = TitleVisibility()
-    /// "Page numéro…" of a row menu: the row asked about, and the page typed.
+    /// The row whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
-    @State private var pageText = ""
     /// What the rows' menus do that this list owns (#1510).
     @State private var rowActions = TopicListRowActions()
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
@@ -79,7 +78,7 @@ struct MessageListView: View {
                 Task { await model.newMessageDidClose(reason, subject: composer.subject) }
             }
         }
-        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText) { topic, opening in
+        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
             // The prompt's row is a summary: its conversation is the one the page lists.
             if let thread = loader.value?.threads.first(where: { $0.summary.id == topic.id }) { model.open(thread, at: opening) }
         })
@@ -98,13 +97,10 @@ struct MessageListView: View {
         }
     }
 
-    /// Hands the rows' menus this list's page prompt (« Page numéro… » opens on the row's current page). Not observed: the menus
+    /// Hands the rows' menus this list's page prompt (the page prompt opens on the row's current page). Not observed: the menus
     /// read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
-        rowActions.askPage = { [pageText = $pageText, pagePrompt = $pagePrompt] topic in
-            pageText.wrappedValue = "\(TopicQuickActions.suggestedPage(of: topic))"
-            pagePrompt.wrappedValue = topic
-        }
+        rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }
         return rowActions
     }
 

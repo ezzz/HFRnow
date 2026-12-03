@@ -33,7 +33,7 @@ Code in `Sources/HFRClient/FilteredPosts/`, tests in `Tests/HFRClientTests/Filte
 4. A quote of the message, at any depth, cites `pseudo` (`:196-206`, LOT-032 authors).
 5. The content HTML contains `pseudo`, case-insensitive (`:327-331`). This is legacy's "pseudo" mode, which the Swift app always had on (`AppSettingsView.swift:167-168`).
 
-Pseudos compare by `HFRText.pseudoComparisonKey`: zero-width spaces removed, trimmed, lower-cased. A nil or blank `pseudo` turns rules 3-5 off.
+Pseudos compare by `HFRText.pseudoComparisonKey` (= `PseudoKey.comparisonKey` since #1552): every format character (U+200B included) removed, trimmed, lower-cased. A nil or blank `pseudo` turns rules 3-5 off.
 
 ### `FilteredPostsFlow`
 
