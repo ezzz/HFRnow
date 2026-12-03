@@ -13,7 +13,7 @@ struct ThemedSectionSourceTests {
     /// Sections that keep `themedSectionHeader()` by hand, with the reason.
     private static let exempt: [String: String] = [
         "Navigation/TopicListView.swift": "the topic list's own grouped header (a list of rows, not a Réglages or form section, #734)",
-        "Root/RootSidebarView.swift": "sidebar list on the implicit list style, rows themed by `themedListRow(isSelected:)` (#572)"
+        "Root/RootSidebarView.swift": "sidebar list on `listLook()`, rows themed by `listLookRow(isSelected:)` (#572, #1627)"
     ]
 
     private static func sources() throws -> [(file: String, text: String)] {

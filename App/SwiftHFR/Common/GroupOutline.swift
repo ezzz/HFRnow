@@ -5,7 +5,7 @@ import UIKit
 // New in SwiftHFR (#1456, operator on device 2026-11-28): under a flat theme (Rétro 5250: `surface` is the page's black) the
 // grouped sections of a list have no visible edge. The rows of a `ThemedSection` then draw one 1 pt outline that follows the
 // section's shape in `groupOutline`; a theme whose card stands out from the page (`ThemeTokens.cardStandsOut`), Legacy, the dense
-// look and a row outside a `ThemedSection` or `ThemedRows` (the iPad sidebar has no card) draw none.
+// look and a row outside a `ThemedSection` or `ThemedRows` (the iPad sidebar's rows: its card is the list's own) draw none.
 extension ThemeAppearance {
     /// The outline of a grouped section, dynamic (light and dark), or nil for Legacy. Clear in a variant whose card stands out,
     /// so the decision is per appearance, as the tokens are.

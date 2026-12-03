@@ -10,9 +10,8 @@ struct ListLookSourceTests {
         .appending(path: "SwiftHFR")
 
     /// Not part of #572's list set (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts,
-    /// profile): the sidebar keeps the system's `.sidebar` style, the rest are forms and sheets built from `ThemedSection`.
+    /// profile; the sidebar joined them in #1627): the rest are forms and sheets built from `ThemedSection`.
     private static let exempt: [String: String] = [
-        "Root/RootSidebarView.swift": "the split view's sidebar column keeps the system sidebar style",
         "Settings/AboutView.swift": "Réglages-style forms of `ThemedSection`",
         "Polls/PollSheet.swift": "a sheet form",
         "Composer/ImageUpload/ImageUploadView.swift": "a sheet form of `ThemedSection`",
