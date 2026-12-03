@@ -9,21 +9,31 @@ import HFRModels
 enum ReaderReplyButton: Equatable {
     /// The page has its answer form: the button opens the composer.
     case active(symbol: String)
-    /// Logged in, and the page has no answer form: a locked topic (`R122a`: no `#repondre_form`, no bottom answer link).
-    /// Greyed and disabled, « Sujet fermé ». A page without the form for another reason (a ban, a category one may not post
-    /// in: not captured) reads the same (operator, 2026-12-03).
+    /// Logged in, and a page of messages served to the member without an answer form: a locked topic (`R122a`: no
+    /// `#repondre_form`, no bottom answer link). Greyed and disabled, « Sujet fermé ». A page without the form for another
+    /// reason reads the same (operator, 2026-12-03): a ban or a category one may not post in (not captured), a private
+    /// conversation its owner deleted (`RU2`), a form link the parser refuses (host or scheme, LOT-033).
     case closed(symbol: String)
 
-    /// The button for this page; nil draws none: the « Pas d'icône » setting, logged out, or a form whose link is refused
-    /// (`TopicReaderModel.replyTarget`: another topic or port), which says nothing of a closed topic.
-    static func of(
-        behavior: ReplyButtonBehavior, loggedIn: Bool, hasAnswerForm: Bool, hasReplyTarget: Bool
-    ) -> ReaderReplyButton? {
+    /// The button for this page; nil draws none: the « Pas d'icône » setting; no account; a page HFR served anonymously
+    /// (`ReaderPage.servedLoggedIn`: an expired session gets `R20`/`R31`, whose missing form says nothing of the topic); a page
+    /// without messages (the maintenance page, a `.hop` notice); or a form whose link `TopicReaderModel.replyTarget` refuses
+    /// (another topic or port), which is a parser slip, not a closed topic.
+    static func of(behavior: ReplyButtonBehavior, loggedIn: Bool, page: Page) -> ReaderReplyButton? {
         guard loggedIn, behavior != .hidden else { return nil }
         // `forum` draws the pencil, `quick` the plus (legacy `replyButtonSystemImage`).
         let symbol = behavior == .forum ? "square.and.pencil" : "plus"
-        if hasReplyTarget { return .active(symbol: symbol) }
-        return hasAnswerForm ? nil : .closed(symbol: symbol)
+        if page.hasReplyTarget { return .active(symbol: symbol) }
+        guard !page.hasAnswerForm, page.servedLoggedIn, page.hasMessages else { return nil }
+        return .closed(symbol: symbol)
+    }
+
+    /// What the rule reads of the page on screen.
+    struct Page: Equatable {
+        var servedLoggedIn: Bool
+        var hasMessages: Bool
+        var hasAnswerForm: Bool
+        var hasReplyTarget: Bool
     }
 
     var symbol: String {

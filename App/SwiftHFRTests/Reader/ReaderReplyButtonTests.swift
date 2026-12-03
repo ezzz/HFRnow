@@ -2,13 +2,16 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// Issue #1650: on a page without an answer form, logged in (a locked topic, `R122a`), the reply button is drawn greyed with
-/// « Sujet fermé » instead of disappearing; logged out it stays hidden (no form there either, `R20`), as with « Pas d'icône ».
+/// Issue #1650: on a page of messages served to a member without an answer form (a locked topic, `R122a`), the reply button is
+/// drawn greyed with « Sujet fermé » instead of disappearing; logged out it stays hidden (no form there either, `R20`), as with
+/// « Pas d'icône », and so does a page HFR served anonymously although the app holds an account (expired session).
 struct ReaderReplyButtonTests {
     private func button(
-        _ behavior: ReplyButtonBehavior = .forum, loggedIn: Bool = true, form: Bool, target: Bool
+        _ behavior: ReplyButtonBehavior = .forum, loggedIn: Bool = true, served: Bool = true, messages: Bool = true,
+        form: Bool, target: Bool
     ) -> ReaderReplyButton? {
-        ReaderReplyButton.of(behavior: behavior, loggedIn: loggedIn, hasAnswerForm: form, hasReplyTarget: target)
+        let page = ReaderReplyButton.Page(servedLoggedIn: served, hasMessages: messages, hasAnswerForm: form, hasReplyTarget: target)
+        return ReaderReplyButton.of(behavior: behavior, loggedIn: loggedIn, page: page)
     }
 
     @Test func loggedInWithoutAFormTheButtonIsAClosedTopic() throws {
@@ -26,8 +29,19 @@ struct ReaderReplyButtonTests {
     }
 
     @Test func loggedOutThereIsNoButton() {
-        #expect(button(loggedIn: false, form: false, target: false) == nil)
-        #expect(button(.quick, loggedIn: false, form: false, target: false) == nil)
+        #expect(button(loggedIn: false, served: false, form: false, target: false) == nil)
+        #expect(button(.quick, loggedIn: false, served: false, form: false, target: false) == nil)
+    }
+
+    /// Review of #1654: an account in the app but a page HFR served anonymously (expired session, refused cookies: `R20`/`R31`)
+    /// says nothing of the topic: no button, as before.
+    @Test func aPageServedAnonymouslyToAnAccountHasNoButton() {
+        #expect(button(served: false, form: false, target: false) == nil)
+    }
+
+    /// Review of #1654: a page without messages (the maintenance page, a `.hop` notice) has no form either: not a closed topic.
+    @Test func aPageWithoutMessagesHasNoButton() {
+        #expect(button(messages: false, form: false, target: false) == nil)
     }
 
     @Test(arguments: [false, true])

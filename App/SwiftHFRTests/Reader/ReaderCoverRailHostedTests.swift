@@ -98,9 +98,9 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
         if rail { Self.expectStillColumn(before: before, seen: seen, move: move, what: what) }
     }
 
-    /// Issue #1650: logged in, a page without an answer form (a locked topic, `R122a`) keeps the reply button in the column, greyed
-    /// and disabled, titled « Sujet fermé », where it was hidden before; no « Répondre » is offered. Red before the change: the
-    /// column held ‹ › only.
+    /// Issue #1650: logged in, a page served to the member without an answer form (a locked topic, `R122a`) keeps the reply
+    /// button in the column, greyed and disabled, titled « Sujet fermé », where it was hidden before; no « Répondre » is
+    /// offered. Red before the change: the column held ‹ › only.
     @Test func aTopicWithoutAnAnswerFormShowsAClosedReplyInTheColumn() async throws {
         let (window, web) = try await open(heights: [900, 900, 900], layout: .cover, answerForm: false, shows: "Sujet fermé")
         defer { window.isHidden = true }
@@ -184,6 +184,7 @@ extension ReaderCoverRailHostedTests {
             topicID: readerTopic, title: "Sujet p\(number)", currentPage: number, maxPage: 3, messages: heights.indices.map(message)
         )
         if answerForm { page.answerURL = replyFormURL }
+        page.servedLoggedIn = true
         return page
     }
 

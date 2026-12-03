@@ -231,13 +231,14 @@ struct TopicReaderView: View {
     }
 
     /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, no page yet); greyed « Sujet
-    /// fermé » on a page without an answer form while logged in (#1650).
+    /// fermé » on a page of messages served logged in without an answer form (#1650).
     private var replyButton: ReaderReplyButton? {
         guard let page = model.page else { return nil }
-        return ReaderReplyButton.of(
-            behavior: settings.replyButton, loggedIn: composer != nil, hasAnswerForm: page.answerURL != nil,
+        let shown = ReaderReplyButton.Page(
+            servedLoggedIn: page.servedLoggedIn, hasMessages: !page.messages.isEmpty, hasAnswerForm: page.answerURL != nil,
             hasReplyTarget: model.replyTarget != nil
         )
+        return ReaderReplyButton.of(behavior: settings.replyButton, loggedIn: composer != nil, page: shown)
     }
 
     /// Does what a tapped link means (LOT-137).

@@ -101,7 +101,8 @@ struct LiveTopicPageSource: TopicPageSource {
                 answerURL: metadata.answerFormURL,
                 pageURL: ReaderTarget.forumURL(pageURL.absoluteString),
                 poll: metadata.hasPoll ? try? PollParser.poll(in: html) : nil,
-                markUnreadURL: metadata.markUnreadURL
+                markUnreadURL: metadata.markUnreadURL,
+                servedLoggedIn: !(metadata.searchFormFields?["hash_check"] ?? "").isEmpty
             )
         } catch {
             throw .unreadable
