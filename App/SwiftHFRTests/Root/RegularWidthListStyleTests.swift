@@ -283,9 +283,21 @@ extension RegularWidthListStyleTests {
         }
     }
 
-    /// What every collection view of `view` holds, for a failure message.
-    private func describeLists(in view: UIView) -> String {
-        collectionViews(in: view).map { list in
+    /// The split view controller of the root, whatever the idiom: on the phone-idiom simulator UIKit keeps the sidebar hidden
+    /// (overlay) until it is shown, and a hidden column has no list at all (CI of 164a18c5: one list, the content's).
+    private func splitController(in controller: UIViewController?) -> UISplitViewController? {
+        guard let controller else { return nil }
+        if let split = controller as? UISplitViewController { return split }
+        return (controller.children + [controller.presentedViewController].compactMap { $0 }).lazy
+            .compactMap { splitController(in: $0) }.first
+    }
+
+    /// What every collection view of `window` holds, and the split's state, for a failure message.
+    private func describeLists(in window: UIWindow) -> String {
+        let split = splitController(in: window.rootViewController)
+        let mode = split.map { "mode \($0.displayMode.rawValue), collapsed \($0.isCollapsed)" } ?? "none"
+        let state = "split \(mode): "
+        return state + collectionViews(in: window).map { list in
             let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
             return "\(counts)@\(Int(list.convert(list.bounds, to: nil).minX)) visible \(list.visibleCells.count)"
         }.joined(separator: "; ")
@@ -304,7 +316,10 @@ extension RegularWidthListStyleTests {
     /// card, and the selected row's right side. `frames` holds the three rows of the Forum section, empty until all are laid out.
     private func sidebarSample(in window: UIWindow, row: Int) -> SidebarSample {
         window.layoutIfNeeded()
-        guard let list = sidebarList(in: window) else { return SidebarSample() }
+        guard let list = sidebarList(in: window) else {
+            splitController(in: window.rootViewController)?.show(.primary)
+            return SidebarSample()
+        }
         // A header counted as an item shifts the rows by one.
         let first = list.numberOfItems(inSection: 0) - Self.sidebarSections[0]
         let frames = (0..<3).compactMap { list.cellForItem(at: IndexPath(item: first + $0, section: 0)) }
