@@ -1,0 +1,32 @@
+import Foundation
+import HFRModels
+
+extension HFRURL {
+    /// Whether the answer link of a page (`#repondre_form`'s link) names `topic`, the topic of the page served at `pageURL`.
+    ///
+    /// HFR writes it in two shapes (#1658): `message.php?…&cat=<cat>&post=<post>…` on a topic with a sub-category or a
+    /// private conversation (`R61d`, `R298d`), and the rewritten `/hfr/<forum>/repondre-<post>-<page>.htm` on a topic with
+    /// none (`subcat=0` in its `hop` form: `R298b`, `R1658a`), which names the forum by its slug, not its number. The
+    /// rewritten link names `topic` when its number is the topic's and its forum is the one of the canonical path the page
+    /// was served at (`/hfr/<forum>/…-sujet_<post>_<page>.htm`, of the same topic). Legacy follows the link without any
+    /// check (`ObjCTopicPageWorker.m:164-165`, `MessagesView.swift:4252-4261` @ `87fe0d1c`); a link of another shape, of
+    /// another topic or forum, or a page not served at its canonical path, names no topic here.
+    public static func answerLink(_ link: String, names topic: TopicID, servedAt pageURL: String?) -> Bool {
+        if let named = topicID(in: link) { return named == topic }
+        guard
+            let linkPath = URL(string: decodingAmpersands(link))?.path(percentEncoded: true),
+            let rewritten = linkPath.wholeMatch(of: rewrittenAnswerPattern),
+            positiveInteger(rewritten.output.2) == topic.topic,
+            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
+            CanonicalTopicPath(path: pagePath)?.topic == topic.topic,
+            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
+        else { return false }
+        return pageForum.output.1 == rewritten.output.1
+    }
+
+    // `Regex` is not `Sendable`; these literals capture only `Substring`s and are compiled once by the runtime.
+    /// `/hfr/<forum>/repondre-<post>-<page>.htm` (`R298b`, `R1658a`).
+    nonisolated(unsafe) private static let rewrittenAnswerPattern = /\/hfr\/([^\/]+)\/repondre-([1-9][0-9]*)-[0-9]+\.htm/
+    /// The forum segment that opens a canonical path.
+    nonisolated(unsafe) private static let forumSegmentPattern = /^\/hfr\/([^\/]+)\//
+}

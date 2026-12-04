@@ -328,9 +328,10 @@ final class TopicReaderModel {
         // Same origin rule as `PostingFlow`: a link it would refuse (another port) offers no reply.
         guard let page, let formURL = page.answerURL, formURL.port == nil || formURL.port == 443,
               let topic = page.topicID else { return nil }
-        // `#repondre_form` comes after the messages (`R61d`) and its link carries `cat` and `post`: a link that names
-        // another topic would post there under this topic's draft, so a parser slip offers no reply instead.
-        guard HFRURL.topicID(in: formURL.absoluteString) == topic else { return nil }
+        // `#repondre_form` comes after the messages (`R61d`): a link that names another topic would post there under this
+        // topic's draft, so a parser slip offers no reply instead. Its link carries `cat` and `post`, or, on a topic with no
+        // sub-category, is the rewritten `/hfr/<forum>/repondre-<post>-<page>.htm` matched to the page's own URL (#1658).
+        guard HFRURL.answerLink(formURL.absoluteString, names: topic, servedAt: page.pageURL?.absoluteString) else { return nil }
         return ReplyTarget(formURL: formURL, topic: topic)
     }
 

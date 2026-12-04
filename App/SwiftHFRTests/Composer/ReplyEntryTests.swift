@@ -148,6 +148,28 @@ struct ReplyEntryTests {
         #expect(HFRURL.topicID(in: expected) == page.topicID)
     }
 
+    /// #1658: the last page of an open topic without a sub-category (`R1658a`, user1) carries the rewritten answer link
+    /// `/hfr/apple/repondre-1711-513.htm`, which names no `cat` nor `post`: the reader took it for another topic's and offered
+    /// no reply although the site and legacy do.
+    @Test func aRewrittenAnswerLinkOfThePageOffersTheReply() async throws {
+        let body = try LiveTopicPageSourceTests.capture("R1658a-topic-no-subcat-last-page-logged-in.html")
+        let html = try #require(String(data: body, encoding: .utf8))
+        let served = try LiveTopicPageSource.parse(
+            html, pageURL: url("https://forum.hardware.fr/hfr/apple/unique-forum-released-sujet_1711_513.htm"),
+            normalizer: LiveTopicPageSourceTests.MarkingNormalizer()
+        )
+        let topic = TopicID(category: .forum(25), topic: 1711)
+        let pages = FakeTopicPages { _ in served }
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(topic), page: 513), title: "", source: pages)
+        await reader.onAppear()
+        let link = url("https://forum.hardware.fr/hfr/apple/repondre-1711-513.htm#formulaire")
+        #expect(reader.page?.answerURL == link)
+        #expect(reader.replyTarget == ReplyTarget(formURL: link, topic: topic))
+        let shown = ReaderReplyButton.Page(servedLoggedIn: served.servedLoggedIn, hasMessages: !served.messages.isEmpty,
+                                           hasAnswerForm: served.answerURL != nil, hasReplyTarget: reader.replyTarget != nil)
+        #expect(ReaderReplyButton.of(behavior: .forum, loggedIn: true, page: shown) == .active(symbol: "square.and.pencil"))
+    }
+
     @Test(arguments: ["R20-topic-p1-anon.html", "R31-topic-locked-anon.html"])
     func aPageWithoutAnswerFormGivesNoLink(_ file: String) throws {
         let body = try LiveTopicPageSourceTests.capture(file)
