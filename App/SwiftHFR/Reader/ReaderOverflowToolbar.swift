@@ -29,7 +29,8 @@ enum ReaderOverflow {
     }
 
     /// « Répondre » is in the overflow only when the bottom bar has no reply button (« Bouton + » = « Pas d'icône »), and then
-    /// only with an account and an answer form, as the bar's button (`replySymbol`), and not under an open composer.
+    /// only with an account and an answer form, as the bar's active button (`ReaderReplyButton`), and not under an open composer.
+    /// Without a form it stays out, as legacy's menu item (`MessagesView.swift:5587` @ 87fe0d1c), even logged in (#1650).
     static func offersReply(behavior: ReplyButtonBehavior, hasComposer: Bool, hasReplyTarget: Bool, suspended: Bool) -> Bool {
         behavior == .hidden && hasComposer && hasReplyTarget && !suspended
     }

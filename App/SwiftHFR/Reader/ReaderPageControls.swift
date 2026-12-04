@@ -21,7 +21,7 @@ enum ReaderBottomBar {
         /// A move to the previous / next page exists (#965): ‹ is greyed and disabled on the first page, › on the last.
         var canGoPrevious: Bool
         var canGoNext: Bool
-        /// The reply button is drawn (setting, login and answer form allow it).
+        /// The reply button is drawn (setting and login allow it), active or greyed « Sujet fermé » (#1650).
         var showsReply = true
         /// Where the controls go; the one input, with the end of the page, of what each container holds (`bar`, `strip`).
         var placement: Placement = .bottomBar
@@ -216,8 +216,8 @@ struct ReaderPageButtons {
     let voiceOver: Bool
     /// Opens the "Page numéro" sheet.
     let askPage: () -> Void
-    /// The reply button's symbol (`reply_button_behavior`); nil draws no button (hidden setting, logged out, no answer form).
-    let replySymbol: String?
+    /// The reply button (`ReaderReplyButton`); nil draws none (hidden setting, logged out).
+    let replyButton: ReaderReplyButton?
     /// The reader's one refresh, also behind the top bar's button.
     let refresh: @MainActor () async -> Void
     /// Where the controls go: in the side rail the end of the page adds no second refresh (#1418).
@@ -226,7 +226,7 @@ struct ReaderPageButtons {
     func state(_ page: ReaderPage) -> ReaderBottomBar.State {
         ReaderBottomBar.state(
             currentPage: page.currentPage, maxPage: page.maxPage, atPageEnd: atPageEnd, voiceOver: voiceOver,
-            showsReply: replySymbol != nil, placement: placement
+            showsReply: replyButton != nil, placement: placement
         )
     }
 
@@ -273,9 +273,19 @@ struct ReaderPageButtons {
         ReaderRefreshButton(model: model, refresh: refresh)
     }
 
+    /// On a page without an answer form (#1650) the same symbol, greyed and disabled, titled « Sujet fermé »: the bars are icon
+    /// only, so the title is what VoiceOver and a long press read.
+    @ViewBuilder
     func reply() -> some View {
-        Button("Répondre", systemImage: replySymbol ?? "plus") { Task { await model.requestReply() } }
-            .disabled(model.isLoadingQuote || model.suspendsPageInteractions)
+        let button = replyButton ?? .active(symbol: "plus")
+        if button.isClosed {
+            Button(button.title, systemImage: button.symbol) {}
+                .disabled(true)
+                .accessibilityHint("Ce sujet n'accepte plus de réponse")
+        } else {
+            Button(button.title, systemImage: button.symbol) { Task { await model.requestReply() } }
+                .disabled(model.isLoadingQuote || model.suspendsPageInteractions)
+        }
     }
 
     /// The "N / M" bubble and its page menu; nothing to choose on a single page.

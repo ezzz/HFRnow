@@ -163,6 +163,19 @@ struct LiveTopicPageSourceTests {
         #expect(visitor.pageURL == url(Self.canonical))
     }
 
+    /// Issue #1650, review of #1654: whether HFR served the page to a member, from the search form's `hash_check` (non-empty
+    /// logged in, empty anonymous); the locked pages differ from the open ones only by their missing form.
+    @Test(arguments: [
+        ("R21-topic-p1-logged-in.html", true), ("R122a-topic-locked-logged-in.html", true),
+        ("R20-topic-p1-anon.html", false), ("R31-topic-locked-anon.html", false)
+    ])
+    func aPageKnowsWhetherItWasServedLoggedIn(_ name: String, servedLoggedIn: Bool) throws {
+        let page = try Self.readerPage(of: name)
+        #expect(page.servedLoggedIn == servedLoggedIn)
+        #expect(!page.messages.isEmpty)
+        #expect((page.answerURL != nil) == (name == "R21-topic-p1-logged-in.html"))
+    }
+
     /// Real pages render their normalized content as body markup, inside the message's content element and nowhere else.
     @Test(arguments: [
         ("R22a-topic-middle-page-anon.html", nil), ("R26-topic-quotes-smileys-anon.html", "table class=\"citation\""),
