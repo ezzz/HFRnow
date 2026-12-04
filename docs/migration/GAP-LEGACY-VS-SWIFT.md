@@ -112,6 +112,7 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 | GAP-912 | Image dans un lien | Un clic ouvre la visionneuse sur le lien seulement pour une miniature img3.super-h.fr de 200 px ou moins (attribut `longdesc`) ; sinon le lien est suivi sans avertissement | `MessagesView.swift:1150-1235`; `Common.swift:2243-2256` @ `87fe0d1c` | Un lien vers une image s'ouvre dans la visionneuse (repli sur la taille réelle de la table, puis l'aperçu) ; tout autre lien demande confirmation avec le domaine ; lien du forum sans avertissement ; une image tierce non autorisée (son adresse n'a pas été acceptée et le réglage est coupé) est traitée comme une page : avertissement « page externe », Ouvrir la charge dans le navigateur ; la page de visualisation img3 d'une miniature garde la visionneuse sur la taille réelle ; liens reho.st = pages sauf une miniature `reho.st/thumb/…` avec un lien du même hôte, qui garde la visionneuse (capture #1280) | #912 | UX change | operator (#912) | b |
 | GAP-1297 | Blocking logged out | Blacklist is offered with no account check; logged out it says "BIM! … ajouté à la liste noire" and keeps nothing (the add goes to the throwaway array `getBlackListForActiveCompte` returns without a current pseudo). | `MessagesView.swift:213-216, 4470-4484`; `BlackList.m:37-47, 92-94` @ `87fe0d1c` | « Connectez-vous pour bloquer » in the author menus (reader, filtered posts) and on the profile sheet, opening the login; Blacklist is hidden logged out (legacy bug fixed on purpose), Whitelist (global, LOT-118) and « Alerter » unchanged. After the login the pending block is not applied. | LOT-159, #1297 | UX change | new UX: operator decision D3 (2026-11-24) | b·operator |
 | GAP-1374 | Couleur des liens du message | Accent du thème (`--color-action`), 1,5:1 en clair à la teinte par défaut | `style-liste-light.css:339-341, 631-633` @ `87fe0d1c` | Accent éclairci ou assombri jusqu'à 4,5:1 sur toutes les surfaces ; l'accent reste pour les remplissages | #1374 | UX change | new UX: spec | b |
+| GAP-1650 | Reply button without an answer form | The bottom-bar reply button shows whatever the page; on a page without `#repondre_form` (locked topic) it opens a composer that fails on send (« URL manquante »). Only the « … » menu item needs the form. | MessagesView.swift:5680-5691, 3276-3279, 5587; AnswerView.swift:1462-1467 @ 87fe0d1c | Logged in, on a page of messages served to the member without the answer form (locked topic, R122a) the reply button stays, greyed and disabled, « Sujet fermé »; logged out there is none; the « … » Répondre stays hidden without a form. | #1650 | UX change | new UX: operator (2026-12-03) | b·operator |
 
 ## Composer
 
@@ -318,11 +319,11 @@ Gap issues: #1309 state views (needs a decision), #1310 haptics, #1311 row menus
 | same | 30 |
 | ported with changes | 69 |
 | ported with changes (engine only) | 1 |
-| UX change | 66 |
+| UX change | 67 |
 | new | 30 |
 | dropped | 3 |
 | not planned | 2 |
-| **Total** | **201** |
+| **Total** | **202** |
 
 ## Convergence notes
 
@@ -352,14 +353,14 @@ Decisions the UX review (H.1) has to make; each names its rows.
 
 Directive H.1 of [#368](https://github.com/ezzz/HFRnow/issues/368), `cloud/ui-convergence`, 2026-11-01. Four Sonnet agents classified the rows, one per group of screens, with legacy symbols checked at `2440d79`; Opus consolidated them. The per-row class is the `H.1` column above.
 
-### GAP rows of type `ported with changes`, `UX change` or `new` (165)
+### GAP rows of type `ported with changes`, `UX change` or `new` (166)
 
 | H.1 | Rows | Count |
 |---|---|---|
 | a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 119, 134, 135, 136, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 230, 595, 1420 | 53 |
 | a·master | 002, 093, 117, 150, 152, 210, 217, 219, 682, 713 | 10 |
 | b·needed | 024, 036, 056, 058, 070, 089, 133, 181, 192 | 9 |
-| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347 | 50 |
+| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650 | 51 |
 | b | 008, 009, 012, 014, 015, 028, 029, 034, 051, 057, 060, 061, 062, 063, 072, 073, 083, 085, 092, 094, 095, 097, 101, 113, 114, 118, 146, 163, 166, 193, 194, 195, 202, 203, 204, 209, 229, 912, 1073, 1074, 1107, 1374, 1450 | 43 |
 
 The (b) rows include the ones the merged code already ships: 008, 009, 051, 060, 092, 163 (020, 022, 212 and 214 now follow legacy, so they are `a` or `a·master`). The `same` rows are (a).
