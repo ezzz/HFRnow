@@ -141,7 +141,7 @@ struct NoelAbuseCrossingTests {
     }
 
     /// What reaches the screen: the layer asks with the active theme's schedule and pause, and the app-root overlay draws the snow,
-    /// drifts and fir for both Noël themes (a revert to `.noelSoft` or to the default schedule fails here).
+    /// and drifts for both Noël themes (a revert to `.noelSoft` or to the default schedule fails here).
     @Test func theLayersUseTheThemesScheduleAndBothNoelThemesDrawTheSnow() throws {
         let layer = try Self.source("Settings/Seasons/NoelCrossingLayer.swift")
         #expect(layer.contains("let schedule = seasonal.activeTheme?.crossingSchedule ?? .soft"))

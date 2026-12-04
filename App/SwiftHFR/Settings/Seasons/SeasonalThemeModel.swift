@@ -89,46 +89,14 @@ final class SeasonalThemeModel {
         didSet { if animationsEnabled != oldValue { store.set(animationsEnabled, for: SettingKey.seasonalAnimations) } }
     }
 
-    /// « Sapin et cadeau » (#1616): the snowy fir and its gift stand in the corner.
-    var firEnabled: Bool {
-        didSet { if firEnabled != oldValue { store.set(firEnabled, for: SettingKey.seasonalFir) } }
-    }
-
     /// Animations may play: the setting is on and Reduce Motion is off (THEMES.md §4 rules 1–2).
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
     /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
     var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
-    /// A Noël theme is drawn (Noël soft or Noël abusé): the snow, the drifts and the fir are its (#1617).
+    /// A Noël theme is drawn (Noël soft or Noël abusé): the snow and the drifts are its (#1617).
     var drawsNoelSnow: Bool { drawnTheme?.family == .noel }
     /// Snow falls: a Noël theme is drawn and animations are allowed (static snow stays otherwise).
     var snowFalls: Bool { drawsNoelSnow && animationsAllowed }
-    /// The fir and gift are drawn: a Noël theme is drawn and the switch is on; in Noël abusé in addition to the decorated tree of
-    /// its backdrop (operator, 2026-12-02, #1617). Static art: Reduce Motion and the animation setting do not matter (THEMES.md §4
-    /// rule 1).
-    var showsFir: Bool { drawsNoelSnow && firEnabled }
-
-    /// The composers open in the app, by view, each with a way to ask which scene it is in now (reply, new topic, private message,
-    /// edit, the moderator's alert; docked, sheet or cover): one source for « a composer is open », kept by `marksComposerOpen()`
-    /// as each one appears and goes. The scene is resolved when a scene disconnects, not when the composer appears: a sheet's
-    /// content appears before its window exists.
-    private(set) var openComposers: [UUID: @MainActor () -> String?] = [:]
-    /// A composer is open anywhere: the fir hides (THEMES.md §4 rule 5).
-    var hasOpenComposer: Bool { !openComposers.isEmpty }
-
-    /// A composer view appeared (`isOpen`) or went; idempotent, so a view that appears twice counts once. `scene` answers the
-    /// session identifier of the scene the view is in at the time of the question (nil: no window).
-    func composer(_ id: UUID, scene: @escaping @MainActor () -> String? = { nil }, isOpen: Bool) {
-        if isOpen { openComposers[id] = scene } else { openComposers[id] = nil }
-    }
-
-    /// A scene went away (a closed window): its composers are gone with it, whether or not their views saw it. A composer that
-    /// is in no window any more goes too.
-    func sceneDisconnected(_ scene: String) {
-        openComposers = openComposers.filter { entry in
-            let current = entry.value()
-            return current != nil && current != scene
-        }
-    }
 
     /// The arrival sleigh and the objects crossing Noël soft (PR 2).
     @ObservationIgnored let crossings: NoelCrossingModel
@@ -162,7 +130,6 @@ final class SeasonalThemeModel {
         self.reduceMotion = reduceMotion
         isAutomatic = store.value(for: SettingKey.seasonalThemesAutomatic)
         animationsEnabled = store.value(for: SettingKey.seasonalAnimations)
-        firEnabled = store.value(for: SettingKey.seasonalFir)
         refresh()
     }
 

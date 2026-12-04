@@ -222,8 +222,8 @@ public enum SettingKey {
     public static let seasonalThemesAutomatic = Setting.bool("season.automatic", default: true)
     /// `season.animations` (new): seasonal animations play (THEMES.md §4); off counts as Reduce Motion. Device-only.
     public static let seasonalAnimations = Setting.bool("season.animations", default: true)
-    /// `season.fir` (#1616, new): the snowy fir and its gift stand in the corner (THEMES.md §4). Static art, so it is independent of
-    /// the animation setting and Reduce Motion. Device-only.
+    /// `season.fir` (#1616): « Sapin et cadeau ». The fir was removed (operator, 2026-12-04, #1652): the key is no longer shown nor
+    /// read by the app, and stays here so a store written by a build that had it still decodes. Device-only.
     public static let seasonalFir = Setting.bool("season.fir", default: true)
     /// `season.noel.activeYear` (new): the season whose Noël theme is on, so a theme left on any number of years ago is restored.
     public static let noelActiveYear = Setting<Int?>(

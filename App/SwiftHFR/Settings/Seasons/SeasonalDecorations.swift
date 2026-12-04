@@ -22,10 +22,6 @@ private struct SeasonalDecorationsModifier: ViewModifier {
         content
             // The Samain art on the screens' backgrounds fades while the witch sweeps (`SamainBackdrop`).
             .environment(\.seasonalDecorationsHidden, model.packing.hidesDecorations)
-            // A window closed with a composer open takes its composers with it (iPad), so the fir never stays hidden.
-            .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
-                if let scene = note.object as? UIScene { model.sceneDisconnected(scene.session.persistentIdentifier) }
-            }
             .overlay {
                 // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play. Noël abusé has them too
                 // (#1617): it forces the dark appearance, so its flakes are white on its green.
@@ -33,10 +29,8 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                     ZStack {
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
-                        // The window's one fir, in front of the pile, in its strip below the bars; hidden while a composer is open (#1625).
-                        if model.showsFir && !model.hasOpenComposer { NoelFirLayer() }
                     }
-                    // The keyboard moves none of it: the pile and the fir stay where they are (#1625).
+                    // The keyboard moves none of it: the pile stays where it is (#1625).
                     .ignoresSafeArea(.keyboard)
                     .opacity(model.packing.hidesDecorations ? 0 : 1)
                     .animation(.easeIn(duration: NoelPackingModel.duration * 0.6), value: model.packing.hidesDecorations)
@@ -106,27 +100,5 @@ struct NoelSnowLayer: View {
     /// A blue-grey in light, so flakes show on white; white in dark (≥ 3:1 on the dark surfaces, THEMES.md §4 rule 7).
     private var flakeColor: UIColor {
         scheme == .dark ? .white : UIColor(red: 0.55, green: 0.66, blue: 0.80, alpha: 1)
-    }
-}
-
-extension View {
-    /// Tells the seasonal model that a composer is open while this view is on screen, so the fir hides (#1625). Every composer
-    /// view carries it; the model is absent in previews and test hosts, where it does nothing.
-    func marksComposerOpen() -> some View { modifier(ComposerOpenMark()) }
-}
-
-private struct ComposerOpenMark: ViewModifier {
-    @Environment(SeasonalThemeModel.self) private var seasonal: SeasonalThemeModel?
-    @State private var id = UUID()
-    @State private var window = WindowReference()
-
-    func body(content: Content) -> some View {
-        content
-            .background(WindowReader(reference: window))
-            .onAppear {
-                let window = window
-                seasonal?.composer(id, scene: { window.window?.windowScene?.session.persistentIdentifier }, isOpen: true)
-            }
-            .onDisappear { seasonal?.composer(id, isOpen: false) }
     }
 }
