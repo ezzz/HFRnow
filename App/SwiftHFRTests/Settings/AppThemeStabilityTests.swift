@@ -5,8 +5,9 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// What `appScreenBackground()` must not do (LOT-122): rebuild the screen below it when the style or the appearance flips, or
-/// change anything when the style is off. Real windows, measured against counted views and against control screens.
+/// What `appScreenBackground()` must not do (LOT-122, #1673): rebuild the screen below it when the appearance flips or the style or
+/// theme changes, or change anything when the style is off, from the start or after a live change. Real windows, measured against
+/// counted views and against control screens.
 extension AppThemeTests {
     /// A model on the manual theme `mode` (0 light, 1 dark) and dark style `style` (0 standard, 1 darker, 2 OLED).
     private func themeModel(mode: Int, style: Int) -> ThemeSettingsModel {
@@ -99,7 +100,7 @@ extension AppThemeTests {
     /// Flips dark, light, dark (and Darker, OLED, Darker) under a themed stack and a split column: the state below
     /// `appScreenBackground()` must survive an iOS appearance switch, which the user does not control. On 76ded38f and d66cf402
     /// (an `if`/`else` on the appearance, then an empty builder) the first made 2 views at the first dark, 4 after the round trip,
-    /// 6 after the style flips; the second 1. A change from or to Standard rebuilds (the user's own change in Settings): not asserted.
+    /// 6 after the style flips; the second 1. A change of style or theme: the next test.
     @Test(arguments: ["stack", "split"], [0, 1])
     func flippingTheAppearanceKeepsTheStateBelowTheModifier(kind: String, style: Int) async throws {
         let model = themeModel(mode: 1, style: style)
@@ -133,6 +134,71 @@ extension AppThemeTests {
             }
             #expect(counter.made == 1, "\(kind): Darker, OLED, Darker made \(counter.made)")
         }
+    }
+
+    /// #1673: the user's own changes in Réglages › Thème, Standard ↔ Darker, Blanc ↔ Doux and Legacy ↔ a theme (one with two
+    /// variants, one with one), keep the state below the modifier too. On 5e378ff2 each change between two fills rebuilt it.
+    @Test(arguments: ["stack", "split"])
+    func changingTheStyleOrTheThemeKeepsTheStateBelowTheModifier(kind: String) async throws {
+        let model = themeModel(mode: 1, style: 0)
+        let counter = Counter()
+        let size = CGSize(width: 1100, height: 700)
+        let window = kind == "stack"
+            ? try show(StackRoot(model: model, counter: counter), size: size)
+            : try show(CountingSplitRoot(model: model, counter: counter), size: size)
+        defer { window.isHidden = true }
+        func settle() async {
+            for _ in 0..<5 {
+                _ = samples(of: window)
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+        }
+        await settle()
+        #expect(counter.made == 1, "\(kind): shown, made \(counter.made)")
+        let changes: [(String, () -> Void)] = [
+            ("Darker", { model.darkStyle = .darker }), ("Standard", { model.darkStyle = .standard }),
+            ("light", { model.mode = .light }), ("Doux", { model.lightStyle = .doux }), ("Blanc", { model.lightStyle = .blanc }),
+            ("Swift", { model.select(model.catalog.theme(id: "swift")) }),
+            ("Legacy", { model.select(model.catalog.theme(id: "legacy")) }),
+            ("OG gris", { model.select(model.catalog.theme(id: "og-gris")) }),
+            ("Legacy", { model.select(model.catalog.theme(id: "legacy")) })
+        ]
+        for (name, change) in changes {
+            change()
+            await settle()
+            #expect(counter.made == 1, "\(kind): after \(name), made \(counter.made)")
+        }
+    }
+
+    // MARK: Pixel identity after a live change back to the style off
+
+    /// Changes a shown screen from a theme or Legacy's Darker (`from`) to Standard: the container background the screen set is gone,
+    /// and the container's own fill must come back, pixel for pixel against the control without the modifier (#1673: the screen
+    /// now outlives the change, where it was rebuilt before). `start` is `<from> <mode>`, mode 0 light, 1 dark.
+    @Test(arguments: ["plain", "pushed", "split", "sheet"], ["og-gris 0", "og-gris 1", "darker 0", "darker 1"])
+    func afterALiveChangeToStandardAScreenIsPixelIdenticalToOneWithoutTheModifier(kind: String, start: String) async throws {
+        let parts = start.split(separator: " ")
+        let from = String(parts[0]), mode = Int(parts[1]) ?? 0
+        let scheme: UIUserInterfaceStyle = mode == 1 ? .dark : .light
+        let model = themeModel(mode: mode, style: from == "darker" ? 1 : 0)
+        if from != "darker" { model.select(model.catalog.theme(id: from)) }
+        let window = try show(screen(kind, model, themed: true), size: CGSize(width: 1100, height: 700), host: .red)
+        defer { window.isHidden = true }
+        try? await Task.sleep(for: .milliseconds(600))
+        let before = samples(of: window)
+        model.select(model.catalog.theme(id: "legacy"))
+        model.darkStyle = .standard
+        _ = await until { window.traitCollection.userInterfaceStyle == scheme }
+        try? await Task.sleep(for: .milliseconds(600))
+        _ = samples(of: window)
+        try? await Task.sleep(for: .milliseconds(200))
+        let after = samples(of: window)
+        let control = try await shot(screen(kind, themeModel(mode: mode, style: 0), themed: false), style: scheme)
+        let differing = zip(after, control).enumerated().filter { $0.element.0 != $0.element.1 }
+            .map { "\($0.offset): \($0.element.0) vs \($0.element.1)" }
+        #expect(after == control, "\(kind), \(from) → Standard, mode \(mode): \(differing.count) of 48, \(differing.prefix(4))")
+        // The check can fail: the screen did show the theme or the style before the change, except Darker in light on a stack.
+        if from != "darker" || mode == 1 { #expect(before != control, "\(kind): \(from), mode \(mode) showed nothing") }
     }
 
     // MARK: Pixel identity with the style off

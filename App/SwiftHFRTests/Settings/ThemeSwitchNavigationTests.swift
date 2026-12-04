@@ -1,12 +1,12 @@
+import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
 import UIKit
 
-/// #1673: a theme change keeps the user where they are, on Réglages › Thème. A change between Legacy and a gallery theme changed
-/// the structure of the views between the stack and the « Thème » row (`appScreenBackground()`, `themedListRow()`), so the
-/// screens pushed from them were dropped: Thème popped back to Réglages, and Réglages, pushed over Plus, back to Plus.
+/// #1673: a change made on Réglages › Thème keeps the user there. A change between Legacy and a gallery theme changed the structure
+/// of `appScreenBackground()` around the Plus tab's root, so the stack dropped what it had pushed: Réglages and Thème.
 @MainActor
 @Suite(.serialized)
 struct ThemeSwitchNavigationTests {
@@ -83,18 +83,54 @@ struct ThemeSwitchNavigationTests {
         HostedAccessibility.elements(under: window).contains { $0.accessibilityLabel == label && $0.accessibilityActivate() }
     }
 
-    /// Theme ids of the bundled catalog: Legacy (« par Ezzz », the operator's « ezzz »), gallery themes of one family and of two.
-    nonisolated static let changes = [["legacy", "og-gris"], ["og-gris", "legacy"], ["og-clair", "og-gris"], ["legacy", "swift"]]
+    /// A change the Thème screen makes: a theme of the gallery (Legacy is « par Ezzz », the operator's « ezzz »; gallery themes of
+    /// one family and of two), or one of Legacy's pickers, the dark style and the light style (« Doux »).
+    enum Change: CaseIterable, CustomTestStringConvertible {
+        case legacyToOGGris, ogGrisToLegacy, ogClairToOGGris, legacyToSwift, standardToDarker, darkerToStandard, blancToDoux
 
-    /// Opens Réglages › Thème, picks another theme, and checks that the same screens are shown, Thème on top. On dev-swift
-    /// 5e378ff2 a change from or to Legacy left the Plus tab on the Plus list (Réglages and Thème popped); a change between two
+        var testDescription: String { "\(self)" }
+
+        /// The state the screen opens in.
+        @MainActor func start(_ model: ThemeSettingsModel) {
+            switch self {
+            case .legacyToOGGris, .legacyToSwift: model.select(model.catalog.theme(id: "legacy"))
+            case .ogGrisToLegacy: model.select(model.catalog.theme(id: "og-gris"))
+            case .ogClairToOGGris: model.select(model.catalog.theme(id: "og-clair"))
+            case .standardToDarker: model.mode = .dark
+            case .darkerToStandard:
+                model.mode = .dark
+                model.darkStyle = .darker
+            case .blancToDoux: model.mode = .light
+            }
+        }
+
+        /// The change, as the screen's gallery or picker makes it.
+        @MainActor func apply(_ model: ThemeSettingsModel) {
+            switch self {
+            case .legacyToOGGris, .ogClairToOGGris: model.select(model.catalog.theme(id: "og-gris"))
+            case .ogGrisToLegacy: model.select(model.catalog.theme(id: "legacy"))
+            case .legacyToSwift: model.select(model.catalog.theme(id: "swift"))
+            case .standardToDarker: model.darkStyle = .darker
+            case .darkerToStandard: model.darkStyle = .standard
+            case .blancToDoux: model.lightStyle = .doux
+            }
+        }
+    }
+
+    /// Whether every stack of `window` is still, no push or pop running.
+    private func isStill(_ window: UIWindow) -> Bool {
+        stacks(below: window.rootViewController).allSatisfy { $0.transitionCoordinator == nil }
+    }
+
+    /// Opens Réglages › Thème, makes the change, and checks that the same screens are shown, Thème on top. On dev-swift 5e378ff2
+    /// a theme change from or to Legacy left the Plus tab on the Plus list (Réglages and Thème popped); a change between two
     /// gallery themes (OG clair → OG gris) kept them.
-    @Test(arguments: changes, Layout.allCases)
-    func aThemeChangeKeepsTheThemeScreenOpen(change: [String], layout: Layout) async throws {
+    @Test(arguments: Change.allCases, Layout.allCases)
+    func aThemeChangeKeepsTheThemeScreenOpen(change: Change, layout: Layout) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let theme = ThemeSettingsModel(store: InMemorySettingsStore())
-        theme.select(theme.catalog.theme(id: change[0]))
+        change.start(theme)
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         // Tall enough for the lazy form to build the « Thème » row.
@@ -106,13 +142,15 @@ struct ThemeSwitchNavigationTests {
         try #require(await until(timeout: .seconds(20)) { screens(window).last == "Réglages" }, "\(screens(window))")
         try #require(await until(timeout: .seconds(20)) { activate(SettingsDestination.theme.title, in: window) }, "no « Thème » row")
         try #require(await until(timeout: .seconds(20)) { screens(window).last == "Thème" }, "Thème not pushed: \(screens(window))")
-        // The push animation ends before the change, as a user's tap on a theme comes after it.
-        try? await Task.sleep(for: .milliseconds(800))
+        // The push ends before the change, as a user's tap on a theme comes after it.
+        try #require(await until(timeout: .seconds(20)) { isStill(window) }, "push still running")
         let shown = screens(window)
 
-        theme.select(theme.catalog.theme(id: change[1]))
-        // A pop takes one update and its animation; a screen that stays is still there well after.
-        try? await Task.sleep(for: .milliseconds(1500))
-        #expect(screens(window) == shown, "\(layout), \(change[0]) → \(change[1]): \(shown) became \(screens(window))")
+        change.apply(theme)
+        // A pop starts at the update after the change and removes its screens at once (measured on 5e378ff2 with 1.5 s here);
+        // a screen that stays is still there after that update and any transition.
+        try? await Task.sleep(for: .milliseconds(400))
+        _ = await until(timeout: .seconds(5)) { isStill(window) }
+        #expect(screens(window) == shown, "\(layout), \(change): \(shown) became \(screens(window))")
     }
 }

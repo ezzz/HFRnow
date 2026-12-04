@@ -296,46 +296,6 @@ private struct AppScreenBackground: ViewModifier {
     }
 }
 
-/// A clear view behind a screen that sets the screen's container backgrounds (`AppScreenBackground`): they reach the navigation
-/// container from there as from the screen, and their structure changes here, never the screen's (#1673).
-private struct ScreenFillCarrier: View {
-    let fill: ThemeAppearance.ScreenFill
-    let decorations: String?
-    let scheme: ColorScheme
-
-    var body: some View {
-        switch fill {
-        case let .theme(light, dark):
-            let fill = Color(uiColor: ThemeAppearance.dynamic(light: light, dark: dark))
-            // A theme's art sits on its background, behind the content (LOT-166: Noël abusé); each column draws its own.
-            Color.clear
-                .containerBackground(for: .navigation) { ThemeScreenBackdrop(fill: fill, decorations: decorations) }
-                .containerBackground(for: .navigationSplitView) { ThemeScreenBackdrop(fill: fill, decorations: decorations) }
-        case let .softLight(light, dark):
-            // Doux (#1213): one dynamic colour in both appearances, like a theme's, so a flip changes a value, not the structure. This
-            // also hides the list and split-view backgrounds in dark, where « Blanc » leaves them to the system (the iPad sidebar
-            // keeps no material of its own, as under any theme: device check on #893).
-            // The dark side the style leaves to the system is the system's own background, resolved with the trait collection the
-            // fill is drawn in (a sheet's or a popover's elevated level keeps its lighter black).
-            let fill = Color(uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark ? (dark?.uiColor ?? UIColor.systemBackground.resolvedColor(with: traits)) : light.uiColor
-            })
-            Color.clear
-                .containerBackground(for: .navigation) { fill }
-                .containerBackground(for: .navigationSplitView) { fill }
-        case let .darkOnly(color):
-            let fill = Color(uiColor: color.uiColor)
-            let dark = scheme == .dark
-            Color.clear
-                .containerBackground(for: .navigation) { if dark { fill } else { Rectangle().fill(.background) } }
-                // A column of a split view (iPad sidebar, content, detail) has its own container, set the same way.
-                .containerBackground(for: .navigationSplitView) { if dark { fill } }
-        case .system:
-            Color.clear
-        }
-    }
-}
-
 /// A `NavigationStack` whose root view carries `appScreenBackground()`.
 struct ThemedNavigationStack<Content: View>: View {
     @ViewBuilder var content: Content
