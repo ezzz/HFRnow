@@ -1,0 +1,18 @@
+# One-off probe (cloud/orch, 2026-12-04): is the hosted `xcode-27` runner serving again, and how long is the queue?
+# Draft PR closed unmerged once the answer is read; decides whether the Mac CI workaround can be switched off.
+name: Probe xcode-27 runner
+on:
+  pull_request:
+    paths: [.github/workflows/probe-xcode27.yml]
+permissions: {}
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Runner, Xcode and simulator runtimes
+        run: |
+          sw_vers
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion arch=$(uname -m)"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -i ios || true
