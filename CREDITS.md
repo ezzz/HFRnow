@@ -52,7 +52,7 @@ Swift and Rétro 5250 (LOT-192, `App/SwiftHFR/Themes/swift/`, `App/SwiftHFR/Them
 
 OG clair (LOT-193, `App/SwiftHFR/Themes/og-clair/`): colour tokens only, taken from the colours of the HFR forum's own stylesheet (captured as `R728a`, [HFR-PROTOCOL.md](docs/HFR-PROTOCOL.md) « LOT-193 — Styles »), adjusted where [THEMES.md](docs/THEMES.md) §3 required; credit « d'après le forum HFR (thème web) ». No logo bitmap, image or code of the forum is used. Made by Claude Code (Sonnet 5.5) for the operator, under this repository's licence.
 
-OG gris (LOT-193, `App/SwiftHFR/Themes/og-gris/`): colour tokens only, from the colours of the HFR forum's grey skin stylesheet (captured as `R728c`, [HFR-PROTOCOL.md](docs/HFR-PROTOCOL.md) « LOT-193 — Styles of OG gris »), with the page and rows lightened to an accessible light grey by the operator's decision of 2026-11-28 (#1436); credit « d'après le forum HFR (thème web) ». No logo bitmap, image or code of the forum is used. Made by Claude Code (Sonnet 5.5) for the operator, under this repository's licence.
+OG gris (LOT-193, `App/SwiftHFR/Themes/og-gris/`): colour tokens only, from the colours of the HFR forum's grey skin stylesheet (captured as `R728c`, [HFR-PROTOCOL.md](docs/HFR-PROTOCOL.md) « LOT-193 — Styles of OG gris »), its mid grey kept since the operator's decision of 2026-12-04 (#1659, reversing the light grey of #1436), with the page and some text colours adjusted to reach 4.5:1; credit « d'après le forum HFR (thème web) ». No logo bitmap, image or code of the forum is used. Made by Claude Code (Sonnet 5.5) for the operator, under this repository's licence.
 
 ## Contributors
 

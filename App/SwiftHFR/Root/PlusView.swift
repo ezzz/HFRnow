@@ -21,7 +21,7 @@ struct PlusView: View {
                     } label: {
                         HStack {
                             Label(entry.title, systemImage: entry.symbol)
-                                .foregroundStyle(entry.isDestructive ? AccessibleColors.errorText : primaryText)
+                                .foregroundStyle(entry.isDestructive ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(primaryText))
                             Spacer()
                             PlusBadgeCount(value: model.badge(for: entry))
                             Image(systemName: "chevron.forward")
