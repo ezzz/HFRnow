@@ -20,8 +20,6 @@ struct SeasonalThemesSection: View {
             .labelsHidden()
             Toggle("Thèmes de saison automatiques", isOn: $model.isAutomatic)
             Toggle("Animations de saison", isOn: $model.animationsEnabled)
-            // The snowy fir and its gift of both Noël themes (#1616, #1617); « Animations de saison » covers the crossings.
-            if model.activeTheme?.family == .noel { Toggle("Sapin et cadeau", isOn: $model.firEnabled) }
         } footer: {
             Group {
                 Text(model.selectableFamily == .samain ? Self.samainFooter : Self.noelFooter)

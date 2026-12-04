@@ -56,7 +56,6 @@ struct ModeratorAlertComposerView: View {
             "Abandonner cette alerte ?", hasChanges: model.isSending || model.hasUnsavedReason, isAsking: $isAskingDiscard
         ) { dismiss() }
         .onAppear { focused = true }
-        .marksComposerOpen()
         .alert(
             "Alerte impossible",
             isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
