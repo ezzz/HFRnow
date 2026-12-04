@@ -23,6 +23,7 @@ final class AppIconSeasonModel {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var hasChecked = false
+    @ObservationIgnored private var hasReset = false
 
     init(
         store: any SettingsStore,
@@ -34,6 +35,13 @@ final class AppIconSeasonModel {
         self.switcher = switcher
         self.calendar = calendar
         self.now = now
+    }
+
+    /// At launch, once, before the check below: a removed Liquid Glass icon goes back to the default (#1651).
+    func resetRemovedIconOnceAtLaunch() async {
+        guard !hasReset else { return }
+        hasReset = true
+        await RemovedAppIcons.resetIfNeeded(store: store, switcher: switcher)
     }
 
     /// The launch check of the app, once: every window's content asks, and a window opened later must not clear the question
@@ -103,7 +111,10 @@ private struct AppIconSeasonAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task { model.checkOnceAtLaunch() }
+            .task {
+                await model.resetRemovedIconOnceAtLaunch()
+                model.checkOnceAtLaunch()
+            }
             .onChange(of: gate.scenePhase, initial: true) { gate.refresh() }
             .onChange(of: gate.owner) { gate.refresh() }
             .onDisappear { gate.release() }

@@ -1,4 +1,5 @@
 import Foundation
+import HFRStorage
 
 /// A group of the icon picker (ICONS.md §2).
 enum AppIconPack: String, CaseIterable, Identifiable, Sendable {
@@ -95,11 +96,6 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     case glassFaceDisc = "glass-face-disc"
     case glassDefault = "glass-default"
     case glassRedfaceBlue = "glass-redface-blue"
-    case glassBeta = "glass-beta"
-    case glassXfacePride = "glass-xface-pride"
-    case glassXfaceGradientLight = "glass-xface-gradient-light"
-    case glassXfaceGradientDark = "glass-xface-gradient-dark"
-    case glassXfaceGoldOnBlack = "glass-xface-gold-on-black"
 
     var id: String { rawValue }
 
@@ -140,13 +136,8 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .glassH: "H plein cadre"
         case .glassFaceRing: "Face anneau"
         case .glassFaceDisc: "Face disque"
-        case .glassDefault: "Défaut verre"
-        case .glassRedfaceBlue: "REDFACE Blue verre"
-        case .glassBeta: "Beta verre"
-        case .glassXfacePride: "Fierté verre"
-        case .glassXfaceGradientLight: "Dégradé clair verre"
-        case .glassXfaceGradientDark: "Dégradé sombre verre"
-        case .glassXfaceGoldOnBlack: "Or sur noir verre"
+        case .glassDefault: "Défaut Liquid Glass"
+        case .glassRedfaceBlue: "REDFACE Blue Liquid Glass"
         }
     }
 
@@ -190,11 +181,6 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .glassFaceDisc: "Icon-GLASS-FACE-DISC"
         case .glassDefault: "Icon-GLASS-DEFAULT"
         case .glassRedfaceBlue: "Icon-GLASS-REDFACE-BLUE"
-        case .glassBeta: "Icon-GLASS-BETA"
-        case .glassXfacePride: "Icon-GLASS-XFACE-PRIDE"
-        case .glassXfaceGradientLight: "Icon-GLASS-XFACE-GRADIENT-LIGHT"
-        case .glassXfaceGradientDark: "Icon-GLASS-XFACE-GRADIENT-DARK"
-        case .glassXfaceGoldOnBlack: "Icon-GLASS-XFACE-GOLD-ON-BLACK"
         }
     }
 
@@ -207,9 +193,7 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
              .xfaceGoldOutline, .xface5250, .xfaceNegative, .xfaceNegativeInverted, .xfaceSunset:
             .xface
         case .noelRedface, .noelHfr, .halloweenJack, .halloweenHfr, .spring, .summer, .winter: .season
-        case .glassH, .glassFaceRing, .glassFaceDisc, .glassDefault, .glassRedfaceBlue, .glassBeta, .glassXfacePride,
-             .glassXfaceGradientLight, .glassXfaceGradientDark, .glassXfaceGoldOnBlack:
-            .glass
+        case .glassH, .glassFaceRing, .glassFaceDisc, .glassDefault, .glassRedfaceBlue: .glass
         }
     }
 
@@ -232,5 +216,38 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     /// True when the option can be chosen on `date`.
     func isOffered(on date: Date, calendar: Calendar) -> Bool {
         window?.contains(date, calendar: calendar) ?? true
+    }
+}
+
+/// The five Liquid Glass icons dropped by #1651 (Beta, Fierté, Dégradé clair and sombre, Or sur noir): their stored raw value no
+/// longer decodes, so it shows the default, and the system's alternate icon is put back to the default once.
+enum RemovedAppIcons {
+    /// The raw values the store may still hold for a removed icon.
+    static let rawValues: Set<String> = [
+        "glass-beta", "glass-xface-pride", "glass-xface-gradient-light", "glass-xface-gradient-dark", "glass-xface-gold-on-black"
+    ]
+    /// The alternate icon names the system may still report for a removed icon.
+    static let alternateIconNames: Set<String> = [
+        "Icon-GLASS-BETA", "Icon-GLASS-XFACE-PRIDE", "Icon-GLASS-XFACE-GRADIENT-LIGHT", "Icon-GLASS-XFACE-GRADIENT-DARK",
+        "Icon-GLASS-XFACE-GOLD-ON-BLACK"
+    ]
+
+    /// Puts the default icon back when the store or the system still holds a removed one, then writes the option shown to the
+    /// store so it does not run again. A refusal of the system leaves the store as it is: the next launch tries again. An unknown
+    /// value (a newer build's icon) is left alone.
+    @MainActor
+    static func resetIfNeeded(store: any SettingsStore, switcher: any AlternateIconSwitching) async {
+        guard switcher.supportsAlternateIcons else { return }
+        let storedRemoved = rawValues.contains(store.value(for: SettingKey.appIconName))
+        let previousRemoved = store.value(for: SettingKey.appIconPrevious).map(rawValues.contains) ?? false
+        let systemRemoved = switcher.alternateIconName.map(alternateIconNames.contains) ?? false
+        guard storedRemoved || previousRemoved || systemRemoved else { return }
+        if systemRemoved {
+            do { try await switcher.setAlternateIconName(nil) } catch { return }
+        }
+        if storedRemoved || systemRemoved {
+            store.set(AppIconOption.current(store: store, switcher: switcher).rawValue, for: SettingKey.appIconName)
+        }
+        if previousRemoved { store.set(nil, for: SettingKey.appIconPrevious) }
     }
 }
