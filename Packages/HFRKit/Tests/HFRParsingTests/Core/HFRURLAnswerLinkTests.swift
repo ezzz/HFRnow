@@ -40,7 +40,7 @@ struct HFRURLAnswerLinkTests {
         #expect(!HFRURL.answerLink(link, names: TopicID(category: .forum(25), topic: 6510), servedAt: nil))
     }
 
-    @Test("a rewritten link of another topic, another forum, or on a page not at its canonical path names no topic",
+    @Test("a rewritten link of another topic or forum, with a query, or on a page not at its canonical path names no topic",
           arguments: [
               ("https://forum.hardware.fr/hfr/apple/repondre-1712-513.htm#formulaire", page513),
               ("https://forum.hardware.fr/hfr/Discussions/repondre-1711-513.htm#formulaire", page513),
@@ -50,6 +50,10 @@ struct HFRURLAnswerLinkTests {
               (rewritten, "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=513"),
               (rewritten, "https://forum.hardware.fr/hfr/apple/autre-sujet_1712_1.htm"),
               (rewritten, "https://forum.hardware.fr/hfr/Discussions/unique-forum-released-sujet_1711_513.htm"),
+              // A query names no topic the rewritten path can vouch for: `cat` and `post` there are not read, so refused.
+              ("https://forum.hardware.fr/hfr/apple/repondre-1711-513.htm?cat=13#formulaire", page513),
+              ("https://forum.hardware.fr/hfr/apple/repondre-1711-513.htm?post=9999", page513),
+              ("https://forum.hardware.fr/hfr/apple/repondre-1711-513.htm?config=hfr.inc", page513)
           ])
     func refusedRewrittenLink(_ link: String, _ pageURL: String) {
         #expect(!HFRURL.answerLink(link, names: Self.unique, servedAt: pageURL))

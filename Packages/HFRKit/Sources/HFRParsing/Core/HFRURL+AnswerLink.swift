@@ -8,14 +8,15 @@ extension HFRURL {
     /// private conversation (`R61d`, `R298d`), and the rewritten `/hfr/<forum>/repondre-<post>-<page>.htm` on a topic with
     /// none (`subcat=0` in its `hop` form: `R298b`, `R1658a`), which names the forum by its slug, not its number. The
     /// rewritten link names `topic` when its number is the topic's and its forum is the one of the canonical path the page
-    /// was served at (`/hfr/<forum>/…-sujet_<post>_<page>.htm`, of the same topic). Legacy follows the link without any
+    /// was served at (`/hfr/<forum>/…-sujet_<post>_<page>.htm`, of the same topic); HFR writes it with no query (`R1658a`), so a
+    /// rewritten link with one (`?cat=13`) is refused rather than half read. Legacy follows the link without any
     /// check (`ObjCTopicPageWorker.m:164-165`, `MessagesView.swift:4252-4261` @ `87fe0d1c`); a link of another shape, of
     /// another topic or forum, or a page not served at its canonical path, names no topic here.
     public static func answerLink(_ link: String, names topic: TopicID, servedAt pageURL: String?) -> Bool {
         if let named = topicID(in: link) { return named == topic }
         guard
-            let linkPath = URL(string: decodingAmpersands(link))?.path(percentEncoded: true),
-            let rewritten = linkPath.wholeMatch(of: rewrittenAnswerPattern),
+            let linkURL = URL(string: decodingAmpersands(link)), linkURL.query(percentEncoded: true) == nil,
+            let rewritten = linkURL.path(percentEncoded: true).wholeMatch(of: rewrittenAnswerPattern),
             positiveInteger(rewritten.output.2) == topic.topic,
             let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
             CanonicalTopicPath(path: pagePath)?.topic == topic.topic,
