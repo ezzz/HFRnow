@@ -96,7 +96,14 @@ struct BadgeCapsule: View {
 struct StatusLabel: View {
     let text: String
     let symbol: String
-    let tint: Color
+    let tint: AnyShapeStyle
+
+    /// `tint` colours the icon only: a colour, or a theme-aware style such as `.accessibleError` (#1659).
+    init(text: String, symbol: String, tint: some ShapeStyle) {
+        self.text = text
+        self.symbol = symbol
+        self.tint = AnyShapeStyle(tint)
+    }
 
     var body: some View {
         Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(tint) }

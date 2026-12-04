@@ -953,11 +953,12 @@ Each colour of `App/SwiftHFR/Themes/og-clair/` is a value of the captured defaul
 | `separator`, `quoteBorder` | l.67-72 table borders `1px solid #C0C0C0` | `#C0C0C0` |
 | `quoteBackground`, `spoilerBackground` | l.32 `background-color: #FFFFFF` | `#FFFFFF` |
 | `codeBackground`, `codeText` | `R728b` l.86-89 `.fixed, .code{color:#000;background-color:#FFF;border:1px solid #000}` | `#FFFFFF`, `#000000` |
-| `meta`, `textSecondary` | l.26 `.cFondu` `#73818e` | `#4B5762` (change 2) |
+| `textSecondary` | l.26 `.cFondu` `#73818e` | `#4B5762` (change 2) |
+| `meta` | l.26 `.cFondu` `#73818e` | `#434F5A` (change 3) |
 | `selection` | l.33 `.barre` `#C2C3F4` | `#C9CAF5` (change 1) |
 | `unread`, `onUnread` | `R728b` l.43 `.red` `#FF0000` with white text (4.0:1) | `#CC0000` (5.9:1) |
 
-Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's error text on it 4.33:1 → 4.62:1); 2. `textSecondary`/`meta` `#73818e` (3.73:1 on `surface`; the draft's `#566471`) → `#4B5762` (4.67:1 on `selection`, 5.54:1 on `alternateCell`). Ratios are also in the PR of #734.
+Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's error text on it 4.33:1 → 4.62:1); 2. `textSecondary`/`meta` `#73818e` (3.73:1 on `surface`; the draft's `#566471`) → `#4B5762` (4.67:1 on `selection`, 5.54:1 on `alternateCell`); 3. `meta` `#4B5762` → `#434F5A` (#1659: the info line sits under a flagged row's tint pill, `tintedRow`, where `#4B5762` falls to 4.14:1; `#434F5A` holds 4.70:1 there, 5.29:1 on `selection`). Ratios are also in the PR of #734.
 
 ### LOT-193 — Styles of OG gris (#1436, 2026-11-28; #1659, 2026-12-04)
 
@@ -973,11 +974,11 @@ Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's e
 | `onHeaderBand` | l.5 `.cHeader` `#888888` | `#8B8B8B` | `#8E8E8E` | `#8E8E8E` | on `headerBand` 4.68 (captured value 4.33) | unchanged (margin call of #1436) |
 | `textPrimary`, `spoilerText`, `onAccent`, `codeText`, `onPageBar` | l.19-23 `color: #000000` | `#000000` | `#000000` | `#000000` | on `background` 4.62 | captured |
 | `textSecondary` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#000000` | on `background` 4.62 | the dense look draws it on the page, where only near-black reaches 4.5:1 (`#4F5258` is 1.72:1); the rows' info line keeps a grey through `meta` |
-| `meta` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#3C3F45` | on `surface` 4.54 | `#4F5258` is 3.37:1 on `#AAAAAA`: the draft's darker grey of the same hue |
-| `counter` | l.9 `.cCatTopicVIP` `#0000FF` | `#0000B0` | `#0000FF` | `#0000D8` | on `surface` 4.54 | `#0000FF` is 3.70:1 on `#AAAAAA`: the closest passing blue |
+| `meta` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#34373D` | on a red-flagged row with Increase Contrast 4.72 (`surface` 5.14) | `#4F5258` is 3.37:1 on `#AAAAAA`; the draft's `#3C3F45` (4.54) falls to 4.17 under a flag's tint pill (`RowTint`), so a darker grey of the same hue holds on every tinted row |
+| `counter` | l.9 `.cCatTopicVIP` `#0000FF` | `#0000B0` | `#0000FF` | `#0000C0` | on a red-flagged row with Increase Contrast 4.71 (`surface` 5.13) | `#0000FF` is 3.70:1 on `#AAAAAA`; `#0000D9` is the lightest blue that passes on the plain row (4.52) but not on a tinted one: `#0000C0` holds on every tinted row |
 | `link` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | on `readerAlternate` 5.44 | captured |
 | `accentText` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `#000000` | on `background` 4.62 | `#1A2A3C` is 3.21:1 on the page (the tint draws there) |
-| `errorText` (#1659) | l.25 `.exemple` `#8c0000` is the stylesheet's only dark red; the app's `#B00020` | n/a | the app's `#B00020` | `#000000` | on `background` 4.62 | no red reaches 4.5:1 on `#767676` (the darkest that does, `#130000`, reads as black); the app's `#B00020` is 1.61:1 there |
+| `errorText` (#1659) | l.25 `.exemple` `#8c0000` is the stylesheet's only dark red; the app's `#B00020` | n/a | the app's `#B00020` | `#000000` | on `background` 4.62 | no red reaches 4.5:1 on `#767676` (the lightest that does, `#120000` (4.51), reads as black); the app's `#B00020` is 1.61:1 there |
 | `badgeOutline` (#1659) | l.67-72 borders `#000000`; the app's `#5A5A60` | n/a | the app's `#5A5A60` | `#000000` | on `background` 4.62 | the app's grey is 1.51:1 on the page; black, as the forum's cell borders |
 | `pageBar` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | n/a (a fill) | captured |
 | `selection` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C9CAF5` | `#C9CAF5` | `textPrimary`, `errorText` 13.25 | unchanged |

@@ -126,8 +126,9 @@ import Testing
         // One step darker (#757575) the page reads as dark (white text contrasts more), and the rows' black text would turn white.
         let darker = try #require(ThemeRGB(hex: "#757575"))
         #expect(darker.contrast(with: tokens.textPrimary) < darker.contrast(with: ThemeRGB(red: 255, green: 255, blue: 255)))
-        // The forum's `.cFondu` (#4F5258) and `.cCatTopicVIP` (#0000FF) fail on #AAAAAA: the closest passing values.
-        #expect(tokens.resolvedMeta == ThemeRGB(hex: "#3C3F45") && tokens.resolvedCounter == ThemeRGB(hex: "#0000D8"))
+        // The forum's `.cFondu` (#4F5258) and `.cCatTopicVIP` (#0000FF) fail on #AAAAAA: darker values of the same hue that
+        // hold on a flagged row too (`ThemeRowTintTests`).
+        #expect(tokens.resolvedMeta == ThemeRGB(hex: "#34373D") && tokens.resolvedCounter == ThemeRGB(hex: "#0000C0"))
     }
 
     /// Rows of a table theme sit on `alternateCell`: every text a row draws is checked on it (it falls back to `surface`).

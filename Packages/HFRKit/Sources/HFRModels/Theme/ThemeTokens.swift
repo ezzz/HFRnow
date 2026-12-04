@@ -193,7 +193,8 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     /// appearance, written on themed rows), `badgeOutline` (the theme's `badgeOutline` token, else the app's `AccessibleColors`
     /// badge fill: the outlined unread capsule's text and outline) and
     /// `readerAlternate` (the reader's even message, `textPrimary` mixed into `surface` at its strongest, Increase Contrast,
-    /// strength: 7 % in light, 16 % in dark, `reader.css`).
+    /// strength: 7 % in light, 16 % in dark, `reader.css`). `tintedRow` is every tint pill of a topic row (`rowTints`,
+    /// `ThemeTokens+RowTint.swift`, #1659): a rule on it holds on the darkest and the lightest of them.
     public static let contrastRules: [ContrastRule] = [
         // THEMES.md §3.
         ("title", "background"), ("sectionHeader", "background"),
@@ -222,7 +223,10 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         ("textPrimary", "alternateCell"), ("link", "alternateCell"), ("onHeaderBand", "headerBand"), ("onPageBar", "pageBar"),
         // The rows of a table theme alternate `surface` and `alternateCell` (`listStyle: ogTable`): the rest of a row's text too.
         ("textSecondary", "alternateCell"), ("accentText", "alternateCell"), ("systemText", "alternateCell"),
-        ("errorText", "alternateCell"), ("badgeOutline", "alternateCell")
+        ("errorText", "alternateCell"), ("badgeOutline", "alternateCell"),
+        // A flagged or super-favourite topic row carries a tint pill (`RowTint`, #1659): the table look's info line and counters
+        // on it, when the theme defines them (`tintedRowRuleApplies`).
+        ("meta", "tintedRow"), ("counter", "tintedRow")
     ].map { ContrastRule(foreground: $0.0, background: $0.1, minimum: 4.5) }
 
     /// A rule the variant breaks, or a token of a rule that is not opaque.
@@ -277,13 +281,13 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     /// The rules this variant breaks, shown in light (`inLight`, a `light` slot or a light single variant) or in dark; empty when
     /// it meets them all.
     public func contrastViolations(inLight: Bool) -> [Violation] {
-        outlineViolation + Self.contrastRules.compactMap { rule in
+        outlineViolation + Self.contrastRules.filter(tintedRowRuleApplies).compactMap { rule in
             guard let foreground = color(named: rule.foreground, inLight: inLight),
-                  let background = color(named: rule.background, inLight: inLight) else {
+                  let backgrounds = backgrounds(named: rule.background, inLight: inLight) else {
                 return Violation(rule: rule, ratio: 0)
             }
-            guard foreground.isOpaque, background.isOpaque else { return Violation(rule: rule, ratio: 0) }
-            let ratio = foreground.contrast(with: background)
+            guard foreground.isOpaque, backgrounds.allSatisfy(\.isOpaque) else { return Violation(rule: rule, ratio: 0) }
+            let ratio = backgrounds.map { foreground.contrast(with: $0) }.min() ?? 0
             return ratio >= rule.minimum ? nil : Violation(rule: rule, ratio: ratio)
         }
     }

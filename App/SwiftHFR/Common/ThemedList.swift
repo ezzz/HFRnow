@@ -108,10 +108,12 @@ extension View {
     /// aligned with the card and its text inset; the dense look keeps the plain header. Legacy: nothing.
     func themedBandHeader() -> some View { modifier(ThemedBandHeader()) }
 
-    /// The info line of a row (the last poster and date) in the table look's `meta`; unchanged otherwise (#734).
+    /// The info line of a row (the last poster and date) in the table look's `meta` (classic rows only, #1659); unchanged
+    /// otherwise (#734).
     func themedMeta() -> some View { modifier(ThemedTableText(role: .meta)) }
 
-    /// The counters of a row (the page count) in the table look's `counter`; unchanged otherwise (#734).
+    /// The counters of a row (the page count) in the table look's `counter` (classic rows only, #1659); unchanged otherwise
+    /// (#734).
     func themedCounter() -> some View { modifier(ThemedTableText(role: .counter)) }
 
     /// A screen's large title under the theme (#842): `title`, which holds 4.5:1 on `background`. Legacy: nothing.
@@ -204,14 +206,17 @@ private struct ThemedBandHeader: ViewModifier {
     }
 }
 
-/// A row's `meta` or `counter` text in the table look; the content as is for every other theme and Legacy.
+/// A row's `meta` or `counter` text in the table look's classic rows; the content as is for every other theme, Legacy and the
+/// dense look, whose rows sit on the page, where only the row text tokens are checked (#1659: OG gris's `meta` and `counter`
+/// hold on its rows, not on its mid-grey page).
 private struct ThemedTableText: ViewModifier {
     enum Role { case meta, counter }
     let role: Role
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.listLook) private var look
 
     @ViewBuilder func body(content: Content) -> some View {
-        if let table = appearance.listColors?.table {
+        if let table = appearance.listColors?.table, look == .classic {
             content.foregroundStyle(Color(uiColor: role == .meta ? table.meta : table.counter))
         } else {
             content
@@ -356,7 +361,8 @@ struct ThemedErrorStyle: ShapeStyle {
 }
 
 /// Error text that is `AccessibleColors.errorText` under Legacy and the theme's error text under a theme (#1659): for a row
-/// that already used the accessible red under Legacy (the « Plus » destructive entry, an expired account).
+/// that already used the accessible red under Legacy (the « Plus » destructive entry, an expired account, the bookmarks' error
+/// icon).
 struct AccessibleErrorStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         environment.themeAppearance.themeErrorText.map { AnyShapeStyle(Color(uiColor: $0)) } ?? AnyShapeStyle(AccessibleColors.errorText)

@@ -32,10 +32,10 @@
       "headerBand": "#202530",
       "onHeaderBand": "#8E8E8E",
       "alternateCell": "#BBBBBB",
-      "meta": "#3C3F45",
+      "meta": "#34373D",
       "pageBar": "#C2C3F4",
       "onPageBar": "#000000",
-      "counter": "#0000D8",
+      "counter": "#0000C0",
       "errorText": "#000000",
       "badgeOutline": "#000000"
     }

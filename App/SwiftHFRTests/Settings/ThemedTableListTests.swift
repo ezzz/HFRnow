@@ -185,18 +185,19 @@ struct ThemedTableListTests {
         }
     }
 
-    /// A topic row in the table look draws its page count in `counter` (#0000D8), its last post in `meta` (#3C3F45, #1659: the
-    /// closest passing values to the forum's #0000FF and #4F5258 on #AAAAAA); under another theme neither colour is there
-    /// (Swift's text colours differ).
+    /// A topic row in the table look draws its page count in `counter` (#0000C0), its last post in `meta` (#34373D, #1659: the
+    /// forum's #0000FF and #4F5258 darkened to hold on a flagged #AAAAAA row); the dense look (rows on the #767676 page) and
+    /// another theme draw neither colour (Swift's text colours differ).
     @Test func aTopicRowDrawsItsCounterAndMetaInTheTableLook() async throws {
         var topic = TopicSummary(
             topicID: TopicID(category: .forum(13), topic: 1), title: "Sujet d'exemple", path: "/t1",
             starterOrInterlocutors: "user1", readState: .read
         )
         topic.lastPost = LastPost(author: "user1", path: "/t1#bas", date: Date(timeIntervalSince1970: 1_700_000_000))
-        func list(_ id: String) throws -> some View {
+        func list(_ id: String, look: ListLook = .classic) throws -> some View {
             let theme = try model(id)
-            return List { TopicRowView(topic: topic).themedRowText().themedListRow() }.listStyle(.insetGrouped).appTheme(theme)
+            return List { TopicRowView(topic: topic).themedRowText().themedListRow() }.listStyle(.insetGrouped)
+                .environment(\.listLook, look).appTheme(theme)
         }
         func has(_ window: UIWindow, _ color: Int) -> Bool {
             let shot = shot(of: window)
@@ -205,12 +206,16 @@ struct ThemedTableListTests {
         let gris = try show(list("og-gris"))
         defer { gris.isHidden = true }
         try await Task.sleep(for: .milliseconds(800))
-        #expect(has(gris, 0x0000D8), "counter")
-        #expect(has(gris, 0x3C3F45), "meta")
+        #expect(has(gris, 0x0000C0), "counter")
+        #expect(has(gris, 0x34373D), "meta")
+        let dense = try show(list("og-gris", look: .dense))
+        defer { dense.isHidden = true }
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(!has(dense, 0x0000C0) && !has(dense, 0x34373D), "dense")
         let swift = try show(list("swift"))
         defer { swift.isHidden = true }
         try await Task.sleep(for: .milliseconds(800))
-        #expect(!has(swift, 0x0000D8))
+        #expect(!has(swift, 0x0000C0))
     }
 
     @Test func aStandardThemeKeepsOneRowColourAndNoBand() async throws {

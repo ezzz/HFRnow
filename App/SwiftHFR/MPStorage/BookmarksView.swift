@@ -58,7 +58,7 @@ struct BookmarksView: View {
     @ViewBuilder
     private var listContent: some View {
         if let error = model.errorMessage {
-            StatusLabel(text: "Erreur : \(error)", symbol: "exclamationmark.triangle.fill", tint: AccessibleColors.errorText)
+            StatusLabel(text: "Erreur : \(error)", symbol: "exclamationmark.triangle.fill", tint: .accessibleError)
         }
         let bookmarks = model.bookmarks
         if bookmarks.isEmpty {
