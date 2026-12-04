@@ -88,7 +88,12 @@ exit "${STUB_SWIFT_RC:-0}"
 XCRUN = r"""#!/bin/bash
 printf 'xcrun %s\n' "$*" >>"$STUB_LOG"
 case "$1 $2" in
-  "simctl list") cat "$STUB_DIR/devices.json" ;;
+  "simctl list")
+    case "$3" in
+      devicetypes) cat "$STUB_DIR/devicetypes.json" ;;
+      runtimes) cat "$STUB_DIR/runtimes.json" ;;
+      *) exit 1 ;;
+    esac ;;
   "simctl create") echo "NEW-SIM-UDID" ;;
   "simctl delete"|"simctl shutdown") ;;
   "xcresulttool get")
@@ -97,13 +102,21 @@ case "$1 $2" in
 esac
 """
 
-DEVICES = {
-    "com.apple.CoreSimulator.SimRuntime.iOS-26-4": [{"name": "iPhone 16", "deviceTypeIdentifier": "type.old"}],
-    "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4": [{"name": "iPhone 19", "deviceTypeIdentifier": "type.variant"}],
-    "com.apple.CoreSimulator.SimRuntime.iOS-27-2": [{"name": "iPad Pro", "deviceTypeIdentifier": "type.pad"},
-                                                   {"name": "iPhone 17 Pro", "deviceTypeIdentifier": "type.17pro"}],
-    "com.apple.CoreSimulator.SimRuntime.iOS-27-0": [{"name": "iPhone 17", "deviceTypeIdentifier": "type.27-0"}],
-}
+TYPE_PREFIX = "com.apple.CoreSimulator.SimDeviceType."
+RUNTIME_PREFIX = "com.apple.CoreSimulator.SimRuntime."
+# Deliberately listed with the 17e first: the pick must not depend on the order.
+DEVICE_TYPES = [
+    {"identifier": TYPE_PREFIX + "iPhone-17e", "name": "iPhone 17e"},
+    {"identifier": TYPE_PREFIX + "iPhone-18-Pro-Max", "name": "iPhone 18 Pro Max"},
+    {"identifier": TYPE_PREFIX + "iPhone-18-Pro", "name": "iPhone 18 Pro"},
+    {"identifier": TYPE_PREFIX + "iPad-Pro", "name": "iPad Pro"},
+]
+RUNTIMES = [
+    {"identifier": RUNTIME_PREFIX + "iOS-26-4", "isAvailable": True},
+    {"identifier": RUNTIME_PREFIX + "iOS-27-2-iPhone19-4", "isAvailable": True},
+    {"identifier": RUNTIME_PREFIX + "iOS-27-2", "isAvailable": True},
+    {"identifier": RUNTIME_PREFIX + "iOS-27-0", "isAvailable": True},
+]
 
 
 def git(cwd, *args):
@@ -164,7 +177,7 @@ class MacCITests(unittest.TestCase):
         self.log = self.tmp / "stub.log"
         self.work = self.tmp / "work" / f"pr7-{self.head[:8]}"
         self.set_pr()
-        self.set_devices(DEVICES)
+        self.set_devices()
         self.set_results(passed=2997, failed=0)
 
     def set_pr(self, **overrides):
@@ -172,8 +185,9 @@ class MacCITests(unittest.TestCase):
         pr.update(overrides)
         (self.stubs / "pr.json").write_text(json.dumps(pr))
 
-    def set_devices(self, devices):
-        (self.stubs / "devices.json").write_text(json.dumps({"devices": devices}))
+    def set_devices(self, types=None, runtimes=None):
+        (self.stubs / "devicetypes.json").write_text(json.dumps({"devicetypes": types or DEVICE_TYPES}))
+        (self.stubs / "runtimes.json").write_text(json.dumps({"runtimes": runtimes or RUNTIMES}))
 
     def set_results(self, passed, failed, failed_names=()):
         (self.stubs / "summary.json").write_text(json.dumps({"passedTests": passed, "failedTests": failed}))
@@ -260,7 +274,7 @@ class MacCITests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         line = next(l for l in result.stdout.splitlines() if "Local App run:" in l)
         self.assertRegex(line, r"Local App run: #7 head %s — 2997 passed / 0 failed, Release build OK, "
-                               r"Xcode 27\.2 \(27B52\), simulator iOS 27\.0, \d{4}-\d\d-\d\d$" % self.head[:8])
+                               r"Xcode 27\.2 \(27B52\), simulator iPhone 18 Pro iOS 27\.2, \d{4}-\d\d-\d\d$" % self.head[:8])
         body = self.comment()
         self.assertTrue(body.startswith(line.split("] ", 1)[1]))
         self.assertIn("operator", body)
@@ -283,21 +297,48 @@ class MacCITests(unittest.TestCase):
         self.assertIn("-parallel-testing-enabled NO", test_cmd)
         self.assertIn("-destination generic/platform=iOS", release_cmd)
 
-    def test_it_picks_the_simulator_ci_picks_on_a_fresh_device_and_deletes_it(self):
+    def created(self):
+        return next((l for l in self.stub_log().splitlines() if l.startswith("xcrun simctl create")), "")
+
+    def test_it_creates_a_fresh_fixed_device_on_the_newest_plain_ios_27_runtime_and_deletes_it(self):
+        result = self.run_script(PR, "--ignore-load")
+        self.assertEqual(self.created(), f"xcrun simctl create mac-ci-pr7 {TYPE_PREFIX}iPhone-18-Pro {RUNTIME_PREFIX}iOS-27-2")
+        self.assertIn("simulator iPhone 18 Pro iOS 27.2,", result.stdout)
+        self.assertIn("xcrun simctl delete NEW-SIM-UDID", self.stub_log())
+        self.assertNotIn("shutdown", self.stub_log())
+
+    def test_the_device_type_does_not_depend_on_the_order_of_the_installed_types(self):
+        self.set_devices(types=list(reversed(DEVICE_TYPES)))
+        self.run_script(PR, "--ignore-load")
+        self.assertIn(f"{TYPE_PREFIX}iPhone-18-Pro {RUNTIME_PREFIX}iOS-27-2", self.created())
+
+    def test_a_device_specific_runtime_is_never_picked(self):
+        self.set_devices(runtimes=[r for r in RUNTIMES if r["identifier"].endswith(("iOS-27-2-iPhone19-4", "iOS-27-0"))])
+        self.run_script(PR, "--ignore-load")
+        self.assertTrue(self.created().endswith(RUNTIME_PREFIX + "iOS-27-0"), self.created())
+
+    def test_the_device_type_can_be_overridden(self):
+        result = self.run_script(PR, "--ignore-load", MAC_CI_DEVICE_TYPE=TYPE_PREFIX + "iPhone-18-Pro-Max")
+        self.assertIn(f"{TYPE_PREFIX}iPhone-18-Pro-Max {RUNTIME_PREFIX}iOS-27-2", self.created())
+        self.assertIn("simulator iPhone 18 Pro Max iOS 27.2,", result.stdout)
+
+    def test_a_missing_device_type_or_runtime_is_refused_before_anything_is_built(self):
         cases = (
-            (DEVICES, "type.27-0 com.apple.CoreSimulator.SimRuntime.iOS-27-0", "iOS 27.0"),
-            ({k: v for k, v in DEVICES.items() if not k.endswith("iOS-27-0")},
-             "type.17pro com.apple.CoreSimulator.SimRuntime.iOS-27-2", "iOS 27.2"),
+            dict(types=[t for t in DEVICE_TYPES if not t["identifier"].endswith("iPhone-18-Pro")]),
+            dict(runtimes=[RUNTIMES[0], RUNTIMES[1]]),
         )
-        for devices, created, shown in cases:
-            with self.subTest(shown=shown):
-                self.log.unlink(missing_ok=True)
-                self.set_devices(devices)
+        for kwargs in cases:
+            with self.subTest(kwargs=list(kwargs)):
+                self.set_devices(**kwargs)
                 result = self.run_script(PR, "--ignore-load")
-                self.assertIn(f"xcrun simctl create mac-ci-pr7 {created}", self.stub_log())
-                self.assertIn(f"simulator {shown},", result.stdout)
-                self.assertIn("xcrun simctl delete NEW-SIM-UDID", self.stub_log())
-                self.assertNotIn("shutdown", self.stub_log())
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(self.created(), "")
+                self.assert_nothing_built()
+
+    def test_the_device_name_is_in_the_status_description(self):
+        self.run_script(PR, "--ignore-load", "--post")
+        desc = next(s for s in self.statuses() if "app-tests/mac" in s)
+        self.assertIn("simulator iPhone 18 Pro iOS 27.2", desc)
 
     def test_it_builds_the_head_merged_with_the_current_dev_swift_and_cleans_up(self):
         self.run_script(PR, "--ignore-load")
@@ -378,7 +419,7 @@ class MacCITests(unittest.TestCase):
             self.assertIn("-f state=success", row)
             self.assertIn(f"-f context={context}", row)
             self.assertIn("-f target_url=https://github.com/ezzz/HFRnow/pull/7#issuecomment-4242", row)
-        self.assertIn("-f description=2997 passed / 0 failed, Release build OK, Xcode 27.2 (27B52), simulator iOS 27.0", app)
+        self.assertIn("-f description=2997 passed / 0 failed, Release build OK, Xcode 27.2 (27B52), simulator iPhone 18 Pro iOS 27.2", app)
         self.assertIn("-f description=swift test OK, iOS 27 simulator build OK, Xcode 27.2 (27B52)", engine)
         self.assertIn("Local engine run:", self.comment())
 
