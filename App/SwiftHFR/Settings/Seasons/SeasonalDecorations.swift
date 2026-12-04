@@ -17,8 +17,16 @@ private struct SeasonalDecorationsModifier: ViewModifier {
     let model: SeasonalThemeModel
     let isCovered: @MainActor () -> Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Where the screens of this window put the fir (#1652): one store per window, shared by its screens and its overlay. A host
+    /// that sets one (a hosted test) keeps it.
+    @Environment(NoelFirAnchors.self) private var hostAnchors: NoelFirAnchors?
+    @State private var ownAnchors = NoelFirAnchors(pad: UIDevice.current.userInterfaceIdiom == .pad)
 
     func body(content: Content) -> some View {
+        decorated(content).environment(hostAnchors ?? ownAnchors)
+    }
+
+    private func decorated(_ content: Content) -> some View {
         content
             // The Samain art on the screens' backgrounds fades while the witch sweeps (`SamainBackdrop`).
             .environment(\.seasonalDecorationsHidden, model.packing.hidesDecorations)
@@ -33,7 +41,7 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                     ZStack {
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
-                        // The window's one fir, in front of the pile, in its strip below the bars; hidden while a composer is open (#1625).
+                        // The window's one fir, on the bars of the screen on show (#1652); hidden while a composer is open (#1625).
                         if model.showsFir && !model.hasOpenComposer { NoelFirLayer() }
                     }
                     // The keyboard moves none of it: the pile and the fir stay where they are (#1625).

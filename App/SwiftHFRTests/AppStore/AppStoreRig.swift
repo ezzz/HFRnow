@@ -31,7 +31,8 @@ final class AppStoreRig {
         topics: (0..<9).map { AppStoreFixtures.summary($0) }, navigation: PageNavigation(current: 1, last: 1)
     )
 
-    init(initial: SidebarDestination, favoriteCount: Int = 9) throws {
+    /// `replies`: the pages carry a reply form and the app has a composer, so the reader draws its reply button (#1652's shots).
+    init(initial: SidebarDestination, favoriteCount: Int = 9, replies: Bool = false) throws {
         let catalog = ThemeCatalog.bundled
         theme = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         theme.select(try #require(catalog.themes.first { $0.id == "swift" }))
@@ -42,7 +43,16 @@ final class AppStoreRig {
         data.topicHandler = { _, _ in Self.categoryTopics }
         data.pathHandler = { _, _ in Self.categoryTopics }
         data.favoritesHandler = { _ in AppStoreFixtures.favorites(favoriteCount) }
-        let pages = FakeTopicPages { target in Self.readerPage(for: target) }
+        let pages = FakeTopicPages { target in
+            var page = Self.readerPage(for: target)
+            // The page's own answer link, as HFR prints it (`R61d`), so the reader offers a reply.
+            if replies, let topic = page.topicID, case .forum(let category) = topic.category {
+                page.answerURL = URL(
+                    string: "https://forum.hardware.fr/message.php?config=hfr.inc&cat=\(category)&post=\(topic.topic)&page=1&p=1"
+                )
+            }
+            return page
+        }
         self.pages = pages
         let forums = ForumListModel(dataSource: data)
         let privateMessages = FakePrivateMessages()
@@ -63,7 +73,8 @@ final class AppStoreRig {
         )
         environment = AppEnvironment(
             session: HFRSession(), dataSource: data, visibility: ForumVisibility(), currentAccountName: nil, topicPages: pages,
-            reader: services, privateMessages: privateMessages, composer: nil, filteredPosts: .unavailable,
+            reader: services, privateMessages: privateMessages,
+            composer: replies ? ComposerFixture.services(poster: ScriptedPoster([])) : nil, filteredPosts: .unavailable,
             favoriteStores: FavoritesStores(
                 layout: FavoritesLayoutStore(persistence: InMemorySmallStorePersistence()),
                 superFavorites: SuperFavoritesStore(persistence: InMemorySmallStorePersistence()), account: nil

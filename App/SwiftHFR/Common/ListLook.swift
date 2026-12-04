@@ -75,6 +75,8 @@ private struct ListLookModifier: ViewModifier {
             .background(look == .dense && !painted ? DenseListLook.plainBackground : Color.clear)
             .densityListMargins()
             .environment(\.listLook, look)
+            // Noël's fir stands on this list's bars, over its trailing tab (#1652).
+            .noelFirScreen(.list)
     }
 }
 
