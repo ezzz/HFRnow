@@ -12,7 +12,7 @@
 #
 # What it does: refuses a fork PR, a closed PR or one not based on dev-swift; builds a clean detached worktree at the
 # PR's head with dev-swift merged in (as CI's merge ref has it); runs the CI App job's commands, flags included, on a
-# fresh simulator of its own, then the generic Release build; refuses to report when the PR's head moved during the run.
+# fresh simulator of its own (fixed device type, #1668), then the generic Release build; refuses to report when the PR's head moved during the run.
 # With --post it also runs the CI engine job (swift test on HFRKit, the iOS Simulator build of HFRKit-Package), posts the
 # result comment, then one commit status per context on the validated sha (never on a moved head, re-read right before).
 # It builds without the keys file, exactly as CI does (operator, 2026-12-02, #1624): xcodebuild writes every build
@@ -56,7 +56,7 @@ usage() {
 Usage: scripts/mac-ci.sh <PR number> [--post] [--keep] [--ignore-load]
 
 Runs the CI "App build + tests" job of a pull request on this Mac and prints one result line:
-  Local App run: #PR head <sha> — <N> passed / <F> failed, Release build OK|FAILED, Xcode <version>, simulator <runtime>, <date>
+  Local App run: #PR head <sha> — <N> passed / <F> failed, Release build OK|FAILED, Xcode <version>, simulator <device> iOS <runtime>, <date>
 
 Temporary workaround for starved GitHub macOS runners, operator-validated, not the norm
 (docs/agents/ORCHESTRATION.md, "Local App run on the Mac").
@@ -70,7 +70,9 @@ Options:
   -h, --help      this help
 
 Environment: MAC_CI_DIR (work folder, default <repo>/build/mac-ci), MAC_CI_TEST_TIMEOUT_MIN (default 85),
-MAC_CI_ENGINE_TIMEOUT_MIN (default 30).
+MAC_CI_ENGINE_TIMEOUT_MIN (default 30),
+MAC_CI_DEVICE_TYPE (simulator device type, default com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro; the run uses it on the
+newest plain iOS-27-<minor> runtime, not CI's order-dependent pick).
 Exit status: 0 green, 1 tests or a build failed (wins over 3, the warning still prints), 2 refused (nothing reported),
 3 green but the comment or a status could not be posted.
 EOF
@@ -161,24 +163,38 @@ git -C "$WT" -c user.name=mac-ci -c user.email=mac-ci@invalid merge --quiet --no
 ok "Worktree at ${SHORT} + $BASE_BRANCH ${BASE_SHA:0:8}"
 
 # ---------------------------------------------------------------- simulator
-# CI's own pick (ci.yml, "Pick an iPhone simulator on iOS 27.0"): the first iPhone of an iOS 27.0 runtime, else of any
-# iOS 27 runtime, in sorted order. The run then uses a fresh device of that type and runtime, deleted by its UDID at the
-# end, so other sessions' simulators are never touched.
-read -r RUNTIME_ID DEVICE_TYPE < <(xcrun simctl list devices available --json | python3 -c '
+# A FIXED device type on the newest plain iOS 27 runtime (#1668). It no longer mirrors ci.yml's pick (« the first iPhone
+# of an iOS 27.0 runtime »): that order depends on which simulators exist on the Mac, and on 2026-12-04 it moved from
+# iPhone 18 Pro Max to iPhone 17e (390 pt wide), which breaks three hosted tests written for an iPhone 18 Pro. Two runs
+# on one tree must hit the same device. Override the type with MAC_CI_DEVICE_TYPE. The run uses a fresh device,
+# deleted by its UDID at the end, so other sessions' simulators are never touched.
+DEVICE_TYPE_ID="${MAC_CI_DEVICE_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro}"
+TYPES_JSON="$(xcrun simctl list devicetypes --json)" || refuse "Cannot list the simulator device types."
+RUNTIMES_JSON="$(xcrun simctl list runtimes --json)" || refuse "Cannot list the simulator runtimes."
+DEVICE_NAME="$(printf '%s' "$TYPES_JSON" | python3 -c '
 import json, sys
-runtimes = json.load(sys.stdin)["devices"]
-for prefix in ("iOS-27-0", "iOS-27-"):
-    for runtime, devices in sorted(runtimes.items()):
-        if runtime.rsplit(".", 1)[-1].startswith(prefix):
-            for device in devices:
-                if device["name"].startswith("iPhone"):
-                    print(runtime, device["deviceTypeIdentifier"])
-                    sys.exit(0)
-sys.exit("no iPhone simulator on an iOS 27 runtime")
-') || refuse "No iPhone simulator on an iOS 27 runtime."
+for t in json.load(sys.stdin)["devicetypes"]:
+    if t["identifier"] == sys.argv[1]:
+        print(t["name"])
+        sys.exit(0)
+sys.exit(1)
+' "$DEVICE_TYPE_ID")" || refuse "Device type $DEVICE_TYPE_ID is not installed (xcrun simctl list devicetypes)."
+# Exactly iOS-27-<minor>: a device-specific runtime (iOS-27-2-iPhone19-4) never matches.
+RUNTIME_ID="$(printf '%s' "$RUNTIMES_JSON" | python3 -c '
+import json, re, sys
+best = None
+for r in json.load(sys.stdin)["runtimes"]:
+    m = re.fullmatch(r"com\.apple\.CoreSimulator\.SimRuntime\.iOS-27-(\d+)", r["identifier"])
+    if m and r.get("isAvailable", True) and (best is None or int(m.group(1)) > best[0]):
+        best = (int(m.group(1)), r["identifier"])
+if best is None:
+    sys.exit(1)
+print(best[1])
+')" || refuse "No available iOS 27 runtime (iOS-27-<minor>) on this Mac (xcrun simctl list runtimes)."
 RUNTIME_VER="$(printf '%s' "$RUNTIME_ID" | sed -E 's/.*\.iOS-([0-9]+)-([0-9]+).*/\1.\2/')"
-SIM_ID="$(xcrun simctl create "mac-ci-pr$PR" "$DEVICE_TYPE" "$RUNTIME_ID")"
-ok "Simulator mac-ci-pr$PR (iOS $RUNTIME_VER)"
+SIM_ID="$(xcrun simctl create "mac-ci-pr$PR" "$DEVICE_TYPE_ID" "$RUNTIME_ID")" \
+  || refuse "Cannot create a $DEVICE_NAME on $RUNTIME_ID."
+ok "Simulator mac-ci-pr$PR ($DEVICE_NAME, iOS $RUNTIME_VER)"
 
 # ---------------------------------------------------------------- build and test
 XCODE_VERSION="$(xcodebuild -version | awk 'NR==1 {v=$2} /Build version/ {b=$3} END {print v " (" b ")"}')"
@@ -275,7 +291,7 @@ read_head
 [ -n "$NOW_SHA" ] || refuse "Could not read #$PR's head after the run (gh): check it, then post by hand or run again."
 [ "$NOW_SHA" = "$HEAD_SHA" ] || refuse "#$PR's head moved during the run (was $SHORT): nothing reported, run again."
 
-LINE="Local App run: #$PR head $SHORT — $PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator iOS $RUNTIME_VER, $(date -u +%Y-%m-%d)"
+LINE="Local App run: #$PR head $SHORT — $PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator $DEVICE_NAME iOS $RUNTIME_VER, $(date -u +%Y-%m-%d)"
 if [ "$TIMED_OUT" -eq 1 ]; then LINE="$LINE. Test step stopped at $TEST_TIMEOUT_MIN min"
 elif [ "$PASSED" = "?" ]; then LINE="$LINE. Result bundle unreadable (test step exit $TEST_RC)"
 elif [ "$TEST_RC" -ne 0 ] && [ "$FAILED" = "0" ]; then LINE="$LINE. Test step failed (exit $TEST_RC) with no failed test: build or launch error"; fi
@@ -323,7 +339,7 @@ if [ "$POST" -eq 1 ]; then
   else
     app_state=failure; [ "$APP_GREEN" -eq 1 ] && app_state=success
     eng_state=failure; [ "$ENGINE_GREEN" -eq 1 ] && eng_state=success
-    app_desc="$PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator iOS $RUNTIME_VER"
+    app_desc="$PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator $DEVICE_NAME iOS $RUNTIME_VER"
     [ "$TIMED_OUT" -eq 0 ] || app_desc="$app_desc, test step timed out"
     eng_desc="swift test $ENGINE_TEST, iOS 27 simulator build $ENGINE_BUILD, Xcode $XCODE_VERSION"
     if post_status "$HEAD_SHA" "$CTX_APP" "$app_state" "$app_desc" "$COMMENT_URL" \
