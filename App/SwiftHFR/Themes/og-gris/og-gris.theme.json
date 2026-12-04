@@ -8,15 +8,15 @@
   "listStyle": "ogTable",
   "variants": {
     "any": {
-      "background": "#D5D5D5",
-      "surface": "#DCDCDC",
+      "background": "#767676",
+      "surface": "#AAAAAA",
       "surfaceRaised": "#202530",
-      "title": "#202530",
+      "title": "#000000",
       "textPrimary": "#000000",
-      "textSecondary": "#4F5258",
-      "sectionHeader": "#202530",
+      "textSecondary": "#000000",
+      "sectionHeader": "#000000",
       "accent": "#F18F18",
-      "accentText": "#1A2A3C",
+      "accentText": "#000000",
       "onAccent": "#000000",
       "separator": "#000000",
       "link": "#1A2A3C",
@@ -31,11 +31,13 @@
       "selection": "#C9CAF5",
       "headerBand": "#202530",
       "onHeaderBand": "#8E8E8E",
-      "alternateCell": "#E8E8E8",
-      "meta": "#4F5258",
+      "alternateCell": "#BBBBBB",
+      "meta": "#3C3F45",
       "pageBar": "#C2C3F4",
       "onPageBar": "#000000",
-      "counter": "#0000FF"
+      "counter": "#0000D8",
+      "errorText": "#000000",
+      "badgeOutline": "#000000"
     }
   }
 }

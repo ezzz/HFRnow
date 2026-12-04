@@ -959,30 +959,33 @@ Each colour of `App/SwiftHFR/Themes/og-clair/` is a value of the captured defaul
 
 Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's error text on it 4.33:1 → 4.62:1); 2. `textSecondary`/`meta` `#73818e` (3.73:1 on `surface`; the draft's `#566471`) → `#4B5762` (4.67:1 on `selection`, 5.54:1 on `alternateCell`). Ratios are also in the PR of #734.
 
-### LOT-193 — Styles of OG gris (#1436, 2026-11-28)
+### LOT-193 — Styles of OG gris (#1436, 2026-11-28; #1659, 2026-12-04)
 
-`App/SwiftHFR/Themes/og-gris/`: the grey skin's stylesheet `R728c` (line numbers of `R728c-stylesheet-grey-skin.css`; `R728b` for the rules both skins share) with the page and the rows **lightened by the operator's decision of 2026-11-28** (#1436, option a): the forum's `#666666` page and `#AAAAAA` rows cannot reach 4.5:1 with the app's error text (`#B00020` light, `#FF827A` dark) and badge colours, which a theme cannot override. « Draft » is `docs/assets/themes/tokens/themes.json`; ratios are WCAG 2.x, computed with the engine's rules (THEMES.md §3, LOT-188), the worst pair of each token.
+`App/SwiftHFR/Themes/og-gris/`: the grey skin's stylesheet `R728c` (line numbers of `R728c-stylesheet-grey-skin.css`; `R728b` for the rules both skins share). **Reversal of #1436 (a), operator 2026-12-04 (#1659)**: the accessible light grey shipped on 2026-11-28 (page `#D5D5D5`, rows `#DCDCDC` / `#E8E8E8`) read too close to OG clair; OG gris now ships the forum's mid grey, which the operator's device screenshots of the web forum confirm (page `#666666`, rows `#AAAAAA` / `#BBBBBB`, band `#202530`, quotes `#EEEEEE`, sampled; the screenshots stay off the repository). The app's shared error text and badge grey cannot reach 4.5:1 there, so the theme gives its own (`errorText`, `badgeOutline`, optional tokens of #1659). « Draft » is `docs/assets/themes/tokens/themes.json`; « 2026-11-28 » the light grey it replaces; ratios are WCAG 2.x, computed with the engine's rules (THEMES.md §3, LOT-188), the worst pair of each token.
 
-| Token | Source | Draft | Shipped | Worst pair (ratio) | Why |
-|---|---|---|---|---|---|
-| `background` | l.2 `body` `#666666` | `#666666` | `#D5D5D5` | `badgeOutline` 4.67, `errorText` 4.99 | decision (a): light grey; derived |
-| `surface` | l.11 `.cBackTab1` `#aaaaaa` | `#AAAAAA` | `#DCDCDC` | `errorText` 5.34, `badgeOutline` 4.99 | decision (a); derived |
-| `alternateCell` | l.14 `#BBBBBB` | `#BBBBBB` | `#E8E8E8` | `textPrimary` 17.14 | decision (a); derived |
-| `title`, `sectionHeader` | l.4 `.cBackHeader` `#202530` (the draft's `#FFFFFF` was for the dark page; l.10 `.fondForumSupercat` `#888888` is 1.62:1 on `#666666`) | `#FFFFFF` | `#202530` | on `background` 10.45 | the forum's header colour on the light page |
-| `surfaceRaised`, `headerBand` | l.4 `.cBackHeader` | `#202530` | `#202530` | n/a | captured |
-| `onHeaderBand` | l.5 `.cHeader` `#888888` | `#8B8B8B` | `#8E8E8E` | on `headerBand` 4.68 (captured value 4.33) | captured `#888888` fails (4.33); the draft `#8B8B8B` passes by 0.003 (4.503), too thin a margin for a rounding of the ratio, so `#8E8E8E` (the draft is not wrong, #1436 said it stays: this is the margin call) |
-| `textPrimary`, `spoilerText`, `onAccent`, `codeText` | l.19-23 `color: #000000` | `#000000` | `#000000` | on `selection` 13.25 | captured |
-| `textSecondary`, `meta` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | on `surface` 5.71, `selection` 4.94 | the captured value passes on the light rows (the draft's `#3C3F45` was for the mid-grey) |
-| `counter` | l.9 `.cCatTopicVIP` `#0000FF` | `#0000B0` | `#0000FF` | on `surface` 6.27, `alternateCell` 7.01 | the captured value passes (the draft's `#0000B0` was for the mid-grey) |
-| `link`, `accentText` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `accentText` on `selection` 9.20 | captured |
-| `pageBar` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | n/a (a fill) | captured |
-| `onPageBar` | l.19-23 row text `#000000` (the stylesheet gives the bar no text colour; the page numbers sit on it) | `#000000` | `#000000` | on `pageBar` 12.41 | draft |
-| `selection` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C9CAF5` | `errorText` 4.62 (captured 4.33) | raised to pass (as OG clair, change 1) |
-| `separator`, `quoteBorder` | l.67-72 `1px solid #000000` | `#000000` | `#000000` | n/a | captured |
-| `quoteBackground`, `spoilerBackground` | l.32 `#eeeeee` | `#EEEEEE` | `#EEEEEE` | `textSecondary` 6.75 | captured |
-| `codeBackground` | `R728b` l.86-89 `.fixed, .code` `#FFF` | `#FFFFFF` | `#FFFFFF` | n/a | captured |
-| `unread`, `onUnread` | `R728b` l.43 `.red` `#FF0000` + white (4.0:1) | `#CC0000`, `#FFFFFF` | `#CC0000`, `#FFFFFF` | 5.89 | raised (as OG clair) |
-| `accent` | logo bitmap (« Forum logo colour »), a fill only | `#F18F18` | `#F18F18` | n/a | captured |
+| Token | Source | Draft | 2026-11-28 | Shipped | Worst pair (ratio) | Why |
+|---|---|---|---|---|---|---|
+| `background` | l.2 `body` `#666666` | `#666666` | `#D5D5D5` | `#767676` | `textPrimary`, `systemText` 4.62 | `#666666` is 3.66:1 under black text, and white text would fail on the rows (2.32): `#767676` is the closest page where black reaches 4.5:1 and the variant reads as light (`#757575` reads as dark) |
+| `surface` | l.11 `.cBackTab1` `#aaaaaa` | `#AAAAAA` | `#DCDCDC` | `#AAAAAA` | `meta` 4.54 | captured |
+| `alternateCell` | l.14 `#BBBBBB` | `#BBBBBB` | `#E8E8E8` | `#BBBBBB` | `meta` 5.50 | captured |
+| `title`, `sectionHeader` | l.19-23 text `#000000` (the forum's text on the page is black; l.4 `#202530` is 3.38:1 on `#767676`, l.10 `#888888` 1.28:1) | `#FFFFFF` | `#202530` | `#000000` | on `background` 4.62 | black, as the forum's page text |
+| `surfaceRaised`, `headerBand` | l.4 `.cBackHeader` | `#202530` | `#202530` | `#202530` | n/a | captured |
+| `onHeaderBand` | l.5 `.cHeader` `#888888` | `#8B8B8B` | `#8E8E8E` | `#8E8E8E` | on `headerBand` 4.68 (captured value 4.33) | unchanged (margin call of #1436) |
+| `textPrimary`, `spoilerText`, `onAccent`, `codeText`, `onPageBar` | l.19-23 `color: #000000` | `#000000` | `#000000` | `#000000` | on `background` 4.62 | captured |
+| `textSecondary` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#000000` | on `background` 4.62 | the dense look draws it on the page, where only near-black reaches 4.5:1 (`#4F5258` is 1.72:1); the rows' info line keeps a grey through `meta` |
+| `meta` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#3C3F45` | on `surface` 4.54 | `#4F5258` is 3.37:1 on `#AAAAAA`: the draft's darker grey of the same hue |
+| `counter` | l.9 `.cCatTopicVIP` `#0000FF` | `#0000B0` | `#0000FF` | `#0000D8` | on `surface` 4.54 | `#0000FF` is 3.70:1 on `#AAAAAA`: the closest passing blue |
+| `link` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | on `readerAlternate` 5.44 | captured |
+| `accentText` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `#000000` | on `background` 4.62 | `#1A2A3C` is 3.21:1 on the page (the tint draws there) |
+| `errorText` (#1659) | l.25 `.exemple` `#8c0000` is the stylesheet's only dark red; the app's `#B00020` | n/a | the app's `#B00020` | `#000000` | on `background` 4.62 | no red reaches 4.5:1 on `#767676` (the darkest that does, `#130000`, reads as black); the app's `#B00020` is 1.61:1 there |
+| `badgeOutline` (#1659) | l.67-72 borders `#000000`; the app's `#5A5A60` | n/a | the app's `#5A5A60` | `#000000` | on `background` 4.62 | the app's grey is 1.51:1 on the page; black, as the forum's cell borders |
+| `pageBar` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | n/a (a fill) | captured |
+| `selection` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C9CAF5` | `#C9CAF5` | `textPrimary`, `errorText` 13.25 | unchanged |
+| `separator`, `quoteBorder` | l.67-72 `1px solid #000000` | `#000000` | `#000000` | `#000000` | n/a | captured |
+| `quoteBackground`, `spoilerBackground` | l.32 `#eeeeee` | `#EEEEEE` | `#EEEEEE` | `#EEEEEE` | `link` 12.57 | captured |
+| `codeBackground` | `R728b` l.86-89 `.fixed, .code` `#FFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | n/a | captured |
+| `unread`, `onUnread` | `R728b` l.43 `.red` `#FF0000` + white (4.0:1) | `#CC0000`, `#FFFFFF` | `#CC0000`, `#FFFFFF` | `#CC0000`, `#FFFFFF` | 5.89 | raised (as OG clair) |
+| `accent` | logo bitmap (« Forum logo colour »), a fill only | `#F18F18` | `#F18F18` | `#F18F18` | n/a | captured |
 
 ### `aq.super-h.fr`: server source (secondary, not a capture)
 

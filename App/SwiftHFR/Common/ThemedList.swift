@@ -96,9 +96,10 @@ extension View {
     /// Legacy: nothing.
     func themedSectionHeader() -> some View { modifier(ThemedListText(role: .sectionHeader)) }
 
-    /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes `AccessibleColors.errorText`
-    /// (the system red measures 3.75:1 on some themes' `surface`). The system still dims it when disabled, explicit style
-    /// included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity is added here. Never on a `.plain`
+    /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes the theme's error text
+    /// (`ThemeAppearance.themeErrorText`, #1659; the system red measures 3.75:1 on some themes' `surface`). The system still
+    /// dims it when disabled, explicit style included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity
+    /// is added here. Never on a `.plain`
     /// button (the role's red does not reach its glyph), an alert, a dialog, a swipe action or a toolbar. Legacy: nothing.
     func themedDestructive() -> some View { modifier(ThemedDestructive()) }
 
@@ -222,8 +223,8 @@ private struct ThemedDestructive: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
     @ViewBuilder func body(content: Content) -> some View {
-        if appearance.listColors != nil {
-            content.foregroundStyle(AccessibleColors.errorText)
+        if appearance.listColors != nil, let error = appearance.themeErrorText {
+            content.foregroundStyle(Color(uiColor: error))
         } else {
             content
         }
@@ -342,15 +343,32 @@ extension ThemedSection where Header == Text, Footer == EmptyView {
     }
 }
 
-/// Error text on a list row (#842): the system red for Legacy, as before; under a theme the app's `AccessibleColors.errorText`,
-/// which the theme's contrast test checks on `surface` (`errorText`): the system red is under 4.5:1 on some themes' rows.
+/// Error text on a list row (#842): the system red for Legacy, as before; under a theme its error text (`themeErrorText`: its
+/// `errorText` token, else the app's `AccessibleColors.errorText`, #1659), which the theme's contrast test checks on its rows: the
+/// system red is under 4.5:1 on some themes' rows.
 struct ThemedErrorStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        environment.themeAppearance.listColors == nil ? AnyShapeStyle(Color.red) : AnyShapeStyle(AccessibleColors.errorText)
+        guard environment.themeAppearance.listColors != nil, let error = environment.themeAppearance.themeErrorText else {
+            return AnyShapeStyle(Color.red)
+        }
+        return AnyShapeStyle(Color(uiColor: error))
+    }
+}
+
+/// Error text that is `AccessibleColors.errorText` under Legacy and the theme's error text under a theme (#1659): for a row
+/// that already used the accessible red under Legacy (the « Plus » destructive entry, an expired account).
+struct AccessibleErrorStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.themeAppearance.themeErrorText.map { AnyShapeStyle(Color(uiColor: $0)) } ?? AnyShapeStyle(AccessibleColors.errorText)
     }
 }
 
 extension ShapeStyle where Self == ThemedErrorStyle {
     /// `ThemedErrorStyle`: `.red` for Legacy, the accessible error colour under a theme.
     static var themedError: ThemedErrorStyle { ThemedErrorStyle() }
+}
+
+extension ShapeStyle where Self == AccessibleErrorStyle {
+    /// `AccessibleErrorStyle`: the accessible error colour for Legacy, the theme's error text under a theme.
+    static var accessibleError: AccessibleErrorStyle { AccessibleErrorStyle() }
 }

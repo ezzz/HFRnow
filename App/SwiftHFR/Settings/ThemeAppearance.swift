@@ -98,6 +98,22 @@ struct ThemeAppearance: Equatable, Sendable {
         themeVariants.map { Self.dynamic(light: $0.light[keyPath: token], dark: $0.dark[keyPath: token]) }
     }
 
+    /// The error text of a themed row (#842): the theme's `errorText` token, else the app's `AccessibleColors.errorText`, per
+    /// appearance (#1659); nil for Legacy.
+    var themeErrorText: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedErrorText(inLight: true), dark: $0.dark.resolvedErrorText(inLight: false))
+        }
+    }
+
+    /// The outlined unread capsule's text and outline: the theme's `badgeOutline` token, else the app's badge grey, per appearance
+    /// (#1659); nil for Legacy.
+    var themeBadgeOutline: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedBadgeOutline(inLight: true), dark: $0.dark.resolvedBadgeOutline(inLight: false))
+        }
+    }
+
     /// The appearance a single-variant theme imposes (« clair = sombre »: the system's text and chrome must match its one
     /// palette), or nil: Legacy and two-variant themes follow the "Thème" picker.
     var forcedColorScheme: ColorScheme? {

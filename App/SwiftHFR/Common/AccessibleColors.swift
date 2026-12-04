@@ -69,7 +69,8 @@ enum AccessibleColors {
 
 /// A count capsule ("3", "non lu") that reads at 4.5:1: filled, or outlined for the quieter state (#646). A gallery theme
 /// (LOT-188) fills it with its `unread` and `onUnread` tokens (THEMES.md §3, 4.5:1 by its contrast test); the outlined state
-/// stays on these colours, which the theme's contrast test checks on its rows' `surface` (`badgeOutline`, #842).
+/// is drawn in the theme's `badgeOutline` (its token, else these colours), which its contrast test checks on its rows (#842,
+/// #1659).
 struct BadgeCapsule: View {
     let text: String
     var isBold = false
@@ -80,13 +81,14 @@ struct BadgeCapsule: View {
     var body: some View {
         let fill = appearance.themeColor(\.unread).map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeFill)
         let onFill = appearance.themeColor(\.onUnread).map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeText)
+        let outline = appearance.themeBadgeOutline.map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeFill)
         Text(text)
             .scaledFont(.caption2)
             .fontWeight(isBold ? .bold : .regular)
-            .foregroundStyle(isOutlined ? AccessibleColors.color(.badgeFill) : onFill)
+            .foregroundStyle(isOutlined ? outline : onFill)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background { if !isOutlined { Capsule().fill(fill) } }
-            .overlay { if isOutlined { Capsule().strokeBorder(AccessibleColors.color(.badgeFill), lineWidth: 1) } }
+            .overlay { if isOutlined { Capsule().strokeBorder(outline, lineWidth: 1) } }
     }
 }
 
