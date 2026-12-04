@@ -3,13 +3,28 @@ import UIKit
 
 /// A clear view behind a screen that sets the screen's container backgrounds (`AppScreenBackground`): they reach the navigation
 /// container from there as from the screen, and their structure changes here, never the screen's (#1673).
+///
+/// Back to the system's fill (#1673, reviews r1 and r2 of #1675): a container background clears the fill of the stack screen's
+/// own hosting view (`backgroundColor` nil, LOT-122), and SwiftUI does not give it back when the background goes, so a living
+/// screen changed back to Standard showed what is behind it (measured: the whole window, on a stack root, a pushed screen and a
+/// root covered during the change). A screen of a window's stack that showed a container background therefore keeps one in
+/// Standard: the dynamic `systemBackground`, the fill SwiftUI gives such a screen (measured), so a later flip follows. Set through
+/// SwiftUI, it is drawn whenever the screen is, covered ones included, with no UIKit write to time. A split view's column and a
+/// presented stack (sheet, cover) keep no such background: their fills came back on their own (measured). A screen with no stack,
+/// the composer's full-screen cover (`ReaderComposerPresenter.swift:55`), has no container to clear (measured, « cover »).
 struct ScreenFillCarrier: View {
     let fill: ThemeAppearance.ScreenFill
     let decorations: String?
     let scheme: ColorScheme
+    /// The screen showed a container background (any fill but the system's).
+    @State private var showedContainerBackground = false
+    /// The screen is in a window's stack: not a split view's column, not a presented stack (`StackPlacementProbe`).
+    @State private var inWindowStack = false
 
     var body: some View {
-        backgrounds.background { ScreenFillRestorer(isSystem: fill == .system) }
+        backgrounds
+            .background { StackPlacementProbe { inWindowStack = $0 } }
+            .onChange(of: fill, initial: true) { if fill != .system { showedContainerBackground = true } }
     }
 
     @ViewBuilder private var backgrounds: some View {
@@ -40,76 +55,54 @@ struct ScreenFillCarrier: View {
                 // A column of a split view (iPad sidebar, content, detail) has its own container, set the same way.
                 .containerBackground(for: .navigationSplitView) { if dark { fill } }
         case .system:
-            Color.clear
+            if showedContainerBackground, inWindowStack {
+                Color.clear.containerBackground(for: .navigation) { Color(uiColor: .systemBackground) }
+            } else {
+                // Standard from the start: no container background at all (an empty one clears the stack's fill, LOT-122).
+                Color.clear
+            }
         }
     }
 }
 
-/// Gives the screen's own hosting view its fill back when the screen goes back to the system's (#1673, review r1 of #1675). A
-/// container background clears the fill of the screen's hosting view (`backgroundColor` nil, LOT-122); a screen that outlives the
-/// change back to Standard keeps it cleared, so a stack showed what is behind it (measured: the whole window, on a stack root and
-/// on a pushed screen; a split column and a sheet were fine). The fill restored is the one the screen had when first seen, or,
-/// when its container background had already cleared it, the one SwiftUI gives a stack's screen (`stackFill`).
-private struct ScreenFillRestorer: UIViewRepresentable {
-    let isSystem: Bool
+/// Tells where the screen it sits in is: true in a window's stack, false in a split view's column, a presented stack, or no stack.
+private struct StackPlacementProbe: UIViewRepresentable {
+    let report: (Bool) -> Void
 
-    final class Anchor: UIView {
-        var isSystem = true {
-            didSet { if isSystem, !oldValue { scheduleRestore() } }
-        }
-        /// The screen's fill when first seen; `.none` until then.
-        private var systemFill: UIColor??
+    final class Probe: UIView {
+        var report: (Bool) -> Void = { _ in }
+        private var reported: Bool?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil, systemFill == nil else { return }
-            systemFill = .some(screen?.view.backgroundColor)
+            guard window != nil else { return }
+            let inWindowStack = Self.inWindowStack(from: self)
+            guard inWindowStack != reported else { return }
+            reported = inWindowStack
+            // Outside SwiftUI's update of the view that owns the state.
+            Task { @MainActor [report] in report(inWindowStack) }
         }
 
-        /// The screen's view, that of the enclosing stack's controller that holds this anchor (a stack's screen is a hosting view
-        /// whose next responder is not its controller, measured, so the controller is found from the stack).
-        private var screen: (view: UIView, stack: UINavigationController)? {
-            var responder = next
+        static func inWindowStack(from view: UIView) -> Bool {
+            var responder = view.next
             while let current = responder, !(current is UINavigationController) { responder = current.next }
-            guard let stack = responder as? UINavigationController,
-                  let view = stack.viewControllers.lazy.compactMap(\.viewIfLoaded).first(where: { isDescendant(of: $0) })
-            else { return nil }
-            return (view, stack)
-        }
-
-        /// After SwiftUI's own update, which clears the fill with the container background gone.
-        private func scheduleRestore() {
-            Task { @MainActor [weak self] in self?.restore() }
-        }
-
-        private func restore() {
-            guard isSystem, let screen, screen.view.backgroundColor == nil else { return }
-            let seen = systemFill.flatMap(\.self)
-            guard let fill = seen ?? Self.stackFill(of: screen.stack) else { return }
-            screen.view.backgroundColor = fill
-        }
-
-        /// The fill SwiftUI gives a screen of a stack, for a screen first seen with its container background already applied
-        /// (measured: `systemBackground` in a window's stack; nil in a sheet's, over the sheet's own glass). Nil, so untouched,
-        /// in a split view's column, which keeps its fill through the change (measured), and in a sheet.
-        static func stackFill(of stack: UINavigationController) -> UIColor? {
-            var top: UIViewController = stack
+            guard var top = responder as? UIViewController else { return false }
             while let parent = top.parent {
-                if parent is UISplitViewController { return nil }
+                if parent is UISplitViewController { return false }
                 top = parent
             }
-            return top.presentingViewController == nil ? .systemBackground : nil
+            return top.presentingViewController == nil
         }
     }
 
-    func makeUIView(context: Context) -> Anchor {
-        let anchor = Anchor()
-        anchor.isUserInteractionEnabled = false
-        anchor.isSystem = isSystem
-        return anchor
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.isUserInteractionEnabled = false
+        probe.report = report
+        return probe
     }
 
-    func updateUIView(_ anchor: Anchor, context: Context) {
-        anchor.isSystem = isSystem
+    func updateUIView(_ probe: Probe, context: Context) {
+        probe.report = report
     }
 }

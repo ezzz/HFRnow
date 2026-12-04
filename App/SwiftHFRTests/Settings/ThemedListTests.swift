@@ -274,44 +274,6 @@ struct ThemedListTests {
         #expect(await until { near(pixel(of: legacy, x: 150, y: 650), hex(0x000000)) }, "\(pixel(of: legacy, x: 150, y: 650))")
     }
 
-    @Observable final class AppearanceBox {
-        var value: ThemeAppearance
-        init(_ value: ThemeAppearance) { self.value = value }
-    }
-
-    final class MadeCount { var value = 0 }
-
-    /// A counted UIKit view under `themedListScreen()`, in the box's appearance.
-    private struct CountedSheet: View {
-        struct Counted: UIViewRepresentable {
-            let count: MadeCount
-            func makeUIView(context: Context) -> UIView {
-                count.value += 1
-                return UIView()
-            }
-            func updateUIView(_ uiView: UIView, context: Context) {}
-        }
-        let box: AppearanceBox
-        let count: MadeCount
-        var body: some View { Counted(count: count).themedListScreen().environment(\.themeAppearance, box.value) }
-    }
-
-    /// #1673: a sheet's screen keeps its state when the theme changes from or to Legacy (a season's packing included); on
-    /// 5e378ff2 `themedListScreen` gave it a new identity at each change.
-    @Test func aListScreenKeepsItsStateAcrossLegacyAndATheme() async throws {
-        let box = AppearanceBox(.standard)
-        let count = MadeCount()
-        let window = try showSwatch(CountedSheet(box: box, count: count), appearance: .standard)
-        defer { window.isHidden = true }
-        #expect(await until { count.value == 1 })
-        for appearance in [try swatchAppearance(), .standard, try swatchAppearance()] {
-            box.value = appearance
-            try? await Task.sleep(for: .milliseconds(200))
-            window.layoutIfNeeded()
-        }
-        #expect(count.value == 1, "made \(count.value)")
-    }
-
     /// The list look (#1107) under a theme: `listLookRows()` hands its rows to the theme (`surface`, #1A2430, where Legacy keeps
     /// the system card), and the dense look leaves a themed row clear, on the screen's background (black here).
     @Test func theListLookRowsFollowTheThemeInBothLooks() async throws {

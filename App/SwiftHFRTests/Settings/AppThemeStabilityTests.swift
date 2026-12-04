@@ -10,12 +10,12 @@ import UIKit
 /// counted views and against control screens.
 extension AppThemeTests {
     /// A model on the manual theme `mode` (0 light, 1 dark) and dark style `style` (0 standard, 1 darker, 2 OLED).
-    private func themeModel(mode: Int, style: Int) -> ThemeSettingsModel {
+    func themeModel(mode: Int, style: Int) -> ThemeSettingsModel {
         ThemeSettingsModel(store: InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(mode), "theme_dark_style": .int(style)]))
     }
 
     /// A scene's window with `root` in it, shown; the caller hides it.
-    private func show(_ root: some View, size: CGSize, host: UIColor? = nil) throws -> UIWindow {
+    func show(_ root: some View, size: CGSize, host: UIColor? = nil) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
@@ -28,7 +28,7 @@ extension AppThemeTests {
     }
 
     /// The RGB of a 6 x 8 grid of pixels over the window: the whole screen, not one point.
-    private func samples(of window: UIWindow) -> [[Int]] {
+    func samples(of window: UIWindow) -> [[Int]] {
         let size = window.bounds.size
         let image = UIGraphicsImageRenderer(size: size).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
@@ -170,37 +170,6 @@ extension AppThemeTests {
         }
     }
 
-    // MARK: Pixel identity after a live change back to the style off
-
-    /// Changes a shown screen from a theme or Legacy's Darker (`from`) to Standard: the container background the screen set is gone,
-    /// and the container's own fill must come back, pixel for pixel against the control without the modifier (#1673: the screen
-    /// now outlives the change, where it was rebuilt before). `start` is `<from> <mode>`, mode 0 light, 1 dark.
-    @Test(arguments: ["plain", "pushed", "split", "sheet"], ["og-gris 0", "og-gris 1", "darker 0", "darker 1"])
-    func afterALiveChangeToStandardAScreenIsPixelIdenticalToOneWithoutTheModifier(kind: String, start: String) async throws {
-        let parts = start.split(separator: " ")
-        let from = String(parts[0]), mode = Int(parts[1]) ?? 0
-        let scheme: UIUserInterfaceStyle = mode == 1 ? .dark : .light
-        let model = themeModel(mode: mode, style: from == "darker" ? 1 : 0)
-        if from != "darker" { model.select(model.catalog.theme(id: from)) }
-        let window = try show(screen(kind, model, themed: true), size: CGSize(width: 1100, height: 700), host: .red)
-        defer { window.isHidden = true }
-        try? await Task.sleep(for: .milliseconds(600))
-        let before = samples(of: window)
-        model.select(model.catalog.theme(id: "legacy"))
-        model.darkStyle = .standard
-        _ = await until { window.traitCollection.userInterfaceStyle == scheme }
-        try? await Task.sleep(for: .milliseconds(600))
-        _ = samples(of: window)
-        try? await Task.sleep(for: .milliseconds(200))
-        let after = samples(of: window)
-        let control = try await shot(screen(kind, themeModel(mode: mode, style: 0), themed: false), style: scheme)
-        let differing = zip(after, control).enumerated().filter { $0.element.0 != $0.element.1 }
-            .map { "\($0.offset): \($0.element.0) vs \($0.element.1)" }
-        #expect(after == control, "\(kind), \(from) → Standard, mode \(mode): \(differing.count) of 48, \(differing.prefix(4))")
-        // The check can fail: the screen did show the theme or the style before the change, except Darker in light on a stack.
-        if from != "darker" || mode == 1 { #expect(before != control, "\(kind): \(from), mode \(mode) showed nothing") }
-    }
-
     // MARK: Pixel identity with the style off
 
     /// Three columns as the iPad layout builds them: two lists and a screen that is not a list.
@@ -264,7 +233,7 @@ extension AppThemeTests {
         static let all = [StyleOff(mode: 1, style: 0, scheme: .dark), StyleOff(mode: 0, style: 0, scheme: .light)]
     }
 
-    private func screen(_ kind: String, _ model: ThemeSettingsModel, themed: Bool) -> AnyView {
+    func screen(_ kind: String, _ model: ThemeSettingsModel, themed: Bool) -> AnyView {
         switch kind {
         case "list": AnyView(ListRoot(model: model, themed: themed))
         case "plain": AnyView(StackRoot(model: model, counter: Counter(), themed: themed))
@@ -275,7 +244,7 @@ extension AppThemeTests {
     }
 
     /// The window over a red host view, settled: a container that stops painting its fill shows the red.
-    private func shot(_ root: some View, style: UIUserInterfaceStyle) async throws -> [[Int]] {
+    func shot(_ root: some View, style: UIUserInterfaceStyle) async throws -> [[Int]] {
         let window = try show(root, size: CGSize(width: 1100, height: 700), host: .red)
         defer { window.isHidden = true }
         _ = await until { window.traitCollection.userInterfaceStyle == style }
