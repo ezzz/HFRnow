@@ -16,8 +16,8 @@ final class NoelPackingModel {
         var scene: UUID?
         /// « Allez on remballe » was announced to VoiceOver, by whichever scene played it.
         var announced = false
-        /// Cut for good while `scene` played it: the elves are gone but the theme stays drawn, so the screens it wraps are not
-        /// rebuilt while the keyboard, a sheet or an alert comes up (LOT-122: a change of fill structure gives them a new
+        /// Cut for good while `scene` played it: the elves are gone but the theme stays drawn, so the screens it wraps do not
+        /// change look while the keyboard, a sheet or an alert comes up (before #1673 the change of fill also gave them a new
         /// identity). It goes once `scene`'s screen is clear again, or when `scene` leaves.
         var held = false
 

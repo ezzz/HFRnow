@@ -131,8 +131,8 @@ struct ThemeAppearance: Equatable, Sendable {
         }
     }
 
-    /// What paints behind every screen (`appScreenBackground()`). The case decides the view structure: only a change of theme
-    /// or of dark style changes it, never an appearance flip (LOT-122: one structure per appearance).
+    /// What paints behind every screen (`appScreenBackground()`). The case decides the container backgrounds, set from a clear
+    /// view behind the screen, never the screen's own structure: no change of theme, style or appearance rebuilds it (#1673).
     enum ScreenFill: Equatable {
         /// The system's, untouched: Legacy in the standard style.
         case system

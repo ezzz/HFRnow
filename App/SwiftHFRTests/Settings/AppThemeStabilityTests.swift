@@ -5,16 +5,17 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// What `appScreenBackground()` must not do (LOT-122): rebuild the screen below it when the style or the appearance flips, or
-/// change anything when the style is off. Real windows, measured against counted views and against control screens.
+/// What `appScreenBackground()` must not do (LOT-122, #1673): rebuild the screen below it when the appearance flips or the style or
+/// theme changes, or change anything when the style is off, from the start or after a live change. Real windows, measured against
+/// counted views and against control screens.
 extension AppThemeTests {
     /// A model on the manual theme `mode` (0 light, 1 dark) and dark style `style` (0 standard, 1 darker, 2 OLED).
-    private func themeModel(mode: Int, style: Int) -> ThemeSettingsModel {
+    func themeModel(mode: Int, style: Int) -> ThemeSettingsModel {
         ThemeSettingsModel(store: InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(mode), "theme_dark_style": .int(style)]))
     }
 
     /// A scene's window with `root` in it, shown; the caller hides it.
-    private func show(_ root: some View, size: CGSize, host: UIColor? = nil) throws -> UIWindow {
+    func show(_ root: some View, size: CGSize, host: UIColor? = nil) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
@@ -27,7 +28,7 @@ extension AppThemeTests {
     }
 
     /// The RGB of a 6 x 8 grid of pixels over the window: the whole screen, not one point.
-    private func samples(of window: UIWindow) -> [[Int]] {
+    func samples(of window: UIWindow) -> [[Int]] {
         let size = window.bounds.size
         let image = UIGraphicsImageRenderer(size: size).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
@@ -99,7 +100,7 @@ extension AppThemeTests {
     /// Flips dark, light, dark (and Darker, OLED, Darker) under a themed stack and a split column: the state below
     /// `appScreenBackground()` must survive an iOS appearance switch, which the user does not control. On 76ded38f and d66cf402
     /// (an `if`/`else` on the appearance, then an empty builder) the first made 2 views at the first dark, 4 after the round trip,
-    /// 6 after the style flips; the second 1. A change from or to Standard rebuilds (the user's own change in Settings): not asserted.
+    /// 6 after the style flips; the second 1. A change of style or theme: the next test.
     @Test(arguments: ["stack", "split"], [0, 1])
     func flippingTheAppearanceKeepsTheStateBelowTheModifier(kind: String, style: Int) async throws {
         let model = themeModel(mode: 1, style: style)
@@ -132,6 +133,40 @@ extension AppThemeTests {
                 await settle(.dark)
             }
             #expect(counter.made == 1, "\(kind): Darker, OLED, Darker made \(counter.made)")
+        }
+    }
+
+    /// #1673: the user's own changes in Réglages › Thème, Standard ↔ Darker, Blanc ↔ Doux and Legacy ↔ a theme (one with two
+    /// variants, one with one), keep the state below the modifier too. On 5e378ff2 each change between two fills rebuilt it.
+    @Test(arguments: ["stack", "split"])
+    func changingTheStyleOrTheThemeKeepsTheStateBelowTheModifier(kind: String) async throws {
+        let model = themeModel(mode: 1, style: 0)
+        let counter = Counter()
+        let size = CGSize(width: 1100, height: 700)
+        let window = kind == "stack"
+            ? try show(StackRoot(model: model, counter: counter), size: size)
+            : try show(CountingSplitRoot(model: model, counter: counter), size: size)
+        defer { window.isHidden = true }
+        func settle() async {
+            for _ in 0..<5 {
+                _ = samples(of: window)
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+        }
+        await settle()
+        #expect(counter.made == 1, "\(kind): shown, made \(counter.made)")
+        let changes: [(String, () -> Void)] = [
+            ("Darker", { model.darkStyle = .darker }), ("Standard", { model.darkStyle = .standard }),
+            ("light", { model.mode = .light }), ("Doux", { model.lightStyle = .doux }), ("Blanc", { model.lightStyle = .blanc }),
+            ("Swift", { model.select(model.catalog.theme(id: "swift")) }),
+            ("Legacy", { model.select(model.catalog.theme(id: "legacy")) }),
+            ("OG gris", { model.select(model.catalog.theme(id: "og-gris")) }),
+            ("Legacy", { model.select(model.catalog.theme(id: "legacy")) })
+        ]
+        for (name, change) in changes {
+            change()
+            await settle()
+            #expect(counter.made == 1, "\(kind): after \(name), made \(counter.made)")
         }
     }
 
@@ -198,7 +233,7 @@ extension AppThemeTests {
         static let all = [StyleOff(mode: 1, style: 0, scheme: .dark), StyleOff(mode: 0, style: 0, scheme: .light)]
     }
 
-    private func screen(_ kind: String, _ model: ThemeSettingsModel, themed: Bool) -> AnyView {
+    func screen(_ kind: String, _ model: ThemeSettingsModel, themed: Bool) -> AnyView {
         switch kind {
         case "list": AnyView(ListRoot(model: model, themed: themed))
         case "plain": AnyView(StackRoot(model: model, counter: Counter(), themed: themed))
@@ -209,7 +244,7 @@ extension AppThemeTests {
     }
 
     /// The window over a red host view, settled: a container that stops painting its fill shows the red.
-    private func shot(_ root: some View, style: UIUserInterfaceStyle) async throws -> [[Int]] {
+    func shot(_ root: some View, style: UIUserInterfaceStyle) async throws -> [[Int]] {
         let window = try show(root, size: CGSize(width: 1100, height: 700), host: .red)
         defer { window.isHidden = true }
         _ = await until { window.traitCollection.userInterfaceStyle == style }
