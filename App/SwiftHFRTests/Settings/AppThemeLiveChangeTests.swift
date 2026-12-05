@@ -42,25 +42,81 @@ private struct CoverRoot: View {
     }
 }
 
-/// #1673: a screen outlives a change of theme or style, so the container's own fill must come back when it goes back to the
-/// system's (`ScreenFillRestorer`), pixel for pixel against the same screen without the modifier, over a red host view.
-extension AppThemeTests {
-    nonisolated static let liveKinds = ["plain", "pushed", "split", "sheet", "cover", "popped"]
+/// The Plus tab (`RootTabsView`): a tab whose stack pushed a screen by `navigationDestination(item:)` over its root (review r3).
+private struct PlusTabRoot: View {
+    let model: ThemeSettingsModel
+    var themed = true
+    @State private var entry: Int? = 1
+    var body: some View {
+        TabView {
+            Tab("Plus", systemImage: "ellipsis") {
+                NavigationStack {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground(themed)
+                        .navigationDestination(item: $entry) { _ in
+                            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground(themed)
+                        }
+                }
+            }
+        }
+        .appTheme(model)
+    }
+}
 
-    /// `screen(_:_:themed:)` and the two roots of this file. `path` pops the « popped » kind.
+/// A split view collapsed by a compact width, as the iPhone's Catégories, Favoris and Messages (`RootTabsView.swift:88,108`,
+/// `MessagesRootView.swift:16`), with screens that paint nothing (review r3).
+private struct CollapsedSplitRoot: View {
+    let model: ThemeSettingsModel
+    var themed = true
+    var body: some View {
+        NavigationSplitView {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground(themed)
+        } content: {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground(themed)
+        } detail: {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground(themed)
+        }
+        .appTheme(model)
+    }
+}
+
+/// #1673: a screen outlives a change of theme or style, so the container's own fill must come back when it goes back to the
+/// system's (`ScreenFillCarrier`), pixel for pixel against the same screen without the modifier, over a red host view.
+extension AppThemeTests {
+    nonisolated static let liveKinds = ["list", "plain", "pushed", "split", "sheet", "cover", "popped", "plus-tab", "collapsed"]
+
+    /// `screen(_:_:themed:)` and the roots of this file. `path` pops the « popped » kind.
     private func liveScreen(_ kind: String, _ model: ThemeSettingsModel, themed: Bool, path: StackPath = StackPath()) -> AnyView {
         switch kind {
         case "cover": AnyView(CoverRoot(model: model, themed: themed))
         case "popped": AnyView(PoppedRoot(model: model, path: path, themed: themed))
+        case "plus-tab": AnyView(PlusTabRoot(model: model, themed: themed))
+        case "collapsed": AnyView(CollapsedSplitRoot(model: model, themed: themed))
         default: screen(kind, model, themed: themed)
         }
+    }
+
+    /// The window of `kind`: an iPhone's compact width for the Plus tab and the collapsed split, as `aCollapsedSplitViewShowsTheDarkStyle`.
+    private func liveSize(_ kind: String) -> CGSize {
+        ["plus-tab", "collapsed"].contains(kind) ? CGSize(width: 320, height: 600) : CGSize(width: 1100, height: 700)
+    }
+
+    /// Shows `kind` over a red host view; a compact kind is required to be compact.
+    private func showLive(_ kind: String, _ model: ThemeSettingsModel, themed: Bool, path: StackPath) async throws -> UIWindow {
+        let window = try show(liveScreen(kind, model, themed: themed, path: path), size: liveSize(kind), host: .red)
+        if liveSize(kind).width < 400 {
+            let compact = await until { window.rootViewController?.traitCollection.horizontalSizeClass == .compact }
+            try #require(compact, "\(kind): this window is not compact-width")
+        }
+        return window
     }
 
     /// The control: the same screen without the modifier, in Standard, a popped stack already on its root.
     private func control(_ kind: String, mode: Int, scheme: UIUserInterfaceStyle) async throws -> [[Int]] {
         let path = StackPath()
         path.screens = []
-        return try await shot(liveScreen(kind, themeModel(mode: mode, style: 0), themed: false, path: path), style: scheme)
+        let window = try await showLive(kind, themeModel(mode: mode, style: 0), themed: false, path: path)
+        defer { window.isHidden = true }
+        return await settled(window, scheme)
     }
 
     /// Samples `window` once settled in `scheme`.
@@ -87,7 +143,7 @@ extension AppThemeTests {
         let model = themeModel(mode: mode, style: from == "darker" ? 1 : 0)
         if from != "darker" { model.select(model.catalog.theme(id: from)) }
         let path = StackPath()
-        let window = try show(liveScreen(kind, model, themed: true, path: path), size: CGSize(width: 1100, height: 700), host: .red)
+        let window = try await showLive(kind, model, themed: true, path: path)
         defer { window.isHidden = true }
         let before = await settled(window, from == "og-gris" ? window.traitCollection.userInterfaceStyle : scheme)
         model.select(model.catalog.theme(id: "legacy"))
@@ -107,12 +163,12 @@ extension AppThemeTests {
 
     /// A Legacy user trying a theme: Standard → OG gris → Standard, then iOS flips the appearance. The fill given back follows the
     /// flip (review r2: a colour captured at first sight could have been resolved for one appearance).
-    @Test(arguments: ["plain", "pushed", "popped"], [0, 1])
+    @Test(arguments: ["plain", "pushed", "popped", "plus-tab", "collapsed"], [0, 1])
     func aFillGivenBackFollowsALaterFlip(kind: String, mode: Int) async throws {
         let model = themeModel(mode: mode, style: 0)
         let first: UIUserInterfaceStyle = mode == 1 ? .dark : .light, flipped: UIUserInterfaceStyle = mode == 1 ? .light : .dark
         let path = StackPath()
-        let window = try show(liveScreen(kind, model, themed: true, path: path), size: CGSize(width: 1100, height: 700), host: .red)
+        let window = try await showLive(kind, model, themed: true, path: path)
         defer { window.isHidden = true }
         _ = await settled(window, first)
         model.select(model.catalog.theme(id: "og-gris"))

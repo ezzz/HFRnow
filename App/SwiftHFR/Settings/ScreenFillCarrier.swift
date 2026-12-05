@@ -9,8 +9,9 @@ import UIKit
 /// screen changed back to Standard showed what is behind it (measured: the whole window, on a stack root, a pushed screen and a
 /// root covered during the change). A screen of a window's stack that showed a container background therefore keeps one in
 /// Standard: the dynamic `systemBackground`, the fill SwiftUI gives such a screen (measured), so a later flip follows. Set through
-/// SwiftUI, it is drawn whenever the screen is, covered ones included, with no UIKit write to time. A split view's column and a
-/// presented stack (sheet, cover) keep no such background: their fills came back on their own (measured). A screen with no stack,
+/// SwiftUI, it is drawn whenever the screen is, covered ones included, with no UIKit write to time. A collapsed split view is a stack
+/// (the iPhone's Catégories, Favoris, Messages: measured, its fill went too). An expanded split view's column and a presented stack
+/// (sheet, cover) keep no such background: their fills came back on their own (measured). A screen with no stack,
 /// the composer's full-screen cover (`ReaderComposerPresenter.swift:55`), has no container to clear (measured, « cover »).
 struct ScreenFillCarrier: View {
     let fill: ThemeAppearance.ScreenFill
@@ -18,7 +19,7 @@ struct ScreenFillCarrier: View {
     let scheme: ColorScheme
     /// The screen showed a container background (any fill but the system's).
     @State private var showedContainerBackground = false
-    /// The screen is in a window's stack: not a split view's column, not a presented stack (`StackPlacementProbe`).
+    /// The screen is in a window's stack: not an expanded split view's column, not a presented stack (`StackPlacementProbe`).
     @State private var inWindowStack = false
 
     var body: some View {
@@ -65,7 +66,8 @@ struct ScreenFillCarrier: View {
     }
 }
 
-/// Tells where the screen it sits in is: true in a window's stack, false in a split view's column, a presented stack, or no stack.
+/// Tells where the screen it sits in is: true in a window's stack (a collapsed split view's included: it is one), false in an
+/// expanded split view's column, a presented stack, or no stack.
 private struct StackPlacementProbe: UIViewRepresentable {
     let report: (Bool) -> Void
 
@@ -77,6 +79,17 @@ private struct StackPlacementProbe: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            evaluate()
+        }
+
+        /// The navigation controller may not be in the responder chain yet when the view enters the window
+        /// (`DockedComposerLeaveGuard`), and a split view collapses or expands with the width: read again on each layout pass.
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            evaluate()
+        }
+
+        private func evaluate() {
             guard window != nil else { return }
             let inWindowStack = Self.inWindowStack(from: self)
             guard !hasReported || inWindowStack != reported else { return }
@@ -87,11 +100,11 @@ private struct StackPlacementProbe: UIViewRepresentable {
         }
 
         static func inWindowStack(from view: UIView) -> Bool {
-            var responder = view.next
-            while let current = responder, !(current is UINavigationController) { responder = current.next }
-            guard var top = responder as? UIViewController else { return false }
+            let stack = sequence(first: view as UIResponder, next: \.next).lazy.compactMap { $0 as? UINavigationController }.first
+            guard var top = stack as UIViewController? else { return false }
             while let parent = top.parent {
-                if parent is UISplitViewController { return false }
+                // A collapsed split view shows its columns in one stack (measured at a compact width: its fill went too).
+                if let split = parent as? UISplitViewController, !split.isCollapsed { return false }
                 top = parent
             }
             return top.presentingViewController == nil
