@@ -71,13 +71,16 @@ private struct StackPlacementProbe: UIViewRepresentable {
 
     final class Probe: UIView {
         var report: (Bool) -> Void = { _ in }
-        private var reported: Bool?
+        /// Whether a placement was reported yet, and which: two flags, not an optional (SwiftLint `discouraged_optional_boolean`).
+        private var hasReported = false
+        private var reported = false
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil else { return }
             let inWindowStack = Self.inWindowStack(from: self)
-            guard inWindowStack != reported else { return }
+            guard !hasReported || inWindowStack != reported else { return }
+            hasReported = true
             reported = inWindowStack
             // Outside SwiftUI's update of the view that owns the state.
             Task { @MainActor [report] in report(inWindowStack) }
