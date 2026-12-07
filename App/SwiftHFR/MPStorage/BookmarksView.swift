@@ -98,18 +98,16 @@ struct BookmarksView: View {
 /// One bookmark: its title, the author on the left and the date on the right (`BookmarksPlusView.swift:191-203`).
 private struct BookmarkRow: View {
     let bookmark: MPStorageBookmark
+    @Environment(\.listDensity) private var density
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(BookmarkList.title(of: bookmark)).scaledFont(.headline).foregroundStyle(.primary)
-            HStack {
-                Text(bookmark.author)
-                Spacer()
-                Text(BookmarkList.dateText(of: bookmark))
-            }
-            .scaledFont(.footnote)
-            .foregroundStyle(.secondary)
-        }
+        // The shared title + info line row (#1551): the density, the stacking at accessibility sizes and the theme's text, which
+        // this row did not follow before.
+        TitledInfoRow(
+            title: BookmarkList.title(of: bookmark),
+            info: RowInfo(leading: bookmark.author, trailing: BookmarkList.dateText(of: bookmark))
+        )
         .accessibilityElement(children: .combine)
+        .listRowInsets(density.rowInsets)
     }
 }

@@ -86,6 +86,7 @@ struct QualityAlertRow: View {
     let row: QualityAlertsModel.Row
     let now: Date
     let open: () -> Void
+    @Environment(\.listDensity) private var density
 
     var body: some View {
         if row.target != nil {
@@ -97,17 +98,13 @@ struct QualityAlertRow: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading) {
-            Text(row.title)
-                .scaledFont(row.titleStyle)
-                .bold(row.isNew)
-                .foregroundStyle(row.isNew ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            HStack {
-                Text("par \(row.item.initiator)")
-                Spacer()
-                if let age = QualityAlertAge.label(since: row.item.publishedAt, now: now) { Text(age) }
-            }
-            .scaledFont(.footnote).foregroundStyle(.secondary)
+        // The shared title + info line row (#1551); the alert's comment stays this row's own third line.
+        VStack(alignment: .leading, spacing: density.lineSpacing) {
+            TitledInfoRow(
+                title: row.title, titleWeight: row.isNew ? .bold : .regular,
+                titleStyle: row.isNew ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary), titleTextStyle: row.titleStyle,
+                info: RowInfo(leading: "par \(row.item.initiator)", trailing: QualityAlertAge.label(since: row.item.publishedAt, now: now))
+            )
             Text(row.item.comment.isEmpty ? row.item.title : "\(row.item.title)\n\(row.item.comment)")
                 .scaledFont(.footnote).foregroundStyle(.secondary)
         }
@@ -115,6 +112,7 @@ struct QualityAlertRow: View {
         .themedRowText()
         .accessibilityElement(children: .combine)
         .accessibilityValue(row.accessibilityState)
+        .listRowInsets(density.rowInsets)
     }
 }
 
