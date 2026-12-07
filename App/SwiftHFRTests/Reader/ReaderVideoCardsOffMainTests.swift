@@ -9,7 +9,9 @@ import Testing
 struct ReaderVideoCardsOffMainTests {
     private static let address = "https://youtu.be/dQw4w9WgXcQ?t=5"
     private static let content = """
-        <table class="citation"><tbody><tr class="cBackHeader fixed"><td><b class="s1"><a href="/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm#t5" class="Topic">Auteur a écrit :</a></b></td></tr><tr class="cBackCouleurTab1"><td><p>cité</p></td></tr></tbody></table>\
+        <table class="citation"><tbody><tr class="cBackHeader fixed"><td><b class="s1">\
+        <a href="/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm#t5" class="Topic">Auteur a écrit :</a></b></td></tr>\
+        <tr class="cBackCouleurTab1"><td><p>cité</p></td></tr></tbody></table>\
         <p><b><a class="cLink" href="\(address)">\(address)</a></b></p>
         """
 
@@ -21,7 +23,7 @@ struct ReaderVideoCardsOffMainTests {
     }
 
     @Test func aParsedMessageHoldsItsCard() throws {
-        let html = String(decoding: try LiveTopicPageSourceTests.capture("R20-topic-p1-anon.html"), as: UTF8.self)
+        let html = try #require(String(bytes: try LiveTopicPageSourceTests.capture("R20-topic-p1-anon.html"), encoding: .utf8))
         let page = try LiveTopicPageSource.parse(
             html, pageURL: url("https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm"),
             normalizer: FixedNormalizer()
