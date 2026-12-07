@@ -34,7 +34,7 @@ struct MessageRowAvatarRenderedTests {
     /// The luminance spread (0...255) inside the disc's centre: a bare disc has none, an icon or initials have a lot.
     private func spread(theme: String?, dark: Bool, pseudo: String?, isGroup: Bool) async throws -> Int {
         let catalog = ThemeCatalog.bundled
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         if let theme { model.select(try #require(catalog.themes.first { $0.id == theme })) }
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

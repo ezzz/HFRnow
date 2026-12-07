@@ -10,7 +10,7 @@ import Testing
 struct SeasonalThemeRestoreTests {
     /// A user with every "Thème" key set away from its default.
     static func customisedStore() -> InMemorySettingsStore {
-        let store = InMemorySettingsStore()
+        let store = InMemorySettingsStore.holdingLegacyTheme()
         let theme = ThemeSettingsModel(store: store)
         theme.mode = .dark
         theme.accentHue = 0.42

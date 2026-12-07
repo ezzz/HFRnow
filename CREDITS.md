@@ -11,7 +11,7 @@ Code and knowledge from these projects are reused with gratitude.
 | HFRnow | <https://github.com/ezzz/HFRnow> | Continuation; introduced the SwiftUI layer reused here |
 | SwiftHFR | this repository | Full Swift rewrite |
 
-**App icon.** The main icon art (`App/SwiftHFR/Icon-RedFace3D.icon`) comes unchanged from the legacy HFR+ app (ezzz/HFRnow `master` @ `2440d79`, `SuperHFRplus/Assets/`): credit to FLKone and the HFR+ contributors, and to ezzz and the HFRnow contributors. The alternate icons are credited under [AlternativeIcons](#alternativeicons).
+**App icon.** The « Défaut » icon art (`App/SwiftHFR/Icon-RedFace3D.icon`, the primary icon until #1663) comes unchanged from the legacy HFR+ app (ezzz/HFRnow `master` @ `2440d79`, `SuperHFRplus/Assets/`): credit to FLKone and the HFR+ contributors, and to ezzz and the HFRnow contributors. The alternate icons are credited under [AlternativeIcons](#alternativeicons).
 
 > Maintainers: complete this table with every fork in the chain and the names of their main contributors.
 

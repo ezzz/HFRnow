@@ -39,7 +39,7 @@ struct SamainDecorationTests {
     /// stored; the soft one follows the Clair / Sombre picker, the abusé one is dark whatever it says.
     @Test(arguments: [SeasonalTheme.spooktoberSoft, .spooktoberAbuse])
     func theirTokensFontAndArtReplaceTheUsersTheme(seasonal: SeasonalTheme) throws {
-        let store = InMemorySettingsStore()
+        let store = InMemorySettingsStore.holdingLegacyTheme()
         let model = ThemeSettingsModel(store: store)
         model.mode = .light
         let stored = store.value(for: SettingKey.themeID)
@@ -57,7 +57,7 @@ struct SamainDecorationTests {
     /// A build without the file draws the user's theme unchanged rather than a half theme.
     @Test func withoutItsFileTheUsersThemeIsDrawn() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         for seasonal in [SeasonalTheme.spooktoberSoft, .spooktoberAbuse] {
             #expect(model.appearance.applying(seasonal, catalog: catalog) == model.appearance)
         }

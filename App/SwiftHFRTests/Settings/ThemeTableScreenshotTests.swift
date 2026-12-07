@@ -63,7 +63,7 @@ struct ThemeTableScreenshotTests {
 
     private func render(_ id: String, _ size: DynamicTypeSize, label: String, messages: Bool = false) async throws -> (UIImage, UIWindow) {
         let catalog = ThemeCatalog.bundled
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == id }))
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

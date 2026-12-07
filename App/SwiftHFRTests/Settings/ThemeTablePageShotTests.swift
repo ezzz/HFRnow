@@ -27,7 +27,7 @@ struct ThemeTablePageShotTests: ReaderWebTesting {
     @Test(arguments: ["og-clair", "og-gris"], [(UIContentSizeCategory.large, "xl"), (.accessibilityExtraExtraExtraLarge, "ax5")])
     func theTopicPageShowsTheThemesSurface(id: String, size: (UIContentSizeCategory, String)) async throws {
         let catalog = ThemeCatalog.bundled
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == id }))
         let (controller, recorder) = makeController(transport: imageTransport())
         let window = try #require(recorder.window)

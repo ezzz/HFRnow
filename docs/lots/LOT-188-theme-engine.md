@@ -40,7 +40,7 @@ WCAG 2.x relative luminance, 4.5:1, no large-text exception, on opaque colours (
 Theme files are strict: an unknown key, variant or token name is an error. `ThemeDefinitionTests` (HFRKit, Linux) decodes every bundled `*.theme.json` and checks it; it fails on the broken fixture.
 
 ### Setting
-`theme_id` (`SettingKey.themeID`, optional string, **device-only**, ADR 0013 matrix E row added). Nil or an id no bundled theme has (a theme a later version added, or one removed) reads as Legacy and is left in the store. Selecting Legacy stores `legacy`.
+`theme_id` (`SettingKey.themeID`, optional string, **device-only**, ADR 0013 matrix E row added). Nil reads as OG clair since #1663 (it read as Legacy); an id no bundled theme has (a theme a later version added, or one removed) reads as Legacy and is left in the store. Selecting Legacy stores `legacy`.
 
 ### What a theme changes
 - **Tint** (`.tint` and the window's `tintColor`): the theme's `accentText`, per appearance. SwiftUI's one tint colours text and glyphs (buttons, links, check marks), which §3 holds to 4.5:1 on `surface`; `accent` (fills) is read by the views that fill.

@@ -34,7 +34,7 @@
     <td align="right"><sub><b>STACK</b></sub></td>
     <td>
       <a href="Packages/HFRKit/Package.swift"><img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&amp;logoColor=white" alt="Swift 6.2"></a>
-      <a href="Packages/HFRKit/Package.swift"><img src="https://img.shields.io/badge/iOS-27%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 27+"></a>
+      <a href="Packages/HFRKit/Package.swift"><img src="https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 26+"></a>
       <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/UI-SwiftUI-0A84FF?logo=swift&amp;logoColor=white" alt="SwiftUI"></a>
       <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/Xcode-27-147EFB?logo=xcode&amp;logoColor=white" alt="Xcode 27"></a>
       <a href="Packages/HFRKit"><img src="https://img.shields.io/badge/SwiftPM-modular-F05138?logo=swift&amp;logoColor=white" alt="SwiftPM"></a>
@@ -73,7 +73,7 @@ SwiftHFR keeps the spirit and restarts on a clean foundation: **100 % Swift, mod
 
 | | |
 |---|---|
-| **Native** | Swift 6.2 and SwiftUI, iOS 27+, strict concurrency. No Objective-C, no legacy vendor libraries. |
+| **Native** | Swift 6.2 and SwiftUI, iOS 26+ (built with the iOS 27 SDK), strict concurrency. No Objective-C, no legacy vendor libraries. |
 | **Modular** | A UI-free engine, `HFRKit`, split into five modules with enforced boundaries. |
 | **Faithful** | Behavioural parity with the legacy app, proven by differential tests against its parsers. |
 | **Modern UI** | Built for today's devices, including column-based navigation: forums → topics → messages. |
