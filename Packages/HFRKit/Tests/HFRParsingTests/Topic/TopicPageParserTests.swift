@@ -55,21 +55,19 @@ struct TopicPageParserTests {
         #expect(try TopicPageParser.parse(html: "", pageURL: Self.pageURL).blocks.isEmpty)
     }
 
-    /// The saving is in the tokenising and the toolbar re-extraction: the page costs a fraction of the four reads.
-    @Test("One pass takes well under the four separate reads on a 40-message page", arguments: big)
-    func onePassIsCheaper(name: String) throws {
+    /// The saving is in the tokenising: the page is parsed into one document where the four reads parse it four times.
+    /// Counts the document parses, not the time (#1733): a wall-clock ratio failed on shared runners.
+    @Test("One pass parses the page once, where the separate reads parse it once each", arguments: big)
+    func onePassParsesOnce(name: String) throws {
         let html = try Fixture.capture(name)
-        func best(_ work: () throws -> Void) rethrows -> Duration {
-            var best = Duration.seconds(100)
-            for _ in 0..<5 {
-                let start = ContinuousClock.now
-                try work()
-                best = min(best, ContinuousClock.now - start)
-            }
-            return best
+        func parses(_ work: () throws -> Void) rethrows -> Int {
+            let counter = HTMLDocumentLoader.ParseCounter()
+            try HTMLDocumentLoader.$parseCounter.withValue(counter) { try work() }
+            return counter.count
         }
-        let four = try best { _ = try Self.separate(html) }
-        let one = try best { _ = try TopicPageParser.parse(html: html, pageURL: Self.pageURL) }
-        #expect(one < four * 0.75, "\(name): one pass \(one), four reads \(four)")
+        let one = try parses { _ = try TopicPageParser.parse(html: html, pageURL: Self.pageURL) }
+        let four = try parses { _ = try Self.separate(html) }
+        #expect(one == 1, "\(name): one pass parsed the page \(one) times")
+        #expect(four >= 3, "\(name): the counter must see the separate reads (\(four) parses)")
     }
 }
