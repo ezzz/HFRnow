@@ -28,7 +28,7 @@ struct ForumSearchView: View {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 ScreenLargeTitle(title: "Recherche", visibility: titleVisibility)
-                formSection
+                ForumSearchFormSection(model: model, fieldFocused: $fieldFocused, submit: submit)
                 resultsSection
             }
             .listLookRows()
@@ -56,52 +56,6 @@ struct ForumSearchView: View {
         .modifier(TopicPagePrompt(topic: $pagePrompt, open: model.open))
         .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
-    }
-
-    private var formSection: some View {
-        Section {
-            ThemedRows {
-                TextField("Rechercher", text: $model.text)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .focused($fieldFocused)
-                    .onSubmit(submit)
-                if let word = model.bannedWord {
-                    StatusLabel(
-                        text: "Le mot « \(word) » ne peut pas être recherché.", symbol: "exclamationmark.triangle.fill", tint: .orange
-                    )
-                        .font(.footnote)
-                }
-                if model.hasShortWord {
-                    Text("Les mots de moins de 4 lettres peuvent être ignorés par la recherche du forum.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if !model.categories.isEmpty {
-                    Picker("Catégorie", selection: $model.category) {
-                        ForEach(model.categories) { Text($0.title).tag($0.id) }
-                    }
-                }
-                Picker("Mots", selection: $model.matchMode) {
-                    Text("Tous").tag(GlobalSearchQuery.MatchMode.allWords)
-                    Text("Au moins un").tag(GlobalSearchQuery.MatchMode.anyWord)
-                    Text("Avancé").tag(GlobalSearchQuery.MatchMode.advanced)
-                }
-                .pickerStyle(.segmented)
-                Picker("Dans", selection: $model.scope) {
-                    Text("Titre et contenu").tag(GlobalSearchQuery.Scope.titleAndContent)
-                    Text("Titre").tag(GlobalSearchQuery.Scope.title)
-                    Text("Contenu").tag(GlobalSearchQuery.Scope.content)
-                }
-                Picker("Période", selection: $model.period) {
-                    ForEach(SearchPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Button(action: submit) { Label("Rechercher", systemImage: "magnifyingglass") }
-                    .disabled(!model.canSubmit)
-            }
-        }
     }
 
     @ViewBuilder
@@ -171,6 +125,60 @@ struct ForumSearchView: View {
         guard model.canSubmit else { return }
         fieldFocused = false
         Task { await model.search() }
+    }
+}
+
+/// The form of the search (#1510): its own view, so the text and what derives from it (the banned and short word notices, the
+/// submit button's state) are read here and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
+private struct ForumSearchFormSection: View {
+    @Bindable var model: ForumSearchModel
+    var fieldFocused: FocusState<Bool>.Binding
+    let submit: () -> Void
+
+    var body: some View {
+        Section {
+            ThemedRows {
+                TextField("Rechercher", text: $model.text)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .focused(fieldFocused)
+                    .onSubmit(submit)
+                if let word = model.bannedWord {
+                    StatusLabel(
+                        text: "Le mot « \(word) » ne peut pas être recherché.", symbol: "exclamationmark.triangle.fill", tint: .orange
+                    )
+                        .font(.footnote)
+                }
+                if model.hasShortWord {
+                    Text("Les mots de moins de 4 lettres peuvent être ignorés par la recherche du forum.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if !model.categories.isEmpty {
+                    Picker("Catégorie", selection: $model.category) {
+                        ForEach(model.categories) { Text($0.title).tag($0.id) }
+                    }
+                }
+                Picker("Mots", selection: $model.matchMode) {
+                    Text("Tous").tag(GlobalSearchQuery.MatchMode.allWords)
+                    Text("Au moins un").tag(GlobalSearchQuery.MatchMode.anyWord)
+                    Text("Avancé").tag(GlobalSearchQuery.MatchMode.advanced)
+                }
+                .pickerStyle(.segmented)
+                Picker("Dans", selection: $model.scope) {
+                    Text("Titre et contenu").tag(GlobalSearchQuery.Scope.titleAndContent)
+                    Text("Titre").tag(GlobalSearchQuery.Scope.title)
+                    Text("Contenu").tag(GlobalSearchQuery.Scope.content)
+                }
+                Picker("Période", selection: $model.period) {
+                    ForEach(SearchPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Button(action: submit) { Label("Rechercher", systemImage: "magnifyingglass") }
+                    .disabled(!model.canSubmit)
+            }
+        }
     }
 }
 
