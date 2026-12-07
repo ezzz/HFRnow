@@ -27,7 +27,7 @@ struct ThemedListTests {
 
     private func themedModel(dark: Bool = true) throws -> ThemeSettingsModel {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         model.mode = dark ? .dark : .light
         return model
@@ -174,7 +174,7 @@ struct ThemedListTests {
 
     /// Legacy: the modifier is there, but the row is the system card, as without it.
     @Test func underLegacyTheModifierChangesNoPixel() async throws {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1)]))
         let window = try show(ListRoot(model: model, selected: true))
         defer { window.isHidden = true }
         let card = await until {
@@ -265,8 +265,8 @@ struct ThemedListTests {
         #expect(await until { near(pixel(of: legacy, x: 150, y: 350), grey) }, "\(pixel(of: legacy, x: 150, y: 350))")
     }
 
-    /// Error text on a row: the system red under Legacy (`UIColor.systemRed` in dark, [255, 66, 69] on iOS 27), the app's
-    /// accessible red under a theme (#FF827A).
+    /// Error text on a row: the system red under Legacy (`UIColor.systemRed` in dark, [255, 66, 69] on iOS 27; the test reads
+    /// the system value, so it holds on 26), the app's accessible red under a theme (#FF827A).
     @Test func errorTextIsTheSystemRedForLegacyAndTheAccessibleRedUnderATheme() async throws {
         let themed = try showSwatch(Rectangle().fill(.themedError), appearance: try swatchAppearance())
         defer { themed.isHidden = true }

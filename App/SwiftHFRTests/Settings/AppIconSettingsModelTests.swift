@@ -7,7 +7,7 @@ struct AppIconSettingsModelTests {
     private typealias FakeSwitcher = FakeIconSwitcher
 
     @Test func emptyStoreShowsTheDefaultIcon() {
-        #expect(AppIconSettingsModel(store: InMemorySettingsStore(), switcher: FakeSwitcher()).selection == .superblue)
+        #expect(AppIconSettingsModel(store: InMemorySettingsStore(), switcher: FakeSwitcher()).selection == .glassH)
     }
 
     @Test func aStoredLegacyValueWithArtIsShown() {
@@ -17,7 +17,7 @@ struct AppIconSettingsModelTests {
 
     @Test func everyLegacyValueIsAnOptionWithItsLegacyIconName() {
         let legacy: [String: String?] = [
-            "superblue": nil, "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED", "redface": "Icon-REDFACE",
+            "superblue": "Icon-RedFace3D", "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED", "redface": "Icon-REDFACE",
             "redface-blue": "Icon-REDFACEBLUE", "beta": "Icon-BETA", "blue": "Icon-BLUE", "white": "Icon-WHITE"
         ]
         for (key, name) in legacy {
@@ -30,8 +30,8 @@ struct AppIconSettingsModelTests {
     @Test func anUnknownStoredValueShowsTheDefaultAndStaysInTheStore() async {
         let store = InMemorySettingsStore(["icon": .string("from-the-future")])
         let model = AppIconSettingsModel(store: store, switcher: FakeSwitcher())
-        #expect(model.selection == .superblue)
-        await model.select(.superblue)
+        #expect(model.selection == .glassH)
+        await model.select(.glassH)
         #expect(store.rawValue(forKey: "icon") == .string("from-the-future"))
     }
 
@@ -44,8 +44,11 @@ struct AppIconSettingsModelTests {
         #expect(model.selection == .redface3dbig)
         #expect(store.rawValue(forKey: "icon") == .string("redface3dbig"))
         await model.select(.superblue)
-        #expect(switcher.applied == ["Icon-RedFace3DBig", nil])
+        #expect(switcher.applied == ["Icon-RedFace3DBig", "Icon-RedFace3D"])
         #expect(store.rawValue(forKey: "icon") == .string("superblue"))
+        await model.select(.glassH)
+        #expect(switcher.applied == ["Icon-RedFace3DBig", "Icon-RedFace3D", nil])
+        #expect(store.rawValue(forKey: "icon") == .string("glass-h"))
     }
 
     @Test func aRefusalKeepsTheSelectionAndTheStoreAndReportsInFrench() async {
@@ -54,7 +57,7 @@ struct AppIconSettingsModelTests {
         switcher.fails = true
         let model = AppIconSettingsModel(store: store, switcher: switcher)
         await model.select(.redface3dbig)
-        #expect(model.selection == .superblue)
+        #expect(model.selection == .glassH)
         #expect(store.rawValue(forKey: "icon") == nil)
         #expect(model.errorMessage?.hasPrefix("Impossible de changer l’icône") == true)
     }
@@ -65,7 +68,7 @@ struct AppIconSettingsModelTests {
         let model = AppIconSettingsModel(store: InMemorySettingsStore(), switcher: switcher)
         await model.select(.redface3dbig)
         #expect(switcher.applied.isEmpty)
-        #expect(model.selection == .superblue)
+        #expect(model.selection == .glassH)
     }
 
     @Test func aSecondChoiceWhileOneIsApplyingIsIgnored() async {
@@ -88,7 +91,7 @@ struct AppIconSettingsModelTests {
         let store = InMemorySettingsStore(["icon": .string("classic")])
         let switcher = FakeSwitcher(current: nil)
         let model = AppIconSettingsModel(store: store, switcher: switcher)
-        #expect(model.selection == .superblue)
+        #expect(model.selection == .glassH)
         await model.select(.classic)
         #expect(switcher.applied == ["Icon-CLASSIC"])
         #expect(model.selection == .classic)
@@ -99,7 +102,7 @@ struct AppIconSettingsModelTests {
         let switcher = FakeSwitcher(current: "Icon-BLUE")
         let model = AppIconSettingsModel(store: store, switcher: switcher)
         #expect(model.selection == .blue)
-        await model.select(.superblue)
+        await model.select(.glassH)
         #expect(switcher.applied == [nil])
     }
 

@@ -239,7 +239,7 @@ XCODE_VERSION="$(xcodebuild -version 2>/dev/null | awk 'NR==1 {print $2}')" \
   || die "xcodebuild -version failed: select a full Xcode with xcode-select."
 XCODE_MAJOR="${XCODE_VERSION%%.*}"
 [ "${XCODE_MAJOR:-0}" -ge "$MIN_XCODE_MAJOR" ] 2>/dev/null \
-  || die "Xcode $XCODE_VERSION found; the iOS 27 target needs Xcode $MIN_XCODE_MAJOR or later."
+  || die "Xcode $XCODE_VERSION found; the app is built with the iOS 27 SDK, which needs Xcode $MIN_XCODE_MAJOR or later."
 ok "Xcode $XCODE_VERSION ($(xcode-select -p))"
 
 # Release preconditions: hard failures before an upload, warnings in a dry run.
