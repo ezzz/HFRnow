@@ -12,6 +12,11 @@ public enum AccountSyncChange: Sendable, Hashable {
     case refresh(pseudo: String)
     /// The account was removed from this device.
     case removal(pseudo: String)
+
+    /// The account key a refresh confirmed, nil for the other changes (#1416).
+    var refreshedKey: String? {
+        if case .refresh(let pseudo) = self { AccountKey.make(pseudo) } else { nil }
+    }
 }
 
 /// Why the sync switched this device off by itself.
@@ -107,7 +112,8 @@ public final class AccountSync: Sendable {
             try saveState(state)
             // The push of a local change is not a confirming read: the provisional window lasts until the next launch or
             // foreground (ADR 0013 §6 *Bootstrap*).
-            return state.isOn ? try reconcileLocked(confirming: false, read: read?.get()) : AccountSyncReport()
+            return state.isOn
+                ? try reconcileLocked(confirming: false, read: read?.get(), confirmed: change.refreshedKey) : AccountSyncReport()
         }
     }
 
@@ -151,19 +157,23 @@ public final class AccountSync: Sendable {
 
 extension AccountSync {
     /// With `read`, the bytes the caller already read from the item stand for the item's read.
-    private func reconcileLocked(confirming: Bool, read: Data?? = nil) throws -> AccountSyncReport {
+    /// `confirmed` is the account key a refresh just confirmed against the forum (#1416).
+    private func reconcileLocked(confirming: Bool, read: Data?? = nil, confirmed: String? = nil) throws -> AccountSyncReport {
         var state = try loadState()
         try noteLocalAccounts(&state)
         guard let raw = try read ?? item.read() else { return AccountSyncReport() }
         let envelope = try AccountSyncEnvelope.decode(raw)
         if state.isOn, let enabledAt = state.enabledAt {
-            return try reconcileOn(&state, enabledAt: enabledAt, raw: raw, envelope: envelope, confirming: confirming)
+            return try reconcileOn(
+                &state, enabledAt: enabledAt, raw: raw, envelope: envelope, confirming: confirming, confirmed: confirmed
+            )
         }
         return try reconcileOff(&state, raw: raw, envelope: envelope)
     }
 
     private func reconcileOn(
-        _ state: inout AccountSyncState, enabledAt: Date, raw: Data, envelope: AccountSyncEnvelope, confirming: Bool
+        _ state: inout AccountSyncState, enabledAt: Date, raw: Data, envelope: AccountSyncEnvelope, confirming: Bool,
+        confirmed: String?
     ) throws -> AccountSyncReport {
         switch envelope {
         case .tombstone(let deletedAt):
@@ -179,7 +189,7 @@ extension AccountSync {
                 state.provisionalEnabledAt = nil
                 state.imported = []
             }
-            return try merge(&state, with: (remote, remoteRemoved), over: raw)
+            return try merge(&state, with: (remote, remoteRemoved), over: raw, confirmed: confirmed)
         }
     }
 
@@ -284,14 +294,14 @@ extension AccountSync {
     /// confirmed by a write that saw the same bytes; the state is saved only once the item was written.
     private func merge(
         _ state: inout AccountSyncState, with remote: (accounts: [SyncedAccount], removed: [String: Date]), over raw: Data?,
-        required: Bool = false
+        required: Bool = false, confirmed: String? = nil
     ) throws -> AccountSyncReport {
         guard let enabledAt = state.enabledAt else { return AccountSyncReport() }
         let (snapshot, now) = (state, clock())
         let mergeLocal: (AccountBook) -> AccountSyncMerge = { book in
             AccountSyncMerge(
                 local: book, stamps: snapshot.stamps, localRemoved: snapshot.removed, remote: remote.accounts,
-                remoteRemoved: remote.removed, now: now
+                remoteRemoved: remote.removed, now: now, confirmed: confirmed
             )
         }
         // The item first, the device-only store only once the item holds the merge (or needed no write): a failed or raced
