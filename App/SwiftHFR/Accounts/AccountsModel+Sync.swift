@@ -15,6 +15,24 @@ extension AccountsModel {
         refreshAccountSyncState(sync)
     }
 
+    /// `reconcileAccountSync()` with the Keychain reads and writes off the main actor (#1499): the launch and each foreground
+    /// ran them on the main thread, before the first list and while the lock prompt appears. The report is applied here,
+    /// on the main actor, once the reconcile ends.
+    func reconcileAccountSyncOffMain() async {
+        guard let sync else { return }
+        let outcome = await Self.reconcile(sync)
+        switch outcome {
+        case .success(let report): apply(report)
+        case .failure(let error): accountSyncNotice = AccountSyncMessages.problem(error)
+        }
+        refreshAccountSyncState(sync)
+    }
+
+    /// `AccountSync` serialises its operations with its own lock, so it may run anywhere.
+    @concurrent private static func reconcile(_ sync: AccountSync) async -> Result<AccountSyncReport, any Error> {
+        Result { try sync.reconcile() }
+    }
+
     /// The settings switch. Switching off never removes the accounts entered on this device.
     func setAccountSync(_ isOn: Bool) {
         guard let sync else { return }

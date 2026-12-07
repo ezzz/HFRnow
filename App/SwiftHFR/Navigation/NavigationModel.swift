@@ -92,6 +92,18 @@ final class NavigationModel {
         }
     }
 
+    /// The session expired under a home page that already says logged out (a launch with an expired session, #1235): a list
+    /// whose load started before that page landed took the session's own cookie-based answer and says signed in, with the
+    /// filter offered and a login wall shown as a plain notice. Those lists reload (the ones on screen now, the others when shown
+    /// again); a list that already says logged out sends nothing.
+    func sessionDidExpireUnderLoggedOutHome() async {
+        let signedIn = topicLists.filter { $0.value.isSignedIn }
+        for list in signedIn.values { list.sessionDidChange() }
+        for source in Set([selectedSource, openedCategory].compactMap { $0 }) {
+            await signedIn[source]?.reloadAfterSessionChange()
+        }
+    }
+
     /// Reloads the list the selection shows, as a re-selection of its tab does (#426).
     func reloadSelectedTopicList() async {
         guard let source = selectedSource else { return }
