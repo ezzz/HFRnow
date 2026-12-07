@@ -59,6 +59,13 @@ struct ThemeLightStyleRenderTests {
         }
     }
 
+    /// The large-title row of a main screen, through `listLookTitleRow()`.
+    private struct TitleRow: View {
+        var body: some View {
+            List { Section { Text("").frame(height: 60).listLookTitleRow() } }.listStyle(.insetGrouped)
+        }
+    }
+
     /// The iPad sidebar: `themedListRow` on rows that sit in no card (no `position`).
     private struct Sidebar: View {
         var body: some View {
@@ -121,6 +128,8 @@ struct ThemeLightStyleRenderTests {
         #expect(rows.contains(Self.douxSeparator), "listLookRows separator")
         let selectable = try await render(SelectableRows(), appearance: doux)
         #expect(selectable.contains(Self.douxRow), "listLookRow unselected row")
+        #expect(selectable.contains(Self.douxSeparator), "listLookRow separator")
+        #expect(try await render(TitleRow(), appearance: doux).contains(Self.douxRow), "listLookTitleRow card")
 
         for root in [AnyView(Sections()), AnyView(LookRows())] {
             let blanc = try await render(root, appearance: .standard)
@@ -135,6 +144,8 @@ struct ThemeLightStyleRenderTests {
         for root in [AnyView(Sections()), AnyView(LookRows())] {
             let frame = try await render(root, appearance: doux, style: .dark)
             #expect(!frame.contains(Self.douxRow) && !frame.contains(Self.douxSeparator))
+            // The system's dark card, not an explicit grouped-secondary fill (#2C2C2E would be the elevated level).
+            #expect(frame.contains(Rgb(red: 0x1C, green: 0x1C, blue: 0x1E)), "system dark card")
         }
     }
 

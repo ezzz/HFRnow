@@ -79,7 +79,7 @@ private struct ListLookModifier: ViewModifier {
     }
 }
 
-/// The background of the rows: the card's (nil, the system's) in the classic look.
+/// The background of the rows: the card's in the classic look (the system's, or « Doux »'s warm one in light, #1221).
 private struct ListLookRows: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance

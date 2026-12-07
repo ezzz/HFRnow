@@ -16,7 +16,7 @@ extension ThemeAppearance {
     /// « Doux »'s page: an off-white, warmer than white (#1213, validated on the PR's screenshot).
     static let douxPage = ThemeColor(hex: 0xF5F4EF)
     /// « Doux »'s native list rows: a warm white a notch lighter than the page (#1221; `#FBFAF7` holds 16.3:1 for `#1C1C1E` text and
-    /// 5.74:1 for the `#636366` secondary text), and the separators of the reader's own `--app-light-separator`.
+    /// 5.74:1 for the `#636366` secondary text).
     static let douxRow = ThemeColor(hex: 0xFBFAF7)
     /// « Doux »'s list separators: the same warm line the reader draws (`--app-light-separator`).
     static let douxSeparator = ThemeColor(hex: 0xD6D3C8)
@@ -95,4 +95,22 @@ struct LightListColors {
     let row: Color
     /// Row and section separators.
     let separator: Color
+}
+
+extension View {
+    /// « Doux »'s row and section separators on a Legacy list (#1221); nothing for « Blanc », a gallery theme and dark.
+    func lightStyleSeparators() -> some View { modifier(LightStyleSeparators()) }
+}
+
+private struct LightStyleSeparators: ViewModifier {
+    @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.listLook) private var look
+
+    func body(content: Content) -> some View {
+        // The classic card only: the dense look keeps the system's separators (THEMES.md §3).
+        let separator = look == .classic ? appearance.lightSeparator(scheme, contrast: contrast) : nil
+        content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
+    }
 }

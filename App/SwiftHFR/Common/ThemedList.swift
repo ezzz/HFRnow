@@ -120,24 +120,6 @@ extension View {
     func themedTitle() -> some View { modifier(ThemedListText(role: .title)) }
 }
 
-extension View {
-    /// « Doux »'s row and section separators on a Legacy list (#1221); nothing for « Blanc », a gallery theme and dark.
-    func lightStyleSeparators() -> some View { modifier(LightStyleSeparators()) }
-}
-
-private struct LightStyleSeparators: ViewModifier {
-    @Environment(\.themeAppearance) private var appearance
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.listLook) private var look
-
-    func body(content: Content) -> some View {
-        // The classic card only: the dense look keeps the system's separators (THEMES.md §3).
-        let separator = look == .classic ? appearance.lightSeparator(scheme, contrast: contrast) : nil
-        content.listRowSeparatorTint(separator).listSectionSeparatorTint(separator)
-    }
-}
-
 struct ThemedListRow: ViewModifier {
     let isSelected: Bool
     var isAlternate = false
