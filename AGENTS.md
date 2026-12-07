@@ -78,7 +78,7 @@ When a behaviour is unclear, **read the legacy code** instead of guessing, and c
 
 ## 4. Engineering conventions
 
-- iOS 27 minimum, Swift 6.2+ language mode 6, strict concurrency. async/await only — no GCD, no completion handlers in new APIs.
+- iOS 26.0 minimum (#1688; built with the iOS 27 SDK on Xcode 27): an API newer than 26 goes behind `if #available(iOS 27, *)` with a 26 fallback, a value measured on one system is a constant per system. Swift 6.2+ language mode 6, strict concurrency. async/await only — no GCD, no completion handlers in new APIs.
 - Shared state: `@Observable` classes marked `@MainActor`. No `ObservableObject`/`@Published`.
 - Parsers are **pure functions**: `HTML string in → model out`, throwing typed errors. No global state, no I/O.
 - Prefer Swift-native APIs (Swift Regex, `replacing(_:with:)`, `FormatStyle`, `URL.appending(path:)`).
@@ -250,6 +250,7 @@ Keep entries short and dated. Remove anything that became false.
 - 2026-11-07 — #620: fragments (#612) removed the conflicts of new rows only; a fragment added late was still a push, so the macOS jobs ran again (five PRs lost a CI run in a day), and in-place GAP edits still conflicted. The entries now live in the PR body (`### Ledger`; the label `ledger` is retired, #826) and a steward folds them after the merge; the check on a PR body runs on a push, not on a body edit (the steward's parser is the final arbiter: it names the PR and the block it refuses, and folds the others).
 - 2026-11-08 — #655: the legacy reference `2440d79` had drifted from the app users run: the composer's formatting bar (#653) and the floating "+" button (#654) exist only after it, so a parity check at `2440d79` called them new. The reference is now `legacy/duo-inner-cover` @ `2fe43da3` (§2); before calling a behaviour "not in legacy", look there.
 - 2026-11-10 — #655: the reference moved again, to `87fe0d1c` (#372's head: Duo cover-screen freeze, `[fixed]` swipe, thumb-reach fixes). A reference that is a moving PR branch shifts the lines of every file it touches (`MainWindow.swift` by up to 53 lines): cite a commit, never the branch, and add the new range next to an old one rather than rewriting it.
+- 2026-12-07 — #1688: the minimum is iOS 26.0 (the app is built with the iOS 27 SDK). The audit found no iOS 27-only API, yet `ToolbarContent.visibilityPriority(_:)` is iOS 27.0+ (LOT-186): read the availability of every modifier on the live docs, never from "no `#available` in the code". The `xcode-27` runner image has iOS 27 simulator runtimes only (job 146525334635, 2026-12-07): the iOS 26 smoke job downloads one.
 
 ## 12. Harness overrides
 

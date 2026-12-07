@@ -24,7 +24,7 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Version / commit and device, placeholder: "e.g. 7f3a2c1, iPhone, iOS 27.0" }
+    attributes: { label: Version / commit and device, placeholder: "e.g. 7f3a2c1, iPhone, iOS 26.2" }
 
   - type: dropdown
     id: priority

@@ -27,7 +27,12 @@ enum MPBackgroundScheduler {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = date
         do {
-            try await BGTaskScheduler.shared.submitTaskRequest(request)
+            // `submitTaskRequest` is iOS 27.0+ (the minimum is 26, #1688); the synchronous `submit` exists since iOS 13.
+            if #available(iOS 27, *) {
+                try await BGTaskScheduler.shared.submitTaskRequest(request)
+            } else {
+                try BGTaskScheduler.shared.submit(request)
+            }
         } catch {
             // The simulator, or background refresh turned off for the app: nothing to tell the member here.
             log.error("Background MP check not scheduled")

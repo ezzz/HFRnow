@@ -83,7 +83,13 @@ struct ComposerCardLayout: Equatable {
     var availableHeight: CGFloat?
     /// The reader's inline navigation bar's height: 54 pt measured on the iPhone 18 Pro simulator, iOS 27.2 (#1286; the HIG's 44 pt
     /// left the room 10 pt too tall): the card stays below it.
-    static let navigationBarHeight: CGFloat = 54
+    /// One constant per system (#1688); iOS 26 is `navigationBarHeightIOS26`.
+    static var navigationBarHeight: CGFloat {
+        if #available(iOS 27, *) { navigationBarHeightIOS27 } else { navigationBarHeightIOS26 }
+    }
+    private static let navigationBarHeightIOS27: CGFloat = 54
+    /// Measured on the iOS 26.5 simulator (#1688, Mac, 2026-12-07): the reader's inline `UINavigationBar` is 54 pt there too.
+    private static let navigationBarHeightIOS26: CGFloat = 54
     /// Lines of the body font kept visible of the page above the card, so the header of its last message shows (#1136).
     static let pageStripLines: CGFloat = 3
 

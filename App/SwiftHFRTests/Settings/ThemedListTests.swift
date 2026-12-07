@@ -250,8 +250,8 @@ struct ThemedListTests {
         #expect(await until { near(pixel(of: legacy, x: 150, y: 350), grey) }, "\(pixel(of: legacy, x: 150, y: 350))")
     }
 
-    /// Error text on a row: the system red under Legacy (`UIColor.systemRed` in dark, [255, 66, 69] on iOS 27), the app's
-    /// accessible red under a theme (#FF827A).
+    /// Error text on a row: the system red under Legacy (`UIColor.systemRed` in dark, [255, 66, 69] on iOS 27; the test reads
+    /// the system value, so it holds on 26), the app's accessible red under a theme (#FF827A).
     @Test func errorTextIsTheSystemRedForLegacyAndTheAccessibleRedUnderATheme() async throws {
         let themed = try showSwatch(Rectangle().fill(.themedError), appearance: try swatchAppearance())
         defer { themed.isHidden = true }

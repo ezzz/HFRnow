@@ -8,7 +8,7 @@
 - `HFRswift/Swift/LiquidGlass.swift` @ `2440d79` (the helpers `hfrGlassSurface`, `hfrGlassButton`, `hfrToastSurface`, `presentationGlassBackground`).
 - List pagers: `MainWindow.swift` `ForumTopicsPaginationBar` `:926-981` (its glass modifiers at `:977-981`); search pager `ForumSearchView.swift:395-432`. The MP list has no legacy pager (`MPListView.swift` shows page 1 only). Filtered "Résultats suivants" bar: `MessagesView.swift:4728-4740`.
 
-No `View` extension mirrors the helpers: every converted site is one modifier (`glassEffect`, `safeAreaBar`) and the minimum target is iOS 27, so the helpers' `#available` fallbacks are dead code.
+No `View` extension mirrors the helpers: every converted site is one modifier (`glassEffect`, `safeAreaBar`) and the minimum target was iOS 27 then (26 since #1688: Liquid Glass is iOS 26.0, so the same holds), so the helpers' `#available` fallbacks are dead code.
 
 ## Legacy counterpart (app lots)
 | SwiftHFR | Legacy @ 2440d79 |

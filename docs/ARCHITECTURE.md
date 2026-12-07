@@ -7,7 +7,7 @@ Editable source: [architecture.excalidraw](architecture/architecture.excalidraw)
 ## Layers
 
 ```
-App (SwiftUI, iOS 27)                 composition root, navigation, views, view models
+App (SwiftUI, iOS 26+)                composition root, navigation, views, view models
   │                                  App/SwiftHFR.xcodeproj, links every HFRKit module (ADR 0012)
   │
   ├── Feature modules (later)          Forums, Topic, Composer, PrivateMessages, …
