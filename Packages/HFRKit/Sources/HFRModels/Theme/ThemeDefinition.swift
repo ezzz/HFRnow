@@ -4,6 +4,8 @@ import Foundation
 public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     /// The id of the Legacy theme: today's app (LOT-121/122). Its file carries no tokens and the engine overrides nothing.
     public static let legacyID = "legacy"
+    /// The theme of a device with nothing stored (#1663, operator 2026-12-04): « OG clair », the web forum's light skin.
+    public static let defaultID = "og-clair"
 
     /// The text style family the theme asks for.
     public enum FontDesign: String, Sendable, Hashable, Decodable {

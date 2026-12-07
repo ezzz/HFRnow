@@ -19,10 +19,10 @@ struct AppIconRemovedResetTests {
     private func checkReset(_ row: (raw: String, name: String)) async {
         let store = InMemorySettingsStore(["icon": .string(row.raw)])
         let switcher = FakeIconSwitcher(current: row.name)
-        #expect(AppIconSettingsModel(store: store, switcher: switcher).selection == .superblue)
+        #expect(AppIconSettingsModel(store: store, switcher: switcher).selection == .glassH)
         await RemovedAppIcons.resetIfNeeded(store: store, switcher: switcher)
         #expect(switcher.applied == [nil], "\(row.raw)")
-        #expect(store.rawValue(forKey: "icon") == .string("superblue"), "\(row.raw)")
+        #expect(store.rawValue(forKey: "icon") == .string("glass-h"), "\(row.raw)")
         await RemovedAppIcons.resetIfNeeded(store: store, switcher: switcher)
         #expect(switcher.applied == [nil], "the second launch does nothing")
     }
@@ -32,7 +32,7 @@ struct AppIconRemovedResetTests {
         let switcher = FakeIconSwitcher()
         await RemovedAppIcons.resetIfNeeded(store: store, switcher: switcher)
         #expect(switcher.applied.isEmpty)
-        #expect(store.rawValue(forKey: "icon") == .string("superblue"))
+        #expect(store.rawValue(forKey: "icon") == .string("glass-h"))
     }
 
     @Test func aRefusedResetLeavesTheStoreSoTheNextLaunchTriesAgain() async {
@@ -44,7 +44,7 @@ struct AppIconRemovedResetTests {
         switcher.fails = false
         await RemovedAppIcons.resetIfNeeded(store: store, switcher: switcher)
         #expect(switcher.applied == [nil])
-        #expect(store.rawValue(forKey: "icon") == .string("superblue"))
+        #expect(store.rawValue(forKey: "icon") == .string("glass-h"))
     }
 
     @Test func aKeptIconAnAbsentValueAndAnUnknownValueAreLeftAlone() async {

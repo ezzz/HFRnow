@@ -33,7 +33,7 @@ final class AppStoreRig {
 
     init(initial: SidebarDestination, favoriteCount: Int = 9) throws {
         let catalog = ThemeCatalog.bundled
-        theme = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        theme = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         theme.select(try #require(catalog.themes.first { $0.id == "swift" }))
         theme.mode = .dark
 

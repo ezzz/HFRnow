@@ -304,11 +304,11 @@ final class SeasonalThemeModel {
         if store.value(for: family.activeYear) == year { store.reset(family.activeYear) }
     }
 
-    /// Saves the current theme (LOT-188's stored `theme_id`, Legacy when none), names the seasonal theme now on and points at the
-    /// season, so any later activation can find and restore it. Restoring drops the saved id: the overlay never writes
+    /// Saves the current theme (LOT-188's stored `theme_id`, the default theme when none), names the seasonal theme now on and points at
+    /// the season, so any later activation can find and restore it. Restoring drops the saved id: the overlay never writes
     /// `theme_id`, so the user's theme is back as it was; a saved "legacy" from the first build reads the same.
     private func switchOn(_ family: SeasonFamily, year: Int, theme: SeasonalTheme) {
-        store.set(store.value(for: SettingKey.themeID) ?? ThemeDefinition.legacyID, for: family.previousThemeID(year: year))
+        store.set(store.value(for: SettingKey.themeID) ?? ThemeDefinition.defaultID, for: family.previousThemeID(year: year))
         store.set(theme.rawValue, for: family.themeID(year: year))
         store.set(year, for: family.activeYear)
     }

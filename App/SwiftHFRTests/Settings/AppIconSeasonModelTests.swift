@@ -75,7 +75,7 @@ struct AppIconSeasonModelTests {
         let switcher = FakeIconSwitcher(current: "Icon-NOEL-REDFACE")
         let model = season(store, switcher, on: IconTestCalendar.date(2027, 3, 1))
         model.checkAtLaunch()
-        #expect(model.question?.previous == .superblue)
+        #expect(model.question?.previous == .glassH)
         await model.revert()
         #expect(switcher.applied == [nil])
     }
