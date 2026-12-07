@@ -87,6 +87,39 @@ struct TopicFilterTests {
         #expect(list.loadedFilter == .favorites)
     }
 
+    /// #1393: the first load of a sub-forum sets its `subcat`, which moves `wantedFilter` (the view's task id) while the load's own
+    /// tail already asks for the stored filter: the view's `onAppear` must not ask a third time (a cancelled GET).
+    @Test func aSubforumOpenedWithAStoredFilterAsksTwiceNotThrice() async {
+        actor Gate {
+            private var open = false
+            private var waiting: [CheckedContinuation<Void, Never>] = []
+            func wait() async { if !open { await withCheckedContinuation { waiting.append($0) } } }
+            func release() { open = true; waiting.forEach { $0.resume() }; waiting = [] }
+        }
+        let gate = Gate()
+        let fake = subforumFake()
+        fake.topicHandler = { _, page in
+            await gate.wait()
+            var list = topicPage(page: page)
+            list.newTopicPath = Self.newTopicWithSubcat
+            return list
+        }
+        let filter = TopicFilterModel(settings: InMemorySettingsStore([SettingKey.topicListFlag.key: .int(1)]))
+        let list = model(Self.subforum, fake: fake, filter: filter)
+        let first = Task { await list.loadIfNeeded() }
+        // The sub-forum's own page applied: `subcat` known, the stored filter wanted, its load started and held by the gate.
+        for _ in 0..<1000 where list.wantedFilter != .favorites { await Task.yield() }
+        #expect(list.wantedFilter == .favorites)
+        // What `.task(id: model.wantedFilter)` runs when that id changes.
+        let again = Task { await list.onAppear() }
+        await Task.yield()
+        await gate.release()
+        await first.value
+        await again.value
+        #expect(fake.requests == ["path:/hfr/Hardware/minipc/liste_sujet-1.htm:1", "topics:13:1:subcat=432:owntopic=3"])
+        #expect(list.loadedFilter == .favorites)
+    }
+
     @Test func aSubforumChoiceReloadsAndPagesWithItsSubcat() async {
         let fake = subforumFake()
         fake.topicHandler = { _, page in
