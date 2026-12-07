@@ -65,10 +65,9 @@ final class FeteNationaleModel {
     /// A scene became active: the first activation of the 14th, once per year, queues the overlay when animations are allowed.
     /// Any other day drops an overlay still waiting for a clear screen.
     func sceneDidBecomeActive(animationsAllowed: Bool) {
-        guard isFeteNationale(now()) else {
-            overlay.dropWhileWaiting()
-            return
-        }
+        let inSeason = isFeteNationale(now())
+        overlay.dropIfOutOfSeason(inSeason: inSeason)
+        guard inSeason else { return }
         let calendar = NoelCalendar.gregorian(in: timeZone())
         let year = FeteNationaleCalendar.year(of: now(), in: calendar)
         guard !store.value(for: SettingKey.feteNationaleShown(year: year)) else { return }
@@ -83,7 +82,8 @@ final class FeteNationaleModel {
     /// The overlay `scene` may play now (see `OneShotOverlay.start`). Waiting behind the keyboard past midnight, the day is over:
     /// the overlay is dropped (not while it plays).
     func start(for scene: UUID, screen: SeasonalThemeModel.ScreenState, animationsAllowed: Bool) -> Show? {
-        overlay.start(for: scene, screen: screen, animationsAllowed: animationsAllowed, inSeason: isFeteNationale(now()))
+        overlay.dropIfOutOfSeason(inSeason: isFeteNationale(now()))
+        return overlay.start(for: scene, screen: screen, animationsAllowed: animationsAllowed)
     }
 
     /// `scene`'s screen changed: the overlay stops as soon as the keyboard, a sheet, an alert or the lock comes up (rule 5); in

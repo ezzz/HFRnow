@@ -72,12 +72,14 @@ struct OneShotOverlayTests {
         let overlay: OneShotOverlay<Plain> = overlay()
         overlay.queue(Plain())
         overlay.sceneChanged(scene, active: true)
-        #expect(overlay.start(for: scene, screen: Self.clear, animationsAllowed: true, inSeason: false) == nil)
+        overlay.dropIfOutOfSeason(inSeason: false)
+        #expect(overlay.start(for: scene, screen: Self.clear, animationsAllowed: true) == nil)
         #expect(overlay.current == nil)
         overlay.queue(Plain())
         #expect(overlay.start(for: scene, screen: Self.clear, animationsAllowed: true) != nil)
         // Past midnight while it plays: it finishes, it is not cut.
-        #expect(overlay.start(for: scene, screen: Self.clear, animationsAllowed: true, inSeason: false) != nil)
+        overlay.dropIfOutOfSeason(inSeason: false)
+        #expect(overlay.start(for: scene, screen: Self.clear, animationsAllowed: true) != nil)
     }
 
     @Test func aCutInTheFirstSecondReplaysAtMostTwiceThenEnds() {
@@ -136,16 +138,33 @@ struct OneShotOverlayTests {
         #expect(!overlay.shouldAnnounce())
     }
 
-    @Test func dropWhileWaitingKeepsWhatPlays() {
+    @Test func theOutOfSeasonRuleDropsWhatWaitsAndKeepsWhatPlays() {
         let overlay: OneShotOverlay<Plain> = overlay()
         overlay.queue(Plain())
-        overlay.dropWhileWaiting()
+        overlay.dropIfOutOfSeason(inSeason: true)
+        #expect(overlay.current != nil)
+        overlay.dropIfOutOfSeason(inSeason: false)
         #expect(overlay.current == nil)
         overlay.queue(Plain())
         overlay.sceneChanged(scene, active: true)
         _ = overlay.start(for: scene, screen: Self.clear, animationsAllowed: true)
-        overlay.dropWhileWaiting()
+        overlay.dropIfOutOfSeason(inSeason: false)
         #expect(overlay.isPlaying(in: scene))
+    }
+
+    /// A held payload is not playing: out of season it goes too, as the scheduler's packing rule needs.
+    @Test func theOutOfSeasonRuleDropsAHeldPayloadToo() {
+        let overlay: OneShotOverlay<Keeper> = overlay()
+        overlay.queue(Keeper())
+        overlay.sceneChanged(scene, active: true)
+        _ = overlay.start(for: scene, screen: Self.clear, animationsAllowed: true)
+        clock.now.addTimeInterval(OneShotOverlay<Keeper>.replayWindow + 1)
+        overlay.screenChanged(for: scene, screen: Self.keyboard)
+        #expect(overlay.current?.held == true)
+        overlay.dropIfOutOfSeason(inSeason: true)
+        #expect(overlay.current != nil)
+        overlay.dropIfOutOfSeason(inSeason: false)
+        #expect(overlay.current == nil)
     }
 
     @Test func aHeldPayloadStaysDrawnUntilItsSceneIsClearAgain() {

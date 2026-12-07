@@ -260,8 +260,8 @@
   // WebKit resets a new document's scroll view to its top when it applies the document's first layer-tree commit, which
   // drops a scroll made in that same commit: a landing or a refresh's restore opened at the top now and then (issue #642).
   // A scroll the app asks for waits two animation frames, which puts it in a later commit. It runs once: a second scroll
-  // would undo a user's scroll that sends no event (VoiceOver, status-bar tap). Nothing native waits on the frames, which do
-  // not come while the page is hidden.
+  // would undo a user's scroll that sends no event (VoiceOver, status-bar tap). The frames do not come while the page is
+  // hidden: `ready` waits on them too (#1590), with a fallback timer.
   const afterFirstFrames = (scroll) => requestAnimationFrame(() => requestAnimationFrame(scroll));
   // WebKit's reset of a new document reaches the scroll view and the page at different times (#995): the scroll view at its
   // top while the page still holds the previous document's offset, or the page's own position pushed back after the scroll
@@ -422,10 +422,24 @@
     reportEdge();
   }, { passive: true });
 
+  // `ready` means presented, not parsed (#1590): the screen drops its spinner and shows the web view on it, and a text-only
+  // page changes nothing after this point, so a frame WebKit never presented stayed blank. Two animation frames pass only
+  // once WebKit has rendered the page; a web view that renders none (not in a window yet) is given a second, then reports.
+  let readyPosted = false;
+  const postReady = () => {
+    if (readyPosted) { return; }
+    readyPosted = true;
+    channel.postMessage({ type: "ready", token });
+  };
+  const announceReady = () => {
+    setTimeout(postReady, 1000);
+    afterFirstFrames(postReady);
+  };
+
   const images = Array.from(document.querySelectorAll("img[src]"));
   const sources = images.map((img) => img.getAttribute("src"));
   channel.postMessage({ type: "images", token, urls: sources })
     .then((decisions) => images.forEach((img, index) => apply(img, sources[index], decisions[index])))
     .catch(() => images.forEach((img, index) => apply(img, sources[index], "block")))
-    .finally(() => { channel.postMessage({ type: "ready", token }); reportEdge(); });
+    .finally(() => { announceReady(); reportEdge(); });
 })();
