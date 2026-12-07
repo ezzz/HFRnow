@@ -422,10 +422,24 @@
     reportEdge();
   }, { passive: true });
 
+  // `ready` means presented, not parsed (#1590): the screen drops its spinner and shows the web view on it, and a text-only
+  // page changes nothing after this point, so a frame WebKit never presented stayed blank. Two animation frames pass only
+  // once WebKit has rendered the page; a web view that renders none (not in a window yet) is given a second, then reports.
+  let readyPosted = false;
+  const postReady = () => {
+    if (readyPosted) { return; }
+    readyPosted = true;
+    channel.postMessage({ type: "ready", token });
+  };
+  const announceReady = () => {
+    setTimeout(postReady, 1000);
+    requestAnimationFrame(() => requestAnimationFrame(postReady));
+  };
+
   const images = Array.from(document.querySelectorAll("img[src]"));
   const sources = images.map((img) => img.getAttribute("src"));
   channel.postMessage({ type: "images", token, urls: sources })
     .then((decisions) => images.forEach((img, index) => apply(img, sources[index], decisions[index])))
     .catch(() => images.forEach((img, index) => apply(img, sources[index], "block")))
-    .finally(() => { channel.postMessage({ type: "ready", token }); reportEdge(); });
+    .finally(() => { announceReady(); reportEdge(); });
 })();

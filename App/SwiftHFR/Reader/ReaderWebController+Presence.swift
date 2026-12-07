@@ -11,6 +11,7 @@ extension ReaderWebController {
     /// SwiftUI's `onAppear`: the screen is back (`resume()`).
     func viewAppeared() {
         disappeared = false
+        pendingLeave?.cancel()
         resume()
     }
 
@@ -25,7 +26,22 @@ extension ReaderWebController {
             ReaderLog.debug("disappear ignored: in a window")
             return
         }
+        guard hasBeenInWindow else { return leaveUnlessItsWindowComes() }
         events.left()
+    }
+
+    /// A reader whose web view never was in a window is on its way in (the push above): leaving now cancels its first load,
+    /// and the window then restarts it (#1590: two loads per open, the first cut, and a page loaded into a web view that
+    /// had just left and entered). It leaves for good only if no window comes within `leaveGrace`; a window that comes later
+    /// still brings it back (`windowDidChange`).
+    private func leaveUnlessItsWindowComes() {
+        pendingLeave?.cancel()
+        pendingLeave = Task { [weak self, leaveGrace] in
+            try? await Task.sleep(for: leaveGrace)
+            guard !Task.isCancelled, let self, disappeared, webView.window == nil else { return }
+            ReaderLog.debug("disappear confirmed: no window within the grace")
+            events.left()
+        }
     }
 
     /// UIKit's ground truth for "on screen" (the web view's `didMoveToWindow`): a stopped reader whose web view enters a
@@ -33,6 +49,8 @@ extension ReaderWebController {
     func windowDidChange(inWindow: Bool) {
         ReaderLog.debug("window in=\(inWindow) token=\(document?.token ?? -1) stopped=\(stopped) disappeared=\(disappeared)")
         if inWindow {
+            hasBeenInWindow = true
+            pendingLeave?.cancel()
             guard stopped else { return }
             let document = stoppedDocument
             resume()

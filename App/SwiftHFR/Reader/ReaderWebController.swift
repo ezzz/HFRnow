@@ -81,6 +81,10 @@ final class ReaderWebController: NSObject {
     var stopped = false
     /// The document `stopLoading()` cut, and whether SwiftUI's last word was `onDisappear` (`ReaderWebController+Presence`).
     var stoppedDocument: ReaderDocument?, disappeared = false
+    /// The web view has been in a window once; a disappearance before that is deferred (`+Presence`, #1590).
+    var hasBeenInWindow = false
+    /// The deferred leave of a reader that disappeared before its web view reached a window, and how long it waits for it.
+    var pendingLeave: Task<Void, Never>?, leaveGrace: Duration = .milliseconds(400)
     /// The reading top (`ReaderScrollGeometry`, in the page's own points) a refresh restores;
     /// the insets may change before the next document is ready.
     private var savedReadingTop: CGFloat?
