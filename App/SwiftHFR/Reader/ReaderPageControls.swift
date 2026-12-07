@@ -111,7 +111,10 @@ extension ToolbarContent {
     fileprivate func highVisibilityPriority() -> some ToolbarContent {
         // Explicit returns (SE-0360), not a builder: ToolbarContentBuilder's `buildLimitedAvailability` only takes
         // `CustomizableToolbarContent`, and the iOS 27 type must not leak into the iOS 26 signature.
+        // `#if IOS27_SDK` (Shared.xcconfig, #1740): the iOS 26 SDK does not declare `visibilityPriority`.
+        #if IOS27_SDK
         if #available(iOS 27, *) { return visibilityPriority(.high) }
+        #endif
         return self
     }
 }

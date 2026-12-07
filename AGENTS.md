@@ -78,7 +78,7 @@ When a behaviour is unclear, **read the legacy code** instead of guessing, and c
 
 ## 4. Engineering conventions
 
-- iOS 26.0 minimum (#1688; built with the iOS 27 SDK on Xcode 27): an API newer than 26 goes behind `if #available(iOS 27, *)` with a 26 fallback, a value measured on one system is a constant per system. Swift 6.2+ language mode 6, strict concurrency. async/await only — no GCD, no completion handlers in new APIs.
+- iOS 26.0 minimum (#1688; the app builds with the iOS 26 SDK on the PR runners and with the iOS 27 SDK on Xcode 27, #1740): an API newer than 26 goes behind `if #available(iOS 27, *)` with a 26 fallback, and, when the iOS 26 SDK does not declare the symbol, also behind `#if IOS27_SDK` (set by `App/Config/Shared.xcconfig` for an iOS 27 or later SDK), a value measured on one system is a constant per system. Swift 6.2+ language mode 6, strict concurrency. async/await only — no GCD, no completion handlers in new APIs.
 - Shared state: `@Observable` classes marked `@MainActor`. No `ObservableObject`/`@Published`.
 - Parsers are **pure functions**: `HTML string in → model out`, throwing typed errors. No global state, no I/O.
 - Prefer Swift-native APIs (Swift Regex, `replacing(_:with:)`, `FormatStyle`, `URL.appending(path:)`).
@@ -201,7 +201,7 @@ Within a priority, match `difficulty` to your model tier (§6). Security issues 
 
 - **Linux cloud agents**: start every session with `git fetch origin dev-swift && git switch dev-swift` (the clone lands on the legacy `master`), then branch from it. They can edit code and docs and run `swift test` on `HFRKit` (keep the engine Foundation-only). The Swift toolchain comes from [`scripts/cloud-setup.sh`](scripts/cloud-setup.sh), pasted into the cloud environment's setup script (needs `download.swift.org` in the allowed domains). Cannot build the app.
 - **Mac agents (Claude Code CLI on the maintainer's Mac)**: Xcode builds, simulator, device installs.
-- **CI** is the arbiter: if it is not green in CI, it is not done.
+- **CI** is the arbiter: if it is not green in CI, it is not done. The PR macOS checks run on the standard `macos-26` runners (Xcode 26.x, iOS 26 simulator, #1740); the iOS 27 SDK and simulator run once, in `ios27.yml` (dev-swift pushes and PRs labelled `ios27`), never blocking a PR.
 
 ## 11. Keeping this file alive
 
@@ -251,6 +251,7 @@ Keep entries short and dated. Remove anything that became false.
 - 2026-11-08 — #655: the legacy reference `2440d79` had drifted from the app users run: the composer's formatting bar (#653) and the floating "+" button (#654) exist only after it, so a parity check at `2440d79` called them new. The reference is now `legacy/duo-inner-cover` @ `2fe43da3` (§2); before calling a behaviour "not in legacy", look there.
 - 2026-11-10 — #655: the reference moved again, to `87fe0d1c` (#372's head: Duo cover-screen freeze, `[fixed]` swipe, thumb-reach fixes). A reference that is a moving PR branch shifts the lines of every file it touches (`MainWindow.swift` by up to 53 lines): cite a commit, never the branch, and add the new range next to an old one rather than rewriting it.
 - 2026-12-07 — #1688: the minimum is iOS 26.0 (the app is built with the iOS 27 SDK). The audit found no iOS 27-only API, yet `ToolbarContent.visibilityPriority(_:)` is iOS 27.0+ (LOT-186): read the availability of every modifier on the live docs, never from "no `#available` in the code". The `xcode-27` runner image has iOS 27 simulator runtimes only (job 146525334635, 2026-12-07): the iOS 26 smoke job downloads one.
+- 2026-12-07 — #1740: the PR app checks moved from the scarce `xcode-27` preview queue to `macos-26` (Xcode 26.5 pinned by `DEVELOPER_DIR`, iOS 26 simulator, iPhone 17 Pro). An iOS 27-only symbol needs `#if IOS27_SDK` around it (`#available` is a run-time check and the iOS 26 SDK does not compile the symbol); the condition comes from a conditional build setting on the SDK, not from a compiler version. The check names still say « iOS 27 » because they are the ruleset's required contexts; renaming them is a maintainer change (`.github/rulesets/dev-swift.json` and `scripts/configure-repo.sh`).
 
 ## 12. Harness overrides
 
