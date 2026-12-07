@@ -28,7 +28,11 @@ public enum PollParser {
     /// - Throws: `missingElement` when the block has no question and neither answers nor bars, `invalidValue` when an answer is
     ///   not a radio or its `value` is not its position, or when bars and labels do not pair up or a percentage is out of range.
     public static func poll(in html: String) throws(ParsingError) -> Poll? {
-        let document = try HTMLDocumentLoader.document(from: html)
+        try poll(in: try HTMLDocumentLoader.document(from: html))
+    }
+
+    /// The same read on a document another parser already loaded (`TopicPageParser`, #1497).
+    static func poll(in document: Document) throws(ParsingError) -> Poll? {
         guard let block = document.firstDescendant(matching: .classToken("sondage")) else { return nil }
         let question = try block.requiredDescendant(matching: .classToken("s2"))
         let text = cleanedText(of: question)

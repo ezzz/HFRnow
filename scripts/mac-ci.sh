@@ -202,9 +202,15 @@ XCODE_VERSION="$(xcodebuild -version | awk 'NR==1 {v=$2} /Build version/ {b=$3} 
 COMMON=(-project "$PROJECT" -scheme "$SCHEME" -derivedDataPath "$DD"
         -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES)
 
+# The quarantined tests (.github/flaky-tests.txt, #1571) are skipped, as in CI; the PR's own copy of the list, when it has one.
+SKIPS=()
+if [ -f "$WT/scripts/flaky_tests.py" ]; then
+  while IFS= read -r skip; do if [ -n "$skip" ]; then SKIPS+=("$skip"); fi; done < <(cd "$WT" && python3 scripts/flaky_tests.py skip)
+fi
+
 info "Build and test (CI command, up to $TEST_TIMEOUT_MIN min; log: $LOGS/test.log)"
 rm -rf "$RESULT"
-( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO \
+( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO ${SKIPS[@]+"${SKIPS[@]}"} \
     -resultBundlePath "$RESULT" ) >"$LOGS/test.log" 2>&1 &
 BUILD_PID=$!
 deadline=$(( $(date +%s) + TEST_TIMEOUT_MIN * 60 )); TIMED_OUT=0
