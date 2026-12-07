@@ -13,7 +13,7 @@ extension OfflineSaveTests {
         let body = try Self.response("R20-topic-p1-anon.html", url: Self.canonical)
         let anonymous = MockTransport { _ in body }
         let fetcher = LiveOfflinePageFetcher(
-            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: anonymous), normalizer: LiveContentNormalizer()
+            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: anonymous)
         )
         let first = try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil)
         _ = try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 2, servedAt: first.servedAt)

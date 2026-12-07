@@ -18,6 +18,7 @@ struct ReaderVideosModeTests {
         let content = MessageContent(html: "<p><a class=\"cLink\" href=\"\(link)\">\(link)</a></p>", embeds: [embed])
         var page = readerPage(page: 1)
         page.messages[0].content = content
+        page.messages[0].videoCards = ReaderMessage.videoCards(of: content)
         return TopicHTMLBuilder.document(for: page, token: 1, options: ReaderRenderOptions(embedsVideos: embedding))
     }
 
@@ -55,6 +56,7 @@ struct ReaderVideosModeTests {
         let content = MessageContent(html: "<p><b><a class=\"cLink\" href=\"\(address)\">\(address)</a></b></p>")
         var page = readerPage(page: 1)
         page.messages[0].content = content
+        page.messages[0].videoCards = ReaderMessage.videoCards(of: content)
         return TopicHTMLBuilder.document(for: page, token: 1, options: ReaderRenderOptions(embedsVideos: embedding))
     }
 
@@ -69,6 +71,7 @@ struct ReaderVideosModeTests {
         page.messages[0].content = MessageContent(
             html: "<p><a class=\"cLink\" href=\"\(address)\">\(address)</a></p>", embeds: [embed]
         )
+        page.messages[0].videoCards = ReaderMessage.videoCards(of: page.messages[0].content)
         let html = TopicHTMLBuilder.document(for: page, token: 1)
         #expect(html.contains("class=\"video-card\" href=\"\(address)\""))
         #expect(!html.contains("class=\"video\"") && !html.contains("Vidéo YouTube · toucher pour lire"))

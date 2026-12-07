@@ -235,7 +235,8 @@ enum TopicHTMLBuilder {
     /// one, byte for byte (the reader tells the card from its link by it; the app opens it over `https`); the thumbnail comes from the
     /// video id.
     private static func videoCards(of message: ReaderMessage) -> String {
-        guard let cards = try? YouTubeLinkDetector.cards(inNormalizedHTML: message.content.html), !cards.isEmpty else { return "" }
+        let cards = message.videoCards
+        guard !cards.isEmpty else { return "" }
         var html = "<div class=\"videolinks\">"
         for card in cards {
             let address = HTMLEscaping.text(card.postedAddress)
