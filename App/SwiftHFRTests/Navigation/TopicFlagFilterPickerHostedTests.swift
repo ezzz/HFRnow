@@ -4,8 +4,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The segmented filter hosted in a window (#427): `.disabled` on a segment does nothing on iOS 27, so the binding itself must
-/// refuse a choice legacy disables logged out (`MainWindow.swift:683-695` @ 87fe0d1c).
+/// The segmented filter hosted in a window (#427): `.disabled` on a segment does nothing on iOS 27 (not measured on 26, TODO(#1688)
+/// Mac check; the test passes either way), so the binding itself must refuse a choice legacy disables logged out (`MainWindow.swift:683-695` @ 87fe0d1c).
 @MainActor
 @Suite(.serialized)
 struct TopicFlagFilterPickerHostedTests {

@@ -106,6 +106,18 @@ enum ReaderBottomBar {
     }
 }
 
+extension ToolbarContent {
+    /// `visibilityPriority(.high)` where the system has it (iOS 27.0+, LOT-186); on iOS 26 the item keeps the default priority (#1688).
+    @ToolbarContentBuilder
+    fileprivate func highVisibilityPriority() -> some ToolbarContent {
+        if #available(iOS 27, *) {
+            self.visibilityPriority(.high)
+        } else {
+            self
+        }
+    }
+}
+
 /// The reader's bottom controls as system bottom-bar items (Liquid Glass over the page; in the system's side column on the
 /// iPhone Duo): draws `State.bar`, nothing of its own.
 struct ReaderPageControls: ToolbarContent {
@@ -117,15 +129,15 @@ struct ReaderPageControls: ToolbarContent {
             let bar = state.bar
             if state.separatesArrows {
                 ToolbarItem(placement: .bottomBar) { buttons.view(for: .previous, page: page, state: state) }
-                    .visibilityPriority(.high)
+                    .highVisibilityPriority()
                 ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) { buttons.view(for: .next, page: page, state: state) }
-                    .visibilityPriority(.high)
+                    .highVisibilityPriority()
             } else {
                 ToolbarItemGroup(placement: .bottomBar) {
                     ForEach(bar.leading, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
-                .visibilityPriority(.high)
+                .highVisibilityPriority()
             }
             // Flexible spacers split the glass into one pill per group (#961). The system bar centres the bubble between its two
             // neighbours, not on the screen, and at the end of a page the left side is two pills against one on the right: expect
@@ -142,7 +154,7 @@ struct ReaderPageControls: ToolbarContent {
                 ToolbarItemGroup(placement: .bottomBar) {
                     ForEach(bar.trailing, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
-                .visibilityPriority(.high)
+                .highVisibilityPriority()
             }
         }
     }

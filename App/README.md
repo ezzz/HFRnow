@@ -1,6 +1,6 @@
 # App
 
-The iOS app target (SwiftUI, iOS 27), `App/SwiftHFR.xcodeproj` ([ADR 0012](../docs/adr/0012-app-project-file-strategy.md), [LOT-080](../docs/lots/LOT-080-app-target.md)).
+The iOS app target (SwiftUI, iOS 26.0 minimum, built with the iOS 27 SDK on Xcode 27; an API newer than 26 goes behind `#available`, #1688), `App/SwiftHFR.xcodeproj` ([ADR 0012](../docs/adr/0012-app-project-file-strategy.md), [LOT-080](../docs/lots/LOT-080-app-target.md)).
 
 | Path | Content |
 |---|---|
@@ -24,6 +24,8 @@ Build and test on the simulator (unsigned, as CI does):
 xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
   -destination 'platform=iOS Simulator,OS=27.0,name=iPhone 18 Pro' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
+
+The same on an iOS 26 simulator (`OS=26.4` and a device that runtime offers): CI's `iOS 26 smoke` workflow does it for a subset (see CONTRIBUTING); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
 
 `-parallel-testing-enabled NO` overrides the scheme's `parallelizable = "YES"` (added by #717), as CI does: with simulator clones, model tests took 270-360 s each and web-view tests timed out on the runner (#801).
 

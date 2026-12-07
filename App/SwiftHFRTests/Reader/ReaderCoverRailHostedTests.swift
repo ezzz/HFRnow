@@ -16,7 +16,7 @@ import WebKit
 /// (the system's column is real); elsewhere a cover window is emulated as `CoverScreenThumbActionsTests` does (466 × 678 pt, the
 /// strip as a side inset), which checks the items but cannot show the system's column.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .enabled(if: DuoSimulator.isSupported, DuoSimulator.skipReason))
 struct ReaderCoverRailHostedTests: ReaderWebTesting {
     nonisolated private static var isAFoldable: Bool { PhoneDisplayPolicy.isFoldableModel(PhoneDisplayPolicy.currentModelIdentifier) }
 
