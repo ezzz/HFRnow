@@ -28,6 +28,22 @@ CASES = (
     ("quote_header_no_verb", "quote header",
      '<table class="citation"><tr class="none"><td><b class="s1"><a href="/hfr/x/y-sujet_1_1.htm#t1" '
      'class="Topic">%s :</a></b><br /><br /><p>q</p></td></tr></table>' % N, [N], ['class="Topic">user1 :</a>']),
+    # By position, whatever the header's shape (#1739, Fable round 1): a verb-less name holding a colon,
+    ("quote_header_no_verb_colon_in_name", "quote header",
+     '<table class="citation"><tr class="none"><td><b class="s1"><a href="/hfr/x/y-sujet_1_1.htm#t1" '
+     'class="Topic">Wxyz: Qrst :</a></b><br /><p>q</p></td></tr></table>', ["Wxyz", "Qrst"], ['class="Topic">user1 :</a>']),
+    # a linked header whose colon follows the `b`,
+    ("quote_header_linked_colon_after_b", "quote header",
+     '<table class="citation"><tr class="none"><td><b class="s1"><a href="/hfr/x/y-sujet_1_1.htm#t1" '
+     'class="Topic">%s a écrit</a></b> :<br /><p>q</p></td></tr></table>' % N, [N], ['class="Topic">user1 a écrit</a></b> :']),
+    # a link-less header without « a écrit »,
+    ("quote_header_linkless_no_verb", "quote header",
+     '<table class="oldcitation"><tr class="none"><td><b class="s1">%s</b> :<br /><br />q</td></tr></table>' % N, [N],
+     ['<b class="s1">user1</b> :']),
+    # and a link-less header with the name in an inner tag.
+    ("quote_header_name_in_inner_tag", "quote header",
+     '<table class="oldcitation"><tr class="none"><td><b class="s1"><span>%s</span> a écrit </b> :<br />q</td></tr></table>'
+     % N, [N], ['<b class="s1"><span>user1</span> a écrit </b> :']),
     ("edit_notice", "edit notice",
      '<div class="edited"><br />Message édité par %s le 11-11-2018&nbsp;à&nbsp;18:24:51</div>' % N, [N],
      ["édité par user1 le"]),
@@ -437,7 +453,7 @@ class CoverageTests(unittest.TestCase):
         # A new DISCOVER entry without a row here would go untested.
         covered = {
             "post author": "post_author", "quote header": "quote_header", "edit notice": "edit_notice",
-            "quote header (no verb)": "quote_header_no_verb",
+            "quote header (position)": "quote_header_name_in_inner_tag",
             "url parameter": "param_pseudo_raw_space", "pseudo input": "pseudo_input",
             "pseudo input (value first)": "pseudo_input_value_first", "profile link": "profile_link_text",
             "MP link text": "mp_link_text", "unread by": "unread_by_list", "MP recipients": "recipients_list",

@@ -105,4 +105,57 @@ struct BBCodeNestingCaptureTests {
             #expect(try fixed.text().contains("[url=https://forum.hardware.fr/]lien[/url]"))
         }
     }
+
+    // MARK: - Quote prefills (R1739d, R1739e)
+
+    /// The `content_form` textarea of a quote form, as served (HFR escapes `&`, `<`, `>` and `"` in it; none in these two).
+    static func prefill(_ capture: String) throws -> String {
+        let page = try Fixture.capture(capture)
+        let match = try #require(page.firstMatch(of: /<textarea[^>]*name="content_form"[^>]*>([^<]*)<\/textarea>/))
+        return String(match.output.1)
+    }
+
+    /// Tags of a prefill by name, the value of an opening tag dropped (`[quotemsg=…]`, `[code=…]`).
+    static func tagCounts(_ source: String) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for match in source.matches(of: /\[(\/?[a-z]+)(=[^\]]*)?\]/) {
+            counts[String(match.output.1) + (match.output.2 == nil ? "" : "="), default: 0] += 1
+        }
+        return counts
+    }
+
+    @Test("The quote form of a message: [quotemsg=<M>,<rank in the topic>,<author id>], the requested ref on page 193", arguments: [
+        ("R1739d-quote-form-nested-quotes-message", "R1739d", deep, 11, 7691, 3),
+        ("R1739e-quote-form-quotes-in-quotes-message", "R1739e", mixed, 20, 7700, 9)
+    ])
+    func prefillOpening(capture: String, meta: String, numreponse: Int, ref: Int, rank: Int, openings: Int) throws {
+        let source = try Self.prefill(capture)
+        let request = try Fixture.capture(meta + ".meta", extension: "json")
+        #expect(request.contains("numrep=\(numreponse)&ref=\(ref)&page=193&"))
+        // The second value is not the URL's `ref`: it equals (page - 1) × 40 + ref here (HFR-PROTOCOL §6c "#1739").
+        #expect(rank == 192 * 40 + ref)
+        let values = source.matches(of: /\[quotemsg=([0-9]+),([0-9]+),([0-9]+)\]/)
+        #expect(values.count == openings)
+        #expect(values.allSatisfy { Int($0.output.1) == numreponse && Int($0.output.2) == rank })
+        // The author id is an alias of the anonymizer (9100NN), the same in every opening.
+        #expect(Set(values.map { String($0.output.3) }).count == 1)
+        #expect(values.allSatisfy { $0.output.3.hasPrefix("9100") })
+    }
+
+    @Test("HFR's prefill of nested quotes is not the source: nested quotes dropped, tags left unbalanced")
+    func prefillIsNotTheSource() throws {
+        let deep = try Self.prefill("R1739d-quote-form-nested-quotes-message")
+        #expect(deep.count == 268)
+        #expect(deep.hasPrefix("[/quotemsg]"))
+        #expect(Self.tagCounts(deep) == ["/quotemsg": 10, "quotemsg=": 3, "/citation": 3])
+        // No text at all once the tags are gone: every word of 2489338 was inside a nested quote.
+        let text = deep.replacing(/\[[^\]]*\]/, with: "")
+        #expect(text.allSatisfy { $0.isWhitespace })
+
+        let mixed = try Self.prefill("R1739e-quote-form-quotes-in-quotes-message")
+        #expect(Self.tagCounts(mixed) == [
+            "quotemsg=": 9, "/quotemsg": 17, "/citation": 4, "quote": 6, "/quote": 6, "url=": 19, "/url": 19,
+            "fixed": 3, "/fixed": 3, "cpp": 3, "/cpp": 3, "code=": 3, "/code": 3, "spoiler": 3, "/spoiler": 3
+        ])
+    }
 }

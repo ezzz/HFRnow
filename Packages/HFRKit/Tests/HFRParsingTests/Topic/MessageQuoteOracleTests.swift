@@ -23,7 +23,7 @@ struct MessageQuoteOracleTests {
         /// Author quotes legacy read no author from: no `Topic` header, or one of 10 characters or fewer (`X :`, R1739a).
         var unnamed = 0
         /// Author quotes without a header of their own, which legacy's descendant search gave the header of a quote nested in
-        /// them (`findChildWithAttribute:`, `ParseMessagesOperation.m:199` @ 2440d79; the link-less `oldcitation` of R1739a).
+        /// them (`findChildWithAttribute:`, `ParseMessagesOperation.m:200` @ 2440d79; the link-less `oldcitation` of R1739a).
         /// LOT-032 intentional difference: the analyzer reads a quote's own header only, so these have no author.
         var inherited = 0
     }

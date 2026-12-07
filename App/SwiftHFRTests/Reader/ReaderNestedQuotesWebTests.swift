@@ -55,7 +55,9 @@ struct ReaderNestedQuotesWebTests: ReaderWebTesting {
             try #require(seen.count == 4, "\(post)")
             // 12 + 12 + 24 and 24 + 12 + 12 quote tables in the capture (`BBCodeNestingCaptureTests`): none dropped.
             #expect(seen[0] == 48, "\(post): quote tables")
-            #expect(seen[1] > 0 && seen[2] == seen[1], "\(post): headers laid out \(seen[2]) of \(seen[1])")
+            // One header per quote table, none inside a spoiler (counted on the capture's raw tags): all 48 shown.
+            #expect(seen[1] == 48, "\(post): quote headers \(seen[1])")
+            #expect(seen[2] == 48, "\(post): headers laid out \(seen[2])")
             #expect(seen[3] >= 4.5, "\(post), \(style.rawValue): lowest header contrast \(seen[3])")
         }
     }
