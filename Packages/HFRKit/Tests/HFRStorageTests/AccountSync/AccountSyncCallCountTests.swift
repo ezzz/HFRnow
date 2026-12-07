@@ -125,12 +125,14 @@ final class CountingCredentialStore: CredentialStore {
         #expect(try device.sync.state().stamps["x"]?.credentialsAt == moment(300))
     }
 
-    @Test func theStateIsReadOnceAndKeptWhileTheSwitchStaysPut() throws {
-        let device = try offDevice()
-        _ = try device.sync.state()
-        let reads = device.state.reads
-        _ = try device.sync.state()
-        _ = try device.sync.state()
-        #expect(device.state.reads == reads, "the state was read from the Keychain again")
+    /// The state is read from its item at each operation (no copy kept): bytes damaged meanwhile are seen (#1200 P3).
+    @Test func stateBytesDamagedAfterAnOperationAreSeenAtTheNext() throws {
+        let item = InMemorySecureDataItem()
+        let device = try SyncDevice(item: item, accounts: [fakeAccount("x")])
+        try device.switchOn(at: 100)
+        device.state.data = Data("garbage".utf8)
+        #expect(throws: AccountSyncError.damagedState) { try device.sync.reconcile() }
+        #expect(throws: AccountSyncError.damagedState) { try device.sync.state() }
+        #expect(device.state.data == Data("garbage".utf8))
     }
 }

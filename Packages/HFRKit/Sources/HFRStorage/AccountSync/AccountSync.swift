@@ -363,11 +363,8 @@ extension AccountSync {
     /// switch and the tombstones it honoured. Every operation loads the state before it saves one, so such bytes are never
     /// written over; only `switchOff` resets damaged ones, on purpose.
     private func loadState() throws -> AccountSyncState {
-        if let known = memo.withLock({ $0.state }) { return known }
         switch AccountSyncState.decoded(from: try stateItem.read()) {
-        case .readable(let state):
-            memo.withLock { $0.state = state }
-            return state
+        case .readable(let state): return state
         case .laterVersion: throw AccountSyncError.stateFromLaterVersion
         case .damaged: throw AccountSyncError.damagedState
         }
@@ -381,13 +378,6 @@ extension AccountSync {
     }
 
     private func saveState(_ state: AccountSyncState) throws {
-        do {
-            try stateItem.write(state.encoded())
-        } catch {
-            // What the item holds is unknown now: read it again next time.
-            memo.withLock { $0.state = nil }
-            throw error
-        }
-        memo.withLock { $0.state = state }
+        try stateItem.write(state.encoded())
     }
 }

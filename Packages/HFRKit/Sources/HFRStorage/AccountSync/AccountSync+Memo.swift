@@ -4,11 +4,10 @@ import Synchronization
 
 /// What the account sync keeps in memory, so a launch, a foreground and a valid session check read the Keychain less (#1499).
 extension AccountSync {
-    /// The device state as last read or written (its item is device-only: no other writer), the state an off reconcile
-    /// found nothing to act on, and the login cookies each refresh was last stamped for.
+    /// The state an off reconcile found nothing to act on, and the login cookies each refresh was last stamped for. The state
+    /// itself is read from its item every time: damaged bytes must be seen (#1200 P3).
     /// Kept in the process only: the first refresh after each launch stamps and writes the state once.
     struct Memo: Sendable {
-        var state: AccountSyncState?
         var idleOff: AccountSyncState?
         var logins: [String: [String: [String]]] = [:]
     }

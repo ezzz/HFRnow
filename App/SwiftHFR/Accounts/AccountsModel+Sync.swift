@@ -22,17 +22,20 @@ extension AccountsModel {
         guard let sync else { return }
         // A write-back that read its jar before the reconcile must not land over what the reconcile adopts (the fence of `takeOver`).
         fenceWriteBacks()
-        let outcome = await Self.reconcile(sync)
+        let (outcome, state) = await Self.reconcile(sync)
         switch outcome {
         case .success(let report): apply(report)
         case .failure(let error): accountSyncNotice = AccountSyncMessages.problem(error)
         }
-        refreshAccountSyncState(sync)
+        showAccountSyncState(state)
     }
 
     /// `AccountSync` serialises its operations with its own lock, so it may run anywhere.
-    @concurrent private static func reconcile(_ sync: AccountSync) async -> Result<AccountSyncReport, any Error> {
-        Result { try sync.reconcile() }
+    /// The state is read there too, so the main actor reads no Keychain item to show the switch.
+    @concurrent private static func reconcile(
+        _ sync: AccountSync
+    ) async -> (Result<AccountSyncReport, any Error>, Result<AccountSyncState, any Error>) {
+        (Result { try sync.reconcile() }, Result { try sync.state() })
     }
 
     /// The settings switch. Switching off never removes the accounts entered on this device.
@@ -68,8 +71,13 @@ extension AccountsModel {
     /// Reads the switch and whether the state is damaged; another refusal (a later version's state, a locked Keychain)
     /// keeps what is shown.
     private func refreshAccountSyncState(_ sync: AccountSync) {
+        showAccountSyncState(Result { try sync.state() })
+    }
+
+    /// Reads the switch and whether the state is damaged from a state read; another refusal keeps what is shown.
+    private func showAccountSyncState(_ state: Result<AccountSyncState, any Error>) {
         do {
-            isAccountSyncOn = try sync.state().isOn
+            isAccountSyncOn = try state.get().isOn
             isAccountSyncDamaged = false
         } catch AccountSyncError.damagedState {
             // The switch reads off, so turning it off can never be a reset without the confirmation (#1214 round 1).
