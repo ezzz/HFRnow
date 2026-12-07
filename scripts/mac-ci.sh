@@ -205,7 +205,7 @@ COMMON=(-project "$PROJECT" -scheme "$SCHEME" -derivedDataPath "$DD"
 # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped, as in CI; the PR's own copy of the list, when it has one.
 SKIPS=()
 if [ -f "$WT/scripts/flaky_tests.py" ]; then
-  while IFS= read -r skip; do SKIPS+=("$skip"); done < <(cd "$WT" && python3 scripts/flaky_tests.py skip)
+  while IFS= read -r skip; do if [ -n "$skip" ]; then SKIPS+=("$skip"); fi; done < <(cd "$WT" && python3 scripts/flaky_tests.py skip)
 fi
 
 info "Build and test (CI command, up to $TEST_TIMEOUT_MIN min; log: $LOGS/test.log)"
