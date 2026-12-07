@@ -108,13 +108,11 @@ enum ReaderBottomBar {
 
 extension ToolbarContent {
     /// `visibilityPriority(.high)` where the system has it (iOS 27.0+, LOT-186); on iOS 26 the item keeps the default priority (#1688).
-    @ToolbarContentBuilder
     fileprivate func highVisibilityPriority() -> some ToolbarContent {
-        if #available(iOS 27, *) {
-            self.visibilityPriority(.high)
-        } else {
-            self
-        }
+        // Explicit returns (SE-0360), not a builder: ToolbarContentBuilder's `buildLimitedAvailability` only takes
+        // `CustomizableToolbarContent`, and the iOS 27 type must not leak into the iOS 26 signature.
+        if #available(iOS 27, *) { return visibilityPriority(.high) }
+        return self
     }
 }
 
