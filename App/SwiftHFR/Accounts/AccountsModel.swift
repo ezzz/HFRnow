@@ -65,6 +65,8 @@ final class AccountsModel {
     /// How many reports of the account sync changed the store and were published (`adoptSyncReport`), so a caller knows the
     /// book it holds may be older than the store.
     @ObservationIgnored private var adoptedBySync = 0
+    /// Bumped before an off-main reconcile (`fenceWriteBacks`).
+    @ObservationIgnored private var writeBackFence = 0
     @ObservationIgnored private var restoreTask: Task<Void, Never>?
     @ObservationIgnored private var currentSessionID: ObjectIdentifier?
     /// When the last forum check of the sessions (launch or re-check) ended; nil until one has.
@@ -345,6 +347,7 @@ extension AccountsModel {
     func persistSession(of id: String) async -> AccountBook? {
         guard let session = sessions[id] else { return nil }
         let saves = loginSaves[id, default: 0]
+        let fence = writeBackFence
         guard await session.isLoggedIn() else { return nil }
         let cookies = await session.cookies()
         let hashCheck = await session.hashCheck
@@ -352,7 +355,7 @@ extension AccountsModel {
         // Replaced (a new login of the same pseudo) or removed while the jar was read: its cookies must not overwrite
         // what the store holds now. Nor if a login was saved meanwhile: a re-login renews this same session, so the
         // jar may have been read before it, and the store already holds the login. No suspension point follows.
-        guard sessions[id] === session, loginSaves[id, default: 0] == saves else { return nil }
+        guard sessions[id] === session, loginSaves[id, default: 0] == saves, writeBackFence == fence else { return nil }
         // Written back only after a check or a login confirmed the session: a sync copy of this login is then not news.
         confirmedLogins[id] = Self.loginIdentity(of: cookies)
         do {
@@ -443,9 +446,10 @@ extension AccountsModel {
         }
     }
 
-    /// Makes every `persistSession` that already read its jar skip its write (`loginSaves`, as a re-login or an adoption does).
+    /// Makes every `persistSession` that already read its jar skip its write. A counter of its own: `loginSaves` also
+    /// guards the results of checks, which a foreground reconcile must not discard.
     func fenceWriteBacks() {
-        for row in rows { loginSaves[row.id, default: 0] += 1 }
+        writeBackFence += 1
     }
 
     /// Installs the replaced accounts of `book`: a new session for an account this device had none for, the stored

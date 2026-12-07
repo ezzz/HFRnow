@@ -50,17 +50,20 @@ extension SyncedListsStore {
             }
             return
         }
-        await replaceLocal(key: key, with: envelope.items, read: read, replace: replace)
+        await replaceLocal(key: key, with: envelope.items, since: generation, read: read, replace: replace)
     }
 
     /// Writes another device's list over the local one and records it as synced; a refused save records nothing, so
     /// the list is not taken for a change made here.
     func replaceLocal<Item: Codable & Hashable & Sendable>(
-        key: String, with items: [Item], read: () async -> [Item]?, replace: ([Item]) async throws -> Void
+        key: String, with items: [Item], since generation: Int, read: () async -> [Item]?, replace: ([Item]) async throws -> Void
     ) async {
+        guard generation == erase.generation else { return }
         if await read() != items {
+            guard generation == erase.generation else { return }
             do { try await replace(items) } catch { return }
         }
+        guard generation == erase.generation else { return }
         if let applied = await read() { record(SyncedListEnvelope(items: applied).value, forKey: key) }
     }
 
@@ -104,7 +107,7 @@ extension SyncedListsStore {
             push(local, forKey: key, since: generation)
             return
         }
-        await replaceLocal(key: key, with: envelope.items, read: read, replace: replace)
+        await replaceLocal(key: key, with: envelope.items, since: generation, read: read, replace: replace)
     }
 
     /// After a saved local change: each list that changed here since it was last synced is pushed whole, empty
@@ -183,7 +186,11 @@ extension SyncedListsStore {
     /// `generation` is `erase.generation` when `items` were read: an account erase since then makes them stale, so they are
     /// not written (a push suspended across the erase would give the erased lists back to the cloud).
     func push<Item: Codable & Hashable & Sendable>(_ items: [Item], forKey key: String, since generation: Int) {
-        guard generation == erase.generation else { return }
+        guard generation == erase.generation else {
+            // Stale: the reconcile that ends the erase pushes what is still due.
+            erase.deferred = true
+            return
+        }
         let value = SyncedListEnvelope(items: items).value
         guard write(value, forKey: key) else { return }
         record(value, forKey: key)
