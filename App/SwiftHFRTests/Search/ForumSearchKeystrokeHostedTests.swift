@@ -37,18 +37,18 @@ struct ForumSearchKeystrokeHostedTests {
         await model.search()
         let resultID = searchPage(1).topics[0].id
         let deadline = ContinuousClock.now + .seconds(30)
-        while ContinuousClock.now < deadline, TopicRowView.builds[resultID] == nil {
+        while ContinuousClock.now < deadline, SearchResultRow.builds[resultID] == nil {
             await Self.settle(frames: 1)
             window.layoutIfNeeded()
         }
         await Self.settle(frames: 20)
-        #expect(TopicRowView.builds[resultID] != nil, "the result never reached the screen")
-        let before = TopicRowView.builds[resultID] ?? 0
+        #expect(SearchResultRow.builds[resultID] != nil, "the result never reached the screen")
+        let before = SearchResultRow.builds[resultID] ?? 0
         for text in ["pâtes ", "pâtes c", "pâtes ca"] {
             model.text = text
             await Self.settle(frames: 5)
             window.layoutIfNeeded()
         }
-        #expect(TopicRowView.builds[resultID] == before)
+        #expect(SearchResultRow.builds[resultID] == before)
     }
 }

@@ -187,9 +187,16 @@ struct SearchResultRow: View {
     let topic: TopicSummary
     let open: () -> Void
     @Environment(\.listDensity) private var density
+    #if DEBUG
+    /// Test seam (#1510): builds of a result's body per topic id.
+    @MainActor private(set) static var builds: [String: Int] = [:]
+    #endif
 
     var body: some View {
-        Button(action: open) {
+        #if DEBUG
+        Self.builds[topic.id, default: 0] += 1
+        #endif
+        return Button(action: open) {
             VStack(alignment: .leading, spacing: 4) {
                 TopicRowView(topic: topic)
                 if let snippet = topic.searchHit?.snippet, !snippet.isEmpty {
