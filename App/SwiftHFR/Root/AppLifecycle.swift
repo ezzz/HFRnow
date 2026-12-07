@@ -14,7 +14,7 @@ final class AppLifecycle {
         /// The legacy import of the launch (LOT-158).
         var importLegacy: @MainActor () async -> Void
         /// What iCloud Keychain brought, and what another device changed (LOT-173).
-        var reconcileAccounts: @MainActor () -> Void
+        var reconcileAccounts: @MainActor () async -> Void
         /// The stored accounts and their sessions (LOT-081).
         var restoreAccounts: @MainActor () async -> Void
         /// An account became current: the import goes on with it (LOT-067 D3).
@@ -45,7 +45,7 @@ final class AppLifecycle {
         if let launchTask { return await launchTask.value }
         let task = Task { [steps] in
             await steps.importLegacy()
-            steps.reconcileAccounts()
+            await steps.reconcileAccounts()
             await steps.restoreAccounts()
         }
         launchTask = task
@@ -91,14 +91,14 @@ extension AppLifecycle {
     ) -> AppLifecycle {
         AppLifecycle(steps: Steps(
             importLegacy: { await legacyImport.runAtLaunch() },
-            reconcileAccounts: { accounts.reconcileAccountSync() },
+            reconcileAccounts: { await accounts.reconcileAccountSyncOffMain() },
             restoreAccounts: { await accounts.restore() },
             importForAccount: { account in
                 if await legacyImport.accountDidChange(to: account) { await accounts.readStoreAgain() }
             },
             recheckSessions: {
                 // What another device changed first, so the re-check sees the current accounts (LOT-173).
-                accounts.reconcileAccountSync()
+                await accounts.reconcileAccountSyncOffMain()
                 await accounts.recheckUnconfirmedSessions()
             },
             scheduleBackgroundCheck: { await MPBackgroundScheduler.schedule() },

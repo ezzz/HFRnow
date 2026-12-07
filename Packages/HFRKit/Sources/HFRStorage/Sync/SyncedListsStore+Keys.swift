@@ -2,6 +2,23 @@ import Foundation
 import HFRModels
 
 extension SyncedListsStore {
+    /// The local stores, by the prefix of their cloud keys.
+    enum Slot: String, CaseIterable {
+        case allowlist
+        case superFavorites = "superfavorites"
+        case smileyFavorites = "smileyfavorites"
+        case positions
+        case rehostHistory = "rehosthistory"
+
+        /// Whether the store holds one list for the device (its cloud key is its raw value), not one per account.
+        var isGlobal: Bool { self == .allowlist || self == .rehostHistory }
+
+        /// Whether `key` is the cloud key of one of this store's lists.
+        func owns(_ key: String) -> Bool {
+            isGlobal ? key == rawValue : key.hasPrefix("\(rawValue).")
+        }
+    }
+
     // MARK: Keys
 
     /// The cloud key of an account's list, nil when the account key is empty, or when the account's longest key
