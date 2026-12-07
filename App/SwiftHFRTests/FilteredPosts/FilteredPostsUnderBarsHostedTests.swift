@@ -23,7 +23,7 @@ struct FilteredPostsUnderBarsHostedTests {
     }
 
     @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
-    func theResultPageIsLaidBetweenTheNavigationBarAndTheNextBatchBar() async throws {
+    func theResultPageRunsUnderTheBarsAndItsInsetsEndAtThem() async throws {
         let source = FakeFilteredSource { _, _, _ in filteredBatch(start: 1, end: 1) }
         let model = FilteredPostsModel(
             services: FilteredPostsServices(source: source, criteria: { FilteredPostsCriteria() }, normalizer: PassNormalizer())
@@ -72,7 +72,10 @@ struct FilteredPostsUnderBarsHostedTests {
         // The bottom inset ends at the next-batch bar: not under it, and not a bar's height above it (counted twice, or a keyboard).
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
-        let button = try #require(HostedAccessibility.elements(under: window).first { $0.accessibilityLabel == "Résultats suivants" })
+        // SwiftUI builds its accessibility nodes once the tree is on: wait for the bar's button, as the docked test does.
+        let nextBatch = { HostedAccessibility.elements(under: window).first { $0.accessibilityLabel == "Résultats suivants" } }
+        try #require(await until { nextBatch() != nil }, "no « Résultats suivants » in the window")
+        let button = try #require(nextBatch())
         let pageEnd = webFrame.maxY - insets.bottom
         #expect(pageEnd <= button.accessibilityFrame.minY + 0.5, "page ends at \(pageEnd), bar's button \(button.accessibilityFrame)")
         #expect(pageEnd >= button.accessibilityFrame.minY - 40, "page ends at \(pageEnd), bar's button \(button.accessibilityFrame)")
