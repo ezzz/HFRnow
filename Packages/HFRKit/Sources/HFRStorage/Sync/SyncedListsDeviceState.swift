@@ -19,6 +19,9 @@ public struct SyncedListsDeviceState: SmallStoreDocument {
     /// Per cloud key, the digest of the list last applied or pushed for `owner`: a local list that differs was changed
     /// on this device since, for example while signed out.
     public var synced: [String: String]
+    /// Accounts whose lists were erased on this device and whose cloud keys are still to be removed, by the identity of the
+    /// Apple ID whose cloud they are in (#1595): an erase made while no Apple ID is signed in is settled when it signs in.
+    public var erasures: [String: [String]]
 
     /// Creates a document.
     public init(
@@ -26,17 +29,19 @@ public struct SyncedListsDeviceState: SmallStoreDocument {
         owner: String? = nil,
         stale: [String: String] = [:],
         quarantine: [String: SyncQuarantineEntry] = [:],
-        synced: [String: String] = [:]
+        synced: [String: String] = [:],
+        erasures: [String: [String]] = [:]
     ) {
         self.version = version
         self.owner = owner
         self.stale = stale
         self.quarantine = quarantine
         self.synced = synced
+        self.erasures = erasures
     }
 
     private enum CodingKeys: String, CodingKey {
-        case version, owner, stale, quarantine, synced
+        case version, owner, stale, quarantine, synced, erasures
     }
 
     /// Decodes a document; a field a later version of this type adds reads as its default when missing.
@@ -47,5 +52,6 @@ public struct SyncedListsDeviceState: SmallStoreDocument {
         stale = try container.decodeIfPresent([String: String].self, forKey: .stale) ?? [:]
         quarantine = try container.decodeIfPresent([String: SyncQuarantineEntry].self, forKey: .quarantine) ?? [:]
         synced = try container.decodeIfPresent([String: String].self, forKey: .synced) ?? [:]
+        erasures = try container.decodeIfPresent([String: [String]].self, forKey: .erasures) ?? [:]
     }
 }

@@ -8,6 +8,7 @@ extension SyncedListsStore {
     /// local list the cloud lacks is pushed.
     func reconcile() async {
         guard isActive else { return }
+        settlePendingErasures()
         await reconcile(key: Self.allowlistKey, read: { await self.allowlistItems() }, replace: { items in
             _ = try await self.pseudoLists.replaceAllowlist(with: items)
         })
