@@ -75,10 +75,15 @@ public struct FilteredPostsFlow: Sendable {
         var kept: [FilteredPost] = []
         for block in blocks where !block.isContinuation && block.numreponse > (message ?? 0) {
             let quotes: [MessageQuote]
-            do {
-                quotes = try MessageQuoteAnalyzer.quotes(inContentHTML: block.contentHTML)
-            } catch {
-                throw .page(error)
+            // A quote is a `table`: content without one has none, and is not parsed again (#1497; `ReaderMessage.quotes(of:)`).
+            if block.contentHTML.range(of: "<table", options: .caseInsensitive) == nil {
+                quotes = []
+            } else {
+                do {
+                    quotes = try MessageQuoteAnalyzer.quotes(inContentHTML: block.contentHTML)
+                } catch {
+                    throw .page(error)
+                }
             }
             if criteria.keeps(block, quotes: quotes) { kept.append(FilteredPost(page: page, block: block, quotes: quotes)) }
         }
@@ -105,8 +110,12 @@ public struct FilteredPostsFlow: Sendable {
         let blocks: [MessageBlock]
         let metadata: TopicPageMetadata
         do {
-            blocks = try MessageBlockParser.blocks(in: html)
-            metadata = try TopicPageMetadataParser.parse(html: html, pageURL: fetched.page.finalURL.absoluteString)
+            // One document for both reads, and no toolbar or poll (#1497).
+            let parsed = try TopicPageParser.parse(
+                html: html, pageURL: fetched.page.finalURL.absoluteString, readsActions: false, readsPoll: false
+            )
+            blocks = parsed.blocks
+            metadata = parsed.metadata
         } catch {
             throw .page(error)
         }

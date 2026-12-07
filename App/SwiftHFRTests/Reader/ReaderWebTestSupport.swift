@@ -60,10 +60,11 @@ extension ReaderWebTesting {
     func document(
         token: Int, content: String = readerHostileContent, embeds: [MessageEmbed] = []
     ) -> ReaderDocument {
+        let messageContent = MessageContent(html: content, embeds: embeds)
         let message = ReaderMessage(
             numreponse: 7, author: "auteur", isDeleted: false, isContinuation: false,
             avatarURL: URL(string: "https://forum-images.hardware.fr/avatars/a.png"), dateText: "27-10-2026 10:00:00",
-            editNote: nil, quotedByCount: nil, content: MessageContent(html: content, embeds: embeds)
+            editNote: nil, quotedByCount: nil, content: messageContent, videoCards: ReaderMessage.videoCards(of: messageContent)
         )
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
         return ReaderDocument(

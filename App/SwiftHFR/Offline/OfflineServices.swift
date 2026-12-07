@@ -15,7 +15,7 @@ struct OfflineServices: Sendable {
     static func live(fetcher: PageFetcher) -> OfflineServices {
         let normalizer = LiveContentNormalizer()
         return OfflineServices(
-            store: LiveOfflineStore(), fetcher: LiveOfflinePageFetcher(fetcher: fetcher, normalizer: normalizer), normalizer: normalizer
+            store: LiveOfflineStore(), fetcher: LiveOfflinePageFetcher(fetcher: fetcher), normalizer: normalizer
         )
     }
 }
