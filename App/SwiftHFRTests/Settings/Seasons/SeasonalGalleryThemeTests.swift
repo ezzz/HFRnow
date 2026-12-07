@@ -18,7 +18,7 @@ struct SeasonalGalleryThemeTests {
 
     @Test func overAGalleryThemeTheOverlayKeepsTheThemesAccent() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         let noel = model.appearance.applying(.noelSoft)
         // Nothing of the overlay under a gallery theme: no red stored in the appearance, none in the reader's variables.
@@ -31,7 +31,7 @@ struct SeasonalGalleryThemeTests {
     }
 
     @Test func overLegacyTheOverlayIsLegacysRed() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore())
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme())
         let noel = model.appearance.applying(.noelSoft)
         #expect(rgb(noel.accentUIColor, dark: false) == [0xFF, 0x00, 0x00])
         #expect(rgb(noel.accentUIColor, dark: true) == [0xFF, 0x00, 0x00])
@@ -70,11 +70,11 @@ struct SeasonalGalleryThemeTests {
         #expect(store.value(for: SettingKey.themeID) == "other-theme")
     }
 
-    @Test func noStoredThemeIsSavedAsLegacy() {
+    @Test func noStoredThemeIsSavedAsTheDefault() {
         let clock = SeasonTestClock(1, 12, 2026)
         let store = InMemorySettingsStore()
         clock.model(store: store).sceneDidBecomeActive()
-        #expect(store.value(for: SettingKey.noelPreviousThemeID(year: 2026)) == ThemeDefinition.legacyID)
+        #expect(store.value(for: SettingKey.noelPreviousThemeID(year: 2026)) == ThemeDefinition.defaultID)
         #expect(store.value(for: SettingKey.themeID) == nil)
     }
 

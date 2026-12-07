@@ -70,8 +70,9 @@ public enum SettingKey {
         default: LandscapeMode.galerieMessage,
         fallback: { _ in .galerieMessage }
     )
-    /// `icon`: alternate icon name (`superblue`, `classic`, `classic-red`, `redface`, `redface-blue`, `beta`, `blue`, `white`).
-    public static let appIconName = Setting.string("icon", default: "superblue")
+    /// `icon`: the `AppIconOption` raw value (`superblue`, `classic`, `glass-h`, …). Nothing stored reads as `glass-h`, « H plein
+    /// cadre » (#1663, operator 2026-12-04); a stored `superblue` is « Défaut », now an alternate icon.
+    public static let appIconName = Setting.string("icon", default: "glass-h")
     /// `icon_previous` (LOT-189, new key): the `icon` value an app-chosen dated icon replaced, for the "Revenir à l'icône
     /// précédente ?" question. Nothing stored when no dated icon is active. A property of the device: never synced.
     public static let appIconPrevious = Setting.optionalString("icon_previous")
@@ -135,8 +136,8 @@ public enum SettingKey {
     /// `theme_light_style` (#1213, new): Blanc (today's light look) or Doux (warm, low glare). Device-only, like the dark style: how a
     /// screen looks in light is a property of the screen (ADR 0013 matrix E).
     public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
-    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nil or an id no bundled theme has reads as Legacy, and is
-    /// left in the store. Device-only, like the dark style (ADR 0013 matrix E).
+    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored reads as « OG clair »
+    /// (#1663), an id no bundled theme has as Legacy, and is left in the store. Device-only, like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
 
     // MARK: Messages

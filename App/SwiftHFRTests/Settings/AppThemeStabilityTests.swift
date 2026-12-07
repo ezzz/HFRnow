@@ -11,7 +11,9 @@ import UIKit
 extension AppThemeTests {
     /// A model on the manual theme `mode` (0 light, 1 dark) and dark style `style` (0 standard, 1 darker, 2 OLED).
     func themeModel(mode: Int, style: Int) -> ThemeSettingsModel {
-        ThemeSettingsModel(store: InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(mode), "theme_dark_style": .int(style)]))
+        ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(
+            ["auto_theme": .int(0), "theme": .int(mode), "theme_dark_style": .int(style)]
+        ))
     }
 
     /// A scene's window with `root` in it, shown; the caller hides it.

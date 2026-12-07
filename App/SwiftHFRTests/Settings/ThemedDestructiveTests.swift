@@ -32,7 +32,7 @@ struct ThemedDestructiveTests {
 
     private func model(themed: Bool) throws -> ThemeSettingsModel {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         if themed { model.select(try #require(catalog.themes.first { $0.id == "test-theme" })) }
         model.mode = .dark
         return model
