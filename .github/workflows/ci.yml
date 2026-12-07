@@ -159,10 +159,6 @@ jobs:
     runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'macos-26') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
-    env:
-      # The Xcode of the `macos-26` image this job builds with (the image lists /Applications/Xcode_26.x.app; its iOS 26.5 runtime
-      # is the one the Mac measured #1735 on). Unused on the Linux gate of a draft.
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
       - name: The Mac CI flag broke the one-file rule (#1639)
         if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
@@ -196,6 +192,15 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
+      - name: Select Xcode 26 (26.5 when the image has it, else the newest 26.x)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev=/Applications/Xcode_26.5.app
+          if [ ! -d "$dev" ]; then dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true); fi
+          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version && swift --version
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
@@ -257,10 +262,6 @@ jobs:
     runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'macos-26') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
-    env:
-      # The Xcode of the `macos-26` image this job builds with (the image lists /Applications/Xcode_26.x.app; its iOS 26.5 runtime
-      # is the one the Mac measured #1735 on). Unused on the Linux gate of a draft.
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
     # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
     timeout-minutes: 115
@@ -297,6 +298,15 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
+      - name: Select Xcode 26 (26.5 when the image has it, else the newest 26.x)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev=/Applications/Xcode_26.5.app
+          if [ ! -d "$dev" ]; then dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true); fi
+          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Pick an iPhone simulator on iOS 26

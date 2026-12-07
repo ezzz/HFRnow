@@ -21,6 +21,8 @@ SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27*] = $(inherited) IOS27_SDK
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator27*] = $(inherited) IOS27_SDK
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos28*] = $(inherited) IOS27_SDK
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator28*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos29*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator29*] = $(inherited) IOS27_SDK
 
 // Untracked file with the real values (copy Secrets.xcconfig.example); `#include?` skips it when absent.
 #include? "Secrets.xcconfig"

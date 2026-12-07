@@ -5,7 +5,7 @@
 ## Decision
 | Concern | Tool |
 |---|---|
-| Build & tests | GitHub Actions: Linux (`swift:6.2` container) + macOS runner `xcode-27` |
+| Build & tests | GitHub Actions: Linux (`swift:6.2` container) + macOS runner `macos-26` for PRs (#1740), `xcode-27` for the iOS 27 run |
 | Lint | SwiftLint (container image pinned by version) |
 | SAST | CodeQL (Swift, Actions) |
 | SCA | Dependabot (Swift, GitHub Actions) + dependency review on PRs (fails on moderate+) |

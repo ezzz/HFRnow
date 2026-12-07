@@ -35,11 +35,17 @@ jobs:
     # The standard macOS runner, as the PR jobs of ci.yml (#1740): the iOS 26 SDK is the minimum system's.
     runs-on: macos-26
     timeout-minutes: 30
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Select Xcode 26 (26.5 when the image has it, else the newest 26.x)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev=/Applications/Xcode_26.5.app
+          if [ ! -d "$dev" ]; then dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true); fi
+          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version
       - name: Compile the app and its tests, run nothing (unsigned)
         run: >-
