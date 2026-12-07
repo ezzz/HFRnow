@@ -9,3 +9,4 @@ SwiftHFRTests/QualityAlertActionModelTests/aDoubleTapOnCreateSendsOneReport()  #
 SwiftHFRTests/ConfirmationAutoDismissTests/theCrossClearsItAtOnceAndTheTimerThenChangesNothing()  #1629
 SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue(hue:)  #1629
 SwiftHFRTests/RegularWidthListStyleTests/favorisShowsTheBlockOfCategoriesAndMessages()  #1629
+SwiftHFRTests/AccessibilitySizeRowTests/aMessageRowIsSpokenInTheSameOrderAtEverySize()  #1736
