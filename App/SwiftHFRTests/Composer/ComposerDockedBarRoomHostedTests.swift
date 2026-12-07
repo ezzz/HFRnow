@@ -51,7 +51,7 @@ struct ComposerDockedBarRoomHostedTests {
         let navigationBar = try #require(Self.navigationBar(in: window))
         let navigationBottom = navigationBar.maxY
         // The room estimate's navigation bar is the one laid out (#1286: 54 pt on iOS 27.2, not the HIG's 44 pt;
-        // `navigationBarHeight` is one constant per system, the iOS 26 one waits for the Mac's measure: Mac measure pending, #1688).
+        // `navigationBarHeight` is one constant per system; 54 pt on iOS 26.5 too, #1688).
         #expect(
             abs(navigationBar.height - ComposerCardLayout.navigationBarHeight) < 0.5,
             "the navigation bar is \(navigationBar.height) pt, the room assumes \(ComposerCardLayout.navigationBarHeight)"

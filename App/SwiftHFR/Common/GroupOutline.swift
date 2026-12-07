@@ -43,7 +43,7 @@ struct GroupOutlineShape: Shape {
     /// The corner radius of the system's inset-grouped card, one constant per system (#1688): measured on the iOS 27.2 simulator
     /// (iPhone Duo) for 27.
     private static let radiusIOS27: CGFloat = 26
-    /// Mac measure pending, #1688: on an iOS 26 simulator; the iOS 27 value until then (not measured, not guessed).
+    /// Measured on the iOS 26.5 simulator (#1688, Mac, 2026-12-07): the same continuous corner, 26.25 pt best fit as on 27.2.
     private static let radiusIOS26: CGFloat = 26
     static var cornerRadius: CGFloat {
         if #available(iOS 27, *) { radiusIOS27 } else { radiusIOS26 }
