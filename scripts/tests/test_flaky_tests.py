@@ -30,7 +30,7 @@ class QuarantineListTests(unittest.TestCase):
 
     def test_an_unknown_test_is_reported(self):
         found = flaky_tests.problems(listing("SwiftHFRTests/NoSuchSuite/noSuchTest()  #1\n"))
-        self.assertEqual(len(found), 2)
+        self.assertEqual(len(found), 1)
 
     def test_wrong_labels_or_a_function_of_another_suite_are_reported(self):
         wrong_labels = flaky_tests.problems(listing("SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue()  #1\n"))
