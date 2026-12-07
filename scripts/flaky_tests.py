@@ -29,13 +29,41 @@ def entries(path=LIST):
     return found
 
 
+def signatures(text, suite, name):
+    """`name(label:label:)` of every `func name` declared in the body of `suite` or of an extension of it."""
+    found = []
+    for decl in re.finditer(rf"\b(?:struct|class|enum|extension)\s+{suite}\b[^{{]*{{", text):
+        depth, i = 1, decl.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        body = text[decl.end():i]
+        for fn in re.finditer(rf"\bfunc\s+{name}\s*\(", body):
+            depth, j = 1, fn.end()
+            while j < len(body) and depth:
+                depth += {"(": 1, ")": -1}.get(body[j], 0)
+                j += 1
+            params, level, cur = [], 0, ""
+            for ch in body[fn.end():j - 1]:
+                level += {"(": 1, "[": 1, "<": 1, ")": -1, "]": -1, ">": -1}.get(ch, 0)
+                if ch == "," and level == 0:
+                    params.append(cur)
+                    cur = ""
+                else:
+                    cur += ch
+            if cur.strip():
+                params.append(cur)
+            found.append(name + "(" + "".join(p.strip().split(":")[0].split()[0] + ":" for p in params) + ")")
+    return found
+
+
 def problems(path=LIST, tests=TESTS):
     out = []
     try:
         listed = entries(path)
     except ValueError as error:
         return [str(error)]
-    sources = "\n".join(p.read_text() for p in tests.rglob("*.swift"))
+    sources = {p: p.read_text() for p in tests.rglob("*.swift")}
     seen = set()
     for test_id, _ in listed:
         if test_id in seen:
@@ -43,10 +71,12 @@ def problems(path=LIST, tests=TESTS):
         seen.add(test_id)
         _, suite, function = test_id.split("/")
         name = function.split("(")[0]
-        if not re.search(rf"\b(struct|class|extension|enum)\s+{suite}\b", sources):
-            out.append(f"{test_id}: no suite {suite} in {tests.name}")
-        if not re.search(rf"\bfunc\s+{name}\s*\(", sources):
-            out.append(f"{test_id}: no function {name} in {tests.name}")
+        labels = function[len(name):]
+        found = [sig for text in sources.values() for sig in signatures(text, suite, name)]
+        if not found:
+            out.append(f"{test_id}: no function {name} in the body of {suite} (or its extensions) under {tests.name}")
+        elif f"{name}{labels}" not in found:
+            out.append(f"{test_id}: the labels do not match; the source has {', '.join(found)}")
     return out
 
 

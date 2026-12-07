@@ -32,6 +32,12 @@ class QuarantineListTests(unittest.TestCase):
         found = flaky_tests.problems(listing("SwiftHFRTests/NoSuchSuite/noSuchTest()  #1\n"))
         self.assertEqual(len(found), 2)
 
+    def test_wrong_labels_or_a_function_of_another_suite_are_reported(self):
+        wrong_labels = flaky_tests.problems(listing("SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue()  #1\n"))
+        self.assertTrue(any("labels" in line for line in wrong_labels), wrong_labels)
+        other_suite = flaky_tests.problems(listing("SwiftHFRTests/QualityAlertActionModelTests/aPageChangeIsNeverCovered()  #1\n"))
+        self.assertTrue(any("no function" in line for line in other_suite), other_suite)
+
     def test_a_duplicate_is_reported(self):
         first = flaky_tests.entries()[0][0]
         found = flaky_tests.problems(listing(f"{first}  #1\n{first}  #1\n"))

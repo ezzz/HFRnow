@@ -1,12 +1,11 @@
 # Quarantined app tests (#1571). One per line: <Target>/<Suite>/<function signature>, then the issue that tracks it.
 # Read by scripts/flaky_tests.py. The required App job skips these (-skip-testing); a non-required step of the same job runs
 # them and reports each result. Rules: docs/agents/REVIEW-ROUNDS.md "Quarantine". An entry leaves only after its fix and
-# 10 green runs in a row under load; a test the PR touches is never quarantined.
-SwiftHFRTests/ReaderRefreshCoverWebTests/aPageChangeIsNeverCovered()  #1567
+# 10 green runs in a row under load; a test the PR touches is never quarantined. The issue must be open (#1567 and
+# #1526 were fixed and closed: their tests are not listed; list one again only under a new open issue showing the failure).
 SwiftHFRTests/ReaderCoverRailHostedTests/theBarsAndThePageStayStillAtTheEnd(layout:move:)  #1570
 SwiftHFRTests/ComposerPlacementTests/underADockedComposerDraggingThePageDownPullsTheKeyboardDown()  #1570
 SwiftHFRTests/QualityAlertActionModelTests/aDoubleTapOnCreateSendsOneReport()  #1481
-SwiftHFRTests/ThemedRowsSwipeTests/aForEachsOnDeleteSurvivesThemedRows()  #1526
 SwiftHFRTests/ConfirmationAutoDismissTests/theCrossClearsItAtOnceAndTheTimerThenChangesNothing()  #1629
 SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue(hue:)  #1629
 SwiftHFRTests/RegularWidthListStyleTests/favorisShowsTheBlockOfCategoriesAndMessages()  #1629
