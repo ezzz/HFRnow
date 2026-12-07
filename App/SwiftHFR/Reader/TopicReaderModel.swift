@@ -575,8 +575,13 @@ final class TopicReaderModel {
         watchWait()
         ReaderLog.debug("load start model=\(debugID) generation=\(mine) page=\(target.page)")
         let source = self.source
+        // The document is built in the load, off the main actor (#1498). Nothing else bumps `nextToken` while this load runs
+        // (`applyDisplaySettings()` waits for `isLoading`, a superseded load never delivers), so this is the token `finish` takes.
+        let build = DocumentBuild(
+            token: nextToken + 1, options: currentRenderOptions(), separatorAfter: rule == .target ? target.anchor : nil
+        )
         let task = Task { [weak self] in
-            let result = await TopicReaderModel.fetch(target, from: source)
+            let result = await TopicReaderModel.fetch(target, from: source, building: build)
             // Delivered, page or failure: what a write owed is settled, in the same turn (a failure shows "Réessayer").
             if settles { self?.settleFollowUp(generation: mine) }
             self?.finish(result, target: target, keepsScrollPosition: keepsScrollPosition, anchor: rule, generation: mine)
@@ -586,14 +591,32 @@ final class TopicReaderModel {
         return generation == mine
     }
 
+    /// What the document of a loaded page is built with.
+    private struct DocumentBuild: Sendable {
+        var token: Int
+        var options: ReaderRenderOptions
+        var separatorAfter: Int?
+    }
+
+    /// A loaded page and its document, built where it was parsed.
+    private struct LoadedPage: Sendable {
+        var page: ReaderPage
+        var build: DocumentBuild
+        var html: String
+    }
+
     nonisolated private static func fetch(
-        _ target: ReaderTarget, from source: any TopicPageSource
-    ) async -> Result<ReaderPage, ListLoadError> {
+        _ target: ReaderTarget, from source: any TopicPageSource, building build: DocumentBuild
+    ) async -> Result<LoadedPage, ListLoadError> {
         do throws(ListLoadError) {
             // A cancellation nobody asked for (`cancel()` and a newer load cancel this task): asked once more (#566, #1191).
-            return .success(try await retryingUnrequestedCancellation(cancelledAs: .cancelled) {
+            let page = try await retryingUnrequestedCancellation(cancelledAs: .cancelled) {
                 () async throws(ListLoadError) -> ReaderPage in try await source.page(for: target)
-            })
+            }
+            let html = TopicHTMLBuilder.document(
+                for: page, token: build.token, options: build.options, separatorAfter: build.separatorAfter
+            )
+            return .success(LoadedPage(page: page, build: build, html: html))
         } catch {
             return .failure(error)
         }
@@ -605,7 +628,7 @@ final class TopicReaderModel {
     }
 
     private func finish(
-        _ result: Result<ReaderPage, ListLoadError>, target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule,
+        _ result: Result<LoadedPage, ListLoadError>, target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule,
         generation mine: Int
     ) {
         ReaderLog.debug(
@@ -616,7 +639,8 @@ final class TopicReaderModel {
         isLoading = false
         task = nil
         switch result {
-        case .success(let loaded):
+        case .success(let delivery):
+            let loaded = delivery.page
             // The quote view stays the quote view (#1039): the page's topic would make a refresh ask for the whole topic.
             let source: ReaderTarget.Source = if case .quotingMessages = target.source {
                 target.source
@@ -644,12 +668,16 @@ final class TopicReaderModel {
             case .message(let post):
                 loaded.messages.first { !$0.isContinuation && $0.numreponse >= post }?.numreponse
             }
-            let options = currentRenderOptions()
-            appliedOptions = options
-            separatorAfter = rule == .target ? target.anchor : nil
+            appliedOptions = delivery.build.options
+            separatorAfter = delivery.build.separatorAfter
+            // The invariant above makes this the document built in the load; were it ever broken, build here rather than
+            // show a document numbered for another token.
+            let html = delivery.build.token == nextToken ? delivery.html : TopicHTMLBuilder.document(
+                for: loaded, token: nextToken, options: delivery.build.options, separatorAfter: delivery.build.separatorAfter
+            )
             document = ReaderDocument(
                 token: nextToken,
-                html: TopicHTMLBuilder.document(for: loaded, token: nextToken, options: options, separatorAfter: separatorAfter),
+                html: html,
                 anchor: anchor,
                 keepsScrollPosition: keepsScrollPosition && anchor == nil
             )

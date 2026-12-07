@@ -22,7 +22,6 @@ protocol OfflinePageFetching: Sendable {
 /// refusal notice) is never handed on: the store would keep it as the topic's page.
 struct LiveOfflinePageFetcher: OfflinePageFetching {
     let fetcher: PageFetcher
-    let normalizer: any MessageContentNormalizing
 
     func fetch(topic: TopicID, page: Int, servedAt: URL?) async throws(ListLoadError) -> FetchedOfflinePage {
         let fetched: FetchedTopicPage
@@ -33,8 +32,14 @@ struct LiveOfflinePageFetcher: OfflinePageFetching {
         }
         // Only the canonical URL says which page HFR served; without it nothing can be filed under a page number.
         guard let location = fetched.location, location.topic == topic.topic else { throw .unreadable }
-        let parsed = try LiveTopicPageSource.parse(fetched.page.text, pageURL: fetched.page.finalURL, normalizer: normalizer)
-        guard !parsed.messages.isEmpty else { throw .unreadable }
+        // "Has at least one message" needs the block parser alone, on one document: no metadata, action, poll or normalisation (#1497).
+        let hasMessage: Bool
+        do throws(ParsingError) {
+            hasMessage = try !MessageBlockParser.blocks(in: fetched.page.text).isEmpty
+        } catch {
+            throw .unreadable
+        }
+        guard hasMessage else { throw .unreadable }
         return FetchedOfflinePage(html: fetched.page.text, page: location.page, servedAt: fetched.page.finalURL)
     }
 }

@@ -67,11 +67,13 @@ struct LiveTopicPageSource: TopicPageSource {
     static func parse(_ html: String, pageURL: URL, normalizer: any MessageContentNormalizing) throws(ListLoadError) -> ReaderPage {
         var page: ReaderPage
         do throws(ParsingError) {
-            let metadata = try TopicPageMetadataParser.parse(html: html, pageURL: pageURL.absoluteString)
-            let blocks = try MessageBlockParser.blocks(in: html)
+            // One document for the metadata, the blocks, the toolbars and the poll (#1497).
+            let parsed = try TopicPageParser.parse(html: html, pageURL: pageURL.absoluteString)
+            let metadata = parsed.metadata
+            let blocks = parsed.blocks
+            let actionSets = parsed.actions
             // One action set per block, in the blocks' order (LOT-031); a count that differs would mismatch messages and
             // links, so no message then offers an action.
-            let actionSets = try MessageActionsParser.actions(in: html)
             let hasActions = actionSets.count == blocks.count
             var messages: [ReaderMessage] = []
             messages.reserveCapacity(blocks.count)
@@ -88,6 +90,7 @@ struct LiveTopicPageSource: TopicPageSource {
                     quotedByCount: block.quotedByCount,
                     content: content,
                     quotes: ReaderMessage.quotes(of: content),
+                    videoCards: ReaderMessage.videoCards(of: content),
                     actions: hasActions ? actionSets[index] : MessageActions(),
                     quotedByURL: block.quotedByURL
                 ))
@@ -100,7 +103,7 @@ struct LiveTopicPageSource: TopicPageSource {
                 messages: messages,
                 answerURL: metadata.answerFormURL,
                 pageURL: ReaderTarget.forumURL(pageURL.absoluteString),
-                poll: metadata.hasPoll ? try? PollParser.poll(in: html) : nil,
+                poll: parsed.poll,
                 markUnreadURL: metadata.markUnreadURL,
                 servedLoggedIn: !(metadata.searchFormFields?["hash_check"] ?? "").isEmpty
             )
