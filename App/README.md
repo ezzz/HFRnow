@@ -25,7 +25,7 @@ xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
   -destination 'platform=iOS Simulator,OS=27.0,name=iPhone 18 Pro' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
 
-The same on an iOS 26 simulator (`OS=26.4` and a device that runtime offers): CI's `iOS 26 smoke` workflow does it for a subset (see CONTRIBUTING); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
+The same on an iOS 26 simulator (`OS=26.4`, the runtime CI downloads: the first run confirms it exists; the minimum itself is 26.0 and a device that runtime offers): CI's `iOS 26 smoke` workflow does it for a subset (see CONTRIBUTING); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
 
 `-parallel-testing-enabled NO` overrides the scheme's `parallelizable = "YES"` (added by #717), as CI does: with simulator clones, model tests took 270-360 s each and web-view tests timed out on the runner (#801).
 

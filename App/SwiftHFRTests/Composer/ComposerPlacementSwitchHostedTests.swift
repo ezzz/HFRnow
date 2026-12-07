@@ -59,6 +59,6 @@ private struct DockedReader: View {
 extension UIModalPresentationStyle {
     /// A full-screen cover: UIKit's `.fullScreen` (legacy's `coverVerticalFullScreen`, `MessagesView.swift:6019-6120` @ 87fe0d1c)
     /// or `.overFullScreen`, which SwiftUI's `fullScreenCover` uses (measured on the iOS 27.0 simulator, CI run of #985; the iOS 26
-    /// style is not measured, TODO(#1688) Mac check). Either one covers the whole screen; a sheet (`.pageSheet`, `.formSheet`) does not.
+    /// style is not measured, Mac check pending, #1688). Either one covers the whole screen; a sheet (`.pageSheet`, `.formSheet`) does not.
     var coversTheScreen: Bool { self == .fullScreen || self == .overFullScreen }
 }

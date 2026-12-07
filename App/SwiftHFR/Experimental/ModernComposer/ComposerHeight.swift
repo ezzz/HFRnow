@@ -88,7 +88,7 @@ struct ComposerCardLayout: Equatable {
         if #available(iOS 27, *) { navigationBarHeightIOS27 } else { navigationBarHeightIOS26 }
     }
     private static let navigationBarHeightIOS27: CGFloat = 54
-    /// TODO(#1688): Mac measure on an iOS 26 simulator (modern composer, experimental); the iOS 27 value until then.
+    /// Mac measure pending, #1688: on an iOS 26 simulator (modern composer, experimental); the iOS 27 value until then.
     private static let navigationBarHeightIOS26: CGFloat = 54
     /// Lines of the body font kept visible of the page above the card, so the header of its last message shows (#1136).
     static let pageStripLines: CGFloat = 3
