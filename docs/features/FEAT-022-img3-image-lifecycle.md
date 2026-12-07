@@ -59,7 +59,7 @@ Reading: **A (default case) and E have no unknown left; B is the real answer to 
 
 ## Privacy and abuse notes
 
-- `delete_url` and `delete_hash` are credentials for deletion. Never log them, never commit them (anonymize as `U01` does), keep them out of the iCloud KVS history sync unless an ADR 0013 amendment allows it (§2 keeps secrets out of KVS).
+- `delete_url` and `delete_hash` are credentials for deletion. Never log them, never commit them (anonymize as `U01` does), keep them out of the iCloud KVS history sync unless an ADR 0013 amendment allows it (§1 rule 2 keeps secrets out of KVS).
 - If the shared key's account owns the uploads (docs: `album_id` « must be owned by the API key user »; R7 « à vie » for registered accounts), then every image the app uploads may be kept **for life** by default, and the user's only handle is the retention choice (B) or a delete. That is the strongest argument for B.
 - A retention choice is a request to the host, not a guarantee: img3's operator can delete or keep anything (R7, R8). The UI must not promise more than the host does.
 - An image that expires or is deleted leaves a broken image in already-posted messages: the confirmation text of any delete/short expiry must say so.
@@ -84,7 +84,7 @@ The operator's questions are W1 (« is a retention chosen at upload? ») and, fo
 ## Decisions for the operator
 
 1. **Scope**: B (picker at upload, default « sans limite »)? Only A/E? Or stop at the study?
-2. **Secrets**: may the app store `delete_url` (needed for C and D) on the device (Keychain-grade or the history file)? Syncing it through iCloud KVS is recommended **no**: ADR 0013 §2 keeps secrets out of KVS, so a yes needs an ADR 0013 amendment, not only a decision. A new field in the persisted upload history must be optional with tolerant decoding (persistence rule).
+2. **Secrets**: may the app store `delete_url` (needed for C and D) on the device (Keychain-grade or the history file)? Syncing it through iCloud KVS is recommended **no**: ADR 0013 §1 rule 2 keeps secrets out of KVS, so a yes needs an ADR 0013 amendment, not only a decision. A new field in the persisted upload history must be optional with tolerant decoding (persistence rule).
 3. **Go for W1–W6** on the Mac with the app's key (uploads and deletes on a third-party host).
 4. **Contact the img3 operator** about a delete endpoint or retention guarantee (a public action, only on the operator's go).
 
