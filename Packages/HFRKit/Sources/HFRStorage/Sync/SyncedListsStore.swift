@@ -34,23 +34,6 @@ public actor SyncedListsStore {
         case graceEnded
     }
 
-    /// The local stores, by the prefix of their cloud keys.
-    enum Slot: String, CaseIterable {
-        case allowlist
-        case superFavorites = "superfavorites"
-        case smileyFavorites = "smileyfavorites"
-        case positions
-        case rehostHistory = "rehosthistory"
-
-        /// Whether the store holds one list for the device (its cloud key is its raw value), not one per account.
-        var isGlobal: Bool { self == .allowlist || self == .rehostHistory }
-
-        /// Whether `key` is the cloud key of one of this store's lists.
-        func owns(_ key: String) -> Bool {
-            isGlobal ? key == rawValue : key.hasPrefix("\(rawValue).")
-        }
-    }
-
     let cloud: any SyncedKeyValueStore
     let pseudoLists: PseudoListStore
     let superFavorites: SuperFavoritesStore
@@ -72,11 +55,8 @@ public actor SyncedListsStore {
     var unsaved: [String: SyncQuarantineEntry] = [:]
     /// Per cloud key, the digest of the list last synced (`SyncedListsDeviceState.synced`).
     var synced: [String: String] = [:]
-    /// Accounts erased here whose cloud keys wait for their Apple ID, by the Apple ID's identity (`SyncedListsDeviceState.erasures`).
-    var erasures: [String: [String]] = [:]
-    /// How many account erases are running; the events that come meanwhile are replaced by one reconcile when they end.
-    var erasing = 0
-    var eraseDeferred = false
+    /// The account erases (`SyncedListsStore+Erase.swift`, #1595).
+    var erase = EraseState()
     /// Whether the device file lags behind the owner, the stale stores or the digests: the sync then pauses, since
     /// the next launch would read an older owner.
     var stateUnsaved = false
@@ -160,7 +140,7 @@ public actor SyncedListsStore {
             }
             isRunning = true
             for await event in events {
-                await handle(event)
+                await handleUnlessErasing(event)
             }
             positionsTimer?.cancel()
             group.cancelAll()
@@ -189,7 +169,7 @@ public actor SyncedListsStore {
         owner = document.owner
         stale = document.stale
         synced = document.synced
-        erasures = document.erasures
+        erase.pending = document.erasures
         purge()
         await settleStaleStores()
         guard let current = appleIDSeen() else { return }
@@ -212,11 +192,6 @@ public actor SyncedListsStore {
     /// Handles one event (see the type's rules).
     func handle(_ event: Event) async {
         guard deviceStateLoaded else { return }
-        // An account erase is half way (its local lists are not emptied yet): a push now would give its lists back to the cloud.
-        guard erasing == 0 else {
-            eraseDeferred = true
-            return
-        }
         // A refusal is marked before the recovery of a paused sync: its reconcile must not take the older cloud list
         // the store kept for the latest one and replace the local list with it.
         if case .cloud(let change) = event, change.reason == .quotaViolation { refused(change.keys) }

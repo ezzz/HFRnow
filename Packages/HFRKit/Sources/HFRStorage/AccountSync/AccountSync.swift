@@ -27,56 +27,17 @@ public enum AccountSyncSwitchOff: Sendable, Hashable {
     case laterSwitchOn
 }
 
-/// What one sync operation did to this device.
-public struct AccountSyncReport: Sendable, Hashable {
-    /// Pseudos added to this device or whose stored credentials were replaced by another device's.
-    public var replaced: Set<String> = []
-    /// Pseudos removed from this device.
-    public var dropped: Set<String> = []
-    /// Set when the device switched itself off.
-    public var switchedOff: AccountSyncSwitchOff?
-    /// True when the accounts were imported from the synchronizable copy (first launch on a new device).
-    public var bootstrapped = false
-    /// True when the synchronizable item was written.
-    public var itemWritten = false
-
-    /// An empty report.
-    public init() {}
-}
-
-/// Why a sync operation could not run.
-public enum AccountSyncError: Error, Sendable, Hashable {
-    /// Another device kept changing the synchronizable item between this device's read and its write.
-    case itemChanged
-    /// This device's state item was written by a later version of the app (a `version` this one does not know). Nothing
-    /// was read as off and nothing was written over it: the later version can still read the switch and the tombstones it
-    /// honoured (#1200 P3). No operation resets it.
-    case stateFromLaterVersion
-    /// This device's state item holds bytes no version wrote as they are (not a state, or a state missing its fields).
-    /// Nothing was written over them; only the user's explicit switch-off (`switchOff`) resets it to off (#1200 P3,
-    /// operator option (b)).
-    case damagedState
-}
-
 /// The opt-in iCloud Keychain sync of the accounts (ADR 0013 §6, LOT-173): the device-only store stays the master, a
 /// synchronizable item carries a copy, and a device-only state item remembers the switch. Every operation runs under this
 /// instance's lock; the app keeps one instance. Nothing here logs.
 public final class AccountSync: Sendable {
-    private let accounts: any CredentialStore
+    let accounts: any CredentialStore
     private let item: any SecureDataItem
     private let stateItem: any SecureDataItem
     private let clock: @Sendable () -> Date
     private let lock = Mutex(())
-    /// What this process knows without a Keychain read (#1499); only read and written under `lock`.
-    private let memo = Mutex(Memo())
-
-    /// The device state as last read or written (this item is device-only: no other writer), the state an off reconcile
-    /// found nothing to act on, and the login cookies each refresh was last stamped for.
-    private struct Memo: Sendable {
-        var state: AccountSyncState?
-        var idleOff: AccountSyncState?
-        var logins: [String: [String: [String]]] = [:]
-    }
+    /// What this process knows without a Keychain read (`AccountSync+Memo.swift`, #1499); only used under `lock`.
+    let memo = Mutex(Memo())
 
     /// Smallest step above a known date for a new `enabledAt` (ADR: "strictly later").
     static let step: TimeInterval = 0.001
@@ -184,7 +145,7 @@ extension AccountSync {
         let envelope = try AccountSyncEnvelope.decode(raw)
         if state.isOn, let enabledAt = state.enabledAt {
             return try reconcileOn(
-                &state, enabledAt: enabledAt, raw: raw, envelope: envelope, confirming: confirming, confirmed: confirmed
+                &state, enabledAt: enabledAt, raw: raw, envelope: envelope, read: Confirmation(isRead: confirming, key: confirmed)
             )
         }
         let report = try reconcileOff(&state, raw: raw, envelope: envelope)
@@ -192,43 +153,8 @@ extension AccountSync {
         return report
     }
 
-    /// Remembers that an off device with accounts of its own, that honoured no tombstone, has nothing to act on: none of the
-    /// off rules (race repair, bootstrap, a tombstone met with no account) applies to it, whatever the copy holds. A change
-    /// of the state or of the accounts (`localChange`) makes it read the copy again.
-    private func noteIdleWhileOff(_ state: AccountSyncState) {
-        guard !state.isOn, state.hadLocalAccounts, state.honouredDeletedAt == nil,
-              (try? accounts.load().accounts.isEmpty) == false else { return }
-        memo.withLock { $0.idleOff = state }
-    }
-
-    /// Whether a refresh of an account whose login cookies are those it was last stamped for needs no new stamp: only the
-    /// cookies' dates or the token changed, and new credentials are what a stamp dates (#1390).
-    private func stampIsCurrent(for change: AccountSyncChange, in state: AccountSyncState) -> Bool {
-        guard case .refresh(let pseudo) = change else { return false }
-        let key = AccountKey.make(pseudo)
-        guard state.stamps[key] != nil, let login = loginCookies(of: pseudo) else { return false }
-        return memo.withLock { $0.logins[key] } == login
-    }
-
-    /// Keeps the login cookies an account was just stamped for (none for a removed one).
-    private func noteLogin(of change: AccountSyncChange) {
-        switch change {
-        case .login(let pseudo), .refresh(let pseudo):
-            let key = AccountKey.make(pseudo)
-            let login = loginCookies(of: pseudo)
-            memo.withLock { $0.logins[key] = login }
-        case .removal(let pseudo):
-            memo.withLock { $0.logins[AccountKey.make(pseudo)] = nil }
-        }
-    }
-
-    private func loginCookies(of pseudo: String) -> [String: [String]]? {
-        (try? accounts.load().account(matching: pseudo)).map(AccountSyncMerge.loginIdentity(of:))
-    }
-
     private func reconcileOn(
-        _ state: inout AccountSyncState, enabledAt: Date, raw: Data, envelope: AccountSyncEnvelope, confirming: Bool,
-        confirmed: String?
+        _ state: inout AccountSyncState, enabledAt: Date, raw: Data, envelope: AccountSyncEnvelope, read: Confirmation
     ) throws -> AccountSyncReport {
         switch envelope {
         case .tombstone(let deletedAt):
@@ -239,12 +165,12 @@ extension AccountSync {
             if other > enabledAt { return try switchOffLocally(&state, honouring: nil, reason: .laterSwitchOn) }
             // A raced or stale envelope: never lower the item's `enabledAt`, write this device's own over it.
             if other < enabledAt { return try rewriteOwnEnvelope(state, enabledAt: enabledAt, over: raw) }
-            if confirming, state.provisionalEnabledAt == enabledAt {
+            if read.isRead, state.provisionalEnabledAt == enabledAt {
                 // The confirming read: the envelope this device bootstrapped from is still there.
                 state.provisionalEnabledAt = nil
                 state.imported = []
             }
-            return try merge(&state, with: (remote, remoteRemoved), over: raw, confirmed: confirmed)
+            return try merge(&state, with: (remote, remoteRemoved), over: raw, confirmed: read.key)
         }
     }
 

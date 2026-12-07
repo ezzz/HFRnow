@@ -2,6 +2,25 @@ import Foundation
 import HFRModels
 
 extension SyncedListsStore {
+    /// Accounts erased here whose cloud keys wait for their Apple ID (by its identity: `SyncedListsDeviceState.erasures`),
+    /// and the erases running now.
+    struct EraseState {
+        var pending: [String: [String]] = [:]
+        /// How many erases run; the events that come meanwhile are replaced by one reconcile when they end.
+        var running = 0
+        var deferred = false
+    }
+
+    /// An event of `run()`: handled, unless an account erase is half way (its local lists are not emptied yet, and a push now
+    /// would give them back to the cloud); one reconcile follows the erase instead.
+    func handleUnlessErasing(_ event: Event) async {
+        guard erase.running == 0 else {
+            erase.deferred = true
+            return
+        }
+        await handle(event)
+    }
+
     /// The stores kept per account, in the cloud and on the device.
     private static let accountSlots: [Slot] = [.superFavorites, .smileyFavorites, .positions]
 
@@ -25,28 +44,28 @@ extension SyncedListsStore {
         dropQuarantined(keys)
         // The Apple ID whose cloud holds the lists; none (never signed in, none now): this device uploaded nothing.
         let holder = owner ?? cloud.accountIdentity()
-        if let holder { erasures[holder] = Array(Set(erasures[holder] ?? []).union([accountKey])).sorted() }
+        if let holder { erase.pending[holder] = Array(Set(erase.pending[holder] ?? []).union([accountKey])).sorted() }
         saveDeviceState()
         settlePendingErasures()
-        erasing += 1
+        erase.running += 1
         for slot in Self.accountSlots where await isReadable(slot) { _ = await empty(slot, name: accountKey) }
-        erasing -= 1
-        if eraseDeferred, erasing == 0 {
-            eraseDeferred = false
+        erase.running -= 1
+        if erase.deferred, erase.running == 0 {
+            erase.deferred = false
             await reconcile()
         }
-        return holder.map { !(erasures[$0] ?? []).contains(accountKey) } ?? false
+        return holder.map { !(erase.pending[$0] ?? []).contains(accountKey) } ?? false
     }
 
     /// Removes the cloud keys of the accounts erased for the Apple ID that is signed in and owns the lists; others wait.
     func settlePendingErasures() {
-        guard let owner, let accounts = erasures[owner], !accounts.isEmpty, isActive else { return }
+        guard let owner, let accounts = erase.pending[owner], !accounts.isEmpty, isActive else { return }
         for accountKey in accounts {
             for slot in Self.accountSlots {
                 if let key = Self.erasableKey(slot, accountKey: accountKey) { cloud.removeValue(forKey: key) }
             }
         }
-        erasures[owner] = nil
+        erase.pending[owner] = nil
         saveDeviceState()
     }
 

@@ -47,7 +47,8 @@ extension SyncedListsStoreTests {
         #expect(await fixture.positions.records(for: "Alice").map(\.topic) == [Self.other])
         #expect(fixture.cloudPositions()?.map(\.topic) == [Self.other])
         // The cloud's older record, replayed by a server change, stays out; a newer reading elsewhere comes back.
-        await fixture.receive([Self.positionsKey: Self.envelope([ReadingPositionRecord(topic: Self.topic, position: Self.position(page: 2, at: 0))])])
+        let replayed = ReadingPositionRecord(topic: Self.topic, position: Self.position(page: 2, at: 0))
+        await fixture.receive([Self.positionsKey: Self.envelope([replayed])])
         #expect(await fixture.positions.position(of: Self.topic, account: "Alice") == nil)
         let newer = ReadingPositionRecord(topic: Self.topic, position: Self.position(page: 5, at: 20))
         await fixture.receive([Self.positionsKey: Self.envelope([newer])])
@@ -57,7 +58,8 @@ extension SyncedListsStoreTests {
     @Test func anAccountThatLeftTheAppHasItsCloudKeysAndListsErased() async throws {
         let fixture = await Self.make()
         try await fixture.superFavorites.add(Self.topic, account: "Alice", at: Self.start)
-        try await fixture.smileyFavorites.add(code: "[:fake]", url: try #require(URL(string: "https://forum-images.hardware.fr/images/perso/fake.gif")), account: "Alice")
+        let smiley = try #require(URL(string: "https://forum-images.hardware.fr/images/perso/fake.gif"))
+        try await fixture.smileyFavorites.add(code: "[:fake]", url: smiley, account: "Alice")
         await fixture.sync.handle(.listsChanged)
         #expect(fixture.cloudSuperFavorites() == [Self.favorite()])
         // The app no longer lists the account (it was removed).

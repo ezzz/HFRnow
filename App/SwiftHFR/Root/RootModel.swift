@@ -321,20 +321,6 @@ final class RootModel {
         selectedDestination = .tab(.categories)
     }
 
-    /// The current session changed in place (a re-login, synced credentials, an expiry found by a check): the root is kept, so
-    /// the home page is read again, then the lists of both tabs, which take whether the account is signed in from it (#1195).
-    /// An expiry the home page already shows does not read it again, but a list that loaded as signed in meanwhile (on the
-    /// session's own answer, before that page landed) reloads (#1235).
-    func currentSessionChanged(expired: Bool) async {
-        guard await forums.sessionDidChange(expired: expired) else {
-            await categories.sessionDidExpireUnderLoggedOutHome()
-            await favorites.sessionDidExpireUnderLoggedOutHome()
-            return
-        }
-        await categories.sessionDidChange()
-        await favorites.sessionDidChange()
-    }
-
     /// Reads the badge and minimize settings again, so a change made in Réglages shows without a relaunch. The app icon badge
     /// follows `appIconBadge` (LOT-140).
     func reloadSettings() {
@@ -386,4 +372,20 @@ final class RootModel {
 
     /// Sources the Favoris tab can show, in legacy's order (`AppSettingsView.swift:129-132` @ 87fe0d1c).
     static let favoritesSources: [TopicSource] = [.flagged, .favorites]
+}
+
+extension RootModel {
+    /// The current session changed in place (a re-login, synced credentials, an expiry found by a check): the root is kept, so
+    /// the home page is read again, then the lists of both tabs, which take whether the account is signed in from it (#1195).
+    /// An expiry the home page already shows does not read it again, but a list that loaded as signed in meanwhile (on the
+    /// session's own answer, before that page landed) reloads (#1235).
+    func currentSessionChanged(expired: Bool) async {
+        guard await forums.sessionDidChange(expired: expired) else {
+            await categories.sessionDidExpireUnderLoggedOutHome()
+            await favorites.sessionDidExpireUnderLoggedOutHome()
+            return
+        }
+        await categories.sessionDidChange()
+        await favorites.sessionDidChange()
+    }
 }

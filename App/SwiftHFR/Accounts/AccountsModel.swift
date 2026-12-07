@@ -330,7 +330,11 @@ final class AccountsModel {
         reloadRows()
         noteSyncChange(.removal(pseudo: removed.pseudo))
     }
+}
 
+// MARK: - Private
+
+extension AccountsModel {
     /// Writes an account's current cookies and token back to the store, after the forum refreshed them. Skipped
     /// when the session lost its identity: a logged-out jar never replaces stored cookies. A failed write keeps the
     /// previous cookies and is reported as a store problem (LESSONS 8); the session in memory keeps working.
@@ -377,11 +381,6 @@ final class AccountsModel {
         }
         return nil
     }
-}
-
-// MARK: - Private
-
-extension AccountsModel {
 
     private func restoreStoredSession(of id: String) {
         do {

@@ -324,7 +324,7 @@ extension SyncedListsStore {
         let owner = owner
         let stale = stale
         let synced = synced
-        let erasures = erasures
+        let erasures = erase.pending
         let unsaved = unsaved
         do throws(SmallStoreError) {
             _ = try device.mutate { document throws(SmallStoreError) in

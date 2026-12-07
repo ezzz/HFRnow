@@ -51,7 +51,14 @@ final class CountingCredentialStore: CredentialStore {
 /// #1499: how often the account sync reads and writes the Keychain at a foreground and after a valid session check.
 @Suite struct AccountSyncCallCountTests {
     /// Another device with the switch on, and this device (switch off, one account of its own) over counting doubles.
-    private func offDevice() throws -> (sync: AccountSync, shared: CountingItem, state: CountingItem, accounts: CountingCredentialStore) {
+    private struct OffDevice {
+        let sync: AccountSync
+        let shared: CountingItem
+        let state: CountingItem
+        let accounts: CountingCredentialStore
+    }
+
+    private func offDevice() throws -> OffDevice {
         let item = InMemorySecureDataItem()
         let other = try SyncDevice(item: item, accounts: [fakeAccount("w")])
         try other.switchOn(at: 100)
@@ -59,7 +66,7 @@ final class CountingCredentialStore: CredentialStore {
         let accounts = CountingCredentialStore(try InMemoryCredentialStore(accounts: [fakeAccount("x")]))
         let clock = SyncTestClock(200)
         let sync = AccountSync(accounts: accounts, item: shared, state: state, clock: { clock.now })
-        return (sync, shared, state, accounts)
+        return OffDevice(sync: sync, shared: shared, state: state, accounts: accounts)
     }
 
     @Test func aSecondForegroundWithTheSwitchOffReadsNeitherTheCopyNorMoreThanTheStateOnce() throws {
