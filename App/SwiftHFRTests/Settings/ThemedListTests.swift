@@ -27,7 +27,7 @@ struct ThemedListTests {
 
     private func themedModel(dark: Bool = true) throws -> ThemeSettingsModel {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         model.mode = dark ? .dark : .light
         return model
@@ -159,7 +159,7 @@ struct ThemedListTests {
 
     /// Legacy: the modifier is there, but the row is the system card, as without it.
     @Test func underLegacyTheModifierChangesNoPixel() async throws {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1)]))
         let window = try show(ListRoot(model: model, selected: true))
         defer { window.isHidden = true }
         let card = await until {

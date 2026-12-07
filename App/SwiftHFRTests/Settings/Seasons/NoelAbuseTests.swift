@@ -152,7 +152,7 @@ struct NoelAbuseTests {
     /// back with Noël soft or no seasonal theme (`appTheme` reads `colorScheme(drawing:)`).
     @Test func noelAbuseImposesTheDarkSchemeOverTheUsersChoice() throws {
         let catalog = try catalogWithNoelAbuse()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.mode = .light
         // What `appTheme` draws: the model's appearance with the seasonal theme, from the model's own catalog.
         let abuse = model.appearance(drawing: .noelAbuse)
@@ -167,7 +167,7 @@ struct NoelAbuseTests {
     /// A build whose bundle lacks the file draws the user's theme unchanged rather than a half theme.
     @Test func withoutItsFileTheUsersThemeIsDrawn() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         #expect(model.appearance.applying(.noelAbuse, catalog: catalog) == model.appearance)
     }
 

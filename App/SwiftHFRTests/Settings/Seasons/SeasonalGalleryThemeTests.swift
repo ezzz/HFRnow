@@ -18,7 +18,7 @@ struct SeasonalGalleryThemeTests {
 
     @Test func overAGalleryThemeTheOverlayKeepsTheThemesAccent() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         let noel = model.appearance.applying(.noelSoft)
         // Nothing of the overlay under a gallery theme: no red stored in the appearance, none in the reader's variables.

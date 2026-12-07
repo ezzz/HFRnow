@@ -46,7 +46,8 @@ struct AppIconPackTests {
     ])
     func aShippedOptionKeepsItsRawValueNameAndPack(raw: String) {
         let names = [
-            "superblue": "Icon-RedFace3D", "redface3dbig": "Icon-RedFace3DBig", "redface": "Icon-REDFACE", "redface-blue": "Icon-REDFACEBLUE",
+            "superblue": "Icon-RedFace3D", "redface3dbig": "Icon-RedFace3DBig", "redface": "Icon-REDFACE",
+            "redface-blue": "Icon-REDFACEBLUE",
             "blue": "Icon-BLUE", "white": "Icon-WHITE", "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED",
             "beta": "Icon-BETA"
         ]

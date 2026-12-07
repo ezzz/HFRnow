@@ -136,8 +136,8 @@ public enum SettingKey {
     /// `theme_light_style` (#1213, new): Blanc (today's light look) or Doux (warm, low glare). Device-only, like the dark style: how a
     /// screen looks in light is a property of the screen (ADR 0013 matrix E).
     public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
-    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nil or an id no bundled theme has reads as Legacy, and is
-    /// left in the store. Device-only, like the dark style (ADR 0013 matrix E).
+    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored reads as « OG clair »
+    /// (#1663), an id no bundled theme has as Legacy, and is left in the store. Device-only, like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
 
     // MARK: Messages

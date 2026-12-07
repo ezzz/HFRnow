@@ -12,7 +12,7 @@ import UIKit
 struct ThemedTableListTests {
     private func model(_ id: String) throws -> ThemeSettingsModel {
         let catalog = ThemeCatalog.bundled
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == id }))
         return model
     }
