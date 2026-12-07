@@ -237,8 +237,8 @@ enum RemovedAppIcons {
     ]
 
     /// Puts the default icon (the primary one, `glassH`) back when the store or the system still holds a removed one, then writes the
-    /// option shown to the store so it does not run again. A refusal of the system leaves the store as it is: the next launch tries again. An unknown
-    /// value (a newer build's icon) is left alone.
+    /// option shown to the store so it does not run again. A refusal of the system leaves the store as it is: the next launch
+    /// tries again. An unknown value (a newer build's icon) is left alone.
     @MainActor
     static func resetIfNeeded(store: any SettingsStore, switcher: any AlternateIconSwitching) async {
         guard switcher.supportsAlternateIcons else { return }

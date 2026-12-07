@@ -70,11 +70,11 @@ struct SeasonalGalleryThemeTests {
         #expect(store.value(for: SettingKey.themeID) == "other-theme")
     }
 
-    @Test func noStoredThemeIsSavedAsLegacy() {
+    @Test func noStoredThemeIsSavedAsTheDefault() {
         let clock = SeasonTestClock(1, 12, 2026)
         let store = InMemorySettingsStore()
         clock.model(store: store).sceneDidBecomeActive()
-        #expect(store.value(for: SettingKey.noelPreviousThemeID(year: 2026)) == ThemeDefinition.legacyID)
+        #expect(store.value(for: SettingKey.noelPreviousThemeID(year: 2026)) == ThemeDefinition.defaultID)
         #expect(store.value(for: SettingKey.themeID) == nil)
     }
 

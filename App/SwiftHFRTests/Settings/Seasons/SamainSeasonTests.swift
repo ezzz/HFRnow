@@ -21,7 +21,7 @@ struct SamainSeasonTests {
         #expect(model.activeTheme == .spooktoberSoft)
         #expect(model.selectableFamily == .samain)
         #expect(store.value(for: SettingKey.samainThemeID(year: 2027)) == "spooktober-soft")
-        #expect(store.value(for: SettingKey.samainPreviousThemeID(year: 2027)) == ThemeDefinition.legacyID)
+        #expect(store.value(for: SettingKey.samainPreviousThemeID(year: 2027)) == ThemeDefinition.defaultID)
         #expect(store.value(for: SettingKey.samainActiveYear) == 2027)
         #expect(model.pendingAlert == .samainArrival(year: 2027))
         #expect(model.crossings.arrivalPending)
