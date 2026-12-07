@@ -58,6 +58,9 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     var content: MessageContent
     /// The quote blocks of `content`, in document order (LOT-032): the visibility policy classes them by author (LOT-117).
     var quotes: [MessageQuote] = []
+    /// The thumbnail cards of the plain YouTube links of `content` (#1037), read once when the page is built, off the main actor,
+    /// so the builder is string work only (#1498).
+    var videoCards: [YouTubeVideoLink] = []
     /// The action links of the message's toolbar (LOT-031); nothing offered when HFR gave none (logged out).
     var actions = MessageActions()
     /// The `quote_only=1` link of "Message cité N fois" as HFR wrote it (#1039): what a tap on the count pill opens.
@@ -71,5 +74,11 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     static func quotes(of content: MessageContent) -> [MessageQuote] {
         guard content.html.contains("<table") else { return [] }
         return (try? MessageQuoteAnalyzer.quotes(inContentHTML: content.html)) ?? []
+    }
+
+    /// The cards of `content`, read once when the page is built. Only a backend failure throws; the message is then shown
+    /// with its links alone rather than failing the page.
+    static func videoCards(of content: MessageContent) -> [YouTubeVideoLink] {
+        (try? YouTubeLinkDetector.cards(inNormalizedHTML: content.html)) ?? []
     }
 }
