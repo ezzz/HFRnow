@@ -223,7 +223,7 @@ jobs:
           fi
           # No pipe into grep -q: on a large diff the writer gets SIGPIPE and pipefail turns a match into a miss.
           changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
-          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$|\.github/flaky-tests\.txt$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -319,10 +319,39 @@ jobs:
         timeout-minutes: 85
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
-        run: >-
-          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
-          -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
-          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
+        # step runs them from the same build products and reports them.
+        run: |
+          set -euo pipefail
+          mapfile -t skips < <(python3 scripts/flaky_tests.py skip)
+          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${skips[@]}" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - name: Quarantined tests (reported, never blocking, #1571)
+        if: ${{ !cancelled() && needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
+        # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mapfile -t only < <(python3 scripts/flaky_tests.py only)
+          status=0
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/quarantine.log" || status=$?
+          {
+            echo "### Quarantined app tests (#1571), exit status $status"
+            grep -E "Test case .* (passed|failed)|Test Case .* (passed|failed)|^(✔|✘) Test" "$RUNNER_TEMP/quarantine.log" | head -60 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=Quarantined tests::at least one quarantined test failed or the run did not finish (exit $status); see .github/flaky-tests.txt for each test's issue. Not blocking."
+          fi
+          exit "$status"
       - name: Build for a generic iOS device (Release, unsigned)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         run: >-
