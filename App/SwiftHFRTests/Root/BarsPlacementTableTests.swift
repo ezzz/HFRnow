@@ -22,7 +22,7 @@ struct BarsPlacementTableTests {
     private func row(
         kind: PhoneDisplayKind, isPortrait: Bool, hasOneSidedInset: Bool = false, rootHasTabBar: Bool, compact: Bool
     ) -> Row {
-        let window = WindowShape(isPortrait: isPortrait, horizontalSafeAreaInset: 0, hasOneSidedInset: hasOneSidedInset)
+        let window = WindowShape(isPortrait: isPortrait, horizontalSafeAreaInset: hasOneSidedInset ? 44 : 0, hasOneSidedInset: hasOneSidedInset)
         let sideColumn = PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: kind, window: window)
         let tabBar = ReaderTabBar.visibility(sizeClass: compact ? .compact : .regular, isSelectedTab: true)
         return Row(
@@ -61,7 +61,7 @@ struct BarsPlacementTableTests {
     /// nothing else.
     @Test func aWindowWithOnlyASideInsetIsARailForTheReaderAlone() {
         #expect(
-            row(kind: .other, isPortrait: true, hasOneSidedInset: true, rootHasTabBar: true, compact: true)
+            row(kind: .other, isPortrait: false, hasOneSidedInset: true, rootHasTabBar: true, compact: true)
                 == Row(reader: .rail, pager: .inset, thumbActionsAtBottom: false, sideColumn: true)
         )
     }

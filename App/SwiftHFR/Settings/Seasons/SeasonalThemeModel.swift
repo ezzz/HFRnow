@@ -161,8 +161,9 @@ final class SeasonalThemeModel {
     }
 
     /// The families whose waiting overlays the layers drop out of season: Samain's only. Noël's own (the packing, the arrival
-    /// sleigh) drops at the next activation, not while a layer watches: aligning it changes what the user sees on 25–26/12 and
-    /// 02/01, so it is #1440's follow-up, for the operator to decide (#1600).
+    /// sleigh) is not dropped while a layer watches: the packing at the next activation, the sleigh not at all once its window has
+    /// closed (midnight 26→27/12, 02→03/01). Aligning it changes what the user sees, so it is #1440's follow-up, for the
+    /// operator to decide (#1600).
     static let watchedFamilies: [SeasonFamily] = [.samain]
 
     /// Samain overlays still waiting for a clear screen when their window closes with the app in the foreground (midnight on 07/11

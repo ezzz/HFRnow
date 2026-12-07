@@ -21,6 +21,10 @@ struct OutOfSeasonSourceTests {
             #expect(!text.contains("dropWhileWaiting"), "\(file) still has the old waiting-overlay rule")
             #expect(!text.contains("inSeason: Bool = true"), "\(file) gives start() a second out-of-season entry point")
         }
+        // The rule written again by hand: a condition on « not playing » outside the overlay's own file.
+        for (file, text) in all where file != "OneShotOverlay.swift" {
+            #expect(text.firstMatch(of: /!\s*[\w.]*\bisPlaying\b(?!\s*\()/) == nil, "\(file) tests « not playing » itself")
+        }
         let definitions = all.filter { $0.text.contains("func dropIfOutOfSeason(") }.map(\.file)
         #expect(definitions == ["OneShotOverlay.swift"])
     }
