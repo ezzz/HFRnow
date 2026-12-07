@@ -24,9 +24,9 @@ extension ReaderWebController {
         var pictureLink: @MainActor (URL) -> Void = { _ in }
         /// A short sentence for the reader's feedback line (the result of "Enregistrer dans Photos", #615).
         var notice: @MainActor (_ text: String) -> Void = { _ in }
-        /// The reader left the screen: its web view left its window after SwiftUI's `onDisappear` (`+Presence`, issue #750).
+        /// The reader left the screen: its web view left its window after SwiftUI's `onDisappear`, or no window came within `leaveGrace` of one that preceded it (`+Presence`, #750, #1590).
         var left: @MainActor () -> Void = {}
-        /// The stopped reader is on screen again: its web view entered a window with no `onAppear` to say so (issue #750).
+        /// The stopped reader is on screen again: its web view entered a window with no `onAppear` to say so (issue #750); also a never-stopped reader whose deferred leave a window cancelled (#1590).
         var returned: @MainActor () -> Void = {}
         /// The end of document `token` came on screen (true) or left it (false): the end-of-page bar (#820).
         var pageEnd: @MainActor (_ atEnd: Bool, _ token: Int) -> Void = { _, _ in }
