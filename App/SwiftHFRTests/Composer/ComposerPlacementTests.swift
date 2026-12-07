@@ -30,11 +30,38 @@ struct ComposerPlacementTests: ReaderWebTesting {
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         settings.set(.modernComposer, isOn: false)
-        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .cover : .sheet))
         settings.set(.modernComposer, isOn: true)
-        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .docked : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .docked : .sheet))
         // The default is legacy's (#855): the cover on an iPhone.
-        #expect(ComposerPlacement.reader(experimental: nil) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: nil, rootIdiom: nil) == (isPhone ? .cover : .sheet))
+    }
+
+    /// #1549: the root's idiom decides, whatever device the test runs on: the placement of a scene is the one of its root, so the
+    /// composer, the reader's bars and the display kind never read two idioms. Fails if the device is read when the root gave one.
+    @Test(arguments: [(UIUserInterfaceIdiom.phone, true), (.pad, false)])
+    func theRootsIdiomDecidesWhateverTheDevice(idiom: UIUserInterfaceIdiom, isPhone: Bool) {
+        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        settings.set(.modernComposer, isOn: true)
+        #expect(ComposerPlacement.isPhone(rootIdiom: idiom) == isPhone)
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: idiom) == (isPhone ? .docked : .sheet))
+        settings.set(.modernComposer, isOn: false)
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: idiom) == (isPhone ? .cover : .sheet))
+    }
+
+    /// Outside the roots (a reader hosted alone, a preview) the device's idiom stands in.
+    @Test func withoutARootTheDevicesIdiomStandsIn() {
+        #expect(ComposerPlacement.isPhone(rootIdiom: nil) == (UIDevice.current.userInterfaceIdiom == .phone))
+    }
+
+    /// #1549: `RootLayout` publishes the idiom it decided, so a descendant reads it and not the device.
+    @Test func theRootPublishesItsIdiomToItsDescendants() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appending(path: "SwiftHFR/Root/RootNavigationView.swift"),
+            encoding: .utf8
+        )
+        #expect(source.contains(".environment(\\.rootLayoutIdiom, idiom)"))
     }
 
     @Test func thePageSeesAComposerOnlyWhileItIsDockedAndOpenAtItsHeight() {

@@ -1,4 +1,5 @@
 import Foundation
+import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
@@ -83,6 +84,40 @@ struct BarsPlacementTableTests {
         #expect(placement == .docked)
         #expect(ReaderComposerGuard.hidesBottomBar(placement: placement, composerIsOpen: true))
         #expect(!ReaderComposerGuard.hidesBottomBar(placement: placement, composerIsOpen: false))
+    }
+
+    /// The composer's placement per idiom the root decided and switch (#1549: the root's idiom, not the device's): the last column of
+    /// the table, the same on every row of it, whatever the display kind.
+    @Test(arguments: [
+        (UIUserInterfaceIdiom.phone, true, ComposerPlacement.docked), (.phone, false, .cover),
+        (.pad, true, .sheet), (.pad, false, .sheet),
+    ])
+    func theComposerPlacementFollowsTheRootsIdiomAndTheSwitch(idiom: UIUserInterfaceIdiom, modern: Bool, expected: ComposerPlacement) {
+        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        settings.set(.modernComposer, isOn: modern)
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: idiom) == expected)
+    }
+
+    /// The whole grid of the rule's inputs against literal answers written before #1549 touched the signals: the refactor moves no
+    /// placement. Each line fails if its rule changes (an input that now answers differently).
+    @Test func everyInputOfTheRuleAnswersAsBefore() {
+        // (isPortrait, one-sided, inset) per window; the answers per kind, for a phone: cover, inner, other.
+        let windows: [(WindowShape, cover: Bool, inner: Bool, other: Bool)] = [
+            (WindowShape(isPortrait: true, horizontalSafeAreaInset: 0), true, false, false),
+            (WindowShape(isPortrait: false, horizontalSafeAreaInset: 0), true, true, false),
+            (WindowShape(isPortrait: true, horizontalSafeAreaInset: 44), true, false, false),
+            (WindowShape(isPortrait: false, horizontalSafeAreaInset: 59), true, true, false),
+            (WindowShape(isPortrait: true, horizontalSafeAreaInset: 44, hasOneSidedInset: true), true, true, true),
+            (WindowShape(isPortrait: false, horizontalSafeAreaInset: 44, hasOneSidedInset: true), true, true, true),
+        ]
+        for (window, cover, inner, other) in windows {
+            #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .duoCover, window: window) == cover, "\(window)")
+            #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .duoInner, window: window) == inner, "\(window)")
+            #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .other, window: window) == other, "\(window)")
+            for kind in [PhoneDisplayKind.duoCover, .duoInner, .other] {
+                #expect(!PhoneDisplayPolicy.barsInSideColumn(isPhone: false, kind: kind, window: window), "\(window) on a non-phone")
+            }
+        }
     }
 
     /// The placements read the one rule: no screen asks the display kind itself (`git grep duoCover` finds the policy only).

@@ -199,6 +199,8 @@ struct RootLayout: View {
             }
         }
         .environment(\.rootHasTabBar, !usesSidebarRoot)
+        // The idiom this root decided on, for the placements below it (the composer's, #1549): not a second read of the device.
+        .environment(\.rootLayoutIdiom, idiom)
         .environment(\.phoneDisplayKind, displayKind)
         .environment(
             \.barsInSideColumn,
