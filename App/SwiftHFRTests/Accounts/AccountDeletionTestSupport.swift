@@ -13,6 +13,7 @@ struct SeededStores {
     let superFavorites = SuperFavoritesStore(persistence: InMemorySmallStorePersistence())
     let smileyFavorites = AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence())
     let legacyPending = LegacyPendingStore(persistence: InMemorySmallStorePersistence())
+    let notificationLedger = NotificationLedgerStore(persistence: InMemorySmallStorePersistence())
     /// The legacy import's list of erased accounts; the import itself has not run, so every erased account is recorded.
     let erasedAccounts = InMemoryErasedAccountStore()
 
@@ -30,7 +31,7 @@ struct SeededStores {
         AccountDataEraser(
             drafts: drafts ?? self.drafts, pseudoLists: pseudoLists, positions: positions ?? self.positions,
             superFavorites: superFavorites, smileyFavorites: smileyFavorites, legacyPending: legacyPending,
-            legacyImport: importer ?? legacyImporter()
+            notificationLedger: notificationLedger, legacyImport: importer ?? legacyImporter()
         )
     }
 
@@ -67,6 +68,7 @@ struct SeededStores {
             _ = try await superFavorites.add(Self.topic, account: account)
             _ = try await smileyFavorites.add(code: "[:fake]", url: url, account: account)
             _ = try await legacyPending.addSuperFavorites([4_100_000], account: account, at: .now)
+            _ = try await notificationLedger.record(NotificationSummary(unreadPrivateMessages: 2), account: account)
         }
         _ = try await pseudoLists.allow("member2")
     }
@@ -79,7 +81,8 @@ struct SeededStores {
             await positions.records(for: account).count,
             await superFavorites.favorites(for: account).count,
             await smileyFavorites.favorites(for: account).count,
-            await legacyPending.pendingSuperFavorites(for: account).count
+            await legacyPending.pendingSuperFavorites(for: account).count,
+            await notificationLedger.ledger(for: account).unreadPrivateMessages
         ]
     }
 }
