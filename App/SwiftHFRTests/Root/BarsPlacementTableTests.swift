@@ -98,8 +98,8 @@ struct BarsPlacementTableTests {
         #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: idiom) == expected)
     }
 
-    /// The whole grid of the rule's inputs against literal answers written before #1549 touched the signals: the refactor moves no
-    /// placement. Each line fails if its rule changes (an input that now answers differently).
+    /// The whole grid of the bars' rule against literal answers written before #1549 (the rule itself is untouched by it): a
+    /// guard that the signals' refactor, pinned by `PhoneDisplayPolicyTests`, moved no placement. Each answer fails if the rule changes.
     @Test func everyInputOfTheRuleAnswersAsBefore() {
         struct Case {
             var window: WindowShape
