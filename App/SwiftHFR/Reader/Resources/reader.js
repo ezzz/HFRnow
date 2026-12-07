@@ -260,8 +260,8 @@
   // WebKit resets a new document's scroll view to its top when it applies the document's first layer-tree commit, which
   // drops a scroll made in that same commit: a landing or a refresh's restore opened at the top now and then (issue #642).
   // A scroll the app asks for waits two animation frames, which puts it in a later commit. It runs once: a second scroll
-  // would undo a user's scroll that sends no event (VoiceOver, status-bar tap). Nothing native waits on the frames, which do
-  // not come while the page is hidden.
+  // would undo a user's scroll that sends no event (VoiceOver, status-bar tap). The frames do not come while the page is
+  // hidden: `ready` waits on them too (#1590), with a fallback timer.
   const afterFirstFrames = (scroll) => requestAnimationFrame(() => requestAnimationFrame(scroll));
   // WebKit's reset of a new document reaches the scroll view and the page at different times (#995): the scroll view at its
   // top while the page still holds the previous document's offset, or the page's own position pushed back after the scroll
@@ -433,7 +433,7 @@
   };
   const announceReady = () => {
     setTimeout(postReady, 1000);
-    requestAnimationFrame(() => requestAnimationFrame(postReady));
+    afterFirstFrames(postReady);
   };
 
   const images = Array.from(document.querySelectorAll("img[src]"));

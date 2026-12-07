@@ -12,6 +12,7 @@ extension ReaderWebController {
     func viewAppeared() {
         disappeared = false
         pendingLeave?.cancel()
+        pendingLeave = nil
         resume()
     }
 
@@ -36,11 +37,15 @@ extension ReaderWebController {
     /// still brings it back (`windowDidChange`).
     private func leaveUnlessItsWindowComes() {
         pendingLeave?.cancel()
+        // The leave is held by the task, not read through `self`: a reader popped before its window may free the controller
+        // inside the grace, and the model must still hear it left (its load and wait watch stop).
+        let left = events.left
         pendingLeave = Task { [weak self, leaveGrace] in
             try? await Task.sleep(for: leaveGrace)
-            guard !Task.isCancelled, let self, disappeared, webView.window == nil else { return }
+            guard !Task.isCancelled else { return }
+            if let self, !(disappeared && webView.window == nil) { return }
             ReaderLog.debug("disappear confirmed: no window within the grace")
-            events.left()
+            left()
         }
     }
 
@@ -50,8 +55,15 @@ extension ReaderWebController {
         ReaderLog.debug("window in=\(inWindow) token=\(document?.token ?? -1) stopped=\(stopped) disappeared=\(disappeared)")
         if inWindow {
             hasBeenInWindow = true
+            let deferred = pendingLeave != nil
             pendingLeave?.cancel()
-            guard stopped else { return }
+            pendingLeave = nil
+            guard stopped else {
+                // The `.task` SwiftUI cancelled with that disappearance may have skipped the load (`onAppear` checks
+                // `Task.isCancelled`): the model starts it again, as for a reader that left (it never loads twice).
+                if deferred { events.returned() }
+                return
+            }
             let document = stoppedDocument
             resume()
             show(document)

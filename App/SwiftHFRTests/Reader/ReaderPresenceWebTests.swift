@@ -39,10 +39,10 @@ struct ReaderPresenceWebTests: ReaderWebTesting {
         controller.viewDisappeared()
         #expect(left == 0, "deferred")
         window.addSubview(controller.webView)
+        #expect(returned == 1, "the model starts a load a cancelled `.task` skipped; it never loads twice")
         #expect(await until({ recorder.ready == [1] }, timeout: .seconds(120)), "ready: \(recorder.ready)")
         try await Task.sleep(for: controller.leaveGrace * 2)
         #expect(left == 0)
-        #expect(returned == 0)
     }
 
     /// No window within the grace: the disappearance was a real one, and the reader leaves; a window that comes after all
