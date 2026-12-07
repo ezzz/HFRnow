@@ -82,7 +82,7 @@ struct SeededStores {
             await superFavorites.favorites(for: account).count,
             await smileyFavorites.favorites(for: account).count,
             await legacyPending.pendingSuperFavorites(for: account).count,
-            await notificationLedger.ledger(for: account).unreadPrivateMessages
+            await notificationLedger.ledger(for: account).unreadPrivateMessages ?? 0
         ]
     }
 }
