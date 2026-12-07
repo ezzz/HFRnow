@@ -189,7 +189,7 @@ struct AccountSyncMerge {
         return one == other
     }
 
-    private static func loginIdentity(of account: Account) -> [String: [String]] {
+    static func loginIdentity(of account: Account) -> [String: [String]] {
         var identity: [String: [String]] = [:]
         for cookie in account.cookies where loginCookies.contains(cookie.name) {
             identity[cookie.name, default: []].append(cookie.value)

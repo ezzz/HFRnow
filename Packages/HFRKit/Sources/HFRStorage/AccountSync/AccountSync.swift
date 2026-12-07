@@ -67,6 +67,16 @@ public final class AccountSync: Sendable {
     private let stateItem: any SecureDataItem
     private let clock: @Sendable () -> Date
     private let lock = Mutex(())
+    /// What this process knows without a Keychain read (#1499); only read and written under `lock`.
+    private let memo = Mutex(Memo())
+
+    /// The device state as last read or written (this item is device-only: no other writer), the state an off reconcile
+    /// found nothing to act on, and the login cookies each refresh was last stamped for.
+    private struct Memo: Sendable {
+        var state: AccountSyncState?
+        var idleOff: AccountSyncState?
+        var logins: [String: [String: [String]]] = [:]
+    }
 
     /// Smallest step above a known date for a new `enabledAt` (ADR: "strictly later").
     static let step: TimeInterval = 0.001
@@ -101,6 +111,8 @@ public final class AccountSync: Sendable {
     public func localChange(_ change: AccountSyncChange) throws -> AccountSyncReport {
         try lock.withLock { _ in
             var state = try loadState()
+            let original = state
+            memo.withLock { $0.idleOff = nil }
             let now = clock()
             // One read of the copy for the stamps and the push below: the push compares against these very bytes. A failed
             // read is thrown by the push, after the state is saved, as before.
@@ -108,8 +120,10 @@ public final class AccountSync: Sendable {
             let raw = try? read?.get()
             // Any change of the device-only accounts means this device held some: never a bootstrap source again.
             state.hadLocalAccounts = true
-            Self.record(change, at: now, in: &state, copy: raw)
-            try saveState(state)
+            if !stampIsCurrent(for: change, in: state) { Self.record(change, at: now, in: &state, copy: raw) }
+            noteLogin(of: change)
+            // Nothing is written when nothing changed: a valid check renews the cookies' dates at every launch.
+            if state != original { try saveState(state) }
             // The push of a local change is not a confirming read: the provisional window lasts until the next launch or
             // foreground (ADR 0013 §6 *Bootstrap*).
             return state.isOn
@@ -160,15 +174,56 @@ extension AccountSync {
     /// `confirmed` is the account key a refresh just confirmed against the forum (#1416).
     private func reconcileLocked(confirming: Bool, read: Data?? = nil, confirmed: String? = nil) throws -> AccountSyncReport {
         var state = try loadState()
+        // An off device that already found nothing to act on, in this very state: the copy cannot change that (#1499).
+        if read == nil, !state.isOn, memo.withLock({ $0.idleOff }) == state { return AccountSyncReport() }
         try noteLocalAccounts(&state)
-        guard let raw = try read ?? item.read() else { return AccountSyncReport() }
+        guard let raw = try read ?? item.read() else {
+            noteIdleWhileOff(state)
+            return AccountSyncReport()
+        }
         let envelope = try AccountSyncEnvelope.decode(raw)
         if state.isOn, let enabledAt = state.enabledAt {
             return try reconcileOn(
                 &state, enabledAt: enabledAt, raw: raw, envelope: envelope, confirming: confirming, confirmed: confirmed
             )
         }
-        return try reconcileOff(&state, raw: raw, envelope: envelope)
+        let report = try reconcileOff(&state, raw: raw, envelope: envelope)
+        if report == AccountSyncReport() { noteIdleWhileOff(state) }
+        return report
+    }
+
+    /// Remembers that an off device with accounts of its own, that honoured no tombstone, has nothing to act on: none of the
+    /// off rules (race repair, bootstrap, a tombstone met with no account) applies to it, whatever the copy holds. A change
+    /// of the state or of the accounts (`localChange`) makes it read the copy again.
+    private func noteIdleWhileOff(_ state: AccountSyncState) {
+        guard !state.isOn, state.hadLocalAccounts, state.honouredDeletedAt == nil,
+              (try? accounts.load().accounts.isEmpty) == false else { return }
+        memo.withLock { $0.idleOff = state }
+    }
+
+    /// Whether a refresh of an account whose login cookies are those it was last stamped for needs no new stamp: only the
+    /// cookies' dates or the token changed, and new credentials are what a stamp dates (#1390).
+    private func stampIsCurrent(for change: AccountSyncChange, in state: AccountSyncState) -> Bool {
+        guard case .refresh(let pseudo) = change else { return false }
+        let key = AccountKey.make(pseudo)
+        guard state.stamps[key] != nil, let login = loginCookies(of: pseudo) else { return false }
+        return memo.withLock { $0.logins[key] } == login
+    }
+
+    /// Keeps the login cookies an account was just stamped for (none for a removed one).
+    private func noteLogin(of change: AccountSyncChange) {
+        switch change {
+        case .login(let pseudo), .refresh(let pseudo):
+            let key = AccountKey.make(pseudo)
+            let login = loginCookies(of: pseudo)
+            memo.withLock { $0.logins[key] = login }
+        case .removal(let pseudo):
+            memo.withLock { $0.logins[AccountKey.make(pseudo)] = nil }
+        }
+    }
+
+    private func loginCookies(of pseudo: String) -> [String: [String]]? {
+        (try? accounts.load().account(matching: pseudo)).map(AccountSyncMerge.loginIdentity(of:))
     }
 
     private func reconcileOn(
@@ -382,8 +437,11 @@ extension AccountSync {
     /// switch and the tombstones it honoured. Every operation loads the state before it saves one, so such bytes are never
     /// written over; only `switchOff` resets damaged ones, on purpose.
     private func loadState() throws -> AccountSyncState {
+        if let known = memo.withLock({ $0.state }) { return known }
         switch AccountSyncState.decoded(from: try stateItem.read()) {
-        case .readable(let state): return state
+        case .readable(let state):
+            memo.withLock { $0.state = state }
+            return state
         case .laterVersion: throw AccountSyncError.stateFromLaterVersion
         case .damaged: throw AccountSyncError.damagedState
         }
@@ -397,6 +455,13 @@ extension AccountSync {
     }
 
     private func saveState(_ state: AccountSyncState) throws {
-        try stateItem.write(state.encoded())
+        do {
+            try stateItem.write(state.encoded())
+        } catch {
+            // What the item holds is unknown now: read it again next time.
+            memo.withLock { $0.state = nil }
+            throw error
+        }
+        memo.withLock { $0.state = state }
     }
 }
