@@ -23,7 +23,8 @@ struct OutOfSeasonSourceTests {
         }
         // The rule written again by hand: a condition on « not playing » outside the overlay's own file.
         for (file, text) in all where file != "OneShotOverlay.swift" {
-            #expect(text.firstMatch(of: /!\s*[\w.]*\bisPlaying\b(?!\s*\()/) == nil, "\(file) tests « not playing » itself")
+            let copy = text.firstMatch(of: /!\s*[\w.]*\bisPlaying\b(?!\s*\()/.wordBoundaryKind(.simple))
+            #expect(copy == nil, "\(file) tests « not playing » itself")
         }
         let definitions = all.filter { $0.text.contains("func dropIfOutOfSeason(") }.map(\.file)
         #expect(definitions == ["OneShotOverlay.swift"])
