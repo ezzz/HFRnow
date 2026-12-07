@@ -84,6 +84,8 @@ struct TopicReaderView: View {
     @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.barsInSideColumn) private var barsInSideColumn
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// Réglages › Expérimental (#903); nil keeps each option's default.
+    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
         ZStack {
@@ -321,7 +323,8 @@ extension TopicReaderView {
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replyButton: replyButton,
-            refresh: refresh, placement: bottomPlacement
+            // EXPERIMENTAL(pageBubble, #1690): the « N / M » bubble is drawn only with its option.
+            refresh: refresh, placement: bottomPlacement, pageBubble: PageBubbleOption.isOn(experimental)
         )
     }
 

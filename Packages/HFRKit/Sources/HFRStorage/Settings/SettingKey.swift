@@ -252,6 +252,9 @@ public enum SettingKey {
     /// `experimental.imageLoadingChoice` (new, #903/#902): the Jamais / Wi-Fi uniquement / Toujours choice of image loading.
     /// Device-only.
     public static let experimentalImageLoadingChoice = Setting.bool("experimental.imageLoadingChoice", default: false)
+    /// `experimental.pageBubble` (new, #903/#1690): the « N / M » page bubble at the end of the reader's page. Off by default
+    /// (operator, 2026-12-07): the bar is legacy's, without it. Device-only.
+    public static let experimentalPageBubble = Setting.bool("experimental.pageBubble", default: false)
     /// `experimental.imageLoadingChoice.started` (new, #1003): « Chargement des images » was turned on once since #1003, so
     /// its first activation has reset the choice to « Toujours » and later ones keep the member's. Absent or unreadable reads
     /// as false: the next activation is a first one. Device-only.
@@ -280,7 +283,8 @@ public enum SettingKey {
         mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
         seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
         experimentalSearchTab,
-        experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted
+        experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
+        experimentalPageBubble
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.

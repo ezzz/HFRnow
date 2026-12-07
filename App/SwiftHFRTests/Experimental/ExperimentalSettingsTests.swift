@@ -38,7 +38,7 @@ struct ExperimentalSettingsTests {
     /// Every option is listed once built, section by section (#905 built the last hidden one); the enum is declared in that order.
     @Test func everyOptionIsListed() {
         let listed = ExperimentalTheme.listed.flatMap(\.listedFeatures)
-        #expect(listed == [.modernComposer, .searchTab, .denseRows, .mpDarkTopic, .imageLoadingChoice])
+        #expect(listed == [.modernComposer, .searchTab, .denseRows, .mpDarkTopic, .pageBubble, .imageLoadingChoice])
         #expect(ExperimentalTheme.listed == [.composer, .navigation, .lists, .messages, .imageLoading])
     }
 
