@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 
 /// A credential store that counts its loads and updates.
-final class CountingStore: CredentialStore {
+private final class CountingAccountStore: CredentialStore {
     let inner: InMemoryCredentialStore
     private let counts = Mutex((loads: 0, updates: 0))
 
@@ -31,7 +31,7 @@ final class CountingStore: CredentialStore {
 }
 
 /// A Keychain item double that records on which thread it was read.
-final class ThreadRecordingItem: SecureDataItem {
+private final class ThreadRecordingItem: SecureDataItem {
     private let inner = InMemorySecureDataItem()
     private let threads = Mutex<[Bool]>([])
 
@@ -51,7 +51,7 @@ final class ThreadRecordingItem: SecureDataItem {
 struct AccountsModelKeychainCallTests {
     /// Today one `update` plus a second `load` of the whole book, to publish what the write-back just returned.
     @Test func aSessionCheckThatEndsValidReadsTheBookOnceAndWritesItOnce() async throws {
-        let store = try CountingStore(accounts: [Fake.account("user1", main: true)])
+        let store = try CountingAccountStore(accounts: [Fake.account("user1", main: true)])
         let model = makeModel(store: store, checker: ScriptedChecker(["user1": .valid], refreshedPass: "fake-renewed"))
 
         await model.restore()
