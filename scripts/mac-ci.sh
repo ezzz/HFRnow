@@ -361,7 +361,7 @@ post_status() {  # <sha> <context> <success|failure> <description> <target url>
 # dev-swift mode: the push workflow run of the validated sha. Sets RUN_ID/RUN_URL ("" if none yet); a gh failure is an error.
 find_push_run() {
   local line
-  line="$(gh run list --repo "$REPO" --branch "$REF_NAME" --event push --commit "$HEAD_SHA" --limit 1 \
+  line="$(gh run list --repo "$REPO" --workflow ci.yml --branch "$REF_NAME" --event push --commit "$HEAD_SHA" --limit 1 \
     --json databaseId,url --jq '.[0] | "\(.databaseId) \(.url)"' 2>/dev/null)" || return 1
   case "$line" in
     [0-9]*" https://"*) RUN_ID="${line%% *}"; RUN_URL="${line#* }" ;;
