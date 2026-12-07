@@ -12,13 +12,15 @@ Source: the operator's requests of 2026-10-28 and his reviews that day (Legacy a
 - The picker (`AppIconSettingsView`) is a grid by pack: a **preview of every icon as on the Home Screen**, its name and a ring on the chosen one. The system has no API to read an alternate icon's image, so the previews are asset-catalogue image sets rendered from the `.icon` files by `scripts/icon-previews.sh` (Xcode's `ictool`, Default and Dark renditions, so the grid follows light and dark): `Assets.xcassets/IconPreviews/IconPreview-<bundle name>.imageset` (`AppIconOption.previewImageName`). A test fails when an option has no preview.
 - Apple (HIG › App icons, read 2026-10-28, re-read before quoting): alternate icons need their own dark, clear and tinted variants and go through App Review; 1024 px masters; no baked highlights, shadows or bevels (<https://developer.apple.com/design/human-interface-guidelines/app-icons>).
 
+- **The default icon** (#1663, operator 2026-12-04): a device with no `icon` stored, and no icon carried over from the legacy app, shows « H plein cadre » (`glass-h`), which is the **primary** `AppIcon` (`ASSETCATALOG_COMPILER_APPICON_NAME = Icon-GLASS-H`); « Défaut » (`superblue`, `Icon-RedFace3D`) is an alternate. Making the art the primary icon is the only route without a system alert: `setAlternateIconName` always shows one. Raw values are unchanged. A member who chose « Défaut » (a stored `superblue`) gets it back once through `PrimaryIconSwapMigration` (the system's alert, for those members only); every other stored choice, `glass-h` included, is untouched.
+
 ## 2. Packs
 
 The picker groups icons by pack ([LOT-189](LOTS.md)). *Shipped* = in `dev-swift` today.
 
 | Pack | Name (UI) | Raw value | What it is | Window | Status |
 |---|---|---|---|---|---|
-| Legacy | Défaut | `superblue` | primary icon `Icon-RedFace3D` | all year | shipped |
+| Legacy | Défaut | `superblue` | alternate icon `Icon-RedFace3D` (the primary icon until #1663) | all year | shipped |
 | | REDFACE 3D Big | `redface3dbig` | legacy layered art; **black rim** in every appearance (operator 2026-11-13, #874: the legacy red rim is dropped on purpose) | all year | shipped |
 | | REDFACE, REDFACE Blue | `redface`, `redface-blue` | legacy designs redrawn as SVG (#623) | all year | shipped |
 | | Blue, White | `blue`, `white` | legacy 1024 px art | all year | shipped |

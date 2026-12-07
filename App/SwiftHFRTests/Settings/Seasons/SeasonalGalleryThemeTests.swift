@@ -31,7 +31,7 @@ struct SeasonalGalleryThemeTests {
     }
 
     @Test func overLegacyTheOverlayIsLegacysRed() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore())
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme())
         let noel = model.appearance.applying(.noelSoft)
         #expect(rgb(noel.accentUIColor, dark: false) == [0xFF, 0x00, 0x00])
         #expect(rgb(noel.accentUIColor, dark: true) == [0xFF, 0x00, 0x00])

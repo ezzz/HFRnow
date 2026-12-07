@@ -107,10 +107,10 @@ struct AppIconSection: Identifiable, Equatable, Sendable {
 }
 
 extension AppIconOption {
-    /// The option the system shows now (an alternate's name, nil for the primary icon), else the stored one, else the default.
+    /// The option the system shows now (an alternate's name, nil for the primary icon), else the stored one, else the default (`defaultOption`).
     @MainActor
     static func current(store: any SettingsStore, switcher: any AlternateIconSwitching) -> AppIconOption {
-        let stored = AppIconOption(rawValue: store.value(for: SettingKey.appIconName)) ?? .superblue
+        let stored = AppIconOption(rawValue: store.value(for: SettingKey.appIconName)) ?? .defaultOption
         guard switcher.supportsAlternateIcons else { return stored }
         let name = switcher.alternateIconName
         return allCases.first { $0.alternateIconName == name } ?? stored

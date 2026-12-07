@@ -108,14 +108,16 @@ final class ThemeSettingsModel {
             if lightStyle != oldValue { store.set(lightStyle, for: SettingKey.lightStyle) }
         }
     }
-    /// The stored theme id (`theme_id`, LOT-188), as stored: nil or an id no bundled theme has reads as Legacy, and stays.
+    /// The stored theme id (`theme_id`, LOT-188), as stored. Nil (nothing stored) reads as « OG clair » (`ThemeDefinition.defaultID`,
+    /// #1663); an id no bundled theme has reads as Legacy, and stays.
     private(set) var themeID: String?
     /// The bundled themes (LOT-188).
     let catalog: ThemeCatalog
-    /// The gallery's theme: the stored one, or Legacy.
-    var theme: ThemeDefinition { catalog.theme(id: themeID) }
+    /// The gallery's theme: the stored one, or the default when nothing is stored.
+    var theme: ThemeDefinition { catalog.theme(id: themeID ?? ThemeDefinition.defaultID) }
 
-    /// Selects `theme` and stores its id; Legacy is stored as its id too, so a later default cannot change the user's choice.
+    /// Selects `theme` and stores its id; Legacy and the default are stored as their id too, so a later default cannot change the
+    /// user's choice.
     func select(_ theme: ThemeDefinition) {
         guard theme.id != themeID else { return }
         themeID = theme.id

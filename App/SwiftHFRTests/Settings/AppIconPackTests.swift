@@ -46,8 +46,9 @@ struct AppIconPackTests {
     ])
     func aShippedOptionKeepsItsRawValueNameAndPack(raw: String) {
         let names = [
-            "superblue": "", "redface3dbig": "Icon-RedFace3DBig", "redface": "Icon-REDFACE", "redface-blue": "Icon-REDFACEBLUE",
-            "blue": "Icon-BLUE", "white": "Icon-WHITE", "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED", "beta": "Icon-BETA"
+            "superblue": "Icon-RedFace3D", "redface3dbig": "Icon-RedFace3DBig", "redface": "Icon-REDFACE", "redface-blue": "Icon-REDFACEBLUE",
+            "blue": "Icon-BLUE", "white": "Icon-WHITE", "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED",
+            "beta": "Icon-BETA"
         ]
         let option = AppIconOption(rawValue: raw)
         #expect(option?.alternateIconName ?? "" == names[raw])
@@ -107,7 +108,7 @@ struct AppIconPackTests {
 
     @Test func theLiquidGlassIconsHaveTheirRawValueNameTitlePackAndNoWindow() {
         let expected: [Expected] = [
-            Expected("glass-h", "Icon-GLASS-H", .glass, false),
+            Expected("glass-h", "", .glass, false),
             Expected("glass-face-ring", "Icon-GLASS-FACE-RING", .glass, false),
             Expected("glass-face-disc", "Icon-GLASS-FACE-DISC", .glass, false)
         ]
@@ -115,7 +116,7 @@ struct AppIconPackTests {
         #expect(expected.map { AppIconOption(rawValue: $0.raw)?.title } == ["H plein cadre", "Face anneau", "Face disque"])
         for row in expected {
             let option = AppIconOption(rawValue: row.raw)
-            #expect(option?.alternateIconName == row.name, "\(row.raw)")
+            #expect((option?.alternateIconName ?? "") == row.name, "\(row.raw)")
             #expect(option?.pack == row.pack, "\(row.raw)")
             #expect(option?.window == nil, "\(row.raw)")
         }
@@ -231,7 +232,7 @@ struct AppIconPackTests {
         )
         await model.select(.noelHfr)
         #expect(switcher.applied.isEmpty)
-        #expect(model.selection == .superblue)
+        #expect(model.selection == .glassH)
     }
 
     @Test func aDatedIconInsideItsWindowCanBeChosen() async {
@@ -276,6 +277,7 @@ struct AppIconPackTests {
 
     @Test func thePreviewNameFollowsTheIconBundleName() {
         #expect(AppIconOption.superblue.previewImageName == "IconPreview-Icon-RedFace3D")
+        #expect(AppIconOption.glassH.previewImageName == "IconPreview-Icon-GLASS-H")
         #expect(AppIconOption.noelHfr.previewImageName == "IconPreview-Icon-NOEL-HFR")
         #expect(AppIconOption.classicRed.previewImageName == "IconPreview-Icon-CLASSIC-RED")
     }

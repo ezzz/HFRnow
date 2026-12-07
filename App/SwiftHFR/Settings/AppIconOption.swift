@@ -59,7 +59,7 @@ struct IconWindow: Equatable, Sendable {
 // here (raw value, title, name, pack, window) plus its `.icon`, its previews and its name in the build settings (ICONS.md §5).
 /// One choice of the icon picker.
 enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
-    /// The primary icon (legacy "Défaut", key `superblue`).
+    /// The legacy "Défaut" (key `superblue`, art `Icon-RedFace3D`). An alternate icon since #1663: the primary icon is `glassH`.
     case superblue
     case classic
     case classicRed = "classic-red"
@@ -98,6 +98,9 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     case glassRedfaceBlue = "glass-redface-blue"
 
     var id: String { rawValue }
+
+    /// The icon of a device with nothing stored (#1663, operator 2026-12-04): « H plein cadre », the primary `AppIcon`.
+    static let defaultOption: AppIconOption = .glassH
 
     /// Picker label (legacy titles).
     var title: String {
@@ -141,11 +144,12 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The name given to `setAlternateIconName`; nil is the primary icon. Each matches an `.icon` in `App/SwiftHFR/` and
+    /// The name given to `setAlternateIconName`; nil is the primary icon, `Icon-GLASS-H` since #1663 (so a fresh install shows it
+    /// with no system alert; `superblue` is an alternate named after its art). Each matches an `.icon` in `App/SwiftHFR/` and
     /// `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`; the legacy ones are the legacy names (`alternateIconName`, :64-83).
     var alternateIconName: String? {
         switch self {
-        case .superblue: nil
+        case .superblue: "Icon-RedFace3D"
         case .classic: "Icon-CLASSIC"
         case .classicRed: "Icon-CLASSIC-RED"
         case .redface: "Icon-REDFACE"
@@ -176,7 +180,7 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .spring: "Icon-SPRING"
         case .summer: "Icon-SUMMER"
         case .winter: "Icon-WINTER"
-        case .glassH: "Icon-GLASS-H"
+        case .glassH: nil
         case .glassFaceRing: "Icon-GLASS-FACE-RING"
         case .glassFaceDisc: "Icon-GLASS-FACE-DISC"
         case .glassDefault: "Icon-GLASS-DEFAULT"
@@ -206,8 +210,8 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The `.icon` bundle the option's art lives in (the primary icon is `Icon-RedFace3D`, #581).
-    var iconBundleName: String { alternateIconName ?? "Icon-RedFace3D" }
+    /// The `.icon` bundle the option's art lives in (the primary icon is `Icon-GLASS-H` since #1663, `Icon-RedFace3D` before, #581).
+    var iconBundleName: String { alternateIconName ?? "Icon-GLASS-H" }
 
     /// The preview image set in `Assets.xcassets/IconPreviews/`, rendered from the `.icon` by `scripts/icon-previews.sh` (the system
     /// has no API to read an alternate icon's image). Convention: `IconPreview-` + the `.icon` bundle name.
@@ -232,7 +236,7 @@ enum RemovedAppIcons {
         "Icon-GLASS-XFACE-GOLD-ON-BLACK"
     ]
 
-    /// Puts the default icon back when the store or the system still holds a removed one, then writes the option shown to the
+    /// Puts the default icon (the primary one, `glassH`) back when the store or the system still holds a removed one, then writes the option shown to the
     /// store so it does not run again. A refusal of the system leaves the store as it is: the next launch tries again. An unknown
     /// value (a newer build's icon) is left alone.
     @MainActor
@@ -249,5 +253,20 @@ enum RemovedAppIcons {
             store.set(AppIconOption.current(store: store, switcher: switcher).rawValue, for: SettingKey.appIconName)
         }
         if previousRemoved { store.set(nil, for: SettingKey.appIconPrevious) }
+    }
+}
+
+/// #1663: the primary `AppIcon` became `Icon-GLASS-H` and « Défaut » (`superblue`) an alternate, so a build that updates over one
+/// whose member chose « Défaut » on purpose (`icon` = `superblue`) would show « H plein cadre » on the Home Screen while the store
+/// says otherwise. This puts the chosen icon back, once: the system asks for it with its own alert, only for those members.
+/// A store with no `icon` (nothing chosen) takes the new default, as a fresh install does.
+enum PrimaryIconSwapMigration {
+    /// Applies the alternate icon of a stored `superblue` when the system still shows the primary icon. A refusal changes nothing:
+    /// the next launch tries again, and the picker shows what the system shows.
+    @MainActor
+    static func runIfNeeded(store: any SettingsStore, switcher: any AlternateIconSwitching) async {
+        guard switcher.supportsAlternateIcons, switcher.alternateIconName == nil,
+              store.rawValue(forKey: SettingKey.appIconName.key) == .string(AppIconOption.superblue.rawValue) else { return }
+        try? await switcher.setAlternateIconName(AppIconOption.superblue.alternateIconName)
     }
 }

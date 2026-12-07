@@ -70,8 +70,9 @@ public enum SettingKey {
         default: LandscapeMode.galerieMessage,
         fallback: { _ in .galerieMessage }
     )
-    /// `icon`: alternate icon name (`superblue`, `classic`, `classic-red`, `redface`, `redface-blue`, `beta`, `blue`, `white`).
-    public static let appIconName = Setting.string("icon", default: "superblue")
+    /// `icon`: the `AppIconOption` raw value (`superblue`, `classic`, `glass-h`, …). Nothing stored reads as `glass-h`, « H plein
+    /// cadre » (#1663, operator 2026-12-04); a stored `superblue` is « Défaut », now an alternate icon.
+    public static let appIconName = Setting.string("icon", default: "glass-h")
     /// `icon_previous` (LOT-189, new key): the `icon` value an app-chosen dated icon replaced, for the "Revenir à l'icône
     /// précédente ?" question. Nothing stored when no dated icon is active. A property of the device: never synced.
     public static let appIconPrevious = Setting.optionalString("icon_previous")
