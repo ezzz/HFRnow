@@ -154,28 +154,42 @@ final class SeasonalThemeModel {
             events.append(.restoredSilently(year: active))
         }
         let phase = family.phase(of: date, in: calendar)
-        // Elves still waiting for a clear screen when the packing days are over: the theme they would take down goes now.
-        if phase != .packing, packing.current?.theme.family == family, !packing.isPlaying { packing.finish() }
-        // An arrival nobody answered before its window closed is dropped.
-        if !phase.isSelectable { store.reset(family.arrivalPending(year: year)) }
+        // Elves still waiting when the packing days are over, an arrival nobody answered before its window closed: dropped.
+        dropOutOfSeason(family, phase: phase, year: year)
         if let event = event(for: phase, of: family, year: year) { events.append(event) }
         return events
     }
 
+    /// The families whose waiting overlays the layers drop out of season: Samain's only. Noël's own (the packing, the arrival
+    /// sleigh) drops at the next activation, not while a layer watches: aligning it changes what the user sees on 25–26/12 and
+    /// 02/01, so it is #1440's follow-up, for the operator to decide (#1600).
+    static let watchedFamilies: [SeasonFamily] = [.samain]
+
     /// Samain overlays still waiting for a clear screen when their window closes with the app in the foreground (midnight on 07/11
     /// behind the keyboard, or on 31/10 behind a sheet): the witch and the arrival are dropped, with the alert that would name
-    /// « Spooktober est là ! » a day late. The layers ask before they start one. Noël's own is #1440's follow-up, not changed here.
+    /// « Spooktober est là ! » a day late. The layers ask before they start one (`watchedFamilies`).
     func dropOverlaysOutOfSeason() {
-        let family = SeasonFamily.samain
         let date = now()
-        let phase = family.phase(of: date, in: calendar)
-        if phase != .packing, packing.current?.theme.family == family, !packing.isPlaying { packing.finish() }
-        guard !phase.isSelectable else { return }
-        let pending = family.arrivalPending(year: family.seasonYear(of: date, in: calendar))
-        guard store.value(for: pending) else { return }
+        for family in Self.watchedFamilies {
+            let phase = family.phase(of: date, in: calendar)
+            guard dropOutOfSeason(family, phase: phase, year: family.seasonYear(of: date, in: calendar)) else { continue }
+            crossings.dropArrival(ifItems: family.arrivalItems)
+            refresh()
+        }
+    }
+
+    /// The out-of-season rule of the seasonal overlays for `family`'s season `year` (#1600), shared by the activation (every
+    /// family) and the layers' watch (`watchedFamilies`): the packing still waiting once the packing days are over goes (the rule
+    /// of `OneShotOverlay.dropIfOutOfSeason`, as the Fête nationale's), and so does the arrival still pending once no window is
+    /// open. Returns whether a pending arrival was dropped, for the caller that also holds its sleigh.
+    @discardableResult
+    private func dropOutOfSeason(_ family: SeasonFamily, phase: NoelCalendar.Phase, year: Int) -> Bool {
+        if packing.current?.theme.family == family { packing.overlay.dropIfOutOfSeason(inSeason: phase == .packing) }
+        guard !phase.isSelectable else { return false }
+        let pending = family.arrivalPending(year: year)
+        guard store.value(for: pending) else { return false }
         store.reset(pending)
-        crossings.dropArrival(ifItems: family.arrivalItems)
-        refresh()
+        return true
     }
 
     /// What the first activation of `phase` does for `family`'s season `year`, if anything.
