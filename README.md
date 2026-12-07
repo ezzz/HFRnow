@@ -1,1 +1,1 @@
-Legacy (87fe0d1c + local Sendable fix) vs SwiftHFR (dev-swift 0d35a1f2) screenshots for ezzz/HFRnow #1678 #1680 #1683 #1684 #1689 #1693, taken 2026-12-07 on iOS 27.2 simulators (iPhone Duo cover screen, iPhone 18 Pro). Pseudos and avatars masked. Scratch branch, never merged.
+Legacy (87fe0d1c + local Sendable fix) vs SwiftHFR (dev-swift 0d35a1f2) screenshots for ezzz/HFRnow #1677 #1678 #1680 #1683 #1684 #1689 #1693, taken 2026-12-07 on iOS 27.2 simulators (iPhone Duo cover screen, iPhone 18 Pro). Pseudos and avatars masked. Scratch branch, never merged.
