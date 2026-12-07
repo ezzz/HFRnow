@@ -5,7 +5,7 @@ import UIKit
 // New in SwiftHFR (#1456, operator on device 2026-11-28): under a flat theme (Rétro 5250: `surface` is the page's black) the
 // grouped sections of a list have no visible edge. The rows of a `ThemedSection` then draw one 1 pt outline that follows the
 // section's shape in `groupOutline`; a theme whose card stands out from the page (`ThemeTokens.cardStandsOut`), Legacy, the dense
-// look and a row outside a `ThemedSection` or `ThemedRows` (the iPad sidebar has no card) draw none.
+// look and a row outside a `ThemedSection` or `ThemedRows` (the iPad sidebar's rows: its card is the list's own) draw none.
 extension ThemeAppearance {
     /// The outline of a grouped section, dynamic (light and dark), or nil for Legacy. Clear in a variant whose card stands out,
     /// so the decision is per appearance, as the tokens are.
@@ -40,8 +40,14 @@ enum GroupRowPosition: Equatable {
 /// the section continues, so they have no gap at a row boundary; the line itself is inset half its width, horizontally only.
 struct GroupOutlineShape: Shape {
     let position: GroupRowPosition
-    /// The corner radius of the system's inset-grouped card, measured on the iOS 27.2 simulator (iPhone Duo).
-    static let cornerRadius: CGFloat = 26
+    /// The corner radius of the system's inset-grouped card, one constant per system (#1688): measured on the iOS 27.2 simulator
+    /// (iPhone Duo) for 27.
+    private static let radiusIOS27: CGFloat = 26
+    /// Measured on the iOS 26.5 simulator (#1688, Mac, 2026-12-07): the same continuous corner, 26.25 pt best fit as on 27.2.
+    private static let radiusIOS26: CGFloat = 26
+    static var cornerRadius: CGFloat {
+        if #available(iOS 27, *) { radiusIOS27 } else { radiusIOS26 }
+    }
 
     func path(in rect: CGRect) -> Path {
         let top = position == .only || position == .first

@@ -54,24 +54,20 @@ struct ExperimentalPageView: View {
     var body: some View {
         Form {
             ForEach(groups, id: \.theme) { group in
-                Section {
-                    ThemedRows {
-                        ForEach(group.features) { feature in
-                            ExperimentalFeatureRow(feature: feature, settings: settings, isExplained: showsExplanations)
-                            // EXPERIMENTAL(imageLoadingChoice, #902): the picker shows once the option is on.
-                            if feature == .imageLoadingChoice, settings.isOn(feature) {
-                                ImageLoadingChoicePicker(store: settings.store)
-                            }
+                ThemedSection {
+                    ForEach(group.features) { feature in
+                        ExperimentalFeatureRow(feature: feature, settings: settings, isExplained: showsExplanations)
+                        // EXPERIMENTAL(imageLoadingChoice, #902): the picker shows once the option is on.
+                        if feature == .imageLoadingChoice, settings.isOn(feature) {
+                            ImageLoadingChoicePicker(store: settings.store)
                         }
                     }
-                } header: {
-                    Text(group.theme.title).themedSectionHeader()
-                } footer: {
+                } header: { Text(group.theme.title) } footer: {
                     Group {
                         if group.theme == groups.last?.theme {
                             Text("Options en cours de mise au point, désactivées par défaut.")
                         }
-                    }.themedSectionHeader()
+                    }
                 }
             }
         }
@@ -80,44 +76,24 @@ struct ExperimentalPageView: View {
     }
 }
 
-/// A switch and its ⓘ, which shows the explanation under it; VoiceOver reads the explanation as the switch's hint.
+/// A switch and its ⓘ, which shows the explanation under it (the shared `SettingsInfoRow`, #1495).
 struct ExperimentalFeatureRow: View {
     let feature: ExperimentalFeature
     let settings: ExperimentalSettings
-    @State private var isExplained: Bool
+    /// Starts the row with its explanation shown (the layout test renders that state).
+    var isExplained = false
 
-    /// `isExplained` starts the row with its explanation shown (the layout test renders that state).
-    init(feature: ExperimentalFeature, settings: ExperimentalSettings, isExplained: Bool = false) {
-        self.feature = feature
-        self.settings = settings
-        _isExplained = State(initialValue: isExplained)
-    }
+    /// The ⓘ's VoiceOver label: it names its option, since a page lists several.
+    static func infoLabel(for feature: ExperimentalFeature) -> String { "À propos de « \(feature.title) »" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SettingsInfoRow {
-                Toggle(feature.title, isOn: Binding(
-                    get: { settings.isOn(feature) },
-                    set: { settings.set(feature, isOn: $0) }
-                ))
-                .accessibilityHint(feature.explanation)
-            } info: {
-                Button("Explication", systemImage: isExplained ? "info.circle.fill" : "info.circle") {
-                    withAnimation { isExplained.toggle() }
-                }
-                .labelStyle(.iconOnly)
-                // A Form row with two controls: without it, a tap anywhere in the row would also press this button.
-                .buttonStyle(.borderless)
-                // The switch's hint already reads the explanation.
-                .accessibilityHidden(true)
-            }
-            if isExplained {
-                Text(feature.explanation)
-                    .scaledFont(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityHidden(true)
-            }
+        SettingsInfoRow(infoLabel: Self.infoLabel(for: feature), isExplained: isExplained) {
+            Toggle(feature.title, isOn: Binding(
+                get: { settings.isOn(feature) },
+                set: { settings.set(feature, isOn: $0) }
+            ))
+        } explanation: {
+            Text(feature.explanation)
         }
     }
 }

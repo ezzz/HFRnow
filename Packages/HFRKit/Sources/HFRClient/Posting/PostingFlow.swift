@@ -12,6 +12,8 @@ import HFRParsing
 /// the flow throws `unconfirmed` (legacy: "Votre message a peut être été posté malgré tout",
 /// `AddMessageViewController.m:631`).
 public struct PostingFlow: Sendable {
+    private typealias Exchange = WriteExchange<PostingError>
+
     /// Creates the flow.
     public init() {}
 
@@ -129,7 +131,7 @@ public struct PostingFlow: Sendable {
     func loadForm(
         at url: URL, through session: any PostingSession, timeout: Double = formTimeout
     ) async throws(PostingError) -> PostingForm {
-        guard Self.isForumPage(url) else { throw .invalidFormURL }
+        guard ForumOrigin.isForumPage(url) else { throw .invalidFormURL }
         if Task.isCancelled { throw .network(.cancelled) }
         let seed = await session.hashCheckSeed()
         let response: HTTPResponse
@@ -139,7 +141,7 @@ public struct PostingFlow: Sendable {
             throw .network(error)
         }
         // Redirects may end on another `hardware.fr` host: its token and pseudo must not be posted to the forum.
-        guard Self.isForumPage(response.url) else { throw .invalidFormURL }
+        guard ForumOrigin.isForumPage(response.url) else { throw .invalidFormURL }
         let html = response.decodedText().text
         let form: ForumForm
         let layout: HopFormLayout
@@ -184,37 +186,18 @@ public struct PostingFlow: Sendable {
         guard
             let path = form.form.action,
             let url = URL(string: path, relativeTo: HFRURL.base)?.absoluteURL,
-            Self.isForumPage(url)
+            ForumOrigin.isForumPage(url)
         else { throw .missingAction }
         let body = try PostingBody.make(
             form: form.form, layout: form.layout, text: text, overrides: overrides, checkboxes: boxes
         )
-        // Nothing has left the device yet: a cancellation here is a plain failure, not an unknown outcome. It wins over a
-        // changed session, and is checked again after the identity lookup's suspension, last before sending.
-        if Task.isCancelled { throw .network(.cancelled) }
-        let current = await form.session.userKey(now: Date())
-        if Task.isCancelled { throw .network(.cancelled) }
         // The form's `hash_check` and `pseudo` belong to the account it was fetched with: after a logout or a login of
-        // another account in this session, HFR would refuse them (`W17b`); say so before sending (#342). A re-login of
-        // the same account keeps the form usable: its refreshed token is HFR's to judge (#315), so the seed's identity is
-        // compared, not its `loginGeneration`, which every login moves (#340).
-        guard let identity = form.seed.identity, current == identity else { throw .sessionChanged }
+        // another account in this session, HFR would refuse them (`W17b`); say so before sending (#342).
+        try await Exchange.checkIdentity(of: form.seed, in: form.session)
         let request = HTTPRequest.post(url, form: body, timeout: Self.postTimeout, redirectPolicy: .doNotFollow)
-        let response: HTTPResponse
-        do {
-            response = try await form.session.send(request)
-        } catch .invalidRequest(let reason) {
-            throw .network(.invalidRequest(reason: reason))
-        } catch {
-            throw .unconfirmed(.transport(error))
-        }
-        do throws(PostingError) {
-            return try Self.confirmation(of: action, in: response, requestURL: url, postNumber: form.postNumber)
-        } catch .notLoggedIn {
-            // HFR's own word that this session is logged out: no gated write may lean on an earlier check (#1424).
-            await form.session.clearConfirmedCheck()
-            throw .notLoggedIn
-        }
+        let response = try await Exchange.send(request, through: form.session)
+        let answer = await WriteAnswer.read(response, context: .write, requestURL: url, in: form.session)
+        return try Self.confirmation(of: action, answer, postNumber: form.postNumber)
     }
 
     // MARK: - Checks
@@ -279,14 +262,6 @@ public struct PostingFlow: Sendable {
     /// legacy completed (#1375).
     static let formTimeout: Double = 60
 
-    /// An `https` page of the forum host, default port, no user info: where the session's cookies and token may go.
-    static func isForumPage(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "https"
-            && url.host(percentEncoded: false)?.lowercased() == HFRURL.forumHost
-            && (url.port == nil || url.port == 443)
-            && url.user == nil && url.password == nil
-    }
-
     /// A page without the form: HFR's logged-out sentence means the session expired, anything else is reported with the
     /// page's own `.hop` text.
     private static func missingFormError(html: String, pageURL: URL) -> PostingError {
@@ -300,27 +275,23 @@ public struct PostingFlow: Sendable {
     static func confirmation(
         of action: PostingAction, in response: HTTPResponse, requestURL: URL, postNumber: Int?
     ) throws(PostingError) -> PostingResult {
-        let answer: HopResponse
-        do {
-            answer = try HopResponseParser.classify(html: response.decodedText().text, context: .write, requestURL: requestURL)
-        } catch {
-            throw .unconfirmed(.unrecognizedAnswer(message: nil))
+        try confirmation(of: action, WriteAnswer.classify(response, context: .write, requestURL: requestURL), postNumber: postNumber)
+    }
+
+    /// `confirmation(of:in:requestURL:postNumber:)` on an answer already read. A confirmation without a refresh is an answer
+    /// this write cannot read (`unrecognizedAnswer`, as every write; drift 2 of #1544: the `.write` parser never returns
+    /// one, LOT-037), another write's sentence is `unexpectedConfirmation`.
+    private static func confirmation(of action: PostingAction, _ answer: WriteAnswer, postNumber: Int?) throws(PostingError)
+        -> PostingResult {
+        let confirmation = try Exchange.confirmation(answer)
+        let refreshURL = try Exchange.refreshURL(of: confirmation)
+        guard confirmation.message == action.confirmation else {
+            throw .unconfirmed(.unexpectedConfirmation(message: confirmation.message))
         }
-        switch answer.kind {
-        case .success:
-            guard let message = answer.message, message == action.confirmation, let refreshURL = answer.refreshURL else {
-                throw .unconfirmed(.unexpectedConfirmation(message: answer.message))
-            }
-            let number = action == .edit || action == .delete ? postNumber : nil
-            return PostingResult(
-                action: action, message: message, refreshURL: refreshURL, refreshAnchor: answer.refreshAnchor, postNumber: number
-            )
-        case .rejected:
-            throw .rejected(message: answer.message)
-        case .loggedOut:
-            throw .notLoggedIn
-        case .alreadyAlerted, .unrecognized:
-            throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-        }
+        let number = action == .edit || action == .delete ? postNumber : nil
+        return PostingResult(
+            action: action, message: confirmation.message, refreshURL: refreshURL, refreshAnchor: confirmation.refreshAnchor,
+            postNumber: number
+        )
     }
 }

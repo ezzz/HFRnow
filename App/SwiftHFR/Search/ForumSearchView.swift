@@ -6,7 +6,7 @@ import SwiftUI
 // Differences: GAP-130..134. A banned word is refused with a warning instead of a silent substitution (Q-7,
 // CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
 // #1012 (GAP-978): a large title at landing, then the title pill, as the other main screens.
-// LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP row pending #545.
+// LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP-221.
 // #869: the favourite and super-favourite swipes of a result (`ForumSearchModel.rowFlags`, as the topic lists).
 // #1107: the list look of every list (`listLook`): the Favoris card, or the dense look behind « Lignes denses ».
 
@@ -20,9 +20,8 @@ struct ForumSearchView: View {
     /// "Annuler" ended the load: no result to announce (the loader keeps the previous value).
     @State private var cancelledLoad = false
     @State private var titleVisibility = TitleVisibility()
-    /// "Page numéro…" of a result's menu: the result asked about, and the page typed.
+    /// The result whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
-    @State private var pageText = ""
 
     var body: some View {
         List {
@@ -39,9 +38,9 @@ struct ForumSearchView: View {
         .pagerBar(pager, hidden: fieldFocused)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
-                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerGeneration)
+                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerSlot.columnID(for: topic.id))
             } else {
-                ContentUnavailableView("Sujet introuvable", systemImage: "questionmark.folder").appScreenBackground()
+                ReaderUnavailableView(title: "Sujet introuvable")
             }
         }
         .onChange(of: model.loader.isLoading) { wasLoading, isLoading in
@@ -54,7 +53,7 @@ struct ForumSearchView: View {
                 AccessibilityNotification.Announcement(summary(content)).post()
             }
         }
-        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText, open: model.open))
+        .modifier(TopicPagePrompt(topic: $pagePrompt, open: model.open))
         .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
@@ -119,10 +118,7 @@ struct ForumSearchView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
                         .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
-                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { topic in
-                                pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
-                                pagePrompt = topic
-                            })
+                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
                             flagButtons.menu(topic)
                         }
                 }

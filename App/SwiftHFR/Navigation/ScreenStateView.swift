@@ -24,11 +24,13 @@ struct ScreenStateView: View {
     /// The spinner's label; none by default.
     var loadingLabel: LocalizedStringKey?
     let retry: () async -> Void
+    /// Opens the login of the current account for the failure that asks for one (#1531); nil keeps the retry.
+    var relogin: (() -> Void)?
 
     var body: some View {
         switch state {
         case .failed(let error):
-            LoadFailureView(error: error, retry: retry)
+            LoadFailureView(error: error, retry: retry, relogin: relogin)
         case .loading:
             // Centred in all the space it is given (an overlay, or the profile's body).
             spinner.frame(maxWidth: .infinity, maxHeight: .infinity)

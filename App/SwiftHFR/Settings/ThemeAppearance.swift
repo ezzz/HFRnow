@@ -98,6 +98,22 @@ struct ThemeAppearance: Equatable, Sendable {
         themeVariants.map { Self.dynamic(light: $0.light[keyPath: token], dark: $0.dark[keyPath: token]) }
     }
 
+    /// The error text of a themed row (#842): the theme's `errorText` token, else the app's `AccessibleColors.errorText`, per
+    /// appearance (#1659); nil for Legacy.
+    var themeErrorText: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedErrorText(inLight: true), dark: $0.dark.resolvedErrorText(inLight: false))
+        }
+    }
+
+    /// The outlined unread capsule's text and outline: the theme's `badgeOutline` token, else the app's badge grey, per appearance
+    /// (#1659); nil for Legacy.
+    var themeBadgeOutline: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedBadgeOutline(inLight: true), dark: $0.dark.resolvedBadgeOutline(inLight: false))
+        }
+    }
+
     /// The appearance a single-variant theme imposes (« clair = sombre »: the system's text and chrome must match its one
     /// palette), or nil: Legacy and two-variant themes follow the "Thème" picker.
     var forcedColorScheme: ColorScheme? {
@@ -115,8 +131,8 @@ struct ThemeAppearance: Equatable, Sendable {
         }
     }
 
-    /// What paints behind every screen (`appScreenBackground()`). The case decides the view structure: only a change of theme
-    /// or of dark style changes it, never an appearance flip (LOT-122: one structure per appearance).
+    /// What paints behind every screen (`appScreenBackground()`). The case decides the container backgrounds, set from a clear
+    /// view behind the screen, never the screen's own structure: no change of theme, style or appearance rebuilds it (#1673).
     enum ScreenFill: Equatable {
         /// The system's, untouched: Legacy in the standard style.
         case system
@@ -189,8 +205,10 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The reader page's background, for the web view's own layer (what shows while the page bounces past its ends): the system's
-    /// in light, the page's `--app-dark-background` in dark.
+    /// in light, the page's `--app-dark-background` in dark; nothing when the screen's drawn backdrop shows through the page
+    /// (`readerShowsBackdrop`, Noël abusé).
     var readerBackground: UIColor {
+        if readerShowsBackdrop { return .clear }
         if let surface = themeColor(\.surface) { return surface }
         let dark = readerSurfaces.first { $0.variable == "--app-dark-background" }?.color.uiColor ?? .black
         let light = lightScreenBackground?.uiColor
@@ -226,8 +244,11 @@ struct ThemeAppearance: Equatable, Sendable {
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
         }
         let font = readerFontFamily.map { "s.setProperty('--app-theme-font', '\($0)');" } ?? "s.removeProperty('--app-theme-font');"
+        // The page is transparent over the screen's drawn backdrop (`readerShowsBackdrop`, #1617), its surface otherwise (a live
+        // switch); read only under `data-app-theme`, so Legacy's page never sees it.
+        let page = readerShowsBackdrop ? "s.setProperty('--app-theme-page', 'transparent');" : "s.removeProperty('--app-theme-page');"
         let flag = "document.documentElement.setAttribute('data-app-theme', '');"
-        return (["(() => { const s = document.documentElement.style;"] + lines + [font, flag, "})();"]).joined(separator: " ")
+        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, flag, "})();"]).joined(separator: " ")
     }
 }
 

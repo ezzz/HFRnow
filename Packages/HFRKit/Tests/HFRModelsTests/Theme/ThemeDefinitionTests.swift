@@ -110,9 +110,9 @@ import Testing
         #expect(catalog.galleryFamilies.first { $0.family == "OG Web" }?.themes.map(\.id) == ["og-clair", "og-gris"])
     }
 
-    /// LOT-193: OG gris is the accessible light grey (not the forum's mid-grey, whose error and badge colours fail §3), one
-    /// variant that reads as light, with the forum's own text colours where they pass.
-    @Test func ogGrisIsTheAccessibleLightGrey() throws {
+    /// #1659 (reverses #1436 (a)): OG gris is the forum's mid grey (`R728c`): rows #AAAAAA / #BBBBBB under the #202530 band, on
+    /// the closest page to the forum's #666666 under which black text reaches 4.5:1 and the variant still reads as light.
+    @Test func ogGrisIsTheForumsMidGrey() throws {
         let catalog = ThemeCatalog(files: try Self.bundledFiles())
         let theme = try #require(catalog.themes.first { $0.id == "og-gris" })
         #expect(theme.name == "OG gris" && theme.family == "OG Web" && theme.credit == "d'après le forum HFR (thème web)")
@@ -120,11 +120,15 @@ import Testing
             Issue.record("OG gris is a single variant")
             return
         }
-        #expect(tokens.background == ThemeRGB(hex: "#D5D5D5") && tokens.surface == ThemeRGB(hex: "#DCDCDC"))
-        #expect(tokens.resolvedAlternateCell == ThemeRGB(hex: "#E8E8E8") && tokens.isLight)
-        #expect(tokens.title == ThemeRGB(hex: "#202530") && tokens.sectionHeader == ThemeRGB(hex: "#202530"))
-        // The forum's captured values (R728c l.26 `.cFondu`, l.9 `.cCatTopicVIP`) pass on these rows, so they are kept.
-        #expect(tokens.resolvedMeta == ThemeRGB(hex: "#4F5258") && tokens.resolvedCounter == ThemeRGB(hex: "#0000FF"))
+        #expect(tokens.background == ThemeRGB(hex: "#767676") && tokens.surface == ThemeRGB(hex: "#AAAAAA"))
+        #expect(tokens.resolvedAlternateCell == ThemeRGB(hex: "#BBBBBB") && tokens.resolvedHeaderBand == ThemeRGB(hex: "#202530"))
+        #expect(tokens.isLight && tokens.textPrimary == ThemeRGB(hex: "#000000"))
+        // One step darker (#757575) the page reads as dark (white text contrasts more), and the rows' black text would turn white.
+        let darker = try #require(ThemeRGB(hex: "#757575"))
+        #expect(darker.contrast(with: tokens.textPrimary) < darker.contrast(with: ThemeRGB(red: 255, green: 255, blue: 255)))
+        // The forum's `.cFondu` (#4F5258) and `.cCatTopicVIP` (#0000FF) fail on #AAAAAA: darker values of the same hue that
+        // hold on a flagged row too (`ThemeRowTintTests`).
+        #expect(tokens.resolvedMeta == ThemeRGB(hex: "#34373D") && tokens.resolvedCounter == ThemeRGB(hex: "#0000C0"))
     }
 
     /// Rows of a table theme sit on `alternateCell`: every text a row draws is checked on it (it falls back to `surface`).

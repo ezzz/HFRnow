@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 
 /// Topic number and page read from a canonical topic URL such as `.../hfr-android-sujet_148745_3.htm`.
 ///
@@ -17,10 +18,15 @@ public struct TopicPageLocation: Sendable, Equatable {
     }
 
     /// Reads the location from a canonical topic URL; nil for any other shape (for example `forum2.php`).
+    ///
+    /// Looser than `CanonicalTopicPath` on purpose: it reads the final URL of a page HFR already served, not a link to follow,
+    /// so the slug may be absent (`sujet_5_2.htm`, pinned by `PageFetcherTests`) and the path outside `/hfr/` is not checked.
+    /// The numbers are read like every other (`PositiveInteger`: ASCII digits, topic and page at least 1; topic 0 no longer
+    /// passes, and the ASCII rule is now stated rather than left to `Int(_:)`, #1552).
     public init?(url: URL) {
         let name = url.lastPathComponent
-        guard let match = name.firstMatch(of: /(?:^|-)sujet_(\d+)_(\d+)\.htm$/),
-              let topic = Int(match.1), let page = Int(match.2), page >= 1 else { return nil }
+        guard let match = name.firstMatch(of: /(?:^|-)sujet_([0-9]+)_([0-9]+)\.htm$/),
+              let topic = PositiveInteger.parse(match.1), let page = PositiveInteger.parse(match.2) else { return nil }
         self.init(topic: topic, page: page)
     }
 }

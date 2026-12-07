@@ -44,7 +44,9 @@ extension ReaderWebController {
     func coverForRefresh(token: Int) {
         uncoverRefresh()
         let cover = webView.snapshotView(afterScreenUpdates: false) ?? UIView()
-        cover.backgroundColor = webView.backgroundColor
+        // Opaque, so the new document never shows through the snapshot. Over Noël abusé's drawn backdrop the page is transparent:
+        // the cover is its plain `background` for the refresh's moment, without the faint art (#1617).
+        cover.backgroundColor = theme.readerOpaqueBackground.resolvedColor(with: webView.traitCollection)
         cover.frame = webView.bounds
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         cover.accessibilityIdentifier = Self.refreshCoverID

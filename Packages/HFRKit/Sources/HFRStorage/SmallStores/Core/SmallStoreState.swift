@@ -9,11 +9,14 @@ struct SmallStoreState<Document: SmallStoreDocument> {
     }
 
     private let persistence: any SmallStorePersistence<Document>
+    private let afterLoad: @Sendable (Document) -> Document
     private var phase = Phase.unloaded
 
-    /// Creates a state over `persistence`; nothing is read until the first call.
-    init(persistence: any SmallStorePersistence<Document>) {
+    /// Creates a state over `persistence`; nothing is read until the first call. `afterLoad` reshapes a document that
+    /// was read and accepted (a migration on read, #1184); it never sees an unreadable one.
+    init(persistence: any SmallStorePersistence<Document>, afterLoad: @escaping @Sendable (Document) -> Document = { $0 }) {
         self.persistence = persistence
+        self.afterLoad = afterLoad
     }
 
     /// The document, loading it if needed; nil while the stored data is unreadable.
@@ -36,15 +39,18 @@ struct SmallStoreState<Document: SmallStoreDocument> {
 
     /// Sets the unreadable data aside and starts from an empty document; does nothing when the store is usable. The data are
     /// read again first: a read that failed once (an I/O error) and works now is not set aside (#1182).
-    mutating func discardUnreadableData() throws(SmallStoreError) {
+    /// Returns whether data was set aside.
+    @discardableResult
+    mutating func discardUnreadableData() throws(SmallStoreError) -> Bool {
         phase = .unloaded
-        guard case .failed = load() else { return }
+        guard case .failed = load() else { return false }
         do {
             try persistence.quarantineUnreadableData()
         } catch {
             throw .saveFailed(reason: String(describing: error))
         }
         phase = .loaded(.empty)
+        return true
     }
 
     /// Applies `change` to a copy, persists it, then publishes it: memory never gets ahead of the disk.
@@ -78,7 +84,7 @@ struct SmallStoreState<Document: SmallStoreDocument> {
                 // Every format starts at 1: a lower number is not a document this code or an older one wrote.
                 phase = .failed(.loadFailed(reason: "invalid version \(stored.version)"))
             } else {
-                phase = .loaded(stored)
+                phase = .loaded(afterLoad(stored))
             }
         } catch let error as SmallStoreError {
             phase = .failed(error)

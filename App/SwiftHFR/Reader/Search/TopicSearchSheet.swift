@@ -15,19 +15,17 @@ struct TopicSearchSheet: View {
         @Bindable var model = model
         ThemedNavigationStack {
             Form {
-                Section {
-                    ThemedRows {
-                        TextField("Mot-clé", text: $model.word)
-                            .focused($focus, equals: .word)
-                            .submitLabel(.next)
-                            .onSubmit { focus = .author }
-                        TextField("Pseudo", text: $model.author)
-                            .focused($focus, equals: .author)
-                            .submitLabel(.search)
-                            .onSubmit(submit)
-                    }
+                ThemedSection {
+                    TextField("Mot-clé", text: $model.word)
+                        .focused($focus, equals: .word)
+                        .submitLabel(.next)
+                        .onSubmit { focus = .author }
+                    TextField("Pseudo", text: $model.author)
+                        .focused($focus, equals: .author)
+                        .submitLabel(.search)
+                        .onSubmit(submit)
                 } footer: {
-                    Text("Renseigne un mot-clé, un pseudo, ou les deux.").themedSectionHeader()
+                    Text("Renseigne un mot-clé, un pseudo, ou les deux.")
                 }
                 if case .failed(let message) = model.state {
                     Section {
@@ -42,7 +40,7 @@ struct TopicSearchSheet: View {
             .disabled(model.state == .searching)
             .overlay {
                 if model.state == .searching {
-                    ProgressView("Recherche en cours…").padding(24).background(.regularMaterial, in: .rect(cornerRadius: 14))
+                    ProgressView("Recherche en cours…").padding(24).floatingCard(.glass)
                 }
             }
             .navigationTitle("Rechercher")

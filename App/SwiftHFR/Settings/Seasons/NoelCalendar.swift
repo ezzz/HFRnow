@@ -81,11 +81,14 @@ enum SeasonalTheme: String, CaseIterable, Identifiable, Sendable {
     /// A theme of the engine, drawn from its file over whatever the user's theme is (Noël soft is an overlay of the look).
     var isEngineTheme: Bool { self != .noelSoft }
 
-    /// Things cross the screen now and then while it is on (THEMES.md §4 rule 4).
-    var hasCrossings: Bool { self == .noelSoft || self == .spooktoberSoft }
+    /// Things cross the screen now and then while it is on (THEMES.md §4 rule 4): Noël abusé's too since #1617.
+    var hasCrossings: Bool { self == .noelSoft || self == .noelAbuse || self == .spooktoberSoft }
 
-    /// What crosses while it is on, one at random every 20–90 min.
+    /// What crosses while it is on, one at random every gap of `crossingSchedule`.
     var crossingItems: [NoelCrossingItem] {
         self == .spooktoberSoft ? NoelCrossingItem.samainCrossing : NoelCrossingItem.crossing
     }
+
+    /// How often they cross: Noël abusé more often than the soft themes (#1617).
+    var crossingSchedule: CrossingSchedule { self == .noelAbuse ? .noelAbuse : .soft }
 }

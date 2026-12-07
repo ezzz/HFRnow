@@ -17,7 +17,11 @@ public enum TopicPageMetadataParser {
     ///     the last page, `R24`). Relative or absolute; it gives `currentPage` and, as a last resort, the topic identity.
     /// - Throws: `malformedDocument` when the HTML backend cannot read the document.
     public static func parse(html: String, pageURL: String) throws(ParsingError) -> TopicPageMetadata {
-        let document = try HTMLDocumentLoader.document(from: html)
+        parse(document: try HTMLDocumentLoader.document(from: html), pageURL: pageURL)
+    }
+
+    /// The same read on a document another parser already loaded (`TopicPageParser`, #1497): one tokenisation per page.
+    static func parse(document: Document, pageURL: String) -> TopicPageMetadata {
         let body = document.body() ?? document
         let answerFields = answerFormFields(in: body)
         let searchFields = searchFormFields(in: body)
@@ -94,8 +98,7 @@ public enum TopicPageMetadataParser {
             link.hasAttr("href"),
             let href = try? link.attr("href"),
             let url = HFRURL.absolute(href),
-            url.scheme == "https",
-            url.host(percentEncoded: false) == HFRURL.forumHost
+            ForumOrigin.isForumPage(url)
         else { return nil }
         return url
     }
@@ -114,8 +117,7 @@ public enum TopicPageMetadataParser {
                 link.hasAttr("href"),
                 let href = try? link.attr("href"),
                 let url = HFRURL.absolute(href),
-                url.scheme?.lowercased() == "https", url.host(percentEncoded: false)?.lowercased() == HFRURL.forumHost,
-                url.port == nil || url.port == 443, url.user == nil, url.password == nil,
+                ForumOrigin.isForumPage(url),
                 url.path(percentEncoded: true) == "/user/delflag.php"
             else { continue }
             let icon = (try? link.getElementsByTag("img").first()).flatMap { try? $0.attr("src") }

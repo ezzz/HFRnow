@@ -65,8 +65,26 @@ struct UserProfileMemberIDTests {
         #expect(state != .profileAccessDenied)
         #expect(state != .profileLoginRequired)
         #expect(state.title == "Connexion requise")
-        #expect(state.detail.contains("nouvelle connexion"))
-        #expect(state.detail.contains("« Se reconnecter »"))
+        #expect(state.detail == "Le forum demande une nouvelle connexion pour afficher les profils.")
+        #expect(!state.detail.contains("appuie longuement"))
+    }
+
+    /// #1531: retrying cannot work, the account still lacks `md_id`: the action is « Se reconnecter », keyed on that known
+    /// refusal (sent before any request), never on a status code (the forum may soon answer 404 or an empty 200, #1532).
+    @Test func theReloginRefusalOffersToLogInAgainNotToRetry() {
+        #expect(ListLoadError.profileReloginRequired.action(canRelogin: true) == .relogin)
+        #expect(FailureAction.relogin.title == "Se reconnecter")
+        #expect(FailureAction.retry.title == "Réessayer")
+        // No account to log in again: the generic action stays.
+        #expect(ListLoadError.profileReloginRequired.action(canRelogin: false) == .retry)
+    }
+
+    @Test func theOtherFailuresKeepTheirRetry() {
+        let others: [ListLoadError] = [
+            .profileLoginRequired, .profileAccessDenied, .offline, .timedOut, .server(status: 403), .server(status: 404),
+            .unreadable, .other
+        ]
+        for error in others { #expect(error.action(canRelogin: true) == .retry) }
     }
 
     /// The avatar lookup (#714) depends on profiles: without `md_id` it is a refusal and nothing leaves, not even the id lookup.

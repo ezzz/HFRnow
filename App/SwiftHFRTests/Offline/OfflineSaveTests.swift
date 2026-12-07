@@ -8,16 +8,16 @@ import Testing
 /// LOT-139: what is fetched to be saved, and how a save ends. Pages are the LOT-001 captures.
 @MainActor
 struct OfflineSaveTests {
-    private static let canonical = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm"
+    static let canonical = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm"
 
-    private static func response(_ file: String, url: String) throws -> HTTPResponse {
+    static func response(_ file: String, url: String) throws -> HTTPResponse {
         HTTPResponse(
             statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"], url: try #require(URL(string: url)),
             body: try LiveTopicPageSourceTests.capture(file)
         )
     }
 
-    private static func model(
+    static func model(
         _ cache: OfflineTempCache, onStart: @escaping @Sendable () -> Void = {}, fetcher: FakeOfflineFetcher
     ) -> OfflineSaveModel {
         OfflineSaveModel(store: LiveOfflineStore(store: OfflineTopicStore(cache: cache.cache), onStart: onStart), fetcher: fetcher)
@@ -30,9 +30,9 @@ struct OfflineSaveTests {
         let session = MockTransport { _ in body }
         let anonymous = MockTransport { _ in body }
         let fetcher = LiveOfflinePageFetcher(
-            fetcher: PageFetcher(session: session, anonymous: anonymous), normalizer: LiveContentNormalizer()
+            fetcher: PageFetcher(session: session, anonymous: anonymous)
         )
-        let fetched = try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1)
+        let fetched = try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil)
         #expect(fetched.page == 1)
         #expect(await session.requests.isEmpty)
         #expect(await anonymous.requests.count == 1)
@@ -43,9 +43,24 @@ struct OfflineSaveTests {
         let body = try Self.response("W00-login-form-anon.html", url: Self.canonical)
         let anonymous = MockTransport { _ in body }
         let fetcher = LiveOfflinePageFetcher(
-            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: anonymous), normalizer: LiveContentNormalizer()
+            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: anonymous)
         )
-        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1) }
+        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil) }
+    }
+
+    /// #1497 review: the save asks the block parser only, but an empty page is still classified, so HFR's maintenance text
+    /// (a body that starts with a paragraph, as the list parsers read it) reaches the user instead of "unexpected page".
+    @Test func aMaintenancePageIsReportedAsMaintenance() async throws {
+        let body = HTTPResponse(
+            statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"], url: try #require(URL(string: Self.canonical)),
+            body: Data("<html><body><p>Maintenance en cours</p></body></html>".utf8)
+        )
+        let fetcher = LiveOfflinePageFetcher(
+            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body })
+        )
+        await #expect(throws: ListLoadError.maintenance("Maintenance en cours")) {
+            try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil)
+        }
     }
 
     @Test func theServedPageNumberFilesThePage() async throws {
@@ -53,10 +68,9 @@ struct OfflineSaveTests {
         let served = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_2201.htm"
         let body = try Self.response("R24-topic-beyond-last-page-anon.html", url: served)
         let fetcher = LiveOfflinePageFetcher(
-            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body }),
-            normalizer: LiveContentNormalizer()
+            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body })
         )
-        #expect(try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 2202).page == 2201)
+        #expect(try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 2202, servedAt: nil).page == 2201)
     }
 
     // MARK: - Saving
@@ -135,10 +149,9 @@ struct OfflineSaveTests {
         let other = "https://forum.hardware.fr/hfr/Loisirs/tequila-jose-cuervo-sujet_91031_1.htm"
         let body = try Self.response("R23-topic-single-page-anon.html", url: other)
         let fetcher = LiveOfflinePageFetcher(
-            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body }),
-            normalizer: LiveContentNormalizer()
+            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body })
         )
-        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1) }
+        await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil) }
     }
 
     @Test func theBatchStopsAtTheLastPageAndTheTitleFallsBack() async throws {

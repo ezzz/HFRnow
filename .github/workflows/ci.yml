@@ -91,18 +91,75 @@ jobs:
       - run: swift --version
       - run: swift test --package-path Packages/HFRKit --parallel
 
+  mac-ci-flag:
+    name: Mac CI workaround flag
+    runs-on: ubuntu-latest
+    # Least privilege: the checkout only. The runner of the two macOS jobs is chosen before their own checkout, so this
+    # small job reads the flag file of the commit under test (the same checkout the jobs build: the PR's merge ref on a
+    # pull request) and hands `on` or `off` to their `runs-on` and steps (#1637).
+    permissions: { contents: read }
+    outputs:
+      workaround: ${{ steps.flag.outputs.workaround }}
+      # `failure` when the one-file rule below failed: the two macOS jobs then fail too (#1639), so the PR cannot merge.
+      scope: ${{ steps.scope.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      # #1639: a PR that touches the flag touches nothing else. Before the flag step on purpose: when it fails, the flag step
+      # does not run, the output stays empty and reads as off, so a PR carrying the flag and other files never switches itself.
+      - id: scope
+        name: The flag changes alone in a PR
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        # Fail closed: the diff goes to a file first (a failing git diff must not read as an empty list), and the checker is
+        # the base branch's copy, so the PR cannot edit its own check; the PR's copy only while the base has none (the PR
+        # that adds it).
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
+          if git show "origin/$BASE_REF:scripts/mac_ci_flag_scope.py" > "$RUNNER_TEMP/scope.py" 2>/dev/null; then :; else cp scripts/mac_ci_flag_scope.py "$RUNNER_TEMP/scope.py"; fi
+          python3 "$RUNNER_TEMP/scope.py" < "$RUNNER_TEMP/changed.txt"
+      - id: flag
+        name: Read .github/mac-ci-workaround (`on`, trimmed, any case, switches the workaround on; anything else is off)
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        # On a pull request the parser is the base branch's copy (a PR cannot make its own parser print `on`); the flag
+        # file stays the PR's own. A missing base copy fails the step, which reads as off.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_ci_flag.py
+          if [ "$EVENT" = pull_request ]; then
+            git show "origin/$BASE_REF:$script" > "$RUNNER_TEMP/mac_ci_flag.py"
+            script="$RUNNER_TEMP/mac_ci_flag.py"
+          fi
+          python3 "$script" .github/mac-ci-workaround >> "$GITHUB_OUTPUT"
+
   engine-apple:
     name: HFRKit tests (macOS) + iOS 27 build
-    needs: app-changes
+    needs: [app-changes, mac-ci-flag]
     # Skipped when a PR leaves the engine alone (a skipped job satisfies the required check);
     # runs anyway if change detection failed, so a broken detector never waves a PR through.
     # On a draft PR (#477) it does not use a macOS runner: a Linux gate fails it at once, so no draft run (a stale
     # re-run included) can ever report it green; `ready_for_review` runs it for real before the merge.
     if: >-
       ${{ !cancelled()
-      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true') }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27' }}
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
+    # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
+    # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
+    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
+    permissions: { contents: read, statuses: read }
     steps:
+      - name: The Mac CI flag broke the one-file rule (#1639)
+        if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
+        run: |
+          echo "::error title=Mac CI flag::.github/mac-ci-workaround must be the only file of its PR (job 'Mac CI workaround flag')."
+          exit 1
       - name: Draft PR (the macOS run starts when the PR is marked ready for review)
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: |
@@ -110,10 +167,33 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Mac validation (the Mac CI workaround flag is on, #1637)
+        if: ${{ needs.mac-ci-flag.outputs.workaround == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        # On a pull request the gate is the base branch's copy, read through the API (a PR cannot widen its own allowlist,
+        # #1639); a push to dev-swift uses its own checkout. A failed read fails the job.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_validation_gate.py
+          if [ "$EVENT" = pull_request ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$script?ref=$BASE_REF" > "$RUNNER_TEMP/gate.py"
+            script="$RUNNER_TEMP/gate.py"
+          fi
+          python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && swift --version
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         run: swift test --package-path Packages/HFRKit --parallel
       - name: Build for iOS 27 (simulator SDK)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         working-directory: Packages/HFRKit
         run: >-
           xcodebuild build -scheme HFRKit-Package
@@ -143,7 +223,7 @@ jobs:
           fi
           # No pipe into grep -q: on a large diff the writer gets SIGPIPE and pipefail turns a match into a miss.
           changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
-          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$|\.github/flaky-tests\.txt$|scripts/flaky_tests\.py$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -156,16 +236,27 @@ jobs:
 
   app:
     name: App build + tests (iOS 27 simulator)
-    needs: app-changes
+    needs: [app-changes, mac-ci-flag]
     # A required check since #477. A job skipped by this condition reports "skipped", which satisfies it;
     # it runs anyway if change detection failed. On a draft PR a Linux gate fails it at once (see engine-apple).
     if: >-
       ${{ !cancelled()
-      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27' }}
-    # The test step's 45 minutes plus the Release build and the simulator setup (#801).
-    timeout-minutes: 75
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
+    # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
+    # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
+    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
+    permissions: { contents: read, statuses: read }
+    # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
+    # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
+    timeout-minutes: 115
     steps:
+      - name: The Mac CI flag broke the one-file rule (#1639)
+        if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
+        run: |
+          echo "::error title=Mac CI flag::.github/mac-ci-workaround must be the only file of its PR (job 'Mac CI workaround flag')."
+          exit 1
       - name: Draft PR (the macOS run starts when the PR is marked ready for review)
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: |
@@ -173,8 +264,30 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Mac validation (the Mac CI workaround flag is on, #1637)
+        if: ${{ needs.mac-ci-flag.outputs.workaround == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        # On a pull request the gate is the base branch's copy, read through the API (a PR cannot widen its own allowlist,
+        # #1639); a push to dev-swift uses its own checkout. A failed read fails the job.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_validation_gate.py
+          if [ "$EVENT" = pull_request ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$script?ref=$BASE_REF" > "$RUNNER_TEMP/gate.py"
+            script="$RUNNER_TEMP/gate.py"
+          fi
+          python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Pick an iPhone simulator on iOS 27.0
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
         # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
@@ -196,19 +309,59 @@ jobs:
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)
-        # A green run builds and tests in about 16 minutes. A hung test (a wait that never ends) once held a runner for the
-        # 6-hour default, twice (#801, PR #810): fail it at 45 minutes instead.
+        id: tests
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
+        # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
+        # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
+        # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
-        timeout-minutes: 45
+        timeout-minutes: 85
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
-        run: >-
-          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
-          -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
-          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
+        # step runs them from the same build products and reports them.
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py skip)
+          skips=()
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         run: >-
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
-          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - name: Quarantined tests (reported, never blocking, #1571)
+        # Only after a green test step: on a red one the PR is red anyway, and 15 more macOS minutes help nobody.
+        if: ${{ steps.tests.outcome == 'success' && needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
+        # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
+        continue-on-error: true
+        timeout-minutes: 15  # counted in the job's 115 minutes above
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        run: |
+          set -o pipefail
+          list=$(python3 scripts/flaky_tests.py only)
+          only=()
+          while IFS= read -r line; do if [ -n "$line" ]; then only+=("$line"); fi; done <<< "$list"
+          if [ "${#only[@]}" -eq 0 ]; then echo "No quarantined test."; exit 0; fi
+          status=0
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/quarantine.log" || status=$?
+          {
+            echo "### Quarantined app tests (#1571), exit status $status"
+            grep -E "Test case .* (passed|failed)|Test Case .* (passed|failed)|^(✔|✘) Test" "$RUNNER_TEMP/quarantine.log" | head -60 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=Quarantined tests::at least one quarantined test failed or the run did not finish (exit $status); see .github/flaky-tests.txt for each test's issue. Not blocking."
+          fi
+          exit "$status"

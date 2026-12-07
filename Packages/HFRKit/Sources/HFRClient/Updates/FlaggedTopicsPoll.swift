@@ -3,16 +3,6 @@ import HFRModels
 import HFRNetwork
 import HFRParsing
 
-/// Why a flagged topics poll gave no answer.
-public enum FlaggedTopicsPollError: Error, Sendable, Equatable {
-    /// The flags page could not be fetched (offline, timeout, HTTP 4xx/5xx, cancellation).
-    case network(NetworkError)
-    /// HFR answered, but the page is in maintenance, unreadable, or not served in place (`ListPageFailure`).
-    case page(ListPageFailure)
-    /// HFR refused the account's cookies (its stale-session page, `R70b`), as `SessionRefreshFlow` reports it (#383).
-    case sessionExpired(SessionExpiry)
-}
-
 /// Reads the account's flagged topics (flags or favourites, see `TopicSummary.flag`) with one request to the
 /// flags page (`GET /forum1f.php?owntopic=1`), the page legacy loaded
 /// for the same list (`ObjCFavoritesLoaderWorker.m:46-48`). When and how often to poll is the app's business.
@@ -33,25 +23,21 @@ public enum FlaggedTopicsPollError: Error, Sendable, Equatable {
 /// HFR's stale-session page (`R70b`) throws `.sessionExpired`, under `MPUnreadPoll`'s rule: only while the account still
 /// holds the cookies the poll sent.
 public struct FlaggedTopicsPoll: Sendable {
-    private let account: HFRSession
-    private let makeProbe: (@Sendable ([StoredCookie]) -> any HTTPTransport)?
+    private let probes: AccountProbe.Source
 
     /// Creates a poll that reads the flags page with the cookies of `session`, without ever changing it.
     public init(session: HFRSession) {
-        self.account = session
-        self.makeProbe = nil
+        self.probes = AccountProbe.Source(account: session, makeProbe: nil)
     }
 
     /// Creates a poll with another probe factory (tests).
     init(session: HFRSession, makeProbe: @escaping @Sendable ([StoredCookie]) -> any HTTPTransport) {
-        self.account = session
-        self.makeProbe = makeProbe
+        self.probes = AccountProbe.Source(account: session, makeProbe: makeProbe)
     }
 
-    /// The transport the poll sends through: the test factory's, else a fresh session seeded with `cookies` that keeps
-    /// the account session's host policy (#365).
+    /// The transport the poll sends through (`AccountProbe.Source`).
     func probe(cookies: [StoredCookie]) -> any HTTPTransport {
-        makeProbe?(cookies) ?? account.probe(cookies: cookies, now: Date())
+        probes.transport(cookies: cookies)
     }
 
     /// Fetches the flags page and returns its topics, the most recent last post first.
@@ -59,37 +45,25 @@ public struct FlaggedTopicsPoll: Sendable {
     /// - Throws: `.network` when the page could not be fetched, `.page` on maintenance, an unreadable page or an answer
     ///   that is not the page served in place, `.sessionExpired` on the stale-session page (`R70b`).
     public func flaggedTopics() async throws(FlaggedTopicsPollError) -> [TopicSummary]? {
-        let page: RawPage
-        let requestedURL: URL
-        let seed = await account.refreshSeed(now: Date())
-        let probe = probe(cookies: seed.cookies)
-        do {
+        let answer: AccountProbe.Answer
+        do throws(NetworkError) {
             var request = try HFREndpoint.favorites(filter: .flagged)
             // A redirect is not the list: refuse it below instead of sending the cookies on to wherever it leads.
             request.redirectPolicy = .doNotFollow
-            requestedURL = request.url
-            if Task.isCancelled { throw NetworkError.cancelled }
-            page = RawPage(response: try await probe.send(request))
-        } catch let error as NetworkError {
-            throw .network(error)
+            answer = try await probes.open().read(request)
         } catch {
-            throw .network(.invalidRequest(reason: "request could not be built"))
+            throw .network(error)
         }
-        if StaleSessionAnswer.matches(page, requestedURL: requestedURL) {
-            let health: SessionHealth
-            do {
-                health = try await account.confirmStaleSession(seed: seed, now: Date())
-            } catch {
-                throw .network(error)
-            }
+        if let health = answer.staleSession {
+            // As `MPUnreadPoll`: a session that changed meanwhile gets no verdict, and no list either.
             if case .expired(let reason) = health { throw .sessionExpired(reason) }
             return nil
         }
-        guard (200..<300).contains(page.statusCode), page.finalURL == requestedURL else {
-            throw .page(.malformed("the flags page was not served in place (status \(page.statusCode))"))
+        guard answer.isServedInPlace else {
+            throw .page(.malformed("the flags page was not served in place (status \(answer.page.statusCode))"))
         }
         do {
-            let parsed = try FavoritesParser.parse(page.text)
+            let parsed = try FavoritesParser.parse(answer.page.text)
             // A `.hop` notice instead of the list: the logged-out page (`R12`) or an unknown one, never "nothing flagged".
             if parsed.notice != nil { return nil }
             return parsed.topicsByLastPost

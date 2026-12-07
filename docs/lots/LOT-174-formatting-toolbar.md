@@ -90,9 +90,10 @@ inside the card above the text, the two pills just under the editor so they move
   the legacy UX" ([UX principles](../FEATURES.md#ux-principles-operator)).
 - **The page behind the partial composer (operator, 2026-11-10; #853, 2026-11-13).** It is not dimmed and it scrolls, so the
   message being answered can be read again. With Réglages › Expérimental › « Composer moderne » on (#904, #903; off, the reader's
-  composers stay the sheet they were), in the reader on an iPhone in compact width the composer is not a sheet but a bar
-  docked at the bottom of the page, on the keyboard (`ReaderComposerPresenter`, `ComposerPlacement`; in regular width, a Pro Max
-  in landscape with the list beside the reader, it stays a modal sheet, since the live list could replace the reader): a sheet with
+  composers stay legacy's cover, #855), in the reader on an iPhone, at any width (#1568: the iPhone Duo's inner screen too), the
+  composer is not a sheet but a bar docked at the bottom of the page, on the keyboard (`ReaderComposerPresenter`,
+  `ComposerPlacement`; where the list column is live beside the reader, `DockedComposerLeaveGuard` shields it while a draft or a
+  send is open, as the modal sheet did): a sheet with
   `presentationBackgroundInteraction` left the page inert with the keyboard up, because iOS moves a sheet to its largest detent
   when the keyboard rises (device, 2026-11-13). The page's bottom inset counts the bar and the keyboard, dragging the page down
   pulls the keyboard down with the finger (`keyboardDismissMode = .interactive`) while the bar stays, the bottom bar is hidden

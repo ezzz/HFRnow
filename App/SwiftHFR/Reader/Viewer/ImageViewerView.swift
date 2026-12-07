@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 // Port of HFRswift/Swift/MessagesView.swift (`FullScreenPhotoViewer` `:5643`, `ZoomableRemoteAnimatedImageView` `:5790`) and
 // Classes/SimplePhotoViewController.m @ 2440d79. Differences: GAP-057 / FEAT-014: swipe between the page's images, a visible close
 // button (reachable on iPad), share, save and copy link in one menu; no drag-to-dismiss (a full-screen cover has none): Fermer closes.
-// LOT-185: no bar background, `ellipsis` menu symbol, glass toast; GAP row pending #545.
+// LOT-185: no bar background, `ellipsis` menu symbol, glass toast; GAP-224 (symbol), GAP-221 (toast).
 /// The full-screen image viewer: a pager of zoomable images over black, with a toolbar for close, share, save and copy link.
 struct ImageViewerView: View {
     @Bindable var model: ImageViewerModel
@@ -71,16 +71,9 @@ struct ImageViewerView: View {
     @ViewBuilder
     private var banner: some View {
         if let text = model.feedback {
-            Text(text)
-                .font(.footnote)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
+            ToastCapsule(text: text) { model.dismissFeedback() }
                 .padding(.bottom, 24)
-                .task(id: model.feedbackID) {
-                    AccessibilityNotification.Announcement(text).post()
-                    try? await Task.sleep(for: .seconds(2.5))
-                    model.dismissFeedback()
-                }
+                .task(id: model.feedbackID) { AccessibilityNotification.Announcement(text).post() }
         }
     }
 }

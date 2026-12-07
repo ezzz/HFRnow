@@ -13,7 +13,8 @@ import HFRParsing
 /// #342, #448); a login adopted after that, before `URLSession` attaches the cookies, is not fenced.
 public struct DeletePrivateMessageFlow: Sendable {
     /// What the delete asks before it leaves: the health of the account session, from one GET of HFR (LOT-044).
-    typealias SessionCheck = () async throws(NetworkError) -> SessionHealth
+    typealias SessionCheck = SessionRefreshFlow.WriteCheck
+    private typealias Exchange = WriteExchange<MPThreadDeleteError>
 
     /// The session check of the public entry point.
     private let refresh: SessionRefreshFlow
@@ -49,17 +50,7 @@ public struct DeletePrivateMessageFlow: Sendable {
         _ thread: TopicID, through session: any PostingSession, after check: SessionCheck
     ) async throws(MPThreadDeleteError) -> MPThreadDeletion {
         guard Self.isThread(thread) else { throw .invalidThread }
-        if Task.isCancelled { throw .network(.cancelled) }
-        let before = await session.hashCheckSeed()
-        let health: SessionHealth
-        do throws(NetworkError) {
-            health = try await check()
-        } catch {
-            throw .network(error)
-        }
-        guard health == .valid else { throw .sessionNotConfirmed(health) }
-        if Task.isCancelled { throw .network(.cancelled) }
-        guard before.identity != nil else { throw .sessionChanged }
+        let before = try await Exchange.confirmSession(check, in: session)
         return try await send(thread, through: session, since: before)
     }
 
@@ -70,20 +61,11 @@ public struct DeletePrivateMessageFlow: Sendable {
     func send(_ thread: TopicID, through session: any PostingSession, since seed: HashCheckSeed)
         async throws(MPThreadDeleteError) -> MPThreadDeletion {
         guard Self.isThread(thread) else { throw .invalidThread }
-        let outcome: FencedSend
-        do {
-            outcome = try await session.send(since: seed) { token in Self.request(thread: thread.topic, token: token) }
-        } catch .invalidRequest(let reason) {
-            throw .network(.invalidRequest(reason: reason))
-        } catch {
-            throw .unconfirmed(.transport(error))
+        let response = try await Exchange.send(through: session, since: seed) { token in
+            Self.request(thread: thread.topic, token: token)
         }
-        switch outcome {
-        case .sent(let response): return try Self.confirmation(for: thread, in: response)
-        case .loginChanged: throw .sessionChanged
-        case .missingToken: throw .missingToken
-        case .cancelled: throw .network(.cancelled)
-        }
+        let answer = await WriteAnswer.read(response, context: .write, requestURL: Self.manageActionURL, in: session)
+        return try Self.confirmation(for: thread, answer)
     }
 
     // MARK: - Request
@@ -128,38 +110,21 @@ public struct DeletePrivateMessageFlow: Sendable {
 
     /// Success needs LOT-037's confirmation, this write's whole sentence (which names no action, so it is generic) and a
     /// refresh to the MP list (`/forum1.php` with `cat=prive`, `W64`, `W65`): another write's confirmation is not this one.
-    static func confirmation(for thread: TopicID, in response: HTTPResponse) throws(MPThreadDeleteError) -> MPThreadDeletion {
-        guard !response.isRedirect else { throw .unconfirmed(.unrecognizedAnswer(message: nil)) }
-        let answer: HopResponse
-        do {
-            answer = try HopResponseParser.classify(
-                html: response.decodedText().text, context: .write, requestURL: manageActionURL
-            )
-        } catch {
-            throw .unconfirmed(.unrecognizedAnswer(message: nil))
+    /// The sentence names no action, so a refresh to another page is another write's confirmation (drift 3 of #1544:
+    /// kept, `DeletePrivateMessageFlowTests` pins it).
+    private static func confirmation(for thread: TopicID, _ answer: WriteAnswer) throws(MPThreadDeleteError) -> MPThreadDeletion {
+        let confirmation = try Exchange.confirmation(answer)
+        let refreshURL = try Exchange.refreshURL(of: confirmation)
+        guard confirmation.message == confirmationSentence, isPrivateMessageList(refreshURL) else {
+            throw .unconfirmed(.unexpectedConfirmation(message: confirmation.message))
         }
-        switch answer.kind {
-        case .success:
-            guard let message = answer.message, let refreshURL = answer.refreshURL else {
-                throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-            }
-            guard message == confirmationSentence, isPrivateMessageList(refreshURL) else {
-                throw .unconfirmed(.unexpectedConfirmation(message: message))
-            }
-            return MPThreadDeletion(thread: thread, message: message, refreshURL: refreshURL)
-        case .rejected:
-            throw .rejected(message: answer.message)
-        case .loggedOut:
-            throw .notLoggedIn
-        case .alreadyAlerted, .unrecognized:
-            throw .unconfirmed(.unrecognizedAnswer(message: answer.message))
-        }
+        return MPThreadDeletion(thread: thread, message: confirmation.message, refreshURL: refreshURL)
     }
 
     /// The MP list page HFR refreshes to after the delete: `/forum1.php` of the forum with exactly one `cat=prive`.
     static func isPrivateMessageList(_ url: URL) -> Bool {
         guard
-            url.scheme == "https", url.host == "forum.hardware.fr", url.path == "/forum1.php",
+            ForumOrigin.isForumPage(url), url.path == "/forum1.php",
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
         else { return false }
         return items.filter { $0.name == "cat" }.map(\.value) == ["prive"]

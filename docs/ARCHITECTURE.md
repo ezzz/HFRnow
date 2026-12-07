@@ -7,7 +7,7 @@ Editable source: [architecture.excalidraw](architecture/architecture.excalidraw)
 ## Layers
 
 ```
-App (SwiftUI, iOS 27)                 composition root, navigation, views, view models
+App (SwiftUI, iOS 26+)                composition root, navigation, views, view models
   │                                  App/SwiftHFR.xcodeproj, links every HFRKit module (ADR 0012)
   │
   ├── Feature modules (later)          Forums, Topic, Composer, PrivateMessages, …
@@ -30,6 +30,7 @@ App (SwiftUI, iOS 27)                 composition root, navigation, views, view 
 4. Nothing in `HFRKit` imports SwiftUI, UIKit or WebKit. The engine must build and test on Linux.
 5. Third-party code is confined: SwiftSoup is visible only inside `HFRParsing` ([ADR 0002](adr/0002-swiftsoup-html-parser.md)).
 6. `package` access is for seams between HFRKit modules that the app must not use (`HFRSession.probe(cookies:now:)`, #320); `internal` stays per module and `public` is the app's API.
+7. A rule two of those modules both need lives once in `HFRModels/Rules` (they cannot import each other): `PseudoKey` (are two pseudos the same member), `ForumOrigin` (is this an `https` page of the forum), `CanonicalTopicPath` (topic and page of `…-sujet_<topic>_<page>.htm`), `PositiveInteger`, `QueryParameter` (#1552). `SharedRulesSourceTests` fails on a new copy.
 
 ## Linux rules
 
@@ -49,6 +50,14 @@ Protocols exist only where a second implementation is realistic ([ADR 0001](adr/
 | HTTP transport (`HFRNetwork`) | mock transport in tests |
 | HTML backend (`HFRParsing`) | SwiftSoup replaceable without touching parsers' callers |
 | Persistence (`HFRStorage`) | in-memory store in tests |
+
+## Native lists and the reader (#572)
+
+One definition of a row, a separator and a state tint, so no screen draws its own:
+
+- **Native lists** (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts, profile): one explicit `List` style, set only by `listLook()` (`App/SwiftHFR/Common/ListLook.swift`: inset-grouped card by default, the « Lignes denses » view behind Réglages › Expérimental, #1107), with system separators and system background colours. A row's state (unread, super favourite, flag, selection) goes through `RowTint`, always with a dot or a text cue too. Insets, avatar size and density come from `ListDensity` only.
+- **Held by a test**: `ListLookSourceTests` fails a `List` that does not call `listLook()` (the sidebar and the sheet forms are on its allowlist, with their reason) and any `.listStyle(` outside `ListLook.swift` (`Experimental/` is skipped: its options carry their own `EXPERIMENTAL` marker).
+- **Reader**: the separator between messages is one token, `--separator-strong` (derived from `--text` and `--background` in `reader.css`), so light, dark, OLED, classic and the dark-brightness slider inherit it. There is no alternating tint since #1210 (legacy has none).
 
 ## Why this shape
 

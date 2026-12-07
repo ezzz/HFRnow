@@ -111,9 +111,9 @@ extension ListLoadError {
     /// The session lacks `md_id`, which HFR requires for profiles and sets at login only (legacy `reloginRequired`,
     /// `HFRswift/Swift/UserProfileLoadingError.swift:30-32` @ 5c0f10db, #1420): an account imported from legacy, or a login
     /// past its 30 days. Legacy asks to remove and add the account again; SwiftHFR re-logs it in place (the « Se reconnecter »
-    /// action of the account row, `AccountsView`).
+    /// action of the account row, `AccountsView`). The error screen carries that action itself (`FailureAction.relogin`, #1531),
+    /// so the text names no gesture.
     static let profileReloginRequired = ListLoadError.notAuthenticated(
-        "Le forum demande désormais une nouvelle connexion pour afficher les profils. "
-            + "Dans Comptes, appuie longuement sur ton compte, choisis « Se reconnecter », puis réessaie."
+        "Le forum demande une nouvelle connexion pour afficher les profils."
     )
 }

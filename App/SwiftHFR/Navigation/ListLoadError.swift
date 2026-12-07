@@ -84,3 +84,28 @@ enum ListLoadError: Error, Equatable, Sendable {
         }
     }
 }
+
+/// The one action a failure screen offers.
+enum FailureAction: Equatable, Sendable {
+    /// Load again.
+    case retry
+    /// Log in again with the current account (`LoginView(target: .existing)`).
+    case relogin
+
+    /// The button's label.
+    var title: String {
+        switch self {
+        case .retry: "Réessayer"
+        case .relogin: "Se reconnecter"
+        }
+    }
+}
+
+extension ListLoadError {
+    /// What the screen offers for this failure (#1531). The account lacks `md_id`, known before any request
+    /// (`profileReloginRequired`): retrying cannot succeed, so the action is the login, whatever HFR answers to a profile
+    /// request (403 today, 404 or an empty 200 later, #1532). Without an account to log in again, the retry stays.
+    func action(canRelogin: Bool) -> FailureAction {
+        canRelogin && self == .profileReloginRequired ? .relogin : .retry
+    }
+}

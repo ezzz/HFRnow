@@ -492,11 +492,13 @@ extension AccountsModel {
     }
 
     private func publish(_ book: AccountBook) {
+        let now = Date()
         rows = book.accounts.map { account in
             AccountRow(
                 id: account.pseudo, displayName: account.displayName, isMain: account.isMain,
                 avatar: avatar(for: account), status: statuses[account.pseudo] ?? .restored,
-                sessionExpiry: AccountRow.sessionExpiry(in: account.cookies)
+                sessionExpiry: AccountRow.sessionExpiry(in: account.cookies),
+                lacksMemberID: !account.cookies.contains { $0.isLiveMemberID(at: now) }
             )
         }
         noteCurrentSession()

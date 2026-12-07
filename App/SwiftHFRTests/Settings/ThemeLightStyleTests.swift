@@ -139,7 +139,7 @@ struct ThemeLightStyleTests {
     // MARK: The setting
 
     @Test func theLightStyleDefaultsToBlancPersistsAndFeedsTheAppearance() {
-        let store = InMemorySettingsStore()
+        let store = InMemorySettingsStore.holdingLegacyTheme()
         let model = ThemeSettingsModel(store: store)
         #expect(model.lightStyle == .blanc)
         #expect(model.appearance.lightStyle == .blanc)
@@ -151,7 +151,7 @@ struct ThemeLightStyleTests {
     }
 
     @Test func anUnknownStoredLightStyleReadsAsBlanc() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_light_style": .int(9)]))
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(["theme_light_style": .int(9)]))
         #expect(model.lightStyle == .blanc)
     }
 
@@ -169,7 +169,7 @@ struct ThemeLightStyleTests {
     /// screen shows them.
     @Test func choosingATileSetsTheModeAndTheStoredSetting() {
         #expect(ThemeModeTiles.order == [.light, .dark, .system])
-        let store = InMemorySettingsStore()
+        let store = InMemorySettingsStore.holdingLegacyTheme()
         let model = ThemeSettingsModel(store: store)
         var chosen = model.mode
         let binding = Binding(get: { chosen }, set: { chosen = $0; model.mode = $0 })

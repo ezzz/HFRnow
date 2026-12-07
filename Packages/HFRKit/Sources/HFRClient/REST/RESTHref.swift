@@ -64,7 +64,7 @@ enum RESTHref {
     static func target(of href: String) throws(ParsingError) -> Target {
         guard
             let url = URL(string: href),
-            PostingFlow.isForumPage(url),
+            ForumOrigin.isForumPage(url),
             url.port == nil,
             url.fragment == nil,
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -88,14 +88,7 @@ enum RESTHref {
     /// The GET of `target` through `rest_api.php`, redirects not followed: HFR answers in place (`R57a`-`R57c`).
     static func request(for target: Target) throws(NetworkError) -> HTTPRequest {
         guard isResourcePath(target.uri) else { throw .invalidRequest(reason: "not a REST resource") }
-        var request: HTTPRequest
-        do {
-            request = try HFREndpoint.rest(uri: target.uri, page: target.page, resultsPerPage: target.resultsPerPage)
-        } catch let error as NetworkError {
-            throw error
-        } catch {
-            throw .invalidRequest(reason: "REST request could not be built")
-        }
+        var request = try HFREndpoint.rest(uri: target.uri, page: target.page, resultsPerPage: target.resultsPerPage)
         request.redirectPolicy = .doNotFollow
         return request
     }

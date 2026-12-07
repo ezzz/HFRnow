@@ -46,8 +46,10 @@ struct AppIconPackTests {
     ])
     func aShippedOptionKeepsItsRawValueNameAndPack(raw: String) {
         let names = [
-            "superblue": "", "redface3dbig": "Icon-RedFace3DBig", "redface": "Icon-REDFACE", "redface-blue": "Icon-REDFACEBLUE",
-            "blue": "Icon-BLUE", "white": "Icon-WHITE", "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED", "beta": "Icon-BETA"
+            "superblue": "Icon-RedFace3D", "redface3dbig": "Icon-RedFace3DBig", "redface": "Icon-REDFACE",
+            "redface-blue": "Icon-REDFACEBLUE",
+            "blue": "Icon-BLUE", "white": "Icon-WHITE", "classic": "Icon-CLASSIC", "classic-red": "Icon-CLASSIC-RED",
+            "beta": "Icon-BETA"
         ]
         let option = AppIconOption(rawValue: raw)
         #expect(option?.alternateIconName ?? "" == names[raw])
@@ -107,7 +109,7 @@ struct AppIconPackTests {
 
     @Test func theLiquidGlassIconsHaveTheirRawValueNameTitlePackAndNoWindow() {
         let expected: [Expected] = [
-            Expected("glass-h", "Icon-GLASS-H", .glass, false),
+            Expected("glass-h", "", .glass, false),
             Expected("glass-face-ring", "Icon-GLASS-FACE-RING", .glass, false),
             Expected("glass-face-disc", "Icon-GLASS-FACE-DISC", .glass, false)
         ]
@@ -115,10 +117,35 @@ struct AppIconPackTests {
         #expect(expected.map { AppIconOption(rawValue: $0.raw)?.title } == ["H plein cadre", "Face anneau", "Face disque"])
         for row in expected {
             let option = AppIconOption(rawValue: row.raw)
+            #expect((option?.alternateIconName ?? "") == row.name, "\(row.raw)")
+            #expect(option?.pack == row.pack, "\(row.raw)")
+            #expect(option?.window == nil, "\(row.raw)")
+        }
+    }
+
+    /// #1618, trimmed by #1651: the glass versions of Défaut and REDFACE Blue stay, after the three of #1409 in the pack.
+    @Test func theLiquidGlassV2IconsHaveTheirRawValueNameTitlePackAndNoWindow() {
+        let expected: [Expected] = [
+            Expected("glass-default", "Icon-GLASS-DEFAULT", .glass, false),
+            Expected("glass-redface-blue", "Icon-GLASS-REDFACE-BLUE", .glass, false)
+        ]
+        #expect(expected.map { AppIconOption(rawValue: $0.raw)?.title } == ["Défaut Liquid Glass", "REDFACE Blue Liquid Glass"])
+        for row in expected {
+            let option = AppIconOption(rawValue: row.raw)
             #expect(option?.alternateIconName == row.name, "\(row.raw)")
             #expect(option?.pack == row.pack, "\(row.raw)")
             #expect(option?.window == nil, "\(row.raw)")
         }
+        let glassPack = AppIconOption.allCases.filter { $0.pack == .glass }.map(\.rawValue)
+        #expect(glassPack == ["glass-h", "glass-face-ring", "glass-face-disc"] + expected.map(\.raw))
+    }
+
+    /// #1651: the five dropped variants no longer decode.
+    @Test func theFiveRemovedLiquidGlassIconsAreNoLongerOptions() {
+        for raw in RemovedAppIcons.rawValues { #expect(AppIconOption(rawValue: raw) == nil, "\(raw)") }
+        let names = Set(AppIconOption.allCases.compactMap(\.alternateIconName))
+        #expect(names.isDisjoint(with: RemovedAppIcons.alternateIconNames))
+        #expect(RemovedAppIcons.rawValues.count == 5 && RemovedAppIcons.alternateIconNames.count == 5)
     }
 
     @Test func halloweenIconsAreOfferedOnlyInOctober() {
@@ -206,7 +233,7 @@ struct AppIconPackTests {
         )
         await model.select(.noelHfr)
         #expect(switcher.applied.isEmpty)
-        #expect(model.selection == .superblue)
+        #expect(model.selection == .glassH)
     }
 
     @Test func aDatedIconInsideItsWindowCanBeChosen() async {
@@ -251,6 +278,7 @@ struct AppIconPackTests {
 
     @Test func thePreviewNameFollowsTheIconBundleName() {
         #expect(AppIconOption.superblue.previewImageName == "IconPreview-Icon-RedFace3D")
+        #expect(AppIconOption.glassH.previewImageName == "IconPreview-Icon-GLASS-H")
         #expect(AppIconOption.noelHfr.previewImageName == "IconPreview-Icon-NOEL-HFR")
         #expect(AppIconOption.classicRed.previewImageName == "IconPreview-Icon-CLASSIC-RED")
     }

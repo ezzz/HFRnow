@@ -55,7 +55,7 @@ struct TopicListContent: Sendable, Equatable {
         groups = [TopicGroup(id: "topics", title: nil, topics: page.topics)]
         self.page = page.navigation.current
         hasNext = page.navigation.nextPath != nil
-        pageCount = max(page.navigation.last, page.navigation.current + (hasNext ? 1 : 0))
+        pageCount = PagerPageCount.lowerBound(last: page.navigation.last, current: page.navigation.current, hasNext: hasNext)
         pageCountIsExact = page.navigation.isExact || !hasNext
         emptyReason = Self.reason(isEmpty: page.topics.isEmpty, notice: page.notice, isLoggedIn: isLoggedIn)
         newTopicPath = page.newTopicPath
@@ -88,7 +88,7 @@ struct TopicListContent: Sendable, Equatable {
 /// Refresh reloads the page on screen, not page 1, keeps the rows meanwhile and after a failure (LOTS "Issues to open" #6).
 @MainActor
 @Observable
-final class TopicListModel {
+final class TopicListModel: PagedList {
     let source: TopicSource
     let loader = ContentLoader<TopicListContent>()
 
@@ -148,6 +148,15 @@ final class TopicListModel {
     private let dataSource: any ForumDataSource
     private let isLoggedIn: @Sendable () async -> Bool
 
+    // Internal only so `TopicListModel+Groups.swift` can hold `displayedGroups` (this file is near its length limit): that file is
+    // their only writer.
+    /// The last `displayedGroups` and what they were computed from (#1510).
+    @ObservationIgnored var groupsMemo: (key: TopicListGroupsKey, groups: [TopicGroup])?
+    #if DEBUG
+    /// Test seam (#1510): how many times `displayedGroups` was computed rather than kept.
+    @ObservationIgnored var groupings = 0
+    #endif
+
     /// Creates the model; `isLoggedIn` is read when a load starts. `favorites` lays out the flags and favourites sources only
     /// (and gives the super-favourites when `superFavorites` is nil), `topicFilter` applies to a category's list.
     init(
@@ -162,46 +171,6 @@ final class TopicListModel {
         self.favorites = source.isFavoritesList ? favorites : nil
         self.superFavoriteOptions = superFavorites ?? favorites
         self.flagActions = flagActions
-    }
-
-    /// The groups to show: the loaded ones, laid out by the favourites options when there are some. On flags and favourites
-    /// a row whose flag was removed leaves the list (legacy `removeTopic`); a forum row stays, without its flag.
-    var displayedGroups: [TopicGroup] {
-        guard let content = loader.value else { return [] }
-        let groups: [TopicGroup]
-        if let favorites, let page = content.favoritesPage { groups = favorites.groups(for: page) } else { groups = content.groups }
-        // « Non lus » with nothing unread left (#1058): no row, so no empty header either, whatever the empty-sections setting says.
-        if showsNoUnreadFavorites { return [] }
-        guard source.isFavoritesList, !removedFlags.isEmpty else { return groups }
-        return groups.map { group in
-            var group = group
-            // The later of a removal and an addition HFR confirmed decides (#869): a row added back stays.
-            group.topics.removeAll { confirmedFlagChange($0) == .flagRemoved }
-            if group.topics.isEmpty { group.isCollapsible = false }
-            return group
-        }
-    }
-
-    /// The page has topics but the options hide every section: the screen says so instead of looking empty.
-    var allSectionsHidden: Bool {
-        guard let content = loader.value, content.favoritesPage != nil, !content.isEmpty else { return false }
-        return displayedGroups.isEmpty
-    }
-
-    /// A row of the favourites page shows unread pages and still has its flag (#1058): « Non lus » can have something to show.
-    var hasUnreadFavoriteRows: Bool {
-        guard let page = loader.value?.favoritesPage else { return false }
-        return page.sections.contains { section in
-            section.topics.contains { FavoritesPresentation.isUnread($0) && confirmedFlagChange($0) != .flagRemoved }
-        }
-    }
-
-    /// « Non lus » is on, the page has favourites and none is unread (#1058): the screen says so instead of listing nothing or
-    /// empty headers. An unread row inside a folded section counts as unread, so this is false then.
-    var showsNoUnreadFavorites: Bool {
-        guard favorites?.unreadOnly == true, let content = loader.value else { return false }
-        guard content.favoritesPage != nil, !content.isEmpty else { return false }
-        return !hasUnreadFavoriteRows
     }
 
     /// Whether `topic` is a super-favourite (tinted row).
@@ -223,11 +192,12 @@ final class TopicListModel {
 
     /// Page on screen; 1 before the first load.
     var currentPage: Int { loader.value?.page ?? 1 }
-    var canGoToPrevious: Bool { source.isPaged && currentPage > 1 && !loader.isLoading }
     /// Pages in the list and whether that is the real last page; 1 and true before the first load.
     var pageCount: Int { loader.value?.pageCount ?? 1 }
     var pageCountIsExact: Bool { loader.value?.pageCountIsExact ?? true }
-    var canGoToNext: Bool { source.isPaged && (loader.value?.hasNext ?? false) && !loader.isLoading }
+    var hasNext: Bool { loader.value?.hasNext ?? false }
+    var isLoadingPage: Bool { loader.isLoading }
+    var isPaged: Bool { source.isPaged }
 
     /// The new-topic composer the page on screen links to (legacy "+" button, `MainWindow.swift:748-757` @ 2440d79, enabled
     /// when `newTopicURL`, GAP-098, read from `md_btn_new_topic`, exists); nil before a load, on flags and favourites, in the private
@@ -314,29 +284,8 @@ final class TopicListModel {
     /// Asks again for the last page that was asked for (after a failure).
     func retry() async { await load(page: requestedPage) }
 
-    func goToNextPage() async { if canGoToNext { await load(page: currentPage + 1) } }
-    func goToPreviousPage() async { if canGoToPrevious { await load(page: currentPage - 1) } }
-    func goToFirstPage() async { if canGoToPrevious { await load(page: 1) } }
-    /// Offered only when `pageCount` is the real last page.
-    var canGoToLast: Bool { canGoToNext && (loader.value?.pageCountIsExact ?? false) }
-    func goToLastPage() async { if canGoToLast { await load(page: pageCount) } }
-    /// Exactly HFR page `page`; clamped to 1...`pageCount` unless that is only a lower bound.
-    func goToPage(_ page: Int) async {
-        guard source.isPaged, !loader.isLoading else { return }
-        let target = pageCountIsExact ? min(max(page, 1), pageCount) : max(page, 1)
-        if target != currentPage { await load(page: target) }
-    }
-
-    /// What the pager's page menu asks for (#980); the same rules as the MP list's (#968).
-    func perform(_ jump: PagerJump) async {
-        switch jump {
-        case .first: await goToFirstPage()
-        case .previous: await goToPreviousPage()
-        case .next: await goToNextPage()
-        case .last: await goToLastPage()
-        case .page(let page): await goToPage(page)
-        }
-    }
+    /// A topic list has no search past a page: `exact` changes nothing.
+    func loadPage(_ page: Int, exact: Bool) async { await load(page: page) }
 
     private func load(page: Int) async {
         requestedPage = page

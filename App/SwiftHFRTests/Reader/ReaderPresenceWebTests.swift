@@ -23,8 +23,9 @@ struct ReaderPresenceWebTests: ReaderWebTesting {
         #expect(await until({ recorder.ready == [1] }, timeout: .seconds(120)), "ready: \(recorder.ready)")
     }
 
-    /// The same sequence through the lifecycle calls: the disappearance out of a window leaves, the window brings it back.
-    @Test func aDisappearanceBeforeTheWindowLeavesAndTheWindowBringsTheReaderBack() async throws {
+    /// The reopen of #750 and #1590 through the lifecycle calls: the disappearance comes before the window, and the window
+    /// comes within the grace. The reader never leaves, so its first load is never cut (one load per open).
+    @Test func aDisappearanceBeforeTheWindowDoesNotStopTheLoadWhenTheWindowComes() async throws {
         let (controller, recorder) = makeController(transport: imageTransport())
         let window = try #require(recorder.window)
         var left = 0
@@ -32,13 +33,51 @@ struct ReaderPresenceWebTests: ReaderWebTesting {
         controller.events.left = { left += 1; controller.stopLoading() }
         controller.events.returned = { returned += 1 }
         controller.webView.removeFromSuperview()
+        controller.hasBeenInWindow = false // a pushed reader: its web view has never been in a window
         controller.viewAppeared()
         controller.show(document(token: 1))
         controller.viewDisappeared()
-        #expect(left == 1)
+        #expect(left == 0, "deferred")
+        window.addSubview(controller.webView)
+        #expect(returned == 1, "the model starts a load a cancelled `.task` skipped; it never loads twice")
+        #expect(await until({ recorder.ready == [1] }, timeout: .seconds(120)), "ready: \(recorder.ready)")
+        try await Task.sleep(for: controller.leaveGrace * 2)
+        #expect(left == 0)
+    }
+
+    /// No window within the grace: the disappearance was a real one, and the reader leaves; a window that comes after all
+    /// brings it back (#750).
+    @Test func aDisappearanceWithNoWindowWithinTheGraceLeavesAndALateWindowBringsItBack() async throws {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let window = try #require(recorder.window)
+        var left = 0
+        var returned = 0
+        controller.leaveGrace = .milliseconds(30)
+        controller.events.left = { left += 1; controller.stopLoading() }
+        controller.events.returned = { returned += 1 }
+        controller.webView.removeFromSuperview()
+        controller.hasBeenInWindow = false
+        controller.viewAppeared()
+        controller.show(document(token: 1))
+        controller.viewDisappeared()
+        #expect(await until({ left == 1 }, timeout: .seconds(5)), "left: \(left)")
         window.addSubview(controller.webView)
         #expect(returned == 1)
         #expect(await until({ recorder.ready == [1] }, timeout: .seconds(120)), "ready: \(recorder.ready)")
+    }
+
+    /// A reader that was in a window leaves at once when its web view is out of it (no grace for a real leave).
+    @Test func aReaderThatWasInAWindowLeavesAtOnce() throws {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let window = try #require(recorder.window)
+        var left = 0
+        controller.events.left = { left += 1; controller.stopLoading() }
+        controller.viewAppeared()
+        controller.webView.removeFromSuperview()
+        window.addSubview(controller.webView)
+        controller.webView.removeFromSuperview()
+        controller.viewDisappeared()
+        #expect(left == 1)
     }
 
     /// A disappearance while the web view is in a window changes nothing; its leaving the window then is the real leave.

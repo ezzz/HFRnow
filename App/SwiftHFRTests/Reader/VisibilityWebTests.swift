@@ -231,7 +231,7 @@ struct VisibilityWebTests: ReaderWebTesting {
               document.body.append(span); return getComputedStyle(span).backgroundColor; };
             const style = (selector, part) => getComputedStyle(document.querySelector('article' + selector + ' ' + part));
             return {
-              actionColor: probe('var(--action)'), loveBorder: probe('var(--love-border)'),
+              actionColor: probe('var(--action)'), meBar: probe('var(--me-bar)'), loveBorder: probe('var(--love-border)'),
               meContent: [style('.me', '.content').backgroundColor === mixed('--action', 3), style('.me', '.content').borderLeftColor],
               meHeader: [style('.me', '.header').borderLeftWidth, style('.me', '.header').borderLeftColor],
               meAvatar: [style('.me', '.avatar').borderLeftWidth, style('.me', '.avatar').borderLeftColor],
@@ -245,12 +245,12 @@ struct VisibilityWebTests: ReaderWebTesting {
             };
             """, controller
         ) as? [String: Any]
-        let action = tints?["actionColor"] as? String
+        let (action, meBar) = (tints?["actionColor"] as? String, tints?["meBar"] as? String)
         let love = tints?["loveBorder"] as? String
         #expect((tints?["meContent"] as? [Any])?.first as? Bool == true)
-        #expect((tints?["meContent"] as? [Any])?.last as? String == action)
+        #expect((tints?["meContent"] as? [Any])?.last as? String == meBar)
         #expect(tints?["meHeaderTint"] as? Bool == true)
-        #expect((tints?["meHeader"] as? [String]) == ["2px", action ?? ""])
+        #expect((tints?["meHeader"] as? [String]) == ["2px", meBar ?? ""])
         #expect((tints?["loveContent"] as? [Any])?.first as? Bool == true)
         #expect((tints?["loveContent"] as? [Any])?.last as? String == love)
         #expect((tints?["loveHeader"] as? [Any])?.first as? Bool == true)

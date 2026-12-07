@@ -1,4 +1,5 @@
 import Foundation
+import HFRStorage
 
 /// A group of the icon picker (ICONS.md §2).
 enum AppIconPack: String, CaseIterable, Identifiable, Sendable {
@@ -53,12 +54,12 @@ struct IconWindow: Equatable, Sendable {
 // Port of HFRswift/Swift/AppSettingsView.swift (AppIconOption, lines 33-83) @ 87fe0d1c. Differences: the art is the layered `.icon` of
 // each legacy set (redone or reused by the Mac art PR, same names); `redface3dbig` is new (`Icon-RedFace3DBig`, no legacy value);
 // packs, date windows and the seasonal icons are new (GAP-148, LOT-189); the X-face, Halloween, spring, summer and winter
-// icons, Orange, Classique Blue and Beta rouge are the art of LOT-190 (#731); the Liquid Glass pack is new (#1409).
+// icons, Orange, Classique Blue and Beta rouge are the art of LOT-190 (#731); the Liquid Glass pack is new (#1409, #1618).
 // The `.icon` names live here only: a redrawn icon swaps in under the same name with no code change; adding an icon is a new case
 // here (raw value, title, name, pack, window) plus its `.icon`, its previews and its name in the build settings (ICONS.md §5).
 /// One choice of the icon picker.
 enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
-    /// The primary icon (legacy "Défaut", key `superblue`).
+    /// The legacy "Défaut" (key `superblue`, art `Icon-RedFace3D`). An alternate icon since #1663: the primary icon is `glassH`.
     case superblue
     case classic
     case classicRed = "classic-red"
@@ -93,8 +94,13 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     case glassH = "glass-h"
     case glassFaceRing = "glass-face-ring"
     case glassFaceDisc = "glass-face-disc"
+    case glassDefault = "glass-default"
+    case glassRedfaceBlue = "glass-redface-blue"
 
     var id: String { rawValue }
+
+    /// The icon of a device with nothing stored (#1663, operator 2026-12-04): « H plein cadre », the primary `AppIcon`.
+    static let defaultOption: AppIconOption = .glassH
 
     /// Picker label (legacy titles).
     var title: String {
@@ -133,14 +139,17 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .glassH: "H plein cadre"
         case .glassFaceRing: "Face anneau"
         case .glassFaceDisc: "Face disque"
+        case .glassDefault: "Défaut Liquid Glass"
+        case .glassRedfaceBlue: "REDFACE Blue Liquid Glass"
         }
     }
 
-    /// The name given to `setAlternateIconName`; nil is the primary icon. Each matches an `.icon` in `App/SwiftHFR/` and
+    /// The name given to `setAlternateIconName`; nil is the primary icon, `Icon-GLASS-H` since #1663 (so a fresh install shows it
+    /// with no system alert; `superblue` is an alternate named after its art). Each matches an `.icon` in `App/SwiftHFR/` and
     /// `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`; the legacy ones are the legacy names (`alternateIconName`, :64-83).
     var alternateIconName: String? {
         switch self {
-        case .superblue: nil
+        case .superblue: "Icon-RedFace3D"
         case .classic: "Icon-CLASSIC"
         case .classicRed: "Icon-CLASSIC-RED"
         case .redface: "Icon-REDFACE"
@@ -171,9 +180,11 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .spring: "Icon-SPRING"
         case .summer: "Icon-SUMMER"
         case .winter: "Icon-WINTER"
-        case .glassH: "Icon-GLASS-H"
+        case .glassH: nil
         case .glassFaceRing: "Icon-GLASS-FACE-RING"
         case .glassFaceDisc: "Icon-GLASS-FACE-DISC"
+        case .glassDefault: "Icon-GLASS-DEFAULT"
+        case .glassRedfaceBlue: "Icon-GLASS-REDFACE-BLUE"
         }
     }
 
@@ -186,7 +197,7 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
              .xfaceGoldOutline, .xface5250, .xfaceNegative, .xfaceNegativeInverted, .xfaceSunset:
             .xface
         case .noelRedface, .noelHfr, .halloweenJack, .halloweenHfr, .spring, .summer, .winter: .season
-        case .glassH, .glassFaceRing, .glassFaceDisc: .glass
+        case .glassH, .glassFaceRing, .glassFaceDisc, .glassDefault, .glassRedfaceBlue: .glass
         }
     }
 
@@ -199,8 +210,8 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The `.icon` bundle the option's art lives in (the primary icon is `Icon-RedFace3D`, #581).
-    var iconBundleName: String { alternateIconName ?? "Icon-RedFace3D" }
+    /// The `.icon` bundle the option's art lives in (the primary icon is `Icon-GLASS-H` since #1663, `Icon-RedFace3D` before, #581).
+    var iconBundleName: String { alternateIconName ?? "Icon-GLASS-H" }
 
     /// The preview image set in `Assets.xcassets/IconPreviews/`, rendered from the `.icon` by `scripts/icon-previews.sh` (the system
     /// has no API to read an alternate icon's image). Convention: `IconPreview-` + the `.icon` bundle name.
@@ -209,5 +220,53 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     /// True when the option can be chosen on `date`.
     func isOffered(on date: Date, calendar: Calendar) -> Bool {
         window?.contains(date, calendar: calendar) ?? true
+    }
+}
+
+/// The five Liquid Glass icons dropped by #1651 (Beta, Fierté, Dégradé clair and sombre, Or sur noir): their stored raw value no
+/// longer decodes, so it shows the default, and the system's alternate icon is put back to the default once.
+enum RemovedAppIcons {
+    /// The raw values the store may still hold for a removed icon.
+    static let rawValues: Set<String> = [
+        "glass-beta", "glass-xface-pride", "glass-xface-gradient-light", "glass-xface-gradient-dark", "glass-xface-gold-on-black"
+    ]
+    /// The alternate icon names the system may still report for a removed icon.
+    static let alternateIconNames: Set<String> = [
+        "Icon-GLASS-BETA", "Icon-GLASS-XFACE-PRIDE", "Icon-GLASS-XFACE-GRADIENT-LIGHT", "Icon-GLASS-XFACE-GRADIENT-DARK",
+        "Icon-GLASS-XFACE-GOLD-ON-BLACK"
+    ]
+
+    /// Puts the default icon (the primary one, `glassH`) back when the store or the system still holds a removed one, then writes the
+    /// option shown to the store so it does not run again. A refusal of the system leaves the store as it is: the next launch
+    /// tries again. An unknown value (a newer build's icon) is left alone.
+    @MainActor
+    static func resetIfNeeded(store: any SettingsStore, switcher: any AlternateIconSwitching) async {
+        guard switcher.supportsAlternateIcons else { return }
+        let storedRemoved = rawValues.contains(store.value(for: SettingKey.appIconName))
+        let previousRemoved = store.value(for: SettingKey.appIconPrevious).map(rawValues.contains) ?? false
+        let systemRemoved = switcher.alternateIconName.map(alternateIconNames.contains) ?? false
+        guard storedRemoved || previousRemoved || systemRemoved else { return }
+        if systemRemoved {
+            do { try await switcher.setAlternateIconName(nil) } catch { return }
+        }
+        if storedRemoved || systemRemoved {
+            store.set(AppIconOption.current(store: store, switcher: switcher).rawValue, for: SettingKey.appIconName)
+        }
+        if previousRemoved { store.set(nil, for: SettingKey.appIconPrevious) }
+    }
+}
+
+/// #1663: the primary `AppIcon` became `Icon-GLASS-H` and « Défaut » (`superblue`) an alternate, so a build that updates over one
+/// whose member chose « Défaut » on purpose (`icon` = `superblue`) would show « H plein cadre » on the Home Screen while the store
+/// says otherwise. This puts the chosen icon back, once: the system asks for it with its own alert, only for those members.
+/// A store with no `icon` (nothing chosen) takes the new default, as a fresh install does.
+enum PrimaryIconSwapMigration {
+    /// Applies the alternate icon of a stored `superblue` when the system still shows the primary icon. A refusal changes nothing:
+    /// the next launch tries again, and the picker shows what the system shows.
+    @MainActor
+    static func runIfNeeded(store: any SettingsStore, switcher: any AlternateIconSwitching) async {
+        guard switcher.supportsAlternateIcons, switcher.alternateIconName == nil,
+              store.rawValue(forKey: SettingKey.appIconName.key) == .string(AppIconOption.superblue.rawValue) else { return }
+        try? await switcher.setAlternateIconName(AppIconOption.superblue.alternateIconName)
     }
 }

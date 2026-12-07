@@ -44,6 +44,8 @@ struct TopicReaderView: View {
     var filterIsBusy = false
     /// Told how "Marquer comme non lu" ended (LOT-127): the conversation's list; nil when no list hosts this reader.
     var onMarkUnread: MarkUnreadHost?
+    /// The members of a group MP, owner first (`GroupParticipants.names(of:)`, #901); empty elsewhere, which hides the entry.
+    var participants: [String] = []
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
@@ -61,6 +63,7 @@ struct TopicReaderView: View {
     /// The profile sheet, the author menu's MP composer and their handlers (issues #595, #652).
     @State private var authorMenu = AuthorMenuFlow()
     @State private var askingPage = false
+    @State private var showsParticipants = false
     /// The page's end is on screen (`reader.js`): the end-of-page bar (#820).
     @State private var atPageEnd = false
     /// The swipe and reply button settings, and the display settings, followed while the reader is on screen (#750).
@@ -128,7 +131,6 @@ struct TopicReaderView: View {
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
-        .coverScreenTopicActions() // GAP-713: « Retour » above the page controls, as legacy (MessagesView.swift:5696 @ 87fe0d1c)
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
@@ -139,17 +141,12 @@ struct TopicReaderView: View {
         }
         .sheet(isPresented: $showsAccounts) { AccountsView() }
         .signInToBlockSheet(isPresented: Bindable(model).asksLogin)
-        .sheet(isPresented: $askingPage) {
-            if let page = model.page {
-                ReaderPageSheet(currentPage: page.currentPage, maxPage: page.maxPage) { number in
-                    Task { await model.goToPage(number) }
-                }
-            }
-        }
+        .sheet(isPresented: $showsParticipants) { GroupParticipantsSheet(pseudos: participants) }
+        .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
-        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { open($0) }))
-        .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
+        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
+        .webLinkOpener($external)
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .sheet(item: $authorMenu.profile, onDismiss: { [model, authorMenu] in
@@ -198,6 +195,7 @@ struct TopicReaderView: View {
             entries: ReaderOverflow.entries(
                 search: ReaderSearchFlow.isOffered(model: model, composer: composer, services: services),
                 reply: reply.offered,
+                participants: !participants.isEmpty, // from the list row, so offered while the page loads too
                 offline: ReaderOfflineSave.isOffered(model: model, saver: saver),
                 filter: onFilterPosts != nil && offered,
                 pages: pages && offered),
@@ -214,7 +212,8 @@ struct TopicReaderView: View {
             filterIsBusy: filterIsBusy,
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
-            }))
+            }),
+            participants: { showsParticipants = true })
     }
 
     /// The legacy horizontal drag that changes the page, when the setting is on (read at the end of each drag).
@@ -231,11 +230,14 @@ struct TopicReaderView: View {
         }
     }
 
-    /// The reply button's symbol, nil when there is none: logged out, no answer form, or `reply_button_behavior` hidden;
-    /// `forum` draws the pencil, `quick` the plus (legacy `replyButtonSystemImage`).
-    private var replySymbol: String? {
-        guard composer != nil, model.replyTarget != nil, settings.replyButton != .hidden else { return nil }
-        return settings.replyButton == .forum ? "square.and.pencil" : "plus"
+    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, no page yet); greyed « Sujet
+    /// fermé » on a page of messages served logged in without an answer form (#1650).
+    private var replyButton: ReaderReplyButton? {
+        guard let page = model.page else { return nil }
+        let shown = ReaderReplyButton.Page(
+            servedLoggedIn: page.servedLoggedIn, hasMessages: !page.messages.isEmpty, hasAnswerForm: page.answerURL != nil,
+            hasReplyTarget: model.replyTarget != nil)
+        return ReaderReplyButton.of(behavior: settings.replyButton, loggedIn: composer != nil, page: shown)
     }
 
     /// Does what a tapped link means (LOT-137).
@@ -247,9 +249,7 @@ struct TopicReaderView: View {
         case .reader(let target): model.follow(target)
         // The hook holds the model weakly: the sheet outlives this tap (`UserProfileModel.onListsChanged`).
         case .profile(let id): authorMenu.show(services.profileModel(memberID: id, listsChanged: model.displaySettingsHook))
-        case .inAppBrowser(let url): external = ExternalLink(url: url)
-        case .defaultBrowser(let url): openURL(url)
-        case .ignored: break
+        case .web(let link): link.open(in: $external, openURL: openURL)
         }
     }
 
@@ -320,7 +320,7 @@ extension TopicReaderView {
     /// The bottom bar's buttons, for both placements.
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
-            model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replySymbol: replySymbol,
+            model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replyButton: replyButton,
             refresh: refresh, placement: bottomPlacement
         )
     }
@@ -360,7 +360,7 @@ extension TopicReaderView {
         let rebuild: @MainActor () -> Void = { [weak model] in model?.applyDisplaySettings() }
         model.quoting = composer?.quoting
         var handlers: [any MessageActionHandler] = [
-            LinkActionHandler(copy: { UIPasteboard.general.string = $0.absoluteString }, confirm: confirm)
+            LinkActionHandler(copy: { LinkClipboard.copy($0) }, confirm: confirm)
         ]
         handlers += model.quoteHandlers(confirm: confirm)
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).

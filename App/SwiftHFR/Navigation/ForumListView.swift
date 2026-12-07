@@ -5,7 +5,7 @@ import SwiftUI
 // legacy (GAP-020, 021, 022); "1 sous-forum" in the singular. #1107: the list look (`listLook`) of every list; the dense look keeps
 // the icons with less height and a wider icon gap (`DenseListLook`). GAP-713: no « Actualiser » button, on the iPhone Duo cover
 // screen either (legacy puts one at the bottom of the toolbar column there, `:206` @ 87fe0d1c, drawn at the top, a defect): a pull
-// refreshes the list everywhere (operator, #1239, following #1206); the cover screen gets « Retour » only, on a pushed list.
+// refreshes the list everywhere (operator, #1239, following #1206).
 /// The Catégories list: one flat row per forum with its icon and sub-forum count (flags and favourites have their own tab, LOT-170).
 struct ForumListView: View {
     @Bindable var navigation: NavigationModel
@@ -32,18 +32,12 @@ struct ForumListView: View {
             }
             .listLookRows()
         }
-        .listLook()
-        .seasonalScrollTracking()
-        .screenTitle("Catégories", style: .largeThenPill, visibility: titleVisibility)
-        .overlay { overlay(loader) }
-        .safeAreaInset(edge: .top) {
-            if let error = loader.error, loader.value != nil {
-                LoadFailureBanner(error: error, retry: navigation.forums.reload)
-            }
-        }
+        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
+        .listScreenHead(title: "Catégories", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
+        .listScreenFooter(loader: loader, retry: navigation.forums.reload)
         .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reload() }
-        .coverScreenListActions()
-        .task { await navigation.forums.loadIfNeeded() }
+        // Loaded as the two other lists are: not while the window is away, a load in flight stopped and asked again on return (#1404).
+        .sceneAwareListLoad(navigation.forums, id: 0)
     }
 
     @ViewBuilder

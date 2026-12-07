@@ -12,13 +12,15 @@ Source: the operator's requests of 2026-10-28 and his reviews that day (Legacy a
 - The picker (`AppIconSettingsView`) is a grid by pack: a **preview of every icon as on the Home Screen**, its name and a ring on the chosen one. The system has no API to read an alternate icon's image, so the previews are asset-catalogue image sets rendered from the `.icon` files by `scripts/icon-previews.sh` (Xcode's `ictool`, Default and Dark renditions, so the grid follows light and dark): `Assets.xcassets/IconPreviews/IconPreview-<bundle name>.imageset` (`AppIconOption.previewImageName`). A test fails when an option has no preview.
 - Apple (HIG › App icons, read 2026-10-28, re-read before quoting): alternate icons need their own dark, clear and tinted variants and go through App Review; 1024 px masters; no baked highlights, shadows or bevels (<https://developer.apple.com/design/human-interface-guidelines/app-icons>).
 
+- **The default icon** (#1663, operator 2026-12-04): a device with no `icon` stored, and no icon carried over from the legacy app, shows « H plein cadre » (`glass-h`), which is the **primary** `AppIcon` (`ASSETCATALOG_COMPILER_APPICON_NAME = Icon-GLASS-H`); « Défaut » (`superblue`, `Icon-RedFace3D`) is an alternate. Making the art the primary icon is the only route without a system alert: `setAlternateIconName` shows the system's icon-change alert ([UIApplication.setAlternateIconName](https://developer.apple.com/documentation/uikit/uiapplication/setalternateiconname(_:completionhandler:)); not measured here, on the Mac check of #1471). Raw values are unchanged. A member who chose « Défaut » (a stored `superblue`) gets it back once through `PrimaryIconSwapMigration` (the system's alert, for those members only); every other stored choice is untouched. A member who had picked `glass-h` as an alternate keeps `glass-h`, now the primary icon (what iOS shows for the removed alternate name is on the Mac check of #1471).
+
 ## 2. Packs
 
 The picker groups icons by pack ([LOT-189](LOTS.md)). *Shipped* = in `dev-swift` today.
 
 | Pack | Name (UI) | Raw value | What it is | Window | Status |
 |---|---|---|---|---|---|
-| Legacy | Défaut | `superblue` | primary icon `Icon-RedFace3D` | all year | shipped |
+| Legacy | Défaut | `superblue` | alternate icon `Icon-RedFace3D` (the primary icon until #1663) | all year | shipped |
 | | REDFACE 3D Big | `redface3dbig` | legacy layered art; **black rim** in every appearance (operator 2026-11-13, #874: the legacy red rim is dropped on purpose) | all year | shipped |
 | | REDFACE, REDFACE Blue | `redface`, `redface-blue` | legacy designs redrawn as SVG (#623) | all year | shipped |
 | | Blue, White | `blue`, `white` | legacy 1024 px art | all year | shipped |
@@ -38,6 +40,9 @@ The picker groups icons by pack ([LOT-189](LOTS.md)). *Shipped* = in `dev-swift`
 | Liquid Glass | H plein cadre | `glass-h` | the Classique H as one glass group (Icon Composer glass: specular, translucency, system shadow) over the yellow-orange gradient; iOS 27 look | all year | shipped (#1409) |
 | | Face anneau | `glass-face-ring` | the REDFACE face split into two glass groups (ring; eyes and mouth), same coordinates as `Icon-REDFACE` (rule 2), over the red gradient | all year | shipped (#1409) |
 | | Face disque | `glass-face-disc` | a white glass disc (the face, same outer edge) with the features in red on top, over the red gradient | all year | shipped (#1409) |
+| | Défaut Liquid Glass | `glass-default` | the layers of `Icon-RedFace3D` unchanged (same PNGs and positions): eyes and mouth as one glass group, the rim as another, both smoked glass (translucency 0.85), over its glass face | all year | shipped (#1618) |
+| | REDFACE Blue Liquid Glass | `glass-redface-blue` | `Icon-REDFACEBLUE` split as Face anneau (ring; eyes and mouth, its `#e5e5e5`), over its blue gradient | all year | shipped (#1618) |
+| | *(dropped, #1651)* Beta, Fierté, Dégradé clair, Dégradé sombre, Or sur noir in glass | `glass-beta`, `glass-xface-pride`, `glass-xface-gradient-light`, `glass-xface-gradient-dark`, `glass-xface-gold-on-black` | operator, 2026-12-03: « On ne fait pas tout en liquid glass »; a stored raw value falls back to the default and the system icon is reset once (`RemovedAppIcons`) | | removed |
 
 **Dated icons** are listed only inside their window. The window's dates are Gregorian, in the device's time zone, whatever the device calendar (Islamic, Hebrew, Persian, Buddhist, Japanese: #1199), as the seasonal theme's are (`NoelCalendar`). At the end of the window the icon stays (a switch must be the user's): on the first launch after the window the app asks once « Revenir à l'icône précédente ? » (decision Q4, 2026-10-28); the buttons are [Revenir] [Garder] (#1151).
 

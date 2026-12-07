@@ -7,12 +7,16 @@ import SwiftUI
 // is « Pas d'icône » and the bar has none (#1452, operator decision 2026-11-28): the one plain reply path then. GAP-102.
 /// What the reader's system "…" overflow holds and in which order: legacy puts Rechercher first and the page items last.
 enum ReaderOverflow {
-    enum Entry: Hashable, Sendable { case search, reply, offline, filter, pages }
+    enum Entry: Hashable, Sendable { case search, reply, participants, offline, filter, pages }
 
-    /// The present entries, in menu order (#645, #1452): Rechercher, Répondre, then the rest. Pure so the order is pinned by a test.
-    static func entries(search: Bool, reply: Bool = false, offline: Bool, filter: Bool, pages: Bool) -> [Entry] {
+    /// The present entries, in menu order (#645, #1452, #901): Rechercher, Répondre, Participants (a group MP only), then the
+    /// rest. Pure so the order is pinned by a test.
+    static func entries(
+        search: Bool, reply: Bool = false, participants: Bool = false, offline: Bool, filter: Bool, pages: Bool
+    ) -> [Entry] {
         let order: [(Entry, Bool)] = [
-            (.search, search), (.reply, reply), (.offline, offline), (.filter, filter), (.pages, pages)
+            (.search, search), (.reply, reply), (.participants, participants), (.offline, offline), (.filter, filter),
+            (.pages, pages)
         ]
         return order.filter(\.1).map(\.0)
     }
@@ -25,7 +29,8 @@ enum ReaderOverflow {
     }
 
     /// « Répondre » is in the overflow only when the bottom bar has no reply button (« Bouton + » = « Pas d'icône »), and then
-    /// only with an account and an answer form, as the bar's button (`replySymbol`), and not under an open composer.
+    /// only with an account and an answer form, as the bar's active button (`ReaderReplyButton`), and not under an open composer.
+    /// Without a form it stays out, as legacy's menu item (`MessagesView.swift:5587` @ 87fe0d1c), even logged in (#1650).
     static func offersReply(behavior: ReplyButtonBehavior, hasComposer: Bool, hasReplyTarget: Bool, suspended: Bool) -> Bool {
         behavior == .hidden && hasComposer && hasReplyTarget && !suspended
     }
@@ -51,6 +56,8 @@ struct ReaderOverflowToolbar: ToolbarContent {
     let filter: () -> Void
     let filterIsBusy: Bool
     let pages: AnyView
+    /// Opens the group MP's list of participants (#901).
+    var participants: () -> Void = {}
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
@@ -64,6 +71,10 @@ struct ReaderOverflowToolbar: ToolbarContent {
                 ToolbarItem(placement: .secondaryAction) {
                     Button(action: reply.action) { Label("Répondre", systemImage: "square.and.pencil") }
                         .disabled(reply.busy)
+                }
+            case .participants:
+                ToolbarItem(placement: .secondaryAction) {
+                    Button(action: participants) { Label("Participants", systemImage: "person.2") }
                 }
             case .offline:
                 ToolbarItem(placement: .secondaryAction) { offline }

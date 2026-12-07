@@ -6,8 +6,7 @@ import UIKit
 // (operator, #820, 2026-11-15), and since #1207 it grows an icon and refreshes when the icon is full, not on release.
 /// A pull past the end of the page: the distance feeds `PullRefreshRule` (the same rule as the lists), so the icon grows with the
 /// pull and the refresh fires once, when it reaches full size (`threshold`). Only a finger pulls: a fling that overshoots the end
-/// is not a refresh. The scroll view's offset is observed without taking its delegate, which belongs to WebKit (as
-/// `SeasonalScrollActivity` does).
+/// is not a refresh. The scroll view's offset is observed without taking its delegate, which belongs to WebKit.
 @MainActor
 final class ReaderPullWatcher: NSObject {
     /// How far past an end, in points, the icon is full and the refresh fires: the one threshold of `PullRefreshRule`.

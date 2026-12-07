@@ -15,6 +15,7 @@ final class FakeFlagWriter: TopicFlagWriting, @unchecked Sendable {
     private var additions: [URL] = []
     private var unreadLinks: [URL] = []
     private var listAdditions: [ListAddition] = []
+    private var listAdditionPaths: [String?] = []
     var removeHandler: RemoveHandler = { topic in confirmed(.removeFavoriteFromList, topic, "Drapeaux effacés avec succès") }
     var addHandler: AddHandler = { _ in
         confirmed(.addFavorite, TopicID(category: .forum(13), topic: 1), "Favori positionné avec succès")
@@ -30,6 +31,8 @@ final class FakeFlagWriter: TopicFlagWriting, @unchecked Sendable {
     var added: [URL] { lock.withLock { additions } }
     /// Favourites added from a list (#869), with the page read for each, in order.
     var addedFromList: [ListAddition] { lock.withLock { listAdditions } }
+    /// The row's last-page link handed with each addition from a list (#1504), in order.
+    var addedFromListPaths: [String?] { lock.withLock { listAdditionPaths } }
     /// Links followed to mark a conversation unread, in order.
     var markedUnread: [URL] { lock.withLock { unreadLinks } }
 
@@ -43,8 +46,12 @@ final class FakeFlagWriter: TopicFlagWriting, @unchecked Sendable {
         return try await addHandler(link)
     }
 
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int) async throws(TopicFlagError) -> TopicFlagResult {
-        lock.withLock { listAdditions.append(ListAddition(topic: topic, page: page)) }
+    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
+        -> TopicFlagResult {
+        lock.withLock {
+            listAdditions.append(ListAddition(topic: topic, page: page))
+            listAdditionPaths.append(lastPagePath)
+        }
         return try await listAddHandler(topic, page)
     }
 

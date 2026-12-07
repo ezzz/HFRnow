@@ -30,7 +30,7 @@ extension TopicListModel {
     /// The name of the flag removal on this row: « Retirer des favoris » on a favourite, legacy « Supprimer » on another flag
     /// (the same `manageaction.php` POST, `TopicFlagFlow.removeFavoriteFromList`).
     func removeFlagTitle(_ topic: TopicSummary) -> String {
-        isFavorite(topic) ? "Retirer des favoris" : "Supprimer"
+        TopicRowFlagState(isFavorite: isFavorite(topic)).removeTitle
     }
 
     /// « Ajouter aux favoris » is offered: logged in, a forum topic that is not a favourite. It is the row's first trailing
@@ -44,14 +44,14 @@ extension TopicListModel {
     func isAddingFavorite(_ topic: TopicSummary) -> Bool { addingFavorites.contains(topic.id) }
 
     /// « Ajouter aux favoris » (#869, option A): the session is checked, the row's last page read and its last message's
-    /// `addflag.php` link followed (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:in:)`). On HFR's confirmation the row
+    /// `addflag.php` link followed (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)`). On HFR's confirmation the row
     /// is a favourite until the next load; otherwise it stays as it was and the alert says why. One write per swipe: an
     /// addition in flight is not sent again, and an unconfirmed one is never resent.
     func addFavorite(_ topic: TopicSummary) async {
         guard let flagActions, let id = topic.topicID, canAddFavorite(topic), !addingFavorites.contains(topic.id) else { return }
         addingFavorites.insert(topic.id)
         defer { addingFavorites.remove(topic.id) }
-        switch await flagActions.addFavorite(id, fromLastMessageOfPage: topic.pageCount) {
+        switch await flagActions.addFavorite(id, fromLastMessageOfPage: topic.pageCount, lastPagePath: topic.lastPagePath) {
         case .done:
             rowActionSerial += 1
             addedFavorites[topic.id] = rowActionSerial
@@ -76,7 +76,7 @@ extension TopicListModel {
 
     /// The super-favourite label that follows the row's state.
     func superFavoriteTitle(_ topic: TopicSummary) -> String {
-        isMarkedSuperFavorite(topic) ? "Retirer des super favoris" : "Ajouter aux super favoris"
+        TopicRowFlagState(isMarkedSuper: isMarkedSuperFavorite(topic)).superTitle
     }
 
     /// The title of the row-action alert: what failed (HIG › Alerts, #1175).

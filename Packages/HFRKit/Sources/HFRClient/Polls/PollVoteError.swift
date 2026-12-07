@@ -17,8 +17,9 @@ public enum PollVoteError: Error, Sendable, Equatable {
     /// The account session was not confirmed logged in just before the vote (LOT-044 `SessionRefreshFlow`, never
     /// `.valid` here); the vote was not sent.
     case sessionNotConfirmed(SessionHealth)
-    /// A login was adopted in the session after its check (another account, or the same one again): the vote was not
-    /// sent, so it cannot leave as a login nobody checked (#340). The app may vote again.
+    /// A login was adopted in the session after its check (another account, or the same one again), or the session held
+    /// no login when the check began (#1544): the vote was not sent, so it cannot leave as a login nobody checked (#340).
+    /// The app may vote again.
     case loginChanged
     /// The session holds no `hash_check`; nothing was sent.
     case missingToken
@@ -33,13 +34,4 @@ public enum PollVoteError: Error, Sendable, Equatable {
     case unconfirmed(PollVoteUncertainty)
     /// The vote could not be sent: it never reached HFR. Also the failure of the session check before it.
     case network(NetworkError)
-}
-
-/// Why a vote that may have reached HFR is not reported as done.
-public enum PollVoteUncertainty: Sendable, Equatable {
-    /// The exchange failed after the request was handed to the network (timeout, lost connection, HTTP error).
-    case transport(NetworkError)
-    /// HFR answered a page that is neither its vote confirmation nor a refusal (a redirect, another write's
-    /// confirmation, another page); `message` is its `.hop` text, if any.
-    case unrecognizedAnswer(message: String?)
 }

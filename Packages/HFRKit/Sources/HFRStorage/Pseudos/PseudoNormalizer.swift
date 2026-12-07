@@ -1,4 +1,7 @@
-/// The one rule by which HFRStorage compares pseudos: blocklist and allowlist entries, accounts (LOT-072).
+import HFRModels
+
+/// HFRStorage's names for `PseudoKey`, the one rule by which every module compares pseudos: blocklist and allowlist entries,
+/// accounts (LOT-072; the rule moved to `HFRModels` with #1552).
 ///
 /// Two pseudos designate the same member when their comparison forms are equal: every Unicode format character
 /// removed (category Cf: U+200B, which HFR inserts to prevent impersonation and the MPStorage list stores raw, audit
@@ -12,14 +15,12 @@
 public enum PseudoNormalizer {
     /// The pseudo without format characters and surrounding white space; case kept (`AccountBook` stores it so).
     public static func cleaned(_ pseudo: String) -> String {
-        var scalars = String.UnicodeScalarView()
-        scalars.append(contentsOf: pseudo.unicodeScalars.filter { $0.properties.generalCategory != .format })
-        return String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
+        PseudoKey.cleaned(pseudo)
     }
 
     /// The comparison form of a pseudo: `cleaned`, then lower-cased.
     public static func comparisonForm(_ pseudo: String) -> String {
-        cleaned(pseudo).lowercased()
+        PseudoKey.comparisonKey(pseudo)
     }
 
     /// Whether two pseudos designate the same member.

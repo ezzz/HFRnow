@@ -1,6 +1,5 @@
 import Foundation
 import HFRStorage
-import Observation
 
 /// The 14 July of THEMES.md §5 on local dates: Gregorian whatever the device's calendar, in the zone of the moment.
 enum FeteNationaleCalendar {
@@ -21,10 +20,9 @@ enum FeteNationaleCalendar {
 /// Marianne and fireworks play for `duration` in one active scene, on a clear screen (rule 5), once per year and device. Without
 /// animations (Reduce Motion, « Animations de saison » off) nothing is queued and the day counts as seen.
 @MainActor
-@Observable
 final class FeteNationaleModel {
     /// One overlay, waiting for a clear screen or playing in `scene`.
-    struct Show: Equatable {
+    struct Show: OneShotPayload {
         /// The year of the 14 July.
         let year: Int
         /// The scene playing it; nil while it waits.
@@ -35,26 +33,23 @@ final class FeteNationaleModel {
 
     /// How long it plays: 3–5 s (THEMES.md §4 rule 3).
     static let duration: TimeInterval = 4
-    /// Cut this soon after it started (an alert of the same launch, a window resized away) it waits and plays again, at most
-    /// `maxReplays` times; cut later, it is over.
-    static let replayWindow: TimeInterval = 1
-    static let maxReplays = 2
+    /// Cut in its first `OneShotOverlay.replayWindow` it waits and plays again, at most this many times; cut later, it is over.
+    static let maxReplays = OneShotOverlay<Show>.maxReplays
+
+    /// The scenes, the replay and the announcement: the state machine every one-shot overlay shares; its layer runs `watch`.
+    let overlay: OneShotOverlay<Show>
 
     /// The overlay waiting or playing; nil once done.
-    private(set) var current: Show?
+    var current: Show? { overlay.current }
     /// The overlay is on screen.
-    var isPlaying: Bool { current?.scene != nil }
+    var isPlaying: Bool { overlay.isPlaying }
 
     /// The overlay plays in `scene` now.
-    func isPlaying(in scene: UUID) -> Bool { current?.scene == scene }
+    func isPlaying(in scene: UUID) -> Bool { overlay.isPlaying(in: scene) }
 
-    @ObservationIgnored private let store: any SettingsStore
-    @ObservationIgnored private let now: @MainActor () -> Date
-    @ObservationIgnored private let timeZone: @MainActor () -> TimeZone
-    /// The scenes active now: only one of them plays the overlay (iPad: another window's phase never ends it).
-    @ObservationIgnored private var activeScenes: Set<UUID> = []
-    @ObservationIgnored private var startedAt: Date?
-    @ObservationIgnored private var replays = 0
+    private let store: any SettingsStore
+    private let now: @MainActor () -> Date
+    private let timeZone: @MainActor () -> TimeZone
 
     /// A model on `store` and the clock `now` (the tests move it by hand).
     init(
@@ -64,92 +59,50 @@ final class FeteNationaleModel {
         self.store = store
         self.now = now
         self.timeZone = timeZone
+        overlay = OneShotOverlay(now: now)
     }
 
     /// A scene became active: the first activation of the 14th, once per year, queues the overlay when animations are allowed.
     /// Any other day drops an overlay still waiting for a clear screen.
     func sceneDidBecomeActive(animationsAllowed: Bool) {
-        guard isFeteNationale(now()) else {
-            if !isPlaying { current = nil }
-            return
-        }
+        let inSeason = isFeteNationale(now())
+        overlay.dropIfOutOfSeason(inSeason: inSeason)
+        guard inSeason else { return }
         let calendar = NoelCalendar.gregorian(in: timeZone())
         let year = FeteNationaleCalendar.year(of: now(), in: calendar)
         guard !store.value(for: SettingKey.feteNationaleShown(year: year)) else { return }
         store.set(true, for: SettingKey.feteNationaleShown(year: year))
         guard animationsAllowed else { return }
-        current = Show(year: year)
-        replays = 0
+        overlay.queue(Show(year: year))
     }
 
     /// `scene` became active (`true`) or left. The overlay playing there stops when it leaves (replayed if it had only begun).
-    func sceneChanged(_ scene: UUID, active: Bool) {
-        if active {
-            activeScenes.insert(scene)
-        } else {
-            activeScenes.remove(scene)
-            guard current?.scene == scene else { return }
-            if canReplay { replay() } else { current = nil }
-        }
-    }
+    func sceneChanged(_ scene: UUID, active: Bool) { overlay.sceneChanged(scene, active: active) }
 
-    /// The overlay `scene` may play now: the one it already plays, or the waiting one once `scene` is active, `screen` is clear
-    /// and no other scene plays it. Animations turned off before it played drop it.
+    /// The overlay `scene` may play now (see `OneShotOverlay.start`). Waiting behind the keyboard past midnight, the day is over:
+    /// the overlay is dropped (not while it plays).
     func start(for scene: UUID, screen: SeasonalThemeModel.ScreenState, animationsAllowed: Bool) -> Show? {
-        guard let current else { return nil }
-        // Waiting behind the keyboard past midnight: the day is over, the overlay is dropped (not while it plays).
-        if current.scene == nil, !isFeteNationale(now()) {
-            self.current = nil
-            return nil
-        }
-        if let playing = current.scene { return playing == scene ? current : nil }
-        guard animationsAllowed else {
-            self.current = nil
-            return nil
-        }
-        guard activeScenes.contains(scene), screen.allowsAlert else { return nil }
-        self.current?.scene = scene
-        startedAt = now()
-        return self.current
+        overlay.dropIfOutOfSeason(inSeason: isFeteNationale(now()))
+        return overlay.start(for: scene, screen: screen, animationsAllowed: animationsAllowed)
     }
 
     /// `scene`'s screen changed: the overlay stops as soon as the keyboard, a sheet, an alert or the lock comes up (rule 5); in
     /// its first second it waits to play again, later it is over.
     func screenChanged(for scene: UUID, screen: SeasonalThemeModel.ScreenState) {
-        guard !screen.allowsAlert, isPlaying(in: scene) else { return }
-        if canReplay { replay() } else { current = nil }
+        overlay.screenChanged(for: scene, screen: screen)
     }
 
-    /// The words are to be announced now: true once per overlay, whichever scene plays it and however often it is replayed
-    /// (rule 6: the overlay is hidden, its sentence is spoken once).
-    func shouldAnnounce() -> Bool {
-        guard let current, !current.announced else { return false }
-        self.current?.announced = true
-        return true
-    }
+    /// The words are to be announced now: true once per overlay (rule 6).
+    func shouldAnnounce() -> Bool { overlay.shouldAnnounce() }
 
     /// The overlay played to its end on a clear screen, or was tapped away.
-    func finish() {
-        current = nil
-    }
+    func finish() { overlay.finish() }
 
     /// `scene` went away while it played: the overlay stops, as when it leaves.
-    func release(scene: UUID) {
-        sceneChanged(scene, active: false)
-    }
+    func release(scene: UUID) { overlay.release(scene: scene) }
 
     /// `date` is the 14th of July in the zone of the moment.
     private func isFeteNationale(_ date: Date) -> Bool {
         FeteNationaleCalendar.isFeteNationale(date, in: NoelCalendar.gregorian(in: timeZone()))
-    }
-
-    private var canReplay: Bool {
-        guard let startedAt else { return false }
-        return now().timeIntervalSince(startedAt) < Self.replayWindow && replays < Self.maxReplays
-    }
-
-    private func replay() {
-        replays += 1
-        current?.scene = nil
     }
 }
