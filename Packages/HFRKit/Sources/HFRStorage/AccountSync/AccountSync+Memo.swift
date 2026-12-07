@@ -6,6 +6,7 @@ import Synchronization
 extension AccountSync {
     /// The device state as last read or written (its item is device-only: no other writer), the state an off reconcile
     /// found nothing to act on, and the login cookies each refresh was last stamped for.
+    /// Kept in the process only: the first refresh after each launch stamps and writes the state once.
     struct Memo: Sendable {
         var state: AccountSyncState?
         var idleOff: AccountSyncState?

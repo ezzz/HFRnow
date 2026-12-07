@@ -20,6 +20,8 @@ extension AccountsModel {
     /// on the main actor, once the reconcile ends.
     func reconcileAccountSyncOffMain() async {
         guard let sync else { return }
+        // A write-back that read its jar before the reconcile must not land over what the reconcile adopts (the fence of `takeOver`).
+        fenceWriteBacks()
         let outcome = await Self.reconcile(sync)
         switch outcome {
         case .success(let report): apply(report)

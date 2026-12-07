@@ -9,6 +9,8 @@ extension SyncedListsStore {
         /// How many erases run; the events that come meanwhile are replaced by one reconcile when they end.
         var running = 0
         var deferred = false
+        /// Counts the erases started, so a push that read its list before one does not write it after.
+        var generation = 0
     }
 
     /// An event of `run()`: handled, unless an account erase is half way (its local lists are not emptied yet, and a push now
@@ -39,6 +41,7 @@ extension SyncedListsStore {
     public func eraseAccount(_ account: String) async -> Bool {
         let accountKey = AccountKey.make(account)
         guard deviceStateLoaded, !accountKey.isEmpty else { return false }
+        erase.generation += 1
         let keys = Self.accountSlots.compactMap { Self.erasableKey($0, accountKey: accountKey) }
         for key in keys { synced[key] = nil }
         dropQuarantined(keys)

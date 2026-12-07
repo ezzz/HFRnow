@@ -34,18 +34,19 @@ extension SyncedListsStore {
     func reconcile<Item: Codable & Hashable & Sendable>(
         key: String, read: () async -> [Item]?, replace: ([Item]) async throws -> Void
     ) async {
+        let generation = erase.generation
         guard let local = await read(), ownerIsSignedIn else { return }
         let cloudValue = cloud.value(forKey: key)
         if let cloudValue, SyncedListEnvelope<Item>(cloudValue) == nil { return }
         if let last = synced[key], SyncedListEnvelope(items: local).value.digest != last {
-            push(local, forKey: key)
+            push(local, forKey: key, since: generation)
             return
         }
         guard let envelope = cloudValue.flatMap({ SyncedListEnvelope<Item>($0) }) else {
             if local.isEmpty {
                 record(SyncedListEnvelope(items: local).value, forKey: key)
             } else {
-                push(local, forKey: key)
+                push(local, forKey: key, since: generation)
             }
             return
         }
@@ -96,10 +97,11 @@ extension SyncedListsStore {
     func applyCloudList<Item: Codable & Hashable & Sendable>(
         key: String, read: () async -> [Item]?, replace: ([Item]) async throws -> Void
     ) async {
+        let generation = erase.generation
         guard let local = await read(), ownerIsSignedIn, let value = cloud.value(forKey: key),
               let envelope = SyncedListEnvelope<Item>(value) else { return }
         if let last = synced[key], SyncedListEnvelope(items: local).value.digest != last {
-            push(local, forKey: key)
+            push(local, forKey: key, since: generation)
             return
         }
         await replaceLocal(key: key, with: envelope.items, read: read, replace: replace)
@@ -134,11 +136,12 @@ extension SyncedListsStore {
             await reconcile(key: key, read: read, replace: replace)
             return
         }
+        let generation = erase.generation
         guard let local = await read() else { return }
         // Unchanged here: a different cloud list is another device's change, applied when its notification comes.
         guard SyncedListEnvelope(items: local).value.digest != last else { return }
         if let value = cloud.value(forKey: key), SyncedListEnvelope<Item>(value) == nil { return }
-        push(local, forKey: key)
+        push(local, forKey: key, since: generation)
     }
 
     func pushAllPositions() async {
@@ -151,13 +154,14 @@ extension SyncedListsStore {
     /// The cloud's positions are merged first, so a push never drops what another device recorded; then the newest
     /// `positionsLimit` are pushed when their places differ from the cloud's (dates alone never cause a push).
     func pushPositions(account: String) async {
+        let generation = erase.generation
         guard isActive, await positionRecords(account) != nil, let key = cloudKey(.positions, account: account)
         else { return }
         guard await mergeCloudPositions(key: key, account: account) else { return }
         let local = Array(await positions.records(for: account).prefix(Self.positionsLimit))
         let cloudRecords = cloud.value(forKey: key).flatMap { SyncedListEnvelope<ReadingPositionRecord>($0) }?.items ?? []
         guard Self.places(local) != Self.places(cloudRecords) else { return }
-        push(local, forKey: key)
+        push(local, forKey: key, since: generation)
     }
 
     /// Merges the cloud's positions into the account's, dates as recorded (a date clamped to this device's clock would
@@ -176,7 +180,10 @@ extension SyncedListsStore {
         }
     }
 
-    func push<Item: Codable & Hashable & Sendable>(_ items: [Item], forKey key: String) {
+    /// `generation` is `erase.generation` when `items` were read: an account erase since then makes them stale, so they are
+    /// not written (a push suspended across the erase would give the erased lists back to the cloud).
+    func push<Item: Codable & Hashable & Sendable>(_ items: [Item], forKey key: String, since generation: Int) {
+        guard generation == erase.generation else { return }
         let value = SyncedListEnvelope(items: items).value
         guard write(value, forKey: key) else { return }
         record(value, forKey: key)

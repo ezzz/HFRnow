@@ -443,6 +443,11 @@ extension AccountsModel {
         }
     }
 
+    /// Makes every `persistSession` that already read its jar skip its write (`loginSaves`, as a re-login or an adoption does).
+    func fenceWriteBacks() {
+        for row in rows { loginSaves[row.id, default: 0] += 1 }
+    }
+
     /// Installs the replaced accounts of `book`: a new session for an account this device had none for, the stored
     /// credentials for an existing one, each to be checked (`ids`). An existing session that a check or a login confirmed
     /// with the same login is left alone (#1276): HFR sends `md_user` and `md_passs` again with a new expiry on every

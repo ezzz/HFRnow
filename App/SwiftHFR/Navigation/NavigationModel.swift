@@ -97,7 +97,8 @@ final class NavigationModel {
     /// filter offered and a login wall shown as a plain notice. Those lists reload (the ones on screen now, the others when shown
     /// again); a list that already says logged out sends nothing.
     func sessionDidExpireUnderLoggedOutHome() async {
-        let signedIn = topicLists.filter { $0.value.isSignedIn }
+        // A list still loading has no page yet but took the session's answer: it lands signed in, so it counts too.
+        let signedIn = topicLists.filter { $0.value.isSignedIn || $0.value.isLoadingPage }
         for list in signedIn.values { list.sessionDidChange() }
         for source in Set([selectedSource, openedCategory].compactMap { $0 }) {
             await signedIn[source]?.reloadAfterSessionChange()
