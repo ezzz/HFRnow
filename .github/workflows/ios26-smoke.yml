@@ -2,8 +2,8 @@ name: iOS 26 smoke
 
 # The minimum system is iOS 26.0 (#1688). The main CI job (ci.yml, "App build + tests (iOS 27 simulator)") stays on iOS 27;
 # this one builds the whole app and its tests for an iOS 26 simulator and runs a smoke subset: the hosted tests whose values
-# depend on the system. Not a required check: it runs on every push to dev-swift, and on a PR that carries the label `ios26`
-# (a macOS runner is the scarce resource, #477), ready or draft. It follows the Mac CI workaround flag (#1637): flag on, no
+# depend on the system. Not a required check: it runs on a push to dev-swift that touches App/, Packages/ or this file,
+# and on a PR that carries the label `ios26` (a macOS runner is the scarce resource, #477), ready or draft. It follows the Mac CI workaround flag (#1637): flag on, no
 # macOS runner.
 
 on:
