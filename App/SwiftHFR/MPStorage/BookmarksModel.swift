@@ -39,6 +39,14 @@ final class BookmarksModel {
         return mpStorage.isOn && mpStorage.isEnabled(.bookmarks) ? .syncing : .notSyncing
     }
 
+    /// The prompt logged out, as Favoris and Messages show it: no account adds one, a current account signs in again (#1553).
+    func signInPrompt(current: AccountRow?) -> SignInPrompt? {
+        guard state == .signedOut else { return nil }
+        return SignInPrompt.make(
+            current: current, title: "Connecte-toi pour voir tes bookmarks", systemImage: "bookmark", loading: "tes bookmarks"
+        )
+    }
+
     /// The list, newest first; empty unless the account syncs its bookmarks.
     var bookmarks: [MPStorageBookmark] { BookmarkList.bookmarks(in: mpStorage?.document(for: .bookmarks)) }
 

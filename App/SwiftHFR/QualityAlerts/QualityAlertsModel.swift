@@ -37,59 +37,24 @@ final class QualityAlertsModel {
         var title: String { TopicTitle.displayed(item.topicTitle) }
     }
 
-    /// Why the list could not be shown.
-    enum Failure: Equatable, Sendable {
-        /// The build carries no usable AQ address.
-        case unavailable
-        /// No connection.
-        case offline
-        /// The service did not answer in time.
-        case timedOut
-        /// Any other failure, including an answer that is not the feed.
-        case other
-
-        init(_ error: AQError) {
-            switch error {
-            case .network(.offline): self = .offline
-            case .network(.timedOut): self = .timedOut
-            default: self = .other
-            }
-        }
-
-        /// Short title, in French.
-        var title: String {
-            switch self {
-            case .unavailable: "Alertes Qualitay indisponibles"
-            case .offline: "Pas de connexion"
-            case .timedOut: "Le service ne répond pas"
-            case .other: "Chargement impossible"
-            }
-        }
-
-        /// What happened, in French.
-        var detail: String {
-            switch self {
-            case .unavailable: "Cette version n'a pas d'adresse pour le service des Alertes Qualitay."
-            case .offline: "Vérifie ta connexion puis réessaie."
-            case .timedOut: "Le service des Alertes Qualitay n'a pas répondu à temps. Réessaie dans un moment."
-            case .other: "La liste des Alertes Qualitay n'a pas pu être lue. Réessaie dans un moment."
-            }
-        }
-    }
-
     /// The date before which nothing was ever checked (legacy default `Tue, 1 JAN 2010`, `AQTableViewController.m:303`).
     static let neverChecked = Date(timeIntervalSince1970: 1_262_304_000)
 
+    /// The list's load, with the rules every list shares (#1553): one load at a time, the rows stay while a reload runs or fails,
+    /// a load that nobody superseded finishes even when the screen that asked is gone, an unrequested cancellation is retried once.
+    let loader = ContentLoader<[Row]>()
     /// The rows of the list, hidden category removed; empty until a load succeeded.
-    private(set) var rows: [Row] = []
+    var rows: [Row] { loader.value ?? [] }
     /// Items newer than the last time the list was shown: the Plus badge.
     private(set) var unreadCount = 0
     /// The list is loading.
-    private(set) var isLoading = false
+    var isLoading: Bool { loader.isLoading }
     /// Why the last load failed; the rows of an earlier success stay on screen.
-    private(set) var failure: Failure?
+    var failure: ListLoadError? { loader.error }
     /// A load has ended, in success or failure (the empty state is only true after it).
-    private(set) var hasLoaded = false
+    var hasLoaded: Bool { loader.value != nil || loader.error != nil }
+    /// The build carries no usable AQ address: there is nothing to load and nothing to retry.
+    var isUnavailable: Bool { source == nil }
 
     @ObservationIgnored private let source: (any QualityAlertsSource)?
     @ObservationIgnored private let visibility: ForumVisibility
@@ -101,7 +66,6 @@ final class QualityAlertsModel {
     @ObservationIgnored private let launchFeed: QualityAlertsLaunchFeed
     /// Taken by every request that may change `unreadCount`; only the newest one applies.
     @ObservationIgnored private var countTicket = 0
-    @ObservationIgnored private var loadTicket = 0
 
     /// Creates the model; `source` is nil when the build carries no AQ address.
     init(
@@ -160,47 +124,33 @@ final class QualityAlertsModel {
         unreadCount = AQClient.newCount(in: visible, since: lastCheck)
     }
 
-    /// Loads the list, then marks it seen: the last check becomes now and the badge 0, after the rows are set (a failure marks
-    /// nothing). A load that is overtaken by a newer one is dropped.
+    /// Loads the list, then marks it seen: the last check becomes now and the badge 0, after the rows are set (a failure, a stopped
+    /// load or one overtaken by a newer load marks nothing).
     func load() async {
-        guard let source else {
-            failure = .unavailable
-            hasLoaded = true
-            return
-        }
+        guard let source else { return }
         // A count request already in flight predates this visit: it must not bring the badge back.
         countTicket += 1
-        loadTicket += 1
-        let ticket = loadTicket
         let lastCheck = self.lastCheck
-        isLoading = true
-        do throws(AQError) {
-            // A cancellation nobody asked for is asked once more (#1191).
-            let items = try await retryingUnrequestedCancellation(cancelledAs: .network(.cancelled)) {
-                () async throws(AQError) -> [AQFeedItem] in try await source.feed()
-            }
-            launchFeed.keep(items)
-            let visible = await visibleItems(items)
-            guard ticket == loadTicket else { return }
-            rows = visible.map { Row(item: $0, isNew: AQClient.isNew($0, since: lastCheck), target: Self.target(of: $0)) }
-            failure = nil
-            store.set(now(), for: SettingKey.aqLastCheck)
-            // A count that started while this load ran read the old last check and may land after it: drop it too.
-            countTicket += 1
-            unreadCount = 0
-        } catch {
-            guard ticket == loadTicket else { return }
-            if case .network(.cancelled) = error, Task.isCancelled {
-                // The screen went away (a tab switch cancels its task): not a failure and not an empty list. Nothing was learned,
-                // so `hasLoaded` stays as it was and the screen asks again when it comes back. A cancellation nobody asked for
-                // came twice: it ends the load as a failure below, never as "Chargement…" for ever (#1191).
-                isLoading = false
-                return
-            }
-            failure = Failure(error)
+        let applied = await loader.load { [weak self] () async throws(ListLoadError) -> [Row] in
+            guard let self else { return [] }
+            return try await self.read(source, since: lastCheck)
         }
-        isLoading = false
-        hasLoaded = true
+        guard applied else { return }
+        store.set(now(), for: SettingKey.aqLastCheck)
+        // A count that started while this load ran read the old last check and may land after it: drop it too.
+        countTicket += 1
+        unreadCount = 0
+    }
+
+    /// Stops the load in flight, keeping the rows (the window went away, #1404); true when there was one.
+    func suspendLoad() -> Bool { loader.suspend() }
+
+    /// The rows of the feed as of `lastCheck`: a failure of the service is a failure of the list, never an empty one.
+    private func read(_ source: any QualityAlertsSource, since lastCheck: Date) async throws(ListLoadError) -> [Row] {
+        let items: [AQFeedItem]
+        do throws(AQError) { items = try await source.feed() } catch { throw ListLoadError(error) }
+        launchFeed.keep(items)
+        return await visibleItems(items).map { Row(item: $0, isNew: AQClient.isNew($0, since: lastCheck), target: Self.target(of: $0)) }
     }
 
     /// `items` without the hidden category when the viewer is logged out or is the review account (Q-7).
@@ -218,4 +168,36 @@ final class QualityAlertsModel {
     private static func target(of item: AQFeedItem) -> ReaderTarget? {
         ReaderTarget(link: item.link.absoluteString)
     }
+}
+
+extension ListLoadError {
+    /// A failed read of the AQ feed. The service's own name stays in the timeout text: it is not the forum (#1553).
+    init(_ error: AQError) {
+        switch error {
+        case .network(.timedOut): self = .serviceTimedOut(service: "Le service des Alertes Qualitay")
+        case .network(let network): self = ListLoadError(network)
+        case .invalidBaseURL, .invalidTopicID, .http, .redirected, .invalidResponse: self = .other
+        }
+    }
+}
+
+/// One visit of the Alertes Qualitay screen, for `sceneAwareListLoad` (#1404): it asks for the list once per screen, not per
+/// appearance (legacy builds a new view model on every push, `PlusTab.swift:38` @ 87fe0d1c, so each visit fetches and marks the
+/// list seen, while coming back from a message keeps the screen and its list). The model is shared with the Plus badge.
+@MainActor
+final class QualityAlertsVisit: SceneAwareList {
+    private let model: QualityAlertsModel
+    private var hasRequested = false
+
+    init(model: QualityAlertsModel) { self.model = model }
+
+    func onAppear() async {
+        guard !hasRequested else { return }
+        hasRequested = true
+        await model.load()
+    }
+
+    func suspendLoad() -> Bool { model.suspendLoad() }
+    var hasSuspendedLoad: Bool { model.loader.wasSuspended }
+    func retry() async { await model.load() }
 }
