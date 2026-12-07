@@ -89,12 +89,16 @@ struct QualityAlertRow: View {
     @Environment(\.listDensity) private var density
 
     var body: some View {
-        if row.target != nil {
-            Button(action: open) { content }
-                .buttonStyle(.plain)
-        } else {
-            content
+        // The insets sit outside the button: a list ignores `listRowInsets` set inside a button's label.
+        Group {
+            if row.target != nil {
+                Button(action: open) { content }
+                    .buttonStyle(.plain)
+            } else {
+                content
+            }
         }
+        .listRowInsets(density.rowInsets)
     }
 
     private var content: some View {
@@ -112,7 +116,6 @@ struct QualityAlertRow: View {
         .themedRowText()
         .accessibilityElement(children: .combine)
         .accessibilityValue(row.accessibilityState)
-        .listRowInsets(density.rowInsets)
     }
 }
 

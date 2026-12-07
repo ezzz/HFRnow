@@ -1,3 +1,4 @@
+import HFRStorage
 import SwiftUI
 @testable import SwiftHFR
 import Testing
@@ -18,9 +19,14 @@ struct TitledInfoRowHostedTests {
     private func height(
         density: ListDensity = .regular, size: DynamicTypeSize = .large, info: RowInfo = Self.info
     ) async throws -> CGFloat {
+        try await height(of: TitledInfoRow(title: Self.title, info: info), density: density, size: size)
+    }
+
+    /// The height of `row` laid out 402 pt wide.
+    private func height(of row: some View, density: ListDensity = .regular, size: DynamicTypeSize = .large) async throws -> CGFloat {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let box = InfoRowSizeBox()
-        let view = TitledInfoRow(title: Self.title, info: info)
+        let view = row
             .frame(width: Self.width, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGSize.self, of: \.size) { box.size = $0 }
@@ -64,5 +70,30 @@ struct TitledInfoRowHostedTests {
         let withInfo = try await height()
         let without = try await height(info: RowInfo())
         #expect(withInfo > without, "with \(withInfo), without \(without)")
+    }
+
+    // MARK: The callers that did not follow the density before
+
+    /// A bookmark row follows « Mode compact » and stacks its two sides at an accessibility size (the row had neither).
+    @Test func aBookmarkRowFollowsTheDensityAndStacks() async throws {
+        let row = BookmarkRow(bookmark: sampleBookmark())
+        let regular = try await height(of: row, density: .regular)
+        let compact = try await height(of: row, density: .compact)
+        #expect(compact > 0 && compact < regular, "regular \(regular), compact \(compact)")
+        let large = try await height(of: row)
+        let stacked = try await height(of: row, size: .accessibility3)
+        #expect(stacked > large * 2, "large \(large), accessibility3 \(stacked)")
+    }
+
+    /// An alert row follows « Mode compact » too.
+    @Test func anAlertRowFollowsTheDensity() async throws {
+        let model = QualityAlertsTestSupport.model(
+            source: FakeQualityAlertsSource(items: try QualityAlertsTestSupport.capturedItems()), store: InMemorySettingsStore()
+        )
+        await model.load()
+        let alert = try #require(model.rows.first)
+        let regular = try await height(of: QualityAlertRow(row: alert, now: .now) {}, density: .regular)
+        let compact = try await height(of: QualityAlertRow(row: alert, now: .now) {}, density: .compact)
+        #expect(compact > 0 && compact < regular, "regular \(regular), compact \(compact)")
     }
 }
