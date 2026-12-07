@@ -125,12 +125,13 @@ struct BBCodeNestingCaptureTests {
     }
 
     @Test("The quote form of a message: [quotemsg=<M>,<rank in the topic>,<author id>], the requested ref on page 193", arguments: [
-        ("R1739d-quote-form-nested-quotes-message", "R1739d", deep, 11, 7691, 3),
-        ("R1739e-quote-form-quotes-in-quotes-message", "R1739e", mixed, 20, 7700, 9)
+        ("R1739d-quote-form-nested-quotes-message", deep, 11, 7691, 3),
+        ("R1739e-quote-form-quotes-in-quotes-message", mixed, 20, 7700, 9)
     ])
-    func prefillOpening(capture: String, meta: String, numreponse: Int, ref: Int, rank: Int, openings: Int) throws {
+    func prefillOpening(capture: String, numreponse: Int, ref: Int, rank: Int, openings: Int) throws {
         let source = try Self.prefill(capture)
-        let request = try Fixture.capture(meta + ".meta", extension: "json")
+        // The meta file is named by the capture id, the part before the first dash (`R1739d`).
+        let request = try Fixture.capture(String(capture.prefix { $0 != "-" }) + ".meta", extension: "json")
         #expect(request.contains("numrep=\(numreponse)&ref=\(ref)&page=193&"))
         // The second value is not the URL's `ref`: it equals (page - 1) × 40 + ref here (HFR-PROTOCOL §6c "#1739").
         #expect(rank == 192 * 40 + ref)
