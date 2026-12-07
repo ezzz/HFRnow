@@ -90,7 +90,7 @@ struct BarsPlacementTableTests {
     /// the table, the same on every row of it, whatever the display kind.
     @Test(arguments: [
         (UIUserInterfaceIdiom.phone, true, ComposerPlacement.docked), (.phone, false, .cover),
-        (.pad, true, .sheet), (.pad, false, .sheet),
+        (.pad, true, .sheet), (.pad, false, .sheet)
     ])
     func theComposerPlacementFollowsTheRootsIdiomAndTheSwitch(idiom: UIUserInterfaceIdiom, modern: Bool, expected: ComposerPlacement) {
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
@@ -101,16 +101,27 @@ struct BarsPlacementTableTests {
     /// The whole grid of the rule's inputs against literal answers written before #1549 touched the signals: the refactor moves no
     /// placement. Each line fails if its rule changes (an input that now answers differently).
     @Test func everyInputOfTheRuleAnswersAsBefore() {
-        // (isPortrait, one-sided, inset) per window; the answers per kind, for a phone: cover, inner, other.
-        let windows: [(WindowShape, cover: Bool, inner: Bool, other: Bool)] = [
-            (WindowShape(isPortrait: true, horizontalSafeAreaInset: 0), true, false, false),
-            (WindowShape(isPortrait: false, horizontalSafeAreaInset: 0), true, true, false),
-            (WindowShape(isPortrait: true, horizontalSafeAreaInset: 44), true, false, false),
-            (WindowShape(isPortrait: false, horizontalSafeAreaInset: 59), true, true, false),
-            (WindowShape(isPortrait: true, horizontalSafeAreaInset: 44, hasOneSidedInset: true), true, true, true),
-            (WindowShape(isPortrait: false, horizontalSafeAreaInset: 44, hasOneSidedInset: true), true, true, true),
+        struct Case {
+            var window: WindowShape
+            var cover: Bool
+            var inner: Bool
+            var other: Bool
+        }
+        let windows = [
+            Case(window: WindowShape(isPortrait: true, horizontalSafeAreaInset: 0), cover: true, inner: false, other: false),
+            Case(window: WindowShape(isPortrait: false, horizontalSafeAreaInset: 0), cover: true, inner: true, other: false),
+            Case(window: WindowShape(isPortrait: true, horizontalSafeAreaInset: 44), cover: true, inner: false, other: false),
+            Case(window: WindowShape(isPortrait: false, horizontalSafeAreaInset: 59), cover: true, inner: true, other: false),
+            Case(
+                window: WindowShape(isPortrait: true, horizontalSafeAreaInset: 44, hasOneSidedInset: true),
+                cover: true, inner: true, other: true
+            ),
+            Case(
+                window: WindowShape(isPortrait: false, horizontalSafeAreaInset: 44, hasOneSidedInset: true),
+                cover: true, inner: true, other: true
+            )
         ]
-        for (window, cover, inner, other) in windows {
+        for (window, cover, inner, other) in windows.map({ ($0.window, $0.cover, $0.inner, $0.other) }) {
             #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .duoCover, window: window) == cover, "\(window)")
             #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .duoInner, window: window) == inner, "\(window)")
             #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .other, window: window) == other, "\(window)")
@@ -118,6 +129,21 @@ struct BarsPlacementTableTests {
                 #expect(!PhoneDisplayPolicy.barsInSideColumn(isPhone: false, kind: kind, window: window), "\(window) on a non-phone")
             }
         }
+    }
+
+    /// Outside the roots (a reader hosted alone, a preview) the device's idiom stands in.
+    @Test func withoutARootTheDevicesIdiomStandsIn() {
+        #expect(ComposerPlacement.isPhone(rootIdiom: nil) == (UIDevice.current.userInterfaceIdiom == .phone))
+    }
+
+    /// #1549: `RootLayout` publishes the idiom it decided, so a descendant reads it and not the device.
+    @Test func theRootPublishesItsIdiomToItsDescendants() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appending(path: "SwiftHFR/Root/RootNavigationView.swift"),
+            encoding: .utf8
+        )
+        #expect(source.contains(".environment(\\.rootLayoutIdiom, idiom)"))
     }
 
     /// The placements read the one rule: no screen asks the display kind itself (`git grep duoCover` finds the policy only).
