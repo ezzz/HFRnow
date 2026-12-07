@@ -106,6 +106,7 @@ Captures (`Fixtures/captures/`, LOT-001, anonymized) and the LOT-003 oracles (`F
 | R32a, R32b | poll page, logged out / in | all trailer variants |
 | RA1–RA4, RU1, RU2 | MP threads, both views | `bas` anchor, own posts, avatar (RU2), 1–5 posts |
 | RA5 | deleted conversation | no block |
+| R1739a | page 193 of topic 44688, anonymous (#1739) | two BBCode nesting test messages: four quote kinds up to five deep, code, fixed, spoilers; difference 9 |
 
 ### Oracle coverage (ADR 0004)
 
@@ -158,6 +159,10 @@ and `result.render` (LOT-033, app).
    the second child of `messCase2`; legacy prepends it to `dicoHTML` (`ParseMessagesOperation.m:364-368` @ 2440d79), the port reads the `para`
    element only. `MessageBlockOracleTests` checks that the oracle's `dicoHTML` starts with exactly that link on R122c (and on no other case), strips it and compares the rest. The
    link's target (`numreponse`, `quote_only=0`) is not modelled: nothing consumes it yet.
+9. **No serializer whitespace inside `pre`.** Legacy's `dicoHTML` is libxml2's serialization, which can write a line break inside a `pre`
+   (`R1739a` message 19, #1739: before the closing `div` of a `[code=javascript]` line), and the text of a `pre` keeps its whitespace; the
+   port's content is the page's own bytes. `MessageBlockOracleTests` (`serializerWhitespaceInPre`) checks that the two texts differ and are
+   equal once whitespace is ignored, then compares the shapes as usual.
 
 ## Learnings
 
