@@ -32,6 +32,8 @@ struct LiveOfflinePageFetcher: OfflinePageFetching {
         }
         // Only the canonical URL says which page HFR served; without it nothing can be filed under a page number.
         guard let location = fetched.location, location.topic == topic.topic else { throw .unreadable }
+        // A page whose content the normaliser would refuse is saved now and fails when read offline (`savedPageUnreadable`):
+        // the normaliser is not run for a yes/no question.
         // "Has at least one message" needs the block parser alone, on one document: no metadata, action, poll or normalisation (#1497).
         let hasMessage: Bool
         do throws(ParsingError) {
@@ -39,7 +41,11 @@ struct LiveOfflinePageFetcher: OfflinePageFetching {
         } catch {
             throw .unreadable
         }
-        guard hasMessage else { throw .unreadable }
+        guard hasMessage else {
+            // HFR's maintenance page is reported as such, as when the full pipeline classified an empty page (#1497).
+            _ = try LiveTopicPageSource.notice(in: fetched.page.text, pageURL: fetched.page.finalURL)
+            throw .unreadable
+        }
         return FetchedOfflinePage(html: fetched.page.text, page: location.page, servedAt: fetched.page.finalURL)
     }
 }

@@ -613,6 +613,8 @@ final class TopicReaderModel {
             let page = try await retryingUnrequestedCancellation(cancelledAs: .cancelled) {
                 () async throws(ListLoadError) -> ReaderPage in try await source.page(for: target)
             }
+            // Superseded or cancelled: `finish` drops the page, so the document is not built.
+            if Task.isCancelled { return .failure(.cancelled) }
             let html = TopicHTMLBuilder.document(
                 for: page, token: build.token, options: build.options, separatorAfter: build.separatorAfter
             )

@@ -116,7 +116,7 @@ struct LiveTopicPageSource: TopicPageSource {
 
     /// A page without any message may be one of HFR's message pages: the maintenance page and the `.hop` notices are
     /// read by the list parser's classification (LOT-022), so the reader shows HFR's text instead of "no message".
-    private static func notice(in html: String, pageURL: URL) throws(ListLoadError) -> String? {
+    static func notice(in html: String, pageURL: URL) throws(ListLoadError) -> String? {
         do throws(ListPageFailure) {
             return try TopicListParser.parse(html, pageURL: pageURL.absoluteString).notice
         } catch .malformed {

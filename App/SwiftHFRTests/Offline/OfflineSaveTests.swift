@@ -48,6 +48,21 @@ struct OfflineSaveTests {
         await #expect(throws: ListLoadError.unreadable) { try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil) }
     }
 
+    /// #1497 review: the save asks the block parser only, but an empty page is still classified, so HFR's maintenance text
+    /// (a body that starts with a paragraph, as the list parsers read it) reaches the user instead of "unexpected page".
+    @Test func aMaintenancePageIsReportedAsMaintenance() async throws {
+        let body = HTTPResponse(
+            statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"], url: try #require(URL(string: Self.canonical)),
+            body: Data("<html><body><p>Maintenance en cours</p></body></html>".utf8)
+        )
+        let fetcher = LiveOfflinePageFetcher(
+            fetcher: PageFetcher(session: MockTransport(replies: []), anonymous: MockTransport { _ in body })
+        )
+        await #expect(throws: ListLoadError.maintenance("Maintenance en cours")) {
+            try await fetcher.fetch(topic: OfflineCorpus.pizza, page: 1, servedAt: nil)
+        }
+    }
+
     @Test func theServedPageNumberFilesThePage() async throws {
         // R24: page 2202 asked, HFR serves 2201.
         let served = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_2201.htm"
