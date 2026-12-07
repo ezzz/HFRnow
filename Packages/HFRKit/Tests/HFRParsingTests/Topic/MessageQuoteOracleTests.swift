@@ -20,6 +20,22 @@ struct MessageQuoteOracleTests {
     private struct LegacyQuotes {
         var authors: [String] = []
         var anonymous = 0
+        /// Author quotes legacy read no author from: no `Topic` header, or one of 10 characters or fewer (`X :`, R1739a).
+        var unnamed = 0
+        /// Author quotes without a header of their own, which legacy's descendant search gave the header of a quote nested in
+        /// them (`findChildWithAttribute:`, `ParseMessagesOperation.m:199` @ 2440d79; the link-less `oldcitation` of R1739a).
+        /// LOT-032 intentional difference: the analyzer reads a quote's own header only, so these have no author.
+        var inherited = 0
+    }
+
+    /// The nearest enclosing quote table of an element (after legacy's rename, `citation` or `quote`).
+    private static func enclosingQuote(of element: Element) -> Element? {
+        var parent = element.parent()
+        while let current = parent {
+            if current.tagName() == "table", ["citation", "quote"].contains((try? current.attr("class")) ?? "") { return current }
+            parent = current.parent()
+        }
+        return nil
     }
 
     /// What legacy produced for one message, read from the oracle HTML.
@@ -28,14 +44,24 @@ struct MessageQuoteOracleTests {
         var result = LegacyQuotes()
         for table in try body.select("table") {
             let classes = try table.attr("class")
-            if classes == "citation", let author = try legacyAuthor(of: table) {
-                result.authors.append(author)
+            if classes == "citation" {
+                let header = try table.select("[class=Topic]").first()
+                if let header, enclosingQuote(of: header) !== table {
+                    result.inherited += 1
+                } else if let author = try legacyAuthor(of: table) {
+                    result.authors.append(author)
+                } else {
+                    result.unnamed += 1
+                }
             } else if classes == "quote" {
                 result.anonymous += 1
             }
         }
         return result
     }
+
+    /// The messages where legacy gave a header-less author quote the author of a quote nested in it, by « case index ».
+    static let inheritedHeaders = ["R1739a 10": 6, "R1739a 19": 2]
 
     @Test("Authors and counts equal what legacy derived", arguments: MessageBlockOracleTests.cases)
     func matchesLegacy(caseID: String) throws {
@@ -51,7 +77,10 @@ struct MessageQuoteOracleTests {
             // Exact: the legacy text keeps U+00A0 and U+200B, which the analyzer normalizes like `MessageBlock.author`.
             let legacyAuthors = legacy.authors.map { HFRText.normalizedPseudo($0.replacing("\u{00A0}", with: " ")) }
             #expect(quotes.compactMap(\.author) == legacyAuthors, "\(label): authors")
-            #expect(quotes.filter { $0.author == nil }.count == legacy.anonymous, "\(label): anonymous quotes")
+            #expect(
+                quotes.filter { $0.author == nil }.count == legacy.anonymous + legacy.unnamed + legacy.inherited, "\(label): no author"
+            )
+            #expect(legacy.inherited == Self.inheritedHeaders["\(caseID) \(expected.index)", default: 0], "\(label): inherited")
         }
     }
 
@@ -67,12 +96,14 @@ struct MessageQuoteOracleTests {
                 // Independent of the DOM: the header links in text order, `#t<n>` right before `class="Topic"`.
                 let fragments = block.contentHTML.matches(of: /#t([0-9]+)" class="Topic">/).compactMap { Int($0.output.1) }
                 #expect(quotes.compactMap(\.citedNumreponse) == fragments, "\(caseID) \(block.numreponse): cited numbers")
-                #expect(quotes.allSatisfy { $0.author != nil || $0.citedNumreponse == nil }, "\(caseID): anonymous has no link")
-                let tableOpens = block.contentHTML.matches(of: /<table class="(?:citation|quote)">/).count
+                // A quote with a link and no author has a header without « a écrit » (`X :`, R1739a message 2494690 only).
+                let verbless = block.contentHTML.matches(of: /#t[0-9]+" class="Topic">(?:(?!a écrit)[^<])*<\/a>/).count
+                #expect(quotes.filter { $0.author == nil && $0.citedNumreponse != nil }.count == verbless, "\(caseID): unnamed links")
+                let tableOpens = block.contentHTML.matches(of: /<table class="(?:citation|oldcitation|quote)">/).count
                 #expect(quotes.count == tableOpens, "\(caseID) \(block.numreponse): quote count")
             }
         }
-        #expect(total == 150, "126 citations + 9 anonymous quotes on the corpus (LOT-034 facts), plus R21's 15 again in P03m")
+        #expect(total == 246, "126 citations + 9 anonymous quotes on the corpus (LOT-034 facts), R21's 15 again in P03m, R1739a's 96")
     }
 
     @Test("The one nested quote of the corpus: an anonymous quote inside a citation (R28, R32a, R32b message 27)")

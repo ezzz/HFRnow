@@ -804,7 +804,11 @@ DISCOVER = tuple((label, re.compile(rx, re.I | re.S), group, mode) for label, rx
     # Topic and MP pages: the author cell; `b.s2` elsewhere (poll question) is not a member.
     ("post author", r"<td\b[^>]*\bclass=%smessCase1%s[^>]*>(?:(?!</td>).)*?<b\b[^>]*\bclass=%ss2%s[^>]*>(.*?)</b>"
      % (_Q, _Q, _Q, _Q), 1, "inner"),
-    ("quote header", r">\s*([^<>]{1,80}?)\s+a\s+%scrit\s*:" % _E, 1, "name"),
+    # `table.oldcitation` without a link (live R1739a, #1739): `<b class="s1">X a écrit </b> :`, the colon after the `b`.
+    ("quote header", r">\s*([^<>]{1,80}?)\s+a\s+%scrit\s*(?:</b>\s*)?:" % _E, 1, "name"),
+    # A citation header link without « a écrit » (`<a … class="Topic">X :</a>`, live R1739a, #1739).
+    ("quote header (no verb)", r"<a\b[^>]*\bclass=%sTopic%s[^>]*>\s*((?:(?!\ba\s+%scrit)[^<>:]){1,80}?)\s*:\s*</a>"
+     % (_Q, _Q, _E), 1, "name"),
     ("edit notice", r"%sdit%s\s+par\s+([^<>]{1,80}?)\s+le\b" % (_E, _E), 1, "name"),
     # HFR writes raw spaces and apostrophes in these values (live R10, R13u1, a pseudo may even end with
     # `'`): the value runs to `&`, `"`, `<`, `#` or a line end; inside a JS single-quoted string it also
@@ -2287,6 +2291,8 @@ _V_TEXT_ONE = {label: re.compile(rx, re.I | re.S) for label, rx in (
     )}
 # Phrases that hold a member only in one element: the profile page's h4, and action links.
 _V_TEXT_IN = {label: (tag, re.compile(rx, re.I | re.S)) for label, tag, rx in (
+    # A quote header whose colon follows the `b` (`table.oldcitation` without a link, live R1739a, #1739).
+    ("quote header", "b", r"^\s*(.+?)\s+a écrit\s*$"),
     ("profile header", "h4", r"^\s*Informations sur\s*:\s*(.+?)\s*$"),
     ("MP to text", "a", r"^\s*Envoyer un message privé à\s+(.+?)\s*$"),
     ("contact list text", "a", r"^\s*Ajouter\s+(.+?)\s+à votre liste de contacts"))}
@@ -2701,6 +2707,11 @@ class StructuralVerifier(html.parser.HTMLParser):
             if self.stack and self.stack[-1]["tag"] == tag:
                 for m in rx.finditer(data):
                     self._name(label, m.group(1))
+        # A citation header link without « a écrit » (`a.Topic` "X :", live R1739a, #1739).
+        if self.stack and self.stack[-1]["tag"] == "a" and "Topic" in self.stack[-1]["cls"]:
+            m = re.fullmatch(r"\s*((?:(?!\ba écrit)[^:]){1,80}?)\s*:\s*", data, re.I | re.S)
+            if m:
+                self._name("quote header", m.group(1))
 
     def close(self):
         super().close()

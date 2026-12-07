@@ -20,6 +20,14 @@ CASES = (
     ("quote_header", "quote header",
      '<table class="citation"><tr><td><b class="s1"><a href="/forum2.php?config=hfr.inc&amp;post=1#t2" '
      'class="Topic">%s a écrit :</a></b><br /><p>q</p></td></tr></table>' % N, [N], [">user1 a écrit :<"]),
+    # `table.oldcitation` without a link, the colon after the `b` (live R1739a, #1739).
+    ("quote_header_colon_after_b", "quote header",
+     '<table class="oldcitation"><tr class="none"><td><b class="s1">%s a écrit </b> :<br /><br />&nbsp;<br />q'
+     '</td></tr></table>' % N, [N], ['<b class="s1">user1 a écrit </b> :']),
+    # A citation header link without « a écrit » (live R1739a, #1739).
+    ("quote_header_no_verb", "quote header",
+     '<table class="citation"><tr class="none"><td><b class="s1"><a href="/hfr/x/y-sujet_1_1.htm#t1" '
+     'class="Topic">%s :</a></b><br /><br /><p>q</p></td></tr></table>' % N, [N], ['class="Topic">user1 :</a>']),
     ("edit_notice", "edit notice",
      '<div class="edited"><br />Message édité par %s le 11-11-2018&nbsp;à&nbsp;18:24:51</div>' % N, [N],
      ["édité par user1 le"]),
@@ -429,6 +437,7 @@ class CoverageTests(unittest.TestCase):
         # A new DISCOVER entry without a row here would go untested.
         covered = {
             "post author": "post_author", "quote header": "quote_header", "edit notice": "edit_notice",
+            "quote header (no verb)": "quote_header_no_verb",
             "url parameter": "param_pseudo_raw_space", "pseudo input": "pseudo_input",
             "pseudo input (value first)": "pseudo_input_value_first", "profile link": "profile_link_text",
             "MP link text": "mp_link_text", "unread by": "unread_by_list", "MP recipients": "recipients_list",
