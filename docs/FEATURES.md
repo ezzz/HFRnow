@@ -40,6 +40,7 @@ Every feature and lot follows these; a proposal that breaks one needs the operat
 - FEAT-019: LOT-103 (M2)
 - FEAT-020: LOT-095 (M3), LOT-138 (M5)
 - FEAT-021: LOT-149 (M5), LOT-150 (M5)
+- FEAT-022: study (#1747, M5); no lot until the operator decides
 
 ## Proposed by Bybifok (2026-10-26)
 
@@ -68,6 +69,7 @@ Source: Bybifok's proposal message, PRs [ezzz/HFRnow#3–#6](https://github.com/
 | FEAT-019 | **Upload history** on reho.st (local removal; server-side delete not evidenced) | 056, 071 | No delete API evidenced for guest uploads: local removal only, [spec](features/FEAT-019.md) | 4+ | low | done | [#163](https://github.com/ezzz/HFRnow/issues/163) |
 | FEAT-020 | **Opening HFR links in the app** (share, clipboard, universal links) | 020 | Q-1 decided (update of `hfrplus.red.super`); the site's AASA was reported to name this App ID (live check 2026-10-26, not captured): capture it, then verify on device | 4 | high | proposed | [#164](https://github.com/ezzz/HFRnow/issues/164) |
 | FEAT-021 | **iPad keyboard shortcuts** (J, K, Q, R, ⌘F) and **Spotlight** for read topics (from ultra-hfr) | — | — | 5 | low | proposed | [#165](https://github.com/ezzz/HFRnow/issues/165) |
+| FEAT-022 | **Lifecycle of uploaded images on img3** (study): retention shown or chosen at upload (`expiration`), deletion through `delete_url`, « gérer sur le site » | 056, 071, 103 | 🟠 `expiration` honoured? `delete_url` behaviour for a plain client? shared key's uploads kept for life? (write captures W1–W6) | 5 | low | spec ([spec](features/FEAT-022-img3-image-lifecycle.md)) | [#1747](https://github.com/ezzz/HFRnow/issues/1747) |
 
 ## Not to lose (legacy features missing from the proposals)
 
