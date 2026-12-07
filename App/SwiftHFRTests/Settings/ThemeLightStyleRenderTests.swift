@@ -9,8 +9,12 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ThemeLightStyleRenderTests {
-    private static let douxRow = (red: 0xFB, green: 0xFA, blue: 0xF7)
-    private static let douxSeparator = (red: 0xD6, green: 0xD3, blue: 0xC8)
+    private struct Rgb {
+        let red: Int, green: Int, blue: Int
+    }
+
+    private static let douxRow = Rgb(red: 0xFB, green: 0xFA, blue: 0xF7)
+    private static let douxSeparator = Rgb(red: 0xD6, green: 0xD3, blue: 0xC8)
 
     private var doux: ThemeAppearance {
         var appearance = ThemeAppearance.standard
@@ -70,7 +74,7 @@ struct ThemeLightStyleRenderTests {
         let data: [UInt8]
 
         /// Whether a pixel of the column `x` points from the left is within 3 of `colour` on each channel.
-        func contains(_ colour: (red: Int, green: Int, blue: Int), atX x: CGFloat = 150) -> Bool {
+        func contains(_ colour: Rgb, atX x: CGFloat = 150) -> Bool {
             let column = Int(x * scale)
             return (0..<height).contains { row in
                 let offset = (row * width + column) * 4
