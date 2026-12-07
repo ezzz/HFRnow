@@ -59,9 +59,11 @@ final class OneShotOverlay<Payload: OneShotPayload> {
         replays = 0
     }
 
-    /// An overlay still waiting (not playing, not held) is dropped: its day or window is over.
-    func dropWhileWaiting() {
-        if !isPlaying { current = nil }
+    /// The one out-of-season rule of every seasonal overlay (#1600): a payload that is not playing (waiting, or held) goes once
+    /// its window is over (`inSeason` false: the 14 July is over behind the keyboard, the packing days are over). What plays is
+    /// never cut by it: it finishes. The Fête nationale, the packing and the scheduler's activation all ask here.
+    func dropIfOutOfSeason(inSeason: Bool) {
+        if !inSeason, !isPlaying { current = nil }
     }
 
     /// `scene` became active (`true`) or left. What plays there stops when it leaves: replayed if it had only just begun,
@@ -77,19 +79,13 @@ final class OneShotOverlay<Payload: OneShotPayload> {
     }
 
     /// The payload `scene` may play now: the one it already plays, or the waiting one once `scene` is active, `screen` is clear
-    /// and no other scene plays it. Animations turned off before it played drop it, and so does a waiting one out of season
-    /// (`inSeason` false: the 14 July is over behind the keyboard). A held payload goes when its scene asks with a clear screen;
-    /// the call then returns nil.
-    func start(
-        for scene: UUID, screen: SeasonalThemeModel.ScreenState, animationsAllowed: Bool, inSeason: Bool = true
-    ) -> Payload? {
+    /// and no other scene plays it. Animations turned off before it played drop it. A held payload goes when its scene asks with
+    /// a clear screen; the call then returns nil. A caller whose season can end while the payload waits asks
+    /// `dropIfOutOfSeason` first.
+    func start(for scene: UUID, screen: SeasonalThemeModel.ScreenState, animationsAllowed: Bool) -> Payload? {
         guard let current else { return nil }
         if current.isHeld {
             if current.scene == scene, screen.allowsAlert { self.current = nil }
-            return nil
-        }
-        if current.scene == nil, !inSeason {
-            self.current = nil
             return nil
         }
         if let playing = current.scene { return playing == scene ? current : nil }
