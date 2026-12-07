@@ -41,7 +41,7 @@ struct SecondaryListsSourceTests {
         for piece in [".pullToRefresh(", "SignInPromptView(", "EmptyStateView(", ".buttonStyle(.plain)", "isAlternate:"] {
             #expect(bookmarks.contains(piece), "Bookmarks lost \(piece)")
         }
-        #expect(!(try Self.text("MPStorage/BookmarksModel.swift")).contains("ContentUnavailableView"))
+        #expect(!bookmarks.contains("ContentUnavailableView"), "Bookmarks draws its own state")
     }
 
     /// Logged out, Bookmarks asks to sign in as Favoris and Messages do: a button, not a grey sentence (#824, #1317).

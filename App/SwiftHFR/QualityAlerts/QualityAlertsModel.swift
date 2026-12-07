@@ -175,6 +175,8 @@ extension ListLoadError {
     init(_ error: AQError) {
         switch error {
         case .network(.timedOut): self = .serviceTimedOut(service: "Le service des Alertes Qualitay")
+        // Not `.server`: its text says « Erreur du forum », and this service is not the forum.
+        case .network(.httpStatus): self = .other
         case .network(let network): self = ListLoadError(network)
         case .invalidBaseURL, .invalidTopicID, .http, .redirected, .invalidResponse: self = .other
         }

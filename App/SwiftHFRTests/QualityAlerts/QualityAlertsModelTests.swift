@@ -174,9 +174,11 @@ struct QualityAlertsModelTests {
         let store = InMemorySettingsStore()
         let entered = AQGate()
         let release = AQGate()
-        let source = FakeQualityAlertsSource { (call: Int) async throws(AQError) -> [AQFeedItem] in
+        // As the real transport: a request whose task was cancelled answers `.cancelled`.
+        let source = FakeQualityAlertsSource { _ async throws(AQError) -> [AQFeedItem] in
             await entered.open()
             await release.wait()
+            if Task.isCancelled { throw .network(.cancelled) }
             return items
         }
         let model = Support.model(source: source, store: store)
@@ -185,8 +187,21 @@ struct QualityAlertsModelTests {
         pull.cancel()
         await release.open()
         await pull.value
+        // The loader's own task was not cancelled: the load finished and marked the list seen.
         #expect(model.rows.count == 25 && model.failure == nil)
         #expect(store.value(for: SettingKey.aqLastCheck) == Support.shownAt)
+    }
+
+    /// One screen asks once (the model is shared with the badge); a stopped load is asked again on return.
+    @Test func aVisitAsksOncePerScreenAndRetriesWhatWasStopped() async throws {
+        let source = FakeQualityAlertsSource(items: try Support.capturedItems())
+        let visit = QualityAlertsVisit(model: Support.model(source: source))
+        await visit.onAppear()
+        await visit.onAppear()
+        #expect(source.calls == 1)
+        #expect(!visit.hasSuspendedLoad && !visit.suspendLoad())
+        await visit.retry()
+        #expect(source.calls == 2)
     }
 
     /// The retry banner of every list: the rows stay and the failure is the shared `ListLoadError`, so `LoadFailureBanner` has
