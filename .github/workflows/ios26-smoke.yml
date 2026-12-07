@@ -107,8 +107,8 @@ jobs:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         run: >-
           xcodebuild build-for-testing -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
-          -destination "id=$SIMULATOR_ID" -disableAutomaticPackageResolution -skipPackagePluginValidation
-          CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+          -destination "id=$SIMULATOR_ID"
+          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Smoke tests (the suites whose values depend on the system)
         timeout-minutes: 30
         env:
