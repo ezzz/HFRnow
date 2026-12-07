@@ -6,8 +6,9 @@ import SwiftUI
 // default since #1690 (operator, 2026-12-07) and comes back with Réglages › Expérimental › « Pastille de page »
 // (`Experimental/PageBubble/`): then only at the end of the page, with the bottom refresh; the top refresh stays and the bottom one
 // is the same button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times when it is on; "Page …" opens the page
-// sheet (`ReaderPageSheet`); under a visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's readers since #431 hid it in the others,
-// #649) the controls are a strip above it, as the lists' pager (#565); at the end of a page the bubble is its own pill between
+// sheet (`ReaderPageSheet`); under a visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's
+// readers since #431 hid it in the others, #649) the controls are a strip above it, as the lists' pager (#565); at the end of a
+// page the bubble is its own pill between
 // ‹ › and refresh + reply (operator, #961); where the iPhone Duo lays the bars in its side column (cover screen, inner screen in
 // landscape) the rail keeps ‹ › and reply only, the bubble is a pill at the bottom and the end adds no second refresh (operator,
 // #1419, #1418). GAP-060.
@@ -166,10 +167,10 @@ struct ReaderPageControls: ToolbarContent {
     }
 }
 
-/// The glass strip under the page: draws `State.strip` (every pill above a visible tab bar, #649; the "N / M" bubble alone beside
-/// a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`. Under an open docked
-/// composer it is gone, kept height included, as the system bar is (#1569): it sat between the bar and the keyboard, a band of
-/// 52 pt on the iPhone Duo's cover screen.
+/// The glass strip under the page: draws `State.strip` (every pill above a visible tab bar, #649; the "N / M" bubble alone (with the
+/// option, #1690) beside a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`.
+/// Under an open docked composer it is gone, kept height included, as the system bar is (#1569): it sat between the bar and the
+/// keyboard, a band of 52 pt on the iPhone Duo's cover screen.
 struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
     /// The strip's height when it keeps one, whatever it shows: a glass pill of body text with its margin.
