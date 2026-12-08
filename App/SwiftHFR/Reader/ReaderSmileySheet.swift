@@ -1,10 +1,6 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/MessagesView.swift (MessageSmileySheetView :6125-6318, SmileySheetState :3010, the tap :4052) and
-// HFRswift/Wrapped/LinkItem.m (the `onClick` of a personal smiley :100-124) @ 87fe0d1c. Differences (#1682): the sheet is built on
-// the picker's model (the account's favourites, the wiki keywords) instead of legacy's `ReplySmileyCacheBridge`; without an account it
-// shows the image and the code only (legacy kept the favourites in a device cache); the tap is checked again here, as every claim of
-// the page.
+// #1682: a tap on a personal smiley of a message, as legacy (the sheet is below; the pointer sits on its type).
 /// What a tap on a personal smiley of a message may open: the page's `alt` and `src` are claims, so the code must be a smiley code
 /// and the image a personal smiley of the forum's image host (legacy only wired `images/perso/` smileys, `LinkItem.m:100`).
 enum ReaderSmileyTap {
@@ -14,7 +10,7 @@ enum ReaderSmileyTap {
         guard trimmed.hasPrefix("[:"), trimmed.hasSuffix("]"), trimmed.count > 3,
               let url = URL(string: src), url.scheme?.lowercased() == "https",
               url.host()?.lowercased() == ImagePolicy.forumImageHost, ImagePolicy.classify(url) == .forum,
-              url.path().hasPrefix("/images/perso/") else { return nil }
+              url.port == nil, url.path().hasPrefix("/images/perso/"), !url.pathComponents.contains("..") else { return nil }
         return PickerSmiley(code: trimmed, imageURL: url)
     }
 }
@@ -25,6 +21,11 @@ struct ReaderSmileyItem: Identifiable {
     let smiley: PickerSmiley
 }
 
+// Port of HFRswift/Swift/MessagesView.swift (MessageSmileySheetView :6125-6318, SmileySheetState :3010, the tap :4052) and
+// HFRswift/Wrapped/LinkItem.m (the `onClick` of a personal smiley :100-124) @ 87fe0d1c. Differences (GAP-1682, #1682): the sheet is
+// built on the picker's model (the account's favourites, the wiki keywords) instead of legacy's `ReplySmileyCacheBridge`; without an
+// account it shows the image and the code only (legacy kept the favourites in a device cache); the tap is checked again here, as
+// every claim of the page; the image shows a spinner until it is there (`SmileyThumbnailView` reports no failure, so it stays when the image cannot be had; the code stays below; legacy says « Image indisponible »).
 /// The sheet of a tapped smiley: its image, its code, the favourite toggle and the wiki keywords (legacy `MessageSmileySheetView`).
 struct ReaderSmileySheet: View {
     let smiley: PickerSmiley
@@ -73,6 +74,11 @@ struct ReaderSmileySheet: View {
             }
         }
         .presentationDetents([.medium])
+        // The result of the favourite is read out (the toast is never cleared under VoiceOver), as the picker does.
+        .task(id: picker?.noticeSerial) {
+            guard let notice = picker?.notice else { return }
+            AccessibilityNotification.Announcement(notice).post()
+        }
         .task { await picker?.loadFavorites() }
         .task { await picker?.search?.loadKeywords(for: smiley.code) }
         .onDisappear { picker?.search?.resetKeywords() }
@@ -83,7 +89,7 @@ struct ReaderSmileySheet: View {
             .padding(6)
             .scaleEffect(isCompact ? 0.7 : 0.95)
             .animation(.easeInOut(duration: 0.16), value: isCompact)
-            .overlay { if !hasImage { Text("Image indisponible").font(.footnote).foregroundStyle(.secondary) } }
+            .overlay { if !hasImage { ProgressView() } }
             .padding(.horizontal, 34)
             .frame(maxWidth: .infinity, minHeight: 124, maxHeight: 124)
             .background(Color.secondary.opacity(0.12), in: .rect(cornerRadius: 14))

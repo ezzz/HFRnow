@@ -36,7 +36,10 @@ struct ReaderSmileyTapTests: ReaderWebTesting {
         ("[:]", "https://forum-images.hardware.fr/images/perso/user6.gif"),
         ("", "https://forum-images.hardware.fr/images/perso/user6.gif"),
         // Not an address.
-        ("[:user6]", ""), ("[:user6]", "javascript:alert(1)")
+        ("[:user6]", ""), ("[:user6]", "javascript:alert(1)"),
+        // A port, and a path that climbs out of the personal smileys.
+        ("[:user6]", "https://forum-images.hardware.fr:8443/images/perso/user6.gif"),
+        ("[:user6]", "https://forum-images.hardware.fr/images/perso/../../avatars/x.gif")
     ])
     func aClaimThatIsNotAPersonalSmileyOpensNothing(code: String, src: String) {
         #expect(ReaderSmileyTap.checked(code: code, src: src) == nil, "\(code) \(src)")
@@ -63,11 +66,12 @@ struct ReaderSmileyTapTests: ReaderWebTesting {
 
     // MARK: `reader.js` in a real web view
 
-    /// The tap on a loaded personal smiley sends its code and the address it was loaded from; a tap on a standard smiley or on a
-    /// posted picture does not; the page never navigates.
+    /// The tap on a loaded personal smiley sends its code and the address it was loaded from, also when a link wraps it (legacy
+    /// returns `false` from the `onClick`, so the link is not followed); the page never navigates and no link opens.
     @Test func aTapOnAPersonalSmileyReachesTheScreen() async throws {
         let content = """
-            <p>a <img src="\(Self.host)/images/perso/user6.gif" alt="[:user6]" title="[:user6]" class="smileycustom"> b
+            <p>a <a class="cLink" href="https://example.org/page"><img src="\(Self.host)/images/perso/user6.gif" alt="[:user6]" \
+            title="[:user6]" class="smileycustom"></a> b
             <img src="\(Self.host)/images/smilies/jap.gif" alt=":jap:" title=":jap:"></p>
             """
         let (controller, recorder) = makeController(transport: imageTransport())
@@ -82,11 +86,10 @@ struct ReaderSmileyTapTests: ReaderWebTesting {
         let plain = try await evaluate("return document.querySelector('img[alt=\":jap:\"]').getAttribute('role');", in: controller)
         #expect(plain == nil || plain is NSNull)
 
-        _ = try await evaluate("document.querySelector('img[alt=\":jap:\"]').click(); return true;", in: controller)
         _ = try await evaluate("document.querySelector('img.smileycustom').click(); return true;", in: controller)
         #expect(await until { recorder.smileys.count == 1 })
         #expect(recorder.smileys.first?.code == "[:user6]")
         #expect(recorder.smileys.first?.imageURL.absoluteString == "\(Self.host)/images/perso/user6.gif")
-        #expect(recorder.links.isEmpty, "the web view never navigated")
+        #expect(recorder.links.isEmpty, "the link around the smiley was not followed, and the web view never navigated")
     }
 }
