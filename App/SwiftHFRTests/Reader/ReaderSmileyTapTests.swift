@@ -75,6 +75,13 @@ struct ReaderSmileyTapTests: ReaderWebTesting {
         #expect(await until { recorder.ready == [1] })
         #expect(await settled(controller))
 
+        // VoiceOver: the personal smiley is a named button, a standard one stays a plain image (#1682 acceptance criteria).
+        let role = "const s = document.querySelector('img.smileycustom'); return [s.getAttribute('role'), s.getAttribute('aria-label')];"
+        let named = try #require(try await evaluate(role, in: controller) as? [String])
+        #expect(named == ["button", "Smiley [:user6], ouvrir la fiche"])
+        let plain = try await evaluate("return document.querySelector('img[alt=\":jap:\"]').getAttribute('role');", in: controller)
+        #expect(plain == nil || plain is NSNull)
+
         _ = try await evaluate("document.querySelector('img[alt=\":jap:\"]').click(); return true;", in: controller)
         _ = try await evaluate("document.querySelector('img.smileycustom').click(); return true;", in: controller)
         #expect(await until { recorder.smileys.count == 1 })

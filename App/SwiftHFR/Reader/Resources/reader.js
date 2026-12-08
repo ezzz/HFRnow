@@ -55,6 +55,11 @@
       const alt = img.getAttribute("alt") || "";
       if (alt === "" || alt === src || /^https?:/i.test(alt)) { img.setAttribute("alt", "Image"); }
     }
+    // A personal smiley of a message is a button for VoiceOver (its tap opens the smiley sheet, #1682); its `alt` is the code.
+    if (img.classList.contains("smileycustom") && img.closest(".content, .signature")) {
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-label", "Smiley " + (img.getAttribute("alt") || "") + ", ouvrir la fiche");
+    }
     // The viewer's list is the original `src` of the pictures this script loaded (the attribute itself is the proxied URL).
     img.dataset.viewerSrc = src;
     img.setAttribute("src", proxied(src));
