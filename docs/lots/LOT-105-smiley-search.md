@@ -24,7 +24,7 @@ Legacy `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional refere
 | GAP | Difference | Class |
 |---|---|---|
 | GAP-088 | A text under 3 characters shows why ("Saisissez au moins 3 caractères…") above the field; legacy silently did nothing | b·needed (acceptance criterion of #196) |
-| GAP-088 | No search button: the keyboard's « Rechercher » submits (legacy has a magnifier button, `AnswerView.swift:2210-2222` @ `87fe0d1c`) | b |
+| GAP-088 | No search button: the keyboard's « Rechercher » submits (legacy has a magnifier button, `AnswerView.swift:2218-2226` @ `87fe0d1c`) | b |
 | GAP-088 | « Tous les mots clés » is on by default; legacy's is off (`AnswerView.swift:2033` @ `87fe0d1c`). A value already set, in legacy or SwiftHFR, is kept (#1684, operator 2026-12-07) | b·operator |
 | GAP-088 | A search that failed (offline, HFR answer unreadable) says so with a reason and "Retour aux smileys"; legacy showed "Aucun smiley trouvé" (LESSONS 44: not found ≠ could not read) | b·needed |
 | GAP-088 | Results are listed once per code (HFR serves one twice, `R53c`); legacy's grid listed it twice | b·needed (the grid identifies cells by code) |

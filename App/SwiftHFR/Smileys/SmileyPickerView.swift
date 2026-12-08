@@ -5,7 +5,7 @@ import SwiftUI
 // LOT-185: the notice capsule is glass (GAP-221).
 // #600: the forum favourites are a section, and any smiley has a favourite action in its context menu.
 // #1684, #1692 (operator, 2026-12-07; reverses #600's field in the navigation bar): the search field is back at the bottom, as
-// legacy (`AnswerView.swift:2231-2235` @ 87fe0d1c), a glass field in a `safeAreaBar` with « Tous les mots clés » under it, so the
+// legacy (`AnswerView.swift:2180-2240` @ 87fe0d1c), a glass field in a `safeAreaBar` with « Tous les mots clés » under it, so the
 // switch sits between the field and the keyboard. The switch is on by default (legacy: off), `SmileySearchOptions`.
 /// The smiley panel of the reply sheet (legacy `CombinedSmileyPickerView`, `HFRswift/Swift/AnswerView.swift:1051` @ 2440d79).
 ///

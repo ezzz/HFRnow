@@ -211,13 +211,17 @@ struct GlassLeftoversTests {
         #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == false)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.2)
-        // The bar holds two rows (field, switch): taller than the switch alone, and something is drawn in the lower half of its
-        // right end, where the switch's track is (a column scan: the safe area under the bar is not known here).
-        #expect(bar.height > 70, "the bar is \(bar.height) pt: the field or the switch is missing")
-        let column = (5...9).map { CGPoint(x: bar.maxX - 40, y: bar.minY + bar.height * Double($0) / 10) }
+        // The bar holds two rows (field, switch). Probe only below the field (its glass capsule reaches about 9 pt below the text
+        // field): at the right end, where the switch's track is, down to the bar's bottom. A switch hidden by `.opacity(0)` or a
+        // condition draws nothing there, whatever the bar's height or safe area.
+        let field = try #require(frame(ofViewNamed: "TextField", in: screen.window), "no text field in the bar")
+        #expect(field.minY >= bar.minY, "the text field \(field) is outside the bar \(bar)")
+        let top = field.maxY + 12
+        #expect(top < bar.maxY - 4, "no room under the field \(field) in the bar \(bar)")
+        let column = stride(from: top, to: bar.maxY - 2, by: 4).map { CGPoint(x: bar.maxX - 40, y: $0) }
         let drawn = try await eventually(screen.window) {
             column.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
         }
-        #expect(drawn, "no switch in the lower half of the bar \(bar)")
+        #expect(drawn, "no switch under the field \(field) in the bar \(bar)")
     }
 }
