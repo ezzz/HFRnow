@@ -57,7 +57,7 @@ extension TopicListModel {
     /// legacy `Favorites.swift:412-434` @ 87fe0d1c gives `onFilterPosts` to every row, #1709) with a topic number, and only while
     /// no filter run is busy (#1162).
     func menuOffersFilter(_ topic: TopicSummary, filterIsBusy: Bool) -> Bool {
-        (source == .favorites || source == .flagged) && topic.topicID != nil && !filterIsBusy
+        source.isFavoritesList && topic.topicID != nil && !filterIsBusy
     }
 
     /// "Supprimer": removes the row's flag (legacy `removeFavoriteFlag`, the favourites list POST). On HFR's confirmation the
