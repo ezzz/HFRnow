@@ -22,6 +22,12 @@ struct SmileyPickerView: View {
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
     @AppStorage("AnswerView.smileys.search.allKeywords") private var requireAll = false
     @State private var searchPresented = false
+    @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The cells' colours and edge under the current theme (#1683).
+    private var cellLook: SmileyCellLook { .resolve(appearance, scheme: scheme, contrast: contrast) }
 
     private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
@@ -56,6 +62,7 @@ struct SmileyPickerView: View {
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 if model.search != nil, searchPresented || model.search?.isSearching == true { searchOptions }
             }
+            .background { if cellLook.paintsPage { Color(uiColor: cellLook.page).ignoresSafeArea() } }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -250,7 +257,7 @@ struct SmileyPickerView: View {
     ) -> some View {
         LazyVGrid(columns: columns, spacing: 4) {
             ForEach(smileys) { smiley in
-                Button { action(smiley) } label: { SmileyCell(smiley: smiley, compact: compact) }
+                Button { action(smiley) } label: { SmileyCell(smiley: smiley, compact: compact, look: cellLook) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(smiley.code)
                     .contextMenu {
@@ -264,10 +271,11 @@ struct SmileyPickerView: View {
     }
 }
 
-/// One grid cell (legacy `SmileyGridCell`, `AnswerView.swift:1634`).
+/// One grid cell (legacy `SmileyGridCell`, `AnswerView.swift:1634`), on the look's card colour, not on a grey `.quaternary` (#1683).
 private struct SmileyCell: View {
     let smiley: PickerSmiley
     let compact: Bool
+    let look: SmileyCellLook
 
     @State private var hasImage = false
 
@@ -277,7 +285,12 @@ private struct SmileyCell: View {
             .overlay { if !hasImage { Text(smiley.code).font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.5).lineLimit(1) } }
             .frame(width: compact ? 40 : 70, height: compact ? 32 : 50)
             .frame(maxWidth: .infinity, minHeight: compact ? 40 : 58)
-            .background(.quaternary, in: .rect(cornerRadius: compact ? 7 : 8))
+            .background(Color(uiColor: look.fill), in: .rect(cornerRadius: compact ? 7 : 8))
+            .overlay {
+                if let edge = look.edge {
+                    RoundedRectangle(cornerRadius: compact ? 7 : 8).strokeBorder(Color(uiColor: edge), lineWidth: 1)
+                }
+            }
             .contentShape(Rectangle())
     }
 }
