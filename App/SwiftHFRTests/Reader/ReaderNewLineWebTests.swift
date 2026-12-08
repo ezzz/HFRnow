@@ -6,7 +6,8 @@ import UIKit
 
 /// #1681 in the real reader: between the last read message and the first new one the page drew two lines, the message's own bottom
 /// rule and the « Nouveau » line right under it. Only the « Nouveau » line may show there, in the modern and the classic look, in
-/// light and dark, at the default and an accessibility body size; the other messages keep their rule.
+/// light and dark, at the default and an accessibility body size (the rules are in px: that axis pins it);
+/// the other messages keep their rule.
 @MainActor
 @Suite(.serialized)
 struct ReaderNewLineWebTests: ReaderWebTesting {
@@ -48,7 +49,7 @@ struct ReaderNewLineWebTests: ReaderWebTesting {
         let bodySize: Int
     }
 
-    fileprivate static let cases: [Case] = [ThemeStyle.modern, .classic].flatMap { style in
+    nonisolated fileprivate static let cases: [Case] = [ThemeStyle.modern, .classic].flatMap { style in
         [UIUserInterfaceStyle.light, .dark].flatMap { system in [17, 40].map { Case(style: style, system: system, bodySize: $0) } }
     }
 
