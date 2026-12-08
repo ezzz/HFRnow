@@ -12,13 +12,13 @@ struct TestTraitSourceTests {
     /// Main-actor singletons a test trait must not read directly.
     private static let mainActorReads = ["UIDevice.current", "UIApplication.shared", "UIScreen.main"]
 
-    /// The 1-based lines of a `@Test(`, `@Suite(` or `.enabled(if:` / `.disabled(if:` that read one of them.
+    /// The 1-based lines of a `@Test(`, `@Suite(`, `.enabled(if:`, `.disabled(if:` or `arguments:` that read one of them.
     static func offendingLines(in text: String) -> [Int] {
         text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().compactMap { index, line in
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard !trimmed.hasPrefix("//") else { return nil }
             let isTrait = trimmed.hasPrefix("@Test(") || trimmed.hasPrefix("@Suite(")
-                || trimmed.contains(".enabled(if:") || trimmed.contains(".disabled(if:")
+                || trimmed.contains(".enabled(if:") || trimmed.contains(".disabled(if:") || trimmed.contains("arguments:")
             return isTrait && mainActorReads.contains { line.contains($0) } ? index + 1 : nil
         }
     }
@@ -33,7 +33,8 @@ struct TestTraitSourceTests {
     @Test func noTestTraitReadsMainActorState() throws {
         let enumerator = try #require(FileManager.default.enumerator(at: Self.testSources, includingPropertiesForKeys: nil))
         var offenders: [String] = []
-        for case let url as URL in enumerator where url.pathExtension == "swift" && url.lastPathComponent != Self.ownFile.lastPathComponent {
+        for case let url as URL in enumerator
+        where url.pathExtension == "swift" && url.lastPathComponent != Self.ownFile.lastPathComponent {
             let text = try String(contentsOf: url, encoding: .utf8)
             offenders += Self.offendingLines(in: text).map { "\(url.lastPathComponent):\($0)" }
         }
