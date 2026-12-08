@@ -34,6 +34,8 @@ final class ImageUploadModel {
     private(set) var pendingRemoval: RehostedImage?
     /// What the last removal did, in French; says the image is still online. Cleared by the next request, upload or reopening.
     private(set) var removalNotice: String?
+    /// EXPERIMENTAL(uploaderV2, #1754): the retention, the delete links and the delete of « Uploader img3 v2 ».
+    var uploaderV2 = UploaderV2State()
 
     /// How a snippet is written (legacy `rehost_use_link`, kept under its legacy key).
     var linkMode: RehostLinkMode { didSet { services.settings.set(linkMode, for: SettingKey.rehostLinkMode) } }
@@ -41,7 +43,7 @@ final class ImageUploadModel {
     var maxDimension: RehostMaxDimension { didSet { services.settings.set(maxDimension, for: SettingKey.rehostMaxDimension) } }
 
     private var didLoad = false
-    private let services: ImageUploadServices
+    let services: ImageUploadServices
     /// The thumbnail loader of the history and the composer's chips (#1193), built once, on first use: each loader holds its
     /// own HTTP sessions, and SwiftUI builds a model for every `ReplyComposerView.init` but keeps only the first in its
     /// `@State`, so one built in `init` would make sessions for models nobody reads (#1249).
@@ -87,6 +89,8 @@ final class ImageUploadModel {
         if stored.isUnreadable {
             historyWarning = "L'historique des images est illisible : les nouvelles images ne seront pas enregistrées."
         }
+        // EXPERIMENTAL(uploaderV2, #1754): the delete links' clean-up runs whatever the option's state (ADR 0013 Amendment 8).
+        await tidyDeleteLinks()
     }
 
     /// « Repartir de zéro », after the member confirmed (#1182): the unreadable history is set aside as `.corrupt` (never
@@ -179,6 +183,15 @@ final class ImageUploadModel {
         removalNotice = Self.removedNotice
         await persist { try await $0.remove(id: image.id) }
         if historyWarning == Self.saveWarning { removalNotice = nil }
+        // EXPERIMENTAL(uploaderV2, #1754): an entry that leaves the history takes its delete link with it, whatever the option.
+        await forgetDeleteLink(of: image.id)
+    }
+
+    /// EXPERIMENTAL(uploaderV2, #1754): drops an image the host deleted from the list and the store (a removal, so the other
+    /// devices drop it too).
+    func dropDeleted(_ image: RehostedImage) async {
+        history.removeAll { $0.id == image.id }
+        await persist { try await $0.remove(id: image.id) }
     }
 
     private func upload(_ source: Data) async {
@@ -189,10 +202,20 @@ final class ImageUploadModel {
         let dimension = maxDimension.rawValue
         do {
             let jpeg = try await Task.detached { try preparer.prepare(source, maxDimension: dimension) }.value
-            let image = try await uploader.upload(jpeg: jpeg)
+            let image: RehostedImage
+            var link: RehostDeleteLink?
+            if uploaderV2.isOn {
+                // EXPERIMENTAL(uploaderV2, #1754): replaces the plain upload: the retention is sent, the delete link kept.
+                let upload = try await uploader.upload(jpeg: jpeg, retention: uploaderV2.retention)
+                image = upload.image
+                link = upload.deleteLink
+            } else {
+                image = try await uploader.upload(jpeg: jpeg)
+            }
             history.removeAll { $0.id == image.id }
             history.insert(image, at: 0)
             await persist { try await $0.add(image) }
+            if let link { await keepDeleteLink(link, for: image.id) }
         } catch let error as RehostError {
             errorMessage = Self.message(for: error)
         } catch {

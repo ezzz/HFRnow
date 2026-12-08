@@ -118,6 +118,24 @@ import Testing
         #expect(await store.images() == [older, newer])
     }
 
+    /// ADR 0013 Amendment 8: a copy pushed by a build before #1754 lost its limit; the other copy of the same id gives it back,
+    /// and one already there is never replaced.
+    @Test func aMergeFillsAMissingLimitFromTheOtherCopyAndKeepsAnExistingOne() async throws {
+        let stripped = try Self.image("short", at: 1)
+        var limited = stripped
+        limited.expiresAt = SmallStoreTestSupport.date(301)
+        limited.expiration = "PT5M"
+        let store = RehostUploadHistoryStore(persistence: InMemorySmallStorePersistence(RehostUploadHistoryDocument(images: [stripped])))
+        try await store.merge(images: [limited], removals: [])
+        #expect(await store.images() == [limited])
+
+        var other = limited
+        other.expiresAt = SmallStoreTestSupport.date(999)
+        other.expiration = "P1D"
+        try await store.merge(images: [other], removals: [])
+        #expect(await store.images() == [limited], "the device's own limit wins")
+    }
+
     @Test func everySavedChangeIsSignalled() async throws {
         let store = RehostUploadHistoryStore(persistence: InMemorySmallStorePersistence())
         var changes = await store.changes().makeAsyncIterator()

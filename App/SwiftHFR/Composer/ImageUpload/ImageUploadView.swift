@@ -16,6 +16,7 @@ struct ImageUploadView: View {
     /// Inserts the snippet in the composer and closes the panel.
     let onInsert: (String) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     @State private var photo: PhotosPickerItem?
     @State private var isShowingCamera = false
     @State private var manualURL = ""
@@ -43,8 +44,18 @@ struct ImageUploadView: View {
             ) { image in
                 Button("Retirer de l'historique", role: .destructive) { Task { await model.confirmRemoval(image) } }
                 Button("Annuler", role: .cancel) {}
+            } message: { image in
+                Text(model.removalMessage(for: image))
+            }
+            // EXPERIMENTAL(uploaderV2, #1754): a GET of the delete link deletes at once (FEAT-022 D4): the app asks first.
+            .confirmationDialog(
+                UploaderV2.deleteTitle, isPresented: askingDeletion, titleVisibility: .visible,
+                presenting: model.uploaderV2.pendingDeletion
+            ) { image in
+                Button("Supprimer de l’hébergeur", role: .destructive) { Task { await model.confirmDeletion(image) } }
+                Button("Annuler", role: .cancel) {}
             } message: { _ in
-                Text(ImageUploadModel.removalMessage)
+                Text(UploaderV2.deleteMessage)
             }
             .fullScreenCover(isPresented: $isShowingCamera) {
                 CameraPicker(
@@ -62,7 +73,11 @@ struct ImageUploadView: View {
                 Task { await submit(try? await item.loadTransferable(type: Data.self)) }
             }
         }
-        .task { await model.load() }
+        .task {
+            // EXPERIMENTAL(uploaderV2, #1754): the option is read when the panel opens.
+            model.uploaderV2.isOn = ExperimentalSettings.isOn(.uploaderV2, in: experimental)
+            await model.load()
+        }
         .presentationDetents([.large])
     }
 
@@ -79,6 +94,10 @@ struct ImageUploadView: View {
     private var askingRemoval: Binding<Bool> {
         // A tap outside the dialog cancels; the confirm button gets the image from `presenting`, not from the cleared state.
         Binding(get: { model.pendingRemoval != nil }, set: { if !$0 { model.cancelRemoval() } })
+    }
+
+    private var askingDeletion: Binding<Bool> {
+        Binding(get: { model.uploaderV2.pendingDeletion != nil }, set: { if !$0 { model.cancelDeletion() } })
     }
 
     private var canUseCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
@@ -101,6 +120,13 @@ struct ImageUploadView: View {
                     ForEach(RehostMaxDimension.allCases, id: \.self) { Text("\($0.rawValue) px").tag($0) }
                 }
                 .pickerStyle(.menu)
+                if model.uploaderV2.isOn {
+                    // EXPERIMENTAL(uploaderV2, #1754): adds the retention choice under the size choice.
+                    UploaderV2RetentionPicker(
+                        retention: Binding(get: { model.uploaderV2.retention }, set: { model.uploaderV2.retention = $0 })
+                    )
+                    .disabled(model.isUploading)
+                }
             } else {
                 Text("L'envoi d'images n'est pas disponible dans cette version. Tu peux insérer un lien.")
                     .foregroundStyle(.secondary)
@@ -131,16 +157,24 @@ struct ImageUploadView: View {
                 Text("Aucune image envoyée.").foregroundStyle(.secondary)
             }
             ForEach(model.history) { image in
-                UploadedImageRow(image: image, thumbnails: model.thumbnails) { variant in
+                UploadedImageRow(image: image, thumbnails: model.thumbnails, showsLifetime: model.uploaderV2.isOn) { variant in
                     onInsert(model.snippet(for: image, variant: variant))
                 }
                     .swipeActions(allowsFullSwipe: false) {
                         Button("Retirer", systemImage: "trash") { model.requestRemoval(image) }.tint(.red)
+                        // EXPERIMENTAL(uploaderV2, #1754): adds the delete from the host, for an upload whose link this device holds.
+                        if model.canDelete(image, at: Date()) {
+                            Button("Supprimer", systemImage: "xmark.bin") { model.requestDeletion(image) }.tint(.purple)
+                        }
                     }
             }
             if let notice = model.removalNotice {
                 Text(notice).font(.footnote).foregroundStyle(.secondary)
             }
+            if let notice = model.uploaderV2.notice {
+                Text(notice).font(.footnote).foregroundStyle(.secondary)
+            }
+            if model.uploaderV2.isDeleting { ProgressView("Suppression…") }
         }
     }
 
@@ -176,6 +210,8 @@ extension View {
 private struct UploadedImageRow: View {
     let image: RehostedImage
     let thumbnails: SmileyImageLoader
+    /// EXPERIMENTAL(uploaderV2, #1754): adds the lifetime line under the thumbnail.
+    let showsLifetime: Bool
     let onInsert: (RehostImageVariant) -> Void
 
     var body: some View {
@@ -190,6 +226,7 @@ private struct UploadedImageRow: View {
                     Text(image.fullURL.absoluteString).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
+            if showsLifetime { UploaderV2LifetimeLine(image: image) }
             HStack {
                 ForEach(image.availableVariants, id: \.self) { variant in
                     Button(Self.title(variant)) { onInsert(variant) }.frame(maxWidth: .infinity)

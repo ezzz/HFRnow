@@ -7,6 +7,20 @@ import HFRStorage
 protocol ImageUploading: Sendable {
     /// Uploads `jpeg` and returns the hosted image, or throws the host's own refusal.
     func upload(jpeg: Data) async throws(RehostError) -> RehostedImage
+    /// EXPERIMENTAL(uploaderV2, #1754): uploads with a retention and returns the delete link too.
+    func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload
+    /// EXPERIMENTAL(uploaderV2, #1754): deletes an upload through its link, after the user confirmed.
+    func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion
+}
+
+extension ImageUploading {
+    /// An uploader without retention support uploads with no limit and returns no link.
+    func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload {
+        RehostUpload(image: try await upload(jpeg: jpeg), deleteLink: nil)
+    }
+
+    /// An uploader without delete support sends nothing.
+    func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion { .refused }
 }
 
 extension RehostClient: ImageUploading {}
@@ -22,6 +36,13 @@ protocol ImageUploadHistoryStoring: Sendable {
     func remove(id: String) async throws
     /// Sets unreadable stored data aside (`.corrupt`, never deleted) and starts empty; only after the member confirmed (#1182).
     func discardUnreadable() async throws
+    /// The ids of the removals the history keeps (its own and the merged ones, #966), for the delete links' clean-up (#1754).
+    func removedIDs() async -> [String]
+}
+
+extension ImageUploadHistoryStoring {
+    /// A history that keeps no removals.
+    func removedIDs() async -> [String] { [] }
 }
 
 /// The history over the engine's `RehostUploadHistoryStore` (versioned file, unreadable data kept aside, never overwritten).
@@ -45,6 +66,8 @@ struct LiveImageUploadHistory: ImageUploadHistoryStoring {
     func remove(id: String) async throws { try await store.remove(id: id) }
 
     func discardUnreadable() async throws { try await store.discardUnreadableData() }
+
+    func removedIDs() async -> [String] { await store.document()?.removals.map(\.id) ?? [] }
 }
 
 /// What the image panel needs: the uploader (nil when this build has no key), its settings and its notice.
@@ -60,6 +83,8 @@ struct ImageUploadServices: Sendable {
     /// The `RehostBaseURL` host even when the build has no key (#1193): an imported or synced history still shows its
     /// thumbnails; nil when the base URL is not configured either.
     var configuredHost: String?
+    /// EXPERIMENTAL(uploaderV2, #1754): the delete links (Keychain in the app, memory elsewhere: tests never reach a Keychain).
+    var deleteLinks: any UploadDeleteLinks = InMemoryUploadDeleteLinks()
 
     /// The host the history's and the chips' thumbnails may come from: the one the panel uploads to (#1193).
     var thumbnailHost: String? { hostName ?? configuredHost }
@@ -85,7 +110,8 @@ struct ImageUploadServices: Sendable {
             preparer: ImageIOPreparer(),
             history: liveHistory,
             settings: UserDefaultsSettingsStore(),
-            configuredHost: Self.baseHost(from: info)
+            configuredHost: Self.baseHost(from: info),
+            deleteLinks: KeychainUploadDeleteLinks()
         )
     }
 

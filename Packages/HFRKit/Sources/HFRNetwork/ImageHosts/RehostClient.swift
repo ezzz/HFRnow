@@ -39,11 +39,20 @@ public struct RehostClient: Sendable {
 
     /// Uploads JPEG bytes and returns the hosted image with its renditions.
     public func upload(jpeg: Data) async throws(RehostError) -> RehostedImage {
+        try await upload(jpeg: jpeg, retention: .unlimited).image
+    }
+
+    /// Uploads JPEG bytes with a retention (#1754) and returns the hosted image and its delete link. The `expiration` field is
+    /// sent only for a limit, after the image, as the host's own form orders it (`U05` `request_fields`): without one the body
+    /// is the one `upload(jpeg:)` always sent.
+    public func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload {
         guard !jpeg.isEmpty else { throw .emptyImage }
-        let body = MultipartBody(boundary: makeBoundary(), parts: [
+        var parts: [MultipartBody.Part] = [
             .text(name: "imageCaption", value: Self.captionValue),
             .file(name: "source", filename: makeFilename(), contentType: "image/jpeg", data: jpeg)
-        ])
+        ]
+        if let code = retention.code { parts.append(.text(name: "expiration", value: code)) }
+        let body = MultipartBody(boundary: makeBoundary(), parts: parts)
         let request = HTTPRequest(
             url: try configuration.uploadURL(), method: .post, headers: ["Content-Type": body.contentType],
             body: body.data, timeout: Self.uploadTimeout, redirectPolicy: .doNotFollow,
@@ -55,7 +64,26 @@ public struct RehostClient: Sendable {
         } catch {
             throw .network(Self.sanitized(error))
         }
-        return try interpret(response)
+        return try interpret(response, retention: retention)
+    }
+
+    /// Deletes an uploaded image through its delete link (#1754), after the user confirmed: one cookie-less GET of the link, its
+    /// redirect not followed (FEAT-022 W3: 301 then the image is gone, `U04c`), then one GET of the image, whose 404 (`U04f`)
+    /// is the only proof. Nothing is retried. The link must be on the configured host, like the image.
+    public func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion {
+        let host = configuration.baseURL.host()?.lowercased()
+        guard link.url.host()?.lowercased() == host, imageURL.host()?.lowercased() == host,
+              imageURL.scheme?.lowercased() == "https" else { return .refused }
+        // A failed GET may still have reached the host: the image check says what happened.
+        _ = try? await transport.perform(Self.probe(link.url))
+        guard !Task.isCancelled, let check = try? await transport.perform(Self.probe(imageURL)) else { return .unconfirmed }
+        return check.statusCode == 404 ? .deleted : .unconfirmed
+    }
+
+    /// A cookie-less GET whose redirect is not followed and whose body is capped (the host's 404 is 236 bytes, `U04f`; an image
+    /// still online exceeds the cap and fails, which is not a proof of deletion).
+    private static func probe(_ url: URL) -> HTTPRequest {
+        HTTPRequest(url: url, timeout: uploadTimeout, redirectPolicy: .doNotFollow, maximumBodyBytes: maximumResponseBytes)
     }
 
     /// The upload URL carries the key in its query and a transport's `reason` is free text: neither may reach the caller.
@@ -74,7 +102,7 @@ public struct RehostClient: Sendable {
         }
     }
 
-    private func interpret(_ response: HTTPResponse) throws(RehostError) -> RehostedImage {
+    private func interpret(_ response: HTTPResponse, retention: RehostRetention) throws(RehostError) -> RehostUpload {
         let payload = RehostResponse.decode(response.body)
         let message = payload?.message.map { String(configuration.redacting($0).prefix(200)) }
         guard (200...299).contains(response.statusCode) else {
@@ -83,7 +111,31 @@ public struct RehostClient: Sendable {
         guard let payload else { throw .invalidResponse }
         let status = payload.statusCode ?? response.statusCode
         guard status == 200 else { throw .rejected(statusCode: status, message: message) }
-        guard let image = payload.hostedImage(uploadedAt: now()) else { throw .missingImageURL }
-        return image
+        guard let image = payload.hostedImage(uploadedAt: now(), retention: retention) else { throw .missingImageURL }
+        return RehostUpload(image: image, deleteLink: configuration.baseURL.host().flatMap { payload.deleteLink(host: $0) })
     }
+}
+
+/// One upload's result (#1754): the image the history keeps, and the delete link the Keychain keeps (never the history).
+public struct RehostUpload: Sendable {
+    /// The hosted image, with its expiry when a limit was chosen.
+    public let image: RehostedImage
+    /// The host's delete link, nil when the answer had none or one that is not on the host.
+    public let deleteLink: RehostDeleteLink?
+
+    /// Creates a result; the client builds it, test doubles too.
+    public init(image: RehostedImage, deleteLink: RehostDeleteLink?) {
+        self.image = image
+        self.deleteLink = deleteLink
+    }
+}
+
+/// What a delete through the link did (#1754).
+public enum RehostDeletion: Sendable, Equatable {
+    /// The image answers 404: it is gone.
+    case deleted
+    /// The image could not be shown gone (still served, no answer, cancelled): it may still be online.
+    case unconfirmed
+    /// The link or the image is not on the configured host: nothing was sent.
+    case refused
 }
