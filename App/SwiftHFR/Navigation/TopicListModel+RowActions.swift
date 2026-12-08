@@ -53,9 +53,9 @@ extension TopicListModel {
     /// trailing swipe button keeps its disabled "Suppression…" state.
     func menuOffersRemove(_ topic: TopicSummary) -> Bool { canRemoveFlag(topic) && !isRemovingFlag(topic) }
 
-    /// The context menu lists "Filtrer les posts" on a row of either Favoris mode (« Drapeaux & Favoris » and « Favoris uniquement »: legacy
-    /// `Favorites.swift:412-434` @ 87fe0d1c gives `onFilterPosts` to every row, #1709) with a topic number, and only while no
-    /// filter run is busy (#1162).
+    /// The context menu lists "Filtrer les posts" on a row of either Favoris mode (« Drapeaux & Favoris » and « Favoris uniquement »:
+    /// legacy `Favorites.swift:412-434` @ 87fe0d1c gives `onFilterPosts` to every row, #1709) with a topic number, and only while
+    /// no filter run is busy (#1162).
     func menuOffersFilter(_ topic: TopicSummary, filterIsBusy: Bool) -> Bool {
         (source == .favorites || source == .flagged) && topic.topicID != nil && !filterIsBusy
     }
