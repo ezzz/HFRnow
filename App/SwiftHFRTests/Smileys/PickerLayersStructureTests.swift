@@ -37,6 +37,11 @@ struct PickerLayersStructureTests {
         #expect(!text.contains("onSubmit(of: .search)"))
         let bar = try #require(text.range(of: ".safeAreaBar(edge: .bottom, spacing: 0)"))
         #expect(text[bar.lowerBound...].contains("SmileySearchBar("))
+        // On screen at rest (#1684): the bar's condition is the model's search alone, never the field's focus or the results.
+        let placed = try #require(text.range(of: "SmileySearchBar(", range: bar.lowerBound..<text.endIndex))
+        let condition = String(text[bar.upperBound..<placed.lowerBound])
+        let conditional = ["isSearching", "searchPresented", "searchFocused"].contains { condition.contains($0) }
+        #expect(!conditional, "\(condition)")
         #expect(try source("Smileys/SmileySearchBar.swift").contains("TextField(\"Rechercher un smiley…\""))
     }
 
@@ -49,6 +54,9 @@ struct PickerLayersStructureTests {
         let field = try #require(rest.range(of: "field\n"))
         let toggle = try #require(rest.range(of: "Toggle(\"Tous les mots clés\""))
         #expect(field.lowerBound < toggle.lowerBound)
+        // The switch is drawn always, not inside a condition (it was missing at rest, #1684).
+        let before = bar[..<toggle.lowerBound].split(separator: "\n", omittingEmptySubsequences: false).suffix(2)
+        #expect(before.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("if ") }, "\(before)")
         let text = try source("Smileys/SmileyPickerView.swift")
         #expect(text.contains("@AppStorage(SmileySearchOptions.allKeywordsKey)"))
         #expect(text.contains("private var requireAll = SmileySearchOptions.allKeywordsDefault"))

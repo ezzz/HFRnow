@@ -8,9 +8,10 @@ import SwiftUI
 struct SmileySearchBar: View {
     @Bindable var search: SmileySearchModel
     @Binding var requireAll: Bool
+    /// The field's focus, owned by the picker.
+    var focused: FocusState<Bool>.Binding
     /// Sends the search (the keyboard's « Rechercher »).
     let submit: () -> Void
-    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -19,7 +20,7 @@ struct SmileySearchBar: View {
             }
             HStack(spacing: 8) {
                 if search.isSearching {
-                    Button { focused = false; search.clear() } label: {
+                    Button { focused.wrappedValue = false; search.clear() } label: {
                         Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
                     }
                     .accessibilityLabel("Retour aux smileys")
@@ -31,18 +32,20 @@ struct SmileySearchBar: View {
         .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
-    /// The field, system glass as the GIF panel's (#856), with the clear button it shares.
+    /// The field: the GIF panel's glass capsule, padding and clear button (`GifPickerView.searchBar`, #856), plus a magnifier (legacy's
+    /// field has one) and the same drop of the focus on submit; the GIF field is disabled while idle, this one never is.
     private var field: some View {
         HStack(spacing: GifSearchClearButton.spacing) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
             TextField("Rechercher un smiley…", text: $search.text)
-                .focused($focused)
+                .focused(focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
-                .onSubmit(submit)
+                .onSubmit { focused.wrappedValue = false; submit() }
             if !search.text.isEmpty {
-                GifSearchClearButton { search.text = ""; Task { await search.refreshSuggestions() } }
+                // The picker's `onChange(of: text)` refreshes the suggestions and drops an emptied search.
+                GifSearchClearButton { search.text = "" }
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 9)

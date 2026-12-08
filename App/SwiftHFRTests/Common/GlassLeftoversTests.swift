@@ -87,7 +87,7 @@ struct GlassLeftoversTests {
         return Screen(window: window, model: model, stop: { task?.cancel(); model.cancel(); window.isHidden = true })
     }
 
-    private func smileySheet(scheme: ColorScheme) throws -> Screen {
+    private func smileySheet(scheme: ColorScheme, searching: Bool = true) throws -> Screen {
         let search = SmileySearchModel(
             lookups: Hanging(), history: SmileySearchHistoryStore(persistence: InMemorySmallStorePersistence())
         )
@@ -96,8 +96,10 @@ struct GlassLeftoversTests {
             search: search
         )
         let (window, _) = try window(SmileyPickerView(model: picker, onInsert: { _ in }), scheme: scheme)
-        search.text = "miaou"
-        search.submit(requireAll: false)
+        if searching {
+            search.text = "miaou"
+            search.submit(requireAll: false)
+        }
         return Screen(window: window, model: picker, stop: { search.clear(); window.isHidden = true })
     }
 
@@ -194,5 +196,28 @@ struct GlassLeftoversTests {
             let margin = pixel(screen.window, at: CGPoint(x: bar.minX + 4, y: bar.minY + bar.height * fraction))
             #expect(zip(margin, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(fraction): \(margin) against the page \(page)")
         }
+    }
+
+    /// #1684: the bar is on screen at rest too (no search, no focus): the field and « Tous les mots clés » were only shown above the
+    /// keyboard, which is why testers did not find the switch. Without a search the picker still draws the bar.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func theSmileySearchBarShowsAtRest(scheme: ColorScheme) async throws {
+        let screen = try smileySheet(scheme: scheme, searching: false)
+        defer { screen.stop() }
+        let found = try await eventually(screen.window) {
+            classes(of: screen.window).contains { $0.contains("ScrollPocketBarInteraction") }
+        }
+        #expect(found, "no bottom bar at rest")
+        #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == false)
+        let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
+        let page = pixel(screen.window, 0.5, 0.2)
+        // The bar holds two rows (field, switch): taller than the switch alone, and something is drawn in the lower half of its
+        // right end, where the switch's track is (a column scan: the safe area under the bar is not known here).
+        #expect(bar.height > 70, "the bar is \(bar.height) pt: the field or the switch is missing")
+        let column = (5...9).map { CGPoint(x: bar.maxX - 40, y: bar.minY + bar.height * Double($0) / 10) }
+        let drawn = try await eventually(screen.window) {
+            column.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
+        }
+        #expect(drawn, "no switch in the lower half of the bar \(bar)")
     }
 }

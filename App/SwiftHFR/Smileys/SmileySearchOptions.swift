@@ -6,11 +6,6 @@ enum SmileySearchOptions {
     /// in legacy or in SwiftHFR, is kept.
     static let allKeywordsKey = "AnswerView.smileys.search.allKeywords"
     /// « Tous les mots clés » is on until the user turns it off (operator, 2026-12-07, #1684: legacy's default is off). Only an
-    /// unset key reads as this; `@AppStorage` falls back to it the same way `allKeywords(in:)` does.
+    /// unset key reads as this: it is the `@AppStorage` default of the picker's switch.
     static let allKeywordsDefault = true
-
-    /// The stored value of « Tous les mots clés » in `defaults`, `allKeywordsDefault` when nothing was set.
-    static func allKeywords(in defaults: UserDefaults = .standard) -> Bool {
-        defaults.object(forKey: allKeywordsKey) as? Bool ?? allKeywordsDefault
-    }
 }

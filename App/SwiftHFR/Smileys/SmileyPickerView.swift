@@ -23,6 +23,8 @@ struct SmileyPickerView: View {
     @AppStorage("AnswerView.smileys.own.expanded") private var ownExpanded = true
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
     @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
+    /// The field's focus, owned here so a history chip can drop the keyboard as legacy's `performSearch` does (#1684).
+    @FocusState private var searchFocused: Bool
 
     private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
@@ -47,7 +49,7 @@ struct SmileyPickerView: View {
             }
             // The field and its option stay on screen, as legacy's (#1692): the keyboard pushes the bar up.
             .safeAreaBar(edge: .bottom, spacing: 0) {
-                if let search = model.search { SmileySearchBar(search: search, requireAll: $requireAll) { startSearch(search) } }
+                if let search = model.search { SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) } }
             }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
@@ -187,6 +189,7 @@ struct SmileyPickerView: View {
             HStack(spacing: 8) {
                 ForEach(search.suggestions, id: \.text) { entry in
                     Button {
+                        searchFocused = false
                         search.submit(entry.text, requireAll: requireAll)
                     } label: {
                         Label(entry.text, systemImage: search.text.isEmpty ? "clock" : "magnifyingglass")
