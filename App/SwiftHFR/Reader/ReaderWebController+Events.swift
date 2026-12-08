@@ -22,6 +22,8 @@ extension ReaderWebController {
         var image: @MainActor (_ images: [GalleryImage], _ index: Int, _ token: Int) -> Void = { _, _, _ in }
         /// The user tapped a picture inside a link that is not an image (#912): the app routes it, asking first when it leaves the app.
         var pictureLink: @MainActor (URL) -> Void = { _ in }
+        /// The user tapped a personal smiley of document `token` (#1682); the controller already checked the claims.
+        var smiley: @MainActor (_ smiley: PickerSmiley, _ token: Int) -> Void = { _, _ in }
         /// A short sentence for the reader's feedback line (the result of "Enregistrer dans Photos", #615).
         var notice: @MainActor (_ text: String) -> Void = { _ in }
         /// The reader left the screen: its web view left its window after SwiftUI's `onDisappear`, or no window came within

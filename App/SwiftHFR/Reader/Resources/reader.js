@@ -134,7 +134,8 @@
         return;
       }
     }
-    // A loaded posted picture opens the viewer (LOT-109). Smileys and avatars have no `hfrplusimg` class; a picture that is
+    // A loaded posted picture opens the viewer (LOT-109). Smileys and avatars have no `hfrplusimg` class (a personal smiley opens its
+    // sheet, below, #1682); a picture that is
     // still a placeholder or became a link is no longer an `img`, so it is not in the list the app receives.
     const picture = target.closest("img.hfrplusimg");
     if (picture && picture.closest(".content, .signature")) {
@@ -150,6 +151,15 @@
         channel.postMessage({ type: "image", token, urls: pictures.map((img) => img.dataset.viewerSrc), index, link: anchor ? anchor.href : null });
         return;
       }
+    }
+    // A personal smiley opens its sheet (#1682; legacy: `LinkItem.m:100-124` @ 87fe0d1c, whose `onClick` is only on
+    // `images/perso/` smileys, the others are plain images). The class `smileycustom` is the parser's; the code is its `alt`. The
+    // original `src` is the one this script recorded when it loaded the picture. Both are claims: the app checks them again.
+    const smiley = target.closest("img.smileycustom");
+    if (smiley && smiley.closest(".content, .signature") && smiley.dataset.viewerSrc) {
+      event.preventDefault();
+      channel.postMessage({ type: "smiley", token, code: smiley.getAttribute("alt") || "", src: smiley.dataset.viewerSrc });
+      return;
     }
     const menu = target.closest("button[data-menu]");
     if (menu) {

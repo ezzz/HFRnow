@@ -31,6 +31,8 @@ final class ReaderWebRecorder {
     var videos: [[Int]] = []
     /// Image viewer openings as (images, selected index).
     var viewers: [(images: [GalleryImage], index: Int)] = []
+    /// The personal smileys the page asked the sheet for (#1682).
+    var smileys: [PickerSmiley] = []
     /// The feedback sentences the controller sent.
     var notices: [String] = []
     /// Hosts the web view in a window, as on screen (keeps WebKit from treating it as hidden and throttling it).
@@ -51,6 +53,7 @@ extension ReaderWebTesting {
             ready: { recorder.ready.append($0) }, failed: { recorder.failed.append($0) }, link: { recorder.links.append($0) },
             video: { recorder.videos.append([$0, $1, $2]) },
             image: { images, index, _ in recorder.viewers.append((images, index)) },
+            smiley: { smiley, _ in recorder.smileys.append(smiley) },
             notice: { recorder.notices.append($0) }
         )
         recorder.window = hostInWindow(controller.webView)

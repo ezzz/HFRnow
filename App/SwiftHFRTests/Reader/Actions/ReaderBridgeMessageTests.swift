@@ -46,6 +46,23 @@ struct ReaderBridgeMessageTests {
         #expect(ReaderBridgeMessage.videoLink(url: "https://youtu.be/abc123").isTapAction)
     }
 
+    /// #1682: the tap of a personal smiley carries its code and its address as strings of a sane length; both are claims the app
+    /// checks again, and it is a tap an open composer drops.
+    @Test func aSmileyTapCarriesTwoStringsOfBoundedLength() {
+        let src = "https://forum-images.hardware.fr/images/perso/user6.gif"
+        #expect(decode(["type": "smiley", "token": 3, "code": "[:user6]", "src": src])
+            == .success(.init(token: 3, message: .smiley(code: "[:user6]", src: src))))
+        #expect(decode(["type": "smiley", "token": 3, "src": src]) == .failure(.invalidPayload))
+        #expect(decode(["type": "smiley", "token": 3, "code": "[:user6]"]) == .failure(.invalidPayload))
+        #expect(decode(["type": "smiley", "token": 3, "code": 7, "src": src]) == .failure(.invalidPayload))
+        #expect(decode(["type": "smiley", "token": 3, "code": "[:user6]", "src": 7]) == .failure(.invalidPayload))
+        #expect(decode(["type": "smiley", "token": 3, "code": String(repeating: "a", count: 201), "src": src])
+            == .failure(.invalidPayload))
+        #expect(decode(["type": "smiley", "token": 3, "code": "[:user6]", "src": String(repeating: "a", count: 5_000)])
+            == .failure(.invalidPayload))
+        #expect(ReaderBridgeMessage.smiley(code: "[:user6]", src: src).isTapAction)
+    }
+
     /// Issue #820: the end of the page is a real boolean, nothing else; it is no tap, so an open composer lets it through.
     @Test func thePageEndNeedsARealBooleanAndIsNoTap() {
         #expect(decode(["type": "edge", "token": 3]) == .failure(.invalidPayload))

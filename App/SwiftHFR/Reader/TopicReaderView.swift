@@ -2,6 +2,9 @@ import HFRModels
 import SwiftUI
 import WebKit
 
+// The screen wires every handler of the reader here, and the sheet of a tapped smiley (#1682) is one more; the rest is in extensions.
+// swiftlint:disable file_length
+
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
 // end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
 // end, an optional "N / M" bubble (#1690), a pull past the end refreshes (#820); the page runs under the glass bars; videos on tap
@@ -57,6 +60,7 @@ struct TopicReaderView: View {
     @State private var external: ExternalLink?
     @State private var video: VideoItem?
     @State private var pictureLink: PendingPictureLink?
+    @State private var smileySheet: ReaderSmileyItem?
     /// The open image viewer (LOT-109); a fresh model per tap.
     @State private var viewer: ImageViewerModel?
     /// The profile sheet, the author menu's MP composer and their handlers (issues #595, #652).
@@ -145,6 +149,7 @@ struct TopicReaderView: View {
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
+        .readerSmileySheet($smileySheet, composer: composer)
         .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
         .webLinkOpener($external)
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
@@ -278,6 +283,7 @@ struct TopicReaderView: View {
             },
             // A picture inside a link to a page (#912): a forum link opens as any other, the rest asks first.
             pictureLink: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser), asking: true) },
+            smiley: { tapped, _ in smileySheet = ReaderSmileyItem(smiley: tapped) },
             notice: { [model] in model.showMenuFeedback($0) },
             // Weak and through bindings, not `self`: the controller stores this closure, and `self`'s `@State` holds the
             // controller (LOT-087).

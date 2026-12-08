@@ -67,6 +67,13 @@ channel registered in that world only. The data store is non-persistent. Style a
 sanitized `color:` of user colours and code highlighting there; `<style>` elements are refused, and a CSS `url()` falls under
 `img-src`, so it reaches the app's scheme and its policy like any image.
 
+**A tap on a personal smiley (#1682).** Legacy wires an `onClick` on the `images/perso/` smileys only (`LinkItem.m:100-124` @ `87fe0d1c`, the
+code in the `alt`, the address in the `src`) and opens `MessageSmileySheetView` (`MessagesView.swift:6125-6318`): image, code, favourite
+toggle, wiki keywords, a size toggle. `reader.js` sends `smiley` (the `alt` of an `img.smileycustom` of a message and the original `src`
+it loaded it from); the app re-checks both (`ReaderSmileyTap.checked`: a `[:code]`, `https://forum-images.hardware.fr/images/perso/…`),
+drops the tap under an open composer, and shows `ReaderSmileySheet` over the account's smiley store (`SmileyPickerModel`); without an
+account the sheet shows the image and the code only. A standard smiley and a posted picture are unchanged (the picture opens the viewer).
+
 **Images (policy C, D-071-1).** `reader.js` sends the `src` of every image to the app, which answers `load`, `tap` or `block` per URL:
 
 - **Blocked** (`ImagePolicy.classify`, by shape, before any request): non-`http(s)` or user info; any IPv6 literal (mapped, NAT64,
