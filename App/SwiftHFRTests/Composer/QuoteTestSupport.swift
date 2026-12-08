@@ -63,7 +63,7 @@ final class ScriptedQuoter: QuoteOpening {
         }
     }
 
-    func quote(_ message: MessageActions) async throws(QuoteError) -> String {
+    func quote(_ message: MessageActions, servedAt pageURL: URL?) async throws(QuoteError) -> String {
         state.withLock { $0.quoteLinks.append(message.quoteURL) }
         await gate?.wait()
         return try state.withLock { $0.quote }.get()
