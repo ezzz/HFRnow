@@ -151,7 +151,7 @@ struct SettingsView: View {
         // One measure per appearance of the screen (legacy `AppSettingsView.swift:606-607`), not one per row of the section.
         .task { await maintenance.refreshCacheStorage() }
         .mpNotificationPermissionChecks(notifications)
-        .screenTitle("Réglages", style: .largeThenPill, visibility: titleVisibility)
+        .screenTitle("Réglages", style: .largeThenInline, visibility: titleVisibility)
     }
 }
 

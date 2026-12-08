@@ -34,7 +34,7 @@ struct ForumSearchView: View {
             .listLookRows()
         }
         .listLook()
-        .screenTitle("Recherche", style: .largeThenPill, visibility: titleVisibility)
+        .screenTitle("Recherche", style: .largeThenInline, visibility: titleVisibility)
         .pagerBar(pager, hidden: fieldFocused)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
