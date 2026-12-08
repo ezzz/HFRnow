@@ -1,0 +1,22 @@
+{
+  "id": "U11",
+  "account": "anon",
+  "method": "POST",
+  "url_template": "https://img3.super-h.fr/api/1/upload/?key=<key>",
+  "url": "https://img3.super-h.fr/api/1/upload/?key=<KEY>",
+  "final_url": "https://img3.super-h.fr/api/1/upload/?key=<KEY>",
+  "status": 200,
+  "content_type": "application/json; charset=UTF-8",
+  "date": "Tue, 08 Dec 2026 05:36:22 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "PHPSESSID"
+  ],
+  "request_fields": [
+    "source",
+    "expiration"
+  ],
+  "note": "Chevereto API upload, FEAT-022 W6: expiration=X (not an interval), 2026-12-08 (#1752); delete_hash, delete token and image id redacted",
+  "file": "U11-rehost-upload-expiration-invalid.json",
+  "private": false
+}

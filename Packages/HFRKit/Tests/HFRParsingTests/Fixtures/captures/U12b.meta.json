@@ -1,0 +1,15 @@
+{
+  "id": "U12b",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "<image.url of U12>",
+  "url": "<image.url of U12>",
+  "final_url": "<image.url of U12>",
+  "status": 404,
+  "content_type": "text/html; charset=iso-8859-1",
+  "date": "Tue, 08 Dec 2026 05:52:12 GMT",
+  "redirects": [],
+  "set_cookie_names": [],
+  "note": "U12's image.url after a GET of its delete_url; 236 bytes, 2026-12-08 (#1752)",
+  "private": false
+}
