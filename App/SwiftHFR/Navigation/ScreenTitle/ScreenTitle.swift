@@ -46,7 +46,7 @@ enum BarTitlePresentation: Equatable, Sendable {
 enum PageLine {
     /// « Page x / y », « y+ » while the last page is a lower bound (#980).
     static func text(page: Int, count: Int, isExact: Bool) -> String {
-        "Page \(max(page, 1)) / \(max(count, 1))" + (isExact ? "" : "+")
+        PagerPageMenu(current: page, total: count, isExact: isExact).titleLine
     }
 }
 
@@ -142,6 +142,8 @@ struct BarTitle: View {
             }
         }
         .multilineTextAlignment(.center)
+        // Two lines must fit the bar: the title stays readable at large sizes without outgrowing it (device check on #893).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(Self.traits)

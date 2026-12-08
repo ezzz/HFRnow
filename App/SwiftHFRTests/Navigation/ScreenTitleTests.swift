@@ -54,6 +54,7 @@ struct ScreenTitleTests {
         #expect(PageLine.text(page: 1, count: 500, isExact: true) == "Page 1 / 500")
         #expect(PageLine.text(page: 3, count: 4, isExact: false) == "Page 3 / 4+")
         #expect(PageLine.text(page: 0, count: 0, isExact: true) == "Page 1 / 1")
+        #expect(PageLine.text(page: 5, count: 3, isExact: true) == "Page 5 / 5")
     }
 
     private func content(page: Int, last: Int, hasNext: Bool, isExact: Bool = true) -> TopicListContent {
