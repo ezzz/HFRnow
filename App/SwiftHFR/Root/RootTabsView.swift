@@ -192,7 +192,7 @@ struct TopicsColumn: View {
                 model: navigation.topicList(for: source), selection: $navigation.selectedTopic, filtering: navigation.filtering,
                 composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: source),
                 openCategory: navigation.favorites == nil ? nil : (openCategory ?? { navigation.openCategory($0) }),
-                // Favoris is a main screen with its large title; the lists a forum row pushes get the plain bar title from the start (#977, #978, #1693).
+                // Favoris is a main screen with its large title; the lists a forum row pushes get the plain bar title (#977, #978, #1693).
                 titleStyle: .topicList(isFavoritesRoot: navigation.favorites != nil),
                 showsAccountMenu: showsAccountMenu && horizontalSizeClass != .regular
             )
