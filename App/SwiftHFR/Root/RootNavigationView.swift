@@ -148,8 +148,8 @@ struct RootNavigationView: View {
 extension EnvironmentValues {
     /// The idiom `TabSplitWidth` decides for; nil is the device's. Tests set it to check both rules on one simulator.
     @Entry var tabSplitIdiom: UIUserInterfaceIdiom?
-    /// The idiom `RootLayout` and `RootSidebarView` decide for; nil is the device's. Tests set it to check the iPhone Duo rules on
-    /// any simulator.
+    /// The idiom of the scene; nil is the device's. Tests set it to check the iPhone Duo rules on any simulator, and `RootLayout`
+    /// publishes the one it decided to everything below it, so the placements (the composer's, #1549) read it, not the device.
     @Entry var rootLayoutIdiom: UIUserInterfaceIdiom?
 }
 
@@ -199,6 +199,8 @@ struct RootLayout: View {
             }
         }
         .environment(\.rootHasTabBar, !usesSidebarRoot)
+        // The idiom this root decided on, for the placements below it (the composer's, #1549): not a second read of the device.
+        .environment(\.rootLayoutIdiom, idiom)
         .environment(\.phoneDisplayKind, displayKind)
         .environment(
             \.barsInSideColumn,

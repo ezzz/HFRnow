@@ -19,6 +19,8 @@ struct ReaderComposerPresenter: ViewModifier {
     let onClose: (ReplyComposerModel, ReplyComposerModel.CloseReason) -> Void
     /// Réglages › Expérimental (#903); nil keeps each option's default (hosted tests, previews).
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
+    @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
     /// The split's guard of its other columns (#1568); nil outside the split root.
     @Environment(\.dockedComposerLeaveGuard) private var leaveGuard
     @State private var dockedHeight: ComposerHeight?
@@ -75,7 +77,7 @@ struct ReaderComposerPresenter: ViewModifier {
     }
 
     private var current: ComposerPlacement {
-        placement ?? .reader(experimental: experimental)
+        placement ?? .reader(experimental: experimental, rootIdiom: rootIdiom)
     }
 
     private var isDocked: Bool { current == .docked }

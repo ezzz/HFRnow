@@ -30,11 +30,11 @@ struct ComposerPlacementTests: ReaderWebTesting {
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         settings.set(.modernComposer, isOn: false)
-        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .cover : .sheet))
         settings.set(.modernComposer, isOn: true)
-        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .docked : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .docked : .sheet))
         // The default is legacy's (#855): the cover on an iPhone.
-        #expect(ComposerPlacement.reader(experimental: nil) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: nil, rootIdiom: nil) == (isPhone ? .cover : .sheet))
     }
 
     @Test func thePageSeesAComposerOnlyWhileItIsDockedAndOpenAtItsHeight() {

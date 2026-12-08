@@ -3,13 +3,12 @@ import SwiftUI
 import WebKit
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
-// end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: the "N / M" page
-// bubble and a second "Actualiser" show at the end of the page only, a pull past the end refreshes (#820); the page
-// runs under the glass bars; videos on tap (GAP-058, 060; UXD-10). The tab bar is hidden while a topic is open, as legacy does
-// (`.toolbar(.hidden, for: .tabBar)`, Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the
-// split collapsed, also on a Pro Max in landscape, #431) and only when the reader's tab is the selected one: list and reader side
-// by side (iPad, a foldable's inner screen) keep the bar, the only way to switch tabs there. The full-screen Plus search and
-// offline readers keep it in regular width too (see GAP-008).
+// end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
+// end, an optional "N / M" bubble (#1690), a pull past the end refreshes (#820); the page runs under the glass bars; videos on tap
+// (GAP-058, 060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
+// Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
+// landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
+// the bar, the only way to switch tabs there. The full-screen Plus search and offline readers keep it in regular width too (see GAP-008).
 /// Whether the reader's root tab is the selected one; `RootTabsView` sets it per tab (default true outside the tab bar).
 private struct IsSelectedRootTabKey: EnvironmentKey {
     static let defaultValue = true
@@ -84,6 +83,7 @@ struct TopicReaderView: View {
     @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.barsInSideColumn) private var barsInSideColumn
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
         ZStack {
@@ -321,7 +321,7 @@ extension TopicReaderView {
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replyButton: replyButton,
-            refresh: refresh, placement: bottomPlacement
+            refresh: refresh, placement: bottomPlacement, pageBubble: PageBubbleOption.isOn(experimental) // EXPERIMENTAL(pageBubble, #1690)
         )
     }
 
