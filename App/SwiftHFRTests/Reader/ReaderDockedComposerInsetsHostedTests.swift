@@ -14,7 +14,7 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct ReaderDockedComposerInsetsHostedTests {
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func thePageUnderADockedComposerAtItsCapEndsAtBothBars() async throws {
         // The space a keyboard leaves on a phone (a window of this size has no safe area): the capped card (six lines with no
         // keyboard measured) and the page's former 135 pt minimum do not fit together under the navigation bar.
@@ -44,7 +44,7 @@ struct ReaderDockedComposerInsetsHostedTests {
 
     /// #1207's pull icons over a page on screen, once the review of #1377 moved them to overlays: a pull at either end draws its
     /// icon, at the top under the navigation bar and at the bottom (an overlay of a view that builds nothing draws nothing).
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func bothPullIconsShowOverAShownPage() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let hosted = try await Self.host(frame: scene.effectiveGeometry.coordinateSpace.bounds)

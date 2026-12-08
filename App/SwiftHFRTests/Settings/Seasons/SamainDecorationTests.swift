@@ -146,7 +146,8 @@ struct SamainDecorationTests {
             }
             for index in next {
                 // The halo's pixel as drawn, un-premultiplied: the render is opaque (it has a background), so as is.
-                let pixel = ThemeRGB(red: Int(rimmed[index * 4]), green: Int(rimmed[index * 4 + 1]), blue: Int(rimmed[index * 4 + 2]))
+                let offset: Int = index * 4
+                let pixel = ThemeRGB(red: Int(rimmed[offset]), green: Int(rimmed[offset + 1]), blue: Int(rimmed[offset + 2]))
                 haloContrast[distance, default: []].append(pixel.contrast(with: background))
             }
             frontier = next

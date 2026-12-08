@@ -29,7 +29,7 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
 
     /// Opening the reply docks the bar on the keyboard in every layout: no sheet, nothing between the bar and the keyboard (the
     /// gap under the text card is the chrome's own, as on an iPhone), and the split's columns left as they were.
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone), arguments: Layout.allCases)
+    @Test(.enabled { await TestDevice.isPhone }, arguments: Layout.allCases)
     func theReplyIsDockedOnTheKeyboard(layout: Layout) async throws {
         guard layout != .regularIPhone || !Self.isAFoldable else { return }
         let hosted = try await DuoComposerHost.open(layout: layout)
@@ -59,7 +59,7 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
     /// #1568, inner screen in Favoris, sidebar and list shown: with a draft in the docked composer a touch on a row of either
     /// column reaches the shield, not the list; activating it asks the ✕'s question (« Garder ce texte ? »), and the topic on
     /// screen stays with its composer (`DockedComposerLeaveGuard`).
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func aTapInTheListWithADraftAsksAndKeepsTheTopic() async throws {
         let hosted = try await DuoComposerHost.open(layout: .innerLandscape)
         defer { hosted.window.isHidden = true }
@@ -96,7 +96,7 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
     /// would clear the source, the topic and the reader with its draft. While the guard shields, the back button is hidden, a
     /// touch where it was reaches no control, neither back swipe (the edge's, the content's since iOS 26) would begin, and a
     /// row's touch reaches the shield; once the composer is sent and closed, the back button and both swipes are back.
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func thePushedListsBackIsGoneWhileADraftIsOpen() async throws {
         let hosted = try await DuoComposerHost.open(layout: .innerLandscape, categories: true)
         defer { hosted.window.isHidden = true }
@@ -134,7 +134,7 @@ struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
 
     /// Review of #1574: a reader view rebuilt over its kept model (a fold or unfold swaps the roots) while its composer was open
     /// starts with none, and frees the composer slot: the page takes taps again, the bars come back.
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func aRebuiltReaderFreesTheComposerSlot() async throws {
         let hosted = try await DuoComposerHost.open(layout: .innerLandscape)
         defer { hosted.window.isHidden = true }

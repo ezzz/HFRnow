@@ -29,7 +29,13 @@ struct ForumScopeBar: View {
     }
 
     private func subforumRow(_ section: ForumSection) -> some View {
-        SubforumPickerRow(section: section, selection: Binding(get: { model.source }, set: scope.select)).densityRowMargin()
+        // An explicit setter, not `set: scope.select`: the reabstraction thunk from the `@isolated(any) @Sendable` function to the
+        // binding's generic setter (SIL `$s8SwiftHFR11TopicSourceOScA_pSgIeAghgg_ACIeAghn_TR`) crashed Xcode 26.5's IRGen (job
+        // 147187080858, #1740). SwiftUI writes a binding on the main actor, so this is the same call. Only `select` is captured:
+        // `scope` also holds non-Sendable closures.
+        let select = scope.select
+        let selection = Binding(get: { model.source }, set: { newValue in MainActor.assumeIsolated { select(newValue) } })
+        return SubforumPickerRow(section: section, selection: selection).densityRowMargin()
     }
 }
 

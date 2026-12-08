@@ -41,7 +41,7 @@ struct TopicListRowsHostedTests {
         let navigation: NavigationModel
         let model: TopicListModel
 
-        func close() {
+        @MainActor func close() {
             window.isHidden = true
             window.rootViewController = nil
         }

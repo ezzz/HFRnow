@@ -7,6 +7,7 @@ import UIKit
 /// sidebar opens beside the list, as legacy's does, not over it. UIKit tiles the three columns there only with legacy's column
 /// widths (sidebar 180-220-280, list 300-380-480, `MainWindow.swift:1859, 1903` @ 87fe0d1c); with the system's defaults (280 and
 /// 340) it overlays the sidebar on the list, `.balanced` or not.
+@MainActor
 extension DuoLayoutHostedTests {
     func unfoldInLandscape(_ window: UIWindow, host: UIViewController) {
         window.frame = CGRect(x: 0, y: 0, width: 951, height: 669)
@@ -42,7 +43,7 @@ extension DuoLayoutHostedTests {
     /// At the Duo's inner landscape size, the sidebar shown (at launch, and again after a hide and a show as the toolbar button
     /// does) tiles beside the list and the topic: UIKit's `twoBesideSecondary`, not `twoOverSecondary` over the list. Measured on
     /// the iPad idiom: the phone-idiom simulator cannot unfold (its scene is the cover screen's, LOT-147).
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .pad))
+    @Test(.enabled { await TestDevice.isPad })
     func theSidebarOpensBesideTheListOnTheInnerScreenInLandscape() async throws {
         let hosted = try host()
         defer { hosted.window.isHidden = true }

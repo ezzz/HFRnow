@@ -148,13 +148,20 @@ struct ListLookHostedTests {
         let frame: CGRect
         let inside: [UInt8]
         let beside: [UInt8]?
+        /// Colours along the row's middle (10 %, 50 %, 90 % of its width), and the cell's background configuration: what an
+        /// « inside == beside » failure needs to tell a missing fill from a sample that lands on something else (#1740).
+        var trace = ""
     }
 
     private func measure(_ label: String, in window: UIWindow) async throws -> Measure {
         let frame = try await frame(of: label, in: window)
         let inside = Self.colour(of: window, at: CGPoint(x: frame.maxX - 3, y: frame.midY))
         let beside = frame.minX >= 6 ? Self.colour(of: window, at: CGPoint(x: frame.minX - 4, y: frame.midY)) : nil
-        return Measure(frame: frame, inside: inside, beside: beside)
+        let along = [0.1, 0.5, 0.9].map { Self.colour(of: window, at: CGPoint(x: frame.minX + frame.width * $0, y: frame.midY)) }
+        let cell = Self.cell(label, in: window)
+        let trace = "along \(along), background \(String(describing: cell?.backgroundConfiguration?.backgroundColor)), "
+            + "subviews \(cell?.subviews.map { String(describing: type(of: $0)) } ?? [])"
+        return Measure(frame: frame, inside: inside, beside: beside, trace: trace)
     }
 
     /// The large-title row of the screen on show: the topmost cell of the list that shows « Hardware ».
