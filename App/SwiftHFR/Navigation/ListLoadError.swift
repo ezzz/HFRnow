@@ -19,6 +19,8 @@ enum ListLoadError: Error, Equatable, Sendable {
     case notSaved
     /// A saved page exists but cannot be read (damaged, or written by another format version); it has to be deleted (LOT-139).
     case savedPageUnreadable
+    /// A third-party service that is not the forum did not answer in time; carries its name (the Alertes Qualitay feed, #1553).
+    case serviceTimedOut(service: String)
     /// The load was superseded or cancelled: not shown to the user.
     case cancelled
     /// Any other transport failure.
@@ -49,6 +51,7 @@ enum ListLoadError: Error, Equatable, Sendable {
         switch self {
         case .offline: "Pas de connexion"
         case .timedOut: "Le forum ne répond pas"
+        case .serviceTimedOut: "Le service ne répond pas"
         case .server: "Erreur du forum"
         case .maintenance: "Forum en maintenance"
         case .notAuthenticated: "Connexion requise"
@@ -64,6 +67,7 @@ enum ListLoadError: Error, Equatable, Sendable {
         switch self {
         case .offline: "Vérifie ta connexion puis réessaie."
         case .timedOut: "Réessaie dans un instant."
+        case .serviceTimedOut(let service): "\(service) n'a pas répondu à temps. Réessaie dans un moment."
         case .server(let status): "Le serveur a répondu avec le code \(status)."
         case .maintenance(let message), .notAuthenticated(let message): message
         case .unreadable: "HFR a renvoyé une page inattendue."
@@ -77,7 +81,7 @@ enum ListLoadError: Error, Equatable, Sendable {
     var symbol: String {
         switch self {
         case .offline: "wifi.slash"
-        case .timedOut: "clock.badge.exclamationmark"
+        case .timedOut, .serviceTimedOut: "clock.badge.exclamationmark"
         case .maintenance: "wrench.and.screwdriver"
         case .notAuthenticated: "lock"
         case .server, .unreadable, .notSaved, .savedPageUnreadable, .cancelled, .other: "exclamationmark.triangle"

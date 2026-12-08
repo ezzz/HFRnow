@@ -46,8 +46,15 @@ struct ThemedTableColors {
 }
 
 extension ThemeAppearance {
-    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all).
+    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all). Built once
+    /// per theme (#1501): two reads of one appearance, or of two equal ones, return the same colour objects.
     var listColors: ThemedListColors? {
+        // Legacy has nothing to build: no lock, no key.
+        guard themeVariants != nil else { return nil }
+        return ThemedListColorsCache.shared.colors(for: self)
+    }
+
+    func buildListColors() -> ThemedListColors? {
         guard let screen = themeColor(\.background), let row = themeColor(\.surface), let selectedRow = themeColor(\.selection),
               let separator = themeColor(\.separator),
               let text = themeColor(\.textPrimary), let secondaryText = themeColor(\.textSecondary),

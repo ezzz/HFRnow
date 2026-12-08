@@ -98,6 +98,16 @@ import Testing
         #expect(persistence.document.map { Array($0.accounts.keys) } == ["user2"])
     }
 
+    @Test func accountKeysListEveryAccountWithALedgerAndNoneWhileUnreadable() async throws {
+        let (store, _) = Self.makeStore()
+        #expect(await store.accountKeys().isEmpty)
+        try await store.markChecked(account: "User2", at: SmallStoreTestSupport.date(1))
+        try await store.record(NotificationSummary(unreadPrivateMessages: 1), account: "user1")
+        #expect(await store.accountKeys() == ["user1", "user2"])
+        _ = try await store.removeAccount("user1")
+        #expect(await store.accountKeys() == ["user2"])
+    }
+
     @Test func aLedgerSurvivesAReopenedFileExactly() async throws {
         let directory = try SmallStoreTestSupport.makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

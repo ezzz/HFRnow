@@ -34,23 +34,6 @@ public actor SyncedListsStore {
         case graceEnded
     }
 
-    /// The local stores, by the prefix of their cloud keys.
-    enum Slot: String, CaseIterable {
-        case allowlist
-        case superFavorites = "superfavorites"
-        case smileyFavorites = "smileyfavorites"
-        case positions
-        case rehostHistory = "rehosthistory"
-
-        /// Whether the store holds one list for the device (its cloud key is its raw value), not one per account.
-        var isGlobal: Bool { self == .allowlist || self == .rehostHistory }
-
-        /// Whether `key` is the cloud key of one of this store's lists.
-        func owns(_ key: String) -> Bool {
-            isGlobal ? key == rawValue : key.hasPrefix("\(rawValue).")
-        }
-    }
-
     let cloud: any SyncedKeyValueStore
     let pseudoLists: PseudoListStore
     let superFavorites: SuperFavoritesStore
@@ -72,6 +55,8 @@ public actor SyncedListsStore {
     var unsaved: [String: SyncQuarantineEntry] = [:]
     /// Per cloud key, the digest of the list last synced (`SyncedListsDeviceState.synced`).
     var synced: [String: String] = [:]
+    /// The account erases (`SyncedListsStore+Erase.swift`, #1595).
+    var erase = EraseState()
     /// Whether the device file lags behind the owner, the stale stores or the digests: the sync then pauses, since
     /// the next launch would read an older owner.
     var stateUnsaved = false
@@ -155,7 +140,7 @@ public actor SyncedListsStore {
             }
             isRunning = true
             for await event in events {
-                await handle(event)
+                await handleUnlessErasing(event)
             }
             positionsTimer?.cancel()
             group.cancelAll()
@@ -184,6 +169,7 @@ public actor SyncedListsStore {
         owner = document.owner
         stale = document.stale
         synced = document.synced
+        erase.pending = document.erasures
         purge()
         await settleStaleStores()
         guard let current = appleIDSeen() else { return }
@@ -210,6 +196,7 @@ public actor SyncedListsStore {
         // the store kept for the latest one and replace the local list with it.
         if case .cloud(let change) = event, change.reason == .quotaViolation { refused(change.keys) }
         await catchUp()
+        settlePendingErasures()
         switch event {
         case .cloud(let change):
             await handle(change)

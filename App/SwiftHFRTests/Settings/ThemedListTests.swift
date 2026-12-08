@@ -43,6 +43,21 @@ struct ThemedListTests {
         #expect(darker.listColors == nil)
     }
 
+    /// #1501: the colours are resolved once per theme; every row of a list reads them at each evaluation, and a read used to
+    /// build 8 to 13 `UIColor` providers.
+    @Test func listColoursAreBuiltOncePerTheme() throws {
+        let appearance = try themedModel().appearance
+        let first = try #require(appearance.listColors)
+        let before = ThemeAppearance.listColorsBuildCount
+        let again = try #require(appearance.listColors)
+        #expect(first.row === again.row)
+        #expect(first.text === again.text)
+        // An equal appearance (another model, light instead of dark: the colours are dynamic) shares them.
+        let other = try #require(try themedModel(dark: false).appearance.listColors)
+        #expect(first.row === other.row)
+        #expect(ThemeAppearance.listColorsBuildCount == before)
+    }
+
     /// `themedListRow`, `themedSectionHeader` and `themedTitle` draw the test theme's tokens, per appearance.
     @Test func aThemeGivesTheListItsTokens() throws {
         let colors = try #require(try themedModel().appearance.listColors)
