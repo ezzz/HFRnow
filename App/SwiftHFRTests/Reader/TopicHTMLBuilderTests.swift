@@ -79,7 +79,9 @@ struct TopicHTMLBuilderTests {
     @Test func onlyTheOriginalMessageCarriesTheAnchor() {
         let html = TopicHTMLBuilder.document(for: page([message(continuation: true), message()]), token: 1)
         #expect(html.components(separatedBy: "id=\"t42\"").count == 2)
-        #expect(html.contains("Reprise du message précédent"))
+        // #1678: the copied block opens with HFR's own bold line (message content); the builder adds none of its own.
+        #expect(!html.contains("continuation-note"))
+        #expect(!html.contains("Reprise du message précédent"))
     }
 
     @Test func trailersAndAvatar() {

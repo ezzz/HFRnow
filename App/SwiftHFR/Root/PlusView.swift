@@ -35,7 +35,7 @@ struct PlusView: View {
             .listLookRows()
         }
         .listLook()
-        .screenTitle("Plus", style: .largeThenPill, visibility: titleVisibility)
+        .screenTitle("Plus", style: .largeThenInline, visibility: titleVisibility)
         .accountMenuToolbarItem()
     }
 

@@ -57,7 +57,7 @@ struct MessageListView: View {
             .listLookRows()
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
-        .listScreenHead(title: "Messages", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
+        .listScreenHead(title: "Messages", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
         .listScreenFooter(
             loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
         )

@@ -81,8 +81,7 @@ struct WebLinkOpeningSourceTests {
     @Test func everyLinkCopyGoesThroughLinkClipboard() throws {
         // The row menus copy through it too (#1548); the others never write a link themselves.
         let allowed: Set = [
-            "Reader/LinkClipboard.swift", "Composer/SystemClipboard.swift", "Settings/VersionRow.swift",
-            "Navigation/ScreenTitle/ScreenTitle.swift"
+            "Reader/LinkClipboard.swift", "Composer/SystemClipboard.swift", "Settings/VersionRow.swift"
         ]
         let owners = try sources().filter { $0.text.contains("UIPasteboard") }.map(\.path).filter { !allowed.contains($0) }.sorted()
         #expect(owners.isEmpty, "a link copy outside LinkClipboard: \(owners)")

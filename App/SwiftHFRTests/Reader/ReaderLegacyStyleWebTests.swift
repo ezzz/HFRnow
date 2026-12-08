@@ -89,6 +89,76 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
         #expect(seen.count == 3 && seen[0] > 4 && seen[1] == 0 && seen[2] == 4, "padding: \(seen)")
     }
 
+    /// #1678: the message header and margins at the default size, in legacy's px (values read at 87fe0d1c: avatar 30 px + 1 px border,
+    /// pseudo 13 px bold, date 9 px, 38 px bar under 5 px, 10 px at the edges, text at 52 px, `style-liste-light.css:153-160, 164-175,
+    /// 208-237, 577-582`, `MessagesView.swift:1827`). The page's own `rem` is measured, so every value is "px at a 17 px
+    /// body": Dynamic Type and the in-app size scale all of them together.
+    @Test func theHeaderAndTheMarginsAreLegacysAtTheDefaultSize() async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        recorder.window?.overrideUserInterfaceStyle = .light
+        controller.show(page(token: 7, style: .modern))
+        guard await until({ recorder.ready == [7] }) else { return }
+        let script = """
+            const root = parseFloat(getComputedStyle(document.documentElement).fontSize), k = 17 / root;
+            const article = document.querySelector('article.message'), box = article.getBoundingClientRect();
+            const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+            const style = (selector) => getComputedStyle(document.querySelector(selector));
+            const avatar = rect('.avatar-wrap'), content = rect('.content'), header = rect('.header');
+            return JSON.stringify([avatar.width * k, (avatar.left - box.left) * k, (avatar.top - box.top) * k,
+                                   parseFloat(style('.author').fontSize) * k, parseFloat(style('.author').fontWeight),
+                                   parseFloat(style('.date').fontSize) * k, header.height * k,
+                                   (content.top - box.top) * k, (content.left - box.left + parseFloat(style('.content').paddingLeft)) * k,
+                                   (box.right - rect('.content p').right) * k]);
+            """
+        let seen = (try? await evaluate(script, in: controller)) as? String
+        let values = (seen.flatMap { try? JSONDecoder().decode([Double].self, from: Data($0.utf8)) }) ?? []
+        #expect(values.count == 10, "seen: \(seen ?? "nil")")
+        guard values.count == 10 else { return }
+        let expected: [(String, Double)] = [
+            ("avatar size", 32), ("avatar left edge", 10), ("avatar top", 5), ("pseudo size", 13), ("pseudo weight", 700),
+            ("date size", 9), ("header bar", 38), ("text top (5 + 38)", 43), ("text left (10 + 32 + 10)", 52), ("text right inset", 10)
+        ]
+        for (index, (name, want)) in expected.enumerated() {
+            #expect(abs(values[index] - want) < 0.6, "\(name): \(values[index]), legacy \(want)")
+        }
+    }
+
+    /// #1680: the ordinary header of the modern style carries a 1 % accent tint (operator, 2026-12-07; legacy has none, 3 % until then),
+    /// light and dark; the classic header keeps its 15 % and my own posts their 3 %. The alpha is read from the computed colour.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func theModernHeaderTintIsOnePercentAndTheOthersKeepTheirs(system: UIUserInterfaceStyle) async {
+        let messages = [("auteur", 1), ("moi", 2)].map { author, number in
+            ReaderMessage(
+                numreponse: number, author: author, isDeleted: false, isContinuation: false, avatarURL: nil,
+                dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>texte</p>")
+            )
+        }
+        let readerPage = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
+        let script = """
+            const alpha = (el) => {
+                const m = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
+                return getComputedStyle(el).backgroundColor === 'transparent' ? 0 : (m.length > 3 ? Number(m[m.length - 1]) : 1);
+            };
+            const headers = document.querySelectorAll('article.message .header');
+            return JSON.stringify([alpha(headers[0]), alpha(headers[1])]);
+            """
+        for (look, token, want) in [(ThemeStyle.modern, 11, [0.01, 0.03]), (.classic, 12, [0.15, 0.15])] {
+            let (controller, recorder) = makeController(transport: imageTransport())
+            recorder.window?.overrideUserInterfaceStyle = system
+            let options = ReaderRenderOptions(style: look, visibility: VisibilityPolicy(ownPseudo: "moi", allowlist: []))
+            let shown = token + (system == .dark ? 10 : 0)
+            let html = TopicHTMLBuilder.document(for: readerPage, token: shown, options: options)
+            controller.show(ReaderDocument(token: shown, html: html, anchor: nil, keepsScrollPosition: false))
+            guard await until({ recorder.ready == [shown] }) else { Issue.record("the reader did not answer"); continue }
+            let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
+            let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
+            #expect(seen.count == 2, "seen: \(json)")
+            guard seen.count == 2 else { continue }
+            #expect(abs(seen[0] - want[0]) < 0.002, "\(look) header tint, system \(system.rawValue): \(seen[0]), want \(want[0])")
+            #expect(abs(seen[1] - want[1]) < 0.002, "\(look) own header tint, system \(system.rawValue): \(seen[1]), want \(want[1])")
+        }
+    }
+
     // Legacy classic is the flat style: the body starts 10 px from the edge, as the header does, without the indent.
     @Test func theClassicStyleKeepsTheBodyFlat() async {
         let seen = await measure(style: .classic, token: 2)
