@@ -1,0 +1,15 @@
+{
+  "id": "U11a",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "<image.url of U11>",
+  "url": "<image.url of U11>",
+  "final_url": "<image.url of U11>",
+  "status": 404,
+  "content_type": " text/html; charset=iso-8859-1",
+  "date": "Tue, 08 Dec 2026 05:44:11 GMT",
+  "redirects": [],
+  "set_cookie_names": [],
+  "note": "U11's image.url 7 min after the upload; 236 bytes, 2026-12-08 (#1752)",
+  "private": false
+}

@@ -389,6 +389,18 @@ identical. The test image is left on the host.
 | U03a, U03b | meta only | `U03`'s `.md.` URL, cookie-less: 200 `image/jpeg`, 400×267, 9449 bytes (= `medium.size`), without and with `Referer` | — | 056, 109 |
 | U03c, U03d | meta only | `U03`'s full URL (`U03a` without `.md.`): 200 `image/jpeg`, 1200×800, 24603 bytes (= `image.size`), without and with `Referer` | — | 056, 109 |
 | U03e, U03f | meta only | `U03`'s `.th.` URL: 200 `image/jpeg`, 120×120, 3075 bytes, `Content-Language: th`, without and with `Referer` | — | 056, 109 |
+| U04 | `U04-rehost-upload-default-w3.json` | `img3.super-h.fr` upload with the app's key, no `expiration` (FEAT-022 W3, 2026-12-08): 200, `expiration_date_gmt` `null`, no `user` field; delete fields and image id redacted | — | FEAT-022 |
+| U04a, U04b | meta only | `U04`'s `image.url` (200 `image/png`) and viewer page (200, no owner block shown to an anonymous visitor: W5 fallback) | — | FEAT-022 |
+| U04c, U04d, U04e | meta only | `U04`'s `delete_url`, plain cookie-less GET: 301 to `<url_viewer>?deleted`, then 301 to `<url_viewer>/?deleted`, then 404 page (no form, no session) | — | FEAT-022, B12 |
+| U04f, U04g | meta only | `U04`'s `image.url` and viewer page after `U04c`: both 404 (the GET deleted the image) | — | FEAT-022, B12 |
+| U05 | `U05-rehost-upload-expiration-pt5m.json` | Upload with `expiration=PT5M` (key as query parameter, W1): 200, `expiration_date_gmt` = `date_gmt` + 5 min | — | FEAT-022 |
+| U05a, U05b, U05c, U05d | meta only | `U05`'s `image.url` and viewer page at once (200; the viewer shows an « Expiration » row) and 7 min later (both 404) | — | FEAT-022 |
+| U06 | meta only | Upload with the key in `X-API-Key` to `/api/1/upload/` (trailing slash, no query): 301 to `/api/1/upload`, empty body, nothing uploaded | — | FEAT-022 |
+| U07, U07a | `U07-rehost-upload-header-pt5m.json` | Same as `U05` with the key in `X-API-Key` and `/api/1/upload`: 200, honoured; `image.url` 404 after 7 min | — | FEAT-022 |
+| U08, U09 | `U08-rehost-upload-expiration-p1y.json`, `U09-rehost-upload-expiration-p2y.json` | `expiration` `P1Y` and `P2Y` (W6): both 200 with `expiration_date_gmt` = upload + 1 year (`P2Y` clamped) | — | FEAT-022 |
+| U10, U10a | `U10-rehost-upload-expiration-pt1s.json` | `expiration=PT1S` (W6): 200, `expiration_date_gmt` = upload + 5 min (raised to the minimum); 404 after 7 min | — | FEAT-022 |
+| U11, U11a | `U11-rehost-upload-expiration-invalid.json` | `expiration=X` (W6): 200, **no error**, `expiration_date_gmt` = upload + 5 min; 404 after 7 min | — | FEAT-022 |
+| U12, U12a | `U12-rehost-upload-expiration-empty.json` | empty `expiration` (W6): 200, `expiration_date_gmt` `null`; still 200 after 7 min | — | FEAT-022 |
 | W61 | `W61-mp-create-bbcode-success.html` | New MP `fixture-test-2` (user2 → user1) whose first post holds b, i, u, strike, spoiler, quote, url (both forms), img, fixed, code, cpp, color, list, nested and unclosed tags, and raw `<b>`/`&`/`"`: "Votre message a été posté avec succès !", refresh to the MP list | W10 | 048, 097 |
 | R95c | `R95c-mp-edit-form-bbcode-source.html` | Edit form of `W61` (owner): `content_form` = the CRLF source sent, byte for byte; the "Vue Rapide" review below holds the rendered post, `[img]` written as a link there | R43 | 097, 036 |
 | R95d | `R95d-apercu-bbcode-preview.html` | `POST /apercu.php` (`hash_check`, `apercu_contenu` = the `W61` source, `apercu_smiley=0`, `config`): 200, the rendered BBCode in `body.reponse`, line breaks written `\r<br />` (the CR kept) | — | 097, 152 |

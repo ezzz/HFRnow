@@ -6,9 +6,9 @@
 ## TL;DR
 
 - 🟢 img3 **does offer a retention choice**: the public upload form has a « Suppression automatique » list (23 intervals, 5 min to 1 year, default « Don't auto delete »), and the host's own API page documents an optional `expiration` parameter (`PT5M`, `P3D`…). Both seen on img3 itself.
-- 🟠 The app sends **no** `expiration` today, so every upload is the default (no auto-delete). Whether img3 **honours** `expiration` on a key upload is **not observable read-only** (needs a write capture).
-- 🟠 Deletion: the host's pages and docs show **no delete API**. The only delete path is the per-image `delete_url` (Chevereto 4.0 feature). Its behaviour for a plain client is unknown (#1050 saw redirect, redirect, 404 once, not captured). The app does not store it.
-- 🟠 The host's CGU say guest uploads are deleted after a year and registered accounts' images are kept for life. The app uploads with a shared key; if that key's account owns the images, they may never expire. **Unknown**, to capture.
+- 🟢 img3 **honours** `expiration` on a key upload (W1, 2026-12-08, `U05`, `U07`): a `PT5M` image is gone (404) 7 min later. The host clamps it to 5 min … 1 year and silently turns an invalid value into 5 min (W6, `U09`-`U11`). The app sends **no** `expiration` today, so every upload is the default (no auto-delete).
+- 🟢 Deletion: the host's pages and docs show **no delete API**; the per-image `delete_url` deletes on a **plain cookie-less GET** (W3, `U04c`-`U04g`: 301, 301, 404, image gone). The app does not store it.
+- 🟠 The host's CGU say guest uploads are deleted after a year and registered accounts' images are kept for life. A key upload's answer has no `user` field and its public page shows no owner (W5 fallback, `U04`, `U04b`): consistent with « guest », **not proven** (W4 needs the key account's login).
 - Decision needed from the operator: [see Decisions](#decisions-for-the-operator).
 
 ## Sources and how facts are marked
@@ -43,7 +43,7 @@ Every fact below says where it comes from:
 | D1 | No image-delete API endpoint is documented: API V1 is upload only. | docs (also #1050 reading of 2026-11-17) |
 | D2 | « Image uploads include a unique delete link which on access will permanently remove the image » (Chevereto 4.0). Nothing on session, confirmation page or CSRF token. | docs changelog 4.0 |
 | D3 | The page script has no handler built around a delete link (no `delete_url`, `delete_hash` or `/delete/` string); its delete actions are session-based (`action: "delete"` for categories, tags, ip bans; viewer key `Delete`). So the delete link is likely a server-rendered page, **not confirmed**. | img3 `chevereto-all.min.js` |
-| D4 | Behaviour of `delete_url` without a session: redirect, redirect, 404, observed once, never captured. | #1050, HFR-PROTOCOL B12 |
+| D4 | `delete_url` without a session: a plain GET deletes the image at once: 301 to `<url_viewer>?deleted`, 301 to `<url_viewer>/?deleted`, 404 page; no form, no token, no cookie needed; `image.url` and the viewer answer 404 afterwards. | **verified**, W3, `U04c`-`U04g` (2026-12-08) |
 
 ## Options for the app
 
@@ -78,6 +78,20 @@ Use a throwaway generated 16×16 image per step (as #302 did), **one upload per 
 | W4 | Same, **with** a browser session of the key's account. **Precondition**: someone holds that account's login (`U01`'s meta only says « legacy key »; ask the operator who). If nobody does, fall back to opening the uploaded test image's public viewer page anonymously and record only « guest » or « user », never a name. | Upload; open `delete_url` and the image viewer page in a logged-in browser; note the owner label (user vs guest, viewer `owner` blocks) and what the page offers. | Owner shown? delete offered? | C/D, and R7 classification |
 | W5 | Is a key upload « guest » or owned? | In W4, check the image's owner in the logged-in account's gallery (does it list the upload?). | Yes/no | R7, B's weight |
 | W6 | Max `expiration` and invalid values | `P1Y`, `P2Y`, `PT1S`, `X`, empty: one upload each (5 tiny uploads, delete them after via W3's link if it works). | Accepted/clamped/refused, error code and message | B's picker values |
+
+### Results of the write captures (2026-12-08, #1752)
+
+The app's key, generated 16×16 flat-colour PNGs, 8 uploads, requests spaced by 3-4 s. Every test image was deleted through its `delete_url` (or expired) and checked 404 at the end; none is left online.
+
+| Id | Answer | Captures |
+|---|---|---|
+| W1 | **Honoured.** `expiration=PT5M` gives `expiration_date_gmt` = `date_gmt` + 5 min, with the key as `?key=` and as `X-API-Key`; the viewer shows an « Expiration » row; image and viewer 404 seven minutes later. `X-API-Key` needs `/api/1/upload` without the trailing slash (with it: 301, nothing uploaded). No error for a bad value (see W6) | `U05`-`U05d`, `U06`, `U07`, `U07a` |
+| W3 | A plain cookie-less GET of `delete_url` deletes at once (301, 301, 404); no confirmation form, so no POST was needed | `U04`-`U04g` |
+| W4 | Not run: nobody named holds the key account's login (precondition) | — |
+| W5 | Fallback: no `user` field in the answer, no owner shown on the anonymous viewer page: « guest » by appearance, not proven | `U04`, `U04b` |
+| W6 | `P1Y` 1 year; `P2Y` **clamped** to 1 year; `PT1S` **raised** to 5 min; `X` **accepted as 5 min, no error**; empty = no expiration (`null`) | `U08`-`U12a` |
+
+Consequences for the options: **B** is feasible (send one of R2's values; the picker must never pass free text, since a typo silently becomes 5 minutes). **C** and **D** need only the stored `delete_url` (a GET), which makes the link a bearer credential: the secret-handling decision (#1754) still gates them.
 
 The operator's questions are W1 (« is a retention chosen at upload? ») and, for « set on the site rather than in the app »: R2 shows the site's own form carries the choice per upload; no site-wide or per-account default was seen read-only (an account setting, if any, is behind a login: W4).
 

@@ -1,0 +1,21 @@
+{
+  "id": "U06",
+  "account": "anon",
+  "method": "POST",
+  "url_template": "https://img3.super-h.fr/api/1/upload/",
+  "url": "https://img3.super-h.fr/api/1/upload/",
+  "final_url": "https://img3.super-h.fr/api/1/upload/",
+  "status": 301,
+  "content_type": "text/html; charset=UTF-8",
+  "date": "Tue, 08 Dec 2026 05:36:05 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "PHPSESSID"
+  ],
+  "request_fields": [
+    "source",
+    "expiration"
+  ],
+  "note": "FEAT-022 W1: key in the X-API-Key header, URL with a trailing slash and no query: 301 Location https://img3.super-h.fr/api/1/upload (redirect not followed), empty body, nothing uploaded (#1752)",
+  "private": false
+}

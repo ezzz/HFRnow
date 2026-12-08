@@ -1,0 +1,172 @@
+{
+  "captures": [
+    {
+      "raw": "U04",
+      "id": "U04",
+      "slug": "rehost-upload-default-w3",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U04a",
+      "id": "U04a",
+      "slug": "rehost-w3-image",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U04b",
+      "id": "U04b",
+      "slug": "rehost-w3-viewer",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U04c",
+      "id": "U04c",
+      "slug": "rehost-delete-url-plain-get",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U04d",
+      "id": "U04d",
+      "slug": "rehost-delete-redirect",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U04e",
+      "id": "U04e",
+      "slug": "rehost-delete-redirect-followed",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U04f",
+      "id": "U04f",
+      "slug": "rehost-w3-image-after-delete",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U04g",
+      "id": "U04g",
+      "slug": "rehost-w3-viewer-after-delete",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U05",
+      "id": "U05",
+      "slug": "rehost-upload-expiration-pt5m",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U05a",
+      "id": "U05a",
+      "slug": "rehost-pt5m-image-t0",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U05b",
+      "id": "U05b",
+      "slug": "rehost-pt5m-viewer-t0",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U05c",
+      "id": "U05c",
+      "slug": "rehost-pt5m-image-t7",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U05d",
+      "id": "U05d",
+      "slug": "rehost-pt5m-viewer-t7",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U06",
+      "id": "U06",
+      "slug": "rehost-upload-header-trailing-slash",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U07",
+      "id": "U07",
+      "slug": "rehost-upload-header-pt5m",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U07a",
+      "id": "U07a",
+      "slug": "rehost-header-pt5m-image-t7",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U08",
+      "id": "U08",
+      "slug": "rehost-upload-expiration-p1y",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U09",
+      "id": "U09",
+      "slug": "rehost-upload-expiration-p2y",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U10",
+      "id": "U10",
+      "slug": "rehost-upload-expiration-pt1s",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U10a",
+      "id": "U10a",
+      "slug": "rehost-pt1s-image-t7",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U11",
+      "id": "U11",
+      "slug": "rehost-upload-expiration-invalid",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U11a",
+      "id": "U11a",
+      "slug": "rehost-invalid-image-t7",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U12",
+      "id": "U12",
+      "slug": "rehost-upload-expiration-empty",
+      "ext": "json",
+      "private": false
+    },
+    {
+      "raw": "U12a",
+      "id": "U12a",
+      "slug": "rehost-empty-image-t7",
+      "ext": "",
+      "private": false
+    }
+  ]
+}
