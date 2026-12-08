@@ -111,8 +111,8 @@ struct CategoriesCoverScreenPushHostedTests {
         log.heartbeat()
     }
 
-    /// Scrolls `scrollView` to its end in steps, as a finger would: the large title row leaves the screen on the way and the pill
-    /// takes over. The end is read again at each step, as the list sizes its rows as they come.
+    /// Scrolls `scrollView` to its end in steps, as a finger would: the large title row leaves the screen on the way and the bar title
+    /// shows. The end is read again at each step, as the list sizes its rows as they come.
     private func scrollToEnd(_ scrollView: UIScrollView, in window: UIWindow, _ log: HostedHangWatchdog) async throws {
         for _ in 0..<60 {
             let end = scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
