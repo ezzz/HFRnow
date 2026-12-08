@@ -173,8 +173,10 @@ a { color: var(--link); }
 .message .author { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 .message .date { color: var(--secondary); font-size: var(--fs-9); line-height: calc(14 * var(--px)); margin: calc(10 * var(--px)) 0 0 auto; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 /* Message style (`theme_style`, LOT-106; legacy MessagesView.swift:1363-1400 @ 2440d79, ObjCTopicHTMLRenderer.m:83): modern
-   (default) tints the header with the accent at 3 %, classic at 15 % and adds the 8 px content padding legacy gave it. */
-.style-modern .message .header { background: color-mix(in srgb, var(--action) 3%, transparent); }
+   (default) tints the header with the accent at 1 %, classic at 15 % and adds the 8 px content padding legacy gave it. Legacy draws the
+   modern header on the message's own background (`--color-message-header-background`, `style-liste-light.css:39` @ 87fe0d1c): the light
+   1 % tint is a deliberate difference (operator, 2026-12-07, #1680; it was 3 %). My own posts keep their 3 % (`.message.me`, below). */
+.style-modern .message .header { background: color-mix(in srgb, var(--action) 1%, transparent); }
 .style-classic .message .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
 .style-modern .message .content { padding-top: 0; }
 .style-classic .message .content { padding-top: 8px; }
