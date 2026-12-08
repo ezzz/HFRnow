@@ -5,9 +5,11 @@ import Testing
 import UIKit
 
 /// #1439 in the real reader: at the accessibility Dynamic Type sizes the message text started about 40 % of an iPhone's width
-/// from the edge (the article padding plus a 42/17 rem indent, both following the body size; 52 px at the default size since #1678). Past the largest
+/// from the edge (the article padding plus a 42/17 rem indent, both following the
+/// body size; 52 px at the default size since #1678). Past the largest
 /// non-accessibility size (body 23 px) the modern text is now stacked under the header, at the edge, and the side padding stays at
-/// its 23 px body value (10/17 of 23 px) times the in-app text size (legacy's whole inset is a fixed 52 px, `MessagesView.swift:1827` @ 87fe0d1c); up to 23 px the
+/// its 23 px body value (10/17 of 23 px) times the in-app text size
+/// (legacy's whole inset is a fixed 52 px, `MessagesView.swift:1827` @ 87fe0d1c); up to 23 px the
 /// page is unchanged. The page's body size is set the way `-apple-system-body` sets it, on `<html>`; the in-app size through
 /// `--text-scale`, as `ReaderWebController` sets it.
 @MainActor
@@ -82,7 +84,8 @@ struct ReaderAccessibilitySizeWebTests: ReaderWebTesting {
         expectStart(await measure(bodySize: 40, blocked: true, token: 4), at: Self.cappedEdge, signatureAligned: false)
     }
 
-    /// Guard: the default size (body 17 px) and the largest non-accessibility one (23 px) keep legacy's 10 px edge plus a 42 px indent (52 px), scaled by the body over 17 px, at 100 % and 130 %.
+    /// Guard: the default size (body 17 px) and the largest non-accessibility one (23 px) keep legacy's 10 px edge plus a 42 px indent (52 px),
+    /// scaled by the body over 17 px, at 100 % and 130 %.
     @Test(arguments: [17, 23], [1.0, 1.3])
     func theModernIndentIsUnchangedUpToTheLargestStandardSize(bodySize: Int, scale: Double) async {
         let token = 10 + bodySize + Int(scale * 10)

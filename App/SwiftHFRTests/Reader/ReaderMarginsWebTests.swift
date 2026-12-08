@@ -5,7 +5,8 @@ import Testing
 import UIKit
 
 /// #1038 in the real reader: the signature text sits at the message text's left inset while its dotted rule starts at the
-/// message edge, the text ends legacy's 10 px from the message edge (`div[id^=para] { padding-right: 10px }`, `style-liste-light.css:505-509`,
+/// message edge, the text ends legacy's 10 px from the message edge
+/// (`div[id^=para] { padding-right: 10px }`, `style-liste-light.css:505-509`,
 /// `style-liste-dark.css:506-509`, `style-liste-oled.css:502-505` @ 87fe0d1c), and no rule frames a quote (legacy:
 /// `border: none; border-left`, `style-liste-dark.css:296-300`).
 @MainActor
@@ -32,7 +33,8 @@ struct ReaderMarginsWebTests: ReaderWebTesting {
         )
     }
 
-    /// [signature text left minus message text left, signature rule left minus article left, right inset of the text from the article's edge (px at the default size, 17 px body),
+    /// [signature text left minus message text left, signature rule left minus article left,
+    ///  right inset of the text from the article's edge (px at a 17 px body),
     ///  signature text right edge minus message text right edge, quote and container and cell top/bottom border widths (sum)
     ///  plus the number of visible `hr` (HFR writes two in a quote),
     ///  signature rule right minus article right].
