@@ -8,7 +8,7 @@ import Testing
 /// (`ReaderBottomBar.placement`), a list's pager (`PagerPlacement`), the thumb actions and the account button, and what a docked
 /// composer does to the reader's bars. It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests`
 /// stay): it is the one place where the placements are read side by side, so two of them disagreeing is a line to read, not a
-/// finding for the next device check. The rows marked `DISAGREE` are the ones #1549 leaves to the Duo simulator.
+/// finding for the next device check. The rows marked `DISAGREE` stay as they are, by the operator's decision (2026-12-08, #1549).
 @MainActor
 struct BarsPlacementTableTests {
     /// What each placement answers on one display.

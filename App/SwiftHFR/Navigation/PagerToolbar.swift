@@ -153,10 +153,9 @@ struct PagerToolbar {
 /// tab bar's frame and cannot be used, so the root with a tab bar gets an inset above it. The size class does not tell the roots
 /// apart (a Plus or Pro Max iPhone in landscape is regular width WITH the tab bar): `RootNavigationView` says which root it built.
 ///
-/// It reads the root, not `\.barsInSideColumn` (the reader's rule, `ReaderBottomBar.placement`), on purpose for now (#1549): on the
-/// iPhone Duo's inner screen in landscape the reader moves its controls to the side column while a list keeps its system bottom
-/// bar. That row of the placements table (`BarsPlacementTableTests`) was never measured on the simulator: changing it is a visible
-/// change for the Mac check of #1549, not a refactor.
+/// It reads the root, not `\.barsInSideColumn` (the reader's rule, `ReaderBottomBar.placement`), by the operator's decision
+/// (2026-12-08, #1549): on the iPhone Duo's inner screen in landscape the reader moves its controls to the side column while a list
+/// keeps its system bottom bar, and the controls stay where they are (that row of `BarsPlacementTableTests`).
 enum PagerPlacement: Equatable {
     case bottomBar
     case inset
