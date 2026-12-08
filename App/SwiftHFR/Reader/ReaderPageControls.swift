@@ -168,6 +168,8 @@ struct ReaderPageStrip: View {
     @ScaledMetric(relativeTo: .body) private var keptHeight: CGFloat = 44
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
+    @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
     @Environment(\.themeAppearance) private var appearance
 
     /// What lies behind the strip (#1622): the reader's page colour for the theme, the one the web view's layer shows
@@ -179,7 +181,7 @@ struct ReaderPageStrip: View {
     var body: some View {
         // EXPERIMENTAL(modernComposer, #904): replaces the strip by the docked composer while it is open (#1569).
         if ReaderComposerGuard.hidesBottomBar(
-            placement: .reader(experimental: experimental), composerIsOpen: buttons.model.suspendsPageInteractions
+            placement: .reader(experimental: experimental, rootIdiom: rootIdiom), composerIsOpen: buttons.model.suspendsPageInteractions
         ) {
             EmptyView()
         } else if let page = buttons.model.page, buttons.state(page).stripKeepsHeight {
