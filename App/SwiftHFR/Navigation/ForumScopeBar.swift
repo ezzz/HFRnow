@@ -29,8 +29,8 @@ struct ForumScopeBar: View {
     }
 
     private func subforumRow(_ section: ForumSection) -> some View {
-        // An explicit setter, not `set: scope.select`: the thunk the compiler makes to hand the `@MainActor` function over as the
-        // binding's `@Sendable` setter (SIL `$s8SwiftHFR11TopicSourceOScA_pSgIeAghgg_ACIeAghn_TR`) crashed Xcode 26.5's IRGen (job
+        // An explicit setter, not `set: scope.select`: the reabstraction thunk from the `@isolated(any) @Sendable` function to the
+        // binding's generic setter (SIL `$s8SwiftHFR11TopicSourceOScA_pSgIeAghgg_ACIeAghn_TR`) crashed Xcode 26.5's IRGen (job
         // 147187080858, #1740). SwiftUI writes a binding on the main actor, so this is the same call. Only `select` is captured:
         // `scope` also holds non-Sendable closures.
         let select = scope.select
