@@ -169,7 +169,8 @@ struct TopicReaderView: View {
     /// « Filtrer les posts »: the host's own start, else the root's filter on the page shown (#1554); nil hides the entry.
     private var filterAction: (() -> Void)? {
         ReaderFilterEntry.action(
-            explicit: onFilterPosts, fallback: services.isSavedCopy ? nil : readerFiltering, page: model.page
+            explicit: onFilterPosts, fallback: services.isSavedCopy ? nil : readerFiltering, page: model.page,
+            isPrivateConversation: model.isPrivateConversation
         )
     }
 

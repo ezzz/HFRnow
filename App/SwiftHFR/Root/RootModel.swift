@@ -130,6 +130,7 @@ final class RootModel {
     ) {
         self.haptics = haptics
         self.readerFiltering = readerFiltering
+        readerFiltering.siblings = [categories.filtering, favorites.filtering]
         self.clearsIconBadgeBeforeCount = clearsIconBadgeBeforeCount
         self.mpStorage = mpStorage
         self.blocklistSync = blocklistSync

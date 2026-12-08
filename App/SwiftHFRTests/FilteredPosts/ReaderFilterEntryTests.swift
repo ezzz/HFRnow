@@ -11,6 +11,12 @@ struct ReaderFilterEntryTests {
         ReaderPage(topicID: topic, title: "Sujet", currentPage: current, maxPage: max, messages: [])
     }
 
+    private func action(
+        _ fallback: FilteredPostsModel?, _ page: ReaderPage?, isPrivate: Bool = false
+    ) -> (() -> Void)? {
+        ReaderFilterEntry.action(explicit: nil, fallback: fallback, page: page, isPrivateConversation: isPrivate)
+    }
+
     private func model(_ source: FakeFilteredSource) -> FilteredPostsModel {
         FilteredPostsModel(
             services: FilteredPostsServices(source: source, criteria: { FilteredPostsCriteria() }, normalizer: LiveContentNormalizer())
@@ -22,8 +28,7 @@ struct ReaderFilterEntryTests {
         #expect(start == ReaderFilterEntry.Start(topic: filterTopic, title: "Sujet", page: 3, maxPage: 9))
     }
 
-    @Test func aPrivateConversationAPageWithoutANumberAndNoPageOfferNothing() {
-        #expect(ReaderFilterEntry.start(for: page(TopicID(category: .privateMessages, topic: 77))) == nil)
+    @Test func aPageWithoutANumberAndNoPageOfferNothing() {
         #expect(ReaderFilterEntry.start(for: page(nil)) == nil)
         #expect(ReaderFilterEntry.start(for: nil) == nil)
     }
@@ -32,9 +37,9 @@ struct ReaderFilterEntryTests {
     @Test func aHostWithoutItsOwnStartGetsTheRootsFilterForAPublicTopic() async {
         let source = FakeFilteredSource { page, _, _ in filteredBatch(start: page, end: page) }
         let root = model(source)
-        let action = ReaderFilterEntry.action(explicit: nil, fallback: root, page: page(filterTopic))
-        #expect(action != nil)
-        action?()
+        let run = action(root, page(filterTopic))
+        #expect(run != nil)
+        run?()
         await root.settle()
         #expect(source.calls.map(\.page) == [3])
         #expect(source.calls.map(\.topic) == [filterTopic])
@@ -42,17 +47,19 @@ struct ReaderFilterEntryTests {
 
     @Test func noFilterMeansNoEntryAndAMessagesHostKeepsItOut() {
         let root = model(FakeFilteredSource { page, _, _ in filteredBatch(start: page, end: page) })
-        #expect(ReaderFilterEntry.action(explicit: nil, fallback: nil, page: page(filterTopic)) == nil, "the offline copy")
-        #expect(ReaderFilterEntry.action(explicit: nil, fallback: root, page: page(TopicID(category: .privateMessages, topic: 1))) == nil)
-        #expect(ReaderFilterEntry.action(explicit: nil, fallback: root, page: nil) == nil, "not loaded yet")
+        #expect(action(nil, page(filterTopic)) == nil, "the offline copy")
+        #expect(action(root, page(filterTopic), isPrivate: true) == nil)
+        #expect(action(root, nil) == nil, "not loaded yet")
     }
 
     @Test func aHostsOwnStartWinsAndTheRootIsNotRun() async {
         let source = FakeFilteredSource { page, _, _ in filteredBatch(start: page, end: page) }
         let root = model(source)
         var ran = false
-        let action = ReaderFilterEntry.action(explicit: { ran = true }, fallback: root, page: page(filterTopic))
-        action?()
+        let run = ReaderFilterEntry.action(
+            explicit: { ran = true }, fallback: root, page: page(filterTopic), isPrivateConversation: false
+        )
+        run?()
         #expect(ran)
         #expect(source.calls.isEmpty)
     }
@@ -62,10 +69,25 @@ struct ReaderFilterEntryTests {
         let source = FakeFilteredSource { page, _, _ in await gate.wait(); return filteredBatch(start: page, end: page) }
         let root = model(source)
         #expect(!ReaderFilterEntry.isBusy(explicit: nil, explicitBusy: true, fallback: root), "the host's busy flag is not the root's")
-        ReaderFilterEntry.action(explicit: nil, fallback: root, page: page(filterTopic))?()
+        action(root, page(filterTopic))?()
         #expect(ReaderFilterEntry.isBusy(explicit: nil, explicitBusy: false, fallback: root))
         #expect(ReaderFilterEntry.isBusy(explicit: {}, explicitBusy: true, fallback: root))
         await gate.open()
         await root.settle()
+    }
+
+    /// Two result sheets cannot present at once: a run or result of a list's model (Catégories, Favoris) hides the root's entry.
+    @Test func aSiblingsRunOrResultOccupiesTheRootsFilter() async {
+        let gate = AsyncGate()
+        let sibling = model(FakeFilteredSource { page, _, _ in await gate.wait(); return filteredBatch(start: page, end: page) })
+        let root = model(FakeFilteredSource { page, _, _ in filteredBatch(start: page, end: page) })
+        root.siblings = [sibling]
+        #expect(!ReaderFilterEntry.isBusy(explicit: nil, explicitBusy: false, fallback: root))
+        sibling.start(topic: filterTopic, title: "Sujet", page: 1, after: nil)
+        #expect(ReaderFilterEntry.isBusy(explicit: nil, explicitBusy: false, fallback: root), "the list's run is reading pages")
+        await gate.open()
+        await sibling.settle()
+        #expect(sibling.result != nil)
+        #expect(ReaderFilterEntry.isBusy(explicit: nil, explicitBusy: false, fallback: root), "its result sheet is open")
     }
 }
