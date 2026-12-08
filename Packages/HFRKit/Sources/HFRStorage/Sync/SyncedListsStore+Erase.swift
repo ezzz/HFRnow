@@ -60,10 +60,45 @@ extension SyncedListsStore {
         return holder.map { !(erase.pending[$0] ?? []).contains(accountKey) } ?? false
     }
 
+    /// The entry of `erasures` that stands for the upload history (#1754): upper case, so never an `AccountKey`, which is
+    /// lower-cased. A build before #1754 reads it as an account and removes keys that do not exist.
+    static let rehostHistoryErasure = "#REHOST-HISTORY"
+
+    /// Erases the upload history (#1754, ADR 0013 Amendment 8) as an account is erased (Amendment 7): the `rehosthistory` key
+    /// is removed from the iCloud store of the Apple ID that holds it (removed, never written empty: another device would
+    /// apply an empty history), then the device's history is emptied, uploads and removals; the sync handles no event in
+    /// between, so a push cannot put it back. With no Apple ID signed in, or while the sync is paused, the removal is recorded
+    /// in the device file (`SyncedListsDeviceState.erasures`) and runs when that Apple ID is back, before anything of its
+    /// cloud is applied. A history set aside for another Apple ID (Amendment 4) stays in the device file. Other devices keep
+    /// their local history and may push it again. Returns whether the cloud key is gone now.
+    @discardableResult
+    public func eraseRehostHistory() async -> Bool {
+        guard deviceStateLoaded else { return false }
+        erase.generation += 1
+        let marker = Self.rehostHistoryErasure
+        dropQuarantined([Self.rehostHistoryKey])
+        let holder = owner ?? cloud.accountIdentity()
+        if let holder { erase.pending[holder] = Array(Set(erase.pending[holder] ?? []).union([marker])).sorted() }
+        saveDeviceState()
+        settlePendingErasures()
+        erase.running += 1
+        if let rehostHistory { _ = try? await rehostHistory.replace(with: .empty) }
+        erase.running -= 1
+        if erase.deferred, erase.running == 0 {
+            erase.deferred = false
+            await reconcile()
+        }
+        return holder.map { !(erase.pending[$0] ?? []).contains(marker) } ?? false
+    }
+
     /// Removes the cloud keys of the accounts erased for the Apple ID that is signed in and owns the lists; others wait.
     func settlePendingErasures() {
         guard let owner, let accounts = erase.pending[owner], !accounts.isEmpty, isActive else { return }
         for accountKey in accounts {
+            if accountKey == Self.rehostHistoryErasure {
+                cloud.removeValue(forKey: Self.rehostHistoryKey)
+                continue
+            }
             for slot in Self.accountSlots {
                 if let key = Self.erasableKey(slot, accountKey: accountKey) { cloud.removeValue(forKey: key) }
             }

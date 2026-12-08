@@ -255,6 +255,9 @@ public enum SettingKey {
     /// `experimental.pageBubble` (new, #903/#1690): the « N / M » page bubble at the end of the reader's page. Off by default
     /// (operator, 2026-12-07): the bar is legacy's, without it. Device-only.
     public static let experimentalPageBubble = Setting.bool("experimental.pageBubble", default: false)
+    /// `experimental.uploaderV2` (new, #903/#1754): « Uploader img3 v2 », a retention chosen at upload, the remaining lifetime
+    /// in the history and a delete through the host's link (ADR 0013 Amendment 8). Off by default. Device-only.
+    public static let experimentalUploaderV2 = Setting.bool("experimental.uploaderV2", default: false)
     /// `experimental.imageLoadingChoice.started` (new, #1003): « Chargement des images » was turned on once since #1003, so
     /// its first activation has reset the choice to « Toujours » and later ones keep the member's. Absent or unreadable reads
     /// as false: the next activation is a first one. Device-only.
@@ -284,7 +287,7 @@ public enum SettingKey {
         seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
         experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
-        experimentalPageBubble
+        experimentalPageBubble, experimentalUploaderV2
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.

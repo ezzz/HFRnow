@@ -61,6 +61,8 @@ struct ExperimentalPageView: View {
                         if feature == .imageLoadingChoice, settings.isOn(feature) {
                             ImageLoadingChoicePicker(store: settings.store)
                         }
+                        // EXPERIMENTAL(uploaderV2, #1754): the erase of the upload history and its links, on or off (links may remain).
+                        if feature == .uploaderV2 { UploadHistoryEraseButton() }
                     }
                 } header: { Text(group.theme.title) } footer: {
                     Group {
