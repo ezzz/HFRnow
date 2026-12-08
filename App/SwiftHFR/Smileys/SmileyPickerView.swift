@@ -49,7 +49,9 @@ struct SmileyPickerView: View {
             }
             // The field and its option stay on screen, as legacy's (#1692): the keyboard pushes the bar up.
             .safeAreaBar(edge: .bottom, spacing: 0) {
-                if let search = model.search { SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) } }
+                if let search = model.search {
+                    SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) }
+                }
             }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
