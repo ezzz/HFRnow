@@ -129,13 +129,18 @@ struct ListLookRow: ViewModifier {
         static func of(isSelected: Bool, transient: Bool) -> Selection {
             isSelected ? (transient ? .pressed : .tint) : .none
         }
+
+        /// What `themedListRow(isSelected:isPressed:)` is given for this selection: the tint is `isSelected`, the press fill `isPressed`.
+        var themedFlags: (isSelected: Bool, isPressed: Bool) { (self == .tint, self == .pressed) }
     }
 
     @ViewBuilder func body(content: Content) -> some View {
         let selection = Selection.of(isSelected: isSelected, transient: selectionIsTransient)
         if appearance.listColors != nil {
             // #842: a gallery theme's row and selection, in this look (`themedListRow`).
-            content.themedListRow(isSelected: selection == .tint, isAlternate: isAlternate, isPressed: selection == .pressed)
+            content.themedListRow(
+                isSelected: selection.themedFlags.isSelected, isAlternate: isAlternate, isPressed: selection.themedFlags.isPressed
+            )
         } else {
             // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
             // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).

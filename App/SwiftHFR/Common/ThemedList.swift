@@ -85,11 +85,9 @@ extension View {
     /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
     /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
     /// `GroupOutline.swift`); a row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed.
-    /// `isPressed`: a tapped row of a stack on its way to the push (#1679): the system's light fill, not `selection`, set here because
-    /// a row background set outside this modifier loses to the one it sets inside.
-    func themedListRow(
-        isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil, isPressed: Bool = false
-    ) -> some View {
+    /// `isPressed`: a tapped row of a stack (#1679) is the system's light fill, set here: an outer row background loses to this one.
+    func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil, isPressed: Bool = false)
+        -> some View {
         modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position, isPressed: isPressed))
     }
 
@@ -171,14 +169,11 @@ struct ThemedListRow: ViewModifier {
         }
     }
 
-    /// A themed row's background: `selection` when selected, else `surface` in the classic look (`alternateCell` on every other
-    /// row of a table theme) and none in the dense one.
-    /// A pressed row (#1679) is the system's light fill, in both looks, over everything else.
-    static func background(
-        _ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook, isPressed: Bool = false
-    ) -> Color {
-        if isPressed { return ListLook.pressedRowBackground }
-        if isSelected { return Color(uiColor: colors.selectedRow) }
+    /// A themed row's background: the system's light fill when pressed (#1679), `selection` when selected, else `surface` in the classic
+    /// look (`alternateCell` on every other row of a table theme) and none in the dense one.
+    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook, isPressed: Bool = false)
+        -> Color {
+        if isPressed || isSelected { return isPressed ? ListLook.pressedRowBackground : Color(uiColor: colors.selectedRow) }
         if isAlternate, look == .classic, let table = colors.table { return Color(uiColor: table.alternateCell) }
         return look == .dense ? DenseListLook.rowBackground : Color(uiColor: colors.row)
     }

@@ -61,6 +61,14 @@ struct ListLookSelectionTests {
         #expect(Selection.of(isSelected: false, transient: false) == .none)
     }
 
+    /// What the themed row is given (#1679): the tint only for `.tint`, the press fill only for `.pressed`, neither for `.none`.
+    @Test func theThemedRowIsGivenTheTintOrThePressFillNeverBoth() {
+        typealias Selection = ListLookRow.Selection
+        #expect(Selection.tint.themedFlags == (isSelected: true, isPressed: false))
+        #expect(Selection.pressed.themedFlags == (isSelected: false, isPressed: true))
+        #expect(Selection.none.themedFlags == (isSelected: false, isPressed: false))
+    }
+
     /// The host decides, once: only `TabSplitWidth`'s compact class (the collapsed split) makes selection transient; the default
     /// everywhere else keeps the tint, so the sidebar root and the Duo's inner screen are unchanged.
     @Test func onlyTheCollapsedTabSplitMakesTheSelectionTransient() throws {
@@ -77,5 +85,6 @@ struct ListLookSelectionTests {
         let rowBody = try #require(look.range(of: "struct ListLookRow: ViewModifier")).upperBound
         #expect(look[rowBody...].contains("@Environment(\\.rowSelectionIsTransient)"))
         #expect(look[rowBody...].contains("Selection.of(isSelected: isSelected, transient: selectionIsTransient)"))
+        #expect(look[rowBody...].contains("isPressed: selection.themedFlags.isPressed"), "the themed row is given the press fill")
     }
 }
