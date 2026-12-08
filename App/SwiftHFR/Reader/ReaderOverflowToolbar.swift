@@ -61,7 +61,7 @@ struct ReaderOverflowToolbar: ToolbarContent {
 
     // One `if` per entry, in `ReaderOverflow.entries`' order, not a `ForEach` over it: a `ForEach` is toolbar content only with the iOS 27
     // SDK (the iOS 26 SDK of the PR runners refuses it, #1740), while `if` is a `ToolbarContentBuilder` construct on both. The order
-    // below is the one `entries(...)` returns, which a test pins.
+    // below must match the one `entries(...)` returns (a test pins `entries`, not this body): change both together.
     @ToolbarContentBuilder
     var body: some ToolbarContent {
         if entries.contains(.search) {

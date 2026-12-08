@@ -111,7 +111,7 @@ jobs:
     name: Open an issue for a failed iOS 27 run
     needs: [flag, ios27]
     # Only a dev-swift push: a PR's failure is read on the PR (label `ios27`), never in an issue.
-    if: ${{ always() && github.event_name == 'push' && (needs.ios27.result == 'failure' || needs.ios27.result == 'cancelled' || needs.flag.result == 'failure') }}
+    if: ${{ always() && github.event_name == 'push' && (needs.ios27.result == 'failure' || needs.flag.result == 'failure') }}
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
