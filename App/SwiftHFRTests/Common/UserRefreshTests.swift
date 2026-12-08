@@ -1,0 +1,82 @@
+import HFRStorage
+@testable import SwiftHFR
+import Testing
+
+/// The two haptics of a refresh the user asked for (#1790, legacy `AppHaptics.refreshStarted` / `refreshCompleted`).
+@MainActor
+struct UserRefreshTests {
+    private final class Recorder {
+        var played: [HapticFeedback.Kind] = []
+    }
+
+    private func make(_ settings: [String: SettingRawValue] = [:], _ recorder: Recorder) -> HapticFeedback {
+        HapticFeedback(store: InMemorySettingsStore(settings)) { recorder.played.append($0) }
+    }
+
+    @Test func aSuccessfulRefreshPlaysTheStartAndTheCompletionHaptic() async {
+        let recorder = Recorder()
+        let succeeded = await UserRefresh.run(haptics: make(recorder)) { true }
+        #expect(succeeded)
+        #expect(recorder.played == [.impact(.light), .impact(.light)])
+    }
+
+    @Test func aFailedRefreshPlaysTheStartHapticOnly() async {
+        let recorder = Recorder()
+        let succeeded = await UserRefresh.run(haptics: make(recorder)) { false }
+        #expect(!succeeded)
+        #expect(recorder.played == [.impact(.light)])
+    }
+
+    @Test func thePullPlaysItsOwnStartHapticSoOnlyTheCompletionComesFromHere() async {
+        let recorder = Recorder()
+        await UserRefresh.run(haptics: make(recorder), startsWithHaptic: false) { true }
+        #expect(recorder.played == [.impact(.light)])
+    }
+
+    @Test func theSettingOffSilencesBothAndKeepsTheRefresh() async {
+        let recorder = Recorder()
+        var ran = false
+        await UserRefresh.run(haptics: make(["haptics": .bool(false)], recorder)) {
+            ran = true
+            return true
+        }
+        #expect(ran)
+        #expect(recorder.played.isEmpty)
+    }
+
+    @Test func aLoaderRefreshSucceedsWhenItTookAValue() async {
+        let recorder = Recorder()
+        let loader = ContentLoader<Int>()
+        await UserRefresh.run(loader, haptics: make(recorder)) { await loader.load { () async throws(ListLoadError) -> Int in 1 } }
+        #expect(recorder.played == [.impact(.light), .impact(.light)])
+    }
+
+    @Test func aLoaderRefreshThatFailedPlaysNoCompletion() async {
+        let recorder = Recorder()
+        let loader = ContentLoader<Int>()
+        await loader.load { () async throws(ListLoadError) -> Int in 1 }
+        await UserRefresh.run(loader, haptics: make(recorder)) {
+            await loader.load { () async throws(ListLoadError) -> Int in throw .offline }
+        }
+        // The rows stay (a failed reload keeps them) but nothing was updated.
+        #expect(loader.value == 1)
+        #expect(recorder.played == [.impact(.light)])
+    }
+
+    @Test func aCancelledLoadPlaysNoCompletion() async {
+        let recorder = Recorder()
+        let loader = ContentLoader<Int>()
+        await UserRefresh.run(loader, haptics: make(recorder)) {
+            let load = Task {
+                await loader.load { () async throws(ListLoadError) -> Int in
+                    do { try await Task.sleep(for: .seconds(30)) } catch { throw .cancelled }
+                    return 1
+                }
+            }
+            await Task.yield()
+            loader.cancel()
+            await load.value
+        }
+        #expect(recorder.played == [.impact(.light)])
+    }
+}

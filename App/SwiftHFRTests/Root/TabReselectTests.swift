@@ -3,7 +3,8 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// Re-selecting the current tab reloads its list with a light haptic (UXD-04, GAP-007, #426); the reader is left alone.
+/// Re-selecting the current tab reloads its list with a light haptic at the start and another when the list was updated (UXD-04,
+/// GAP-007, #426, #1790); the reader is left alone.
 @MainActor
 struct TabReselectTests {
     private final class Recorder {
@@ -38,7 +39,7 @@ struct TabReselectTests {
         let rig = rig()
         await rig.root.reselect(.categories)
         #expect(rig.lists.requests == ["forums"])
-        #expect(rig.recorder.played == [.impact(.light)])
+        #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
     }
 
     @Test func categoriesAlsoReloadsTheTopicListOnScreen() async {
@@ -46,7 +47,7 @@ struct TabReselectTests {
         rig.root.categories.selectedSource = .forum(.forum(13), title: "Hardware")
         await rig.root.reselect(.categories)
         #expect(rig.lists.requests.sorted() == ["forums", "topics:13:1"])
-        #expect(rig.recorder.played == [.impact(.light)])
+        #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
     }
 
     @Test func favoritesReloadsItsListAndNotTheForumList() async {
@@ -54,7 +55,7 @@ struct TabReselectTests {
         await rig.root.reselect(.favorites)
         #expect(rig.lists.requests.count == 1)
         #expect(rig.lists.requests.first?.hasPrefix("favorites:") == true)
-        #expect(rig.recorder.played == [.impact(.light)])
+        #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
     }
 
     // Legacy's Favoris list alone listens (`Favorites.swift:785-794` @ 87fe0d1c): the category pushed over it listens to the
@@ -71,6 +72,37 @@ struct TabReselectTests {
         let rig = rig()
         await rig.root.reselect(.messages)
         #expect(rig.messages.requests == [1])
+        #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
+    }
+
+    @Test func aFailedReloadPlaysTheStartHapticOnly() async {
+        let rig = rig()
+        rig.messages.handler = { _ in throw .offline }
+        await rig.root.reselect(.messages)
+        #expect(rig.recorder.played == [.impact(.light)])
+    }
+
+    @Test func aFailedFavoritesReloadPlaysTheStartHapticOnly() async {
+        let rig = rig()
+        rig.lists.favoritesHandler = { _ in throw .offline }
+        await rig.root.reselect(.favorites)
+        #expect(rig.recorder.played == [.impact(.light)])
+    }
+
+    @Test func categoriesPlaysTheCompletionHapticOnceWhenOneOfItsTwoListsUpdated() async {
+        let rig = rig()
+        rig.lists.forumHandler = { throw .offline }
+        rig.root.categories.selectedSource = .forum(.forum(13), title: "Hardware")
+        await rig.root.reselect(.categories)
+        #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
+    }
+
+    @Test func categoriesWithBothListsFailedPlaysTheStartHapticOnly() async {
+        let rig = rig()
+        rig.lists.forumHandler = { throw .offline }
+        rig.lists.topicHandler = { _, _ in throw .offline }
+        rig.root.categories.selectedSource = .forum(.forum(13), title: "Hardware")
+        await rig.root.reselect(.categories)
         #expect(rig.recorder.played == [.impact(.light)])
     }
 
@@ -101,7 +133,7 @@ struct TabReselectTests {
         let task = try #require(rig.root.selectFromSidebar(.tab(.messages)))
         await task.value
         #expect(rig.messages.requests == [1])
-        #expect(rig.recorder.played == [.impact(.light)])
+        #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
     }
 
     @Test func tappingAnotherSidebarRowOnlySelectsIt() {
