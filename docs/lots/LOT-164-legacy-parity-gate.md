@@ -50,7 +50,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Navigation and Plus](#navigation-and-plus) | 25 | 15 | 9 | 1 | 0 |
 | [Accounts](#accounts) | 12 | 6 | 4 | 2 | 0 |
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 19 | 4 | 1 | 0 |
-| [Lists](#lists) | 38 | 24 | 8 | 6 | 0 |
+| [Lists](#lists) | 38 | 25 | 8 | 5 | 0 |
 | [Forum search](#forum-search) | 13 | 9 | 3 | 1 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 11 | 0 | 2 | 0 |
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
@@ -59,7 +59,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Composer](#composer) | 59 | 33 | 19 | 7 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 11 | 7 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 29 | 10 | 2 | 0 |
-| **Total** | **333** | **201** | **90** | **40** | **2** |
+| **Total** | **333** | **202** | **90** | **39** | **2** |
 
 ### Issues opened by this gate
 
@@ -75,7 +75,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1706](https://github.com/ezzz/HFRnow/issues/1706) Composer: portrait lock while composing on iPhone | LP-225 | ready |
 | [#1707](https://github.com/ezzz/HFRnow/issues/1707) Composer: « Fractionner la citation » in the edit menu | LP-235 | ready |
 | [#1708](https://github.com/ezzz/HFRnow/issues/1708) Composer image panel: full-screen view of an uploaded image | LP-250 | ready |
-| [#1709](https://github.com/ezzz/HFRnow/issues/1709) Favoris: « Filtrer les posts » in « Drapeaux & Favoris » mode | LP-082 | ready |
+| [#1709](https://github.com/ezzz/HFRnow/issues/1709) Favoris: « Filtrer les posts » in « Drapeaux & Favoris » mode | LP-082 | done (PR #1793) |
 | [#1710](https://github.com/ezzz/HFRnow/issues/1710) Bookmarks and Alertes Qualitay rows: quick-action context menu | LP-118, LP-125 | ready |
 | [#1711](https://github.com/ezzz/HFRnow/issues/1711) Topic rows: an opened row reads as visited, Favoris rows bold until opened | LP-073 | needs decision |
 | [#1712](https://github.com/ezzz/HFRnow/issues/1712) Launch: Favoris then the MP list loaded in the background | LP-011 | needs decision |
@@ -257,8 +257,8 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-078 | Trailing swipe / menu « Supprimer » (flag removal via manageaction.php, « Suppression… » in flight; row removed from flag lists, flag cleared on Tous) | Favorites.swift:958-979, 1161-1168, 1198-1212; MainWindow.swift:614-639, 651-656, 761-770 | GAP-029, GAP-035 | TopicListModel.removeFlag, TopicFlagButtons | ported | TopicRowActionsTests.swift: aConfirmedRemovalTakesTheRowOutOfTheFavouritesList, aConfirmedRemovalKeepsAForumRowWithoutItsFlag, aRemovalInFlightIsNotSentTwice; TopicFlagSwipesTests.swift: aFavouriteRowOffersRetirerDesFavorisAndAnotherFlagKeepsSupprimer (label « Retirer des favoris » on a favourite, #869) |
 | LP-079 | « Action impossible » alert with OK on a failed removal | Favorites.swift:906-920; MainWindow.swift:939-953 | GAP-035 | RowActionFailureAlert | ported | TopicRowActionsTests.swift: aFailureRestoresTheRowAndSaysWhyInFrench, onlyANothingSentFailureThatMayPassOffersARetry (titles per #1175, « Réessayer » added) |
 | LP-080 | « Super favori » / « Retirer super favori » in Favoris row menu (local set, orange tint) | Favorites.swift:944-956, 1150-1159, 132-157 | GAP-029, GAP-033 | TopicFlagButtons.superFavorite, FavoritesOptionsModel | ported | TopicFlagSwipesTests.swift: theSuperFavouriteIsOfferedInEveryListAndItsLabelFollowsTheStore; FavoritesOptionsModelTests.swift: superFavouritesBelongToTheAccountAndSurviveAReload (also swipe, every list, iCloud sync: GAP-029/033 UX change) |
-| LP-081 | Favoris « Filtrer les posts » row menu entry in « Favoris uniquement » mode | Favorites.swift:1169-1176, 981-1043 | GAP-036, GAP-067 | TopicListRowMenu → FilteredPostsModel.start | ported | TopicRowActionsTests.swift: theFilterEntryIsOfferedOnFavorisWhileIdleAndHiddenWhileBusy; FilteredPostsEntryTests.swift: aFavouriteStartsAtItsResumePageAfterItsLastReadMessage |
-| LP-082 | « Filtrer les posts » in « Drapeaux & Favoris » mode (the default) | Favorites.swift:415, 433 (onFilterPosts on every row whatever vos_sujets) | — | TopicListModel.menuOffersFilter (`source.isFavoritesList`) | ported | `menuOffersFilter` accepts both Favoris sources, so the default `.flagged` list offers it (#1709, likely the #1687 tester point) |
+| LP-081 | Favoris « Filtrer les posts » row menu entry in « Favoris uniquement » mode | Favorites.swift:1169-1176, 981-1043 | GAP-036, GAP-067 | TopicListRowMenu → FilteredPostsModel.start | ported | TopicRowActionsTests.swift: theFilterEntryIsOfferedInBothFavorisModesWhileIdleAndHiddenWhileBusy; FilteredPostsEntryTests.swift: aFavouriteStartsAtItsResumePageAfterItsLastReadMessage |
+| LP-082 | « Filtrer les posts » in « Drapeaux & Favoris » mode (the default) | Favorites.swift:415, 433 (onFilterPosts on every row whatever vos_sujets) | — | TopicListModel.menuOffersFilter (`source.isFavoritesList`) | ported | `menuOffersFilter` accepts both Favoris sources, so the default `.flagged` list offers it (#1709, likely the #1687 tester point); TopicRowActionsTests.swift: theFilterEntryIsOfferedInBothFavorisModesWhileIdleAndHiddenWhileBusy, theFilterEntryIsNotOfferedOnAForumList |
 | LP-083 | Post-filter progress banner « N posts \| page X/Y » with « Annuler »; one run at a time | Favorites.swift:761-772, 982-1052, 1215-1255 | GAP-036, GAP-221 | FilteredPosts/FilteredPostsView.swift (FilteredPostsBanner) | ported | FilteredPostsModelTests.swift: progressIsShownWhileTheRunReadsPagesAndReadsLikeLegacy, cancellingAFirstRunShowsNothingAndNoError, aSecondStartWhileRunningIsIgnored |
 | LP-084 | « Aucun post n'a été trouvé » status (OK button, auto-dismiss 3 s); failure alert | Favorites.swift:1037-1063, 1040-1041 | GAP-036 | FilteredPostsModel.show(status:), « Filtre impossible » alert | ported | FilteredPostsModelTests.swift: aRunThatKeepsNothingSaysSoAndShowsNoResult, aFailureIsShownInFrenchAndDismissed; FilteredPostsStatusTests.swift: withoutVoiceOverTheStatusGoesAfterTheSharedDelay (4 s, stays under VoiceOver, #1152) |
 | LP-085 | Filter result opens pushed reader in filter mode with « Résultats suivants » | Favorites.swift:1014-1036, 879-898; FilterPostsQuotes.m:202-312 | GAP-036, GAP-067 | FilteredPostsView (sheet) | intentional difference | Read-only sheet instead of a pushed reader (GAP-036 UX change); « Résultats suivants » ported: FilteredPostsModelTests.swift: nextResultsStartAfterTheLastPageReadAndReplaceTheBatch |
