@@ -41,9 +41,9 @@ enum ReaderFilterEntry {
         }
     }
 
-    /// A filter run is reading pages (#1162), in the model the entry runs on; for the root's model also one of a list's, or a
-    /// result sheet shown: two sheets cannot present at once.
+    /// A filter run is reading pages (#1162), in the host's model (`explicitBusy`) or the root's, which also counts a list's run
+    /// and a result sheet shown: two sheets cannot present at once, whichever reader started the run.
     static func isBusy(explicit: (() -> Void)?, explicitBusy: Bool, fallback: FilteredPostsModel?) -> Bool {
-        explicit == nil ? (fallback?.isOccupied ?? false) : explicitBusy
+        (explicit != nil && explicitBusy) || (fallback?.isOccupied ?? false)
     }
 }

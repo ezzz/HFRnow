@@ -72,6 +72,8 @@ struct ReaderFilterEntryTests {
         action(root, page(filterTopic))?()
         #expect(ReaderFilterEntry.isBusy(explicit: nil, explicitBusy: false, fallback: root))
         #expect(ReaderFilterEntry.isBusy(explicit: {}, explicitBusy: true, fallback: root))
+        #expect(ReaderFilterEntry.isBusy(explicit: {}, explicitBusy: false, fallback: root), "yields to the root's run")
+        #expect(!ReaderFilterEntry.isBusy(explicit: {}, explicitBusy: false, fallback: nil))
         await gate.open()
         await root.settle()
     }
