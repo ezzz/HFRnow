@@ -1,0 +1,22 @@
+{
+  "id": "R1739b",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "/forum2.php?config=hfr.inc&cat={cat}&post={post}&page=1&numreponse={numreponse}",
+  "url": "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=10&post=44688&page=1&numreponse=2489338",
+  "final_url": "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=10&post=44688&page=1&numreponse=2489338",
+  "status": 301,
+  "content_type": "text/html; charset=utf-8",
+  "date": "Mon, 07 Dec 2026 14:34:44 GMT",
+  "redirects": [
+    {
+      "status": 301,
+      "location": "/hfr/Programmation/topic-outil-sauvegardez-sujet_44688_193.htm#t2489338"
+    }
+  ],
+  "set_cookie_names": [
+    "__cf_bm"
+  ],
+  "note": "#1739 permalink, redirects not followed",
+  "private": false
+}

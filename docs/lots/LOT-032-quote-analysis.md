@@ -96,7 +96,9 @@ The LOT-003 oracle has **no per-quote field**, and legacy computed no cited numb
 3. **New facts**: `citedNumreponse`, `depth`.
 4. **No policy and no rewriting**: no `citation_me_quoted`, `citation_whitelist`, `citation_blacklist`, no hidden block or `quoteIndex`.
 5. **Nested headers are scoped**: legacy's `findChild` took the first `Topic` descendant, which for a header-less outer quote would be a nested
-   quote's; here each quote reads only its own.
+   quote's; here each quote reads only its own. Seen live on `R1739a` (#1739): 8 link-less `oldcitation` quotes of the two nesting test
+   messages took a nested quote's author in legacy (`findChildWithAttribute:`, `ParseMessagesOperation.m:200` @ 2440d79; 6 in 2489338, 2 in 2494690); they have none here. The same capture has citation
+   headers `X :` without « a écrit »: a cited number, no author, in legacy (10 characters or fewer) as here.
 
 ## Learnings
 

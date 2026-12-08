@@ -129,7 +129,7 @@ struct ThemeSwitchNavigationTests {
     func aThemeChangeKeepsTheThemeScreenOpen(change: Change, layout: Layout) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
-        let theme = ThemeSettingsModel(store: InMemorySettingsStore())
+        let theme = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme())
         change.start(theme)
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

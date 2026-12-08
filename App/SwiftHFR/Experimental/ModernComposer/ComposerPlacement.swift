@@ -38,10 +38,17 @@ enum ComposerPlacement: Equatable {
         return isPhone ? .cover : .sheet
     }
 
-    /// The reader's placement on this device, with the switch of `experimental` (its default without one).
-    @MainActor static func reader(experimental: ExperimentalSettings?) -> ComposerPlacement {
+    /// Whether the scene is an iPhone: the idiom `RootLayout` decides and publishes (`\.rootLayoutIdiom`, so every placement of the
+    /// scene reads the one idiom, #1549), the device's outside the roots (a reader hosted alone, a preview).
+    @MainActor static func isPhone(rootIdiom: UIUserInterfaceIdiom?) -> Bool {
+        (rootIdiom ?? UIDevice.current.userInterfaceIdiom) == .phone
+    }
+
+    /// The reader's placement in this scene, with the switch of `experimental` (its default without one) and the root's idiom
+    /// (`rootIdiom`, the environment's `\.rootLayoutIdiom`).
+    @MainActor static func reader(experimental: ExperimentalSettings?, rootIdiom: UIUserInterfaceIdiom?) -> ComposerPlacement {
         reader(
-            isPhone: UIDevice.current.userInterfaceIdiom == .phone,
+            isPhone: isPhone(rootIdiom: rootIdiom),
             modernComposer: ExperimentalSettings.isOn(.modernComposer, in: experimental)
         )
     }

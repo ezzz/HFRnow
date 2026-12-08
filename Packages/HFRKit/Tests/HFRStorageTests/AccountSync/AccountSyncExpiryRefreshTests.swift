@@ -5,7 +5,7 @@ import Testing
 
 /// An account with fake login cookies (`md_user`, `md_passs`, `md_id`) expiring at `expires`, as HFR sets them (+30 days,
 /// HFR-PROTOCOL §5 `W03`), and the non-secret `p=1` a list page adds.
-private func expiringAccount(_ pseudo: String, cookie: String = "fake-1", id: String = "fake-id", expires: Date) -> Account {
+func expiringAccount(_ pseudo: String, cookie: String = "fake-1", id: String = "fake-id", expires: Date) -> Account {
     Account(pseudo: pseudo, cookies: [
         StoredCookie(name: "md_user", value: pseudo, domain: ".hardware.fr", expiresDate: expires),
         StoredCookie(name: "md_passs", value: cookie, domain: ".hardware.fr", expiresDate: expires),
@@ -36,7 +36,7 @@ extension SyncDevice {
 }
 
 /// The renewal margin, written out so a change of `AccountSyncMerge.renewalMargin` fails here.
-private let sevenDays: TimeInterval = 7 * 24 * 3_600
+let sevenDays: TimeInterval = 7 * 24 * 3_600
 
 /// #1390 (audit #1388 A1): a refresh that only renewed the cookies' expiry dates is not new credentials.
 @Suite struct AccountSyncExpiryRefreshTests {

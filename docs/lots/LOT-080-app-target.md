@@ -11,7 +11,7 @@ Read-only reference on ezzz/HFRnow `master`:
 
 ## Behaviour
 - `App/SwiftHFR.xcodeproj`: plain project with folder-synchronized groups ([ADR 0012](../adr/0012-app-project-file-strategy.md)). Targets:
-  - `SwiftHFR` (iOS app, iOS 27.0 minimum, iPhone and iPad), links the five `HFRKit` products from the local package `../Packages/HFRKit`.
+  - `SwiftHFR` (iOS app, iOS 27.0 minimum at the time, 26.0 since #1688, iPhone and iPad), links the five `HFRKit` products from the local package `../Packages/HFRKit`.
   - `SwiftHFRTests` (unit-test bundle hosted by the app), Swift Testing.
 - Shared scheme `SwiftHFR`; configurations Debug and Release.
 - Swift 6 language mode, strict concurrency `complete`, warnings as errors. No default `MainActor` isolation: types that need the main actor say so (AGENTS.md §4).

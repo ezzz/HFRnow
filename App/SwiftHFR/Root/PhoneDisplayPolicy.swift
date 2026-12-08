@@ -23,6 +23,13 @@ struct WindowShape: Equatable, Sendable {
     /// Only one side has a safe-area inset: the system's chrome is a column on that edge (the iPhone Duo's screens), not the
     /// sensor housing of an iPhone in landscape, which insets both sides.
     var hasOneSidedInset = false
+
+    /// The system's chrome is a vertical strip on a side edge in portrait: a side safe-area inset no other iPhone has in portrait.
+    /// It recognises the cover screen (`PhoneDisplayPolicy.displayKind`) only in portrait, where it holds whatever the sides:
+    /// `hasOneSidedInset` (what `barsInSideColumn` reads) is the same strip in any orientation, but it needs the *other* side to
+    /// be free, so the two differ in landscape (a one-sided inset is not « in portrait », and the sensor housing's two-sided one
+    /// is neither) and in a portrait window inset on both sides. #1549 keeps both, side by side, pinned by `PhoneDisplayPolicyTests`.
+    var hasSideChromeInPortrait: Bool { isPortrait && horizontalSafeAreaInset > 0 }
 }
 
 /// The pure rules behind the iPhone Duo cover-screen behaviour, kept out of the views so they can be tested.
@@ -55,13 +62,16 @@ enum PhoneDisplayPolicy {
     ) -> PhoneDisplayKind {
         guard isPhone else { return .other }
         if usesSidebarRoot { return .duoInner }
-        let hasSideChromeInPortrait = window.isPortrait && window.horizontalSafeAreaInset > 0
-        return isFoldableModel || hasSideChromeInPortrait || hasShownExpandedLayoutThisLaunch ? .duoCover : .other
+        return isFoldableModel || window.hasSideChromeInPortrait || hasShownExpandedLayoutThisLaunch ? .duoCover : .other
     }
 
     /// Whether the toolbar items are laid out for the cover screen's column on the right edge, where only the bottom is within
     /// thumb reach (beta feedback on #372). Legacy moves its lists' « Actualiser » and adds a « Retour » there; SwiftHFR has
     /// neither (#1206, #1239, #1558): today only `AccountMenuButton.placement(on:)` reads it.
+    ///
+    /// Cover-only, not `barsInSideColumn`, on purpose for now (#1549): its measured reason (iOS 27.2 puts a `.bottomBar` item in an
+    /// empty trailing slot, #1239) was recorded on the cover screen only. The inner screen in landscape has the same column, but
+    /// the button was never measured there: moving it is a Duo simulator check, a visible change, not part of the refactor of #1549.
     static func placesThumbActionsAtBottom(kind: PhoneDisplayKind) -> Bool {
         kind == .duoCover
     }

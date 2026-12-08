@@ -26,7 +26,7 @@ private struct HostedCategoriesTab {
 /// simulator (iOS 27.2): 466 × 678 pt, safe area right 84 pt, compact width; the sequence passes, also with the system large title
 /// put back on Catégories, so the legacy loop itself does not show in a hosted test there: the physical Duo stays the check.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .enabled(if: DuoSimulator.isSupported, DuoSimulator.skipReason))
 struct CategoriesCoverScreenPushHostedTests {
     /// The last category of the list: far enough down that the list must scroll to show it.
     nonisolated private static let lastCategory = 34

@@ -40,8 +40,14 @@ enum GroupRowPosition: Equatable {
 /// the section continues, so they have no gap at a row boundary; the line itself is inset half its width, horizontally only.
 struct GroupOutlineShape: Shape {
     let position: GroupRowPosition
-    /// The corner radius of the system's inset-grouped card, measured on the iOS 27.2 simulator (iPhone Duo).
-    static let cornerRadius: CGFloat = 26
+    /// The corner radius of the system's inset-grouped card, one constant per system (#1688): measured on the iOS 27.2 simulator
+    /// (iPhone Duo) for 27.
+    private static let radiusIOS27: CGFloat = 26
+    /// Measured on the iOS 26.5 simulator (#1688, Mac, 2026-12-07): the same continuous corner, 26.25 pt best fit as on 27.2.
+    private static let radiusIOS26: CGFloat = 26
+    static var cornerRadius: CGFloat {
+        if #available(iOS 27, *) { radiusIOS27 } else { radiusIOS26 }
+    }
 
     func path(in rect: CGRect) -> Path {
         let top = position == .only || position == .first

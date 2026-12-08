@@ -1,0 +1,21 @@
+{
+  "id": "R1739a",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "/hfr/{cat}/{slug}-sujet_{post}_{page}.htm",
+  "url": "https://forum.hardware.fr/hfr/Programmation/topic-outil-sauvegardez-sujet_44688_193.htm",
+  "final_url": "https://forum.hardware.fr/hfr/Programmation/Divers-6/topic-outil-sauvegardez-sujet_44688_193.htm",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "date": "Mon, 07 Dec 2026 14:34:54 GMT",
+  "redirects": [
+    {
+      "status": 301,
+      "location": "/hfr/Programmation/Divers-6/topic-outil-sauvegardez-sujet_44688_193.htm"
+    }
+  ],
+  "set_cookie_names": [],
+  "note": "#1739 page holding the two BBCode nesting test messages",
+  "file": "R1739a-topic-page-bbcode-nesting-tests.html",
+  "private": false
+}

@@ -48,9 +48,12 @@ struct MessageRowInfoLine: Equatable {
         if minutes < 120 { return "\(max(minutes, 1)) min" }
         let hours = minutes / 60
         if hours < 24 { return "\(hours) h" }
-        // The locale and the time zone are arguments of the style: its `timeZone(_:)` modifier prints a zone symbol.
-        let style = Date.FormatStyle(locale: Locale(identifier: "fr_FR"), timeZone: TimeZone(identifier: "Europe/Paris") ?? .gmt)
-            .day(.twoDigits).month(.twoDigits).year()
-        return date.formatted(style)
+        return date.formatted(dateStyle)
     }
+
+    /// Built once (#1501), not per row. The locale and the time zone are arguments of the style: its `timeZone(_:)` modifier
+    /// prints a zone symbol.
+    private static let dateStyle = Date.FormatStyle(
+        locale: Locale(identifier: "fr_FR"), timeZone: TimeZone(identifier: "Europe/Paris") ?? .gmt
+    ).day(.twoDigits).month(.twoDigits).year()
 }

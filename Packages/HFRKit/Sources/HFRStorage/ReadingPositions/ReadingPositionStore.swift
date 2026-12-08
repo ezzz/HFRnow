@@ -1,3 +1,4 @@
+import Foundation
 import HFRModels
 
 /// Where each account stopped reading each topic, on this device (LOT-090).
@@ -12,6 +13,8 @@ import HFRModels
 public actor ReadingPositionStore {
     /// The default number of topics kept per account.
     public static let defaultLimitPerAccount = 500
+    /// How long a forgotten position is remembered, so a copy another device pushes meanwhile does not bring it back.
+    public static let removalLifetime: TimeInterval = 90 * 24 * 3_600
 
     /// The number of topics kept per account (at least 1).
     public let limitPerAccount: Int
@@ -70,16 +73,22 @@ public actor ReadingPositionStore {
         try write(topic, position, account: account) { stored in stored != position }
     }
 
-    /// Forgets the account's position in `topic`. Returns false when none was stored.
+    /// Forgets the account's position in `topic` at `now`, and remembers it for `removalLifetime`: a merge (iCloud, LOT-172)
+    /// skips the topic's records recorded before then (#1595), so the cloud copy of this device does not undo the removal.
+    /// Returns false when none was stored.
     @discardableResult
-    public func remove(_ topic: TopicID, account: String) throws(SmallStoreError) -> Bool {
+    public func remove(_ topic: TopicID, account: String, now: Date = Date()) throws(SmallStoreError) -> Bool {
         let key = AccountKey.make(account)
+        let limit = limitPerAccount
         return try saved(state.mutate { document in
             guard var list = document.accounts[key], let index = list.firstIndex(where: { $0.topic == topic }) else {
                 return false
             }
             list.remove(at: index)
             document.accounts[key] = list.isEmpty ? nil : list
+            var removals = (document.removals[key] ?? []).filter { $0.topic != topic && Self.isRemembered($0, at: now) }
+            removals.append(ReadingPositionRemoval(topic: topic, removedAt: now))
+            document.removals[key] = Array(removals.sorted { $0.removedAt > $1.removedAt }.prefix(limit))
             return true
         })
     }
@@ -95,7 +104,15 @@ public actor ReadingPositionStore {
         return try saved(state.mutate { document in
             let stored = document.accounts[key] ?? []
             var byTopic = Dictionary(stored.map { ($0.topic, $0.position) }, uniquingKeysWith: { first, _ in first })
+            var removals = Dictionary(
+                (document.removals[key] ?? []).map { ($0.topic, $0.removedAt) }, uniquingKeysWith: { first, _ in first }
+            )
             for record in records where record.topic.topic > 0 && record.position.isValid {
+                // Forgotten here after it was recorded: it stays forgotten; recorded after, it is a new reading.
+                if let removedAt = removals[record.topic] {
+                    guard record.position.updatedAt > removedAt else { continue }
+                    removals[record.topic] = nil
+                }
                 guard let current = byTopic[record.topic] else {
                     byTopic[record.topic] = record.position
                     continue
@@ -103,8 +120,11 @@ public actor ReadingPositionStore {
                 if Self.wins(record.position, over: current) { byTopic[record.topic] = record.position }
             }
             let merged = Array(Self.newestFirst(byTopic.map { ReadingPositionRecord(topic: $0.key, position: $0.value) }).prefix(limit))
-            guard Set(merged) != Set(stored) else { return false }
+            let kept = removals.map { ReadingPositionRemoval(topic: $0.key, removedAt: $0.value) }
+            let removalsChanged = Set(kept) != Set(document.removals[key] ?? [])
+            guard Set(merged) != Set(stored) || removalsChanged else { return false }
             document.accounts[key] = merged.isEmpty ? nil : merged
+            document.removals[key] = kept.isEmpty ? nil : kept
             return true
         })
     }
@@ -114,7 +134,11 @@ public actor ReadingPositionStore {
     @discardableResult
     public func removeAccount(_ account: String) throws(SmallStoreError) -> Bool {
         let key = AccountKey.make(account)
-        return try saved(state.mutate { document in document.accounts.removeValue(forKey: key) != nil })
+        return try saved(state.mutate { document in
+            // The account's own data goes whole: the removals with it.
+            document.removals[key] = nil
+            return document.accounts.removeValue(forKey: key) != nil
+        })
     }
 
     // MARK: Recovery
@@ -160,8 +184,16 @@ public actor ReadingPositionStore {
                 list = Array(kept) + [ReadingPositionRecord(topic: topic, position: position)]
             }
             document.accounts[key] = list
+            // Recorded again here: the earlier removal no longer applies.
+            if document.removals[key]?.contains(where: { $0.topic == topic }) == true {
+                document.removals[key] = document.removals[key]?.filter { $0.topic != topic }.nilIfEmpty
+            }
             return true
         })
+    }
+
+    private static func isRemembered(_ removal: ReadingPositionRemoval, at now: Date) -> Bool {
+        now.timeIntervalSince(removal.removedAt) < removalLifetime
     }
 
     /// The document with its accounts under their key (#1184). Files written before stored positions under the spelling the
@@ -198,4 +230,8 @@ public actor ReadingPositionStore {
             return lhs.topic.topic < rhs.topic.topic
         }
     }
+}
+
+private extension Array {
+    var nilIfEmpty: [Element]? { isEmpty ? nil : self }
 }

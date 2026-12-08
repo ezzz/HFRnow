@@ -46,6 +46,8 @@ struct SwiftHFRApp: App {
         _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: .live))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
+        // A device that already holds a theme keeps it; one with nothing stored opens on « OG clair » (#1663).
+        _ = DefaultLookMigration.run(on: UserDefaultsSettingsStore())
         // Created after the migration, so it reads the migrated text size.
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }

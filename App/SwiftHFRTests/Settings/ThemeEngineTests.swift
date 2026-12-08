@@ -118,7 +118,7 @@ struct ThemeEngineTests {
     @Test func ogClairIsInTheBundledGallery() throws {
         let catalog = ThemeCatalog.bundled
         let clair = try #require(catalog.themes.first { $0.id == "og-clair" })
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_id": .string("og-gris")]), catalog: catalog)
         model.mode = .dark
         model.select(clair)
         #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)

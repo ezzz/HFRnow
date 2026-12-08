@@ -14,6 +14,8 @@ enum AccountDataKind: CaseIterable, Hashable, Sendable {
     case smileyFavorites
     /// Super-favourites and reply drafts the legacy import set aside for the account (LOT-158, `pending.json`).
     case legacyPending
+    /// The device's notification ledger of the account (LOT-091, #1594): the baseline of its background checks.
+    case notificationLedger
 
     /// Name in a French sentence ("… n’ont pas pu être effacés : les brouillons").
     var title: String {
@@ -24,6 +26,7 @@ enum AccountDataKind: CaseIterable, Hashable, Sendable {
         case .superFavorites: "les super-favoris"
         case .smileyFavorites: "les smileys favoris"
         case .legacyPending: "les éléments en attente de l’ancienne app"
+        case .notificationLedger: "l’historique des notifications"
         }
     }
 }
@@ -42,6 +45,7 @@ struct AccountDataEraser: Sendable {
     let superFavorites: SuperFavoritesStore
     let smileyFavorites: AppSmileyFavoritesStore
     let legacyPending: LegacyPendingStore
+    let notificationLedger: NotificationLedgerStore
     /// The app's one importer (its runs and `forget` are serialized); nil where there is no legacy import.
     let legacyImport: LegacyImporter?
 
@@ -53,6 +57,7 @@ struct AccountDataEraser: Sendable {
         superFavorites: FavoritesStores.shared.superFavorites,
         smileyFavorites: ComposerServices.liveSmileyFavorites,
         legacyPending: LegacyImportServices.livePending,
+        notificationLedger: MPNotificationLedger.live,
         legacyImport: LegacyImportServices.liveImporter
     )
 
@@ -65,6 +70,7 @@ struct AccountDataEraser: Sendable {
         keys.formUnion(await superFavorites.accountKeys())
         keys.formUnion(await smileyFavorites.accountKeys())
         keys.formUnion(await legacyPending.accountKeys())
+        keys.formUnion(await notificationLedger.accountKeys())
         return keys
     }
 
@@ -109,6 +115,9 @@ struct AccountDataEraser: Sendable {
             _ = try await smileyFavorites.replace([], account: account)
         case .legacyPending:
             try await legacyPending.discardAll(account: account)
+        case .notificationLedger:
+            // Keyed by `AccountKey` and removed by it; an unreadable file throws and is reported, never overwritten.
+            _ = try await notificationLedger.removeAccount(account)
         }
     }
 }

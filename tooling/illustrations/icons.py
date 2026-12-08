@@ -214,7 +214,7 @@ def i_winter(p):
 
 PACKS = [
     ("legacy", "Legacy", [
-        ("legacy-default", "Défaut", "primary icon: legacy Icon-RedFace3D.icon (Icon Composer, reused as is; shown approximated)", i_default, None),
+        ("legacy-default", "Défaut", "alternate icon since #1663 (primary before): legacy Icon-RedFace3D.icon (Icon Composer, reused as is; shown approximated)", i_default, None),
         ("legacy-redface", "REDFACE", "vector redraw of Icon-REDFACE (measured)", i_redface, None),
         ("legacy-redface-blue", "REDFACE Blue", "vector redraw of Icon-REDFACEBLUE (measured)", lambda p: i_redface(p, True), None),
         ("legacy-blue", "Blue", "Icon-BLUE (legacy 1024)", lambda p: legacy_png("blue"), None),

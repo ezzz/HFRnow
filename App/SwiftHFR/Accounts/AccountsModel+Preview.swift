@@ -44,6 +44,7 @@ extension AccountDataEraser {
             superFavorites: SuperFavoritesStore(persistence: InMemorySmallStorePersistence()),
             smileyFavorites: AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence()),
             legacyPending: LegacyPendingStore(persistence: InMemorySmallStorePersistence()),
+            notificationLedger: NotificationLedgerStore(persistence: InMemorySmallStorePersistence()),
             legacyImport: nil
         )
     }

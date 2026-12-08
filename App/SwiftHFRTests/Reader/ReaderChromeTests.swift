@@ -41,7 +41,9 @@ struct ReaderChromeTests {
         #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, sideColumn: false) == .bottomBar)
         #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, sideColumn: false) == .bottomBar)
         func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
-            ReaderBottomBar.state(currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement)
+            ReaderBottomBar.state(
+                currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement, pageBubble: true
+            )
         }
         let (mid, end) = (state(false, .rail), state(true, .rail))
         #expect(mid.leading == end.leading && mid.trailing == end.trailing && mid.separatesArrows == end.separatesArrows)
@@ -58,7 +60,9 @@ struct ReaderChromeTests {
     @Test func oneStateSaysWhatEachContainerHoldsInEveryPlacement() {
         typealias Pills = ReaderBottomBar.Pills
         func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
-            ReaderBottomBar.state(currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement)
+            ReaderBottomBar.state(
+                currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement, pageBubble: true
+            )
         }
         // A plain bottom bar: everything in the bar, no strip.
         #expect(state(true, .bottomBar).bar == Pills(leading: [.previous, .next], centre: [.pageBubble], trailing: [.refresh, .reply]))
