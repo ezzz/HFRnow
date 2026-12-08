@@ -69,7 +69,8 @@ extension ImageUploadModel {
     /// Whether the history offers « Supprimer de l'hébergeur » for `image` at `now`: the option, a link on this device, and an
     /// image not yet expired.
     func canDelete(_ image: RehostedImage, at now: Date) -> Bool {
-        uploaderV2.isOn && uploaderV2.idsWithLinks.contains(image.id) && image.lifetime(at: now) != .expired
+        uploaderV2.isOn && services.uploader != nil && services.hostName != nil && uploaderV2.idsWithLinks.contains(image.id)
+            && image.lifetime(at: now) != .expired
     }
 
     /// The user asked to delete `image` from the host: the confirmation comes first.
@@ -87,7 +88,11 @@ extension ImageUploadModel {
     /// the link and the entry go. Otherwise nothing changes and the user is told the image may still be online.
     func confirmDeletion(_ image: RehostedImage) async {
         uploaderV2.pendingDeletion = nil
-        guard !uploaderV2.isDeleting, let uploader = services.uploader, let host = services.hostName else { return }
+        guard !uploaderV2.isDeleting else { return }
+        guard let uploader = services.uploader, let host = services.hostName else {
+            uploaderV2.notice = UploaderV2.noLinkMessage
+            return
+        }
         let links = services.deleteLinks
         let id = image.id
         guard let link = await Task.detached(operation: { try? links.link(for: id, host: host) }).value else {

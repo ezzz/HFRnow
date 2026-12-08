@@ -70,16 +70,27 @@ final class ImageUploadModel {
     /// The text of notice N1: who runs the host, what is sent, that the result is public (LOT-071 T4).
     var noticeMessage: String {
         let host = services.hostName ?? "l'hébergeur d'images"
+        // EXPERIMENTAL(uploaderV2, #1754): with the option, the image can expire or be deleted from the history.
+        let lifetime = uploaderV2.isOn
+            ? "L'image devient publique ; elle reste en ligne jusqu'à la fin de la durée choisie ou jusqu'à sa suppression "
+                + "depuis l'historique. "
+            : "L'image devient publique et ne peut pas être supprimée depuis l'application. "
         return "Les images sont envoyées à \(host), un service communautaire qui n'est ni HFR ni cette application. "
             + "Sont envoyés : l'image, recompressée et réduite à la dimension choisie, sans ses métadonnées (dont la position), "
-            + "sans ton pseudo ni tes cookies. L'image devient publique et ne peut pas être supprimée depuis l'application. "
+            + "sans ton pseudo ni tes cookies. " + lifetime
             + "Les conditions de l'hébergeur s'appliquent."
     }
 
     /// Reads the remembered uploads, once per model: reopening the panel keeps what is in memory. Unreadable data is never overwritten.
     func load() async {
         removalNotice = nil
-        guard !didLoad else { return }
+        // EXPERIMENTAL(uploaderV2, #1754): each opening starts at « Sans limite » and tidies the delete links (Amendment 8).
+        uploaderV2.retention = .unlimited
+        uploaderV2.notice = nil
+        guard !didLoad else {
+            await tidyDeleteLinks()
+            return
+        }
         didLoad = true
         let stored = await services.history.load()
         let known = Set(history.map(\.id))

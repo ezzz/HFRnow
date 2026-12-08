@@ -212,6 +212,7 @@ extension SyncedListsStore {
     /// the cloud's. Adds made on two devices both survive; a removal on one removes the upload on the others. Nothing is
     /// pushed when the merge could not be saved, nor over a cloud value this build cannot read.
     func mergeRehostHistory() async {
+        let generation = erase.generation
         guard isActive, let rehostHistory, stale[Slot.rehostHistory.rawValue] == nil,
               await rehostHistory.loadFailure() == nil, ownerIsSignedIn else { return }
         let cloudValue = cloud.value(forKey: Self.rehostHistoryKey)
@@ -223,6 +224,8 @@ extension SyncedListsStore {
         } catch {
             return
         }
+        // An erase during the merge (#1754) made it stale: never push the history it read back to the cloud.
+        guard generation == erase.generation else { return }
         // A cloud change that came during the merge is merged by its own event: never write over it unmerged.
         guard cloud.value(forKey: Self.rehostHistoryKey) == cloudValue else { return }
         let next = RehostHistoryEnvelope(merged, limit: Self.rehostHistoryLimit)

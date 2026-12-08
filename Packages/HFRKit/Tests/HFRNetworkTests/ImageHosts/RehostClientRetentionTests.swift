@@ -139,6 +139,19 @@ struct RehostClientRetentionTests {
         #expect(await transport.requests.map(\.url.absoluteString) == [Self.link, Self.image, viewer, viewerSlash, Self.image])
     }
 
+    /// At most the two redirects W3 met: a third is not followed, and the image is checked after the second.
+    @Test func aThirdRedirectIsNotFollowed() async throws {
+        let first = "https://img3.super-h.fr/r1", second = "https://img3.super-h.fr/r2"
+        let transport = MockTransport(replies: [
+            Self.redirect(Self.link, to: first), try Self.status(200, Self.image),
+            Self.redirect(first, to: second), Self.redirect(second, to: "https://img3.super-h.fr/r3"),
+            try Self.status(200, Self.image)
+        ])
+        let link = try #require(RehostDeleteLink(Self.link, host: "img3.super-h.fr"))
+        #expect(try await client(transport).delete(link, of: try #require(URL(string: Self.image))) == .unconfirmed)
+        #expect(await transport.requests.map(\.url.absoluteString) == [Self.link, Self.image, first, second, Self.image])
+    }
+
     @Test func aRedirectOffTheHostIsNotFollowed() async throws {
         let transport = MockTransport(replies: [
             Self.redirect(Self.link, to: "https://elsewhere.example/x"), try Self.status(200, Self.image)

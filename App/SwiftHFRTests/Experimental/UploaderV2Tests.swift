@@ -169,6 +169,21 @@ struct UploaderV2ModelTests {
         #expect(model.uploaderV2.idsWithLinks == [recent.id, alive.id])
     }
 
+    /// The model lives as long as the composer: each opening starts again at « Sans limite » and tidies the links.
+    @Test func reopeningThePanelResetsTheRetentionAndTidiesAgain() async throws {
+        let entry = image("a")
+        let links = InMemoryUploadDeleteLinks()
+        let history = RemovingHistory([entry])
+        let model = model(RetentionUploader([]), history: history, links: links)
+        await model.load()
+        model.uploaderV2.retention = .minutes5
+        try links.save(try #require(deleteLink("gone")), for: "removed-meanwhile")
+        try await history.remove(id: "removed-meanwhile")
+        await model.load()
+        #expect(model.uploaderV2.retention == .unlimited)
+        #expect(!links.storedIDs.contains("removed-meanwhile"))
+    }
+
     @Test func aDeleteSeenToSucceedDropsTheLinkAndTheEntry() async throws {
         let entry = image("a", expiresIn: 86_400 * 365 * 10)
         let links = InMemoryUploadDeleteLinks()
@@ -311,7 +326,8 @@ struct UploadHistoryEraserTests {
         let outcome = await UploadHistoryEraser(links: links, history: history, synced: nil).erase()
         #expect(outcome == .erased)
         #expect(links.storedIDs.isEmpty)
-        #expect(history.images.isEmpty && (await history.removedIDs()).isEmpty)
+        let removed = await history.removedIDs()
+        #expect(history.images.isEmpty && removed.isEmpty)
     }
 
     /// One `SecItemDelete` on the links' own service, synchronizable, with no account: every link, no value read, and never

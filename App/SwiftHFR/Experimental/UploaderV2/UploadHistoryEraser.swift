@@ -45,11 +45,12 @@ struct UploadHistoryEraseButton: View {
     @State private var isErasing = false
     @State private var outcome: UploadHistoryEraser.Outcome?
 
-    /// The action's label.
-    static let title = "Effacer l’historique des uploads et ses liens"
+    /// The action's label; `nonisolated`, as a `View`'s statics are main-actor (tests read it).
+    nonisolated static let title = "Effacer l’historique des uploads et ses liens"
     /// The confirmation's text.
-    static let message = "L’historique des images envoyées et leurs liens de suppression sont effacés de cet appareil et du "
-        + "trousseau iCloud. Les images restent en ligne chez l’hébergeur et ne pourront plus être supprimées depuis l’application."
+    nonisolated static let message = "L’historique des images envoyées et leurs liens de suppression sont effacés de cet "
+        + "appareil et du trousseau iCloud. Les images restent en ligne chez l’hébergeur et ne pourront plus être supprimées "
+        + "depuis l’application."
 
     var body: some View {
         Button(Self.title, systemImage: "trash", role: .destructive) { isAsking = true }
