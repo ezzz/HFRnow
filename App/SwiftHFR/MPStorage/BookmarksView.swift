@@ -10,6 +10,7 @@ import SwiftUI
 struct BookmarksView: View {
     @State private var model: BookmarksModel
     let environment: AppEnvironment
+    @Environment(\.listDensity) private var density
     @Environment(\.openTopicInDetail) private var openInDetail
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
 
@@ -76,6 +77,8 @@ struct BookmarksView: View {
             ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
                     .buttonStyle(.plain)
+                    // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
+                    .listRowInsets(density.rowInsets)
                     // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint),
                     // the table theme's alternate rows as the other lists.
                     .listLookRow(isSelected: isSelected(bookmark), isAlternate: index.isMultiple(of: 2) == false)
@@ -107,20 +110,16 @@ struct BookmarksView: View {
 }
 
 /// One bookmark: its title, the author on the left and the date on the right (`BookmarksPlusView.swift:191-203`).
-private struct BookmarkRow: View {
+struct BookmarkRow: View {
     let bookmark: MPStorageBookmark
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(BookmarkList.title(of: bookmark)).scaledFont(.headline).foregroundStyle(.primary)
-            HStack {
-                Text(bookmark.author)
-                Spacer()
-                Text(BookmarkList.dateText(of: bookmark))
-            }
-            .scaledFont(.footnote)
-            .foregroundStyle(.secondary)
-        }
+        // The shared title + info line row (#1551): the density, the stacking at accessibility sizes and the theme's text, which
+        // this row did not follow before.
+        TitledInfoRow(
+            title: BookmarkList.title(of: bookmark), titleStyle: AnyShapeStyle(.primary),
+            info: RowInfo(leading: bookmark.author, trailing: BookmarkList.dateText(of: bookmark))
+        )
         .accessibilityElement(children: .combine)
     }
 }

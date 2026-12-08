@@ -65,61 +65,32 @@ struct MessageRowView: View {
         }
     }
 
-    /// The title with the capsule before it, on one line; at accessibility sizes the capsule sits above the title (it alone took
-    /// a third of the width there).
+    /// The shared title + info line row (#1551): the capsule before the title (above it at accessibility sizes), the title in the
+    /// read or unread tone, and legacy's bottom row (`MPListView.swift:840-841`): interlocutor or group flag on the left, « last
+    /// poster - time » on the right.
     private var textColumn: some View {
-        let titleLine = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: density.lineSpacing))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
-        return VStack(alignment: .leading, spacing: density.lineSpacing) {
-            titleLine {
-                if let label = MessageRowView.unreadByLabel(thread) {
-                    // The correspondent's state, not the member's: legacy's leading badge (`MPListView.swift:430-436, 470` @ 2440d79),
-                    // at half strength once the member has viewed the thread (legacy line 435).
-                    // Outlined instead of half-strength once the member has viewed it: the half-strength fill measured 1.7:1 (#646).
-                    BadgeCapsule(text: "non lu", isOutlined: !isUnread)
-                        .accessibilityLabel(label)
-                }
-                Text(thread.summary.displayTitle)
-                    .scaledFont(density.titleStyle)
-                    .fontWeight(titleTone.weight)
-                    .foregroundStyle(titleTone.style)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : density.titleLineLimit)
+        let info = MessageRowInfoLine.make(thread: thread, flagLabel: flagLabel, now: now ?? .now)
+        return TitledInfoRow(
+            title: thread.summary.displayTitle, titleWeight: titleTone.weight, titleStyle: titleTone.style,
+            info: RowInfo(
+                leading: info.leading, leadingSpoken: info.leading.map(MessageRowInfoLine.spokenLeading), trailing: info.trailing,
+                // EXPERIMENTAL(denseRows, #905, #973): replaces legacy's two-sided info line by one dense line (`DenseRowFormat`).
+                isDense: usesDenseRows,
+                dense: usesDenseRows ? DenseRowFormat.messageInfo(thread: thread, flagLabel: flagLabel, now: now ?? .now) : nil
+            )
+        ) {
+            if let label = MessageRowView.unreadByLabel(thread) {
+                // The correspondent's state, not the member's: legacy's leading badge (`MPListView.swift:430-436, 470` @ 2440d79),
+                // at half strength once the member has viewed the thread (legacy line 435).
+                // Outlined instead of half-strength once the member has viewed it: the half-strength fill measured 1.7:1 (#646).
+                BadgeCapsule(text: "non lu", isOutlined: !isUnread)
+                    .accessibilityLabel(label)
             }
-            // EXPERIMENTAL(denseRows, #905, #973): replaces legacy's two-sided info line by one dense line (`DenseRowFormat`).
-            if usesDenseRows { denseInfo } else { infoLine }
         }
     }
 
     /// The default is legacy's one info line; Réglages › Expérimental › « Lignes denses » flips this.
     private var usesDenseRows: Bool { DenseRowFormat.isOn(experimental) }
-
-    /// Legacy's bottom row: interlocutor or group flag on the left, « last poster - time » on the right (`MPListView.swift:840-841`).
-    @ViewBuilder private var infoLine: some View {
-        let info = MessageRowInfoLine.make(thread: thread, flagLabel: flagLabel, now: now ?? .now)
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: density.lineSpacing) {
-                if let leading = info.leading { Text(leading).accessibilityLabel(MessageRowInfoLine.spokenLeading(leading)) }
-                if let trailing = info.trailing { Text(trailing) }
-            }
-            .scaledFont(.caption).foregroundStyle(.secondary)
-        } else if info.leading != nil || info.trailing != nil {
-            HStack(spacing: 8) {
-                if let leading = info.leading { Text(leading).lineLimit(1).accessibilityLabel(MessageRowInfoLine.spokenLeading(leading)) }
-                Spacer(minLength: 0)
-                if let trailing = info.trailing { Text(trailing).lineLimit(1).layoutPriority(-1) }
-            }
-            .scaledFont(.caption).foregroundStyle(.secondary)
-        }
-    }
-
-    /// The dense row's single info line (#905, #973): interlocutor or « ⚑ page / pages », last poster, age; never wraps.
-    @ViewBuilder private var denseInfo: some View {
-        if let line = DenseRowFormat.messageInfo(thread: thread, flagLabel: flagLabel, now: now ?? .now) {
-            Text(line).scaledFont(.caption).foregroundStyle(.secondary)
-                .denseInfoLine(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-        }
-    }
 
     /// The capsule's spoken label when the correspondent has not read the thread, else nil (#579).
     static func unreadByLabel(_ thread: PrivateMessageThread) -> String? {
