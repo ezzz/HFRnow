@@ -45,7 +45,7 @@ struct LegacyTopicRowView: View {
                 if topic.isClosed { Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Fermé") }
             },
             badge: {
-                if showsFlag, let pages = TopicRowCues.unreadPages(topic) {
+                if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {
                     BadgeCapsule(text: "\(pages)", isBold: true).accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
                 }
             }

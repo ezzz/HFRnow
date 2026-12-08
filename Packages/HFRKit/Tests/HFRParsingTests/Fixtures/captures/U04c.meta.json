@@ -1,0 +1,17 @@
+{
+  "id": "U04c",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "<image.delete_url of U04>",
+  "url": "<image.delete_url of U04>",
+  "final_url": "<image.delete_url of U04>",
+  "status": 301,
+  "content_type": "text/html; charset=UTF-8",
+  "date": "Tue, 08 Dec 2026 05:35:04 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "PHPSESSID"
+  ],
+  "note": "U04's delete_url, plain GET, no cookie, redirects not followed; 0 bytes; Location https://img3.super-h.fr/image/AbCdE?deleted, 2026-12-08 (#1752)",
+  "private": false
+}

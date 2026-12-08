@@ -107,6 +107,8 @@ final class ReaderWebController: NSObject {
     private(set) var consented: Set<String> = []
     /// Image requests of the current document and whether the policy let them through (tests read it).
     private(set) var imageRequests: [(requested: URL, allowed: Bool)] = []
+    /// Main-frame loads this controller started (a reload after a failure or a process death counts): one open is one load (#1590).
+    private(set) var pageLoads = 0
 
     /// Creates the web view. `autoLoadsThirdPartyImages` is read for every page and every image request.
     init(imageFetcher: ReaderImageFetcher, autoLoadsThirdPartyImages: @escaping @Sendable () -> Bool) {
@@ -178,6 +180,7 @@ final class ReaderWebController: NSObject {
 
     /// Starts the main-frame navigation of `document`, remembered to tell its failures from those of another navigation.
     func loadPage(_ document: ReaderDocument) {
+        pageLoads += 1
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
     }
 
