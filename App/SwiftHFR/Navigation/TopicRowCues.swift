@@ -28,6 +28,14 @@ enum TopicRowCues {
         return behind > 0 ? behind : nil
     }
 
+    /// The capsule a row draws: the pages behind the member's flag while the row shows its flag. « Lu » clears it on a row with no
+    /// read marker (`.unknown`: flags and favourites, #1685), where it is the only unread mark; a forum row keeps it, as legacy
+    /// (`showUnreadBadge: hasFlag && !isViewedFromForumAtLoad`, `MainWindow.swift:733`, unchanged by « Lu »).
+    static func unreadBadge(_ topic: TopicSummary, showsFlag: Bool, markedRead: Bool) -> Int? {
+        guard showsFlag, !(markedRead && topic.readState == .unknown) else { return nil }
+        return unreadPages(topic)
+    }
+
     /// "⚑ cur / max", with legacy's "≣" for a poll, when the flagged row's page is known and within the topic (legacy `pageLabel`).
     static func pageFooter(_ topic: TopicSummary) -> String? {
         guard topic.flagPath != nil, let current = topic.currentPage, current > 0, current <= topic.pageCount else { return nil }

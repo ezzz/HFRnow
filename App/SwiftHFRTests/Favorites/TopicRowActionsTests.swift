@@ -7,7 +7,7 @@ import Testing
 /// The row actions of the lists (LOT-125): "Lu" stays local until the next load, "Supprimer" acts only on HFR's confirmation.
 @MainActor
 struct TopicRowActionsTests {
-    private func favoritesList(
+    func favoritesList(
         _ topics: [TopicSummary], writer: FakeFlagWriter? = FakeFlagWriter(), source: TopicSource = .flagged
     ) async -> (TopicListModel, FakeDataSource) {
         let data = FakeDataSource()
@@ -20,7 +20,7 @@ struct TopicRowActionsTests {
         return (model, data)
     }
 
-    private func forumList(
+    func forumList(
         _ topics: [TopicSummary], writer: FakeFlagWriter = FakeFlagWriter()
     ) async -> (TopicListModel, FakeDataSource) {
         let data = FakeDataSource()
@@ -33,7 +33,7 @@ struct TopicRowActionsTests {
         return (model, data)
     }
 
-    private func titles(_ model: TopicListModel) -> [String] { model.displayedGroups.flatMap(\.topics).map(\.title) }
+    func titles(_ model: TopicListModel) -> [String] { model.displayedGroups.flatMap(\.topics).map(\.title) }
 
     @Test func luShowsAnUnreadForumRowReadSendsNothingAndLastsUntilTheNextLoad() async {
         let writer = FakeFlagWriter()
@@ -45,16 +45,6 @@ struct TopicRowActionsTests {
         #expect(writer.removed.isEmpty && writer.added.isEmpty)
         await model.refresh()
         #expect(!model.isRead(topic))
-    }
-
-    /// The favourites parser gives every flags and favourites row `.unknown` (LOT-024): no read mark, so nothing for "Lu" to clear.
-    @Test func luIsNotOfferedOnAFavouritesRowWithoutReadMark() async {
-        let topic = flaggedTopic(1)
-        let (model, _) = await favoritesList([topic])
-        #expect(!model.canMarkRead(topic))
-        model.markRead(topic)
-        #expect(!model.isMarkedRead(topic))
-        #expect(model.canRemoveFlag(topic))
     }
 
     @Test func aFailedLoadKeepsTheLocalMarks() async {
