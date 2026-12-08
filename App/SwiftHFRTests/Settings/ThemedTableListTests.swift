@@ -65,6 +65,21 @@ struct ThemedTableListTests {
             == ThemedListRow.background(swift, isSelected: false, isAlternate: false, look: .classic))
     }
 
+    /// #1679: a pressed row (the tap of a stack) is the system's light fill under every theme, in both looks, over the selection and
+    /// the alternate cell; the row's own `listRowBackground` is this one (an outer one would lose to it).
+    @Test func aPressedRowIsTheSystemFillUnderATheme() throws {
+        for name in ["og-gris", "swift"] {
+            let colors = try #require(try model(name).appearance.listColors)
+            for look in [ListLook.classic, .dense] {
+                for selected in [true, false] {
+                    #expect(ThemedListRow.background(colors, isSelected: selected, isAlternate: true, look: look, isPressed: true)
+                        == ListLook.pressedRowBackground, "\(name), \(look), selected \(selected)")
+                }
+            }
+            #expect(ThemedListRow.background(colors, isSelected: true, look: .classic) != ListLook.pressedRowBackground)
+        }
+    }
+
     // MARK: In a real list
 
     private struct TableList: View {

@@ -135,11 +135,7 @@ struct ListLookRow: ViewModifier {
         let selection = Selection.of(isSelected: isSelected, transient: selectionIsTransient)
         if appearance.listColors != nil {
             // #842: a gallery theme's row and selection, in this look (`themedListRow`).
-            if selection == .pressed {
-                content.themedListRow(isAlternate: isAlternate).listRowBackground(ListLook.pressedRowBackground)
-            } else {
-                content.themedListRow(isSelected: isSelected, isAlternate: isAlternate)
-            }
+            content.themedListRow(isSelected: selection == .tint, isAlternate: isAlternate, isPressed: selection == .pressed)
         } else {
             // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
             // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
