@@ -128,7 +128,8 @@ struct ReaderWarmMeasureTests: ReaderWebTesting {
             warm.append(try await showToReady(warmsUp: true))
         }
         func median(_ values: [Double]) -> Double { values.sorted()[values.count / 2] }
-        let report = "cold \(cold.map { Int($0) }) median \(Int(median(cold))) ms, warm \(warm.map { Int($0) }) median \(Int(median(warm))) ms"
+        let report = "cold \(cold.map { Int($0) }) median \(Int(median(cold))) ms, "
+            + "warm \(warm.map { Int($0) }) median \(Int(median(warm))) ms"
         print("#1507 MEASURE show to ready, 40 text messages, request 400 ms: \(report)")
         #expect(cold.count == Self.runs && warm.count == Self.runs)
     }
