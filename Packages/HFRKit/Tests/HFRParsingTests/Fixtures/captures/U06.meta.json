@@ -16,6 +16,6 @@
     "source",
     "expiration"
   ],
-  "note": "FEAT-022 W1: key in the X-API-Key header, URL with a trailing slash and no query: 301 Location https://img3.super-h.fr/api/1/upload (redirect not followed), empty body, nothing uploaded (#1752)",
+  "note": "FEAT-022 W1: key in the X-API-Key header, URL with a trailing slash and no query: 301 Location https://img3.super-h.fr/api/1/upload (redirect not followed), empty body, no upload answer (#1752)",
   "private": false
 }

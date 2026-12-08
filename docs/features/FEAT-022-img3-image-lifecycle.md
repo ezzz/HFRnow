@@ -6,7 +6,7 @@
 ## TL;DR
 
 - 🟢 img3 **does offer a retention choice**: the public upload form has a « Suppression automatique » list (23 intervals, 5 min to 1 year, default « Don't auto delete »), and the host's own API page documents an optional `expiration` parameter (`PT5M`, `P3D`…). Both seen on img3 itself.
-- 🟢 img3 **honours** `expiration` on a key upload (W1, 2026-12-08, `U05`, `U07`): a `PT5M` image is gone (404) 7 min later. The host clamps it to 5 min … 1 year and silently turns an invalid value into 5 min (W6, `U09`-`U11`). The app sends **no** `expiration` today, so every upload is the default (no auto-delete).
+- 🟢 img3 **honours** `expiration` on a key upload (W1, 2026-12-08, `U05`, `U07`): a `PT5M` image is gone (404) about 8 min after the upload. `P2Y` came back as 1 year; `PT1S` and the invalid `X` both came back as 5 min, **without an error** (W6, `U09`-`U11`, one upload each). The app sends **no** `expiration` today, so every upload is the default (no auto-delete).
 - 🟢 Deletion: the host's pages and docs show **no delete API**; the per-image `delete_url` deletes on a **plain cookie-less GET** (W3, `U04c`-`U04g`: 301, 301, 404, image gone). The app does not store it.
 - 🟠 The host's CGU say guest uploads are deleted after a year and registered accounts' images are kept for life. A key upload's answer has no `user` field and its public page shows no owner (W5 fallback, `U04`, `U04b`): consistent with « guest », **not proven** (W4 needs the key account's login).
 - Decision needed from the operator: [see Decisions](#decisions-for-the-operator).
@@ -49,13 +49,13 @@ Every fact below says where it comes from:
 
 | Option | What it needs | Evidence today | Privacy | Abuse / risk | Cost |
 |---|---|---|---|---|---|
-| **A. Show retention in the history** (« conservée sans limite » / « expire le … ») | Default case needs no capture: `expiration_date_gmt` is `null` in `U01`/`U03` (R5), so the history can say « conservée sans limite connue ». A chosen expiry shows `expiration_date_gmt` once W1 shows it filled | R5 (verified for the default) | Positive: tells the poster | None | Low (default case), W1 for the expiry case |
-| **B. Choose retention at upload** (picker with R2's values, sends `expiration`) | New optional parameter in the multipart body; a French picker; default = « Sans limite » (today's behaviour, [UX principle](../FEATURES.md#ux-principles-operator): default keeps legacy) | R4 documents the parameter; honoured? unknown | Positive (self-destructing images) | A short expiry breaks posts that embed the image: needs a warning; the shared key's quota/abuse view is the host's | Medium, blocked on W1 |
-| **C. Server-side delete from the app** | Keep `delete_url` with each upload, GET it (or post a confirmation form), check the image URL answers 404 | D2 only; D4 unknown | `delete_url` is a **secret** (holder deletes the image): keep it out of logs and out of iCloud KVS sync, or decide explicitly | Deleting an image breaks every post showing it; a leaked link = anyone can delete | High, blocked on W3 |
-| **D. « Gérer sur le site » link** | Open the image's viewer page / `delete_url` in Safari | Needs only the stored URL; whether the page lets a non-owner delete is W3 | Same secret handling as C | Low | Low, but still needs the `delete_url` stored |
+| **A. Show retention in the history** (« conservée sans limite » / « expire le … ») | Default case needs no capture: `expiration_date_gmt` is `null` in `U01`/`U03` (R5), so the history can say « conservée sans limite connue ». A chosen expiry shows `expiration_date_gmt`, which W1 shows filled | R5 (default), W1 `U05`, `U07` (chosen expiry), verified | Positive: tells the poster | None | Low |
+| **B. Choose retention at upload** (picker with R2's values, sends `expiration`) | New optional parameter in the multipart body; a French picker; default = « Sans limite » (today's behaviour, [UX principle](../FEATURES.md#ux-principles-operator): default keeps legacy) | R4 documents the parameter; **honoured** (W1, `U05`, `U07`); W6: send only R2's values, since an unrecognised one silently gave 5 min (`U11`) | Positive (self-destructing images) | A short expiry breaks posts that embed the image: needs a warning; the shared key's quota/abuse view is the host's | Medium |
+| **C. Server-side delete from the app** | Keep `delete_url` with each upload, GET it, check the image URL answers 404 | D2, D4 (verified: one GET deletes, W3). A second GET of the same link was not captured | `delete_url` is a **secret** (holder deletes the image): keep it out of logs and out of iCloud KVS sync, or decide explicitly | Deleting an image breaks every post showing it; a leaked link = anyone can delete | Medium, blocked on decision 2 (#1754) |
+| **D. « Gérer sur le site » link** | Open the image's viewer page / `delete_url` in Safari | Needs only the stored URL. Opening `delete_url` deletes **at once**, with no confirmation page (W3): the app must ask for confirmation itself before opening it | Same secret handling as C | A tap on the link deletes: never open it without the app's confirmation | Low, but still needs the `delete_url` stored |
 | **E. Do nothing, say so** | Text in the upload panel: « L'image reste en ligne » (already shipped for removal, FEAT-019) | Done | Neutral | None | Zero |
 
-Reading: **A (default case) and E have no unknown left; B is the real answer to the operator's question (a retention chosen at upload) if img3 honours it; C/D need the secret handling decision and W3.** B and D both need no extra account.
+Reading: **A (default case) and E have no unknown left; B is the real answer to the operator's question (a retention chosen at upload), and img3 honours it (W1); C/D need only the secret handling decision (#1754), W3 having shown one GET deletes.** B and D both need no extra account.
 
 ## Privacy and abuse notes
 
@@ -81,15 +81,15 @@ Use a throwaway generated 16×16 image per step (as #302 did), **one upload per 
 
 ### Results of the write captures (2026-12-08, #1752)
 
-The app's key, generated 16×16 flat-colour PNGs, 8 uploads, requests spaced by 3-4 s. Every test image was deleted through its `delete_url` (or expired) and checked 404 at the end; none is left online.
+The app's key, generated 16×16 flat-colour PNGs, 8 uploads, requests spaced by 3-4 s. Four test images expired (`U05`, `U07`, `U10`, `U11`) and four were deleted through their `delete_url` (`U04`, `U08`, `U09`, `U12`). Each answered 404 afterwards (`U04f`, `U05c`, `U07a`, `U08a`, `U09a`, `U10a`, `U11a`, `U12b`); none is left online.
 
 | Id | Answer | Captures |
 |---|---|---|
-| W1 | **Honoured.** `expiration=PT5M` gives `expiration_date_gmt` = `date_gmt` + 5 min, with the key as `?key=` and as `X-API-Key`; the viewer shows an « Expiration » row; image and viewer 404 seven minutes later. `X-API-Key` needs `/api/1/upload` without the trailing slash (with it: 301, nothing uploaded). No error for a bad value (see W6) | `U05`-`U05d`, `U06`, `U07`, `U07a` |
-| W3 | A plain cookie-less GET of `delete_url` deletes at once (301, 301, 404); no confirmation form, so no POST was needed | `U04`-`U04g` |
+| W1 | **Honoured.** `expiration=PT5M` gives `expiration_date_gmt` = `date_gmt` + 5 min, with the key as `?key=` and as `X-API-Key`; the viewer shows an « Expiration » row; image and viewer 404 about 8 min after the upload (expiry + 2½–3 min). `X-API-Key` needs `/api/1/upload` without the trailing slash (with it: 301 with an empty body and no upload answer). No error for a bad value (see W6) | `U05`-`U05d`, `U06`, `U07`, `U07a` |
+| W3 | A plain cookie-less GET of `delete_url` deletes at once (301, 301, then a 404 page whose script shows « The content has been deleted. »); no confirmation form, so no POST was needed. A second GET of the same link was not captured | `U04`-`U04g` |
 | W4 | Not run: nobody named holds the key account's login (precondition) | — |
 | W5 | Fallback: no `user` field in the answer, no owner shown on the anonymous viewer page: « guest » by appearance, not proven | `U04`, `U04b` |
-| W6 | `P1Y` 1 year; `P2Y` **clamped** to 1 year; `PT1S` **raised** to 5 min; `X` **accepted as 5 min, no error**; empty = no expiration (`null`) | `U08`-`U12a` |
+| W6 | `P1Y` 1 year; `P2Y` **clamped** to 1 year; `PT1S` gave 5 min; `X` gave 5 min, **no error**; empty = no expiration (`null`). One upload each: whether 5 min is a floor or the answer to any unrecognised value is not told apart | `U08`-`U12b` |
 
 Consequences for the options: **B** is feasible (send one of R2's values; the picker must never pass free text, since a typo silently becomes 5 minutes). **C** and **D** need only the stored `delete_url` (a GET), which makes the link a bearer credential: the secret-handling decision (#1754) still gates them.
 
@@ -99,7 +99,7 @@ The operator's questions are W1 (« is a retention chosen at upload? ») and, fo
 
 1. **Scope**: B (picker at upload, default « sans limite »)? Only A/E? Or stop at the study?
 2. **Secrets**: may the app store `delete_url` (needed for C and D) on the device (Keychain-grade or the history file)? Syncing it through iCloud KVS is recommended **no**: ADR 0013 §1 rule 2 keeps secrets out of KVS, so a yes needs an ADR 0013 amendment, not only a decision. A new field in the persisted upload history must be optional with tolerant decoding (persistence rule).
-3. **Go for W1–W6** on the Mac with the app's key (uploads and deletes on a third-party host).
+3. ~~Go for W1–W6~~: given on 2026-12-07 (#1747), captures done on 2026-12-08 (#1752).
 4. **Contact the img3 operator** about a delete endpoint or retention guarantee (a public action, only on the operator's go).
 
 The decision is recorded on #1747; no code before it.

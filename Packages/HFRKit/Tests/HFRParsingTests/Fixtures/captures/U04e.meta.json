@@ -4,14 +4,19 @@
   "method": "GET",
   "url_template": "<image.url_viewer of U04>?deleted",
   "url": "<image.url_viewer of U04>?deleted",
-  "final_url": "<image.url_viewer of U04>?deleted",
+  "final_url": "<image.url_viewer of U04>/?deleted",
   "status": 404,
-  "content_type": " text/html; charset=UTF-8",
+  "content_type": "text/html; charset=UTF-8",
   "date": "Tue, 08 Dec 2026 05:35:15 GMT",
-  "redirects": [],
+  "redirects": [
+    {
+      "status": 301,
+      "location": "<image.url_viewer of U04>/?deleted"
+    }
+  ],
   "set_cookie_names": [
     "PHPSESSID"
   ],
-  "note": "the same, redirects followed: 301 to <url_viewer>/?deleted then 404 page; 155776 bytes, 2026-12-08 (#1752)",
+  "note": "the same, redirects followed: 301 to <url_viewer>/?deleted then a 404 page whose script shows the notice « The content has been deleted. »; 155776 bytes, 2026-12-08 (#1752)",
   "private": false
 }

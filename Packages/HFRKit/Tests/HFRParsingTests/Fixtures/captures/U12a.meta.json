@@ -6,10 +6,10 @@
   "url": "<image.url of U12>",
   "final_url": "<image.url of U12>",
   "status": 200,
-  "content_type": " image/png",
+  "content_type": "image/png",
   "date": "Tue, 08 Dec 2026 05:44:14 GMT",
   "redirects": [],
   "set_cookie_names": [],
-  "note": "U12's image.url 7 min after the upload (no expiration); 79 bytes, 2026-12-08 (#1752)",
+  "note": "U12's image.url 7 min 48 s after the upload (no expiration); 79 bytes, 2026-12-08 (#1752)",
   "private": false
 }

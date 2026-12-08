@@ -6,12 +6,12 @@
   "url": "<image.url_viewer of U05>",
   "final_url": "<image.url_viewer of U05>",
   "status": 404,
-  "content_type": " text/html; charset=UTF-8",
+  "content_type": "text/html; charset=UTF-8",
   "date": "Tue, 08 Dec 2026 05:44:17 GMT",
   "redirects": [],
   "set_cookie_names": [
     "PHPSESSID"
   ],
-  "note": "U05's viewer page 7 min after the upload; 155580 bytes, 2026-12-08 (#1752)",
+  "note": "U05's viewer page 8 min 17 s after the upload; 155580 bytes, 2026-12-08 (#1752)",
   "private": false
 }

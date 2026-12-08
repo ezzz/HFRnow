@@ -167,6 +167,27 @@
       "slug": "rehost-empty-image-t7",
       "ext": "",
       "private": false
+    },
+    {
+      "raw": "U12b",
+      "id": "U12b",
+      "slug": "rehost-empty-image-after-delete",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U08a",
+      "id": "U08a",
+      "slug": "rehost-p1y-image-after-delete",
+      "ext": "",
+      "private": false
+    },
+    {
+      "raw": "U09a",
+      "id": "U09a",
+      "slug": "rehost-p2y-image-after-delete",
+      "ext": "",
+      "private": false
     }
   ]
 }
