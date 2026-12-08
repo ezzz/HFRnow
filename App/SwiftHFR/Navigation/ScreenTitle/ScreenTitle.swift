@@ -142,7 +142,7 @@ struct BarTitle: View {
             }
         }
         .multilineTextAlignment(.center)
-        // Two lines must fit the bar: the title stays readable at large sizes without outgrowing it (device check on #893).
+        // Capped so two lines are less likely to outgrow the bar; unmeasured at XL and on the Duo cover (device check on #893).
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)

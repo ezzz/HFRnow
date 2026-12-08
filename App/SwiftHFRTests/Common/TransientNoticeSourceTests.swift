@@ -17,7 +17,7 @@ struct TransientNoticeSourceTests {
         "Reader/ReaderStatusViews.swift", "Smileys/SmileyPickerView.swift", "Reader/Viewer/ImageViewerView.swift"
     ]
 
-    // Not moved, on purpose: ScreenTitle's 1.2 s « Copié » is a pill state (#1153) and VersionCopyModel's tick is a button state.
+    // Not moved, on purpose: VersionCopyModel's tick is a button state.
 
     @Test func noNoticeViewDismissesItselfWithASleep() throws {
         for file in Self.noticeViews {
