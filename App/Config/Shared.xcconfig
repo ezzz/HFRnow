@@ -14,7 +14,7 @@ AQ_BASE_URL = https:/$()/aq.super-h.fr
 
 // A compile-time guard for what only the iOS 27 SDK declares (#1740): `#if IOS27_SDK` is true when the build uses an iOS 27 (or
 // later) SDK, whatever the deployment target (26.0, #1688). `#available(iOS 27, *)` alone is not enough: it is a run-time check,
-// and an iOS 26 SDK (Xcode 26, the PR runners) does not know the symbol, so the file would not compile. Conditional build settings
+// and an iOS 26 SDK (Xcode 26, the `ios26` smoke job) does not know the symbol, so the file would not compile. Conditional build settings
 // (`[sdk=...]`, with `*` matching the SDK version) are documented in Xcode's build settings reference; `$(inherited)` keeps the
 // project's own value (`DEBUG`). No Swift or compiler version is assumed.
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27*] = $(inherited) IOS27_SDK

@@ -54,7 +54,7 @@ jobs:
     if: ${{ needs.flag.outputs.workaround != 'on' }}
     runs-on: macos-26
     permissions: { contents: read }
-    # A stop, not an estimate: the build is 3 to 8 minutes and the subset about 10.
+    # A stop, not an estimate: the build took about 5 minutes on macos-26 (job 147225672628); the subset is unmeasured.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
