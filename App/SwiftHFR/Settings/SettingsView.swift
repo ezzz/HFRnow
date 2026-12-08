@@ -86,12 +86,19 @@ struct SettingsView: View {
                 Toggle("Favoris triés par catégories", isOn: $favorites.groupedByCategory)
                 Toggle("Afficher les sections repliées et vides", isOn: $favorites.showsCollapsedSections)
                 Toggle("Actualisation automatique des favoris", isOn: $favorites.autoRefresh)
-                Toggle("Mode compact", isOn: $general.compactMode)
-                Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
-                TextSizeRow(general: general)
                 Toggle("Rotation d’écran", isOn: $general.allowsRotation)
                 Toggle("Retours haptiques", isOn: $general.hapticsEnabled)
                 DefaultBrowserRow(general: general)
+            }
+            // #1686: every display setting in one place. Legacy keeps « Thème » as its own section after « Général » and the text
+            // size, compact mode and tab bar inside « Général » (`AppSettingsView.swift:376, 422` @ 87fe0d1c).
+            ThemedSection("Affichage") {
+                NavigationLink { SettingsDestinationView(destination: .theme) } label: {
+                    Text(SettingsDestination.theme.title)
+                }
+                TextSizeRow(general: general)
+                Toggle("Mode compact", isOn: $general.compactMode)
+                Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
                 NavigationLink { SettingsDestinationView(destination: .icon, store: store) } label: {
                     Text(SettingsDestination.icon.title)
                 }
@@ -102,11 +109,6 @@ struct SettingsView: View {
             }
             MPNotificationSettingsSection(model: notifications)
             MPStorageSettingsSection(model: mpStorage)
-            ThemedSection("Thème") {
-                NavigationLink { SettingsDestinationView(destination: .theme) } label: {
-                    Text(SettingsDestination.theme.title)
-                }
-            }
             // DISABLED(offline, #822): kept for a later design (#846), not reachable
             if let reader, let offline = Self.offlineEntry(in: reader) {
                 ThemedSection("Hors ligne") {
@@ -151,7 +153,7 @@ struct SettingsView: View {
         // One measure per appearance of the screen (legacy `AppSettingsView.swift:606-607`), not one per row of the section.
         .task { await maintenance.refreshCacheStorage() }
         .mpNotificationPermissionChecks(notifications)
-        .screenTitle("Réglages", style: .largeThenPill, visibility: titleVisibility)
+        .screenTitle("Réglages", style: .largeThenInline, visibility: titleVisibility)
     }
 }
 

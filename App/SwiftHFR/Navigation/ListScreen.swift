@@ -9,12 +9,13 @@ import SwiftUI
 struct ListScreenHead<Overlay: View>: ViewModifier {
     let title: String
     let style: ScreenTitleStyle
+    var subtitle: String?
     let visibility: TitleVisibility
     @ViewBuilder let overlay: () -> Overlay
 
     func body(content: Content) -> some View {
         content
-            .screenTitle(title, style: style, visibility: visibility)
+            .screenTitle(title, style: style, subtitle: subtitle, visibility: visibility)
             .overlay { overlay() }
     }
 }
@@ -49,9 +50,10 @@ struct ListScreenFooter<Value: Sendable>: ViewModifier {
 extension View {
     /// The head of a list screen (`ListScreenHead`).
     func listScreenHead<Overlay: View>(
-        title: String, style: ScreenTitleStyle, visibility: TitleVisibility, @ViewBuilder overlay: @escaping () -> Overlay
+        title: String, style: ScreenTitleStyle, subtitle: String? = nil, visibility: TitleVisibility,
+        @ViewBuilder overlay: @escaping () -> Overlay
     ) -> some View {
-        modifier(ListScreenHead(title: title, style: style, visibility: visibility, overlay: overlay))
+        modifier(ListScreenHead(title: title, style: style, subtitle: subtitle, visibility: visibility, overlay: overlay))
     }
 
     /// The footer of a list screen (`ListScreenFooter`).
