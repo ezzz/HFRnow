@@ -290,7 +290,14 @@ private struct AppScreenBackground: ViewModifier {
 
     /// Whether the screen paints behind its lists, which then hide their own background.
     static func paintsLists(_ fill: ThemeAppearance.ScreenFill, scheme: ColorScheme) -> Bool {
-        switch fill {
+        fill.paintsLists(in: scheme)
+    }
+}
+
+extension ThemeAppearance.ScreenFill {
+    /// Whether the screen paints this fill in `scheme` (the one rule: `AppScreenBackground` and the smiley cells both read it).
+    func paintsLists(in scheme: ColorScheme) -> Bool {
+        switch self {
         case .theme, .softLight: true
         case .darkOnly: scheme == .dark
         case .system: false
