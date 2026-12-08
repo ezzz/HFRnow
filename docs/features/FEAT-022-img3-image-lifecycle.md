@@ -98,7 +98,7 @@ The operator's questions are W1 (« is a retention chosen at upload? ») and, fo
 ## Decisions for the operator
 
 1. **Scope**: B (picker at upload, default « sans limite »)? Only A/E? Or stop at the study?
-2. **Secrets**: may the app store `delete_url` (needed for C and D) on the device (Keychain-grade or the history file)? Syncing it through iCloud KVS is recommended **no**: ADR 0013 §1 rule 2 keeps secrets out of KVS, so a yes needs an ADR 0013 amendment, not only a decision. A new field in the persisted upload history must be optional with tolerant decoding (persistence rule).
+2. **Secrets**: may the app store `delete_url` (needed for C and D) on the device (Keychain-grade or the history file)? Syncing it through iCloud KVS is recommended **no**: ADR 0013 §1 rule 2 keeps secrets out of KVS, so a yes needs an ADR 0013 amendment, not only a decision. A new field in the persisted upload history must be optional with tolerant decoding (persistence rule). **Decided 2026-12-08** (#1754): yes, in the synchronizable iCloud Keychain, never in KVS or logs: [ADR 0013 Amendment 8](../adr/0013-storage-tiers.md#amendment-8--2026-12-08-the-delete-link-of-an-upload-is-a-secret-kept-in-the-icloud-keychain-1754).
 3. ~~Go for W1–W6~~: given on 2026-12-07 (#1747), captures done on 2026-12-08 (#1752).
 4. **Contact the img3 operator** about a delete endpoint or retention guarantee (a public action, only on the operator's go).
 

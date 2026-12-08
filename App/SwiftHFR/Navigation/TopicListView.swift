@@ -30,8 +30,9 @@ struct TopicListView: View {
     var scope: ForumScope?
     /// Favoris: opens the category a section title names (legacy `headerTitleView`, `Favorites.swift:344-372` @ 87fe0d1c).
     var openCategory: ((TopicSource) -> Void)?
-    /// How the title shows: a large title that becomes the pill on Favoris, the pill on the lists a forum row pushes (#977, #978).
-    var titleStyle: ScreenTitleStyle = .pill
+    /// How the title shows: a large title that becomes the plain bar title on Favoris, the plain bar title with its page line on the
+    /// lists a forum row pushes (#977, #978, #1693).
+    var titleStyle: ScreenTitleStyle = .inline
     /// The account button after the back button of a pushed list (`MainWindow.swift:803-818` @ 87fe0d1c, #425); off on the Favoris root.
     var showsAccountMenu = false
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
@@ -55,7 +56,7 @@ struct TopicListView: View {
         List(selection: $selection) {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
-                if titleStyle == .largeThenPill {
+                if titleStyle == .largeThenInline {
                     ScreenLargeTitle(title: model.source.navigationTitle, visibility: titleVisibility)
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
@@ -76,7 +77,10 @@ struct TopicListView: View {
             .listLookRows()
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
-        .listScreenHead(title: model.source.navigationTitle, style: titleStyle, visibility: titleVisibility) { overlay(loader) }
+        .listScreenHead(
+            title: model.source.navigationTitle, style: titleStyle,
+            subtitle: Self.pageLine(for: loader.value, source: model.source, style: titleStyle), visibility: titleVisibility
+        ) { overlay(loader) }
         .safeAreaBar(edge: .top) {
             if let favorites = model.favorites, let problem = favorites.storeProblem {
                 VStack(alignment: .leading, spacing: 4) {
@@ -129,6 +133,13 @@ struct TopicListView: View {
     /// `MainWindow.swift:407-409` @ 87fe0d1c); the pager itself is `PagedList.pager` (#980, #1543).
     static func isPagerShown(for content: TopicListContent?, source: TopicSource) -> Bool {
         source.isPaged && content.map { $0.page > 1 || $0.hasNext } == true
+    }
+
+    /// The line under the title of a pushed category list: « Page x / y » as legacy (`navigationSubtitleText`, `MainWindow.swift:412-418`
+    /// @ 87fe0d1c), on the lists the pager is shown on. A main screen (Favoris) has none: its large title stands alone.
+    static func pageLine(for content: TopicListContent?, source: TopicSource, style: ScreenTitleStyle) -> String? {
+        guard style == .inline, isPagerShown(for: content, source: source), let content else { return nil }
+        return PageLine.text(page: content.page, count: content.pageCount, isExact: content.pageCountIsExact)
     }
 
     /// Whether a flagged row is a pill: not in Favoris and Drapeaux, legacy's one Favoris view (`Favorites.swift:1134` @ 87fe0d1c).

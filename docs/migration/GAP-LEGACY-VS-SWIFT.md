@@ -114,6 +114,7 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 | GAP-1374 | Couleur des liens du message | Accent du thème (`--color-action`), 1,5:1 en clair à la teinte par défaut | `style-liste-light.css:339-341, 631-633` @ `87fe0d1c` | Accent éclairci ou assombri jusqu'à 4,5:1 sur toutes les surfaces ; l'accent reste pour les remplissages | #1374 | UX change | new UX: spec | b |
 | GAP-1650 | Reply button without an answer form | The bottom-bar reply button shows whatever the page; on a page without `#repondre_form` (locked topic) it opens a composer that fails on send (« URL manquante »). Only the « … » menu item needs the form. | MessagesView.swift:5680-5691, 3276-3279, 5587; AnswerView.swift:1462-1467 @ 87fe0d1c | Logged in, on a page of messages served to the member without the answer form (locked topic, R122a) the reply button stays, greyed and disabled, « Sujet fermé »; logged out there is none; the « … » Répondre stays hidden without a form. | #1650 | UX change | new UX: operator (2026-12-03) | b·operator |
 | GAP-1678 | Message header and margins at the default size | 32 px avatar (30 + 1 px border), pseudo 13 px bold, date 9 px, 38 px bar under 5 px, 10 px edges, text at 52 px and ending 10 px from the edge. | style-liste-light.css:153-160,164-175,208-237,505-509,577-582; MessagesView.swift:1827-1828 @ 87fe0d1c | Same values in px at the default size, scaled by Dynamic Type and the text size (#1237 floor: the date is under 9 px at small Dynamic Type sizes, legacy's is fixed); no 1 px avatar border, 75 % fade of a continuation kept. | #1678 | ported with changes | port: ezzz Swift layer | a |
+| GAP-1681 | Line before the first new message | A 2 px separator line, then the next message header's own 1 px top rule 5 px lower: two lines, in both looks (the 1 px dashed classic line is #807's, not legacy's at the reference). | `style-liste-light.css:134-136, 153-161` @ `87fe0d1c` | One line: the « Nouveau » line replaces the flag message's bottom rule. | #1681 | UX change | new UX: operator (#1681) | b·operator |
 
 ## Composer
 
@@ -292,7 +293,7 @@ Operator decision of 2026-11-07 on [#545](https://github.com/ezzz/HFRnow/issues/
 | GAP-225 | Reader "…" page menu | A page menu behind a plain `ellipsis` in the reader. | MessagesView.swift:4722, 4970 | The "…" becomes the system overflow menu or another symbol, because the Duo HIG reserves the ellipsis for overflow (Designing for iPhone Duo). The page controls follow the legacy layout (#428). | LOT-186 (absorbs #428) | UX change | new UX: operator | b·operator |
 | GAP-226 | Glass buttons on floating controls | Glass buttons (`.buttonStyle(.glass)`, `.glassProminent`) through `hfrGlassButton`, 17 call sites; the submit button inside the add-account card (AddAccountView.swift:67). | LiquidGlass.swift:54-68; AddAccountView.swift:67 | Glass buttons on floating controls only (HIG Buttons: one or two prominent buttons per view). The card button loses its glass: a UX change, kept because the HIG wins. This reverses LOT-115:49, which dropped the glass buttons. | LOT-185, LOT-186 (reverses LOT-115) | UX change | port: ezzz Swift layer | b·operator |
 | GAP-227 | Unread MP row emphasis | Semibold title in the primary colour plus a grey "non lu" capsule; a read title is regular in `.secondary`. | MPListView.swift:406-483, Common.swift:3119-3120 @ 2440d79 | Semibold title in the primary colour plus accent dot ("Non lu" label) plus a light accent tint drawn as a rounded pill inside the list's block (`RowTint`, `rowPill`; skipped on the selected iPad row). A read title is regular in the secondary colour, at its Increase Contrast strength in light so it keeps 4.5:1 (#651). The MP list style is explicit `.insetGrouped`. Legacy's MP list has no row tint; the pill is kept by operator decision (2026-11-13, #803). | #570, #572, #651, #803 | UX change | port: ezzz Swift layer | b·operator |
-| GAP-978 | Collapsed title | The system navigation title: `.automatic` (a large title that collapses into the inline title) on every root list and on pushed topic lists; `.inline` only on a phone, on either Duo display or in a regular/regular scene (an iPad gets `.automatic`). | Common.swift:377-387; PhoneDisplayPolicy.swift:80-83; MainWindow.swift:802; ForumSearchView.swift:131 @ 87fe0d1c | A centred Liquid Glass pill in the top bar: on the main screens, Recherche included, once their large title has collapsed (large title at landing, `.largeThenPill`), on pushed lists from the start (`.pill`); a tap shows the full title, a long press copies it (#978, PR #998, #1012). Two further differences: SwiftHFR applies no Duo or regular/regular rule (legacy shows no large title there), and a pushed topic list starts on the pill where legacy starts on a large title. | #978 | UX change | new UX: operator | b·operator |
+| GAP-978 | Collapsed title | The system navigation title: `.automatic` (a large title that collapses into the inline title) on every root list and on pushed topic lists; `.inline` only on a phone, on either Duo display or in a regular/regular scene (an iPad gets `.automatic`). | Common.swift:377-387; PhoneDisplayPolicy.swift:80-83; MainWindow.swift:412-418, 802, 819-834; ForumSearchView.swift:131 @ 87fe0d1c | On the main screens (Catégories, Favoris, Messages, Recherche, Plus, Réglages) a large title at landing, then a plain standard inline title in the top bar once it has scrolled away: no glass, no tap, a header for VoiceOver (`.largeThenInline`). On a pushed category list the name is a plain title from the start with legacy's « Page x / y » line under it (« y+ » while HFR's pager gives a lower bound; none on a one-page list), as legacy's two-line title (`.inline`). The glass capsule, its full-title popover and the long-press copy are dropped (#1693, operator 2026-12-07; #978, #1012). Two further differences: SwiftHFR applies no Duo or regular/regular rule (legacy shows no large title there), and a pushed topic list shows its name as the bar title where legacy starts on a large title. | #978, #1693 | UX change | new UX: operator | b·operator |
 
 ## Behaviour consistency (#693)
 
@@ -321,11 +322,11 @@ Gap issues: #1309 state views (needs a decision), #1310 haptics, #1311 row menus
 | same | 26 |
 | ported with changes | 70 |
 | ported with changes (engine only) | 1 |
-| UX change | 72 |
+| UX change | 73 |
 | new | 30 |
 | dropped | 3 |
 | not planned | 2 |
-| **Total** | **204** |
+| **Total** | **205** |
 
 ## Convergence notes
 
@@ -355,14 +356,14 @@ Decisions the UX review (H.1) has to make; each names its rows.
 
 Directive H.1 of [#368](https://github.com/ezzz/HFRnow/issues/368), `cloud/ui-convergence`, 2026-11-01. Four Sonnet agents classified the rows, one per group of screens, with legacy symbols checked at `2440d79`; Opus consolidated them. The per-row class is the `H.1` column above.
 
-### GAP rows of type `ported with changes`, `UX change` or `new` (172)
+### GAP rows of type `ported with changes`, `UX change` or `new` (173)
 
 | H.1 | Rows | Count |
 |---|---|---|
 | a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 134, 135, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420, 1678 | 53 |
 | a·master | 002, 093, 117, 150, 152, 210, 217, 219, 682, 713 | 10 |
 | b·needed | 024, 036, 056, 058, 070, 089, 133, 181, 192 | 9 |
-| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663 | 54 |
+| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663, 1681 | 55 |
 | b | 008, 009, 012, 014, 015, 028, 029, 034, 051, 057, 060, 061, 062, 063, 072, 073, 083, 085, 092, 094, 095, 097, 101, 113, 114, 118, 131, 146, 161, 163, 166, 193, 194, 195, 202, 203, 204, 209, 218, 229, 912, 1073, 1074, 1107, 1374, 1450 | 46 |
 
 The (b) rows include the ones the merged code already ships: 008, 009, 051, 060, 092, 163 (020, 022, 212 and 214 now follow legacy, so they are `a` or `a·master`). The `same` rows are (a).

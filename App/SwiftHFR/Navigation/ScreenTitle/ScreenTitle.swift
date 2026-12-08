@@ -1,72 +1,70 @@
 import SwiftUI
-import UIKit
 
-// New in SwiftHFR (#977, #978, #865; operator 2026-11-16): the current app opens its main screens with a large title; the collapsed
-// title is a centred Liquid Glass pill like the Claude app's, instead of a plain inline title that takes a band of the screen.
+// New in SwiftHFR (#977, #978, #865, #1693; operator 2026-12-07): the main screens open with a large title and, once it has scrolled
+// away, show a plain standard title in the bar (HIG: a large title « transitions to a standard title »): no glass, no tap. A pushed
+// category list shows its name with legacy's « Page x / y » line under it. Legacy builds that two-line title in
+// `MainWindow.swift` (`navigationSubtitleText` 412-418, the `.principal` item 819-834) @ 87fe0d1c; its `.caption2` sizes become the
+// system's `.headline` title and a `.caption` line. Differences: the line also reads « y+ » while HFR's pager gives a lower bound
+// (GAP-024, #980).
 /// How a screen shows its title.
 enum ScreenTitleStyle: Equatable, Sendable {
-    /// A main screen: a large title as the first row of the content, and the pill once that row has scrolled away.
-    case largeThenPill
-    /// A pushed screen (a category's topic list): the pill from the start.
-    case pill
+    /// A main screen: a large title as the first row of the content, and the plain title in the bar once that row has scrolled away.
+    case largeThenInline
+    /// A pushed screen (a category's topic list): the plain title in the bar from the start.
+    case inline
 
-    /// Whether the pill is in the top bar, given whether the large title is still on screen.
-    func showsPill(headerVisible: Bool) -> Bool {
+    /// Whether the title is drawn in the bar, given whether the large title is still on screen.
+    func showsBarTitle(headerVisible: Bool) -> Bool {
         switch self {
-        case .pill: true
-        case .largeThenPill: !headerVisible
+        case .inline: true
+        case .largeThenInline: !headerVisible
         }
     }
 
     /// What the top bar's centre slot holds. The slot is never left empty (#1012). Hypothesis, to confirm on the device (#893): the
-    /// `toolbar(removing: .title)` of the first version took the pill's slot with it, so no pill appeared at all.
-    func pillPresentation(headerVisible: Bool) -> PillPresentation {
-        showsPill(headerVisible: headerVisible) ? .shown : .reserved
+    /// `toolbar(removing: .title)` of the first version took the slot with it, so no title appeared at all.
+    func presentation(headerVisible: Bool) -> BarTitlePresentation {
+        showsBarTitle(headerVisible: headerVisible) ? .shown : .reserved
     }
 
     /// The title style of a topic list column: Favoris (the column with the favourites options) is a main screen, every other list
     /// is pushed from a forum row (#977, #978).
     static func topicList(isFavoritesRoot: Bool) -> ScreenTitleStyle {
-        isFavoritesRoot ? .largeThenPill : .pill
+        isFavoritesRoot ? .largeThenInline : .inline
     }
 }
 
-/// The state of the pill in the bar's centre slot.
-enum PillPresentation: Equatable, Sendable {
-    /// Drawn and tappable.
+/// The state of the title in the bar's centre slot.
+enum BarTitlePresentation: Equatable, Sendable {
+    /// Drawn.
     case shown
-    /// In the slot but invisible, inert and hidden from VoiceOver: the large title is still on screen.
+    /// In the slot but invisible and hidden from VoiceOver: the large title is still on screen.
     case reserved
 }
 
-/// What a tap on the pill does (#978): it shows the full title, which folds back on the next tap, a tap outside (the popover's own
-/// dismissal) or after `foldDelay`.
-struct TitlePillState: Equatable {
-    /// Whether the full title is shown.
-    var isExpanded = false
-    /// How long the full title stays up.
-    static let foldDelay = Duration.seconds(4)
-    /// What VoiceOver announces after a copy.
-    static let copiedAnnouncement = "Titre copié"
-
-    /// A tap on the pill.
-    mutating func tap() { isExpanded.toggle() }
-    /// The end of the delay.
-    mutating func fold() { isExpanded = false }
+/// The second line of a paged list's title, as legacy (`navigationSubtitleText`, `MainWindow.swift:412-418` @ 87fe0d1c).
+enum PageLine {
+    /// « Page x / y », « y+ » while the last page is a lower bound (#980).
+    static func text(page: Int, count: Int, isExact: Bool) -> String {
+        PagerPageMenu(current: page, total: count, isExact: isExact).titleLine
+    }
 }
 
 extension View {
-    /// Gives the screen its title under the shared rule (#977, #978, #865). `visibility` tracks whether the `ScreenLargeTitle` row
-    /// is on screen; a `.pill` screen has none and passes nil. The title stays the navigation title (back button,
-    /// VoiceOver), but the system's own inline title is replaced by the pill, so no strip of the screen is kept for it and the content
-    /// scrolls under the bar.
-    func screenTitle(_ title: String, style: ScreenTitleStyle, visibility: TitleVisibility? = nil) -> some View {
-        modifier(ScreenTitleModifier(title: title, style: style, visibility: visibility))
+    /// Gives the screen its title under the shared rule (#977, #978, #865, #1693). `visibility` tracks whether the `ScreenLargeTitle`
+    /// row is on screen; an `.inline` screen has none and passes nil. `subtitle` is the line under the title of a paged list. The title
+    /// stays the navigation title (back button, VoiceOver), but the system's own inline title is replaced by `BarTitle`, so no strip
+    /// of the screen is kept for it and the content scrolls under the bar.
+    func screenTitle(
+        _ title: String, style: ScreenTitleStyle, subtitle: String? = nil, visibility: TitleVisibility? = nil
+    ) -> some View {
+        modifier(ScreenTitleModifier(title: title, subtitle: subtitle, style: style, visibility: visibility))
     }
 }
 
 private struct ScreenTitleModifier: ViewModifier {
     let title: String
+    let subtitle: String?
     let style: ScreenTitleStyle
     let visibility: TitleVisibility?
 
@@ -76,15 +74,15 @@ private struct ScreenTitleModifier: ViewModifier {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    PillSlot(title: title, style: style, visibility: visibility)
+                    BarTitleSlot(title: title, subtitle: subtitle, style: style, visibility: visibility)
                 }
-                // The pill draws its own glass: the bar must not put a second capsule behind it.
+                // A title is not a control: the bar must not put a glass capsule behind it.
                 .sharedBackgroundVisibility(.hidden)
             }
     }
 }
 
-/// Whether a main screen's large title is on screen. A class of its own, read only by `PillSlot`: if the list held this as `@State`
+/// Whether a main screen's large title is on screen. A class of its own, read only by `BarTitleSlot`: if the list held this as `@State`
 /// and read it in its `body`, every crossing of the large title would rebuild the whole list (#1015, suspect 1).
 @MainActor @Observable
 final class TitleVisibility {
@@ -104,25 +102,56 @@ final class TitleVisibility {
     }
 }
 
-/// The bar's centre slot: the pill, or its invisible placeholder (see `ScreenTitleStyle.pillPresentation`). It is the only reader of
+/// The bar's centre slot: the title, or its invisible placeholder (see `ScreenTitleStyle.presentation`). It is the only reader of
 /// `TitleVisibility`, so a crossing redraws this view and nothing else.
-private struct PillSlot: View {
+private struct BarTitleSlot: View {
     let title: String
+    let subtitle: String?
     let style: ScreenTitleStyle
     let visibility: TitleVisibility?
 
     var body: some View {
-        // A `.pill` screen has no large title: nil reads as "gone".
-        let presentation = style.pillPresentation(headerVisible: visibility?.isHeaderVisible ?? false)
-        TitlePill(title: title, isActive: presentation == .shown)
+        // An `.inline` screen has no large title: nil reads as "gone".
+        let presentation = style.presentation(headerVisible: visibility?.isHeaderVisible ?? false)
+        BarTitle(title: title, subtitle: subtitle)
             .opacity(presentation == .shown ? 1 : 0)
-            .allowsHitTesting(presentation == .shown)
             .accessibilityHidden(presentation == .reserved)
     }
 }
 
+/// The title in the bar: plain text in the system's title style, one line cut with « … », and under it the page line of a paged list.
+/// Not a control: no glass, no gesture; VoiceOver reads a header.
+struct BarTitle: View {
+    let title: String
+    var subtitle: String?
+
+    /// VoiceOver traits of the title: a header, never a button (#1693).
+    static let traits: AccessibilityTraits = .isHeader
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(title)
+                .scaledFont(.headline)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if let subtitle {
+                Text(subtitle)
+                    .scaledFont(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .multilineTextAlignment(.center)
+        // Capped so two lines are less likely to outgrow the bar; unmeasured at XL and on the Duo cover (device check on #893).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(Self.traits)
+    }
+}
+
 /// The large title of a main screen: the first row of its list or form, which scrolls with the content. It reports whether it is
-/// on screen, so the pill takes over once it is gone.
+/// on screen, so the bar's title takes over once it is gone.
 struct ScreenLargeTitle: View {
     let title: String
     let visibility: TitleVisibility
@@ -146,58 +175,6 @@ struct ScreenLargeTitle: View {
                 // hidden separator and 4 pt insets this row used to set there were ignored, so the title sits on the card in
                 // the classic look, 16 pt in). They are dropped; the look's background must stay above it, here.
                 .listLookTitleRow()
-        }
-    }
-}
-
-/// The collapsed title: a Liquid Glass capsule, one line cut with « … », in the free space between the bar's buttons.
-struct TitlePill: View {
-    let title: String
-    /// False while the pill is only holding its slot: an open full title folds then, instead of hanging on an invisible pill.
-    var isActive = true
-    @State private var state = TitlePillState()
-    @State private var justCopied = false
-
-    var body: some View {
-        Text(justCopied ? "Copié" : title)
-            .scaledFont(.headline)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .padding(.horizontal, 16)
-            // The height of the bar's floating buttons.
-            .frame(minHeight: 44)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .contentShape(.capsule)
-            .onTapGesture { state.tap() }
-            .onLongPressGesture { copy() }
-            .popover(isPresented: $state.isExpanded) {
-                Text(title)
-                    .scaledFont(.headline)
-                    .padding()
-                    .presentationCompactAdaptation(.popover)
-            }
-            .onChange(of: isActive) { _, active in
-                if !active { state.fold() }
-            }
-            .task(id: state.isExpanded) {
-                guard state.isExpanded else { return }
-                try? await Task.sleep(for: TitlePillState.foldDelay)
-                state.fold()
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(title)
-            .accessibilityHint("Touche pour lire le titre en entier, maintiens pour le copier")
-            .accessibilityAddTraits([.isHeader, .isButton])
-            .accessibilityAction(named: "Copier le titre") { copy() }
-    }
-
-    private func copy() {
-        UIPasteboard.general.string = title
-        AccessibilityNotification.Announcement(TitlePillState.copiedAnnouncement).post()
-        justCopied = true
-        Task {
-            try? await Task.sleep(for: .seconds(1.2))
-            justCopied = false
         }
     }
 }

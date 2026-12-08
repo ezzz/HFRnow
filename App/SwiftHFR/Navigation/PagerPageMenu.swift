@@ -44,7 +44,12 @@ struct PagerPageMenu: Equatable {
     var entryMessage: String { entryRule.message }
 
     /// « page x / y », « page x / y+ » when `total` is a lower bound.
-    var label: String { "page \(current) / \(total)" + (isExact ? "" : "+") }
+    var label: String { "page " + fraction }
+
+    /// « Page x / y » (« y+ » on a lower bound) as legacy's title line (`MainWindow.swift:412-418` @ 87fe0d1c, #1693).
+    var titleLine: String { "Page " + fraction }
+
+    private var fraction: String { "\(current) / \(total)" + (isExact ? "" : "+") }
 }
 
 /// What the page menu asks for. The steps keep each list's own rule for them; a typed page is always exactly that page.
