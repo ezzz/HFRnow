@@ -49,6 +49,9 @@ struct RootTabsView: View {
             .badge(model.plusBadge)
         }
         .tabBarMinimizeBehavior(model.minimizesTabBarOnScroll ? .onScrollDown : .never)
+        // The filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554).
+        .environment(\.readerFiltering, model.readerFiltering)
+        .filteredPosts(model.readerFiltering, reader: environment.reader)
         // Re-selecting the current tab reloads its list with a haptic (GAP-007, UXD-04, #426).
         .background {
             TabBarReselectionObserver(

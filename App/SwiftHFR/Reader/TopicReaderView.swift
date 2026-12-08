@@ -9,26 +9,6 @@ import WebKit
 // Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
 // landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
 // the bar, the only way to switch tabs there. The full-screen Plus search and offline readers keep it in regular width too (see GAP-008).
-/// Whether the reader's root tab is the selected one; `RootTabsView` sets it per tab (default true outside the tab bar).
-private struct IsSelectedRootTabKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-extension EnvironmentValues {
-    var isSelectedRootTab: Bool {
-        get { self[IsSelectedRootTabKey.self] }
-        set { self[IsSelectedRootTabKey.self] = newValue }
-    }
-}
-
-/// The tab bar rule of the reader (GAP-008, UXD-02): hidden in compact width while its own tab is selected, so a reader left
-/// open in another tab (rotation, tab switch) never hides the shared bar.
-enum ReaderTabBar {
-    nonisolated static func visibility(sizeClass: UserInterfaceSizeClass?, isSelectedTab: Bool) -> Visibility {
-        sizeClass == .compact && isSelectedTab ? .hidden : .automatic
-    }
-}
-
 /// The detail column: one topic page in a web view, page navigation, refresh, links, video players on tap and the composers
 /// (`ReaderComposerPresenter`). A followed forum link pushes another reader (legacy `MessagesView.openInternalTopic`); its
 /// host wraps it in a `NavigationStack` (`ReaderColumn`, `MessageReaderColumn`).
@@ -45,6 +25,8 @@ struct TopicReaderView: View {
     var onMarkUnread: MarkUnreadHost?
     /// The members of a group MP, owner first (`GroupParticipants.names(of:)`, #901); empty elsewhere, which hides the entry.
     var participants: [String] = []
+    /// The post filter of the readers outside Catégories and Favoris (#1554); a host's own `onFilterPosts` wins.
+    @Environment(\.readerFiltering) private var readerFiltering
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
@@ -184,6 +166,13 @@ struct TopicReaderView: View {
         }
     }
 
+    /// « Filtrer les posts »: the host's own start, else the root's filter on the page shown (#1554); nil hides the entry.
+    private var filterAction: (() -> Void)? {
+        ReaderFilterEntry.action(
+            explicit: onFilterPosts, fallback: services.isSavedCopy ? nil : readerFiltering, page: model.page
+        )
+    }
+
     /// The "…" overflow, in legacy's order (#645): see `ReaderOverflowToolbar`. None under an open composer (#653).
     @ToolbarContentBuilder
     private var overflowToolbar: some ToolbarContent {
@@ -197,7 +186,7 @@ struct TopicReaderView: View {
                 reply: reply.offered,
                 participants: !participants.isEmpty, // from the list row, so offered while the page loads too
                 offline: ReaderOfflineSave.isOffered(model: model, saver: saver),
-                filter: onFilterPosts != nil && offered,
+                filter: filterAction != nil && offered,
                 pages: pages && offered),
             search: {
                 switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
@@ -208,8 +197,8 @@ struct TopicReaderView: View {
             },
             reply: reply,
             offline: AnyView(Group { if let saver, let page { ReaderOfflineMenuItems(saver: saver, model: model, page: page) } }),
-            filter: { onFilterPosts?() },
-            filterIsBusy: filterIsBusy,
+            filter: { filterAction?() },
+            filterIsBusy: ReaderFilterEntry.isBusy(explicit: onFilterPosts, explicitBusy: filterIsBusy, fallback: readerFiltering),
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
             }),
