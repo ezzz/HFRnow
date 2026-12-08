@@ -73,9 +73,21 @@ struct UserRefreshTests {
                     return 1
                 }
             }
-            await Task.yield()
+            while !loader.isLoading { await Task.yield() }
             loader.cancel()
-            await load.value
+            _ = await load.value
+        }
+        #expect(recorder.played == [.impact(.light)])
+    }
+
+    /// A page applied and then a failure inside one refresh (the topic list's filter re-ask): the list shows the failure, so no
+    /// completion.
+    @Test func anAppliedLoadFollowedByAFailureInTheSameRefreshPlaysNoCompletion() async {
+        let recorder = Recorder()
+        let loader = ContentLoader<Int>()
+        await UserRefresh.run(loader, haptics: make(recorder)) {
+            await loader.load { () async throws(ListLoadError) -> Int in 1 }
+            await loader.load { () async throws(ListLoadError) -> Int in throw .offline }
         }
         #expect(recorder.played == [.impact(.light)])
     }
