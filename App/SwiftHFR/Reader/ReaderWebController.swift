@@ -256,12 +256,8 @@ final class ReaderWebController: NSObject {
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
-        case .video, .videoLink:
-            openVideo(message, token: document.token)
-            return nil
-        case .smiley(let code, let src):
-            // The page's `alt` and `src` are claims: only a personal smiley of the forum's image host opens the sheet (#1682).
-            if let smiley = ReaderSmileyTap.checked(code: code, src: src) { events.smiley(smiley, document.token) }
+        case .video, .videoLink, .smiley:
+            openTapped(message, token: document.token)
             return nil
         case .menu(let post, let source, let anchor):
             // `getBoundingClientRect` counts from the bars' edge (`obscuredContentInsets`): the view starts above it.
