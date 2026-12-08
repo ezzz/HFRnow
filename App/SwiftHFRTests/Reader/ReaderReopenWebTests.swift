@@ -117,7 +117,7 @@ struct ReaderReopenWebTests: ReaderWebTesting {
             let pushed = try await push(token: open, previous: previous)
             previous = pushed.window
             try await Task.sleep(for: pushed.controller.leaveGrace * 2) // a deferred leave that was not cancelled fires here
-            #expect(pushed.leaves.count == 0, "open \(open) left although its window came")
+            #expect(pushed.leaves.count < 1, "open \(open) left although its window came")
             #expect(pushed.controller.pageLoads == 1, "open \(open) loaded \(pushed.controller.pageLoads) times")
         }
         previous?.isHidden = true
