@@ -60,6 +60,27 @@ extension SyncedListsStore {
         return holder.map { !(erase.pending[$0] ?? []).contains(accountKey) } ?? false
     }
 
+    /// Erases the upload history (#1754, ADR 0013 Amendment 8): the `rehosthistory` key is removed from the iCloud store of the
+    /// Apple ID signed in and owning the lists (removed, never written empty: another device would apply an empty history),
+    /// then the device's history is emptied, uploads and removals; the sync handles no event in between, so a push cannot put
+    /// it back. With no Apple ID signed in, or while the sync is paused, the key is not touched. Other devices keep their
+    /// local history and may push it again (as for an account, Amendment 7). Returns whether the cloud key is gone now.
+    @discardableResult
+    public func eraseRehostHistory() async -> Bool {
+        guard deviceStateLoaded else { return false }
+        erase.generation += 1
+        let removed = isActive && ownerIsSignedIn
+        if removed { cloud.removeValue(forKey: Self.rehostHistoryKey) }
+        erase.running += 1
+        if let rehostHistory { _ = try? await rehostHistory.replace(with: .empty) }
+        erase.running -= 1
+        if erase.deferred, erase.running == 0 {
+            erase.deferred = false
+            await reconcile()
+        }
+        return removed
+    }
+
     /// Removes the cloud keys of the accounts erased for the Apple ID that is signed in and owns the lists; others wait.
     func settlePendingErasures() {
         guard let owner, let accounts = erase.pending[owner], !accounts.isEmpty, isActive else { return }

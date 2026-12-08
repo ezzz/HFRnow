@@ -16,6 +16,8 @@ protocol UploadDeleteLinks: Sendable {
     func remove(for id: String) throws
     /// Which of `ids` have a link, in one Keychain read.
     func ids(withLinks ids: [String]) throws -> Set<String>
+    /// Deletes every link, orphans included, in one call that reads no value (the erase of ADR 0013 Amendment 8).
+    func removeAll() throws
 }
 
 /// A Keychain failure, with its status only: never the link, never the query.
@@ -86,13 +88,17 @@ struct SystemUploadDeleteLinkKeychainCalls: UploadDeleteLinkKeychainCalls {
 /// The links in synchronizable generic-password items (`AfterFirstUnlock`: a `ThisDeviceOnly` class cannot sync), which
 /// iCloud Keychain carries end to end encrypted to the user's other devices (ADR 0013 Amendment 8).
 struct KeychainUploadDeleteLinks: UploadDeleteLinks {
-    /// `kSecAttrService`: the bundle identifier.
+    /// `kSecAttrService`: the bundle identifier and `.rehost.delete`, a service of the links' own, so `removeAll()` can never
+    /// reach the account copy of LOT-173, which uses the bundle identifier (ADR 0013 Amendment 8).
     let service: String
+
+    /// The links' service for a bundle identifier.
+    static func service(bundleIdentifier: String) -> String { bundleIdentifier + ".rehost.delete" }
     private let calls: any UploadDeleteLinkKeychainCalls
 
     /// Links under `service`, through `calls`.
     init(
-        service: String = Bundle.main.bundleIdentifier ?? "SwiftHFR",
+        service: String = Self.service(bundleIdentifier: Bundle.main.bundleIdentifier ?? "SwiftHFR"),
         calls: any UploadDeleteLinkKeychainCalls = SystemUploadDeleteLinkKeychainCalls()
     ) {
         self.service = service
@@ -144,6 +150,11 @@ struct KeychainUploadDeleteLinks: UploadDeleteLinks {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw UploadDeleteLinkError(status: status) }
     }
 
+    func removeAll() throws {
+        let status = calls.delete(query())
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw UploadDeleteLinkError(status: status) }
+    }
+
     func ids(withLinks ids: [String]) throws -> Set<String> {
         var all = query()
         all[kSecReturnAttributes as String] = true
@@ -175,4 +186,6 @@ final class InMemoryUploadDeleteLinks: UploadDeleteLinks {
     func remove(for id: String) throws { _ = links.withLock { $0.removeValue(forKey: id) } }
 
     func ids(withLinks ids: [String]) throws -> Set<String> { links.withLock { Set(ids.filter($0.keys.contains)) } }
+
+    func removeAll() throws { links.withLock { $0.removeAll() } }
 }

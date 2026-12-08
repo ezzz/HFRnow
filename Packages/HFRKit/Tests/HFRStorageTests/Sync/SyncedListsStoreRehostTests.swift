@@ -111,6 +111,29 @@ import Testing
         numbers.reversed().map(image)
     }
 
+    // MARK: Erase (#1754, ADR 0013 Amendment 8)
+
+    @Test func erasingRemovesTheCloudKeyAndEmptiesTheDeviceHistory() async throws {
+        let device = await Self.device(owner: nil, images: Self.images(1...3))
+        try await device.remove(Self.image(1))
+        #expect(device.cloudHistory() != nil)
+        #expect(await device.sync.eraseRehostHistory())
+        #expect(device.cloud.value(forKey: Self.key) == nil, "removed, never written empty")
+        let document = try #require(await device.history.document())
+        #expect(document.images.isEmpty && document.removals.isEmpty)
+        // A later local change starts a new cloud history, without the erased uploads.
+        try await device.upload(Self.image(9))
+        #expect(device.cloudHistory()?.items == [Self.image(9)])
+    }
+
+    @Test func withNoAppleIDTheEraseLeavesTheCloudKeyAlone() async throws {
+        let other = RehostHistoryEnvelope(RehostUploadHistoryDocument(images: Self.images(5...6)), limit: 100)
+        let device = await Self.device(identity: nil, owner: "apple-1", cloud: [Self.key: other.value], images: Self.images(1...2))
+        #expect(await !device.sync.eraseRehostHistory())
+        #expect(device.cloud.value(forKey: Self.key) == other.value)
+        #expect(await device.history.images().isEmpty)
+    }
+
     // MARK: Activation
 
     @Test func turningSyncOnPushesTheHundredNewestOfTheLocalHistory() async throws {

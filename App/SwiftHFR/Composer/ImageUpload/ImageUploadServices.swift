@@ -38,11 +38,16 @@ protocol ImageUploadHistoryStoring: Sendable {
     func discardUnreadable() async throws
     /// The ids of the removals the history keeps (its own and the merged ones, #966), for the delete links' clean-up (#1754).
     func removedIDs() async -> [String]
+    /// Empties the history, uploads and removals (the erase of ADR 0013 Amendment 8, #1754).
+    func eraseAll() async throws
 }
 
 extension ImageUploadHistoryStoring {
     /// A history that keeps no removals.
     func removedIDs() async -> [String] { [] }
+
+    /// A history that cannot be erased says so: the erase reports it, never a silent success.
+    func eraseAll() async throws { throw CocoaError(.featureUnsupported) }
 }
 
 /// The history over the engine's `RehostUploadHistoryStore` (versioned file, unreadable data kept aside, never overwritten).
@@ -68,6 +73,8 @@ struct LiveImageUploadHistory: ImageUploadHistoryStoring {
     func discardUnreadable() async throws { try await store.discardUnreadableData() }
 
     func removedIDs() async -> [String] { await store.document()?.removals.map(\.id) ?? [] }
+
+    func eraseAll() async throws { try await store.replace(with: .empty) }
 }
 
 /// What the image panel needs: the uploader (nil when this build has no key), its settings and its notice.

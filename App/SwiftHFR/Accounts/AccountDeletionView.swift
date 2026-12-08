@@ -48,11 +48,14 @@ struct AccountDeletionView: View {
                     .disabled(deletion.isErasing)
                 }
                 result
+                // EXPERIMENTAL(uploaderV2, #1754): the upload history follows the Apple ID, not an account: its own erase.
+                UploadHistoryEraseButton()
             } footer: {
                 Group {
                     Text(
                         "La liste blanche, les sujets hors ligne, l’historique des images envoyées, les caches et les réglages sont "
-                            + "communs à tous les comptes : ils restent sur l’appareil."
+                            + "communs à tous les comptes : ils restent sur l’appareil. L’historique des images envoyées a son "
+                            + "propre bouton d’effacement."
                     )
                 }
             }

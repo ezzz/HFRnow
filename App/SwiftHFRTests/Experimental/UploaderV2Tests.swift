@@ -65,6 +65,7 @@ private final class RemovingHistory: ImageUploadHistoryStoring {
         }
     }
     func discardUnreadable() async throws {}
+    func eraseAll() async throws { state.withLock { $0 = ([], []) } }
     func removedIDs() async -> [String] { state.withLock { $0.removed } }
 }
 
@@ -297,4 +298,43 @@ struct UploadDeleteLinkStoreTests {
         let error = UploadDeleteLinkError(status: errSecInteractionNotAllowed)
         #expect(String(describing: error) == "UploadDeleteLinkError(status: \(errSecInteractionNotAllowed))")
     }
+}
+
+/// « Effacer l'historique des uploads et ses liens » (#1754, ADR 0013 Amendment 8).
+struct UploadHistoryEraserTests {
+    @Test func theEraseDeletesEveryLinkOrphansIncludedAndTheHistory() async throws {
+        let links = InMemoryUploadDeleteLinks()
+        let kept = image("a")
+        try links.save(try #require(deleteLink("a")), for: kept.id)
+        try links.save(try #require(deleteLink("orphan")), for: "an-upload-no-history-lists")
+        let history = RemovingHistory([kept], removed: ["older"])
+        let outcome = await UploadHistoryEraser(links: links, history: history, synced: nil).erase()
+        #expect(outcome == .erased)
+        #expect(links.storedIDs.isEmpty)
+        #expect(history.images.isEmpty && (await history.removedIDs()).isEmpty)
+    }
+
+    /// One `SecItemDelete` on the links' own service, synchronizable, with no account: every link, no value read, and never
+    /// the account copy of LOT-173 (service = the bundle identifier).
+    @Test func theKeychainEraseIsOneCallOnTheLinksOwnService() throws {
+        let calls = RecordingKeychainCalls()
+        let service = KeychainUploadDeleteLinks.service(bundleIdentifier: "app.bundle")
+        #expect(service == "app.bundle.rehost.delete")
+        try KeychainUploadDeleteLinks(service: service, calls: calls).removeAll()
+        let call = try #require(calls.calls.only)
+        #expect(call.name == "delete")
+        #expect(call.query[kSecAttrService as String] as? String == "app.bundle.rehost.delete")
+        #expect(call.query[kSecAttrSynchronizable as String] as? Bool == true)
+        #expect(call.query[kSecAttrAccount as String] == nil && call.query[kSecReturnData as String] == nil)
+    }
+
+    @Test func theConfirmationSaysTheImagesStayOnlineAndCanNoLongerBeDeleted() {
+        #expect(UploadHistoryEraseButton.message.contains("restent en ligne"))
+        #expect(UploadHistoryEraseButton.message.contains("ne pourront plus être supprimées"))
+    }
+}
+
+private extension Array {
+    /// The single element, nil otherwise.
+    var only: Element? { count == 1 ? first : nil }
 }
