@@ -25,9 +25,11 @@ Legacy app `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional re
   ` code ` (the code between two spaces, as legacy) over the editor's selection, at the end when there is none, puts the
   caret after it and gives the editor focus back. The insertion goes through `ReplyComposerModel.update`, so the draft
   autosave and every composer rule apply; nothing is inserted before the draft was read.
-- Layout (#600, operator decisions of 2026-11-07), top to bottom: the system search field (`.searchable`, always shown in the
-  navigation bar; it was a bottom bar nobody saw), then the sections "Smileys de base", "Smileys du forum", "Favoris de l’app"
-  (a section of the account's own created smileys comes after the forum one once #601 is captured).
+- Layout (#600, operator decisions of 2026-11-07, then #1684 and #1692, operator decision of 2026-12-07, which reverse the
+  field's place): the sections "Smileys de base", "Smileys du forum", "Favoris de l’app" (a section of the account's own
+  created smileys comes after the forum one once #601 is captured), and at the bottom, as legacy (`AnswerView.swift:2181-2235`
+  @ `87fe0d1c`), a glass search field in a `safeAreaBar` with « Tous les mots clés » under it, between the field and the keyboard
+  when it shows. The switch reads legacy's key `AnswerView.smileys.search.allKeywords`; unset, it is on (legacy: off).
 - "Smileys du forum" (GAP-087): the `<img src alt>` of `#dynamic_smilies` in the composer's own form (the page the composer
   fetches at send time), read by `HopFormParser` into `ForumForm.dynamicSmileys` (LOT-036, differential test on `R47u1`); the picker
   fetches the form when it opens (`ReplyPosting.forumSmileys`). A tap opens the detail like an app favourite. Loading, "no

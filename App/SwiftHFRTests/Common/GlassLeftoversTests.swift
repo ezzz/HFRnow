@@ -165,10 +165,11 @@ struct GlassLeftoversTests {
         #expect(count(Self.backdrop, in: searching) - count(Self.backdrop, in: idle) == 11)
     }
 
-    /// The options strip is a system bottom bar (a scroll-edge pocket bar) with no fill: the row between its label and its
-    /// switch shows the page, where `.background(.bar)` tinted it (5 levels in light).
+    /// The search bar (the field, and « Tous les mots clés » under it, #1692) is a system bottom bar (a scroll-edge pocket bar) with
+    /// no fill: its left margin, outside the field and the switch, shows the page, where `.background(.bar)` tinted it (5 levels
+    /// in light).
     @Test(arguments: [ColorScheme.light, .dark])
-    func theSmileySearchOptionsAreASystemBottomBar(scheme: ColorScheme) async throws {
+    func theSmileySearchBarIsASystemBottomBar(scheme: ColorScheme) async throws {
         let screen = try smileySheet(scheme: scheme)
         defer { screen.stop() }
         let found = try await eventually(screen.window) {
@@ -180,18 +181,18 @@ struct GlassLeftoversTests {
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.7)
         #expect(!page.isEmpty)
-        // The switch's track (its right end, 24 pt inside the bar; the knob is white) is drawn there, a frame after
-        // the bar (polled): a blank render or a hidden strip would show the page and time out red.
-        let point = CGPoint(x: bar.maxX - 24, y: bar.midY)
+        // The field and the switch are drawn a frame after the bar (polled), in its content column: a blank render or a hidden
+        // strip would show the page everywhere and time out red.
+        let content = (1...9).map { CGPoint(x: bar.minX + 24 + (bar.width - 48) * Double($0) / 10, y: bar.minY + bar.height * 0.5) }
+            + (1...9).map { CGPoint(x: bar.maxX - 24, y: bar.minY + bar.height * Double($0) / 10) }
         let drawn = try await eventually(screen.window) {
-            !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 }
+            content.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
         }
-        #expect(drawn, "switch \(pixel(screen.window, at: point)) against the page \(page), bar \(bar)")
-        // Rows inside the bar (the label and the switch sit on its middle), the column between them, and the switch itself.
-        let rows = [0.25, 0.5, 0.75].map { bar.minY + bar.height * $0 }
-        for y in rows {
-            let strip = pixel(screen.window, at: CGPoint(x: screen.window.bounds.midX, y: y))
-            #expect(zip(strip, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(y): \(strip) against the page \(page)")
+        #expect(drawn, "nothing drawn in the bar \(bar) against the page \(page)")
+        // The margin left of the content (16 pt padding): no fill, at any height of the bar.
+        for fraction in [0.25, 0.5, 0.75] {
+            let margin = pixel(screen.window, at: CGPoint(x: bar.minX + 4, y: bar.minY + bar.height * fraction))
+            #expect(zip(margin, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(fraction): \(margin) against the page \(page)")
         }
     }
 }

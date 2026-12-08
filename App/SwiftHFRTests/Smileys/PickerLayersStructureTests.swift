@@ -27,4 +27,29 @@ struct PickerLayersStructureTests {
         let confirmation = try #require(text.range(of: "private struct GifConfirmationView"))
         #expect(!text[confirmation.lowerBound...].contains("ThemedNavigationStack {"))
     }
+
+    // MARK: Search bar at the bottom (#1684, #1692)
+
+    /// The field is a bottom bar again, as legacy (reverses #600): no `.searchable` in the navigation bar.
+    @Test func theSmileySearchFieldIsABottomBarNotTheNavigationBar() throws {
+        let text = try source("Smileys/SmileyPickerView.swift")
+        #expect(!text.contains(".searchable("))
+        #expect(!text.contains("onSubmit(of: .search)"))
+        #expect(text.contains(".safeAreaBar(edge: .bottom, spacing: 0)"))
+        #expect(text.contains("TextField(\"Rechercher un smiley…\""))
+    }
+
+    /// « Tous les mots clés » sits under the field (so between the field and the keyboard), and its storage is the key and the
+    /// default of `SmileySearchOptions`, not a literal of the view's own.
+    @Test func theAllKeywordsSwitchIsUnderTheFieldAndReadsTheSharedDefault() throws {
+        let text = try source("Smileys/SmileyPickerView.swift")
+        let bar = try #require(text.range(of: "private func searchBar("))
+        let rest = text[bar.lowerBound...]
+        let field = try #require(rest.range(of: "TextField(\"Rechercher un smiley…\""))
+        let toggle = try #require(rest.range(of: "Toggle(\"Tous les mots clés\""))
+        #expect(field.lowerBound < toggle.lowerBound)
+        #expect(text.contains("@AppStorage(SmileySearchOptions.allKeywordsKey)"))
+        #expect(text.contains("private var requireAll = SmileySearchOptions.allKeywordsDefault"))
+        #expect(!text.contains("AnswerView.smileys.search.allKeywords\""))
+    }
 }

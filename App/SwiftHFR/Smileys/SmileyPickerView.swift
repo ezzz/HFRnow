@@ -3,11 +3,13 @@ import SwiftUI
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView, FavoriteSmileyDetailView) @ 2440d79. Differences: see the
 // doc comment and the specs LOT-104 (GAP-087) and LOT-105 (GAP-088) in docs/lots/.
 // LOT-185: the notice capsule is glass (GAP-221).
-// #600: the search is the system search field of the navigation bar (it was a bottom bar nobody saw), the forum favourites are a
-// section, and any smiley has a favourite action in its context menu.
+// #600: the forum favourites are a section, and any smiley has a favourite action in its context menu.
+// #1684, #1692 (operator, 2026-12-07; reverses #600's field in the navigation bar): the search field is back at the bottom, as
+// legacy (`AnswerView.swift:2231-2235` @ 87fe0d1c), a glass field in a `safeAreaBar` with « Tous les mots clés » under it, so the
+// switch sits between the field and the keyboard. The switch is on by default (legacy: off), `SmileySearchOptions`.
 /// The smiley panel of the reply sheet (legacy `CombinedSmileyPickerView`, `HFRswift/Swift/AnswerView.swift:1051` @ 2440d79).
 ///
-/// Differences: the search field, history and keywords are LOT-105 (the field is `.searchable` since #600);
+/// Differences: the search field, history and keywords are LOT-105 (the field is a glass bar at the bottom, #1692);
 /// section collapse states keep legacy's `@AppStorage` keys; the detail is pushed inside the panel instead of legacy's in-panel
 /// card (same actions; it was a third sheet over the composer until #1177, with a swipe as the only way out). "Mes smileys"
 /// (the member's own created smileys) is new (#414).
@@ -20,8 +22,8 @@ struct SmileyPickerView: View {
     @AppStorage("AnswerView.smileys.forumFavorites.expanded") private var forumExpanded = true
     @AppStorage("AnswerView.smileys.own.expanded") private var ownExpanded = true
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
-    @AppStorage("AnswerView.smileys.search.allKeywords") private var requireAll = false
-    @State private var searchPresented = false
+    @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
+    @FocusState private var searchFocused: Bool
 
     private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
@@ -44,17 +46,9 @@ struct SmileyPickerView: View {
                     .padding(.vertical, 10)
                 }
             }
-            .searchable(
-                text: searchText, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Rechercher un smiley…"
-            )
-            .onSubmit(of: .search) { if let search = model.search { startSearch(search) } }
-            .onChange(of: searchPresented) { _, presented in
-                // Cancelling the field (its "Annuler") goes back to the sections.
-                if !presented { model.search?.clear() }
-            }
+            // The field and its option stay on screen, as legacy's (#1692): the keyboard pushes the bar up.
             .safeAreaBar(edge: .bottom, spacing: 0) {
-                if model.search != nil, searchPresented || model.search?.isSearching == true { searchOptions }
+                if let search = model.search { searchBar(search) }
             }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
@@ -139,18 +133,42 @@ struct SmileyPickerView: View {
         .padding(.top, 70)
     }
 
-    /// The field is the system one; this holds what goes with it: the "all keywords" switch and the too-short hint.
-    private var searchOptions: some View {
+    /// The search bar (legacy `searchBarRow`, `AnswerView.swift:2181-2235` @ 87fe0d1c): the too-short hint, the field (system glass,
+    /// as the GIF panel's, #856) and « Tous les mots clés » under it. A way back to the catalogue sits before the field while the
+    /// results show.
+    private func searchBar(_ search: SmileySearchModel) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let hint = model.search?.tooShortHint {
+            if let hint = search.tooShortHint {
                 Text(hint).font(.footnote).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                if search.isSearching {
+                    Button { searchFocused = false; search.clear() } label: {
+                        Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                    }
+                    .accessibilityLabel("Retour aux smileys")
+                }
+                HStack(spacing: GifSearchClearButton.spacing) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextField("Rechercher un smiley…", text: searchText)
+                        .focused($searchFocused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .onSubmit { startSearch(search) }
+                    if !search.text.isEmpty {
+                        GifSearchClearButton { search.text = ""; Task { await search.refreshSuggestions() } }
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 9)
+                .glassEffect(.regular, in: .capsule)
             }
             Toggle("Tous les mots clés", isOn: $requireAll).font(.footnote).foregroundStyle(.secondary)
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
-    /// The system field writes into the search model; without one (no account) it is inert.
+    /// The field writes into the search model; without one (no account) there is no bar.
     private var searchText: Binding<String> {
         Binding(get: { model.search?.text ?? "" }, set: { model.search?.text = $0 })
     }
