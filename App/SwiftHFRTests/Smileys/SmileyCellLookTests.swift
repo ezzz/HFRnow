@@ -25,6 +25,11 @@ struct SmileyCellLookTests {
             alpha = Double(alphaValue)
         }
 
+        /// WCAG contrast ratio of this colour on `page`.
+        func ratio(on page: RGBA) -> Double {
+            ThemeColor(red: red, green: green, blue: blue).contrast(with: ThemeColor(red: page.red, green: page.green, blue: page.blue))
+        }
+
         var isWhite: Bool { red > 0.99 && green > 0.99 && blue > 0.99 }
         func sameColor(as other: RGBA) -> Bool {
             abs(red - other.red) < 0.004 && abs(green - other.green) < 0.004 && abs(blue - other.blue) < 0.004
@@ -58,8 +63,10 @@ struct SmileyCellLookTests {
         #expect(ids.count == LightStyle.allCases.count * DarkStyle.allCases.count + themed)
     }
 
-    /// The cell stands apart from what it sits on in every look and appearance: by its colour, or by its edge where the colour
-    /// is the page's (Rétro 5250); never white in a dark appearance.
+    /// The cell stands apart from what it sits on in every look and appearance, by contrast ratio and not by a bare difference: its
+    /// colour reaches the project's card threshold on the page (`ThemeTokens.groupOutlineThreshold`, 1.10; « Doux »'s warm card is
+    /// 1.055 on its page, which #1221 accepted for its lists, so 1.05), or it has an opaque edge holding 3:1 (WCAG 1.4.11, the
+    /// outline rule of #1456); never white in a dark appearance.
     @Test(arguments: [false, true])
     func aCellStandsApartAndIsNeverWhiteInDark(dark: Bool) {
         let scheme: ColorScheme = dark ? .dark : .light
@@ -69,23 +76,24 @@ struct SmileyCellLookTests {
             let page = RGBA(look.page, dark: dark, increased: false)
             #expect(!(dark && fill.isWhite), "\(name): a white cell in a dark appearance")
             let edge = look.edge.map { RGBA($0, dark: dark, increased: false) }
-            let apart = !fill.sameColor(as: page) || (edge?.alpha ?? 0) > 0.99
-            #expect(apart, "\(name) \(scheme): the cell is the page's colour and has no edge")
+            let floor = name.contains("doux") ? 1.05 : ThemeTokens.groupOutlineThreshold
+            let edgeHolds = (edge?.alpha ?? 0) > 0.99 && (edge?.ratio(on: page) ?? 0) >= 3
+            let ratio = fill.ratio(on: page)
+            #expect(ratio >= floor || edgeHolds, "\(name) \(scheme): the cell is \(ratio):1 on its page, no edge")
         }
     }
 
-    /// With Increase Contrast every look draws an opaque edge that is neither the cell's colour nor the page's.
+    /// With Increase Contrast every look draws an opaque edge that holds 3:1 on the page (WCAG 1.4.11): Swift light's separator
+    /// was 1.08:1 there, which the first version of the look drew.
     @Test(arguments: [false, true])
-    func increaseContrastDrawsAVisibleEdge(dark: Bool) throws {
+    func increaseContrastDrawsAnEdgeThatHolds3To1(dark: Bool) throws {
         let scheme: ColorScheme = dark ? .dark : .light
         for (name, appearance) in appearances {
             let look = SmileyCellLook.resolve(appearance, scheme: scheme, contrast: .increased)
             let edge = RGBA(try #require(look.edge, "\(name) \(scheme): no edge"), dark: dark, increased: true)
-            #expect(edge.alpha > 0.99, "\(name) \(scheme): the edge is not opaque")
-            let fill = RGBA(look.fill, dark: dark, increased: true)
             let page = RGBA(look.page, dark: dark, increased: true)
-            #expect(!edge.sameColor(as: fill), "\(name) \(scheme): the edge is the cell's colour")
-            #expect(!edge.sameColor(as: page), "\(name) \(scheme): the edge is the page's colour")
+            #expect(edge.alpha > 0.99, "\(name) \(scheme): the edge is not opaque")
+            #expect(edge.ratio(on: page) >= 3, "\(name) \(scheme): the edge is \(edge.ratio(on: page)):1 on the page")
         }
     }
 
