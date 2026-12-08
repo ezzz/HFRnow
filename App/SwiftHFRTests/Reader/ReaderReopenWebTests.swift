@@ -96,7 +96,7 @@ struct ReaderReopenWebTests: ReaderWebTesting {
         return Pushed(controller: controller, window: window, leaves: leaves, ready: ready)
     }
 
-    /// The issue's test: ten readers pushed one after the other, each shows its text within 3 s of `ready accepted`.
+    /// The issue's test: ten readers pushed one after the other, each shows its text within `presentation` (15 s) of `ready accepted`.
     @Test func tenReadersPushedOneAfterTheOtherEachShowTheirText() async throws {
         var previous: UIWindow?
         var blank: [Int] = []
@@ -107,7 +107,7 @@ struct ReaderReopenWebTests: ReaderWebTesting {
             if await !showsText(pushed.controller) { blank.append(open) }
         }
         previous?.isHidden = true
-        #expect(blank.isEmpty, "blank 3 s after ready: opens \(blank) of \(Self.opens)")
+        #expect(blank.isEmpty, "blank \(Self.presentation) after ready: opens \(blank) of \(Self.opens)")
     }
 
     /// One open is one load: the disappearance SwiftUI sends before the window cancels nothing, and nothing loads twice.
