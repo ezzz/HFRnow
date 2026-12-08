@@ -29,10 +29,12 @@ struct TopicReaderViewHostedTests: ReaderWebTesting {
     enum Shape: Sendable { case twoPosts, onePost, tall }
 
     private func host(
-        target: ReaderTarget = ReaderTarget(source: .topic(readerTopic), page: 1), shape: Shape = .twoPosts
+        target: ReaderTarget = ReaderTarget(source: .topic(readerTopic), page: 1), shape: Shape = .twoPosts,
+        held: ReaderGate? = nil
     ) async throws -> Hosted {
         let pageURL = url("https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm")
         let pages = FakeTopicPages { _ in
+            await held?.wait() // a request still in flight (#1507)
             var page = shape == .tall ? Self.tallPage() : readerPage(page: 1, maxPage: 1)
             if shape == .onePost { page.messages.removeLast() }
             page.pageURL = pageURL
@@ -53,8 +55,33 @@ struct TopicReaderViewHostedTests: ReaderWebTesting {
         window.rootViewController = controller
         window.isHidden = false
         controller.view.layoutIfNeeded()
-        #expect(await until { reader.document != nil && webView(in: window) != nil })
+        #expect(await until { (held != nil || reader.document != nil) && webView(in: window) != nil })
         return Hosted(reader: reader, window: window, webView: try #require(webView(in: window)))
+    }
+
+    /// Issue #1507 as the app wires it: while the request is still in flight (the source has not answered), the reader's web view
+    /// has already served its stylesheet; when the page arrives it is shown. Deleting `warmsUp: true` in `TopicReaderView` fails it.
+    @Test func theReaderWarmsItsWebViewWhileTheRequestIsInFlight() async throws {
+        let gate = ReaderGate()
+        let hosted = try await host(held: gate)
+        defer { hosted.window.isHidden = true }
+        let styled = "return document.styleSheets.length === 1 && document.styleSheets[0].cssRules.length > 0;"
+        let web = hosted.webView
+        #expect(
+            await until(async: {
+                let answer = try? await web.callAsyncJavaScript(styled, arguments: [:], in: nil, contentWorld: ReaderWebController.world)
+                return answer as? Bool == true
+            }),
+            "no stylesheet served before the source answered"
+        )
+        #expect(hosted.reader.document == nil, "the source answered before the gate opened")
+        await gate.open()
+        #expect(await until { hosted.reader.document != nil })
+        let shown = "return document.querySelectorAll('article.message').length;"
+        #expect(await until(async: {
+            let answer = try? await web.callAsyncJavaScript(shown, arguments: [:], in: nil, contentWorld: ReaderWebController.world)
+            return (answer as? NSNumber)?.intValue ?? 0 > 0
+        }), "the page never replaced the warm document")
     }
 
     /// Issue #641: the first post's header opens below the top bar because the web view is told what covers it. The top inset

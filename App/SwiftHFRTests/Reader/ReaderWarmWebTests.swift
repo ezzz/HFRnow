@@ -39,16 +39,15 @@ struct ReaderWarmWebTests: ReaderWebTesting {
             await until(async: { (try? await self.evaluate(self.styled, in: controller)) as? Bool == true }),
             "reader.css was not applied to the warm document"
         )
-        // `reader.js` ran in the warm document and reports to the app after a second: nothing it says counts for a document.
-        try await Task.sleep(for: .milliseconds(1500))
-        #expect(recorder.ready.isEmpty, "ready: \(recorder.ready)")
+        // With no document the controller drops everything `reader.js` posts from the warm document; the page shown over it
+        // is checked below (`ready == [1]`, nothing else).
         #expect(recorder.failed.isEmpty, "failed: \(recorder.failed)")
         #expect(controller.imageRequests.isEmpty)
     }
 
     /// A reader nobody warmed asks for nothing before its document (the other tests of the suite rely on it).
     @Test func aReaderNotWarmedAsksForNothingBeforeItsDocument() async throws {
-        let (controller, recorder) = makeController(transport: imageTransport())
+        let (controller, recorder) = makeController(transport: imageTransport(), warmsUp: false)
         defer { recorder.window?.isHidden = true }
         try await Task.sleep(for: .milliseconds(500))
         #expect(controller.timeline.firstSchemeRequest == nil)

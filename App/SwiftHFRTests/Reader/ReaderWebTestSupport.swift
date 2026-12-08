@@ -43,7 +43,7 @@ protocol ReaderWebTesting {}
 
 extension ReaderWebTesting {
     func makeController(
-        transport: MockTransport, autoLoad: Bool = false, warmsUp: Bool = false
+        transport: MockTransport, autoLoad: Bool = false, warmsUp: Bool = true
     ) -> (ReaderWebController, ReaderWebRecorder) {
         let controller = ReaderWebController(
             imageFetcher: ReaderImageFetcher(transport: transport), autoLoadsThirdPartyImages: { autoLoad }, warmsUp: warmsUp
