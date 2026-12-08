@@ -149,11 +149,11 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
             let shown = token + (system == .dark ? 10 : 0)
             let html = TopicHTMLBuilder.document(for: readerPage, token: shown, options: options)
             controller.show(ReaderDocument(token: shown, html: html, anchor: nil, keepsScrollPosition: false))
-            guard await until({ recorder.ready == [shown] }) else { Issue.record("the reader did not answer"); return }
+            guard await until({ recorder.ready == [shown] }) else { Issue.record("the reader did not answer"); continue }
             let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
             let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
             #expect(seen.count == 2, "seen: \(json)")
-            guard seen.count == 2 else { return }
+            guard seen.count == 2 else { continue }
             #expect(abs(seen[0] - want[0]) < 0.002, "\(look) header tint, system \(system.rawValue): \(seen[0]), want \(want[0])")
             #expect(abs(seen[1] - want[1]) < 0.002, "\(look) own header tint, system \(system.rawValue): \(seen[1]), want \(want[1])")
         }
