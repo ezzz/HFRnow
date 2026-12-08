@@ -29,6 +29,10 @@ struct SettingsDisplaySectionSourceTests {
         ] {
             #expect(display.contains(row), "« Affichage » lacks \(row)")
         }
+        // The order the issue names: Thème, Taille du texte, Mode compact, Réduire la tab bar, Icône.
+        let positions = try ["SettingsDestination.theme.title", "TextSizeRow", "\"Mode compact\"", "\"Réduire la tab bar au scroll\"",
+                             "SettingsDestination.icon.title"].map { try #require(display.range(of: $0)).lowerBound }
+        #expect(positions == positions.sorted(), "the rows of « Affichage » are in the issue's order")
         let general = try Self.section("Général", in: text)
         #expect(general.contains("DefaultBrowserRow"), "the other rows of « Général » stay")
         let moved = [
