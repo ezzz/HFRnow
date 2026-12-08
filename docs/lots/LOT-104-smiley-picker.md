@@ -27,7 +27,7 @@ Legacy app `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional re
   autosave and every composer rule apply; nothing is inserted before the draft was read.
 - Layout (#600, operator decisions of 2026-11-07, then #1684 and #1692, operator decision of 2026-12-07, which reverse the
   field's place): the sections "Smileys de base", "Smileys du forum", "Favoris de l’app" (a section of the account's own
-  created smileys comes after the forum one once #601 is captured), and at the bottom, as legacy (`AnswerView.swift:2181-2235`
+  created smileys comes after the forum one once #601 is captured), and at the bottom, as legacy (`AnswerView.swift:2180-2235`
   @ `87fe0d1c`), a glass search field in a `safeAreaBar` with « Tous les mots clés » under it, between the field and the keyboard
   when it shows. The switch reads legacy's key `AnswerView.smileys.search.allKeywords`; unset, it is on (legacy: off).
 - "Smileys du forum" (GAP-087): the `<img src alt>` of `#dynamic_smilies` in the composer's own form (the page the composer

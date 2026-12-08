@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/AnswerView.swift (searchBarRow :2181-2235) @ 87fe0d1c. Differences: the field is system glass, as the GIF
+// Port of HFRswift/Swift/AnswerView.swift (searchBarRow :2180-2235) @ 87fe0d1c. Differences: the field is system glass, as the GIF
 // panel's (#856); no search button (the keyboard's « Rechercher » submits); « Tous les mots clés » is on by default (#1684).
 /// The bottom bar of the smiley picker (#1692, operator 2026-12-07): the too-short hint, the field, and « Tous les mots clés » under
 /// it, so with the keyboard up the switch sits between the field and the keyboard. A way back to the catalogue sits before the field
