@@ -140,9 +140,12 @@ struct URLSessionTransportTests {
     }
 
     /// Global search also caps the whole transfer (legacy `timeoutIntervalForResource`, `ObjCForumSearchWorker.m:131-132`).
-    @Test func totalTimeoutCutsAnAnswerThatKeepsFlowing() async throws {
+    @Test(.timeLimit(.minutes(3))) func totalTimeoutCutsAnAnswerThatKeepsFlowing() async throws {
+        // 2000 chunks, 0.25 s apart (500 s): the answer can only end because the total timeout cut it. With 12 chunks (3 s) a runner
+        // stall of a minute (macos-26, 3 cores, parallel run: trivial tests took 75 s, #1740) let the answer finish before the deadline
+        // task ran, and the test got a 200.
         let server = try makeServer { _ in
-            ServerReply(body: Data(String(repeating: "x", count: 12).utf8), dripChunks: 12, dripInterval: 0.25)
+            ServerReply(body: Data(String(repeating: "x", count: 2000).utf8), dripChunks: 2000, dripInterval: 0.25)
         }
         defer { server.stop() }
         let request = HTTPRequest(url: server.baseURL, timeout: 0.8, totalTimeout: 1.0)
