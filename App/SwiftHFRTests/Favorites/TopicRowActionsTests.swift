@@ -88,16 +88,22 @@ struct TopicRowActionsTests {
         #expect(TopicRowCues.unreadBadge(topic, showsFlag: true, markedRead: false) == 2)
         #expect(TopicRowCues.unreadBadge(topic, showsFlag: true, markedRead: true) == nil)
         #expect(TopicRowCues.unreadBadge(topic, showsFlag: false, markedRead: false) == nil)
+        // A forum row (read marker known) keeps its capsule when marked « Lu », as legacy.
+        var forum = topic
+        forum.readState = .unread
+        #expect(TopicRowCues.unreadBadge(forum, showsFlag: true, markedRead: true) == 2)
     }
 
-    /// A forum row keeps its own marker: pages behind a flag do not make it unread (the forum lists draw the capsule from the flag).
+    /// A forum list's rows are unread by their marker only: pages behind a flag do not make a `.read` or `.unknown` row unread there.
     @Test func aForumRowIsUnreadByItsMarkerOnly() async {
         let marked = flaggedTopic(1, read: .unread)
         var behind = favouriteRow(2, behind: 2)
         behind.readState = .read
-        let (model, _) = await forumList([marked, behind])
+        var unknown = favouriteRow(3, behind: 2)
+        unknown.readState = .unknown
+        let (model, _) = await forumList([marked, behind, unknown])
         #expect(model.canMarkRead(marked))
-        #expect(!model.canMarkRead(behind))
+        #expect(!model.canMarkRead(behind) && !model.canMarkRead(unknown))
     }
 
     @Test func aFailedLoadKeepsTheLocalMarks() async {
