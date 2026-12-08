@@ -82,4 +82,24 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
         guard seen.count == 8 else { return }
         #expect(seen[3] == 16 && seen[4] == 16 && seen[5] == 2, "at 300 %: \(seen)")
     }
+
+    /// #1678 review: when the header wraps (a large text size) the "+" sits on its own line, and its box must keep the avatar's
+    /// height: the cross stays above the message text at every size.
+    @Test(arguments: [0.7, 1.0, 3.0])
+    func theCrossStaysAboveTheText(scale: Double) async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let token = 20 + Int(scale * 10)
+        controller.show(document(token: token, withMenu: true))
+        guard await until({ recorder.ready == [token] }) else { return }
+        _ = try? await evaluate("document.documentElement.style.setProperty('--text-scale', '\(scale)'); return true;", in: controller)
+        let script = """
+            const rect = (s) => document.querySelector(s).getBoundingClientRect();
+            return JSON.stringify([rect('.content p').top - rect('.menu-button svg').bottom]);
+            """
+        let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
+        let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
+        #expect(seen.count == 1, "seen: \(seen)")
+        guard let gap = seen.first else { return }
+        #expect(gap >= -0.5, "the cross overlaps the text by \(-gap) px at \(scale)")
+    }
 }

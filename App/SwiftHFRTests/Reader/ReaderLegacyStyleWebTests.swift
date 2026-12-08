@@ -90,8 +90,8 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
     }
 
     /// #1678: the message header and margins at the default size, in legacy's px (values read at 87fe0d1c: avatar 30 px + 1 px border,
-    /// pseudo 13 px bold, date 9 px, 38 px bar under 5 px, 10 px at the edges, text at 52 px, `style-liste.css:143-150, 177-227`,
-    /// `style-liste-light.css:541-548`, `MessagesView.swift:1827`). The page's own `rem` is measured, so every value is "px at a 17 px
+    /// pseudo 13 px bold, date 9 px, 38 px bar under 5 px, 10 px at the edges, text at 52 px, `style-liste-light.css:153-160, 164-175,
+    /// 208-237, 577-582`, `MessagesView.swift:1827`). The page's own `rem` is measured, so every value is "px at a 17 px
     /// body": Dynamic Type and the in-app size scale all of them together.
     @Test func theHeaderAndTheMarginsAreLegacysAtTheDefaultSize() async {
         let (controller, recorder) = makeController(transport: imageTransport())

@@ -84,8 +84,8 @@ struct ReaderAccessibilitySizeWebTests: ReaderWebTesting {
         expectStart(await measure(bodySize: 40, blocked: true, token: 4), at: Self.cappedEdge, signatureAligned: false)
     }
 
-    /// Guard: the default size (body 17 px) and the largest non-accessibility one (23 px) keep legacy's 10 px edge plus a 42 px indent (52 px),
-    /// scaled by the body over 17 px, at 100 % and 130 %.
+    /// Guard: the default size (body 17 px) and the largest non-accessibility one (23 px) keep legacy's 10 px edge plus a 42 px
+    /// indent (52 px), scaled by the body over 17 px, at 100 % and 130 %.
     @Test(arguments: [17, 23], [1.0, 1.3])
     func theModernIndentIsUnchangedUpToTheLargestStandardSize(bodySize: Int, scale: Double) async {
         let token = 10 + bodySize + Int(scale * 10)
