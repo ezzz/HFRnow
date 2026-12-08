@@ -5,7 +5,8 @@ import Foundation
 // `HapticFeedback`.
 /// The two haptics legacy plays around a refresh the user asked for (#1790): a light impact when it starts and a second one
 /// when the list has been updated. A failed, cancelled or superseded refresh plays no second one, and a refresh nobody asked for
-/// (the auto-refresh of Favoris, a scene return) never goes through here.
+/// (the auto-refresh of Favoris, a scene return) never goes through here. The reader's refresh (`ReaderRefresh.run`, #1310) keeps
+/// its own rule, legacy's: the second haptic also plays when the reader's load failed.
 @MainActor
 enum UserRefresh {
     /// Plays the start haptic (unless `startsWithHaptic` is false: the pull plays its own when it fires), runs `refresh`, and

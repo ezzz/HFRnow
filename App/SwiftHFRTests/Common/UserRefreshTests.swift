@@ -9,7 +9,7 @@ struct UserRefreshTests {
         var played: [HapticFeedback.Kind] = []
     }
 
-    private func make(_ settings: [String: SettingRawValue] = [:], _ recorder: Recorder) -> HapticFeedback {
+    private func make(_ recorder: Recorder, _ settings: [String: SettingRawValue] = [:]) -> HapticFeedback {
         HapticFeedback(store: InMemorySettingsStore(settings)) { recorder.played.append($0) }
     }
 
@@ -36,7 +36,7 @@ struct UserRefreshTests {
     @Test func theSettingOffSilencesBothAndKeepsTheRefresh() async {
         let recorder = Recorder()
         var ran = false
-        await UserRefresh.run(haptics: make(["haptics": .bool(false)], recorder)) {
+        await UserRefresh.run(haptics: make(recorder, ["haptics": .bool(false)])) {
             ran = true
             return true
         }

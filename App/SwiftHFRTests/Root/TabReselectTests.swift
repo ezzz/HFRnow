@@ -77,21 +77,21 @@ struct TabReselectTests {
 
     @Test func aFailedReloadPlaysTheStartHapticOnly() async {
         let rig = rig()
-        rig.messages.handler = { _ in throw .offline }
+        rig.messages.handler = { (_) async throws(ListLoadError) -> PrivateMessageListPage in throw .offline }
         await rig.root.reselect(.messages)
         #expect(rig.recorder.played == [.impact(.light)])
     }
 
     @Test func aFailedFavoritesReloadPlaysTheStartHapticOnly() async {
         let rig = rig()
-        rig.lists.favoritesHandler = { _ in throw .offline }
+        rig.lists.favoritesHandler = { (_) async throws(ListLoadError) -> FavoritesPage in throw .offline }
         await rig.root.reselect(.favorites)
         #expect(rig.recorder.played == [.impact(.light)])
     }
 
     @Test func categoriesPlaysTheCompletionHapticOnceWhenOneOfItsTwoListsUpdated() async {
         let rig = rig()
-        rig.lists.forumHandler = { throw .offline }
+        rig.lists.forumHandler = { () async throws(ListLoadError) -> ForumListPage in throw .offline }
         rig.root.categories.selectedSource = .forum(.forum(13), title: "Hardware")
         await rig.root.reselect(.categories)
         #expect(rig.recorder.played == [.impact(.light), .impact(.light)])
@@ -99,8 +99,8 @@ struct TabReselectTests {
 
     @Test func categoriesWithBothListsFailedPlaysTheStartHapticOnly() async {
         let rig = rig()
-        rig.lists.forumHandler = { throw .offline }
-        rig.lists.topicHandler = { _, _ in throw .offline }
+        rig.lists.forumHandler = { () async throws(ListLoadError) -> ForumListPage in throw .offline }
+        rig.lists.topicHandler = { (_, _) async throws(ListLoadError) -> TopicListPage in throw .offline }
         rig.root.categories.selectedSource = .forum(.forum(13), title: "Hardware")
         await rig.root.reselect(.categories)
         #expect(rig.recorder.played == [.impact(.light)])
