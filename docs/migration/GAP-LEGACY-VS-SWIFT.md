@@ -113,6 +113,7 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 | GAP-1297 | Blocking logged out | Blacklist is offered with no account check; logged out it says "BIM! … ajouté à la liste noire" and keeps nothing (the add goes to the throwaway array `getBlackListForActiveCompte` returns without a current pseudo). | `MessagesView.swift:213-216, 4470-4484`; `BlackList.m:37-47, 92-94` @ `87fe0d1c` | « Connectez-vous pour bloquer » in the author menus (reader, filtered posts) and on the profile sheet, opening the login; Blacklist is hidden logged out (legacy bug fixed on purpose), Whitelist (global, LOT-118) and « Alerter » unchanged. After the login the pending block is not applied. | LOT-159, #1297 | UX change | new UX: operator decision D3 (2026-11-24) | b·operator |
 | GAP-1374 | Couleur des liens du message | Accent du thème (`--color-action`), 1,5:1 en clair à la teinte par défaut | `style-liste-light.css:339-341, 631-633` @ `87fe0d1c` | Accent éclairci ou assombri jusqu'à 4,5:1 sur toutes les surfaces ; l'accent reste pour les remplissages | #1374 | UX change | new UX: spec | b |
 | GAP-1650 | Reply button without an answer form | The bottom-bar reply button shows whatever the page; on a page without `#repondre_form` (locked topic) it opens a composer that fails on send (« URL manquante »). Only the « … » menu item needs the form. | MessagesView.swift:5680-5691, 3276-3279, 5587; AnswerView.swift:1462-1467 @ 87fe0d1c | Logged in, on a page of messages served to the member without the answer form (locked topic, R122a) the reply button stays, greyed and disabled, « Sujet fermé »; logged out there is none; the « … » Répondre stays hidden without a form. | #1650 | UX change | new UX: operator (2026-12-03) | b·operator |
+| GAP-1678 | Message header and margins at the default size | 32 px avatar (30 + 1 px border), pseudo 13 px bold, date 9 px, 38 px bar under 5 px, 10 px edges, text at 52 px and ending 10 px from the edge. | style-liste-light.css:153-160,164-175,208-237,505-509,577-582; MessagesView.swift:1827-1828 @ 87fe0d1c | Same values in px at the default size, scaled by Dynamic Type and the text size (#1237 floor: the date is under 9 px at small Dynamic Type sizes, legacy's is fixed); no 1 px avatar border, 75 % fade of a continuation kept. | #1678 | ported with changes | port: ezzz Swift layer | a |
 
 ## Composer
 
@@ -318,13 +319,13 @@ Gap issues: #1309 state views (needs a decision), #1310 haptics, #1311 row menus
 | Gap | Rows |
 |---|---|
 | same | 26 |
-| ported with changes | 69 |
+| ported with changes | 70 |
 | ported with changes (engine only) | 1 |
 | UX change | 72 |
 | new | 30 |
 | dropped | 3 |
 | not planned | 2 |
-| **Total** | **203** |
+| **Total** | **204** |
 
 ## Convergence notes
 
@@ -354,11 +355,11 @@ Decisions the UX review (H.1) has to make; each names its rows.
 
 Directive H.1 of [#368](https://github.com/ezzz/HFRnow/issues/368), `cloud/ui-convergence`, 2026-11-01. Four Sonnet agents classified the rows, one per group of screens, with legacy symbols checked at `2440d79`; Opus consolidated them. The per-row class is the `H.1` column above.
 
-### GAP rows of type `ported with changes`, `UX change` or `new` (171)
+### GAP rows of type `ported with changes`, `UX change` or `new` (172)
 
 | H.1 | Rows | Count |
 |---|---|---|
-| a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 134, 135, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420 | 52 |
+| a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 134, 135, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420, 1678 | 53 |
 | a·master | 002, 093, 117, 150, 152, 210, 217, 219, 682, 713 | 10 |
 | b·needed | 024, 036, 056, 058, 070, 089, 133, 181, 192 | 9 |
 | b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663 | 54 |
