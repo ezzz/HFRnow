@@ -43,7 +43,7 @@ extension DuoLayoutHostedTests {
     /// At the Duo's inner landscape size, the sidebar shown (at launch, and again after a hide and a show as the toolbar button
     /// does) tiles beside the list and the topic: UIKit's `twoBesideSecondary`, not `twoOverSecondary` over the list. Measured on
     /// the iPad idiom: the phone-idiom simulator cannot unfold (its scene is the cover screen's, LOT-147).
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .pad))
+    @Test(.enabled { await TestDevice.isPad })
     func theSidebarOpensBesideTheListOnTheInnerScreenInLandscape() async throws {
         let hosted = try host()
         defer { hosted.window.isHidden = true }

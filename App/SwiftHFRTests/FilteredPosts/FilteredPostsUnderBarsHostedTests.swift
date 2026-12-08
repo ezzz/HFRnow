@@ -24,7 +24,7 @@ struct FilteredPostsUnderBarsHostedTests {
         }
     }
 
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func theResultPageRunsUnderTheBarsAndItsInsetsEndAtThem() async throws {
         let source = FakeFilteredSource { _, _, _ in filteredBatch(start: 1, end: 1) }
         let model = FilteredPostsModel(
