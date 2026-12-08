@@ -10,3 +10,5 @@ SwiftHFRTests/ConfirmationAutoDismissTests/theCrossClearsItAtOnceAndTheTimerThen
 SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue(hue:)  #1629
 SwiftHFRTests/RegularWidthListStyleTests/favorisShowsTheBlockOfCategoriesAndMessages()  #1629
 SwiftHFRTests/AccessibilitySizeRowTests/aMessageRowIsSpokenInTheSameOrderAtEverySize()  #1736
+SwiftHFRTests/ConfirmationAutoDismissTests/aConfirmedReplyClearsItselfOnceTheDelayHasPassed()  #1629
+SwiftHFRTests/ThemeSwitchNavigationTests/aThemeChangeKeepsTheThemeScreenOpen(change:layout:)  #1629
