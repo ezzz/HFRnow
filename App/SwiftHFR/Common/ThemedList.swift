@@ -85,8 +85,10 @@ extension View {
     /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
     /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
     /// `GroupOutline.swift`); a row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed.
-    func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil) -> some View {
-        modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position))
+    /// `isPressed`: a tapped row of a stack (#1679) is the system's light fill, set here: an outer row background loses to this one.
+    func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil, isPressed: Bool = false)
+        -> some View {
+        modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position, isPressed: isPressed))
     }
 
     /// A row's text under the theme (#842): `textPrimary` as the primary style and `textSecondary` as the secondary one, so
@@ -131,6 +133,7 @@ struct ThemedListRow: ViewModifier {
     let isSelected: Bool
     var isAlternate = false
     var position: GroupRowPosition?
+    var isPressed = false
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.listLook) private var look
     @Environment(\.colorScheme) private var scheme
@@ -158,7 +161,7 @@ struct ThemedListRow: ViewModifier {
 
     /// The row's fill, with the group outline (#1456) in the classic look, where a card exists to be outlined.
     @ViewBuilder private func rowBackground(_ colors: ThemedListColors) -> some View {
-        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, look: look)
+        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, look: look, isPressed: isPressed)
         if look == .classic, let position, let outline = appearance.groupOutlineColor {
             GroupOutlineRowBackground(fill: fill, outline: Color(uiColor: outline), position: position)
         } else {
@@ -166,10 +169,11 @@ struct ThemedListRow: ViewModifier {
         }
     }
 
-    /// A themed row's background: `selection` when selected, else `surface` in the classic look (`alternateCell` on every other
-    /// row of a table theme) and none in the dense one.
-    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook) -> Color {
-        if isSelected { return Color(uiColor: colors.selectedRow) }
+    /// A themed row's background: the system's light fill when pressed (#1679), `selection` when selected, else `surface` in the classic
+    /// look (`alternateCell` on every other row of a table theme) and none in the dense one.
+    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook, isPressed: Bool = false)
+        -> Color {
+        if isPressed || isSelected { return isPressed ? ListLook.pressedRowBackground : Color(uiColor: colors.selectedRow) }
         if isAlternate, look == .classic, let table = colors.table { return Color(uiColor: table.alternateCell) }
         return look == .dense ? DenseListLook.rowBackground : Color(uiColor: colors.row)
     }
