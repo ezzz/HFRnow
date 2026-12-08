@@ -65,7 +65,7 @@ struct TopicReaderViewHostedTests: ReaderWebTesting {
         let gate = ReaderGate()
         let hosted = try await host(held: gate)
         defer { hosted.window.isHidden = true }
-        let styled = "return document.styleSheets.length === 1 && document.styleSheets[0].cssRules.length > 0;"
+        let styled = "return getComputedStyle(document.body).overflowWrap === 'anywhere';"
         let web = hosted.webView
         #expect(
             await until(async: {

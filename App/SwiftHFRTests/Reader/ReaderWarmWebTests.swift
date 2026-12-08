@@ -10,8 +10,9 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct ReaderWarmWebTests: ReaderWebTesting {
-    /// The warm document's stylesheet was fetched and applied: the content process and the scheme handler are up.
-    private let styled = "return document.styleSheets.length === 1 && document.styleSheets[0].cssRules.length > 0;"
+    /// The warm document's stylesheet was fetched and applied (`reader.css` sets `overflow-wrap: anywhere` on the body; the
+    /// default is `normal`): the content process and the scheme handler are up. Not `cssRules`: the sheet is of another origin.
+    private let styled = "return getComputedStyle(document.body).overflowWrap === 'anywhere';"
 
     /// A page of text messages, like a topic's page without pictures.
     private func textPage(token: Int, messages count: Int) -> ReaderDocument {
@@ -45,7 +46,7 @@ struct ReaderWarmWebTests: ReaderWebTesting {
         #expect(controller.imageRequests.isEmpty)
     }
 
-    /// A reader nobody warmed asks for nothing before its document (the other tests of the suite rely on it).
+    /// A reader nobody warmed asks for nothing before its document.
     @Test func aReaderNotWarmedAsksForNothingBeforeItsDocument() async throws {
         let (controller, recorder) = makeController(transport: imageTransport(), warmsUp: false)
         defer { recorder.window?.isHidden = true }
