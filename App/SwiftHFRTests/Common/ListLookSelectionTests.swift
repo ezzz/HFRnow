@@ -72,5 +72,10 @@ struct ListLookSelectionTests {
             try String(contentsOf: root.appending(path: $0), encoding: .utf8).contains(".environment(\\.rowSelectionIsTransient,")
         }
         #expect(setters == ["Root/RootNavigationView.swift"], "set by \(setters)")
+        // And the modifier every `listLookRow` goes through reads the value (a rule nobody calls does nothing, round 2 of #1679).
+        let look = try String(contentsOf: root.appending(path: "Common/ListLook.swift"), encoding: .utf8)
+        let rowBody = try #require(look.range(of: "struct ListLookRow: ViewModifier")).upperBound
+        #expect(look[rowBody...].contains("@Environment(\\.rowSelectionIsTransient)"))
+        #expect(look[rowBody...].contains("Selection.of(isSelected: isSelected, transient: selectionIsTransient)"))
     }
 }
