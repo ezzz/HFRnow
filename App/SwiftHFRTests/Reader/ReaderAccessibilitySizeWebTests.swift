@@ -5,9 +5,11 @@ import Testing
 import UIKit
 
 /// #1439 in the real reader: at the accessibility Dynamic Type sizes the message text started about 40 % of an iPhone's width
-/// from the edge (the 1em article padding plus a 2.7rem indent, both following the body size). Past the largest
+/// from the edge (the article padding plus a 42/17 rem indent, both following the
+/// body size; 52 px at the default size since #1678). Past the largest
 /// non-accessibility size (body 23 px) the modern text is now stacked under the header, at the edge, and the side padding stays at
-/// 23 px times the in-app text size (legacy's whole inset is a fixed 52 px, `MessagesView.swift:1827` @ 87fe0d1c); up to 23 px the
+/// its 23 px body value (10/17 of 23 px) times the in-app text size
+/// (legacy's whole inset is a fixed 52 px, `MessagesView.swift:1827` @ 87fe0d1c); up to 23 px the
 /// page is unchanged. The page's body size is set the way `-apple-system-body` sets it, on `<html>`; the in-app size through
 /// `--text-scale`, as `ReaderWebController` sets it.
 @MainActor
@@ -52,6 +54,9 @@ struct ReaderAccessibilitySizeWebTests: ReaderWebTesting {
         return (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
     }
 
+    /// The edge at the accessibility sizes: legacy's 10 px at the largest standard body (23 px over 17), no longer growing.
+    private static let cappedEdge = 10.0 / 17.0 * 23.0
+
     private func expectStart(_ seen: [Double], at expected: Double, signatureAligned: Bool = true) {
         #expect(seen.count == 2, "seen: \(seen)")
         guard seen.count == 2 else { return }
@@ -62,27 +67,28 @@ struct ReaderAccessibilitySizeWebTests: ReaderWebTesting {
     /// Accessibility-XL (`accessibility-extra-large`, body 40 px): the modern text starts at the 23 px padding, under the header,
     /// not at 148 px; the signature keeps the text's inset.
     @Test func theModernTextIsStackedAtTheEdgeAtTheAccessibilitySizes() async {
-        expectStart(await measure(bodySize: 40, token: 1), at: 23)
+        expectStart(await measure(bodySize: 40, token: 1), at: Self.cappedEdge)
     }
 
     @Test func theClassicPaddingStopsGrowingAtTheAccessibilitySizes() async {
-        expectStart(await measure(bodySize: 40, style: .classic, token: 2), at: 23)
+        expectStart(await measure(bodySize: 40, style: .classic, token: 2), at: Self.cappedEdge)
     }
 
     /// The in-app text size still scales the capped padding (130 %: 29.9 px).
     @Test func theCappedPaddingFollowsTheInAppTextSize() async {
-        expectStart(await measure(bodySize: 40, scale: 1.3, token: 3), at: 1.3 * 23)
+        expectStart(await measure(bodySize: 40, scale: 1.3, token: 3), at: 1.3 * Self.cappedEdge)
     }
 
     /// An opened blocklisted message: its text and summary had their own 1em (40 px) margins; they stop at the same 23 px.
     @Test func anOpenedBlocklistedMessageStopsAtTheSamePadding() async {
-        expectStart(await measure(bodySize: 40, blocked: true, token: 4), at: 23, signatureAligned: false)
+        expectStart(await measure(bodySize: 40, blocked: true, token: 4), at: Self.cappedEdge, signatureAligned: false)
     }
 
-    /// Guard: the default size (body 17 px) and the largest non-accessibility one (23 px) keep 1em plus 2.7rem, at 100 % and 130 %.
+    /// Guard: the default size (body 17 px) and the largest non-accessibility one (23 px) keep legacy's 10 px edge plus a 42 px
+    /// indent (52 px), scaled by the body over 17 px, at 100 % and 130 %.
     @Test(arguments: [17, 23], [1.0, 1.3])
     func theModernIndentIsUnchangedUpToTheLargestStandardSize(bodySize: Int, scale: Double) async {
         let token = 10 + bodySize + Int(scale * 10)
-        expectStart(await measure(bodySize: bodySize, scale: scale, token: token), at: Double(bodySize) * 3.7 * scale)
+        expectStart(await measure(bodySize: bodySize, scale: scale, token: token), at: Double(bodySize) * 52 / 17 * scale)
     }
 }

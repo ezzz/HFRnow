@@ -1,0 +1,15 @@
+{
+  "id": "U05c",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "<image.url of U05>",
+  "url": "<image.url of U05>",
+  "final_url": "<image.url of U05>",
+  "status": 404,
+  "content_type": "text/html; charset=iso-8859-1",
+  "date": "Tue, 08 Dec 2026 05:44:02 GMT",
+  "redirects": [],
+  "set_cookie_names": [],
+  "note": "U05's image.url 8 min 02 s after the upload (expiration_date_gmt + 3 min 02 s); 236 bytes, 2026-12-08 (#1752)",
+  "private": false
+}
