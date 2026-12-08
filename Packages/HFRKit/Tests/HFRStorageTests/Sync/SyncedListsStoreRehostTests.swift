@@ -126,12 +126,25 @@ import Testing
         #expect(device.cloudHistory()?.items == [Self.image(9)])
     }
 
-    @Test func withNoAppleIDTheEraseLeavesTheCloudKeyAlone() async throws {
+    /// As for an account (Amendment 7): signed out, the removal waits in the device file, and runs when that Apple ID is
+    /// back, before its cloud history could be merged into the emptied one.
+    @Test func signedOutTheKeyRemovalWaitsForTheAppleIDThenRunsFirst() async throws {
         let other = RehostHistoryEnvelope(RehostUploadHistoryDocument(images: Self.images(5...6)), limit: 100)
-        let device = await Self.device(identity: nil, owner: "apple-1", cloud: [Self.key: other.value], images: Self.images(1...2))
+        let device = await Self.device(cloud: [Self.key: other.value], images: Self.images(5...6))
+        await device.switchAppleID(to: nil, values: [Self.key: other.value])
         #expect(await !device.sync.eraseRehostHistory())
-        #expect(device.cloud.value(forKey: Self.key) == other.value)
+        #expect(device.cloud.value(forKey: Self.key) == other.value, "nothing is written while signed out")
         #expect(await device.history.images().isEmpty)
+        #expect(device.deviceState.saved?.erasures["apple-1"] == [SyncedListsStore.rehostHistoryErasure])
+        await device.switchAppleID(to: "apple-1", values: [Self.key: other.value])
+        #expect(device.cloud.value(forKey: Self.key) == nil)
+        #expect(await device.history.images().isEmpty, "the cloud's uploads did not come back")
+        #expect(device.deviceState.saved?.erasures["apple-1"] == nil)
+    }
+
+    @Test func theMarkerIsNeverAnAccountKey() {
+        let marker = SyncedListsStore.rehostHistoryErasure
+        #expect(AccountKey.make(marker) != marker)
     }
 
     // MARK: Activation
