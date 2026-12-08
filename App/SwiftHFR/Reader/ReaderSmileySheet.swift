@@ -25,7 +25,8 @@ struct ReaderSmileyItem: Identifiable {
 // HFRswift/Wrapped/LinkItem.m (the `onClick` of a personal smiley :100-124) @ 87fe0d1c. Differences (GAP-1682, #1682): the sheet is
 // built on the picker's model (the account's favourites, the wiki keywords) instead of legacy's `ReplySmileyCacheBridge`; without an
 // account it shows the image and the code only (legacy kept the favourites in a device cache); the tap is checked again here, as
-// every claim of the page; the image shows a spinner until it is there (`SmileyThumbnailView` reports no failure, so it stays when the image cannot be had; the code stays below; legacy says « Image indisponible »).
+// every claim of the page; the image shows a spinner until it is there (`SmileyThumbnailView` reports no failure, so it stays when
+// the image cannot be had; the code stays below; legacy says « Image indisponible »).
 /// The sheet of a tapped smiley: its image, its code, the favourite toggle and the wiki keywords (legacy `MessageSmileySheetView`).
 struct ReaderSmileySheet: View {
     let smiley: PickerSmiley
