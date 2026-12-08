@@ -19,7 +19,10 @@ public final class KeychainCredentialStore: CredentialStore {
     public let accountName: String
     /// Keychain access group shared with app extensions, if any.
     public let accessGroup: String?
-    private let lock = Mutex(())
+    /// The decoded book after the last read or write of this instance, and the lock of its Keychain cycles (#1499): a `load`
+    /// costs one `SecItemCopyMatching` and a decode of every avatar otherwise, at launch, at each foreground and after each
+    /// session check. Kept only without an access group: a group is shared with other processes, which may write the item.
+    private let cache = Mutex<AccountBook?>(nil)
 
     /// Creates a store for one Keychain item.
     public init(service: String, accountName: String = defaultAccountName, accessGroup: String? = nil) {
@@ -30,28 +33,46 @@ public final class KeychainCredentialStore: CredentialStore {
 
     /// The stored accounts; empty when the item does not exist.
     public func load() throws -> AccountBook {
-        try lock.withLock { _ in try read() }
+        try cache.withLock { cached in try current(&cached) }
     }
 
     /// Read-modify-write under this instance's lock.
     public func update<Value>(_ body: (inout AccountBook) throws -> Value) throws -> Value {
-        try lock.withLock { _ in
-            var book = try read()
+        try cache.withLock { cached in
+            var book = try current(&cached)
             let original = book
             let value = try body(&book)
-            if book != original { try write(CredentialEnvelope.encode(book)) }
+            if book != original {
+                do {
+                    try write(CredentialEnvelope.encode(book))
+                } catch {
+                    // What the item holds is unknown after a failed write: read it again next time.
+                    cached = nil
+                    throw error
+                }
+                if accessGroup == nil { cached = book }
+            }
             return value
         }
     }
 
     /// Deletes the item; no error when it does not exist.
     public func removeAll() throws {
-        try lock.withLock { _ in
+        try cache.withLock { cached in
+            cached = nil
             let status = SecItemDelete(baseQuery() as CFDictionary)
             guard status == errSecSuccess || status == errSecItemNotFound else {
                 throw CredentialStoreError.keychain(status: status)
             }
         }
+    }
+
+    /// The book: the one this instance knows, else the item's (kept for the next call when no other process can write it).
+    private func current(_ cached: inout AccountBook?) throws -> AccountBook {
+        if accessGroup == nil, let cached { return cached }
+        let book = try read()
+        if accessGroup == nil { cached = book }
+        return book
     }
 
     private func baseQuery() -> [String: Any] {

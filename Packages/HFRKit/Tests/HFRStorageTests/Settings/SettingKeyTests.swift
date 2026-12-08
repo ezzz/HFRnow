@@ -42,7 +42,7 @@ import Testing
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
             "experimental.denseRows", "experimental.imageLoadingChoice",
             // #1003: the first activation of « Chargement des images », new.
-            "experimental.imageLoadingChoice.started",
+            "experimental.imageLoadingChoice.started", "experimental.pageBubble",
             // LOT-140: the background MP check interval, new.
             "mp_check_interval",
             // #1060: the « Notifications » switch of Réglages › Notifications MP, new.
@@ -104,6 +104,7 @@ import Testing
         #expect(!store.value(for: SettingKey.experimentalDenseRows))
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoice))
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoiceStarted), "#1003: no activation yet")
+        #expect(!store.value(for: SettingKey.experimentalPageBubble), "#1690: the page bubble is off by default")
     }
 
     /// LOT-166: one set of Noël keys per season, named after its year (THEMES.md §5), all empty at first.

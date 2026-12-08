@@ -75,6 +75,29 @@ struct PhoneDisplayPolicyTests {
         #expect(!column(.other, oneSided, phone: false))
     }
 
+    /// #1549: the two geometric facts about the system's side chrome differ, and each is pinned where it does. `hasSideChromeInPortrait`
+    /// (the display kind's) needs portrait and any side inset; `hasOneSidedInset` (the bars' rule) needs one side only, in any
+    /// orientation.
+    @Test func theTwoSideChromeSignalsAreKeptAndEachIsPinned() {
+        let stripInPortrait = WindowShape(isPortrait: true, horizontalSafeAreaInset: 44, hasOneSidedInset: true)
+        let stripInLandscape = WindowShape(isPortrait: false, horizontalSafeAreaInset: 44, hasOneSidedInset: true)
+        let bothSidesInPortrait = WindowShape(isPortrait: true, horizontalSafeAreaInset: 44, hasOneSidedInset: false)
+        let housingInLandscape = WindowShape(isPortrait: false, horizontalSafeAreaInset: 59, hasOneSidedInset: false)
+        let noInset = WindowShape(isPortrait: true, horizontalSafeAreaInset: 0)
+        // Agree: a strip in portrait, nothing, the sensor housing in landscape.
+        #expect(stripInPortrait.hasSideChromeInPortrait && stripInPortrait.hasOneSidedInset)
+        #expect(!noInset.hasSideChromeInPortrait && !noInset.hasOneSidedInset)
+        #expect(!housingInLandscape.hasSideChromeInPortrait && !housingInLandscape.hasOneSidedInset)
+        // Differ: the strip in landscape is a column but not « in portrait »; both sides inset in portrait is the reverse.
+        #expect(!stripInLandscape.hasSideChromeInPortrait && stripInLandscape.hasOneSidedInset)
+        #expect(bothSidesInPortrait.hasSideChromeInPortrait && !bothSidesInPortrait.hasOneSidedInset)
+        // Each feeds its own rule, and only that one: the kind reads the first, the bars the second.
+        #expect(kind(window: stripInLandscape) == .other)
+        #expect(kind(window: bothSidesInPortrait) == .duoCover)
+        #expect(PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .other, window: stripInLandscape))
+        #expect(!PhoneDisplayPolicy.barsInSideColumn(isPhone: true, kind: .other, window: bothSidesInPortrait))
+    }
+
     private func kind(
         isPhone: Bool = true, sidebar: Bool = false, foldable: Bool = false, window: WindowShape, seenUnfolded: Bool = false
     ) -> PhoneDisplayKind {

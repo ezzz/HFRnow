@@ -42,6 +42,8 @@ struct ReaderComposerGuard: ViewModifier {
     let isEditing: Bool
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
+    @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
 
     func body(content: Content) -> some View {
         content
@@ -58,7 +60,7 @@ struct ReaderComposerGuard: ViewModifier {
 
     private var hidesBottomBar: Bool {
         Self.hidesBottomBar(
-            placement: .reader(experimental: experimental),
+            placement: .reader(experimental: experimental, rootIdiom: rootIdiom),
             composerIsOpen: model.suspendsPageInteractions
         )
     }

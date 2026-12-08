@@ -152,6 +152,9 @@ final class TopicListModel: PagedList {
     // their only writer.
     /// The last `displayedGroups` and what they were computed from (#1510).
     @ObservationIgnored var groupsMemo: (key: TopicListGroupsKey, groups: [TopicGroup])?
+    /// The filter the load in flight was started for (#1393): a state change that moves `wantedFilter` while that load runs must
+    /// not start a second load for it.
+    @ObservationIgnored private var filterInFlight: TopicListFilter?
     #if DEBUG
     /// Test seam (#1510): how many times `displayedGroups` was computed rather than kept.
     @ObservationIgnored var groupings = 0
@@ -270,7 +273,8 @@ final class TopicListModel: PagedList {
         } else if pageSessionChanges != sessionChanges {
             // Loaded before a re-login or an expiry in place: signed-in state, filter and notices are those of then (#1195).
             await load(page: 1)
-        } else if wantedFilter != loadedFilter {
+        } else if wantedFilter != loadedFilter, filterInFlight != wantedFilter {
+            // (Not while a load for it runs, #1393: a sub-forum's first load changes `wantedFilter` and asks for it itself.)
             // The choice changed here or in another list: HFR's page for it starts at 1 (legacy reloads on every change).
             await load(page: 1)
         } else if !source.isPaged, !loader.isLoading, favorites?.autoRefresh ?? true {
@@ -289,6 +293,8 @@ final class TopicListModel: PagedList {
 
     private func load(page: Int) async {
         requestedPage = page
+        // What this load asks for, so `onAppear` does not ask again for it (#1393).
+        filterInFlight = wantedFilter
         // Marks made from here on are newer than the page this load brings: they outlive it.
         let startedAfter = rowActionSerial
         let source = source
@@ -328,6 +334,8 @@ final class TopicListModel: PagedList {
                 return TopicListContent(favorites: try await dataSource.favorites(filter: .favorites), isLoggedIn: loggedIn)
             }
         }
+        // A superseding load is still running (`isLoading`) and keeps its own filter; a finished or failed one frees `onAppear`.
+        if !loader.isLoading { filterInFlight = nil }
         // Only the page this call put on screen reconciles: a superseded load (its page dropped) or a failed one changes nothing.
         guard applied else { return }
         pageSessionChanges = startedUnder

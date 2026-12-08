@@ -102,7 +102,8 @@ Not compared (policy, LOT-011 decision 5): `isOwnMessage`, `canDelete`, `canAQ`,
 
 1. **Toolbar only.** Legacy searched the whole message row (`firstChild` of the table, content included); a link posted in a message
    (`addflag.php`, `modo.php`, an image with `alt="edit"`) became an action when the toolbar lacked it, and the app would follow it with
-   the session. A `div.toolbar` inside the content is refused for the same reason. Identical on all 358 messages.
+   the session. A `div.toolbar` inside the content is refused for the same reason. Identical on all 358 messages; seen live on `R1739a`
+   (#1739): message 31 has no MP link in its toolbar and one to another member in its body, which legacy took for the action.
 2. **Forum origin only.** Legacy made any link absolute, whatever its host. Off-origin links give nil (LESSONS 37, 43).
 3. **No URL from a class name.** Legacy turned an undecodable class into `https://forum.hardware.fr/<class>`; it gives nil
    (`ObfuscatedURL` already refuses a prefixed class that fails to decode, LOT-020).

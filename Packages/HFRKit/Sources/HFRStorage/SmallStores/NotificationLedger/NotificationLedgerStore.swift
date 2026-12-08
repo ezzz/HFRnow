@@ -22,6 +22,11 @@ public actor NotificationLedgerStore {
         state.document()?.accounts[AccountKey.make(account)] ?? NotificationLedger()
     }
 
+    /// The account keys that have a ledger (ADR 0013 §7), sorted; empty while the stored data is unreadable.
+    public func accountKeys() -> [String] {
+        (state.document()?.accounts.keys).map { $0.sorted() } ?? []
+    }
+
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
     public func loadFailure() -> SmallStoreError? {
         state.failure()
