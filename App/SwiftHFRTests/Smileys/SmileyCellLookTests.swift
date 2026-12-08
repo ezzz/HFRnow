@@ -17,12 +17,12 @@ struct SmileyCellLookTests {
                 $0.userInterfaceStyle = dark ? .dark : .light
                 $0.accessibilityContrast = increased ? .high : .normal
             }
-            var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-            color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
-            red = Double(r)
-            green = Double(g)
-            blue = Double(b)
-            alpha = Double(a)
+            var rd: CGFloat = 0, gr: CGFloat = 0, bl: CGFloat = 0, al: CGFloat = 0
+            color.resolvedColor(with: traits).getRed(&rd, green: &gr, blue: &bl, alpha: &al)
+            red = Double(rd)
+            green = Double(gr)
+            blue = Double(bl)
+            alpha = Double(al)
         }
 
         var isWhite: Bool { red > 0.99 && green > 0.99 && blue > 0.99 }
