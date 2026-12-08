@@ -39,7 +39,7 @@ struct ExperimentalSettingsTests {
     @Test func everyOptionIsListed() {
         let listed = ExperimentalTheme.listed.flatMap(\.listedFeatures)
         #expect(listed == [.modernComposer, .searchTab, .denseRows, .mpDarkTopic, .pageBubble, .imageLoadingChoice])
-        #expect(ExperimentalTheme.listed == [.composer, .navigation, .lists, .messages, .imageLoading])
+        #expect(ExperimentalTheme.listed == [.composer, .navigation, .lists, .messages, .reader, .imageLoading])
     }
 
     @Test func everyListedOptionExplainsItself() {
@@ -56,7 +56,7 @@ struct ExperimentalPageTests {
     @Test func thePageGroupsEveryListedOptionByTheme() {
         let groups = ExperimentalPageLayout.groups()
         // The dense rows (#905) are the « Listes » section, between the tab bar and the messages (enum order).
-        #expect(groups.map(\.theme) == [.composer, .navigation, .lists, .messages, .imageLoading])
+        #expect(groups.map(\.theme) == [.composer, .navigation, .lists, .messages, .reader, .imageLoading])
         #expect(groups == ExperimentalTheme.listed.map { ExperimentalPageLayout.Group(theme: $0, features: $0.listedFeatures) })
         #expect(groups.flatMap(\.features) == ExperimentalFeature.allCases)
         #expect(groups.allSatisfy { group in group.features.allSatisfy { $0.theme == group.theme } })

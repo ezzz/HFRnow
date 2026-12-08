@@ -46,7 +46,7 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .mpDarkTopic: .messages
         case .denseRows: .lists
         case .imageLoadingChoice: .imageLoading
-        case .pageBubble: .messages
+        case .pageBubble: .reader
         }
     }
 
@@ -89,6 +89,7 @@ enum ExperimentalTheme: String, CaseIterable, Identifiable, Sendable {
     case navigation
     case lists
     case messages
+    case reader
     case imageLoading
 
     var id: Self { self }
@@ -100,6 +101,7 @@ enum ExperimentalTheme: String, CaseIterable, Identifiable, Sendable {
         case .navigation: "Barre d’onglets"
         case .lists: "Listes"
         case .messages: "Messages"
+        case .reader: "Lecteur"
         case .imageLoading: "Chargement des images"
         }
     }

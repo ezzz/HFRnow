@@ -2,13 +2,13 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// The « N / M » page bubble of Réglages › Expérimental › « Pastille de page » (#1690): off by default, listed under Messages, its
-/// switch read through `ExperimentalSettings`. What the bar does with it is in `ReaderBottomBarTests`.
+/// The « N / M » page bubble of Réglages › Expérimental › « Pastille de page » (#1690): off by default, listed under « Lecteur »,
+/// its switch read through `ExperimentalSettings`. What the bar does with it is in `ReaderBottomBarTests`.
 @MainActor
 struct PageBubbleTests {
-    @Test func theOptionIsOffByDefaultAndListedUnderMessages() {
+    @Test func theOptionIsOffByDefaultAndListedUnderTheReader() {
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        #expect(ExperimentalFeature.pageBubble.theme == .messages)
+        #expect(ExperimentalFeature.pageBubble.theme == .reader)
         #expect(ExperimentalFeature.pageBubble.issue == 1690)
         #expect(!PageBubbleOption.isOn(settings))
         #expect(!PageBubbleOption.isOn(nil), "previews and hosted tests without the environment get the default: no bubble")
