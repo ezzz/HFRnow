@@ -30,9 +30,9 @@ A PR into `dev-swift` is merged only when **all** of these hold (enforced by the
   |---|---|
   | `SwiftLint` | Style and conventions of the Swift code |
   | `HFRKit tests (Linux)` | The engine builds and its tests pass on Linux (Swift 6.2) |
-  | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS (the `macos-26` runner, Xcode 26), plus a build for the iOS simulator SDK (the check's name keeps « iOS 27 », it is the ruleset's context); skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml` (if change detection fails, the gated checks run anyway) |
-  | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on an iOS 26 simulator (the `macos-26` runner, #1740; the check's name keeps « iOS 27 », it is the ruleset's context), plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml` |
-  | `iOS 27 app build + tests (not required)` (workflow `iOS 27`) | Not required, never blocking: the app builds with the iOS 27 SDK (Xcode 27, `xcode-27` runner) and its tests pass on an iOS 27 simulator. Runs on a push to `dev-swift` that touches `App/`, `Packages/` or its own workflow (a failure opens an issue), and on a PR labelled `ios27` (#1740) |
+  | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS, plus a build for iOS 27; skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml` (if change detection fails, the gated checks run anyway) |
+  | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on the iOS 27 simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml` |
+  | `App build + smoke tests (iOS 26 simulator)` (workflow `iOS 26 smoke`) | Not required: the app builds for the minimum system, iOS 26, and the suites whose values depend on the system pass there. Builds with the iOS 26 SDK (Xcode 26) on the standard `macos-26` runner. Runs only on a PR labelled `ios26` (#1688, #1740); the required checks stay on `xcode-27` |
   | `Analyze (actions)` | CodeQL analysis of the workflows |
   | `gitleaks` | No secret (password, cookie, key) in the PR's commits |
   | `review` | Dependency review (SCA): no dependency with a known vulnerability of moderate severity or more |

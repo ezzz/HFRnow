@@ -1,0 +1,118 @@
+name: iOS 26 smoke
+
+# The minimum system is iOS 26.0 (#1688). The required PR checks of ci.yml stay on the `xcode-27` runner (operator, 2026-12-08,
+# #1740); this one builds the whole app and its tests with the iOS 26 SDK (Xcode 26, the standard `macos-26` runner) for an iOS 26
+# simulator and runs a smoke subset: the hosted tests whose values depend on the system. Not a required check, never blocking: it
+# runs only on a PR that carries the label `ios26` (a macOS runner is the scarce resource, #477), ready or draft. It follows the
+# Mac CI workaround flag (#1637): flag on, no macOS runner.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: >-
+    ios26-${{
+    contains(github.event.pull_request.labels.*.name, 'ios26')
+    && (github.event.action != 'labeled' || github.event.label.name == 'ios26')
+    && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  flag:
+    name: iOS 26 smoke gate
+    runs-on: ubuntu-latest
+    if: >-
+      ${{ contains(github.event.pull_request.labels.*.name, 'ios26')
+      && (github.event.action != 'labeled' || github.event.label.name == 'ios26') }}
+    outputs:
+      workaround: ${{ steps.flag.outputs.workaround }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - id: flag
+        name: Read .github/mac-ci-workaround
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        # The parser is the base branch's copy on a PR (a PR cannot make its own parser print `on`), as in ci.yml.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_ci_flag.py
+          if [ "$EVENT" = pull_request ]; then
+            git show "origin/$BASE_REF:$script" > "$RUNNER_TEMP/mac_ci_flag.py"
+            script="$RUNNER_TEMP/mac_ci_flag.py"
+          fi
+          python3 "$script" .github/mac-ci-workaround >> "$GITHUB_OUTPUT"
+
+  ios26:
+    name: App build + smoke tests (iOS 26 simulator)
+    needs: flag
+    if: ${{ needs.flag.outputs.workaround != 'on' }}
+    runs-on: macos-26
+    permissions: { contents: read }
+    # A stop, not an estimate: the build is 3 to 8 minutes and the subset about 10.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Select Xcode 26 (26.5 when the image has it, else the newest 26.x)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev=/Applications/Xcode_26.5.app
+          if [ ! -d "$dev" ]; then dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true); fi
+          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
+      - run: xcodebuild -version && xcrun simctl list runtimes
+      - name: Pick an iPhone simulator on iOS 26
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=$(python3 - <<'PY'
+          import json, subprocess, sys
+          runtimes = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "-j"]))["runtimes"]
+          ios26 = sorted((r for r in runtimes if r["isAvailable"] and r["identifier"].rsplit(".", 1)[-1].startswith("iOS-26-")),
+                         key=lambda r: tuple(int(p) for p in r["version"].split(".")), reverse=True)
+          if not ios26:
+              sys.exit("no iOS 26 runtime")
+          runtime = ios26[0]
+          devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
+          # The iPhone 17 Pro first (402 x 874 pt: the hosted tests lay out windows of that size).
+          for device in sorted(devices.get(runtime["identifier"], []), key=lambda d: d["name"] != "iPhone 17 Pro"):
+              if device["name"].startswith("iPhone"):
+                  print(device["udid"]); sys.exit(0)
+          phones = [t for t in runtime["supportedDeviceTypes"] if t["name"].startswith("iPhone")]
+          if not phones:
+              sys.exit("no iPhone device type on " + runtime["identifier"])
+          print(subprocess.check_output(["xcrun", "simctl", "create", "ios26-smoke", sorted(phones, key=lambda t: t["name"])[-1]["identifier"],
+                                         runtime["identifier"]], text=True).strip())
+          PY
+          )
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Build the app and its tests for iOS 26 (unsigned)
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        run: >-
+          xcodebuild build-for-testing -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
+          -destination "id=$SIMULATOR_ID"
+          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - name: Smoke tests (the suites whose values depend on the system)
+        timeout-minutes: 30
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        run: >-
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
+          -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
+          -only-testing:SwiftHFRTests/ComposerDockedBarRoomHostedTests
+          -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests
+          -only-testing:SwiftHFRTests/ComposerCardGrowthTests
+          -only-testing:SwiftHFRTests/ThemedListTests
+          -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests
+          -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests
+          -only-testing:SwiftHFRTests/TabSplitWidthTests
+          -only-testing:SwiftHFRTests/ListLookHostedTests

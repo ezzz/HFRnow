@@ -12,7 +12,10 @@ struct RowTintEngineTests {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
             .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        return ThemeRGB(red: Int((red * 255).rounded()), green: Int((green * 255).rounded()), blue: Int((blue * 255).rounded()))
+        let scaledRed: Int = Int((red * 255).rounded())
+        let scaledGreen: Int = Int((green * 255).rounded())
+        let scaledBlue: Int = Int((blue * 255).rounded())
+        return ThemeRGB(red: scaledRed, green: scaledGreen, blue: scaledBlue)
     }
 
     @Test func theEnginesRowTintsAreTheAppsAccents() {

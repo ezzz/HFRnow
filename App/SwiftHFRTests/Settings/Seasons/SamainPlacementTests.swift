@@ -61,9 +61,7 @@ struct SamainPlacementTests {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return stride(from: 0, to: data.count, by: 4).map {
-            ThemeRGB(red: Int(data[$0]), green: Int(data[$0 + 1]), blue: Int(data[$0 + 2]))
-        }
+        return ThemeRGB.pixels(ofRGBA: data)
     }
 
     /// The one exception to rule 9: the web's strands pass behind the navigation bar's trailing button, faded and without the
