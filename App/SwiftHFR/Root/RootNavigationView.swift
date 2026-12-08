@@ -247,8 +247,11 @@ struct TabSplitWidth: ViewModifier {
 
     func body(content: Content) -> some View {
         let idiom = idiomOverride ?? UIDevice.current.userInterfaceIdiom
-        return content.environment(
-            \.horizontalSizeClass, RootNavigationView.tabSplitSizeClass(idiom: idiom, horizontal: horizontal, vertical: vertical)
-        )
+        let sizeClass = RootNavigationView.tabSplitSizeClass(idiom: idiom, horizontal: horizontal, vertical: vertical)
+        // A compact class is a collapsed split, a stack: a tapped row is on its way to the push (#1679). Decided here, once, for
+        // every column: a row inside a column reads its own traits, which an expanded split sets per column.
+        return content
+            .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.rowSelectionIsTransient, sizeClass == .compact)
     }
 }
