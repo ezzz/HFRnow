@@ -62,7 +62,7 @@ struct ReaderNewLineWebTests: ReaderWebTesting {
         guard seen.count == 5 else { return }
         let context = "\(style), system \(system.rawValue), body \(bodySize) px"
         #expect(seen[0] == 0, "the flag message keeps its bottom rule above the line: \(seen[0]) (\(context))")
-        #expect(seen[1] == (style == .modern ? 2 : 1), "the line keeps its legacy thickness: \(seen[1]) (\(context))")
+        #expect(seen[1] == (style == .modern ? 2 : 1), "the line keeps its #807 thickness: \(seen[1]) (\(context))")
         #expect(seen[2] == 0, "the message after the line has no top rule: \(seen[2]) (\(context))")
         #expect(seen[3] == 1, "a message not followed by the line keeps its rule: \(seen[3]) (\(context))")
         #expect(seen[4] > 0, "the line sits below the flag message, with room for the chip: \(seen[4]) (\(context))")

@@ -147,8 +147,8 @@ a { color: var(--link); }
 .message { padding: calc(5 * var(--px)) var(--edge) 0; border-bottom: 1px solid var(--separator-strong); }
 /* One line between the last read message and the first new one (#1681): the « Nouveau » line takes the place of the message's own
    bottom rule instead of doubling it. A deliberate difference from legacy, which draws the separator and then the next header's own
-   top rule 5 px lower (`style-liste-light.css:153-161`, `style-liste.css:143-152` @ 87fe0d1c): tester feedback, operator decision of
-   2026-12-07. The line keeps its margin, which is also the room of the chip above it. */
+   top rule 5 px lower (`style-liste-light.css:134-136, 153-161` @ 87fe0d1c, the sheet both looks load, `MessagesView.swift:1877-1880`):
+   tester feedback, operator decision of 2026-12-07. The line keeps its margin, which is also the room of the chip above it. */
 .message:has(+ .separator1) { border-bottom-width: 0; }
 .message .header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.25em calc(10 * var(--px)); min-height: calc(38 * var(--px)); }
 .message .avatar { width: calc(32 * var(--px)); height: calc(32 * var(--px)); border-radius: 50%; object-fit: cover; flex: none; }
