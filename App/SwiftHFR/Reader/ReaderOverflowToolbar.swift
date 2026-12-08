@@ -59,34 +59,39 @@ struct ReaderOverflowToolbar: ToolbarContent {
     /// Opens the group MP's list of participants (#901).
     var participants: () -> Void = {}
 
+    // One `if` per entry, in `ReaderOverflow.entries`' order, not a `ForEach` over it: a `ForEach` is toolbar content only with the iOS 27
+    // SDK (the iOS 26 SDK of the PR runners refuses it, #1740), while `if` is a `ToolbarContentBuilder` construct on both. The order
+    // below is the one `entries(...)` returns, which a test pins.
     @ToolbarContentBuilder
     var body: some ToolbarContent {
-        ForEach(entries, id: \.self) { entry in
-            switch entry {
-            case .search:
-                ToolbarItem(placement: .secondaryAction) {
-                    Button(action: search) { Label("Rechercher dans le sujet", systemImage: "magnifyingglass") }
-                }
-            case .reply:
-                ToolbarItem(placement: .secondaryAction) {
-                    Button(action: reply.action) { Label("Répondre", systemImage: "square.and.pencil") }
-                        .disabled(reply.busy)
-                }
-            case .participants:
-                ToolbarItem(placement: .secondaryAction) {
-                    Button(action: participants) { Label("Participants", systemImage: "person.2") }
-                }
-            case .offline:
-                ToolbarItem(placement: .secondaryAction) { offline }
-            case .filter:
-                ToolbarItem(placement: .secondaryAction) {
-                    Button(action: filter) { Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease") }
-                        .disabled(filterIsBusy)
-                }
-            case .pages:
-                // A Section, so the separator before the page items is explicit (legacy `Divider()`, :4718-4720 @ 2440d79).
-                ToolbarItemGroup(placement: .secondaryAction) { Section { pages } }
+        if entries.contains(.search) {
+            ToolbarItem(placement: .secondaryAction) {
+                Button(action: search) { Label("Rechercher dans le sujet", systemImage: "magnifyingglass") }
             }
+        }
+        if entries.contains(.reply) {
+            ToolbarItem(placement: .secondaryAction) {
+                Button(action: reply.action) { Label("Répondre", systemImage: "square.and.pencil") }
+                    .disabled(reply.busy)
+            }
+        }
+        if entries.contains(.participants) {
+            ToolbarItem(placement: .secondaryAction) {
+                Button(action: participants) { Label("Participants", systemImage: "person.2") }
+            }
+        }
+        if entries.contains(.offline) {
+            ToolbarItem(placement: .secondaryAction) { offline }
+        }
+        if entries.contains(.filter) {
+            ToolbarItem(placement: .secondaryAction) {
+                Button(action: filter) { Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease") }
+                    .disabled(filterIsBusy)
+            }
+        }
+        if entries.contains(.pages) {
+            // A Section, so the separator before the page items is explicit (legacy `Divider()`, :4718-4720 @ 2440d79).
+            ToolbarItemGroup(placement: .secondaryAction) { Section { pages } }
         }
     }
 }
