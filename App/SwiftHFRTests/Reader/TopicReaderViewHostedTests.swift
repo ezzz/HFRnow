@@ -69,8 +69,10 @@ struct TopicReaderViewHostedTests: ReaderWebTesting {
         let web = hosted.webView
         #expect(
             await until(async: {
-                let answer = try? await web.callAsyncJavaScript(styled, arguments: [:], in: nil, contentWorld: ReaderWebController.world)
-                return answer as? Bool == true
+                let value = try? await answer(of: "the reader page", within: WaitBudget.cap(.seconds(10))) {
+                    try await web.callAsyncJavaScript(styled, arguments: [:], in: nil, contentWorld: ReaderWebController.world)
+                }
+                return value as? Bool == true
             }),
             "no stylesheet served before the source answered"
         )
@@ -79,8 +81,10 @@ struct TopicReaderViewHostedTests: ReaderWebTesting {
         #expect(await until { hosted.reader.document != nil })
         let shown = "return document.querySelectorAll('article.message').length;"
         #expect(await until(async: {
-            let answer = try? await web.callAsyncJavaScript(shown, arguments: [:], in: nil, contentWorld: ReaderWebController.world)
-            return (answer as? NSNumber)?.intValue ?? 0 > 0
+            let value = try? await answer(of: "the reader page", within: WaitBudget.cap(.seconds(10))) {
+                try await web.callAsyncJavaScript(shown, arguments: [:], in: nil, contentWorld: ReaderWebController.world)
+            }
+            return (value as? NSNumber)?.intValue ?? 0 > 0
         }), "the page never replaced the warm document")
     }
 
