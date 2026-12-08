@@ -35,19 +35,21 @@ struct PickerLayersStructureTests {
         let text = try source("Smileys/SmileyPickerView.swift")
         #expect(!text.contains(".searchable("))
         #expect(!text.contains("onSubmit(of: .search)"))
-        #expect(text.contains(".safeAreaBar(edge: .bottom, spacing: 0)"))
-        #expect(text.contains("TextField(\"Rechercher un smiley…\""))
+        let bar = try #require(text.range(of: ".safeAreaBar(edge: .bottom, spacing: 0)"))
+        #expect(text[bar.lowerBound...].contains("SmileySearchBar("))
+        #expect(try source("Smileys/SmileySearchBar.swift").contains("TextField(\"Rechercher un smiley…\""))
     }
 
     /// « Tous les mots clés » sits under the field (so between the field and the keyboard), and its storage is the key and the
     /// default of `SmileySearchOptions`, not a literal of the view's own.
     @Test func theAllKeywordsSwitchIsUnderTheFieldAndReadsTheSharedDefault() throws {
-        let text = try source("Smileys/SmileyPickerView.swift")
-        let bar = try #require(text.range(of: "private func searchBar("))
-        let rest = text[bar.lowerBound...]
-        let field = try #require(rest.range(of: "TextField(\"Rechercher un smiley…\""))
+        let bar = try source("Smileys/SmileySearchBar.swift")
+        let body = try #require(bar.range(of: "var body: some View"))
+        let rest = bar[body.lowerBound...]
+        let field = try #require(rest.range(of: "field\n"))
         let toggle = try #require(rest.range(of: "Toggle(\"Tous les mots clés\""))
         #expect(field.lowerBound < toggle.lowerBound)
+        let text = try source("Smileys/SmileyPickerView.swift")
         #expect(text.contains("@AppStorage(SmileySearchOptions.allKeywordsKey)"))
         #expect(text.contains("private var requireAll = SmileySearchOptions.allKeywordsDefault"))
         #expect(!text.contains("AnswerView.smileys.search.allKeywords\""))

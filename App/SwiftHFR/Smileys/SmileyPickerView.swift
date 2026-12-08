@@ -23,7 +23,6 @@ struct SmileyPickerView: View {
     @AppStorage("AnswerView.smileys.own.expanded") private var ownExpanded = true
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
     @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
-    @FocusState private var searchFocused: Bool
 
     private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
@@ -48,7 +47,7 @@ struct SmileyPickerView: View {
             }
             // The field and its option stay on screen, as legacy's (#1692): the keyboard pushes the bar up.
             .safeAreaBar(edge: .bottom, spacing: 0) {
-                if let search = model.search { searchBar(search) }
+                if let search = model.search { SmileySearchBar(search: search, requireAll: $requireAll) { startSearch(search) } }
             }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
@@ -131,46 +130,6 @@ struct SmileyPickerView: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.top, 70)
-    }
-
-    /// The search bar (legacy `searchBarRow`, `AnswerView.swift:2181-2235` @ 87fe0d1c): the too-short hint, the field (system glass,
-    /// as the GIF panel's, #856) and « Tous les mots clés » under it. A way back to the catalogue sits before the field while the
-    /// results show.
-    private func searchBar(_ search: SmileySearchModel) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let hint = search.tooShortHint {
-                Text(hint).font(.footnote).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 8) {
-                if search.isSearching {
-                    Button { searchFocused = false; search.clear() } label: {
-                        Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
-                    }
-                    .accessibilityLabel("Retour aux smileys")
-                }
-                HStack(spacing: GifSearchClearButton.spacing) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                    TextField("Rechercher un smiley…", text: searchText)
-                        .focused($searchFocused)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .onSubmit { startSearch(search) }
-                    if !search.text.isEmpty {
-                        GifSearchClearButton { search.text = ""; Task { await search.refreshSuggestions() } }
-                    }
-                }
-                .padding(.horizontal, 10).padding(.vertical, 9)
-                .glassEffect(.regular, in: .capsule)
-            }
-            Toggle("Tous les mots clés", isOn: $requireAll).font(.footnote).foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 8)
-    }
-
-    /// The field writes into the search model; without one (no account) there is no bar.
-    private var searchText: Binding<String> {
-        Binding(get: { model.search?.text ?? "" }, set: { model.search?.text = $0 })
     }
 
     private func expanded(_ kind: PickerSectionKind) -> Binding<Bool> {
