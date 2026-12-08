@@ -1,0 +1,17 @@
+{
+  "id": "U04b",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "<image.url_viewer of U04>",
+  "url": "<image.url_viewer of U04>",
+  "final_url": "<image.url_viewer of U04>",
+  "status": 200,
+  "content_type": "text/html; charset=UTF-8",
+  "date": "Tue, 08 Dec 2026 05:35:00 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "PHPSESSID"
+  ],
+  "note": "U04's viewer page, anonymous: no owner block, no 'user' field in U04 (FEAT-022 W5 fallback); 171624 bytes, 2026-12-08 (#1752)",
+  "private": false
+}

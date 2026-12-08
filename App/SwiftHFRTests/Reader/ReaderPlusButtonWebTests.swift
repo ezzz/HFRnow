@@ -10,9 +10,9 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ReaderPlusButtonWebTests: ReaderWebTesting {
-    private func document(token: Int, withMenu: Bool) -> ReaderDocument {
+    private func document(token: Int, withMenu: Bool, author: String = "auteur") -> ReaderDocument {
         let message = ReaderMessage(
-            numreponse: 1, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
+            numreponse: 1, author: author, isDeleted: false, isContinuation: false, avatarURL: nil,
             dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>texte</p>")
         )
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
@@ -81,5 +81,28 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
         #expect(seen.count == 8, "seen: \(seen)")
         guard seen.count == 8 else { return }
         #expect(seen[3] == 16 && seen[4] == 16 && seen[5] == 2, "at 300 %: \(seen)")
+    }
+
+    /// #1678 review: at every text size the cross stays above the message text, also when a long pseudo wraps the header (the
+    /// "+" then sits on its own line: its box must keep the avatar's height), and the tap box never starts above its message (it
+    /// would take the previous message's « Cité N× » taps).
+    @Test(arguments: [(0.7, false), (1.0, false), (1.3, true), (3.0, false)])
+    func theCrossStaysAboveTheTextAndTheBoxInsideTheMessage(scale: Double, longPseudo: Bool) async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let token = 20 + Int(scale * 10)
+        controller.show(document(token: token, withMenu: true, author: longPseudo ? "un pseudo de vingt-cinq lettres" : "auteur"))
+        guard await until({ recorder.ready == [token] }) else { return }
+        _ = try? await evaluate("document.documentElement.style.setProperty('--text-scale', '\(scale)'); return true;", in: controller)
+        let script = """
+            const rect = (s) => document.querySelector(s).getBoundingClientRect();
+            return JSON.stringify([rect('.content p').top - rect('.menu-button svg').bottom,
+                                   rect('.menu-button').top - rect('article.message').top]);
+            """
+        let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
+        let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
+        #expect(seen.count == 2, "seen: \(seen)")
+        guard seen.count == 2 else { return }
+        #expect(seen[0] >= -0.5, "the cross overlaps the text by \(-seen[0]) px at \(scale)")
+        #expect(seen[1] >= -0.5, "the tap box starts \(-seen[1]) px above the message at \(scale)")
     }
 }
