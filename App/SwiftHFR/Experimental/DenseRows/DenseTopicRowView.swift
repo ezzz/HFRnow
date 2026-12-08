@@ -52,7 +52,7 @@ struct DenseTopicRowView: View {
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
             }
-            if let pages = TopicRowCues.unreadPages(topic), showsFlag {
+            if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {
                 Spacer(minLength: 0)
                 BadgeCapsule(text: "\(pages)", isBold: true)
                     .accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
