@@ -195,7 +195,6 @@ struct ComposerPlacementTests: ReaderWebTesting {
     }
 }
 
-
 @MainActor
 private final class SeenInsets {
     var bottom: CGFloat? {
