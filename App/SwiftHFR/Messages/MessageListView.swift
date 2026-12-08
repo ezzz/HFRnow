@@ -50,9 +50,7 @@ struct MessageListView: View {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the dense look's
                         // selection highlight was lost on a later layout pass (#1572).
-                        row.equatable()
-                            .listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate, selectionIsTransientInStack: true)
-                            .tag(row.thread)
+                        row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate).tag(row.thread)
                     }
                 }
             }

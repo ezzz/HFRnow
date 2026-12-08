@@ -44,6 +44,10 @@ enum ListLook: Sendable, Equatable {
         min(RowTint.strength(scheme: scheme, contrast: contrast) * 2, maxSelectedStrength)
     }
 
+    /// The light fill of a row being tapped in a stack (#1679): the system's own fill colour, in every look and theme, so a custom
+    /// row background (dense, gallery themes, « Doux ») does not hide the tap's feedback.
+    static let pressedRowBackground = Color(uiColor: .systemFill)
+
     /// The most opaque a selection tint gets: 30 %, dark mode and Increase Contrast included.
     static let maxSelectedStrength = 0.30
 
@@ -54,6 +58,9 @@ enum ListLook: Sendable, Equatable {
 }
 
 extension EnvironmentValues {
+    /// The list's rows open their reader over the list (a stack), so a selected row is a tap on its way to the push, not a row that
+    /// stays selected beside the reader (#1679). Set by `TabSplitWidth` where the tab's split collapsed; false everywhere else.
+    @Entry var rowSelectionIsTransient = false
     /// The look of the enclosing list, set by `listLook()`.
     @Entry var listLook = ListLook.classic
 }
@@ -85,15 +92,45 @@ private struct ListLookRows: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
 
+    /// What a selected row draws (#1679). In a stack (the tab root's split collapsed: iPhone, a large iPhone in landscape, a narrow
+    /// iPad window; `TabSplitWidth` says so) the selection is the moment before the push, not a row that stays selected: the tint
+    /// of #1347 flashed as « un gros bloc de couleur ». The row shows the system's light fill (`pressedRowBackground`) instead;
+    /// in the split, and everywhere `TabSplitWidth` does not apply, it keeps the tint. Legacy marks a row selected only by the open
+    /// topic's id (`isSelected`, `Common.swift:3395-3397` @ 87fe0d1c), never by the tap.
+    enum Selection: Equatable {
+        case none, tint, pressed
+
+        /// The rule, apart from the view: `transient` is `\.rowSelectionIsTransient`.
+        static func of(isSelected: Bool, transient: Bool) -> Selection {
+            isSelected ? (transient ? .pressed : .tint) : .none
+        }
+    }
+
     @ViewBuilder func body(content: Content) -> some View {
+        let selection = Selection.of(isSelected: isSelected, transient: selectionIsTransient)
+        let drawn = selection == .tint
         if appearance.listColors != nil {
-            // #842: a gallery theme's rows, in this look (`themedListRow`).
-            content.themedListRow()
+            // #842: a gallery theme's row and selection, in this look (`themedListRow`).
+            if selection == .pressed {
+                content.themedListRow(isAlternate: isAlternate).listRowBackground(ListLook.pressedRowBackground)
+            } else {
+                content.themedListRow(isSelected: drawn, isAlternate: isAlternate)
+            }
         } else {
-            // EXPERIMENTAL(denseRows, #1107): the dense look's clear row replaces the card's background.
+            // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
+            // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
+            // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
+            // that is for its solid fill. On the light tint the text keeps its normal colours.
             content
-                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
-                .lightStyleSeparators()
+                .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
+                .listRowBackground(
+                    selection == .pressed
+                        ? ListLook.pressedRowBackground
+                        : look.rowBackground(
+                            isSelected: drawn, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
+                        )
+                )
+            .lightStyleSeparators()
         }
     }
 }
@@ -103,39 +140,27 @@ private struct ListLookRows: ViewModifier {
 struct ListLookRow: ViewModifier {
     let isSelected: Bool
     var isAlternate = false
-    var selectionIsTransientInStack = false
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.backgroundProminence) private var backgroundProminence
 
-    /// Whether the row draws the selection tint (#1679). In a stack (compact width: iPhone, no list column next to the reader) the
-    /// selection of a tap is the moment before the push, not a row that stays selected, and the tint flashed as « un gros bloc de
-    /// couleur »: the row keeps its own background and the system's press highlight. The split view keeps the tint of #1347. Legacy
-    /// marks a row selected only by the open topic's id (`isSelected`, `Common.swift:3395-3397` @ 87fe0d1c), never by the tap.
-    static func drawsSelection(isSelected: Bool, transientInStack: Bool, sizeClass: UserInterfaceSizeClass?) -> Bool {
-        isSelected && !(transientInStack && sizeClass == .compact)
-    }
-
     @ViewBuilder func body(content: Content) -> some View {
-        let drawn = Self.drawsSelection(
-            isSelected: isSelected, transientInStack: selectionIsTransientInStack, sizeClass: sizeClass
-        )
         if appearance.listColors != nil {
             // #842: a gallery theme's row and selection, in this look (`themedListRow`).
-            content.themedListRow(isSelected: drawn, isAlternate: isAlternate)
+            content.themedListRow(isSelected: isSelected, isAlternate: isAlternate)
         } else {
             // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
             // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
             // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
             // that is for its solid fill. On the light tint the text keeps its normal colours.
             content
-                .environment(\.backgroundProminence, drawn ? .standard : backgroundProminence)
+                .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
                 .listRowBackground(
                     look.rowBackground(
-                        isSelected: drawn, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
+                        isSelected: isSelected, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
                     )
                 )
                 .lightStyleSeparators()
@@ -155,11 +180,7 @@ extension View {
 
     /// The background of a row of a list with a selection (Catégories, the topic lists, Messages): the selected row keeps a
     /// highlight in the dense look (#1107, iPad columns). `isAlternate` marks every other row for the table look (LOT-193).
-    /// `selectionIsTransientInStack`: the list's rows open a reader beside it in a split and push it in a stack (topics, Messages):
-    /// in a stack the tapped row does not take the selection tint (#1679).
-    func listLookRow(isSelected: Bool, isAlternate: Bool = false, selectionIsTransientInStack: Bool = false) -> some View {
-        modifier(ListLookRow(
-            isSelected: isSelected, isAlternate: isAlternate, selectionIsTransientInStack: selectionIsTransientInStack
-        ))
+    func listLookRow(isSelected: Bool, isAlternate: Bool = false) -> some View {
+        modifier(ListLookRow(isSelected: isSelected, isAlternate: isAlternate))
     }
 }

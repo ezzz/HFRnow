@@ -169,9 +169,7 @@ struct TopicListView: View {
                 .equatable()
                 // The row background outside the equatable row, beside the tag: set inside it, the dense look's selection
                 // highlight was lost on a later layout pass (#1572, `denseLookKeepsTheSelectedTopicHighlighted`).
-                .listLookRow(
-                    isSelected: state.isSelected, isAlternate: state.isAlternate, selectionIsTransientInStack: true
-                )
+                .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
                 .tag(topic)
         }
     }
