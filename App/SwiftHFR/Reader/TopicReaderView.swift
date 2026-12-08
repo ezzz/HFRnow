@@ -256,7 +256,7 @@ struct TopicReaderView: View {
     private func makeController() {
         guard controller == nil else { return }
         let controller = ReaderWebController(
-            imageFetcher: services.imageFetcher, autoLoadsThirdPartyImages: services.settings.autoLoadsThirdPartyImages
+            imageFetcher: services.imageFetcher, autoLoadsThirdPartyImages: services.settings.autoLoadsThirdPartyImages, warmsUp: true
         )
         controller.events = ReaderWebController.Events(
             ready: { [model] token in model.documentDidBecomeReady(token: token) },

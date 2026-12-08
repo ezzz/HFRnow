@@ -28,3 +28,13 @@ enum ReaderViewerID {
         }
     }
 }
+
+/// The instants of one reader open (#1507): when its web view was created and when it first asked its scheme handler for
+/// something (the warm document, or the page when nothing warmed it). A measure for tests and a device check, never shown.
+struct ReaderTimeline {
+    let created = ContinuousClock.now
+    var firstSchemeRequest: ContinuousClock.Instant?
+
+    /// How long after its creation the web view's content process first asked for something.
+    var timeToFirstSchemeRequest: Duration? { firstSchemeRequest.map { $0 - created } }
+}

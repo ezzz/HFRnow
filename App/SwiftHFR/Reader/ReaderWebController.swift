@@ -107,9 +107,13 @@ final class ReaderWebController: NSObject {
     private(set) var consented: Set<String> = []
     /// Image requests of the current document and whether the policy let them through (tests read it).
     private(set) var imageRequests: [(requested: URL, allowed: Bool)] = []
+    /// When this open's web view was created and first asked the scheme handler for something (#1507): how early its content
+    /// process starts, against `show loads` and `ready accepted` in `ReaderLog`.
+    private(set) var timeline = ReaderTimeline()
 
-    /// Creates the web view. `autoLoadsThirdPartyImages` is read for every page and every image request.
-    init(imageFetcher: ReaderImageFetcher, autoLoadsThirdPartyImages: @escaping @Sendable () -> Bool) {
+    /// Creates the web view. `autoLoadsThirdPartyImages` is read for every page and every image request. `warmsUp` loads the
+    /// warm document at once (`+Warm`), so the content process starts while the page is still being fetched (#1507).
+    init(imageFetcher: ReaderImageFetcher, autoLoadsThirdPartyImages: @escaping @Sendable () -> Bool, warmsUp: Bool = false) {
         self.imageFetcher = imageFetcher
         self.autoLoadsThirdPartyImages = autoLoadsThirdPartyImages
         let configuration = WKWebViewConfiguration()
@@ -143,6 +147,7 @@ final class ReaderWebController: NSObject {
         messageMenu.attach(to: webView)
         pullWatcher.track(webView.scrollView, progress: { [weak self] in self?.pullProgressChanged(top: $0, bottom: $1) },
                           pulled: { [weak self] in self?.pulledPastEnd($0) })
+        if warmsUp { warmUp() }
     }
 
     /// Shows `document` unless it is already the one shown. Nothing happens for nil (the screen shows its own state). A document
@@ -367,7 +372,16 @@ extension ReaderWebController {
 
     func start(_ task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return fail(task) }
+        if timeline.firstSchemeRequest == nil {
+            timeline.firstSchemeRequest = ContinuousClock.now
+            ReaderLog.debug("first scheme request")
+        }
         switch url.host() {
+        case "page" where url == Self.warmURL:
+            respond(task, url: url, data: Data(TopicHTMLBuilder.warmDocument.utf8), mimeType: "text/html", extra: [
+                "Content-Security-Policy": TopicHTMLBuilder.contentSecurityPolicy, "Referrer-Policy": "no-referrer",
+                "Cache-Control": "no-store"
+            ])
         case "page":
             guard let document, url.lastPathComponent == String(document.token) else { return fail(task) }
             respond(task, url: url, data: Data(document.html.utf8), mimeType: "text/html", extra: [

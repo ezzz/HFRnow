@@ -42,9 +42,11 @@ final class ReaderWebRecorder {
 protocol ReaderWebTesting {}
 
 extension ReaderWebTesting {
-    func makeController(transport: MockTransport, autoLoad: Bool = false) -> (ReaderWebController, ReaderWebRecorder) {
+    func makeController(
+        transport: MockTransport, autoLoad: Bool = false, warmsUp: Bool = false
+    ) -> (ReaderWebController, ReaderWebRecorder) {
         let controller = ReaderWebController(
-            imageFetcher: ReaderImageFetcher(transport: transport), autoLoadsThirdPartyImages: { autoLoad }
+            imageFetcher: ReaderImageFetcher(transport: transport), autoLoadsThirdPartyImages: { autoLoad }, warmsUp: warmsUp
         )
         let recorder = ReaderWebRecorder()
         controller.events = ReaderWebController.Events(

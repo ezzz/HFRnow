@@ -9,6 +9,9 @@ extension ReaderWebController: WKNavigationDelegate, WKUIDelegate {
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
         let url = navigationAction.request.url
+        if url == Self.warmURL, navigationAction.targetFrame?.isMainFrame == true, navigationAction.navigationType == .other {
+            return decisionHandler(.allow)
+        }
         if let url, let document, navigationAction.targetFrame?.isMainFrame == true,
            url == Self.pageURL(token: document.token), navigationAction.navigationType == .other {
             return decisionHandler(.allow)

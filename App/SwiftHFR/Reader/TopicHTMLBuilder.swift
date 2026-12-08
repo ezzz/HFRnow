@@ -65,6 +65,30 @@ enum TopicHTMLBuilder {
         "object-src 'none'", "manifest-src 'none'", "worker-src 'none'", "form-action 'none'", "base-uri 'none'"
     ].joined(separator: "; ")
 
+    /// The token of the warm document (`ReaderWebController+Warm`): no real document has it, tokens count up from 1, so what
+    /// `reader.js` reports from it is dropped as an older document's.
+    static let warmToken = -1
+
+    /// The document a reader's web view loads while its page is still being fetched (#1507): the same policy and stylesheet as a
+    /// page, no message. It carries no request to the forum and nothing of the member's.
+    static var warmDocument: String {
+        """
+        <!DOCTYPE html>
+        <html lang="fr" data-token="\(warmToken)">
+        <head>
+        <meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="\(contentSecurityPolicy)">
+        <meta name="referrer" content="no-referrer">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
+        <link rel="stylesheet" href="\(scheme)://resource/reader.css">
+        </head>
+        <body><main></main></body>
+        </html>
+
+        """
+    }
+
     /// The full document for `page`. `token` identifies this document so a late event of an older one is ignored.
     /// `separatorAfter` is the flag message: legacy draws a dashed line after it (not after the last message), so the
     /// unread messages start below it (`ObjCTopicMessageContentBuilder.m:25-33` @ 2440d79).
