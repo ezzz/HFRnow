@@ -202,7 +202,7 @@ struct ListLookHostedTests {
         for (list, row) in found where list != "title" {
             #expect(row.frame.minX >= 16, "\(list): the card starts at \(row.frame.minX)")
             #expect(row.frame.minX == favoris.frame.minX && row.frame.width == favoris.frame.width, "\(list) \(row.frame)")
-            #expect(row.beside != nil && row.beside != row.inside, "\(list): no card, \(row), \(row.trace)")
+            #expect(row.beside != nil && row.beside != row.inside, "\(list): no card, \(row)")
         }
     }
 
