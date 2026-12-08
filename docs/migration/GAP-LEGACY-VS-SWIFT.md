@@ -182,7 +182,7 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 
 | Id | Feature | Legacy behaviour | Legacy ref | SwiftHFR final | Lot/Feat | Gap | Source | H.1 |
 |---|---|---|---|---|---|---|---|---|
-| GAP-140 | Settings screen | One form: Général, Thème, Sujets, Filtrer, Notifications MP, Stockage MP, Maintenance, À propos. | AppSettingsView.swift:494-503 | Same Réglages content, sections owned by their lots; « Thème » is a row to its own screen (#1213) placed after Stockage MP (its place is open in #1686), and the Sécurité and Expérimental sections are added (#903). | LOT-119, LOT-170 | UX change | new UX: operator | b·operator |
+| GAP-140 | Settings screen | One form: Général, Thème, Sujets, Filtrer, Notifications MP, Stockage MP, Maintenance, À propos. | AppSettingsView.swift:494-503 | Same Réglages content, sections owned by their lots; « Thème » is a row to its own screen (#1213), now in the « Affichage » section right after « Général » with the other display settings (#1686, GAP-1686); the Sécurité and Expérimental sections are added (#903). | LOT-119, LOT-170 | UX change | new UX: operator | b·operator |
 | GAP-141 | Where settings live | `@AppStorage` keys, device only. | AppSettingsView.swift:86-109 | Same keys; synced ones mirrored to iCloud KVS. | LOT-060, LOT-172 | ported with changes | new UX: spec | b·operator |
 | GAP-142 | Light / dark / auto | "Automatique (iOS)" or manual Clair / Sombre. | AppSettingsView.swift:127-134 | Same options for native UI and reader, as three tiles: « Clair », « Sombre » and « Système » (the old « Automatique (iOS) »); see GAP-1213. **Kept despite the HIG** (Dark Mode: "Avoid offering an app-specific appearance setting"), by the operator's decision of 2026-11-07. | LOT-121 | same | port: ezzz Swift layer | a |
 | GAP-143 | Time-based auto theme | Day / night time cells, hidden. | PlusSettingsViewController.m:84-85 | Not in any spec. | — | not planned | — | — |
@@ -204,6 +204,7 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 | GAP-735 | Fête nationale overlay | None. | none @ 87fe0d1c | Première ouverture le 14/07 : buste de Marianne et feux d'artifice sur l'écran, « Fête nationale », 4 s, une fois par an, fermé d'un toucher ; rien avec Réduire les animations ou « Animations de saison » désactivé (docs/THEMES.md §5). | LOT-194 | UX change | new UX: operator | b·operator |
 | GAP-732 | Samain themes | None. | none @ 87fe0d1c | Du 01/10 au 31/10 : Spooktober soft ou abusé, arrivée « Spooktober est là ! », traversées (éclair, fantôme, sorcière) en soft ; du 01/11 au 07/11 une sorcière balaie l'écran et le thème est restauré ; rien avec Réduire les animations ou « Animations de saison » désactivé (docs/THEMES.md §5). | LOT-191 | UX change | new UX: operator | b·operator |
 | GAP-1663 | Default icon and theme | Primary icon `Icon-RedFace3D`; no theme gallery, the Legacy look. | SuperHFRplus.xcodeproj/project.pbxproj:1803, 6040, 6125 | With no setting carried over: « H plein cadre » (Liquid Glass) as the primary icon and « OG clair » as the theme; a stored or imported icon or theme is kept. | #1663 | ported with changes | operator 2026-12-04 | b·operator |
+| GAP-1686 | Réglages display section | « Général » holds the text size, compact mode and tab bar; « Thème » is its own section after « Général »; the app icon is the last row of « Général ». | `AppSettingsView.swift:376, 422` @ `87fe0d1c` | One « Affichage » section right after « Général »: Thème, Taille du texte, Mode compact, Réduire la tab bar au scroll, Icône. | #1686 | UX change | new UX: operator (#1686) | b·operator |
 
 ## Accounts
 
@@ -323,11 +324,11 @@ Gap issues: #1309 state views (needs a decision), #1310 haptics, #1311 row menus
 | same | 26 |
 | ported with changes | 70 |
 | ported with changes (engine only) | 1 |
-| UX change | 74 |
+| UX change | 75 |
 | new | 30 |
 | dropped | 3 |
 | not planned | 2 |
-| **Total** | **206** |
+| **Total** | **207** |
 
 ## Convergence notes
 
@@ -357,14 +358,14 @@ Decisions the UX review (H.1) has to make; each names its rows.
 
 Directive H.1 of [#368](https://github.com/ezzz/HFRnow/issues/368), `cloud/ui-convergence`, 2026-11-01. Four Sonnet agents classified the rows, one per group of screens, with legacy symbols checked at `2440d79`; Opus consolidated them. The per-row class is the `H.1` column above.
 
-### GAP rows of type `ported with changes`, `UX change` or `new` (174)
+### GAP rows of type `ported with changes`, `UX change` or `new` (175)
 
 | H.1 | Rows | Count |
 |---|---|---|
 | a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 134, 135, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420, 1678 | 53 |
 | a·master | 002, 093, 117, 150, 152, 210, 217, 219, 682, 713 | 10 |
 | b·needed | 024, 036, 056, 058, 070, 089, 133, 181, 192 | 9 |
-| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663, 1680, 1681 | 56 |
+| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663, 1680, 1681, 1686 | 57 |
 | b | 008, 009, 012, 014, 015, 028, 029, 034, 051, 057, 060, 061, 062, 063, 072, 073, 083, 085, 092, 094, 095, 097, 101, 113, 114, 118, 131, 146, 161, 163, 166, 193, 194, 195, 202, 203, 204, 209, 218, 229, 912, 1073, 1074, 1107, 1374, 1450 | 46 |
 
 The (b) rows include the ones the merged code already ships: 008, 009, 051, 060, 092, 163 (020, 022, 212 and 214 now follow legacy, so they are `a` or `a·master`). The `same` rows are (a).
