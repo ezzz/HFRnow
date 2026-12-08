@@ -68,16 +68,36 @@ public struct RehostClient: Sendable {
     }
 
     /// Deletes an uploaded image through its delete link (#1754), after the user confirmed: one cookie-less GET of the link, its
-    /// redirect not followed (FEAT-022 W3: 301 then the image is gone, `U04c`), then one GET of the image, whose 404 (`U04f`)
-    /// is the only proof. Nothing is retried. The link must be on the configured host, like the image.
+    /// redirect not followed (FEAT-022 W3: 301, `U04c`), then one GET of the image, whose 404 (`U04f`) is the only proof. W3
+    /// fetched both `?deleted` redirects before the image (`U04d`, `U04e`), so when the image is still served the redirects of
+    /// the link are followed on the same host (at most `maximumDeleteRedirects`) and the image is checked once more (ADR 0013
+    /// Amendment 8). Nothing is retried. The link and the image must be on the configured host.
     public func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion {
         let host = configuration.baseURL.host()?.lowercased()
         guard link.url.host()?.lowercased() == host, imageURL.host()?.lowercased() == host,
               imageURL.scheme?.lowercased() == "https" else { return .refused }
         // A failed GET may still have reached the host: the image check says what happened.
-        _ = try? await transport.perform(Self.probe(link.url))
-        guard !Task.isCancelled, let check = try? await transport.perform(Self.probe(imageURL)) else { return .unconfirmed }
-        return check.statusCode == 404 ? .deleted : .unconfirmed
+        let answer = try? await transport.perform(Self.probe(link.url))
+        if await imageIsGone(imageURL) { return .deleted }
+        var next = answer
+        var hops = 0
+        while hops < Self.maximumDeleteRedirects, !Task.isCancelled, let current = next, current.isRedirect,
+              let location = current.redirectLocation, location.scheme?.lowercased() == "https",
+              location.host()?.lowercased() == host {
+            hops += 1
+            next = try? await transport.perform(Self.probe(location))
+        }
+        guard hops > 0 else { return .unconfirmed }
+        return await imageIsGone(imageURL) ? .deleted : .unconfirmed
+    }
+
+    /// How many redirects of a delete link are followed: the two W3 met (`U04c`, `U04d`).
+    static let maximumDeleteRedirects = 2
+
+    /// The image answers 404 (`U04f`); anything else, an error or a cancellation, is no proof.
+    private func imageIsGone(_ imageURL: URL) async -> Bool {
+        guard !Task.isCancelled, let check = try? await transport.perform(Self.probe(imageURL)) else { return false }
+        return check.statusCode == 404
     }
 
     /// A cookie-less GET whose redirect is not followed and whose body is capped (the host's 404 is 236 bytes, `U04f`; an image

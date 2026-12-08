@@ -111,6 +111,7 @@ struct RehostClientRetentionTests {
     }
 
     @Test func anImageStillServedIsNotADelete() async throws {
+        // A 301 without a `Location`: nothing to follow.
         let transport = MockTransport(replies: [try Self.status(301, Self.link), try Self.status(200, Self.image)])
         let link = try #require(RehostDeleteLink(Self.link, host: "img3.super-h.fr"))
         #expect(try await client(transport).delete(link, of: try #require(URL(string: Self.image))) == .unconfirmed)
@@ -122,6 +123,35 @@ struct RehostClientRetentionTests {
         #expect(try await client(transport).delete(link, of: try #require(URL(string: Self.image))) == .deleted)
         let failing = MockTransport(replies: [.failure(.timedOut), .failure(.offline)])
         #expect(try await client(failing).delete(link, of: try #require(URL(string: Self.image))) == .unconfirmed)
+    }
+
+    /// W3 followed both `?deleted` redirects before the image check: when the image is still served, the client does too, on
+    /// the same host only, then checks again.
+    @Test func anImageStillServedFollowsTheLinksSameHostRedirectsThenChecksAgain() async throws {
+        let viewer = "https://img3.super-h.fr/image/AbCdF?deleted"
+        let viewerSlash = "https://img3.super-h.fr/image/AbCdF/?deleted"
+        let transport = MockTransport(replies: [
+            Self.redirect(Self.link, to: viewer), try Self.status(200, Self.image),
+            Self.redirect(viewer, to: viewerSlash), try Self.status(404, viewerSlash), try Self.status(404, Self.image)
+        ])
+        let link = try #require(RehostDeleteLink(Self.link, host: "img3.super-h.fr"))
+        #expect(try await client(transport).delete(link, of: try #require(URL(string: Self.image))) == .deleted)
+        #expect(await transport.requests.map(\.url.absoluteString) == [Self.link, Self.image, viewer, viewerSlash, Self.image])
+    }
+
+    @Test func aRedirectOffTheHostIsNotFollowed() async throws {
+        let transport = MockTransport(replies: [
+            Self.redirect(Self.link, to: "https://elsewhere.example/x"), try Self.status(200, Self.image)
+        ])
+        let link = try #require(RehostDeleteLink(Self.link, host: "img3.super-h.fr"))
+        #expect(try await client(transport).delete(link, of: try #require(URL(string: Self.image))) == .unconfirmed)
+        #expect(await transport.requests.count == 2)
+    }
+
+    private static func redirect(_ url: String, to location: String) -> Result<HTTPResponse, NetworkError> {
+        .success(HTTPResponse(
+            statusCode: 301, headers: ["Location": location], url: URL(string: url) ?? URL(fileURLWithPath: "/")
+        ))
     }
 
     @Test func nothingIsSentOffTheConfiguredHost() async throws {
