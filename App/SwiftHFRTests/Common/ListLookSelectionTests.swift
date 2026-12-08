@@ -50,4 +50,26 @@ struct ListLookSelectionTests {
         #expect(TopicRowCues.accent(flag: nil, isSuperFavorite: true) == .superFavorite)
         #expect(MessageRowView.rowTint(isUnread: true) != nil)
     }
+
+    /// #1679: the tap of a stack (compact width) is the moment before the push, not a row that stays selected: no tint there; the split
+    /// (regular width) keeps it, and a list that does not opt in keeps it everywhere.
+    @Test func aStackRowDoesNotDrawTheSelectionTintButASplitRowDoes() {
+        let draws = ListLookRow.drawsSelection
+        #expect(!draws(true, true, .compact), "a tapped row of a stack")
+        #expect(draws(true, true, .regular), "the selected row beside the reader keeps the #1347 tint")
+        #expect(draws(true, true, nil), "no size class: the split's rule")
+        #expect(draws(true, false, .compact), "a list that does not opt in")
+        #expect(!draws(false, true, .regular) && !draws(false, false, .compact), "an unselected row never draws it")
+    }
+
+    /// The two lists whose rows open a reader (topics, Messages) opt in; the call is not repeated elsewhere (#836: one rule, in
+    /// `ListLookRow`).
+    @Test func theTopicAndMessageListsOptIn() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "SwiftHFR")
+        for file in ["Navigation/TopicListView.swift", "Messages/MessageListView.swift"] {
+            let text = try String(contentsOf: root.appending(path: file), encoding: .utf8)
+            #expect(text.contains("selectionIsTransientInStack: true"), "\(file) must opt in")
+        }
+    }
 }

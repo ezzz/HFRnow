@@ -100,29 +100,42 @@ private struct ListLookRows: ViewModifier {
 
 /// The background of a row a list can select: both looks draw a light tint (`ListLook.rowBackground`). The dense look's clear
 /// row would hide the list's selection, and the classic look's system fill is solid.
-private struct ListLookRow: ViewModifier {
+struct ListLookRow: ViewModifier {
     let isSelected: Bool
     var isAlternate = false
+    var selectionIsTransientInStack = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.backgroundProminence) private var backgroundProminence
 
+    /// Whether the row draws the selection tint (#1679). In a stack (compact width: iPhone, no list column next to the reader) the
+    /// selection of a tap is the moment before the push, not a row that stays selected, and the tint flashed as « un gros bloc de
+    /// couleur »: the row keeps its own background and the system's press highlight. The split view keeps the tint of #1347. Legacy
+    /// marks a row selected only by the open topic's id (`isSelected`, `Common.swift:3395-3397` @ 87fe0d1c), never by the tap.
+    static func drawsSelection(isSelected: Bool, transientInStack: Bool, sizeClass: UserInterfaceSizeClass?) -> Bool {
+        isSelected && !(transientInStack && sizeClass == .compact)
+    }
+
     @ViewBuilder func body(content: Content) -> some View {
+        let drawn = Self.drawsSelection(
+            isSelected: isSelected, transientInStack: selectionIsTransientInStack, sizeClass: sizeClass
+        )
         if appearance.listColors != nil {
             // #842: a gallery theme's row and selection, in this look (`themedListRow`).
-            content.themedListRow(isSelected: isSelected, isAlternate: isAlternate)
+            content.themedListRow(isSelected: drawn, isAlternate: isAlternate)
         } else {
             // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
             // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
             // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
             // that is for its solid fill. On the light tint the text keeps its normal colours.
             content
-                .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
+                .environment(\.backgroundProminence, drawn ? .standard : backgroundProminence)
                 .listRowBackground(
                     look.rowBackground(
-                        isSelected: isSelected, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
+                        isSelected: drawn, scheme: scheme, contrast: contrast, cardFill: appearance.lightCardFill(scheme)
                     )
                 )
                 .lightStyleSeparators()
@@ -142,7 +155,11 @@ extension View {
 
     /// The background of a row of a list with a selection (Catégories, the topic lists, Messages): the selected row keeps a
     /// highlight in the dense look (#1107, iPad columns). `isAlternate` marks every other row for the table look (LOT-193).
-    func listLookRow(isSelected: Bool, isAlternate: Bool = false) -> some View {
-        modifier(ListLookRow(isSelected: isSelected, isAlternate: isAlternate))
+    /// `selectionIsTransientInStack`: the list's rows open a reader beside it in a split and push it in a stack (topics, Messages):
+    /// in a stack the tapped row does not take the selection tint (#1679).
+    func listLookRow(isSelected: Bool, isAlternate: Bool = false, selectionIsTransientInStack: Bool = false) -> some View {
+        modifier(ListLookRow(
+            isSelected: isSelected, isAlternate: isAlternate, selectionIsTransientInStack: selectionIsTransientInStack
+        ))
     }
 }
