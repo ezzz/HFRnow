@@ -69,9 +69,10 @@ enum PhoneDisplayPolicy {
     /// thumb reach (beta feedback on #372). Legacy moves its lists' « Actualiser » and adds a « Retour » there; SwiftHFR has
     /// neither (#1206, #1239, #1558): today only `AccountMenuButton.placement(on:)` reads it.
     ///
-    /// Cover-only, not `barsInSideColumn`, by the operator's decision (2026-12-08, #1549). On the inner screen in landscape the
-    /// controls stay where they are: the sidebar is shown on the left there, so no « Retour » is needed, and one would only empty
-    /// the right column. A window of another kind with a one-sided inset stays as it is too, until a reproducible scenario exists.
+    /// Cover-only, not `barsInSideColumn`, by the operator's decision of 2026-12-08 (option A on #1549, which replaces the
+    /// decision form's B of the same day). On the inner screen in landscape the account button stays at the top: the sidebar is
+    /// shown on the left there, so legacy's « Retour » has no use (it would only empty the right column). A window of another kind
+    /// with a one-sided inset stays as it is too, until a reproducible scenario exists.
     static func placesThumbActionsAtBottom(kind: PhoneDisplayKind) -> Bool {
         kind == .duoCover
     }
