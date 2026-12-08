@@ -1,0 +1,7 @@
+{"captures": [
+  {"raw": "t44688-p193-anon", "id": "R1739a", "slug": "topic-page-bbcode-nesting-tests", "ext": "html", "private": false},
+  {"raw": "perma-2489338", "id": "R1739b", "slug": "", "ext": null, "private": false},
+  {"raw": "perma-2494690", "id": "R1739c", "slug": "", "ext": null, "private": false},
+  {"raw": "quote-2489338-user1", "id": "R1739d", "slug": "quote-form-nested-quotes-message", "ext": "html", "private": false},
+  {"raw": "quote-2494690-user1", "id": "R1739e", "slug": "quote-form-quotes-in-quotes-message", "ext": "html", "private": false}
+]}

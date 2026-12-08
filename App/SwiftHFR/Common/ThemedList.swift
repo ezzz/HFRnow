@@ -46,8 +46,15 @@ struct ThemedTableColors {
 }
 
 extension ThemeAppearance {
-    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all).
+    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all). Built once
+    /// per theme (#1501): two reads of one appearance, or of two equal ones, return the same colour objects.
     var listColors: ThemedListColors? {
+        // Legacy has nothing to build: no lock, no key.
+        guard themeVariants != nil else { return nil }
+        return ThemedListColorsCache.shared.colors(for: self)
+    }
+
+    func buildListColors() -> ThemedListColors? {
         guard let screen = themeColor(\.background), let row = themeColor(\.surface), let selectedRow = themeColor(\.selection),
               let separator = themeColor(\.separator),
               let text = themeColor(\.textPrimary), let secondaryText = themeColor(\.textSecondary),
@@ -126,9 +133,10 @@ struct ThemedListRow: ViewModifier {
     var position: GroupRowPosition?
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.listLook) private var look
+    @Environment(\.colorScheme) private var scheme
 
-    /// Legacy keeps `content` as is; only a change between Legacy and a theme changes the structure, which the user asked for
-    /// (as `appScreenBackground()`), never a flip of appearance (the colours are dynamic).
+    /// Legacy keeps `content` as is, but for the values « Doux » sets on a section's rows (#1221); only a change between Legacy and
+    /// a theme changes the structure, which the user asked for (as `appScreenBackground()`), never a flip of appearance.
     @ViewBuilder func body(content: Content) -> some View {
         if let colors = appearance.listColors {
             let separator = Color(uiColor: colors.separator)
@@ -136,6 +144,13 @@ struct ThemedListRow: ViewModifier {
                 .listRowBackground(rowBackground(colors))
                 .listRowSeparatorTint(separator)
                 .listSectionSeparatorTint(separator)
+        } else if position != nil {
+            // « Doux » (#1221): the rows of a section card (`ThemedRows`), warm under that style, the system's otherwise (nil values,
+            // the dense look's clear row). A row with no `position` (the iPad sidebar, no card) keeps its content. The structure
+            // depends on `position` alone, so a style change only changes values.
+            content
+                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+                .lightStyleSeparators()
         } else {
             content
         }

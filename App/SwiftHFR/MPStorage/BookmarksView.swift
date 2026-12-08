@@ -12,6 +12,7 @@ struct BookmarksView: View {
     let environment: AppEnvironment
     @Environment(\.listDensity) private var density
     @Environment(\.openTopicInDetail) private var openInDetail
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
 
     init(mpStorage: MPStorageSyncModel?, selection: BookmarkSelection, environment: AppEnvironment) {
         _model = State(initialValue: BookmarksModel(mpStorage: mpStorage, selection: selection))
@@ -24,7 +25,7 @@ struct BookmarksView: View {
             Group {
                 switch model.state {
                 case .signedOut:
-                    Text("Connecte-toi pour voir tes bookmarks.").foregroundStyle(.secondary)
+                    EmptyView()
                 case .notSyncing:
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Stockage MP désactivé", systemImage: "tray").scaledFont(.headline)
@@ -38,6 +39,7 @@ struct BookmarksView: View {
             .listLookRows()
         }
         .listLook()
+        .overlay { placeholder }
         .navigationTitle("Bookmarks")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -52,8 +54,17 @@ struct BookmarksView: View {
                 }
             }
         }
-        .refreshable { await model.refresh() }
+        .pullToRefresh(isRefreshing: model.isRefreshing) { await model.refresh() }
         .task { await model.load() }
+    }
+
+    /// What stands in for the rows: the sign-in prompt, or the empty list (the shared states, #1553).
+    @ViewBuilder private var placeholder: some View {
+        if let prompt = model.signInPrompt(current: accounts?.current) {
+            SignInPromptView(prompt: prompt, refresh: model.refresh)
+        } else if model.state == .syncing, model.bookmarks.isEmpty {
+            EmptyStateView(title: "Aucun bookmark", symbol: "bookmark", refresh: model.refresh)
+        }
     }
 
     @ViewBuilder
@@ -62,15 +73,15 @@ struct BookmarksView: View {
             StatusLabel(text: "Erreur : \(error)", symbol: "exclamationmark.triangle.fill", tint: .accessibleError)
         }
         let bookmarks = model.bookmarks
-        if bookmarks.isEmpty {
-            Text("Aucun bookmark").foregroundStyle(.secondary)
-        } else {
-            ForEach(bookmarks) { bookmark in
+        if !bookmarks.isEmpty {
+            ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
+                    .buttonStyle(.plain)
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
-                    // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint).
-                    .listLookRow(isSelected: isSelected(bookmark))
+                    // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint),
+                    // the table theme's alternate rows as the other lists.
+                    .listLookRow(isSelected: isSelected(bookmark), isAlternate: index.isMultiple(of: 2) == false)
                     .accessibilityAddTraits(isSelected(bookmark) ? .isSelected : [])
             }
             .onDelete { offsets in

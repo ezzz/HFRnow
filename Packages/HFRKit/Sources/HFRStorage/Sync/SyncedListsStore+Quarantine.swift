@@ -324,14 +324,17 @@ extension SyncedListsStore {
         let owner = owner
         let stale = stale
         let synced = synced
+        let erasures = erase.pending
         let unsaved = unsaved
         do throws(SmallStoreError) {
             _ = try device.mutate { document throws(SmallStoreError) in
-                guard document.owner != owner || document.stale != stale || document.synced != synced || !unsaved.isEmpty
+                guard document.owner != owner || document.stale != stale || document.synced != synced
+                    || document.erasures != erasures || !unsaved.isEmpty
                 else { return false }
                 document.owner = owner
                 document.stale = stale
                 document.synced = synced
+                document.erasures = erasures
                 for (holder, entry) in unsaved {
                     var merged = document.quarantine[holder] ?? entry
                     merged.values.merge(entry.values) { _, new in new }

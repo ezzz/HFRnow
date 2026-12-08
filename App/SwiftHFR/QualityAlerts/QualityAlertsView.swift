@@ -12,18 +12,19 @@ struct QualityAlertsView: View {
     let environment: AppEnvironment
     /// Opens a row's topic as the entry's reader: beside the list in the regular-width iPad split (#685), over it on the Plus tab.
     @Environment(\.openTopicInDetail) private var openTopicInDetail
-    /// This screen has asked for its list. Per screen, not on the model: legacy builds a new view model on every push
-    /// (`PlusTab.swift:38`, `AQPlusView.swift:337, 436-441` @ 87fe0d1c), so each visit fetches and marks the list seen, while coming
-    /// back from a message keeps the screen and its list.
-    @State private var hasRequestedList = false
+    /// This screen's visit: it has asked for its list once, whatever the number of appearances.
+    @State private var visit: QualityAlertsVisit
+
+    init(model: QualityAlertsModel, environment: AppEnvironment) {
+        self.model = model
+        self.environment = environment
+        _visit = State(initialValue: QualityAlertsVisit(model: model))
+    }
 
     var body: some View {
         List {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
-                if let failure = model.failure, !model.rows.isEmpty {
-                    Label(failure.title, systemImage: "exclamationmark.triangle").foregroundStyle(.themedError)
-                }
                 ForEach(model.rows) { row in
                     QualityAlertRow(row: row, now: .now) {
                         if let target = row.target { openTopicInDetail?(target, title: row.title) }
@@ -33,51 +34,37 @@ struct QualityAlertsView: View {
             .listLookRows()
         }
         .listLook()
-        .overlay {
-            QualityAlertsPlaceholder(model: model)
-        }
+        .overlay { placeholder }
+        // The failure of a reload that kept its rows: the shared banner with its retry (#1553).
+        .listScreenFooter(loader: model.loader, retry: model.load)
         .navigationTitle("Alertes Qualitay")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Actualiser", systemImage: "arrow.clockwise") { Task { await model.load() } }
-                    .disabled(model.isLoading)
+                Button { Task { await model.load() } } label: {
+                    Label { Text("Actualiser") } icon: { ToolbarRefreshIcon(isLoading: model.isLoading) }
+                }
+                .disabled(model.isLoading)
             }
         }
         .appScreenBackground()
-        .task {
-            guard !hasRequestedList else { return }
-            hasRequestedList = true
-            await model.load()
-            // A tab switch cancels this task and the load with it: the next appearance asks again (legacy's request outlives the view).
-            if Task.isCancelled { hasRequestedList = false }
-        }
-        .refreshable { await model.load() }
+        .pullToRefresh(isRefreshing: model.isLoading) { await model.load() }
+        .sceneAwareListLoad(visit, id: 0)
     }
-}
 
-/// What stands in for the rows: the spinner of the first load, the failure with its retry, or the empty list.
-private struct QualityAlertsPlaceholder: View {
-    let model: QualityAlertsModel
-
-    var body: some View {
-        if model.rows.isEmpty {
-            if model.isLoading || !model.hasLoaded {
-                ProgressView()
-            } else if let failure = model.failure {
-                ContentUnavailableView {
-                    Label(failure.title, systemImage: "bell.slash")
-                } description: {
-                    Text(failure.detail)
-                } actions: {
-                    if failure != .unavailable {
-                        Button("Réessayer") { Task { await model.load() } }
-                            .appProminentButtonStyle()
-                    }
-                }
-            } else {
-                ContentUnavailableView("Aucune AQ", systemImage: "bell")
-            }
+    /// What stands in for the rows: the build without an address, the empty list, or the first load's spinner or failure.
+    @ViewBuilder private var placeholder: some View {
+        if model.isUnavailable {
+            ContentUnavailableView(
+                "Alertes Qualitay indisponibles", systemImage: "bell.slash",
+                description: Text("Cette version n'a pas d'adresse pour le service des Alertes Qualitay.")
+            )
+        } else if model.loader.value?.isEmpty == true {
+            EmptyStateView(title: "Aucune AQ", symbol: "bell", refresh: model.load)
+        } else if model.rows.isEmpty {
+            ScreenStateView(
+                state: ScreenLoadState(error: model.failure, isLoading: model.isLoading || !model.hasLoaded), retry: model.load
+            )
         }
     }
 }

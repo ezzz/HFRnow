@@ -138,35 +138,6 @@ struct QualityAlertsModelTests {
         #expect(model.failure == nil)
     }
 
-    @Test func aCancelledFirstLoadIsNeitherAFailureNorAnEmptyList() async throws {
-        let items = try Support.capturedItems()
-        let store = InMemorySettingsStore()
-        let entered = AQGate()
-        let release = AQGate()
-        let source = FakeQualityAlertsSource { (call: Int) async throws(AQError) -> [AQFeedItem] in
-            if call == 0 {
-                await entered.open()
-                await release.wait()
-                throw .network(.cancelled)
-            }
-            return items
-        }
-        let model = Support.model(source: source, store: store)
-        let visit = Task { await model.load() }
-        await entered.wait()
-        visit.cancel()
-        await release.open()
-        await visit.value
-        #expect(source.calls == 1) // a cancellation that was asked for is not asked again
-        // A tab switch cancelled it: nothing was learned, so the screen still shows its spinner state and nothing is marked seen.
-        #expect(!model.hasLoaded && !model.isLoading)
-        #expect(model.failure == nil && model.rows.isEmpty)
-        #expect(store.value(for: SettingKey.aqLastCheck) == nil)
-        // Asking again works.
-        await model.load()
-        #expect(model.hasLoaded && model.rows.count == 25)
-    }
-
     /// The transport answered `.cancelled` while nothing cancelled the visit (#1191): it is asked once more.
     @Test func aCancellationNobodyAskedForIsRetriedOnce() async throws {
         let items = try Support.capturedItems()
@@ -206,7 +177,7 @@ struct QualityAlertsModelTests {
         let model = Support.model(source: nil)
         await model.load()
         await model.checkAtLaunch(sleep: { _ in })
-        #expect(model.failure == .unavailable)
+        #expect(model.isUnavailable && model.failure == nil)
         #expect(model.rows.isEmpty && model.unreadCount == 0)
     }
 

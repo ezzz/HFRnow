@@ -29,7 +29,13 @@ struct MessageContentOracleTests {
             let embedded = try Self.linksLegacyEmbedded(in: content.html)
             try #require(embedded.count == legacy.embeds, "\(label): links legacy turned into iframes")
 
-            #expect(Self.compact(try Self.text(of: content.html, excluding: embedded)) == legacy.text, "\(label): visible text")
+            // Difference 8 (LOT-034, #755): legacy `LinkItem.m:74` @ 2440d79 deleted every `---------------` of a message, the
+            // underlines members type included (`R1739a` messages 19 and 37); the normalizer keeps them. Removed the same way
+            // here, before the whitespace, and counted (LESSONS 51).
+            let ourText = try Self.text(of: content.html, excluding: embedded)
+            let dashRuns = ourText.ranges(of: Self.legacyDeletedDashes).count
+            #expect(dashRuns == Self.memberDashRuns["\(caseID) \(expected.index)", default: 0], "\(label): typed dash runs")
+            #expect(Self.compact(ourText.replacing(Self.legacyDeletedDashes, with: "")) == legacy.text, "\(label): visible text")
             #expect(content.images.map(Self.imageKey) == legacy.images, "\(label): images")
             #expect(content.smileys.filter { $0.kind == .custom }.map(Self.smileyKey) == legacy.customSmileys, "\(label): custom smileys")
             #expect(
@@ -57,6 +63,11 @@ struct MessageContentOracleTests {
 
     /// The LOT-003 oracles computed with other settings (`Fixtures/LOT-003-settings`, LOT-003 "other settings values").
     static let settingsCases = ["R21-sig-noimg-novid", "R26-sig", "R28-noimg-novid"]
+
+    /// What legacy deleted in a body (`LinkItem.m:74` @ 2440d79): fifteen dashes, wherever they are.
+    static let legacyDeletedDashes = String(repeating: "-", count: 15)
+    /// The bodies where members typed fifteen dashes or more, by « case index », with the number of runs legacy deleted.
+    static let memberDashRuns = ["R1739a 19": 4, "R1739a 37": 1]
 
     @Test("The settings case list covers the LOT-003-settings map (LOT-070 gate A)")
     func settingsCasesCoverTheMap() throws {
@@ -115,10 +126,12 @@ struct MessageContentOracleTests {
             }
         }
         // P03m is R21's page again (same 40 posts, flag added): it adds exactly R21's share (9, 9, 5, 154, 1).
-        #expect(signatures == 134)
+        // R1739a (#1739) adds 37 signatures, no custom smiley, 1 message with images and 720 links (the nesting tests repeat
+        // two links in every block).
+        #expect(signatures == 171)
         #expect(withCustomSmileys == 112)
-        #expect(withImages == 41)
-        #expect(links == 638)
+        #expect(withImages == 42)
+        #expect(links == 1358)
         // The `http://G3Ferrari / Optima` link of R20, R21 and P03m message 0 (HFR-PROTOCOL §6c LOT-034): the only legacy
         // link whose href is not a URL. A regression rejecting a class of real links would raise this count (LESSONS 51).
         #expect(unresolvable == 3)
