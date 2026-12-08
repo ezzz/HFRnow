@@ -178,8 +178,12 @@ struct GlassLeftoversTests {
             classes(of: screen.window).contains { $0.contains("ScrollPocketBarInteraction") }
         }
         #expect(found)
+        // The bar is on screen at rest since #1692, so it no longer appears only once the search has started: `submit` runs its
+        // task on a later turn, and the phase leaves `.library` then. Wait for it (the old bar was shown only for a search, so
+        // finding it was waiting for it).
+        let searching = try await eventually(screen.window) { (screen.model as? SmileyPickerModel)?.search?.isSearching == true }
+        #expect(searching, "the search never left the catalogue")
         record(screen.window, name: "smiley", scheme: scheme)
-        #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == true)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.7)
         #expect(!page.isEmpty)
