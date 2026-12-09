@@ -19,11 +19,12 @@ struct ReaderBottomBarTests {
 
     @Test func atTheEndOfAPageTheBubbleAndTheRefreshAppear() {
         #expect(ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false, pageBubble: true)
-            == State(showsPageBubble: true, showsRefresh: true, canGoPrevious: true, canGoNext: true, offersPageBubble: true))
+            == State(showsPageBubble: true, showsRefresh: true, canGoPrevious: true, canGoNext: true, offersPageBubble: true,
+                prominent: .next))
     }
 
     /// Issue #965: ‹ is greyed and disabled on the first page, › on the last, mid-page and at the end of the page alike; elsewhere
-    /// both carry the accent. No pill is filled with the accent any more (no "promoted" state exists).
+    /// both carry the accent. The filled pill of the end of a page is `State.prominent` (#1830), tested apart.
     @Test(arguments: [false, true])
     func theArrowsAreGreyedAtTheFirstAndLastPage(atPageEnd: Bool) {
         func state(_ page: Int, of max: Int) -> State {
