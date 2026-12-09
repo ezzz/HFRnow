@@ -2,7 +2,6 @@ import HFRModels
 import SwiftUI
 import WebKit
 
-
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
 // end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
 // end, an optional "N / M" bubble (#1690), a pull past the end refreshes (#820); the page runs under the glass bars; videos on tap
