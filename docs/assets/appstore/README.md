@@ -15,7 +15,7 @@ The language of the `:o` social preview (#1380), not the README hero's: an App S
 | Kicker | One monospace line above a rule: `02/07 · CATÉGORIES` (`/08` on the wide sizes), and the `:o` signature on the right |
 | Screenshot | The whole capture, never cropped, in a plain dark slab with rounded corners: no maker's detail (no island, button or lens), no device name |
 | Hero card | Card 1 only (`layout: hero`): 13 units of type against 12, each sentence wraps on its own, at most 3 lines a sentence and 5 in all; `render.js` refuses more |
-| Panorama | Cards 6 and 7 (`span`): one flat accent band crossing the seam, each card showing its half; every card still holds its own whole capture, never cropped. Drop `span` from `screens.json` to remove it |
+| Panorama | Cards 6 and 7 (`span`): one flat accent disc centred on the seam, half on each card, behind the slab and under the caption, so it runs from card 6 into card 7 and each card still reads alone; every card still holds its own whole capture, never cropped. Drop `span` from `screens.json` to remove it |
 | Tone | The forum's own voice: short, concrete, no superlative. A caption says only what its capture shows and the default build does |
 
 ## Screens and captions (operator decisions of 2026-12-09, #1381)

@@ -4,7 +4,7 @@
      headline, a monospace kicker. One page for every screen and every size: the viewport is the output size, and every
      measure derives from it.
      Query: shot (image path; absent or missing file: a labelled placeholder), kicker, caption (*word* = accent colour,
-     | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right: a band that continues across the seam with the neighbouring card), index, total, ratio (width/height of the expected capture, placeholder only).
+     | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right: half of one disc that runs across the seam into the neighbouring card), index, total, ratio (width/height of the expected capture, placeholder only).
      The page sets body[data-ready] when laid out body[data-placeholder] when it drew a placeholder,
      body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 3 lines, more than 5 lines in all, or a word wider than the column), and body[data-fonts-missing]
      when Inter or JetBrains Mono did not load. -->
@@ -25,9 +25,9 @@
   body.hero h1 { font-size: calc(13 * var(--u)); line-height: .98; letter-spacing: -.05em; }
   body.hero h1 span { display: block; }
   body.hero h1 span + span { margin-top: calc(2.2 * var(--u)); }
-  /* Two neighbouring cards: one band, 200 % of a card wide, each card showing its own half. Flat, behind the slab. */
-  .band { position: absolute; top: 58%; height: calc(15 * var(--u)); width: 200vw; background: var(--accent); z-index: 0; }
-  body.span-left .band { left: 50vw; } body.span-right .band { left: -100vw; width: 150vw; }
+  /* Two neighbouring cards (`span`): one flat accent disc centred on the seam, half on each card, behind the slab and below the
+     caption, sized in `place()` from the space under the caption so it fits at every size. */
+  .disc { position: absolute; border-radius: 50%; background: var(--accent); z-index: 0; }
   .kicker, h1, .device { position: relative; z-index: 1; }
   h1 em { font-style: normal; color: var(--accent); }
   /* The whole capture, in a plain dark slab with rounded corners (no maker's detail), as large as the space under the caption allows. */
@@ -39,7 +39,7 @@
     background: repeating-linear-gradient(135deg, #e9e3d8 0 calc(3 * var(--u)), #f3eee4 0 calc(6 * var(--u))); }
 </style></head>
 <body>
-<div class="band" id="band" hidden></div>
+<div class="disc" id="disc" hidden></div>
 <div class="kicker"><span id="kicker"></span><b>:o</b></div>
 <h1 id="caption"></h1>
 <div class="device" id="device"></div>
@@ -49,7 +49,7 @@ const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>':
 document.body.className = ['paper', 'orange', 'ink'].includes(q.get('ink')) ? q.get('ink') : 'paper';
 const hero = q.get('layout') === 'hero', span = q.get('span');
 if (hero) document.body.classList.add('hero');
-if (span === 'left' || span === 'right') { document.body.classList.add('span-' + span); document.getElementById('band').hidden = false; }
+if (span === 'left' || span === 'right') document.getElementById('disc').hidden = false;
 const index = q.get('index'), total = q.get('total');
 document.getElementById('kicker').textContent = (index ? `${String(index).padStart(2, '0')}${total ? '/' + String(total).padStart(2, '0') : ''} · ` : '') + (q.get('kicker') || '');
 const captionHTML = esc(q.get('caption') || '').replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -89,6 +89,15 @@ const place = (content, ratio) => document.fonts.ready.then(() => {
   const height = Math.min(box.height - bezel, (box.width - bezel) / ratio);
   slab.style.width = (height * ratio + bezel) + 'px';
   slab.style.height = (height + bezel) + 'px';
+  if (span === 'left' || span === 'right') {
+    // The disc is centred on the seam (the right edge of the left card, the left edge of the right card), vertically in the
+    // space under the caption; as wide as that space allows, and at most 80 % of the card width.
+    const top = box.top, room = innerHeight - top, r = Math.min(room / 2, 0.8 * innerWidth);
+    const disc = document.getElementById('disc');
+    disc.style.width = disc.style.height = 2 * r + 'px';
+    disc.style.top = top + room / 2 - r + 'px';
+    disc.style.left = (span === 'left' ? innerWidth - r : -r) + 'px';
+  }
   done();
 });
 const placeholder = (why) => {
