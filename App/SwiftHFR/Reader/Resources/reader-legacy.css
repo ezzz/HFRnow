@@ -2,7 +2,7 @@
    every other theme keeps `reader.css` alone). Loaded after `reader.css`, and every rule below is scoped to `:root:not([data-app-theme])`:
    the app removes `data-app-theme` under Legacy and sets it under a gallery theme (`ThemeAppearance.readerScript`), so a live theme switch
    adds or drops these rules with no reload. What `reader.css` keeps under Legacy, as recorded differences (GAP rows of the PR): Dynamic Type
-   and the text size (`--px`), the « Nouveau » line, the « Cité N× » pill, the seasonal overlays, `--me-bar`, the contrast floors.
+   and the text size (`--px`), the « Cité N× » pill, the seasonal overlays, the contrast floors; the « Nouveau » line and `--me-bar` are dropped under Legacy (below).
 
    Legacy loads one sheet, `style-liste-light.css` (`Classes/ObjCTopicHTMLRenderer.m:28` @ 87fe0d1c; `style-liste-dark.css` is dead,
    `OnlineMessagesTableViewController.m:1626-1630`, and is not ported). Classic and modern are 8 variables set over it by
@@ -64,4 +64,26 @@
 }
 :root:not([data-app-theme]) .message .content {
   padding-top: var(--message-content-padding-top);
+}
+
+/* The new-message line (operator, 2026-12-09, #1832: GAP-807 / GAP-1681 do not apply under Legacy): legacy's own, `.separator1`,
+   `style-liste-light.css:134-136`, a 2 px solid line in both looks, no label and no margin (`--color-separator-new-message` is the pseudo
+   grey at 50 %, `ObjCTopicHTMLRenderer.m:60, 93`, here `--secondary`, as `reader.css` already does), and the message above keeps its own
+   bottom rule: legacy draws both, the next header's rule 5 px lower (`:153-161`). */
+:root:not([data-app-theme]) .separator1 {
+  margin: 0;
+  border-top: 2px solid var(--separator-new);
+}
+:root:not([data-app-theme]) .separator1::after {
+  content: none;
+}
+:root:not([data-app-theme]) .message:has(+ .separator1) {
+  border-bottom-width: 1px;
+}
+
+/* An own post is marked as legacy marks it (#1466's toned-down `--me-bar` is dropped under Legacy): the header tint above and the 2 px
+   bar in the full accent, `--color-action`, on its header and content (`style-liste-light.css:318-322, 616-621`). */
+:root:not([data-app-theme]) .message.me .header,
+:root:not([data-app-theme]) .message.me .content {
+  border-left-color: var(--action);
 }

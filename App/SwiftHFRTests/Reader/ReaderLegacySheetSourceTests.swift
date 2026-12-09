@@ -121,4 +121,16 @@ struct ReaderLegacySheetSourceTests {
         // The dead dark sheet is not ported (#1832 citation fix).
         #expect(!controller.contains("style-liste-dark") && !builder.contains("href=\"\\(scheme)://resource/style-liste"))
     }
+
+    /// Operator, 2026-12-09: no « Nouveau » chip and no toned-down own-post bar under Legacy.
+    @Test func theNewLineIsLegacysAndTheOwnBarIsTheAccent() throws {
+        let sheet = try Self.legacySheet()
+        let line = try #require(Self.body(of: ":root:not([data-app-theme]) .separator1", in: sheet))
+        #expect(line.contains("border-top: 2px solid") && line.contains("margin: 0"))
+        let chip = try #require(Self.body(of: ":root:not([data-app-theme]) .separator1::after", in: sheet))
+        #expect(chip.contains("content: none"))
+        #expect(sheet.contains(":root:not([data-app-theme]) .message:has(+ .separator1)"))
+        #expect(!sheet.contains("--me-bar"))
+        #expect(sheet.contains("border-left-color: var(--action)"))
+    }
 }
