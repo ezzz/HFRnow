@@ -146,8 +146,11 @@ struct ThemeLightStyleTests {
         #expect(store.rawValue(forKey: "theme_light_style") == nil)
         model.lightStyle = .doux
         #expect(store.value(for: SettingKey.lightStyle) == .doux)
-        #expect(model.appearance.lightStyle == .doux)
         #expect(ThemeSettingsModel(store: store).lightStyle == .doux)
+        // Legacy draws legacy's white whatever is stored (#1842); another theme's appearance carries the stored style again.
+        #expect(model.appearance.lightStyle == .blanc)
+        model.select(model.catalog.theme(id: "og-gris"))
+        #expect(model.appearance.lightStyle == .doux)
     }
 
     @Test func anUnknownStoredLightStyleReadsAsBlanc() {
@@ -158,9 +161,10 @@ struct ThemeLightStyleTests {
     // MARK: The controls follow « Thème »
 
     @Test func eachModeShowsOnlyItsOwnControls() {
-        #expect(ThemeSettingsModel.Mode.light.controls == [.lightStyle])
+        // No « Style du thème clair »: Legacy draws legacy's white only (#1842).
+        #expect(ThemeSettingsModel.Mode.light.controls.isEmpty)
         #expect(ThemeSettingsModel.Mode.dark.controls == [.darkStyle, .darkBrightness])
-        #expect(ThemeSettingsModel.Mode.system.controls == [.lightStyle, .darkStyle, .darkBrightness])
+        #expect(ThemeSettingsModel.Mode.system.controls == [.darkStyle, .darkBrightness])
     }
 
     // MARK: The tiles

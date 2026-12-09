@@ -52,10 +52,12 @@ struct SwiftHFRApp: App {
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }
         ))
-        _theme = State(initialValue: ThemeSettingsModel(store: UserDefaultsSettingsStore()))
+        let theme = ThemeSettingsModel(store: UserDefaultsSettingsStore())
+        _theme = State(initialValue: theme)
         _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
         let legacyImport = LegacyImportModel(importer: LegacyImportServices.liveImporter)
-        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore())
+        // Legacy draws no seasonal overlay (THEMES.md §3, #1842): the seasonal model asks the theme model.
+        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore(), overlaysSuppressed: { theme.theme.isLegacy })
         let appLock = AppLockModel(store: UserDefaultsSettingsStore(), authenticator: LocalAuthenticationAuthenticator())
         _legacyImport = State(initialValue: legacyImport)
         _seasonal = State(initialValue: seasonal)

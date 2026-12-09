@@ -40,21 +40,19 @@ final class ThemeSettingsModel {
             }
         }
 
-        /// The Legacy controls this mode shows below the tiles, besides the accent hue (#1213): the light style for light, the dark
-        /// style and brightness for dark, both groups when following iOS.
+        /// The Legacy controls this mode shows below the tiles, besides the accent hue (#1213): the dark style and brightness for
+        /// dark and when following iOS, none for light. « Style du thème clair » is not among them: Legacy draws legacy's white
+        /// only (THEMES.md §3, #1842).
         var controls: [ThemeControl] {
             switch self {
-            case .light: [.lightStyle]
-            case .dark: [.darkStyle, .darkBrightness]
-            case .system: [.lightStyle, .darkStyle, .darkBrightness]
+            case .light: []
+            case .dark, .system: [.darkStyle, .darkBrightness]
             }
         }
     }
 
     /// A Legacy control of the "Thème" screen that depends on the mode (#1213).
     enum ThemeControl: Hashable {
-        /// The « Style du thème clair » picker, with its preview.
-        case lightStyle
         /// The « Style du thème sombre » picker, with its preview.
         case darkStyle
         /// The « Luminosité du thème sombre » slider.
@@ -102,7 +100,8 @@ final class ThemeSettingsModel {
             if darkStyle != oldValue { store.set(darkStyle, for: SettingKey.darkStyle) }
         }
     }
-    /// How the light theme looks (« Blanc », « Doux »); `theme_light_style`, device-only (#1213).
+    /// How the light theme looks (« Blanc », « Doux »); `theme_light_style`, device-only (#1213). Kept as stored but drawn under no
+    /// theme today: Legacy draws legacy's white whatever it holds (#1842), and a gallery theme has its own palette.
     var lightStyle: LightStyle {
         didSet {
             if lightStyle != oldValue { store.set(lightStyle, for: SettingKey.lightStyle) }
@@ -155,7 +154,7 @@ final class ThemeSettingsModel {
         let selected = self.theme
         return ThemeAppearance(
             dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, darkStyle: darkStyle,
-            lightStyle: lightStyle,
+            lightStyle: selected.isLegacy ? .blanc : lightStyle,
             themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations,
             themeListStyle: selected.listStyle
         )

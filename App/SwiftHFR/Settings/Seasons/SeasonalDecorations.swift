@@ -25,7 +25,7 @@ private struct SeasonalDecorationsModifier: ViewModifier {
             .overlay {
                 // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play. Noël abusé has them too
                 // (#1617): it forces the dark appearance, so its flakes are white on its green.
-                if model.drawsNoelSnow {
+                if model.drawsNoelSnow { // false while Legacy suppresses the overlays (`drawnTheme`)
                     ZStack {
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
@@ -36,11 +36,11 @@ private struct SeasonalDecorationsModifier: ViewModifier {
                     .animation(.easeIn(duration: NoelPackingModel.duration * 0.6), value: model.packing.hidesDecorations)
                 }
             }
-            // The sleigh crosses on any theme (25–26/12, automatic themes off); the small objects in Noël soft and Noël abusé.
-            .overlay { NoelBand { NoelCrossingLayer(seasonal: model, isCovered: isCovered) } }
-            .overlay { NoelBand { NoelPackingLayer(seasonal: model, isCovered: isCovered) } }
-            // 14 July, on any theme (LOT-194).
-            .overlay { NoelBand { FeteNationaleLayer(seasonal: model, isCovered: isCovered) } }
+            // The sleigh crosses on any theme but Legacy (25–26/12, automatic themes off); the small objects in Noël soft and Noël
+            // abusé; 14 July (LOT-194). Legacy draws none of them (#1842): the layers are gone, so their watches stop.
+            .overlay { if !model.suppressesOverlays { NoelBand { NoelCrossingLayer(seasonal: model, isCovered: isCovered) } } }
+            .overlay { if !model.suppressesOverlays { NoelBand { NoelPackingLayer(seasonal: model, isCovered: isCovered) } } }
+            .overlay { if !model.suppressesOverlays { NoelBand { FeteNationaleLayer(seasonal: model, isCovered: isCovered) } } }
     }
 }
 

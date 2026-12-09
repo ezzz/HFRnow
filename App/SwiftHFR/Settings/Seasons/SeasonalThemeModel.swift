@@ -91,8 +91,12 @@ final class SeasonalThemeModel {
 
     /// Animations may play: the setting is on and Reduce Motion is off (THEMES.md §4 rules 1–2).
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
-    /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
-    var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
+    /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store; nil
+    /// while overlays are suppressed (the Legacy theme draws none, #1842).
+    var drawnTheme: SeasonalTheme? { suppressesOverlays ? nil : activeTheme ?? packing.current?.theme }
+    /// The user's theme draws no seasonal overlay (the Legacy theme: legacy's look to the letter, THEMES.md §3, #1842). The seasons
+    /// go on underneath, stored as ever: the overlays and the arrival alert come back with the first other theme.
+    var suppressesOverlays: Bool { overlaysSuppressed() }
     /// A Noël theme is drawn (Noël soft or Noël abusé): the snow and the drifts are its (#1617).
     var drawsNoelSnow: Bool { drawnTheme?.family == .noel }
     /// Snow falls: a Noël theme is drawn and animations are allowed (static snow stays otherwise).
@@ -108,6 +112,7 @@ final class SeasonalThemeModel {
     @ObservationIgnored private let now: @MainActor () -> Date
     @ObservationIgnored private let timeZone: @MainActor () -> TimeZone
     @ObservationIgnored private let reduceMotion: @MainActor () -> Bool
+    @ObservationIgnored private let overlaysSuppressed: @MainActor () -> Bool
     /// The scene showing the arrival alert: with two windows (iPad) only one presents it.
     @ObservationIgnored private var alertScene: UUID?
 
@@ -117,6 +122,7 @@ final class SeasonalThemeModel {
         now: @escaping @MainActor () -> Date = { Date() },
         timeZone: @escaping @MainActor () -> TimeZone = { .autoupdatingCurrent },
         reduceMotion: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled },
+        overlaysSuppressed: @escaping @MainActor () -> Bool = { false },
         crossings: NoelCrossingModel? = nil,
         packing: NoelPackingModel? = nil,
         fete: FeteNationaleModel? = nil
@@ -128,6 +134,7 @@ final class SeasonalThemeModel {
         self.now = now
         self.timeZone = timeZone
         self.reduceMotion = reduceMotion
+        self.overlaysSuppressed = overlaysSuppressed
         isAutomatic = store.value(for: SettingKey.seasonalThemesAutomatic)
         animationsEnabled = store.value(for: SettingKey.seasonalAnimations)
         refresh()
@@ -251,7 +258,8 @@ final class SeasonalThemeModel {
 
     /// The alert `scene` may present now: the pending one, when `screen` allows it and no other scene shows it.
     func alert(for scene: UUID, screen: ScreenState) -> Alert? {
-        guard let pendingAlert, alertScene == nil || alertScene == scene else { return nil }
+        // « Thème de Noël activé » over a theme that draws nothing would be untrue: it waits for another theme (#1842).
+        guard let pendingAlert, !suppressesOverlays, alertScene == nil || alertScene == scene else { return nil }
         // The sleigh crosses first (THEMES.md §5).
         guard !crossings.arrivalPending, crossings.current?.isArrival != true else { return nil }
         // A scene that already shows it keeps it; the others wait for a clear screen.

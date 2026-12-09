@@ -55,13 +55,7 @@ struct ThemeSettingsView: View {
                     legacyColors
                 }
             } footer: {
-                Group {
-                    if let drawn = seasonal.drawnTheme, drawn.isEngineTheme, theme.theme.isLegacy {
-                        Text("\(drawn.title) est affiché jusqu’à la fin de la saison : ces réglages s’appliqueront ensuite.")
-                    } else if theme.theme.isLegacy {
-                        Text(Self.footer(for: theme.mode))
-                    }
-                }
+                Text(Self.legacyFooter)
             }
             // Swift alone, then Rétro, OG Web…, each its own group.
             ThemeGallery(scope: .others)
@@ -73,19 +67,10 @@ struct ThemeSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// What the style controls of `mode` do (#1213).
-    private static func footer(for mode: ThemeSettingsModel.Mode) -> String {
-        let light = "Le style clair s’applique aux fonds des écrans et du sujet ouvert."
-        let dark = "Le style sombre s’applique aux fonds des écrans et du sujet ouvert. "
-            + "La luminosité s’applique aux fonds sombres du sujet ouvert."
-        return switch mode {
-        case .light: light
-        case .dark: dark
-        case .system: light + " " + dark
-        }
-    }
+    /// What Legacy is, under its section: no seasonal animation, no light style (#1842, operator 2026-12-09).
+    static let legacyFooter = "Thème Legacy de HFR+, repris tel quel de l'ancienne app : pas d'animation saisonnière."
 
-    /// Legacy's accent hue, then the light and dark controls the mode shows (LOT-121, LOT-122, #1213).
+    /// Legacy's accent hue, then the dark controls the mode shows (LOT-121, LOT-122, #1213).
     @ViewBuilder private var legacyColors: some View {
         @Bindable var theme = theme
         VStack(alignment: .leading, spacing: 8) {
@@ -107,12 +92,6 @@ struct ThemeSettingsView: View {
     @ViewBuilder private func controlView(_ control: ThemeSettingsModel.ThemeControl) -> some View {
         @Bindable var theme = theme
         switch control {
-        case .lightStyle:
-            if theme.mode == .system { groupTitle("Thème clair") }
-            Picker("Style du thème clair", selection: $theme.lightStyle) {
-                ForEach(LightStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            LightStylePreview(appearance: previewAppearance)
         case .darkStyle:
             if theme.mode == .system { groupTitle("Thème sombre") }
             Picker("Style du thème sombre", selection: $theme.darkStyle) {
@@ -136,16 +115,6 @@ struct ThemeSettingsView: View {
 
     private func groupTitle(_ title: String) -> some View {
         Text(title).font(.footnote).fontWeight(.semibold).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
-    }
-}
-
-extension LightStyle {
-    /// Picker label.
-    var title: String {
-        switch self {
-        case .blanc: "Blanc"
-        case .doux: "Doux"
-        }
     }
 }
 
@@ -190,36 +159,6 @@ private struct DarkStylePreview: View {
         .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color(uiColor: separator.uiColor), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Aperçu du thème sombre")
-    }
-}
-
-/// A sample of the chosen light surfaces: a message on the page with its separator, a border-only quote and the accent, drawn from
-/// what the reader receives for the light style (`ThemeAppearance+LightStyle`).
-private struct LightStylePreview: View {
-    let appearance: ThemeAppearance
-    @ScaledMetric(relativeTo: .callout) private var spacing = 6.0
-    @ScaledMetric(relativeTo: .callout) private var quotePadding = 6.0
-    @ScaledMetric(relativeTo: .callout) private var padding = 10.0
-    @ScaledMetric(relativeTo: .callout) private var radius = 8.0
-
-    var body: some View {
-        let look = appearance.tileLook(dark: false)
-        let surfaces = Dictionary(uniqueKeysWithValues: appearance.lightSurfaces.map { ($0.variable, $0.color) })
-        let separator = surfaces["--app-light-separator"] ?? ThemeColor(hex: 0xD1D1D6)
-        VStack(alignment: .leading, spacing: spacing) {
-            Text("Aperçu du thème clair").font(.caption).foregroundStyle(Color(uiColor: look.line.uiColor))
-            Text("Un message du sujet").foregroundStyle(Color(uiColor: ThemeColor(hex: 0x1C1C1E).uiColor))
-            Text("Une citation").font(.callout)
-                .foregroundStyle(Color(uiColor: look.line.uiColor))
-                .padding(quotePadding).frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .leading) { Rectangle().fill(Color(uiColor: ThemeColor(hex: 0x8E8E93).uiColor)).frame(width: 2) }
-            Rectangle().fill(Color(uiColor: separator.uiColor)).frame(height: 1)
-        }
-        .padding(padding)
-        .background(Color(uiColor: look.surface.uiColor), in: RoundedRectangle(cornerRadius: radius))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color(uiColor: separator.uiColor), lineWidth: 1))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Aperçu du thème clair")
     }
 }
 
