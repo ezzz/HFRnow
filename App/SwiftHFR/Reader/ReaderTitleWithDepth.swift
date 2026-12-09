@@ -26,7 +26,7 @@ struct ReaderTitleToolbar: ToolbarContent {
     let depth: Int
     let title: String
     let page: ReaderPage?
-    /// Whether the page sheet can be opened now (no composer open over the page, #653).
+    /// Whether the page sheet can be opened now: no composer open over the page (#653), no page loading (as « … › Page… »).
     let canChoosePage: Bool
     let askPage: @MainActor () -> Void
 

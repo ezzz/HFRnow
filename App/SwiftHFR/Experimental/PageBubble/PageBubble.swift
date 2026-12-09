@@ -16,7 +16,7 @@ enum PageBubbleOption {
 
     /// Whether the bar offers the bubble: the user's choice, else on for the iPhone Duo and off elsewhere (#1831).
     @MainActor
-    static func isOn(_ experimental: ExperimentalSettings?, on kind: PhoneDisplayKind = .other) -> Bool {
+    static func isOn(_ experimental: ExperimentalSettings?, on kind: PhoneDisplayKind) -> Bool {
         ExperimentalSettings.isOn(.pageBubble, in: experimental, on: kind)
     }
 
