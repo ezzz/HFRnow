@@ -6,7 +6,8 @@
 // - `--sheet` also writes ../art-direction.jpg, a contact sheet of the first size rendered.
 // - The two creative assets (product page header, search results; artwork only, no capture) are rendered into ../creative/<id>.png
 //   with `creative.html`: by default with the sizes, or alone by naming them (`node render.js product-page-header search-results`);
-//   `--guides` draws the art safe area (previews only, into ../preview/creative/).
+//   `--guides` draws the art safe area into ../preview/creative/ (never over ../creative/) and, when both assets are rendered, rewrites
+//   ../creative-direction.jpg (the overview of the README).
 // A run that fails leaves the previous output as it was.
 // A caption too long for a size, a pair of picker captures too different in ratio for the shared slab, creative text outside its
 // art safe area, or a font that did not load, stops the run.
@@ -132,6 +133,7 @@ function frameURL(size, screen, index, total, pair) {
       await page.waitForSelector('body[data-ready="1"]');
       const flags = await page.evaluate(() => ({ ...document.body.dataset }));
       if (flags.fontsMissing) throw new Error('Inter or JetBrains Mono did not load: download the fonts again (README.md)');
+      if (flags.kickerLong) throw new Error(`${asset.id}: the kicker is wider than the art safe area or on two lines, shorten it in screens.json`);
       if (flags.wrapped) throw new Error(`${asset.id}: a headline line wraps or is wider than the art safe area, shorten it in screens.json`);
       if (flags.outsideSafe) throw new Error(`${asset.id}: text outside the art safe area, or decoration inside it`);
       const rgba = await rgbaOf(page, await page.screenshot({ type: 'png' }));
@@ -167,7 +169,8 @@ function frameURL(size, screen, index, total, pair) {
     fs.writeFileSync(here('..', 'art-direction.jpg'), await page.screenshot({ type: 'jpeg', quality: 82 }));
     console.log(`wrote art-direction.jpg (${size.id}${missing.length ? ', placeholders' : ''})`);
   }
-  if (withGuides && chosenCreative.length) {
+  if (withGuides && chosenCreative.length && chosenCreative.length < creative.length) console.log('creative-direction.jpg not rewritten: it shows every creative asset, name them all or none');
+  if (withGuides && chosenCreative.length === creative.length) {
     // creative-direction.jpg: the creative assets with their safe area drawn, stacked on the dark ink, 1400 px wide.
     const width = 1400, gap = 24, items = chosenCreative.map((asset) => ({ asset, scale: Math.min(1, 600 / asset.height), src: pathToFileURL(path.join(outRoot, 'creative', asset.id + '.png')).href }));
     const total = items.reduce((sum, { asset, scale }) => sum + Math.round(asset.height * scale) + gap, gap);

@@ -65,7 +65,7 @@ Also from that page: no alpha channel (`render.js` writes opaque RGB PNGs); « k
 
 ```sh
 node render.js product-page-header search-results            # into ../creative/ (committed: artwork only)
-node render.js product-page-header search-results --guides   # previews with the safe area drawn, into ../preview/creative/, and rewrites ../creative-direction.jpg
+node render.js product-page-header search-results --guides   # previews with the safe area drawn, into ../preview/creative/, and, when both assets are rendered, rewrites ../creative-direction.jpg
 ```
 
 A plain `node render.js` renders the screenshot sizes and these two assets in the same run.
