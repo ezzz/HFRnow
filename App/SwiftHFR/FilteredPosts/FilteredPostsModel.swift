@@ -92,6 +92,12 @@ final class FilteredPostsModel {
     /// A run is reading pages (first run or "Résultats suivants"): another cannot start.
     var isBusy: Bool { isRunning || isAdvancing }
 
+    /// The models of the other lists of the same root (Catégories, Favoris): one presents its result sheet at a time (#1554).
+    var siblings: [FilteredPostsModel] = []
+
+    /// This model or a sibling reads pages or shows a result: a reader outside a list does not start a second run under it.
+    var isOccupied: Bool { isBusy || result != nil || siblings.contains { $0.isBusy || $0.result != nil } }
+
     /// The line the progress banner shows.
     var bannerText: String? {
         if let statusMessage { return statusMessage }
