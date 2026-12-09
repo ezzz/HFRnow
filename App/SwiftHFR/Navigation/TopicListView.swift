@@ -229,6 +229,8 @@ extension TopicListView {
             } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
                 // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
                 NoUnreadTopicsView(options: favorites)
+            } else if model.allSectionsHidden, let favorites = model.favorites {
+                AllSectionsCollapsedView(options: favorites)
             }
         } else {
             ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)

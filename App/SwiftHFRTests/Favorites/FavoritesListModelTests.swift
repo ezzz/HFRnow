@@ -31,10 +31,12 @@ struct FavoritesListModelTests {
         let options = favoritesOptions()
         let model = TopicListModel(source: .favorites, dataSource: source(), favorites: options)
         await model.loadIfNeeded()
+        #expect(!model.allSectionsHidden)
         await options.toggleCollapsed("cat:1")
         await options.toggleCollapsed("cat:2")
         #expect(model.displayedGroups.map(\.id) == ["folded-categories"])
         #expect(model.displayedGroups.first?.foldedSections.map(\.id) == ["cat:1", "cat:2"])
+        #expect(!model.allSectionsHidden, "the bottom group is the cue, not the blank-list screen")
         await options.expandSection("cat:1")
         #expect(model.displayedGroups.map(\.id) == ["cat:1", "folded-categories"])
         #expect(model.displayedGroups.first?.isCollapsed == false)
@@ -42,6 +44,12 @@ struct FavoritesListModelTests {
         #expect(model.displayedGroups.map(\.id) == ["cat:1", "folded-categories"], "unfolding an open one changes nothing")
         options.showsCollapsedSections = true
         #expect(model.displayedGroups.map(\.id) == ["cat:1", "cat:2"])
+    }
+
+    @Test func aGenuinelyEmptyListIsNotAllSectionsHidden() async {
+        let model = TopicListModel(source: .favorites, dataSource: FakeDataSource(), favorites: favoritesOptions())
+        await model.loadIfNeeded()
+        #expect(!model.allSectionsHidden)
     }
 
     @Test func superFavouritesAreTintedOnAListThatHasOptions() async {
