@@ -21,7 +21,7 @@
 | `MPStorage.m:527-545` (`getUrlFlagForTopidId:`, URL at `:539`), `:547-565` (`getPageFlagForTopidId:`) | the flag of thread `post`: `forum2.php?config=hfr.inc&cat=prive&post=<post>&page=<page>&p=<p>&sondage=0&owntopic=0&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0#<href>`; page `-1` when none | `MPStorageSync.flag(forThread:in:)`; the link: `MessageListModel.positionOpening(of:)` (#858) |
 | `HFRswift/Swift/MPListView.swift:354-373` (`topicsDecoratedWithMPStorageFlags`), `:376-377` | while on: group rows ("Interlocuteurs multiples") with a flag get the flag URL, its page (else the URL's page, else the row's), max page at least that page | `MessageListModel.flag(for:)` |
 | `MPListView.swift:775-786` (`interlocutorLabel`) | a flagged group row reads `⚑ <page> / <max>` instead of "Interlocuteurs multiples" | `MessageRowView` |
-| `Classes/HFRMPViewController.m:225-262` (`didSelectRowAtIndexPath:`), `Common.swift:2740` | while on, a group row opens its flag URL, else the latest message | `MessageListModel.positionOpening(of:)`, with « MP multiples → dark topic » on (#858) |
+| `Classes/HFRMPViewController.m:225-262` (`didSelectRowAtIndexPath:`), `Common.swift:2740` | while on, a group row opens its flag URL, else the latest message | `MessageListModel.positionOpening(of:)`, with the flag whenever MP storage is on (#1727), the app's own position with « MP multiples → dark topic » on (#858) |
 | `Classes/HFRMPViewController.m:32-36`, `Classes/MultisManager.m:85, 104`, `Classes/HFRplusAppDelegate.m:155-156, 508-509` | reload at each MP list load, at account change and at launch | `MPStorageSyncModel.start()` (account change rebuilds the model) |
 
 ## Legacy counterpart (app lots)
@@ -31,7 +31,7 @@
 
 ## UX evolutions (app lots)
 - **GAP-181** (`b·needed`, ADR 0013 §7, operator 2026-10-28): one state per HFR account (`unasked`, `on`, `declined`, `off`) instead of one app-wide switch; on by itself when the account already has a storage thread; never a thread created without asking. The section shows the **current** account's state: switching account switches the section (the other accounts keep theirs).
-- **GAP-119** (`a`, ported with changes): the flag decoration, only while the account's state is `on`; since #858 the reader moves the flag and the row opens at it, with the « MP multiples → dark topic » option on. A stale or missing document never blocks the list: the rows simply show no flag.
+- **GAP-119** (`a`, ported with changes): the flag decoration, only while the account's state is `on`; since #858 the reader moves the flag and the row opens at it, and since #1727 all of it whenever the storage is on, as legacy; the « MP multiples → dark topic » option keeps the app's own position and the unread mark. A stale or missing document never blocks the list: the rows simply show no flag.
 - "Dernier accès" survives a relaunch (legacy lost it, `MPStorage.m:969-978`): CHANGELOG-LEGACY row 29's lot, recorded with LOT-060.
 
 ## Behaviour

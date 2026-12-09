@@ -60,7 +60,9 @@ struct MPDarkTopicTests {
     @Test func withoutAnExperimentalEnvironmentTheOptionReadsOff() async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
         fixture.model.experimental = nil
-        #expect(!fixture.model.isEnabled(.mpFlags))
+        #expect(!MPDarkTopic.isOn(for: fixture.model))
+        // The flags are legacy's, not the option's (#1727): they stay on with the storage.
+        #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.model.isEnabled(.bookmarks))
     }
 
@@ -75,8 +77,8 @@ struct MPDarkTopicTests {
 
     // MARK: The retired per-account switch (#859)
 
-    /// A member who had switched « dark topic » off for this account keeps it off, and the retired entry never blocks the
-    /// option again: it goes with the carry-over.
+    /// A member who had switched « dark topic » off for this account keeps the option off, and the retired entry never blocks
+    /// it again: it goes with the carry-over. The flags themselves are legacy's and show with the storage (#1727).
     @Test func aRetiredPerAccountSwitchOffKeepsTheDarkTopicOffOnce() async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
         _ = fixture.states.setFunction(.mpFlags, enabled: false, for: Base.account)
@@ -85,7 +87,8 @@ struct MPDarkTopicTests {
         settings.set(.mpDarkTopic, isOn: true) // the launch migration moved the #859 option here
         fixture.model.experimental = settings
         #expect(!settings.isOn(.mpDarkTopic))
-        #expect(!fixture.model.isEnabled(.mpFlags))
+        // Only the option stays off: legacy's flags follow the storage (#1727, operator decision of 2026-12-07).
+        #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.states.record(for: Base.account)?.isEnabled(.mpFlags) == true)
         #expect(fixture.states.record(for: Base.account)?.state == .on)
         // Turned on again by the member: the entry is gone, so the next assignment changes nothing.

@@ -218,8 +218,9 @@ final class MPStorageSyncModel {
         record != nil
     }
 
-    /// A member who had switched « dark topic » off for this account under #859 keeps it off: the option, if on, goes off,
-    /// and the retired entry is removed so it never blocks the option again. Nothing is deleted on the forum.
+    /// A member who had switched « dark topic » off for this account under #859 keeps the option off: it, if on, goes off, and
+    /// the retired entry is removed so it never blocks the option again. Nothing is deleted on the forum. The stored flags no
+    /// longer depend on it: they follow the storage, as legacy (#1727, operator decision of 2026-12-07).
     private func carryRetiredDarkTopicSwitch() {
         // EXPERIMENTAL(mpDarkTopic, #1014): the one-time carry-over of #859's per-account switch.
         guard let experimental, MPDarkTopic.retiredSwitchWasOff(in: record) else { return }
@@ -285,7 +286,7 @@ final class MPStorageSyncModel {
         return flag
     }
 
-    // EXPERIMENTAL(mpDarkTopic, #858): the flag the reader moves goes to the device copy first (`moveFlag(of:to:)`).
+    // The flag the reader moves goes to the device copy first (`moveFlag(of:to:)`, #858, #1727).
     /// Applies `change` to `function`'s section in the device copy only, nothing sent (the next sync sends it); false when it
     /// changed nothing, the account is not `on`, the function is off, or the copy refused it (not read yet, too large).
     func editLocally(_ function: MPStorageFunction, _ change: @escaping MPStorageLocalEdit) async -> Bool {
