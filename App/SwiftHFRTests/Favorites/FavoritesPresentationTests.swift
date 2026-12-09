@@ -63,7 +63,7 @@ struct FavoritesPresentationTests {
         #expect(shown[0].isCollapsed)
         #expect(shown[0].topics.count == 2)
         #expect(!shown[1].isCollapsed)
-        #expect(shown.allSatisfy(\.foldedSections.isEmpty), "with « sections repliées » on they stay in place, no bottom group")
+        #expect(shown.allSatisfy { $0.foldedSections.isEmpty }, "with « sections repliées » on they stay in place, no bottom group")
     }
 
     /// #1791: the folded categories form the last group, one header each in page order, no topic; the others keep their place.
