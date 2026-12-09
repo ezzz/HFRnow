@@ -115,9 +115,10 @@ explanations or conclusions. The text below is its brief; pass it verbatim.
 > or retries on writes; cookies or tokens leaking; a "success" without HFR's own confirmation. Check module boundaries, Swift 6
 > concurrency, SwiftLint traps, doc claims traceable to a capture or to legacy `file:line`, tests shown to fail without
 > the change, and `Closes #N` / `Claim:` lines. Go through every row of LESSONS.md. Return under 300 words:
-> `**Adversarial review (<model>, <reviewer id>, independent of the author): APPROVED | CHANGES REQUESTED** — head <sha>`,
-> numbered findings (High / Medium / Low / Nit, `file:line`, failing scenario, fix), then a short **Checked** list.
-> A security problem: write only "CHANGES REQUESTED — security finding, details sent privately" and put the details after the verdict.
+> the heading `**Adversarial review (<model>, <reviewer id>, round <n>)**` (the reviewer is independent of the author),
+> numbered findings (High / Medium / Low / Nit, `file:line`, failing scenario, fix), a short **Checked** list, and last
+> the line `APPROVED — head <full sha>` or `CHANGES REQUESTED — head <full sha>`. A security problem: write only
+> "Security finding, details sent privately" above `CHANGES REQUESTED — head <full sha>`, then the details (never posted).
 
 Post the verdict verbatim as a PR comment. Fix every High and Medium finding in **one commit**, have the same reviewer
 re-check that head, and post the new verdict. **A self-spawned review is not enough** for these PRs, which also need a

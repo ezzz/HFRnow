@@ -67,6 +67,9 @@ DOCS_RE = re.compile(r"^Docs:[ \t]*(\S.*)$", re.M)
 DOCS_NONE_RE = re.compile(r"^none\b(?!\s*\(\s*[^)\s])", re.I)
 LEDGER_RE = re.compile(r"^###[ \t]+Ledger\b", re.M)
 SECURITY_RE = re.compile(r"\bsecurity\b", re.I)
+# SwiftHFR verdict form (AGENTS.md §12): a heading line, then a final line with the verdict and the full head sha
+HEADING_RE = re.compile(r"^\*\*Adversarial review \([^)\n]*\)\*\*$")
+FINAL_RE = re.compile(r"^(APPROVED|CHANGES REQUESTED) — head `?([0-9a-fA-F]{7,40})`?$")
 
 THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -199,14 +202,29 @@ def check_ci(http, repo, sha):
     return OK, f"{seen} check(s)"
 
 
+def adversarial_verdicts(body):
+    """[(verdict, head sha or None)] of a comment, in order: the one-line form flow-metrics.py reads, and (SwiftHFR,
+    AGENTS.md §12, operator 2026-12-09) a heading `**Adversarial review (…)**` with a later line
+    `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>`. Quoted (`>`) lines never count."""
+    found, heading = [], False
+    for line in body.splitlines():
+        text = line.strip()
+        for m in flow.verdict_matches(line):
+            if m.group(1) == "Adversarial":
+                head = flow.HEAD_RE.search(m.string[m.end():])
+                found.append((m.group(2), head.group(1).lower() if head else None))
+        if HEADING_RE.match(text):
+            heading = True
+        elif heading and (final := FINAL_RE.match(text)):
+            found.append((final.group(1), final.group(2).lower()))
+    return found
+
+
 def check_approval(items, sha):
     """Latest adversarial verdict: APPROVED and naming the head `sha`."""
     verdicts = []
     for body, at in items:
-        for m in flow.verdict_matches(body):
-            if m.group(1) == "Adversarial":
-                head = flow.HEAD_RE.search(m.string[m.end():])
-                verdicts.append((at, m.group(2), head.group(1).lower() if head else None))
+        verdicts += [(at, verdict, head) for verdict, head in adversarial_verdicts(body)]
     if not verdicts:
         return MISSING, NO_VERDICT
     _, verdict, head = sorted(verdicts, key=lambda v: v[0])[-1]
