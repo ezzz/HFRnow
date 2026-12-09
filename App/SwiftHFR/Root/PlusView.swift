@@ -8,9 +8,11 @@ struct PlusView: View {
     let model: RootModel
     @State private var titleVisibility = TitleVisibility()
     @Environment(\.themeAppearance) private var appearance
-    @Environment(\.listLook) private var look
+    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
+        // Read here, not from `\.listLook`, which `.listLook()` sets on the List below: this view sits above it (#825).
+        let look = ListLook.current(experimental)
         // A row sets `model.plusEntry` and the tab's stack opens it (RootTabsView), so the open entry is the one selection
         // both layouts read; a `NavigationLink(value:)` would push onto the stack without updating it.
         List {
