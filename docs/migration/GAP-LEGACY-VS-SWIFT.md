@@ -116,6 +116,7 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 | GAP-1678 | Message header and margins at the default size | 32 px avatar (30 + 1 px border), pseudo 13 px bold, date 9 px, 38 px bar under 5 px, 10 px edges, text at 52 px and ending 10 px from the edge. | style-liste-light.css:153-160,164-175,208-237,505-509,577-582; MessagesView.swift:1827-1828 @ 87fe0d1c | Same values in px at the default size, scaled by Dynamic Type and the text size (#1237 floor: the date is under 9 px at small Dynamic Type sizes, legacy's is fixed); no 1 px avatar border, 75 % fade of a continuation kept. | #1678 | ported with changes | port: ezzz Swift layer | a |
 | GAP-1681 | Line before the first new message | A 2 px separator line, then the next message header's own 1 px top rule 5 px lower: two lines, in both looks (the 1 px dashed classic line is #807's, not legacy's at the reference). | `style-liste-light.css:134-136, 153-161` @ `87fe0d1c` | One line: the « Nouveau » line replaces the flag message's bottom rule; its chip has no accent colour (secondary grey on the page, neutral border, 4.5:1). | #1681 | UX change | new UX: operator (#1681) | b·operator |
 | GAP-1680 | Modern message header tint | Header background = the message background (`--color-message-header-background: var(--color-message-background)`), no tint; only the classic header and the special headers are tinted. | `style-liste-light.css:39` @ `87fe0d1c` | A 1 % accent tint on the ordinary modern header (operator decision of 2026-12-07 after the Mac mock-ups; it was 3 %); classic 15 % and the own, allowlist and moderation headers unchanged. | #1680 | UX change | new UX: operator (#1680) | b·operator |
+| GAP-1682 | Smiley tap in a message | A tap on a personal smiley (`images/perso/`) opens a sheet: image, code, favourite toggle, wiki keywords, a size toggle. | LinkItem.m:100-124; MessagesView.swift:4052, 6125-6318 @ 87fe0d1c | A tap on a personal smiley opens the same sheet over the account's favourites; without an account, image and code only. | LOT-083, #1682 | ported with changes | port: ezzz Swift layer | a |
 
 ## Composer
 
@@ -128,8 +129,8 @@ Visual comparison (mock-ups, not captures): [iPhone 16 and 18 Pro Max](../assets
 | GAP-084 | Quote splitting | "Fractionner la citation" cuts at the cursor. | ReplyComposer.swift:141-175 | LOT-085: engine ported and tested, no button yet. | LOT-085 | ported with changes (engine only) | port: ezzz Swift layer | a |
 | GAP-085 | Formatting | Edit-menu BBCode actions (b, i, u, s, spoiler, quote, url, img, fixed). | ReplyComposer.swift:59-70, 99-139 | Formatting toolbar and insertion engine; the bar sits behind Aa at the end of the control row, hidden when the composer opens (legacy at 87fe0d1c, #653); the clipboard question has verb buttons and a real « Annuler » that inserts nothing (#1180). | LOT-085, LOT-174 | UX change | port: ezzz Swift layer | b |
 | GAP-086 | Clear / undo / redo | Three toolbar buttons. | AnswerView.swift:994-1011, 1345-1374 @ 87fe0d1c | Control row: Vider le texte, Annuler, Rétablir; every change of the text is one step (insertions included), 200 kept. | LOT-174, #653 | same | port: ezzz Swift layer | a |
-| GAP-087 | Smileys | Panel: default, forum favourites, app favourites. | AnswerView.swift:1061-1064; ReplySmileyCatalog.swift:110-153 | Catalogue, favourites (synced) and insert; "Smileys du forum" read from the composer form (#600); "Mes smileys" (the member's own created smileys) read from profile edit page 5 (`R601a`), between the forum and app favourites, tap inserts (#600, LOT-174); favourite from the context menu; search in the navigation bar. | LOT-104, LOT-064, #600, LOT-174 | ported with changes | port: ezzz Swift layer | a |
-| GAP-088 | Smiley search | HFR search, "all keywords" toggle, recent and top chips. | AnswerView.swift:1280-1317; SmileySearchService.swift:88-135 | Search, history and wiki keywords. | LOT-105, LOT-053 | same | port: ezzz Swift layer | a |
+| GAP-087 | Smileys | Panel: default, forum favourites, app favourites. | AnswerView.swift:1061-1064; ReplySmileyCatalog.swift:110-153 | Catalogue, favourites (synced) and insert; "Smileys du forum" read from the composer form (#600); "Mes smileys" (the member's own created smileys) read from profile edit page 5 (`R601a`), between the forum and app favourites, tap inserts (#600, LOT-174); favourite from the context menu; the search field is a glass bar at the bottom of the panel, as legacy (#1692, which reverses #600's field in the navigation bar). | LOT-104, LOT-064, #600, LOT-174, #1692 | ported with changes | port: ezzz Swift layer | a |
+| GAP-088 | Smiley search | HFR search, "all keywords" toggle, recent and top chips. | AnswerView.swift:1280-1317; SmileySearchService.swift:88-135 | Search, history and wiki keywords; the field at the bottom with « Tous les mots clés » under it, as legacy; the switch is on by default, legacy's is off (a value already set, in legacy or SwiftHFR, is kept). | LOT-105, LOT-053, #1684, #1692 | UX change | new UX: operator (#1684) | b·operator |
 | GAP-089 | GIFs | Giphy panel, rating R, recents. | AnswerView.swift:2294-2340 | Giphy client (injected key) and our own GIF grid (trending, search, confirmation); notice N1 before the first request; no recents; GIFs off Giphy's CDN are never shown or posted. | LOT-098, LOT-155 | ported with changes | port: ezzz Swift layer | b·needed |
 | GAP-090 | Image upload | Rehost with resize cap and three BBCode modes. | ReplyService.swift:1735-1810 | Rehost client with a host table, upload and insertion panel. | LOT-056, LOT-102 | ported with changes | port: ezzz Swift layer | a |
 | GAP-091 | Upload history | Local history, re-insert in four sizes; "Supprimer" removes an entry silently, which suggests the image is deleted. | ReplyService.swift:1812-1918; AnswerView.swift:1909 | Local upload history; with iCloud on, the 100 newest uploads follow the Apple ID, merged by id with removals (ADR 0013 Amendment 4); removal asks first and says the image stays online on the host. | LOT-103, FEAT-019, #966 | UX change | new UX: Bybifok (FEAT-019) | b·operator |
@@ -321,14 +322,14 @@ Gap issues: #1309 state views (needs a decision), #1310 haptics, #1311 row menus
 
 | Gap | Rows |
 |---|---|
-| same | 26 |
-| ported with changes | 70 |
+| same | 25 |
+| ported with changes | 71 |
 | ported with changes (engine only) | 1 |
-| UX change | 75 |
+| UX change | 76 |
 | new | 30 |
 | dropped | 3 |
 | not planned | 2 |
-| **Total** | **207** |
+| **Total** | **208** |
 
 ## Convergence notes
 
@@ -358,14 +359,14 @@ Decisions the UX review (H.1) has to make; each names its rows.
 
 Directive H.1 of [#368](https://github.com/ezzz/HFRnow/issues/368), `cloud/ui-convergence`, 2026-11-01. Four Sonnet agents classified the rows, one per group of screens, with legacy symbols checked at `2440d79`; Opus consolidated them. The per-row class is the `H.1` column above.
 
-### GAP rows of type `ported with changes`, `UX change` or `new` (175)
+### GAP rows of type `ported with changes`, `UX change` or `new` (177)
 
 | H.1 | Rows | Count |
 |---|---|---|
-| a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 134, 135, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420, 1678 | 53 |
+| a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 134, 135, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420, 1678, 1682 | 54 |
 | a·master | 002, 093, 117, 150, 152, 210, 217, 219, 682, 713 | 10 |
 | b·needed | 024, 036, 056, 058, 070, 089, 133, 181, 192 | 9 |
-| b·operator | 011, 013, 016, 025, 065, 068, 069, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663, 1680, 1681, 1686 | 57 |
+| b·operator | 011, 013, 016, 025, 065, 068, 069, 088, 091, 099, 102, 110, 112, 119, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1347, 1650, 1663, 1680, 1681, 1686 | 58 |
 | b | 008, 009, 012, 014, 015, 028, 029, 034, 051, 057, 060, 061, 062, 063, 072, 073, 083, 085, 092, 094, 095, 097, 101, 113, 114, 118, 131, 146, 161, 163, 166, 193, 194, 195, 202, 203, 204, 209, 218, 229, 912, 1073, 1074, 1107, 1374, 1450 | 46 |
 
 The (b) rows include the ones the merged code already ships: 008, 009, 051, 060, 092, 163 (020, 022, 212 and 214 now follow legacy, so they are `a` or `a·master`). The `same` rows are (a).
