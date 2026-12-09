@@ -34,28 +34,37 @@ struct ThemeSettingsView: View {
     var body: some View {
         @Bindable var theme = theme
         Form {
+            // The appearance applies to every theme with two variants: it stays first, with no title (#1833).
             ThemedSection {
                 ThemeModeTiles(appearance: previewAppearance, mode: $theme.mode)
-                if theme.theme.isLegacy {
-                    legacyColors
-                }
             } footer: {
                 Group {
                     if let drawn = seasonal.drawnTheme, drawn.isEngineTheme {
                         Text("\(drawn.title) est affiché jusqu’à la fin de la saison : ces réglages s’appliqueront ensuite.")
-                    } else if theme.theme.isLegacy {
-                        Text(Self.footer(for: theme.mode))
-                    } else if theme.appearance.forcedColorScheme != nil {
+                    } else if !theme.theme.isLegacy, theme.appearance.forcedColorScheme != nil {
                         Text("« \(theme.theme.name) » n’a qu’une variante : clair = sombre.")
                     }
                 }
             }
-            // Only inside a season's window, as legacy's Noël cell (`PlusSettingsViewController.m:112-115` @ 87fe0d1c); above the
-            // gallery, whose families never show a seasonal one (LOT-188: their window is LOT-166's).
-            if seasonal.isSelectable {
-                SeasonalThemesSection(model: seasonal)
+            // Legacy's own section: the theme, the import of the previous app's settings, and the options only Legacy has (#1833).
+            ThemedSection("Legacy") {
+                ThemeGallery(scope: .legacy)
+                if theme.theme.isLegacy {
+                    legacyColors
+                }
+                LegacySettingsImportRow()
+            } footer: {
+                Group {
+                    if theme.theme.isLegacy {
+                        Text(Self.footer(for: theme.mode))
+                    }
+                }
             }
-            ThemeGallery()
+            // Swift alone, then Rétro, OG Web…, each its own group.
+            ThemeGallery(scope: .others)
+            // At the bottom: in season the pick and the toggles, out of season the toggles only (legacy's Noël cell,
+            // `PlusSettingsViewController.m:112-115` @ 87fe0d1c, was shown in season only).
+            SeasonalThemesSection(model: seasonal)
         }
         .navigationTitle("Thème")
         .navigationBarTitleDisplayMode(.inline)
@@ -215,4 +224,6 @@ private struct LightStylePreview: View {
     ThemedNavigationStack { ThemeSettingsView() }
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
+        .environment(LegacyImportModel.preview())
+        .environment(AccountsModel.preview())
 }

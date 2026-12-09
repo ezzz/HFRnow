@@ -185,6 +185,7 @@ struct SettingsDestinationView: View {
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
         .environment(AccountsModel.preview())
+        .environment(LegacyImportModel.preview())
         .environment(AppLockModel.preview())
 }
 
