@@ -67,7 +67,7 @@ struct ExperimentalPageView: View {
                 } header: { Text(group.theme.title) } footer: {
                     Group {
                         if group.theme == groups.last?.theme {
-                            Text("Options en cours de mise au point, désactivées par défaut.")
+                            Text("Options en cours de mise au point, désactivées par défaut (sauf mention contraire).")
                         }
                     }
                 }
@@ -84,6 +84,8 @@ struct ExperimentalFeatureRow: View {
     let settings: ExperimentalSettings
     /// Starts the row with its explanation shown (the layout test renders that state).
     var isExplained = false
+    /// Which display this is: the switch shows what is in force, a default that depends on it included (#1831).
+    @Environment(\.phoneDisplayKind) private var displayKind
 
     /// The ⓘ's VoiceOver label: it names its option, since a page lists several.
     static func infoLabel(for feature: ExperimentalFeature) -> String { "À propos de « \(feature.title) »" }
@@ -91,7 +93,7 @@ struct ExperimentalFeatureRow: View {
     var body: some View {
         SettingsInfoRow(infoLabel: Self.infoLabel(for: feature), isExplained: isExplained) {
             Toggle(feature.title, isOn: Binding(
-                get: { settings.isOn(feature) },
+                get: { settings.isOn(feature, on: displayKind) },
                 set: { settings.set(feature, isOn: $0) }
             ))
         } explanation: {

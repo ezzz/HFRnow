@@ -85,7 +85,7 @@ enum ReaderBottomBar {
     /// the bubble everywhere: hiding it is visual only (#820).
     /// In the side rail (`placement` `.rail`, #1418) no second « Actualiser » comes at the end: the top one is in the same column.
     /// The one place that decides what the end of the page adds, and to which container (`State.bar`, `State.strip`).
-    /// `pageBubble`: Réglages › Expérimental › « Pastille de page » (#1690), off by default.
+    /// `pageBubble`: Réglages › Expérimental › « Pastille de page » (#1690), off by default, on by default on the iPhone Duo (#1831).
     static func state(
         currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true, placement: Placement = .bottomBar,
         pageBubble: Bool = false
