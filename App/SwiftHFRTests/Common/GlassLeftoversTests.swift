@@ -87,7 +87,7 @@ struct GlassLeftoversTests {
         return Screen(window: window, model: model, stop: { task?.cancel(); model.cancel(); window.isHidden = true })
     }
 
-    private func smileySheet(scheme: ColorScheme) throws -> Screen {
+    private func smileySheet(scheme: ColorScheme, searching: Bool = true) throws -> Screen {
         let search = SmileySearchModel(
             lookups: Hanging(), history: SmileySearchHistoryStore(persistence: InMemorySmallStorePersistence())
         )
@@ -96,8 +96,10 @@ struct GlassLeftoversTests {
             search: search
         )
         let (window, _) = try window(SmileyPickerView(model: picker, onInsert: { _ in }), scheme: scheme)
-        search.text = "miaou"
-        search.submit(requireAll: false)
+        if searching {
+            search.text = "miaou"
+            search.submit(requireAll: false)
+        }
         return Screen(window: window, model: picker, stop: { search.clear(); window.isHidden = true })
     }
 
@@ -165,33 +167,65 @@ struct GlassLeftoversTests {
         #expect(count(Self.backdrop, in: searching) - count(Self.backdrop, in: idle) == 11)
     }
 
-    /// The options strip is a system bottom bar (a scroll-edge pocket bar) with no fill: the row between its label and its
-    /// switch shows the page, where `.background(.bar)` tinted it (5 levels in light).
+    /// The search bar (the field, and « Tous les mots clés » under it, #1692) is a system bottom bar (a scroll-edge pocket bar) with
+    /// no fill: its left margin, outside the field and the switch, shows the page, where `.background(.bar)` tinted it (5 levels
+    /// in light).
     @Test(arguments: [ColorScheme.light, .dark])
-    func theSmileySearchOptionsAreASystemBottomBar(scheme: ColorScheme) async throws {
+    func theSmileySearchBarIsASystemBottomBar(scheme: ColorScheme) async throws {
         let screen = try smileySheet(scheme: scheme)
         defer { screen.stop() }
         let found = try await eventually(screen.window) {
             classes(of: screen.window).contains { $0.contains("ScrollPocketBarInteraction") }
         }
         #expect(found)
+        // The bar is on screen at rest since #1692, so it no longer appears only once the search has started: `submit` runs its
+        // task on a later turn, and the phase leaves `.library` then. Wait for it (the old bar was shown only for a search, so
+        // finding it was waiting for it).
+        let searching = try await eventually(screen.window) { (screen.model as? SmileyPickerModel)?.search?.isSearching == true }
+        #expect(searching, "the search never left the catalogue")
         record(screen.window, name: "smiley", scheme: scheme)
-        #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == true)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.7)
         #expect(!page.isEmpty)
-        // The switch's track (its right end, 24 pt inside the bar; the knob is white) is drawn there, a frame after
-        // the bar (polled): a blank render or a hidden strip would show the page and time out red.
-        let point = CGPoint(x: bar.maxX - 24, y: bar.midY)
+        // The field and the switch are drawn a frame after the bar (polled), in its content column: a blank render or a hidden
+        // strip would show the page everywhere and time out red.
+        let content = (1...9).map { CGPoint(x: bar.minX + 24 + (bar.width - 48) * Double($0) / 10, y: bar.minY + bar.height * 0.5) }
+            + (1...9).map { CGPoint(x: bar.maxX - 24, y: bar.minY + bar.height * Double($0) / 10) }
         let drawn = try await eventually(screen.window) {
-            !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 }
+            content.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
         }
-        #expect(drawn, "switch \(pixel(screen.window, at: point)) against the page \(page), bar \(bar)")
-        // Rows inside the bar (the label and the switch sit on its middle), the column between them, and the switch itself.
-        let rows = [0.25, 0.5, 0.75].map { bar.minY + bar.height * $0 }
-        for y in rows {
-            let strip = pixel(screen.window, at: CGPoint(x: screen.window.bounds.midX, y: y))
-            #expect(zip(strip, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(y): \(strip) against the page \(page)")
+        #expect(drawn, "nothing drawn in the bar \(bar) against the page \(page)")
+        // The margin left of the content (16 pt padding): no fill, at any height of the bar.
+        for fraction in [0.25, 0.5, 0.75] {
+            let margin = pixel(screen.window, at: CGPoint(x: bar.minX + 4, y: bar.minY + bar.height * fraction))
+            #expect(zip(margin, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(fraction): \(margin) against the page \(page)")
         }
+    }
+
+    /// #1684: the bar is on screen at rest too (no search, no focus): the field and « Tous les mots clés » were only shown above the
+    /// keyboard, which is why testers did not find the switch. Without a search the picker still draws the bar.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func theSmileySearchBarShowsAtRest(scheme: ColorScheme) async throws {
+        let screen = try smileySheet(scheme: scheme, searching: false)
+        defer { screen.stop() }
+        let found = try await eventually(screen.window) {
+            classes(of: screen.window).contains { $0.contains("ScrollPocketBarInteraction") }
+        }
+        #expect(found, "no bottom bar at rest")
+        #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == false)
+        let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
+        let page = pixel(screen.window, 0.5, 0.2)
+        // The bar holds two rows (field, switch). Probe only below the field (its glass capsule reaches about 9 pt below the text
+        // field): at the right end, where the switch's track is, down to the bar's bottom. A switch hidden by `.opacity(0)` or a
+        // condition draws nothing there, whatever the bar's height or safe area.
+        let field = try #require(frame(ofViewNamed: "TextField", in: screen.window), "no text field in the bar")
+        #expect(field.minY >= bar.minY, "the text field \(field) is outside the bar \(bar)")
+        let top = field.maxY + 12
+        #expect(top < bar.maxY - 4, "no room under the field \(field) in the bar \(bar)")
+        let column = stride(from: top, to: bar.maxY - 2, by: 4).map { CGPoint(x: bar.maxX - 40, y: $0) }
+        let drawn = try await eventually(screen.window) {
+            column.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
+        }
+        #expect(drawn, "no switch under the field \(field) in the bar \(bar)")
     }
 }
