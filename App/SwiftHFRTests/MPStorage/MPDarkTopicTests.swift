@@ -122,7 +122,8 @@ struct MPDarkTopicTests {
         let message = MPStorageFunctionInfo.refusalMessage
         for function in MPStorageFunction.allCases { #expect(message.contains(MPStorageFunctionInfo.title(function))) }
         #expect(message.contains("Liste noire partagée") && message.contains("Favoris de messages"))
-        #expect(message.contains("MP multiples → dark topic"))
+        // What is lost is the position kept in the storage message, not the option (#1727): the flags follow the storage.
+        #expect(message.contains("Position des MP multiples (⚑)") && !message.contains("dark topic"))
         #expect(message.contains("Rien n'est supprimé"))
     }
 }
