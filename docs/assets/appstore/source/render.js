@@ -81,8 +81,9 @@ function frameURL(size, screen, index, total, pair) {
   const unsafe = sizes.map((s) => s.id).filter((id) => !/^[a-z0-9-]+$/.test(id) || ['source', 'preview', 'captures'].includes(id));
   if (unsafe.length) throw new Error(`screens.json: size id not allowed: ${unsafe.map((id) => JSON.stringify(id)).join(', ')}`);
   const unknown = wanted.filter((id) => !sizes.some((s) => s.id === id) && !creative.some((a) => a.id === id));
-  if (unknown.length) throw new Error(`unknown size: ${unknown.join(', ')}`);
+  if (unknown.length) throw new Error(`unknown size or asset: ${unknown.join(', ')}`);
   const chosen = sizes.filter((s) => (wanted.length ? wanted.includes(s.id) : s.render));
+  if (wantSheet && !chosen.length) throw new Error('--sheet needs at least one screenshot size (the sheet is made of the frames of the first size rendered)');
   const chosenCreative = creative.filter((a) => (wanted.length ? wanted.includes(a.id) : true));
   const missing = chosen.flatMap((size) => screensFor(size).map((screen) => capture(size, screen))).filter((file) => !fs.existsSync(here(file)));
   if (missing.length && !allowPlaceholders) {
@@ -146,8 +147,9 @@ function frameURL(size, screen, index, total, pair) {
     fs.renameSync(path.join(staging, size.id), path.join(outRoot, size.id));
   }
   if (chosenCreative.length) {
-    fs.rmSync(path.join(outRoot, 'creative'), { recursive: true, force: true });
-    fs.renameSync(path.join(staging, 'creative'), path.join(outRoot, 'creative'));
+    // File by file: naming one asset must not remove the other.
+    fs.mkdirSync(path.join(outRoot, 'creative'), { recursive: true });
+    for (const asset of chosenCreative) fs.renameSync(path.join(staging, 'creative', asset.id + '.png'), path.join(outRoot, 'creative', asset.id + '.png'));
   }
   fs.rmSync(staging, { recursive: true, force: true });
   console.log(`wrote ${[...chosen.map((size) => size.id), ...(chosenCreative.length ? ['creative'] : [])].map((id) => path.relative(here('..'), path.join(outRoot, id)) + '/').join(', ')}`);
@@ -164,6 +166,20 @@ function frameURL(size, screen, index, total, pair) {
     await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0));
     fs.writeFileSync(here('..', 'art-direction.jpg'), await page.screenshot({ type: 'jpeg', quality: 82 }));
     console.log(`wrote art-direction.jpg (${size.id}${missing.length ? ', placeholders' : ''})`);
+  }
+  if (withGuides && chosenCreative.length) {
+    // creative-direction.jpg: the creative assets with their safe area drawn, stacked on the dark ink, 1400 px wide.
+    const width = 1400, gap = 24, items = chosenCreative.map((asset) => ({ asset, scale: Math.min(1, 600 / asset.height), src: pathToFileURL(path.join(outRoot, 'creative', asset.id + '.png')).href }));
+    const total = items.reduce((sum, { asset, scale }) => sum + Math.round(asset.height * scale) + gap, gap);
+    const page = await browser.newPage({ viewport: { width, height: total } });
+    const sheetPage = path.join(outRoot, 'creative-sheet.html');
+    fs.writeFileSync(sheetPage, `<!doctype html><body style="margin:0;background:#2b2621;padding:${gap}px 0 0 0">${items.map(({ asset, scale, src }) =>
+      `<img src="${src}" style="display:block;margin:0 0 ${gap}px 0;width:${Math.round(asset.width * scale)}px;height:${Math.round(asset.height * scale)}px">`).join('')}</body>`);
+    await page.goto(pathToFileURL(sheetPage).href);
+    fs.rmSync(sheetPage);
+    await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0));
+    fs.writeFileSync(here('..', 'creative-direction.jpg'), await page.screenshot({ type: 'jpeg', quality: 84, fullPage: true }));
+    console.log('wrote creative-direction.jpg (safe area drawn)');
   }
   await browser.close();
   if (missing.length) console.log(`previews only: ${missing.length} capture(s) missing`);

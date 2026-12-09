@@ -1,6 +1,6 @@
 # App Store visuals (#1381)
 
-The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`, and `creative-direction.jpg` shows them with the art safe area drawn.
+The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`, and `creative-direction.jpg` shows them with the art safe area drawn (written by `--guides`, below).
 
 ![The two creative assets with their safe area](creative-direction.jpg)
 
@@ -52,7 +52,7 @@ Also from that page: `.jpeg`, `.jpg` or `.png`; at least one and up to 10 screen
 
 ## Creative assets: product page header and search results (iOS and iPadOS 27 and later)
 
-From Apple's App Store Connect Help, « Creative assets specifications », read 2026-12-09: <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications>; announced in « Showcase your apps with new assets on the App Store », 2026-10-05: <https://developer.apple.com/news/?id=ljpl7kyn>. The product page and search pages of developer.apple.com give no size. The pages I read do not name an OS version for these placements; « 27 and later » is the operator's brief. Images only for now: the same page lists a video for each placement (5 to 30 seconds), not made.
+From Apple's App Store Connect Help, « Creative assets specifications », read 2026-12-09: <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications>; announced in « Showcase your apps with new assets on the App Store », 2026-10-05: <https://developer.apple.com/news/?id=ljpl7kyn>. The product page and search pages of developer.apple.com give no size. The pages read for this section do not name an OS version for these placements; « 27 and later » is the operator's brief. Images only for now: the same page lists a video for each placement (5 to 30 seconds), not made.
 
 | Asset id (`screens.json`, `creative`) | Apple's row | Rendered size | Art safe area (centred) |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Also from that page: no alpha channel (`render.js` writes opaque RGB PNGs); « k
 
 ```sh
 node render.js product-page-header search-results            # into ../creative/ (committed: artwork only)
-node render.js product-page-header search-results --guides   # previews with the safe area drawn, into ../preview/creative/
+node render.js product-page-header search-results --guides   # previews with the safe area drawn, into ../preview/creative/, and rewrites ../creative-direction.jpg
 ```
 
 A plain `node render.js` renders the screenshot sizes and these two assets in the same run.

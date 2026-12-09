@@ -14,7 +14,7 @@
   html, body { width: 100vw; height: 100vh; overflow: hidden; }
   body { --bg: #f2691c; --fg: #16130f; --accent: #f3eee4; background: var(--bg); color: var(--fg); font-family: Inter, sans-serif; position: relative; }
   #safe { position: absolute; display: flex; flex-direction: column; justify-content: center; }
-  .kicker { font: 600 calc(var(--u) * 4.4) 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase;
+  .kicker { white-space: nowrap; font: 600 calc(var(--u) * 4.4) 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase;
     border-bottom: calc(var(--u) * .5) solid var(--fg); padding-bottom: calc(var(--u) * 2.4); margin-bottom: calc(var(--u) * 4); }
   h1 { font-weight: 900; font-size: calc(var(--u) * 19); line-height: .98; letter-spacing: -.05em; }
   h1 span { display: block; }
@@ -68,6 +68,8 @@ document.fonts.ready.then(() => {
   const apart = (r) => r.right <= sx + 1 || r.left >= sx + sw - 1 || r.bottom <= sy + 1 || r.top >= sy + sh - 1;
   const textRects = [safe.querySelector('.kicker'), ...h1.children].map((e) => e.getBoundingClientRect());
   const widest = Math.max(...[...h1.children].map((s) => { const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect().width; }));
+  const kicker = safe.querySelector('.kicker');
+  if (kicker.scrollWidth > kicker.clientWidth + 1) document.body.dataset.wrapped = '1'; // a kicker wider than the safe area
   if (rows.some((n) => n > 1) || rows.reduce((a, b) => a + b, 0) > 4 || h1.scrollWidth > h1.clientWidth + 1 || widest > sw + 1) document.body.dataset.wrapped = '1';
   if (!textRects.every(inside) || ![...document.querySelectorAll('.ink')].every((e) => apart(e.getBoundingClientRect()))) document.body.dataset.outsideSafe = '1';
   document.body.dataset.ready = '1';
