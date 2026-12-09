@@ -15,6 +15,16 @@ struct TopicGroup: Identifiable, Hashable, Sendable {
     var isCollapsed = false
     /// Favourites: the category the heading opens (legacy `headerTitleView`); nil on a forum list and on "Super favoris".
     var opens: TopicSource?
+    /// Favourites: on the last group, the folded categories the options hide from their place, header only (#1791); empty elsewhere.
+    var foldedSections: [FoldedSection] = []
+}
+
+/// A folded category of the favourites, listed at the bottom as a header only (#1791); a tap unfolds it.
+struct FoldedSection: Identifiable, Hashable, Sendable {
+    let id: String
+    let title: String
+    /// Topics the category holds, as its header counts them when it is unfolded.
+    let topicCount: Int
 }
 
 /// Why a list has no row, so the screen says what to do instead of showing a blank page.
