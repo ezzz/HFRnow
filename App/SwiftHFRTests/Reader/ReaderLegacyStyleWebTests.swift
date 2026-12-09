@@ -124,10 +124,10 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
     }
 
     /// #1829 (after #1680): the ordinary header of the modern style has no tint under the Legacy theme (operator, 2026-12-09; legacy
-    /// has none) and keeps 1 % under a gallery theme (`data-app-theme`); the classic header keeps its 15 % and my own posts their 3 %,
-    /// light and dark. The alpha is read from the computed colour.
-    @Test(arguments: [UIUserInterfaceStyle.light, .dark], [false, true])
-    func theModernHeaderHasNoTintUnderLegacyAndTheOthersKeepTheirs(system: UIUserInterfaceStyle, gallery: Bool) async {
+    /// has none), 3 % under the Swift theme (`readerHeaderTint`) and 1 % under another gallery theme; the classic header keeps its 15 %
+    /// and my own posts their 3 %, light and dark. The alpha is read from the computed colour.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark], ["legacy", "gallery", "swift"])
+    func theModernHeaderHasNoTintUnderLegacyAndTheOthersKeepTheirs(system: UIUserInterfaceStyle, theme: String) async {
         let messages = [("auteur", 1), ("moi", 2)].map { author, number in
             ReaderMessage(
                 numreponse: number, author: author, isDeleted: false, isContinuation: false, avatarURL: nil,
@@ -143,10 +143,18 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
             const headers = document.querySelectorAll('article.message .header');
             return JSON.stringify([alpha(headers[0]), alpha(headers[1])]);
             """
-        let modern = gallery ? [0.01, 0.03] : [0.0, 0.03]
-        for (look, token, want) in [(ThemeStyle.modern, 11, modern), (.classic, 12, [0.15, 0.15])] {
+        let modern = [0.0, 0.01, 0.03][["legacy", "gallery", "swift"].firstIndex(of: theme) ?? 0]
+        for (look, token, want) in [(ThemeStyle.modern, 11, [modern, 0.03]), (.classic, 12, [0.15, 0.15])] {
             let (controller, recorder) = makeController(transport: imageTransport())
-            if gallery { controller.theme = ThemeAppearance.standard.applying(.noelAbuse) }
+            if theme == "gallery" { controller.theme = ThemeAppearance.standard.applying(.noelAbuse) }
+            if theme == "swift", let swift = ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" }) {
+                controller.theme = ThemeAppearance(
+                    dayAccent: ThemeAppearance.dayTint(hue: ThemeAppearance.defaultHue),
+                    nightAccent: ThemeAppearance.nightTint(hue: ThemeAppearance.defaultHue),
+                    darkBrightness: ThemeAppearance.defaultDarkBrightness, themeVariants: swift.variants,
+                    themeHeaderTint: swift.readerHeaderTint
+                )
+            }
             recorder.window?.overrideUserInterfaceStyle = system
             let options = ReaderRenderOptions(style: look, visibility: VisibilityPolicy(ownPseudo: "moi", allowlist: []))
             let shown = token + (system == .dark ? 10 : 0)
@@ -157,8 +165,8 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
             let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
             #expect(seen.count == 2, "seen: \(json)")
             guard seen.count == 2 else { continue }
-            #expect(abs(seen[0] - want[0]) < 0.002, "\(look) header, \(system.rawValue), gallery \(gallery): \(seen[0]), want \(want[0])")
-            #expect(abs(seen[1] - want[1]) < 0.002, "\(look) own, \(system.rawValue), gallery \(gallery): \(seen[1]), want \(want[1])")
+            #expect(abs(seen[0] - want[0]) < 0.002, "\(look) header, \(system.rawValue), \(theme): \(seen[0]), want \(want[0])")
+            #expect(abs(seen[1] - want[1]) < 0.002, "\(look) own, \(system.rawValue), \(theme): \(seen[1]), want \(want[1])")
         }
     }
 

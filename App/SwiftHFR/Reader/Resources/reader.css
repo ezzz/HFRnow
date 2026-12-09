@@ -182,8 +182,7 @@ a { color: var(--link); }
    (default) leaves the ordinary header untinted, classic tints it at 15 % and adds the 8 px content padding legacy gave it. Legacy draws
    the modern header on the message's own background (`--color-message-header-background`, `style-liste-light.css:39` @ 87fe0d1c), and
    so does the Legacy theme (no `data-app-theme`: 0 %, operator, 2026-12-09, #1829; it was 3 %, then 1 % from #1680). A gallery theme
-   sets `data-app-theme` and takes the 1 % tint of `--header-tint`, which its contrast rules were measured with. My own posts keep their 3 % (`.message.me`, below). */
-:root[data-app-theme] { --header-tint: 1%; }
+   sets `--header-tint` from its file's `readerHeaderTint` (1 % unless it says otherwise, Swift 3 %). My own posts keep their 3 % (`.message.me`, below). */
 .style-modern .message .header { background: color-mix(in srgb, var(--action) var(--header-tint, 0%), transparent); }
 .style-classic .message .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
 .style-modern .message .content { padding-top: 0; }
