@@ -70,6 +70,53 @@ struct LegacyBareThemeTests {
         #expect(clock.model(store: store, overlaysSuppressed: { true }).activeTheme == .noelSoft, "the pick sticks")
     }
 
+    /// A Noël abusé picked by hand before the update is kept: only the family's soft theme, the one the scheduler switched on, goes.
+    @Test func theOneTimeRestoreKeepsNoelAbuse() {
+        let clock = SeasonTestClock(2, 12, 2026)
+        let store = InMemorySettingsStore()
+        let first = clock.model(store: store, overlaysSuppressed: { false })
+        first.sceneDidBecomeActive()
+        first.select(.noelAbuse)
+        store.reset(SettingKey.seasonLegacyRestored)
+        let model = clock.model(store: store, overlaysSuppressed: { true })
+        #expect(model.sceneDidBecomeActive().isEmpty)
+        #expect(model.activeTheme == .noelAbuse)
+    }
+
+    /// The scheduler records its switch-on; Legacy becoming the theme drops it at once, and a hand pick is never touched.
+    @Test func legacyDropsWhatTheSchedulerSwitchedOnAndNeverAHandPick() {
+        let clock = SeasonTestClock(2, 12, 2026)
+        let store = InMemorySettingsStore()
+        var legacy = false
+        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        model.sceneDidBecomeActive()
+        #expect(model.activeTheme == .noelSoft)
+        #expect(store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
+        legacy = true
+        model.themeChanged()
+        #expect(model.activeTheme == nil && model.drawnTheme == nil, "dropped when the theme becomes Legacy")
+        #expect(!store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
+        // A hand pick under Legacy sticks, through a theme change and an activation.
+        model.select(.noelSoft)
+        #expect(!store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
+        model.themeChanged()
+        model.sceneDidBecomeActive()
+        #expect(model.activeTheme == .noelSoft)
+    }
+
+    /// Moving the switched-on family to the other theme by hand makes it a pick.
+    @Test func pickingOverAnAutomaticSwitchMakesItAHandPick() {
+        let clock = SeasonTestClock(2, 12, 2026)
+        let store = InMemorySettingsStore()
+        var legacy = false
+        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        model.sceneDidBecomeActive()
+        model.select(.noelAbuse)
+        legacy = true
+        model.themeChanged()
+        #expect(model.activeTheme == .noelAbuse)
+    }
+
     @Test func anotherThemeKeepsItsSeasonalThemeAndTheFlagIsSetAnyway() {
         let clock = SeasonTestClock(2, 12, 2026)
         let store = InMemorySettingsStore()
@@ -105,14 +152,14 @@ struct LegacyBareThemeTests {
 
     // MARK: Footers
 
-    @Test func theLegacySectionHasItsFooterAndNoelSoftNoLongerTintsLegacy() throws {
+    @Test func theLegacySectionHasItsFooterAndNoelFooterSaysTheHandPickIsRed() throws {
         #expect(ThemeSettingsView.legacyFooter == "Thème Legacy de HFR+, repris tel quel de l'ancienne app : pas d'animation saisonnière.")
         let view = try Self.source("ThemeSettingsView.swift")
         let section = try #require(view.range(of: "ThemedSection(\"Legacy\") {")).upperBound
-        let footer = try #require(view.range(of: "Text(Self.legacyFooter)", range: section..<view.endIndex)).lowerBound
+        let footer = try #require(view.range(of: "Self.legacyFooter", range: section..<view.endIndex)).lowerBound
         let next = try #require(view.range(of: "ThemeGallery(scope: .others)")).lowerBound
         #expect(footer < next, "the footer is the Legacy section's")
         let seasons = try Self.source("Seasons/SeasonalThemesSection.swift")
-        #expect(!seasons.contains("accent rouge sur le thème Legacy"))
+        #expect(seasons.contains("accent rouge sur le thème Legacy choisi à la main"), "a hand-picked Noël soft is red over Legacy")
     }
 }

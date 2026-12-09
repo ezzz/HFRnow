@@ -30,10 +30,7 @@ struct AboutView: View {
                             Label(link.title, systemImage: "bubble.left.and.text.bubble.right")
                                 .foregroundStyle(Color.primary)
                             Spacer()
-                            Image(systemName: "chevron.forward")
-                                .scaledFont(.footnote).fontWeight(.semibold)
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
+                            MenuRowChevron()
                         }
                     }
                 }
@@ -48,10 +45,7 @@ struct AboutView: View {
                         Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
                             .foregroundStyle(Color.primary)
                         Spacer()
-                        Image(systemName: "chevron.forward")
-                            .scaledFont(.footnote).fontWeight(.semibold)
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
+                        MenuRowChevron()
                     }
                 }
             }

@@ -83,6 +83,8 @@ struct SwiftHFRApp: App {
                 // One type scale and one list density for every screen, live (LOT-169).
                 .appTypography(general.textScale, density: general.listDensity)
                 .appTheme(theme, seasonal: seasonal.drawnTheme)
+                // Legacy drops a seasonal theme the scheduler switched on (THEMES.md §5, #1842).
+                .onChange(of: theme.theme.isLegacy) { seasonal.themeChanged() }
                 // Snow over the screens, under the lock; the arrival alert waits until nothing covers them (LOT-166).
                 .seasonalDecorations(seasonal, isCovered: { appLock.isCovered })
                 // Over everything the scene shows, sheets included, while locked or in the app switcher (LOT-173).

@@ -25,6 +25,13 @@ extension SettingKey {
     /// 14 July key (THEMES.md §5).
     public static let seasonLegacyRestored = Setting.bool("season.legacyRestored", default: false)
 
+    /// `season.<family>.<year>.autoSwitched` (#1842, new): the seasonal theme that is on was switched on by the scheduler, not picked
+    /// by hand; it is dropped when the user's theme becomes Legacy. `family` is `noel` or `samain`. Device-only, outside the
+    /// static catalogue (THEMES.md §5).
+    public static func seasonAutoSwitched(family: String, year: Int) -> Setting<Bool> {
+        .bool("season.\(family).\(year).autoSwitched", default: false)
+    }
+
     /// The Noël keys of one season. They stay out of `all`, which lists fixed keys; all are device-only (ADR 0013 matrix E).
     public static func noelSeason(year: Int) -> [any CatalogueSetting] {
         [
