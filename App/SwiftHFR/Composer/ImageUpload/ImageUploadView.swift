@@ -76,7 +76,7 @@ struct ImageUploadView: View {
         .task {
             // EXPERIMENTAL(uploaderV2, #1754): the option is read when the panel opens.
             model.uploaderV2.isOn = ExperimentalSettings.isOn(.uploaderV2, in: experimental)
-            await model.load()
+            await model.open()
         }
         .presentationDetents([.large])
     }

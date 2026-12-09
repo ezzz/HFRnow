@@ -1,5 +1,6 @@
 import Foundation
 @testable import HFRStorage
+import Synchronization
 
 /// Helpers shared by the small store tests.
 enum SmallStoreTestSupport {
@@ -26,7 +27,9 @@ final class FailingSmallStorePersistence<Document: SmallStoreDocument>: SmallSto
     var failsToSave = false
     var quarantined = false
     var saved: Document?
-    private(set) var saveCount = 0
+    /// Read from another thread by a save hook that waits for a write (`SyncedListsStoreRehostEraseTests`): locked.
+    private let saves = Mutex(0)
+    var saveCount: Int { saves.withLock { $0 } }
 
     init(_ document: Document? = nil) {
         saved = document
@@ -40,7 +43,7 @@ final class FailingSmallStorePersistence<Document: SmallStoreDocument>: SmallSto
     func save(_ document: Document) throws {
         if failsToSave { throw SmallStoreTestFailure() }
         saved = document
-        saveCount += 1
+        saves.withLock { $0 += 1 }
     }
 
     func quarantineUnreadableData() throws {

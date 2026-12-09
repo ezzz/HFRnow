@@ -85,6 +85,8 @@ struct TopicReaderView: View {
             }
             ReaderStateOverlay(model: model, retry: retry, refresh: refresh)
         }
+        // The side column of the bars takes the page's background, not the screen's darker one (#1808).
+        .modifier(ReaderSideColumnBackground())
         .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab), for: .tabBar)

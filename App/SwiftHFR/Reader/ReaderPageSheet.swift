@@ -55,9 +55,10 @@ enum ReaderPagePicker {
 }
 
 // Port of HFRswift/Swift/Common.swift (TopicPagePickerSheet, TopicPagePickerQuickButton) @ 87fe0d1c (lines 3063-3190).
-// Differences: the quick buttons use the system tint, not `themePalette.actionTintColor` / `.systemGray3` (GAP-060, follow-up
-// in the PR's issue list). The field opens on the current page, as legacy does (`Common.swift:3532` @ 87fe0d1c). A second
-// detent and a scrolling content for large text sizes, which legacy's fixed 260 pt lacks (#1167).
+// Differences: the quick buttons keep the system's bordered look under the app's accent, so their glyphs follow the theme's accent
+// as legacy's `actionTintColor` does; legacy's grey `.systemGray3` fill is not drawn (recorded, #949; GAP-060 for the reader's page
+// controls). The field opens on the current page, as legacy does (`Common.swift:3532` @ 87fe0d1c). A second detent and a scrolling
+// content for large text sizes, which legacy's fixed 260 pt lacks (#1167). The row menus open this same sheet (`TopicPagePrompt`, #949).
 /// The "Page numéro" sheet: first | number | last, then -10 | -1 | +1 | +10, "Valider" opens the page.
 struct ReaderPageSheet: View {
     let maxPage: Int
