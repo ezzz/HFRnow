@@ -25,6 +25,17 @@ struct TopicReaderQuoteTests {
 
     // MARK: Citer
 
+    @Test func quoteGivesTheEngineThePageItWasServedAt() async throws {
+        let served = try #require(URL(string: "https://forum.hardware.fr/hfr/apple/unique-forum-released-sujet_1711_513.htm"))
+        var page = quotablePage()
+        page.pageURL = served
+        let quoter = ScriptedQuoter()
+        quoter.scriptQuote(.success(prefill))
+        let model = await reader(quoter: quoter, page: page)
+        await model.quoteMessage(post: 100)
+        #expect(quoter.servedPages == [served])
+    }
+
     @Test func quoteOpensTheComposerWithHFRsQuoteOfThatMessage() async throws {
         let quoter = ScriptedQuoter()
         quoter.scriptQuote(.success(prefill))

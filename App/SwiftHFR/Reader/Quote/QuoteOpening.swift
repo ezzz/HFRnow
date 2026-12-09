@@ -15,8 +15,9 @@ protocol QuoteOpening: Sendable {
     func selectedNumbers(for token: QuoteSelectionToken) async -> [Int]
     /// Selects or unselects `token`'s message; returns whether it is selected now.
     func toggle(_ token: QuoteSelectionToken) async -> Bool
-    /// HFR's quote of one message (`QuoteFlow.quote`): the reply composer's prefill. The selection is left alone.
-    func quote(_ message: MessageActions) async throws(QuoteError) -> String
+    /// HFR's quote of one message (`QuoteFlow.quote`): the reply composer's prefill. The selection is left alone. `pageURL` is
+    /// where the message's page was served: a topic with no sub-category has a rewritten quote link (#1661).
+    func quote(_ message: MessageActions, servedAt pageURL: URL?) async throws(QuoteError) -> String
     /// HFR's prefill for the whole selection of `token`'s topic, its blocks in topic order, and what to release once the reply
     /// that holds them is posted.
     func selectionQuote(_ token: QuoteSelectionToken, answerFormURL: URL) async throws(QuoteError) -> ReplyQuote
@@ -59,8 +60,8 @@ struct LiveQuoter: QuoteOpening {
         await session.toggleQuote(token)
     }
 
-    func quote(_ message: MessageActions) async throws(QuoteError) -> String {
-        try await flow.quote(message, in: session).prefill
+    func quote(_ message: MessageActions, servedAt pageURL: URL?) async throws(QuoteError) -> String {
+        try await flow.quote(message, servedAt: pageURL, in: session).prefill
     }
 
     func selectionQuote(_ token: QuoteSelectionToken, answerFormURL: URL) async throws(QuoteError) -> ReplyQuote {

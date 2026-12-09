@@ -63,4 +63,36 @@ struct HFRURLAnswerLinkTests {
     func noPageURL() {
         #expect(!HFRURL.answerLink(Self.rewritten, names: Self.unique, servedAt: nil))
     }
+
+    // MARK: - Quote link (#1661)
+
+    @Test("R1658a: every message's quote link is the rewritten citer link, and each names the page's topic and its own message")
+    func capturedQuoteLinks() throws {
+        let html = try Fixture.capture("R1658a-topic-no-subcat-last-page-logged-in")
+        let actions = try MessageActionsParser.actions(in: html)
+        #expect(actions.count == 9)
+        for message in actions {
+            let link = try #require(message.quoteURL).absoluteString
+            let token = try #require(message.quoteSelection)
+            #expect(link.hasPrefix("https://forum.hardware.fr/hfr/apple/citer-1711-\(token.numreponse)-513-"))
+            #expect(HFRURL.rewrittenQuoteLink(link, numreponse: token.numreponse, servedAt: Self.page513))
+            // Another message's number, or no page to compare the forum with, names nothing.
+            #expect(!HFRURL.rewrittenQuoteLink(link, numreponse: token.numreponse + 1, servedAt: Self.page513))
+            #expect(!HFRURL.rewrittenQuoteLink(link, numreponse: token.numreponse, servedAt: nil))
+        }
+    }
+
+    @Test("a rewritten quote link of another topic or forum, with a query, or of another shape names no page message",
+          arguments: [
+              "https://forum.hardware.fr/hfr/apple/citer-1712-938726-513-0.htm#formulaire",
+              "https://forum.hardware.fr/hfr/Discussions/citer-1711-938726-513-0.htm#formulaire",
+              "https://forum.hardware.fr/hfr/apple/citer-01711-938726-513-0.htm",
+              "https://forum.hardware.fr/hfr/apple/x/citer-1711-938726-513-0.htm",
+              "https://forum.hardware.fr/hfr/apple/citer-1711-938726-513-0.htm?cat=13",
+              "https://forum.hardware.fr/hfr/apple/citer-1711-0-513-0.htm",
+              "https://forum.hardware.fr/hfr/apple/repondre-1711-513.htm#formulaire"
+          ])
+    func refusedRewrittenQuoteLink(_ link: String) {
+        #expect(!HFRURL.rewrittenQuoteLink(link, numreponse: 938_726, servedAt: Self.page513))
+    }
 }
