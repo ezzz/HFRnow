@@ -4,8 +4,10 @@ import SwiftUI
 // `:940-1054`, `:1656-1705`) @ 87fe0d1c. Differences: cells sized by density, Dynamic Type and the text scale (#598,
 // `ComposerBarMetrics`); the GIF button only when Giphy is configured (LOT-155); the upload symbol is `photo.badge.plus`, the
 // bar's `[img]` keeping `photo` (LOT-174); GAP-086, GAP-085 (the bar behind "Aa"); on an iPhone the row sits inside the text
-// card, its buttons on the card's glass instead of two glass capsules (#854, GAP-653).
-/// The composer's control row (#653), above the keyboard: "Vider le texte", "Annuler", "Rétablir" on the left; Smileys, GIF,
+// card, its buttons on the card's glass instead of two glass capsules (#854, GAP-653); « Fractionner la citation » is a button of
+// the edition group, not an item of the text edit menu (UXD, #1707: SwiftUI's `TextEditor` has no hook for it).
+/// The composer's control row (#653), above the keyboard: "Vider le texte", "Annuler", "Rétablir", "Fractionner la citation" (the
+/// caret inside a quote, #1707) on the left; Smileys, GIF,
 /// image and "Aa" (the formatting bar, shown above the row) on the right. Two lines when one does not fit (Dynamic Type XL),
 /// as legacy's `ViewThatFits`. On an iPhone (`inCard`) it is the text card's bottom edge (#854). Thin: the rules are in
 /// `ReplyComposerModel` and `ComposerFormattingModel`.
@@ -58,6 +60,10 @@ struct ComposerControlRow: View {
             }
             button("Rétablir", symbol: "arrow.uturn.forward", enabled: model.canRedo) {
                 formatting.redo()
+                refocus()
+            }
+            button("Fractionner la citation", symbol: "scissors", enabled: formatting.canSplitQuote) {
+                formatting.splitQuoteAtCaret()
                 refocus()
             }
         }

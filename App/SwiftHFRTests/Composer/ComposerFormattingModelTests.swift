@@ -217,4 +217,28 @@ struct ComposerFormattingModelTests {
         #expect(composer.text == "[quotemsg=1]ab[/quotemsg]\n\n\n[quotemsg=1]cd[/quotemsg]")
         #expect(!formatting.splitQuoteAtCaret())
     }
+
+    // #1707: « Fractionner la citation » is offered in the control row only with the caret inside a quote.
+    @Test func splitQuoteIsOfferedOnlyWithTheCaretInsideAQuote() async {
+        let (_, formatting) = await make("avant [quotemsg=1]abcd[/quotemsg] après")
+        formatting.selectedRange = NSRange(location: 2, length: 0)
+        #expect(!formatting.canSplitQuote)
+        formatting.selectedRange = NSRange(location: 20, length: 0)
+        #expect(formatting.canSplitQuote)
+        // Strictly inside the content: not at its edges, not after the closing tag.
+        formatting.selectedRange = NSRange(location: 18, length: 0)
+        #expect(!formatting.canSplitQuote)
+        formatting.selectedRange = NSRange(location: 22, length: 0)
+        #expect(!formatting.canSplitQuote)
+        formatting.selectedRange = NSRange(location: 36, length: 0)
+        #expect(!formatting.canSplitQuote)
+    }
+
+    @Test func splitQuoteIsNotOfferedOverASelection() async {
+        let (composer, formatting) = await make("[quotemsg=1]abcd[/quotemsg]")
+        formatting.selectedRange = NSRange(location: 14, length: 1)
+        #expect(!formatting.canSplitQuote)
+        #expect(!formatting.splitQuoteAtCaret())
+        #expect(composer.text == "[quotemsg=1]abcd[/quotemsg]")
+    }
 }
