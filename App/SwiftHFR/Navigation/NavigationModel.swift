@@ -105,10 +105,12 @@ final class NavigationModel {
         }
     }
 
-    /// Reloads the list the selection shows, as a re-selection of its tab does (#426).
-    func reloadSelectedTopicList() async {
-        guard let source = selectedSource else { return }
-        await topicList(for: source).refresh()
+    /// Reloads the list the selection shows, as a re-selection of its tab does (#426); true when the list took a new page (#1790).
+    @discardableResult
+    func reloadSelectedTopicList() async -> Bool {
+        guard let source = selectedSource else { return false }
+        let list = topicList(for: source)
+        return await list.loader.didUpdate { await list.refresh() }
     }
 
     /// The model of `source`, created once so going back keeps rows, page and scroll position.

@@ -345,21 +345,22 @@ final class RootModel {
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`
     /// from the tab bar (`MainWindow.swift:2444-2494` @ 87fe0d1c) and each list listens: Catégories' forum list (`:229-238`, haptic
     /// and load) and its topic list (`:893-900`), Favoris' list (`Favorites.swift:785-794`), Messages' (`MPListView.swift:658-667`).
-    /// Plus and Recherche have nothing to reload; the reader is not reloaded (GAP-008, UXD-02). Differences: one haptic, at the start
-    /// (legacy plays one at the start and one at the end of a refresh, `Common.swift:108-114`; the pull to refresh plays one, #1207).
+    /// Plus and Recherche have nothing to reload; the reader is not reloaded (GAP-008, UXD-02). The haptics are legacy's two (`AppHaptics.
+    /// refreshStarted` and `refreshCompleted`, `Common.swift:108-114`): a light impact at the start, another when a list took
+    /// its new page, none for a failure (#1790; `UserRefresh`).
     func reselect(_ tab: RootTab) async {
         switch tab {
         case .categories:
-            haptics.impact(.light)
-            async let forumList: Void = categories.forums.reload()
-            async let topicList: Void = categories.reloadSelectedTopicList()
-            _ = await (forumList, topicList)
+            await UserRefresh.run(haptics: haptics) {
+                async let forumList = categories.forums.reloadSucceeded()
+                async let topicList = categories.reloadSelectedTopicList()
+                let (forums, topics) = await (forumList, topicList)
+                return forums || topics
+            }
         case .favorites:
-            haptics.impact(.light)
-            await favorites.reloadSelectedTopicList()
+            await UserRefresh.run(haptics: haptics) { await favorites.reloadSelectedTopicList() }
         case .messages:
-            haptics.impact(.light)
-            await messages.refresh()
+            await UserRefresh.run(messages.loader, haptics: haptics) { await messages.refresh() }
         case .more, .search:
             break
         }

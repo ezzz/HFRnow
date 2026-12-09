@@ -69,6 +69,15 @@ final class BookmarksModel {
         await mpStorage?.resync()
     }
 
+    /// `refresh()`, and whether it read and wrote without a failure (the completion haptic of a refresh the user asked for,
+    /// #1790). Nothing happens, so nothing succeeds, while the account does not sync.
+    func refreshSucceeded() async -> Bool {
+        guard mpStorage?.isOn == true else { return false }
+        await refresh()
+        if case .failed = mpStorage?.status { return false }
+        return true
+    }
+
     /// Records the row the user opened.
     func didOpen(_ bookmark: MPStorageBookmark) {
         selection.id = bookmark.id

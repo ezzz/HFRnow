@@ -122,7 +122,7 @@ struct TopicListView: View {
                 Task { await model.newTopicDidClose(reason) }
             }
         }
-        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
+        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.loader.didUpdate { await model.refresh() } }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
