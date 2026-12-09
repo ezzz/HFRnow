@@ -46,7 +46,7 @@ struct BookmarksView: View {
             if model.state == .syncing {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        Task { await model.refresh() }
+                        Task { await UserRefresh.run { await model.refreshSucceeded() } }
                     } label: {
                         Label { Text("Actualiser") } icon: { ToolbarRefreshIcon(isLoading: model.isRefreshing) }
                     }
@@ -54,7 +54,7 @@ struct BookmarksView: View {
                 }
             }
         }
-        .pullToRefresh(isRefreshing: model.isRefreshing) { await model.refresh() }
+        .pullToRefresh(isRefreshing: model.isRefreshing) { await model.refreshSucceeded() }
         .task { await model.load() }
     }
 
