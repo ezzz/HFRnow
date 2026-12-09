@@ -10,6 +10,8 @@ import SwiftUI
 struct BookmarksView: View {
     @State private var model: BookmarksModel
     let environment: AppEnvironment
+    /// The row « Page numéro… » asks about (#1710; legacy opens the picker on 1…1 for a bookmark).
+    @State private var pagePrompt: TopicSummary?
     @Environment(\.listDensity) private var density
     @Environment(\.openTopicInDetail) private var openInDetail
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
@@ -40,6 +42,7 @@ struct BookmarksView: View {
         }
         .listLook()
         .overlay { placeholder }
+        .modifier(TopicPagePrompt(topic: $pagePrompt, open: openPromptedPage))
         .navigationTitle("Bookmarks")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -107,7 +110,14 @@ struct BookmarksView: View {
                 opener(opening.target, title: BookmarkList.title(of: bookmark))
             }
         }
-        return TopicRowMenu(topic: BookmarkList.summary(of: bookmark), context: .plusList, open: open, askPage: { _ in })
+        return TopicRowMenu(topic: BookmarkList.summary(of: bookmark), context: .plusList, open: open, askPage: { pagePrompt = $0 })
+    }
+
+    /// Opens the page the page prompt named, as the entry's reader: the row is found again by its link.
+    private func openPromptedPage(_ topic: TopicSummary, _ opening: TopicOpening) {
+        guard let bookmark = model.bookmarks.first(where: { BookmarkList.summary(of: $0).path == topic.path }) else { return }
+        model.didOpen(bookmark)
+        openInDetail?(opening.target, title: BookmarkList.title(of: bookmark))
     }
 
     /// Selected only while it shows beside the list.

@@ -5,7 +5,7 @@ import Testing
 
 /// #1710: the Bookmarks and Alertes Qualitay rows offer legacy's `.generic` menu as it is (operator, 2026-12-09;
 /// `BookmarksPlusView.swift:139-149, 189-203`, `AQPlusView.swift:370-380, 401-416` @ 87fe0d1c): the five entries in legacy
-/// order; « Première page », « Dernière page » and « Dernière réponse » reopen the row's own page (the last at its end),
+/// order; « Première page », « Dernière page » and « Dernière réponse » reopen the row's own page (at the message the link names),
 /// « Page numéro… » goes to 1 to the row's page count (a bookmark's is 1, an alert's the page of its link), « Copier le lien »
 /// copies the message link.
 @MainActor
@@ -39,15 +39,15 @@ struct PlusListRowMenuTests {
         #expect(summary.topicID == TopicID(category: .forum(13), topic: 96_827))
     }
 
-    /// Legacy's first and last page are the row's link (`aURL`, `aURLOfLastPage`), the last reply that page at its end: the page
-    /// of the message, at the message, never page 1 of the topic.
+    /// Legacy's first and last page are the row's link (`aURL`, `aURLOfLastPage`), the last reply that page too (the link's
+    /// anchor wins over legacy's bottom scroll): the page of the message, at the message, never page 1 of the topic.
     @Test func theThreeOpeningEntriesReopenTheRowsOwnPage() throws {
         let saved = sampleBookmark()
         let entries = TopicQuickActions.menu(of: BookmarkList.summary(of: saved), in: .plusList)
         let own = try #require(BookmarkList.target(of: saved))
         #expect(entries[0] == .firstPage(TopicOpening(target: own)))
         #expect(entries[1] == .lastPage(TopicOpening(target: own)))
-        #expect(entries[2] == .lastReply(TopicOpening(target: own, atLastMessage: true)))
+        #expect(entries[2] == .lastReply(TopicOpening(target: own)))
         #expect(own.numreponse == saved.numreponse, "at the message, not page 1")
     }
 
@@ -102,5 +102,18 @@ struct PlusListRowMenuTests {
             topicID: TopicID(category: .forum(13), topic: 5), title: "Sujet", path: "/forum2.php?config=hfr.inc&cat=13&post=5", pageCount: 4
         )
         #expect(kinds(TopicQuickActions.menu(of: topic, in: .topicList(.favorites))) == ["first", "last", "reply", "page", "copy"])
+    }
+}
+
+/// « Page numéro… » is in both menus, so both lists must present its prompt: without it the entry shows and does nothing (#1710).
+struct PlusListPagePromptSourceTests {
+    @Test(arguments: ["MPStorage/BookmarksView.swift", "QualityAlerts/QualityAlertsView.swift"])
+    func eachListPresentsThePagePromptItsMenuAsksFor(file: String) throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR").appending(path: file)
+        let source = try String(contentsOf: url, encoding: .utf8)
+        #expect(source.contains(".modifier(TopicPagePrompt(topic: $pagePrompt"))
+        #expect(source.contains("askPage: { pagePrompt = $0 }"))
     }
 }

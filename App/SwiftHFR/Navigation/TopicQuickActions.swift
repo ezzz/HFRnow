@@ -124,7 +124,7 @@ enum TopicRowMenuContext: Equatable {
     /// Legacy `.generic`: the Bookmarks and Alertes Qualitay rows (`BookmarksPlusView.swift:189-203`, `AQPlusView.swift:401-416`
     /// @ 87fe0d1c, #1710): the five entries as legacy has them (operator, 2026-12-09). The row's `Topic` has the message link for
     /// its first and last page (`aURL`, `aURLOfLastPage`) and no last post, so « Première page », « Dernière page » and
-    /// « Dernière réponse » reopen the row's own page (the last one at its end), « Page numéro… » goes to 1…`curTopicPage`
+    /// « Dernière réponse » reopen the row's own page (at the message the link names), « Page numéro… » goes to 1…`curTopicPage`
     /// (`maxTopicPage`), « Copier le lien » copies the link.
     case plusList
 }
@@ -148,13 +148,14 @@ extension TopicQuickActions {
 
 private extension TopicQuickActions {
     /// The five entries of a Bookmarks or Alertes Qualitay row, legacy `.generic` (#1710): the row's own page for « Première
-    /// page » and « Dernière page », at its end for « Dernière réponse »; none opens when the row's link is no topic link.
+    /// page », « Dernière page » and « Dernière réponse » (the link's `#t<n>` anchor wins over legacy's bottom scroll,
+    /// `MessagesView.swift:1497-1547`); none opens when the row's link is no topic link.
     static func plusListMenu(of topic: TopicSummary) -> [TopicRowMenuEntry] {
         var entries: [TopicRowMenuEntry] = []
         if let own = read(topic.path, of: topic, fallbackTopic: topic.topicID) {
             entries.append(.firstPage(TopicOpening(target: own)))
             entries.append(.lastPage(TopicOpening(target: own)))
-            entries.append(.lastReply(TopicOpening(target: own, atLastMessage: true)))
+            entries.append(.lastReply(TopicOpening(target: own)))
         }
         if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
         if let link = link(of: topic) { entries.append(.copyLink(link)) }
