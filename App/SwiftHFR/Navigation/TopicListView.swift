@@ -179,7 +179,7 @@ struct TopicListView: View {
     /// Hands the rows' menus what this build of the list does (the owner's `open`, this list's page prompt). Not observed: the
     /// menus read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
-        // A topic opened from a row's menu reads as visited too (#1711); the row itself is marked by the selection (`.onChange` below).
+        // A topic opened from a row's menu reads as visited too (#1711); the row itself is marked by the selection (the `.onChange` above).
         rowActions.open = open.map { open in { [model] topic, opening in model.markOpened(topic); open(topic, opening) } }
         rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }
         return rowActions

@@ -22,14 +22,14 @@ extension TopicListModel {
     func isRead(_ topic: TopicSummary) -> Bool { topic.readState != .unread || isMarkedRead(topic) }
 
     /// "Lu" is offered on a flagged row the list shows unread, until the user marked it. A forum row is unread by its `sujetCase1`
-    /// marker (LOT-022). The flags and favourites rows are `.unknown` (LOT-024) and carry no marker: they show unread through the
-    /// pages-behind capsule (`FavoritesPresentation.isUnread`, the rule of « Non lus »), as legacy's Favoris rows did (`unreadCount`,
-    /// `Favorites.swift:1096-1100`; « Lu » on the row, `:1143-1150`, `:1189-1197` @ 87fe0d1c), so « Lu » clears that capsule (#1685).
+    /// marker (LOT-022). The flags and favourites rows are `.unknown` (LOT-024) and carry no marker: they show unread by the bold weight
+    /// (`TopicRowCues.isUnread`: the flag link, `Favorite.m:163-172`) and the pages-behind capsule, as legacy's Favoris rows did (« Lu »
+    /// on the row, `Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c), so « Lu » clears both (#1685, #1711).
     func canMarkRead(_ topic: TopicSummary) -> Bool {
         guard hasFlag(topic), !isMarkedRead(topic) else { return false }
         switch topic.readState {
         case .unread: return true
-        case .unknown: return source.isFavoritesList && FavoritesPresentation.isUnread(topic)
+        case .unknown: return source.isFavoritesList && TopicRowCues.isUnread(topic, markedRead: false)
         case .read: return false
         }
     }

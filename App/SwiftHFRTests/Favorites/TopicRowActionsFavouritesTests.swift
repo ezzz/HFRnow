@@ -7,7 +7,7 @@ import Testing
 /// « Lu » on the flags and favourites rows (#1685), apart from `TopicRowActionsTests` so that file stays under its length limits.
 extension TopicRowActionsTests {
     /// A flags or favourites row as the parser gives it (`.unknown`, LOT-024) whose flag is `behind` pages before the end of the
-    /// topic: the pages-behind capsule is its unread mark (`FavoritesPresentation.isUnread`).
+    /// topic: it is bold (its flag link) and, when behind, draws the pages-behind capsule.
     private func favouriteRow(_ number: Int, behind: Int) -> TopicSummary {
         var topic = flaggedTopic(number, pages: 5)
         topic.flagPath = "/user/delflag.php?topic=\(number)"
@@ -17,12 +17,14 @@ extension TopicRowActionsTests {
 
     /// #1685: « Lu » was never offered in Favoris, whose rows carry no `sujetCase1` marker.
     @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
-    func luIsOfferedOnAFavouritesRowWithUnreadPagesOnly(source: TopicSource) async {
+    func luIsOfferedOnEveryFlaggedFavouritesRowShownBold(source: TopicSource) async {
         let unread = favouriteRow(1, behind: 2)
         let caughtUp = favouriteRow(2, behind: 0)
         let (model, _) = await favoritesList([unread, caughtUp], source: source)
         #expect(model.canMarkRead(unread))
-        #expect(!model.canMarkRead(caughtUp))
+        #expect(model.canMarkRead(caughtUp), "a caught-up row is bold too (#1711): « Lu » must clear it")
+        model.markRead(caughtUp)
+        #expect(!TopicRowCues.isUnread(caughtUp, markedRead: model.isMarkedRead(caughtUp)))
         #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
     }
 
@@ -69,7 +71,7 @@ extension TopicRowActionsTests {
 
     /// Legacy `isVisited` (`Favorites.swift:1091-1094` @ 87fe0d1c): a favourites row is bold while it has pages behind its flag and
     /// regular without a flag link (`Favorite.m:163-172`), marked « Lu » or opened.
-    @Test func aFavouritesRowIsBoldUntilItIsMarkedOrCaughtUp() {
+    @Test func aFavouritesRowIsBoldWhileItHasItsFlagLinkUntilMarked() {
         let unread = favouriteRow(1, behind: 2)
         #expect(TopicRowCues.isUnread(unread, markedRead: false))
         #expect(!TopicRowCues.isUnread(unread, markedRead: true))
