@@ -2,25 +2,29 @@ import HFRModels
 import HFRStorage
 import Observation
 
-// EXPERIMENTAL(mpDarkTopic, #858): replaces the group rows' read-only MPStorage flag (`flagLabel`, the opening at the latest
-// message) by the conversation's position, the app's own or the flag, whichever is further.
+// The group rows' MPStorage flag (`flagLabel`, the opening at it) shows and moves whenever MP storage is on, as legacy (#1727).
+// EXPERIMENTAL(mpDarkTopic, #858): the app's own position (MP storage off too) and the unread mark until the last page are
+// what the option governs; with it on, the position is the further of the app's and the flag.
 // Port of HFRswift/Swift/MPListView.swift (topicsDecoratedWithMPStorageFlags, :354-373; interlocutorLabel, :775-786),
 // HFRswift/Swift/Common.swift (TopicOpenPolicy `.privateMessages`, :2738-2742) and HFRswift/Swift/MessagesView.swift
 // (updateMPStorageFlagIfNeeded, :3582-3606) @ 87fe0d1c. Differences: the app keeps its own position (MP storage off too) and
 // a row stays marked unread until its last page was reached (#858 items 2 and 3); the flag is sent once per visit.
 extension MessageListModel {
-    /// Whether « MP multiples → dark topic » is on for the account (Réglages › Expérimental); off logged out.
+    /// Whether « MP multiples → dark topic » is on for the account (Réglages › Expérimental); off logged out. It governs the app's
+    /// own positions and the unread mark, not legacy's flag (#1727).
     var darkTopicIsOn: Bool { MPDarkTopic.isOn(for: mpStorage) }
 
-    /// Where the member stopped in `thread`: the furthest of the app's position and the MPStorage flag; nil for a one-to-one
-    /// conversation, with the option off, or when neither is known.
+    /// Where the member stopped in `thread`: the furthest of the app's position (option on only) and the MPStorage flag (MP
+    /// storage on, as legacy); nil for a one-to-one conversation or when neither is known.
     func position(for thread: PrivateMessageThread) -> MPConversationPosition? {
-        guard darkTopicIsOn, thread.isGroup, let topic = thread.summary.topicID else { return nil }
-        return MPConversationPosition.furthest(local: darkTopic.positions[topic], flag: mpStorage?.flag(for: thread))
+        guard thread.isGroup, let topic = thread.summary.topicID else { return nil }
+        return MPConversationPosition.furthest(
+            local: darkTopicIsOn ? darkTopic.positions[topic] : nil, flag: mpStorage?.flag(for: thread)
+        )
     }
 
     /// The group row's position as legacy wrote its flag, `⚑ <page> / <max>` (`MPListView.swift:775-786` @ 87fe0d1c), max being
-    /// at least the position's page (`:368`); nil without one (one-to-one rows, the dark-topic option off, nothing read yet).
+    /// at least the position's page (`:368`); nil without one (one-to-one rows, nothing read or flagged yet).
     func flagLabel(for thread: PrivateMessageThread) -> String? {
         guard let page = position(for: thread)?.page else { return nil }
         let current = max(page, 1)
@@ -30,7 +34,8 @@ extension MessageListModel {
     /// Whether `thread` was left before its last page (#858 item 3): an app-side unread mark, whatever HFR's icon says. A
     /// new message on a new page brings it back; one on the page reached makes HFR's own state unread.
     func isNotFullyRead(_ thread: PrivateMessageThread) -> Bool {
-        guard let position = position(for: thread) else { return false }
+        // The option's: legacy's flag alone never marks a row unread (#1727).
+        guard darkTopicIsOn, let position = position(for: thread) else { return false }
         return position.page < thread.summary.pageCount
     }
 
@@ -41,15 +46,17 @@ extension MessageListModel {
     }
 
     /// The reader of `thread` shows `reached` (a page load): the app's position moves forward to that page's last message, and
-    /// the MPStorage flag with it in the device copy (sent when the conversation is left). Nothing for a one-to-one
-    /// conversation or with the option off.
+    /// the MPStorage flag with it in the device copy (sent when the conversation is left). The app's own position needs the
+    /// option; the flag moves whenever MP storage is on, as legacy (#1727). Nothing for a one-to-one conversation.
     func reached(_ reached: MPReachedMessage, in thread: PrivateMessageThread) async {
-        guard darkTopicIsOn, thread.isGroup, let topic = thread.summary.topicID else { return }
-        let position = ReadingPosition(page: reached.page, messageNumber: reached.lastMessage)
-        if darkTopic.positions[topic].map({ position.isAhead(of: $0) }) ?? true {
-            darkTopic.positions[topic] = position
+        guard thread.isGroup, let topic = thread.summary.topicID else { return }
+        if darkTopicIsOn {
+            let position = ReadingPosition(page: reached.page, messageNumber: reached.lastMessage)
+            if darkTopic.positions[topic].map({ position.isAhead(of: $0) }) ?? true {
+                darkTopic.positions[topic] = position
+            }
+            _ = await darkTopic.store?.advance(topic, to: position)
         }
-        _ = await darkTopic.store?.advance(topic, to: position)
         await mpStorage?.moveFlag(of: thread, to: reached)
     }
 

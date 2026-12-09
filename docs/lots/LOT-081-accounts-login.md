@@ -14,7 +14,7 @@ Legacy app: `master` of ezzz/HFRnow (read-only), SwiftUI layer `HFRswift/`.
 | `HFRswift/Swift/AddAccountView.swift:10-97`: sheet "Ajouter un pseudo", pseudo + password, submit enabled when both are filled (`:23-25`), error text, dismiss on success | `LoginView` + `LoginModel` (same fields, content types and rule; the logic is in the model) |
 | `HFRswift/Swift/AccountsStore.swift:28-87`: `ObservableObject` mirroring `MultisManager`, current = main account, `setMain`, `delete`, `addAccount` | `AccountsModel` (`@Observable @MainActor`) mirroring the LOT-065 store |
 | `HFRswift/Swift/AccountSessionService.swift:61-75`: login, then `addCompte`, then the new account becomes main | `AccountsModel.logIn(…, for: .newAccount)`: `LoginFlow`, then `CredentialStore.save(makeMain: true)` |
-| `HFRswift/Swift/MainWindow.swift:267-290`: toolbar menu listing the accounts (tap = make main), "Ajouter un pseudo", "Déconnexion" with confirmation (`:236-245`) | `AccountMenuButton` (switch, add, manage) and `AccountsView` (select, add, re-login, remove with confirmation) |
+| `HFRswift/Swift/MainWindow.swift:267-290`: toolbar menu listing the accounts (tap = make main), "Ajouter un pseudo", "Déconnexion" with confirmation (`:236-245`) | `AccountMenuButton` (switch, add, manage, « Déconnexion » since #430) and `AccountsView` (select, add, re-login, remove with confirmation) |
 | `HFRswift/Swift/AccountMenuViews.swift:11-48`: row with avatar, name, checkmark on the main account | `AccountRowView`, `AccountAvatarView` |
 | `HFRswift/Swift/LoginService.swift:18-38`: French error texts, network errors shown with `localizedDescription` | `AccountMessages`: one actionable text per `LoginError` and `NetworkError` case |
 | `Classes/HFRplusAppDelegate.m:150` (`updateAllAccounts` at launch) | `AccountsModel.restore()` at launch, one session per account, then a session check per account |
@@ -115,7 +115,7 @@ None new. The login's pending captures (flood answer, case and encoding of `md_u
 
 - A wrong password never logs the current account out (LOT-043), and a failed save never shows an account the store does not hold.
 - Re-login of an expired account keeps the account and checks the identity; legacy only offered "add" and "logout".
-- "Retirer" instead of "Déconnexion": the action removes the account from the app; it never was a server logout.
+- "Retirer" in the manage screen, and "Déconnexion" in the menu since #430 (UXD-21): both remove the account from the app; it never was a server logout. The action removes the account from the app; it never was a server logout.
 - Unknown answers and network failures have their own texts (legacy showed `localizedDescription` or "Pseudo ou mot de passe incorrect.").
 - The avatar comes from the forum image host only, without cookies, with a size limit (legacy downloaded whatever URL the regex found, with `try?`).
 - Account deletion mail (Q-10) is out of scope.
