@@ -63,9 +63,31 @@ extension ReplyComposerModel {
     /// The GIF panel's services (LOT-155); `isAvailable` is false in a build without a Giphy key.
     var gifServices: GifServices { services.gif }
 
-    /// One write through the poster, with the fields as they are now. Recipient and subject are trimmed, as legacy Swift did
-    /// (`AnswerView.swift:1474`, `MessagesView.swift:4213` @ 21173e77); a line break inside one is refused by the engine.
+    /// The editor accepts typing.
+    var canEdit: Bool { hasRestored && !isSending && !isClosing && !isMovingDrafts && closeReason == nil }
+
+    /// Legacy `triggerPostHaptic(success:)` (`AnswerView.swift:1530-1534` @ 87fe0d1c): a success notification and a light impact,
+    /// or an error notification and a rigid impact, under « Retours haptiques » (#1705).
+    private func playSendResult(success: Bool) {
+        haptics.notification(success ? .success : .error)
+        haptics.impact(success ? .light : .rigid)
+    }
+
+    /// One write through the poster, with the fields as they are now, and the haptics of its result (#1705).
     func post() async throws(PostingError) -> PostingResult {
+        do throws(PostingError) {
+            let result = try await write()
+            playSendResult(success: true)
+            return result
+        } catch {
+            playSendResult(success: false)
+            throw error
+        }
+    }
+
+    /// The write itself, with the fields as they are now. Recipient and subject are trimmed, as legacy Swift did
+    /// (`AnswerView.swift:1474`, `MessagesView.swift:4213` @ 21173e77); a line break inside one is refused by the engine.
+    private func write() async throws(PostingError) -> PostingResult {
         switch target {
         case .reply(let reply):
             return try await services.poster.reply(text, formURL: reply.formURL)

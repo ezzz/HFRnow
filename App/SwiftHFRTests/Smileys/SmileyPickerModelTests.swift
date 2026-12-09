@@ -92,6 +92,30 @@ struct SmileyPickerModelTests {
         #expect(await store.favorites(for: "other").isEmpty)
     }
 
+    /// #1705: legacy plays a light impact when a favourite changes (`AnswerView.swift:1553` @ 87fe0d1c), on success only.
+    @Test func aFavouriteChangePlaysALightImpactAndAFailureNone() async {
+        let recorder = HapticRecorder()
+        let model = picker()
+        model.haptics = recorder.feedback()
+        await model.setFavorite(favorite("[:fav]"), true)
+        await model.setFavorite(favorite("[:fav]"), false)
+        #expect(recorder.played == [.impact(.light), .impact(.light)])
+        let refused = picker(account: "")
+        refused.haptics = recorder.feedback()
+        recorder.played.removeAll()
+        await refused.setFavorite(favorite("[:fav]"), true)
+        #expect(recorder.played.isEmpty)
+    }
+
+    @Test func theHapticsSettingSilencesAFavouriteChange() async {
+        let recorder = HapticRecorder()
+        let model = picker()
+        model.haptics = recorder.feedback(store: InMemorySettingsStore(["haptics": .bool(false)]))
+        await model.setFavorite(favorite("[:fav]"), true)
+        #expect(model.favorites.count == 1)
+        #expect(recorder.played.isEmpty)
+    }
+
     @Test func removingAFavouriteClosesItsDetail() async {
         let model = picker()
         let smiley = favorite("[:fav]")
