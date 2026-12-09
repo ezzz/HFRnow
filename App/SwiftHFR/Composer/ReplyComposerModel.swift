@@ -81,9 +81,9 @@ final class ReplyComposerModel: Identifiable {
     private let initialQuote: ReplyQuote?
     /// What the edit form serves (LOT-088): the sheet opens on it when no draft is stored, and a text equal to it is no draft.
     let prefill: EditPrefill?
-    private var hasRestored = false
+    private(set) var hasRestored = false
     /// A close was asked and is writing the draft; typing would schedule a save that outlives the choice.
-    private var isClosing = false
+    private(set) var isClosing = false
     private var autosave: Task<Void, Never>?
 
     /// A composer for `target`; nothing is read before `start()`. `autosaveDelay` debounces draft writes (LOT-063: every
@@ -122,9 +122,6 @@ final class ReplyComposerModel: Identifiable {
     var picker = NewTopicSubcategories()
     /// The poll the message adds (LOT-100) and whether the form allows one.
     var poll = ComposerPoll()
-
-    /// The editor accepts typing.
-    var canEdit: Bool { hasRestored && !isSending && !isClosing && !isMovingDrafts && closeReason == nil }
 
     /// The draft store refused a write or cannot be read (`draftWarning`): keep, discard and Cancel on an emptied text all
     /// write, so the sheet offers this exit instead of trapping the user.
@@ -214,6 +211,9 @@ final class ReplyComposerModel: Identifiable {
         mayHavePosted = false
         scheduleAutosave()
     }
+
+    /// The haptics of a send's result (#1705); a test records them through `HapticFeedback`'s `perform`.
+    @ObservationIgnored var haptics = HapticFeedback.live
 
     /// Sends the reply or the new private message. Characters HFR would cut the message at are refused first (Q-3), in
     /// every field, with nothing requested.
