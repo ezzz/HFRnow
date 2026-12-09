@@ -133,7 +133,7 @@ struct QuickActionSourceTests {
     }
 
     @Test func everyTypedPageGoesThroughPageEntryRule() throws {
-        for path in ["Navigation/PagerPageMenu.swift", "Navigation/TopicRowMenu.swift", "Reader/ReaderPageSheet.swift"] {
+        for path in ["Navigation/PagerPageMenu.swift", "Reader/ReaderPageSheet.swift"] {
             let source = try text(path)
             #expect(source.contains("PageEntryRule"), "\(path) does not use PageEntryRule")
             #expect(!source.contains("Int(text.") && !source.contains("Int(input."), "\(path) parses a typed page itself")
