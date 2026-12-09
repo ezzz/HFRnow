@@ -41,14 +41,14 @@ struct QualityAlertsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { Task { await model.load() } } label: {
+                Button { Task { await UserRefresh.run(model.loader) { await model.load() } } } label: {
                     Label { Text("Actualiser") } icon: { ToolbarRefreshIcon(isLoading: model.isLoading) }
                 }
                 .disabled(model.isLoading)
             }
         }
         .appScreenBackground()
-        .pullToRefresh(isRefreshing: model.isLoading) { await model.load() }
+        .pullToRefresh(isRefreshing: model.isLoading) { await model.loader.didUpdate { await model.load() } }
         .sceneAwareListLoad(visit, id: 0)
     }
 

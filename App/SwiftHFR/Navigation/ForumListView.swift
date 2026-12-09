@@ -35,7 +35,7 @@ struct ForumListView: View {
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Catégories", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
         .listScreenFooter(loader: loader, retry: navigation.forums.reload)
-        .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reload() }
+        .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reloadSucceeded() }
         // Loaded as the two other lists are: not while the window is away, a load in flight stopped and asked again on return (#1404).
         .sceneAwareListLoad(navigation.forums, id: 0)
     }
