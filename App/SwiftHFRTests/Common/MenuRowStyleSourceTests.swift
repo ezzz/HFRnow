@@ -2,7 +2,7 @@ import Foundation
 @testable import SwiftHFR
 import Testing
 
-/// #825: the Plus rows keep legacy's 60 pt height and the menu tables share one grey chevron (`MenuRowChevron`), not a copy each.
+/// #825: the Plus rows keep legacy's padding and the menu tables share one grey chevron (`MenuRowChevron`), not a copy each.
 struct MenuRowStyleSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -12,20 +12,12 @@ struct MenuRowStyleSourceTests {
         try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
     }
 
-    @Test func plusRowHeightIsLegacys() {
-        #expect(MenuRowStyle.plusRowHeight == 60)
-    }
-
     @Test func plusRowsUseTheSharedHeightAndChevron() throws {
         let plus = try Self.text("Root/PlusView.swift")
-        #expect(plus.contains("defaultMinListRowHeight, MenuRowStyle.plusMinimumRowHeight"))
+        #expect(plus.contains(".padding(.vertical, 11)"))
+        #expect(plus.contains("if !entry.isDestructive { MenuRowChevron() }"))
         #expect(plus.contains("MenuRowChevron()"))
         #expect(!plus.contains("chevron.forward"))
-    }
-
-    @Test func compactDensityKeepsItsOwnRowHeight() {
-        #expect(MenuRowStyle.plusMinimumRowHeight(for: .regular) == 60)
-        #expect(MenuRowStyle.plusMinimumRowHeight(for: .compact) == ListDensity.compact.minimumRowHeight)
     }
 
     @Test func noScreenDrawsItsOwnChevron() throws {

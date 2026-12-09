@@ -10,6 +10,7 @@ import SwiftUI
 struct ForumListView: View {
     @Bindable var navigation: NavigationModel
     @State private var titleVisibility = TitleVisibility()
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
@@ -63,9 +64,10 @@ struct ForumListView: View {
                 }
             }
             Spacer(minLength: 0)
-            // Legacy's discreet grey chevron (`ForumsTableViewController.m:1037` @ 87fe0d1c, #825): the row is selected, not a
-            // `NavigationLink`, so the list draws none.
-            MenuRowChevron()
+            // Legacy's iPhone row is a `NavigationLink`, so the system's grey chevron; its iPad sidebar row is a plain `Button`
+            // with none (`MainWindow.swift:170-189` @ 87fe0d1c, #825). The row is selected here, not a link: drawn on the compact
+            // width only.
+            if sizeClass == .compact { MenuRowChevron() }
         }
         .contentShape(Rectangle())
     }

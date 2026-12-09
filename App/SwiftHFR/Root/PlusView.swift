@@ -2,13 +2,12 @@ import SwiftUI
 
 // Port of HFRswift/Swift/PlusTab.swift (PlusHomeView, PlusRow) @ 2440d79. Differences: the account button is top left, as
 // `MainToolbar.swift:60-66` @ 87fe0d1c (#1057). #1107: the list look of every list (`listLook`).
-// #825: legacy's 60 pt row height, through `MenuRowStyle`.
+// #825: legacy's row is a system row with `.padding(.vertical, 11)` (`PlusTab.swift:135` @ 87fe0d1c), taller than SwiftUI's.
 /// The Plus tab: the legacy menu (`PlusTab.swift:11-60`), one row per entry in legacy order.
 struct PlusView: View {
     let model: RootModel
     @State private var titleVisibility = TitleVisibility()
     @Environment(\.themeAppearance) private var appearance
-    @Environment(\.listDensity) private var density
 
     var body: some View {
         // A row sets `model.plusEntry` and the tab's stack opens it (RootTabsView), so the open entry is the one selection
@@ -26,17 +25,18 @@ struct PlusView: View {
                                 .foregroundStyle(entry.isDestructive ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(primaryText))
                             Spacer()
                             PlusBadgeCount(value: model.badge(for: entry))
-                            MenuRowChevron()
+                            // « Supprimer mon compte » is a destructive `Button` in legacy, not a `NavigationLink`: no chevron
+                            // (`PlusTab.swift:55-62` @ 87fe0d1c).
+                            if !entry.isDestructive { MenuRowChevron() }
                         }
+                        // Legacy's `PlusRow` padding (`PlusTab.swift:135` @ 87fe0d1c, #825).
+                        .padding(.vertical, 11)
                     }
                 }
             }
             .listLookRows()
         }
         .listLook()
-        // Legacy's 60 pt rows (#825): the system minimum counts the row's insets, as legacy's cell height does, and still grows
-        // with Dynamic Type.
-        .environment(\.defaultMinListRowHeight, MenuRowStyle.plusMinimumRowHeight(for: density))
         .screenTitle("Plus", style: .largeThenInline, visibility: titleVisibility)
         .accountMenuToolbarItem()
     }
