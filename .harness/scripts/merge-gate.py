@@ -33,7 +33,14 @@ API (REST, 2022-11-28): GET /repos/{o}/{r}/pulls/{n} (docs.github.com/en/rest/pu
 (rest/commits/statuses#get-the-combined-status-for-a-specific-reference), with batches on
 /pulls?state=open&base={branch} (rest/pulls/pulls#list-pull-requests). Review threads: the REST review comments
 carry no resolution state, so they are read through GraphQL, POST /graphql, `PullRequest.reviewThreads.isResolved`
-(docs.github.com/en/graphql/reference/pulls); if that query fails, the line is `unchecked`. Standard library only.
+(docs.github.com/en/graphql/reference/pulls); if that query fails, they are read from REST (`rest_threads`).
+Standard library only.
+
+SwiftHFR project copy (AGENTS.md §12, operator 2026-12-09, #1813), excluded from the harness sync; departures:
+`rest_threads` (GraphQL refused, e.g. a cloud session: REST /pulls/{n}/comments, a thread answered by the PR author
+counts as answered, never `unchecked` for want of GraphQL), `base_only_since` (an APPROVED on X holds on head H when
+X..H holds only merges of the base branch, REST /compare/{base}...{head}), `adversarial_verdicts` (also reads a
+heading `**Adversarial review (…)**` with a final line `APPROVED — head <sha>`). Tests: scripts/tests/test_merge_gate.py.
 """
 import argparse
 import importlib.util
@@ -162,6 +169,42 @@ def review_threads(http, repo, number):
             return threads
         after = info.get("endCursor")
     return threads
+
+
+def rest_threads(http, repo, number, author, graphql_error):
+    """(state, detail) of the review threads read from REST, when GraphQL is refused (a cloud session).
+
+    SwiftHFR departure (AGENTS.md §12, operator 2026-12-09: cloud sessions merge, the gate never blocks itself).
+    REST review comments (GET /repos/{o}/{r}/pulls/{n}/comments, docs.github.com/en/rest/pulls/comments) carry no
+    resolution state, so a thread counts as answered when the PR author opened it or replied in it: a reply is what a
+    cloud session can always add (resolving needs GraphQL too), and the "last word" rule would never settle, since
+    CodeRabbit answers the author's reply. A pushback after that reply is not seen here: the adversarial verdict
+    on the head, required anyway, covers it. Threads that mention security are named in the detail."""
+    reason = f"GraphQL unavailable ({str(graphql_error)[:80]}): threads read from REST, resolution not readable"
+    try:
+        comments = paged(http, f"/repos/{repo}/pulls/{number}/comments?per_page={PER_PAGE}")
+    except FetchError as e:
+        return UNCHECKED, f"{reason}; REST failed too: {e}"
+    threads = {}
+    for c in comments:
+        if isinstance(c, dict) and c.get("id") is not None:
+            threads.setdefault(c.get("in_reply_to_id") or c["id"], []).append(c)
+    unanswered, security = [], []
+    for root, items in threads.items():
+        items.sort(key=lambda c: (c.get("created_at") or "", c.get("id")))
+        first = next((c for c in items if c.get("id") == root), items[0])
+        logins = [(c.get("user") or {}).get("login") for c in items]
+        url = f"{first.get('path', '?')} {first.get('html_url', '')}".strip()
+        if author is None or author not in logins:
+            unanswered.append(url)
+        elif SECURITY_RE.search(first.get("body") or ""):
+            security.append(url)
+    if unanswered:
+        return MISSING, (f"{reason}; {len(unanswered)} with no reply from the PR author: {'; '.join(unanswered)} "
+                         "(reply in each thread)")
+    return OK, (f"{reason}; {len(threads)} thread(s), each answered by the PR author"
+                + (f"; security thread(s), the operator's decision must be on them: {'; '.join(security)}"
+                   if security else ""))
 
 
 def _labels(pull):
@@ -456,7 +499,7 @@ def evaluate(http, repo, number, gate, ledger):
     try:
         threads = [t for t in review_threads(http, repo, number) if not t.get("isResolved")]
     except FetchError as e:
-        add("no open review thread", (UNCHECKED, f"{e} (GraphQL is the only source of thread resolution)"))
+        add("no open review thread", rest_threads(http, repo, number, (pull.get("user") or {}).get("login"), e))
     else:
         detail = []
         for t in threads:
@@ -524,8 +567,8 @@ def run(argv=None, http=None, env=None, out=sys.stdout):
     if unchecked:
         say(f"⚠ could not check: {unchecked} line(s) unchecked. Never merge on this answer.")
         return EXIT_COULD_NOT_CHECK
-    say(f"✔ may merge: expected head {sha} (gh pr merge {a.pr} --match-head-commit {sha}, or `sha` in the "
-        "REST merge call)")
+    say(f"✔ may merge: expected head {sha} (gh pr merge {a.pr} --squash --match-head-commit {sha}; without GraphQL, "
+        f"the REST merge: gh api -X PUT repos/{a.repo}/pulls/{a.pr}/merge -f merge_method=squash -f sha={sha})")
     return EXIT_MAY_MERGE
 
 

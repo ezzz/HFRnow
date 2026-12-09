@@ -149,5 +149,76 @@ class ApprovalAfterBaseMergeTests(unittest.TestCase):
         self.assertEqual(self.check(M, {})[0], gate.UNCHECKED)
 
 
+def pull_routes(head, reviews=(), comments=(), review_comments=()):
+    return {
+        f"/repos/{REPO}/pulls/7": {"state": "open", "merged": False, "draft": False, "mergeable": True,
+                                   "head": {"sha": head, "ref": "chore/x"}, "base": {"ref": BASE},
+                                   "user": {"login": AUTHOR}, "labels": [],
+                                   "body": f"Refs #1813\nClaim: mac/i1813-opus\n"},
+        f"/repos/{REPO}/commits/{head}/check-runs": lambda q: {"check_runs": [] if "page=2" in q else
+                                                               [{"name": "ci", "status": "completed",
+                                                                 "conclusion": "success"}]},
+        f"/repos/{REPO}/commits/{head}/status": {"statuses": []},
+        f"/repos/{REPO}/pulls/7/reviews": first_page(list(reviews)),
+        f"/repos/{REPO}/issues/7/comments": first_page(list(comments)),
+        f"/repos/{REPO}/pulls/7/comments": first_page(list(review_comments)),
+    }
+
+
+def rc(ident, login, reply_to=None, body="Please fix."):
+    return {"id": ident, "in_reply_to_id": reply_to, "user": {"login": login}, "path": "a.py", "body": body,
+            "html_url": f"https://github.com/{REPO}/pull/7#discussion_r{ident}", "created_at": f"2026-12-09T0{ident}:00:00Z"}
+
+
+class ThreadsWithoutGraphQLTests(unittest.TestCase):
+    def evaluate(self, review_comments, graphql=None):
+        api = FakeAPI(pull_routes(X, comments=[{"body": verdict(X), "created_at": "t"}],
+                                  review_comments=review_comments), graphql=graphql)
+        _, rows = gate.evaluate(api, REPO, 7, {"body_lines": ["issue", "claim"], "security_labels": []}, False)
+        return {label: (state, detail) for state, label, detail in rows}
+
+    def test_answered_threads_pass_from_rest(self):
+        state, detail = self.evaluate([rc(1, "coderabbitai[bot]"), rc(2, AUTHOR, 1), rc(3, "coderabbitai[bot]", 1)])[
+            "no open review thread"]
+        self.assertEqual(state, gate.OK, detail)
+        self.assertIn("GraphQL unavailable", detail)
+
+    def test_unanswered_thread_is_missing(self):
+        state, detail = self.evaluate([rc(1, "coderabbitai[bot]"), rc(2, AUTHOR, 1), rc(3, "reviewer")])[
+            "no open review thread"]
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("discussion_r3", detail)
+
+    def test_authors_own_note_needs_no_reply(self):
+        self.assertEqual(self.evaluate([rc(1, AUTHOR)])["no open review thread"][0], gate.OK)
+
+    def test_graphql_still_wins_when_it_answers(self):
+        graphql = {"data": {"repository": {"pullRequest": {"reviewThreads": {
+            "pageInfo": {"hasNextPage": False},
+            "nodes": [{"isResolved": False, "path": "a.py", "comments": {"nodes": [{"body": "x", "url": "u"}]}}]}}}}}
+        self.assertEqual(self.evaluate([rc(1, "coderabbitai[bot]"), rc(2, AUTHOR, 1)], graphql=graphql)[
+            "no open review thread"][0], gate.MISSING)
+
+    def test_rest_failure_too_is_unchecked(self):
+        routes = pull_routes(X, comments=[{"body": verdict(X), "created_at": "t"}])
+        del routes[f"/repos/{REPO}/pulls/7/comments"]
+        _, rows = gate.evaluate(FakeAPI(routes), REPO, 7, {"body_lines": [], "security_labels": []}, False)
+        self.assertEqual({label: state for state, label, _ in rows}["no open review thread"], gate.UNCHECKED)
+
+    def test_cloud_session_may_merge(self):
+        routes = pull_routes(M, comments=[{"body": verdict(X), "created_at": "t"}],
+                             review_comments=[rc(1, "coderabbitai[bot]"), rc(2, AUTHOR, 1)])
+        routes[f"/repos/{REPO}/compare/{X}...{M}"] = compare("ahead", [commit(D, "c" * 40), commit(M, X, D)])
+        routes.update(reachable_from_base(D, unreachable=(X,)))
+        out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as config:
+            json.dump({"merge_gate": {"body_lines": ["issue", "claim"]}}, config)
+            config.flush()
+            code = gate.run(["7", "--repo", REPO, "--config", config.name], http=FakeAPI(routes),
+                            env={"GH_TOKEN": "t"}, out=out)
+        self.assertEqual(code, gate.EXIT_MAY_MERGE, out.getvalue())
+        self.assertIn(f"gh api -X PUT repos/{REPO}/pulls/7/merge", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
