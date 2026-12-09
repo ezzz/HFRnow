@@ -67,10 +67,13 @@ extension SyncedListsStoreRehostTests {
             // The erase counts its generation, then writes the device file: wait for that write, with a deadline.
             let deadline = Date().addingTimeInterval(10)
             while deviceState.saveCount == before, Date() < deadline { Thread.sleep(forTimeInterval: 0.001) }
+            erasing.sawWrite = deviceState.saveCount != before
         }
         await device.sync.handle(.listsChanged)
         let erased = await erasing.task?.value
         try #require(erased != nil, "the merge saved, so the hook ran")
+        // Without the wait the merge would have gone first and the erase's own key removal hidden a missing guard.
+        try #require(erasing.sawWrite, "the erase wrote the device file while the merge was saving")
         #expect(device.cloud.value(forKey: Self.key) == nil, "the merge pushed the pre-erase history")
         let document = try #require(await device.history.document())
         #expect(document.images.isEmpty && document.removals.isEmpty)
@@ -105,4 +108,5 @@ extension SyncedListsStoreRehostTests {
 private final class ErasingTask: @unchecked Sendable {
     // Written by the save hook, read by the test once the merge returned: never at the same time.
     var task: Task<Bool, Never>?
+    var sawWrite = false
 }

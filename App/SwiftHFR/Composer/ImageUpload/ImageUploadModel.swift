@@ -92,7 +92,7 @@ final class ImageUploadModel {
     /// Reads the remembered uploads, once per model: reopening the panel keeps what is in memory. Unreadable data is never overwritten.
     func load() async {
         removalNotice = nil
-        // EXPERIMENTAL(uploaderV2, #1754): each load tidies the delete links (Amendment 8).
+        // EXPERIMENTAL(uploaderV2, #1754): the delete notice is read once.
         uploaderV2.notice = nil
         guard !didLoad else {
             await tidyDeleteLinks()
