@@ -36,8 +36,10 @@ struct ThemeScreenSectionsTests {
     @Test func theSeasonalPickIsInSeasonOnlyAndTheTogglesStay() throws {
         let text = try Self.source("Seasons/SeasonalThemesSection.swift")
         let pick = try #require(text.range(of: "if model.isSelectable {")).lowerBound
+        // The pick's block ends at its `.labelsHidden()` and closing brace: both toggles come after it, so they stay out of season.
+        let pickEnd = try #require(text.range(of: ".labelsHidden()\n            }")).upperBound
         let autoToggle = try #require(text.range(of: "Toggle(\"Thèmes de saison automatiques\"")).lowerBound
         let animations = try #require(text.range(of: "Toggle(\"Animations de saison\"")).lowerBound
-        #expect(pick < autoToggle && autoToggle < animations)
+        #expect(pick < pickEnd && pickEnd < autoToggle && autoToggle < animations)
     }
 }

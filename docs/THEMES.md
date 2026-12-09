@@ -13,7 +13,7 @@ Source: the operator's requests of 2026-10-28 and the decisions taken that day. 
   - themes grouped by **family** (Legacy and Swift each on their own, Rétro, OG Web, and a seasonal family only inside its window, §5);
   - each row: a light and a dark swatch (one swatch and *clair = sombre* for a single-variant theme), the name, *par &lt;auteur&gt;*, a check mark on the active theme;
   - toggles « Thèmes de saison automatiques » and « Animations de saison » (both on by default, §4–§5);
-  - footer: *Envie de proposer un thème ? Les règles sont dans le dépôt : docs/THEMES.md (voir le README).*
+  - footer: *Envie de proposer un thème ? Les fichiers et les règles sont dans le dépôt : docs/THEMES.md (proposition par pull request).*, then a « Proposer un thème (docs/THEMES.md) » row that opens this file through the app's browser rule (#1833)
 - The appearance (light / dark / follow iOS) is a general setting, independent of the theme. A single-variant theme looks the same in both.
 
 **Apple's position** (read 2026-10-28; re-read before quoting it in a PR): the App Review Guidelines have no Dark Mode rule (<https://developer.apple.com/app-store/review/guidelines/>); the HIG advises against an app-specific appearance setting (<https://developer.apple.com/design/human-interface-guidelines/dark-mode>). SwiftHFR keeps it for legacy parity (LOT-121, operator 2026-10-28): a HIG deviation, not a rejection risk.

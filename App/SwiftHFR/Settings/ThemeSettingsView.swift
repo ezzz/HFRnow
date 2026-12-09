@@ -3,10 +3,10 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (themeSection) @ 21173e77. Differences: one appearance picker (ADR 0013 §8);
-// a screen behind the "Thème" row (LOT-119 shell) instead of rows inline in the form; the theme gallery below the pickers
+// a screen behind the "Thème" row (LOT-119 shell) instead of rows inline in the form; the theme gallery after the pickers, Legacy's rows in their own section (#1833)
 // (LOT-188, GAP-729: legacy @ 87fe0d1c had two themes, light and dark, `AppSettingsView.swift:421-466`).
 /// The "Thème" settings screen (LOT-121, LOT-122, LOT-188): appearance, accent hue, dark style and brightness, applied live to
-/// every screen, with a preview of the chosen dark surfaces, then the gallery of themes. The hue, style and brightness are
+/// every screen, with a preview of the chosen dark surfaces, then the gallery of themes (Legacy first, seasons last). The hue, style and brightness are
 /// Legacy's own colours: they show while Legacy is the theme.
 struct ThemeSettingsView: View {
     @Environment(ThemeSettingsModel.self) private var theme
@@ -55,7 +55,9 @@ struct ThemeSettingsView: View {
                 }
             } footer: {
                 Group {
-                    if theme.theme.isLegacy {
+                    if let drawn = seasonal.drawnTheme, drawn.isEngineTheme, theme.theme.isLegacy {
+                        Text("\(drawn.title) est affiché jusqu’à la fin de la saison : ces réglages s’appliqueront ensuite.")
+                    } else if theme.theme.isLegacy {
                         Text(Self.footer(for: theme.mode))
                     }
                 }
