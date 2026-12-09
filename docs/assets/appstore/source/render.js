@@ -65,7 +65,7 @@ async function rgbaOf(page, png) {
 function frameURL(size, screen, index, total) {
   const url = pathToFileURL(here('frame.html'));
   url.search = new URLSearchParams({ shot: capture(size, screen), kicker: screen.kicker, caption: screen.caption, ink: screen.ink,
-    index, total, ratio: size.width / size.height }).toString();
+    layout: screen.layout || '', span: screen.span || '', index, total, ratio: size.width / size.height }).toString();
   return url.href;
 }
 
@@ -99,7 +99,7 @@ function frameURL(size, screen, index, total) {
       await page.waitForSelector('body[data-ready="1"]');
       const flags = await page.evaluate(() => ({ ...document.body.dataset }));
       if (flags.fontsMissing) throw new Error('Inter or JetBrains Mono did not load: download the fonts again (README.md)');
-      if (flags.wrapped) throw new Error(`${size.id}/${screen.id}: a caption line is too long, shorten it in screens.json`);
+      if (flags.wrapped) throw new Error(`${size.id}/${screen.id}: a caption line is too long (hero: more than 2 lines a sentence or 4 in all), shorten it in screens.json`);
       const png = await page.screenshot({ type: 'png' });
       const rgba = await rgbaOf(page, png);
       if (rgba.length !== size.width * size.height * 4) throw new Error(`${screen.id}: unexpected bitmap size`);

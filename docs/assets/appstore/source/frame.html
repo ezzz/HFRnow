@@ -4,9 +4,9 @@
      headline, a monospace kicker. One page for every screen and every size: the viewport is the output size, and every
      measure derives from it.
      Query: shot (image path; absent or missing file: a labelled placeholder), kicker, caption (*word* = accent colour,
-     | = line break), ink (paper | orange | ink), index, total, ratio (width/height of the expected capture, placeholder only).
+     | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right: a band that continues across the seam with the neighbouring card), index, total, ratio (width/height of the expected capture, placeholder only).
      The page sets body[data-ready] when laid out body[data-placeholder] when it drew a placeholder,
-     body[data-wrapped] when a caption line is wider than 94 % of the column, and body[data-fonts-missing]
+     body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 2 lines or more than 4 lines in all), and body[data-fonts-missing]
      when Inter or JetBrains Mono did not load. -->
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -21,6 +21,14 @@
     letter-spacing: .06em; text-transform: uppercase; border-bottom: calc(.35 * var(--u)) solid var(--fg); padding-bottom: calc(1.8 * var(--u)); }
   .kicker b { font-weight: 800; font-size: calc(3.6 * var(--u)); letter-spacing: -.08em; text-transform: none; }
   h1 { margin-top: calc(5 * var(--u)); font-weight: 900; font-size: calc(12 * var(--u)); line-height: .94; letter-spacing: -.05em; }
+  /* Hero card: one size up in type, each sentence (a `|` part) wraps on its own, at most 2 lines each. */
+  body.hero h1 { font-size: calc(9.4 * var(--u)); line-height: 1; letter-spacing: -.045em; }
+  body.hero h1 span { display: block; }
+  body.hero h1 span + span { margin-top: calc(2.2 * var(--u)); }
+  /* Two neighbouring cards: one band, 200 % of a card wide, each card showing its own half. Flat, behind the slab. */
+  .band { position: absolute; top: 58%; height: calc(15 * var(--u)); width: 200vw; background: var(--accent); z-index: 0; }
+  body.span-left .band { left: 0; } body.span-right .band { left: -100vw; }
+  .kicker, h1, .device { position: relative; z-index: 1; }
   h1 em { font-style: normal; color: var(--accent); }
   /* The whole capture, in a plain dark slab with rounded corners (no maker's detail), as large as the space under the caption allows. */
   .device { margin: calc(6 * var(--u)) 0; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; }
@@ -31,6 +39,7 @@
     background: repeating-linear-gradient(135deg, #e9e3d8 0 calc(3 * var(--u)), #f3eee4 0 calc(6 * var(--u))); }
 </style></head>
 <body>
+<div class="band" id="band" hidden></div>
 <div class="kicker"><span id="kicker"></span><b>:o</b></div>
 <h1 id="caption"></h1>
 <div class="device" id="device"></div>
@@ -38,9 +47,13 @@
 const q = new URLSearchParams(location.search);
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 document.body.className = ['paper', 'orange', 'ink'].includes(q.get('ink')) ? q.get('ink') : 'paper';
+const hero = q.get('layout') === 'hero', span = q.get('span');
+if (hero) document.body.classList.add('hero');
+if (span === 'left' || span === 'right') { document.body.classList.add('span-' + span); document.getElementById('band').hidden = false; }
 const index = q.get('index'), total = q.get('total');
 document.getElementById('kicker').textContent = (index ? `${String(index).padStart(2, '0')}${total ? '/' + String(total).padStart(2, '0') : ''} · ` : '') + (q.get('kicker') || '');
-document.getElementById('caption').innerHTML = esc(q.get('caption') || '').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\|/g, '<br>');
+const captionHTML = esc(q.get('caption') || '').replace(/\*(.+?)\*/g, '<em>$1</em>');
+document.getElementById('caption').innerHTML = hero ? captionHTML.split('|').map((s) => `<span>${s}</span>`).join('') : captionHTML.replace(/\|/g, '<br>');
 const device = document.getElementById('device');
 const done = () => document.fonts.ready.then(() => {
   // A fallback font changes every measure: a font file that is not a font (a failed download) must stop the render.
@@ -49,6 +62,13 @@ const done = () => document.fonts.ready.then(() => {
   // A caption line wider than 94 % of the column is too long for this size (it wraps, or is one hinting change away
   // from wrapping): say so instead of shipping it.
   const h1 = document.getElementById('caption');
+  if (hero) {
+    const line = parseFloat(getComputedStyle(h1).lineHeight);
+    const rows = [...h1.children].map((s) => Math.round(s.getBoundingClientRect().height / line));
+    if (rows.some((n) => n > 2) || rows.reduce((a, b) => a + b, 0) > 4) document.body.dataset.wrapped = '1';
+    document.body.dataset.ready = '1';
+    return;
+  }
   const probe = h1.cloneNode(true);
   probe.removeAttribute('id');
   probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;margin:0;width:max-content';
