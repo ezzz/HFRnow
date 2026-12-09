@@ -44,6 +44,8 @@ A theme is a folder `App/SwiftHFR/Themes/<theme-id>/` (folder-synchronized group
 
 **Legacy** is the exception: its file names it and carries no `variants`, because its look is LOT-121/122's code (hue slider, dark styles, brightness), which the engine leaves untouched. Every other theme defines every token. A test fixture is in `App/SwiftHFRTests/Settings/ThemeFixtures/test-theme.theme.json`: copy it to start a theme.
 
+**Legacy keeps legacy's look, to the letter** (operator, 2026-12-09, #1829, #1832). Under the Legacy theme the app looks like ezzz's app at the parity reference (`87fe0d1c`), with that app's preferences: the reader uses legacy's stylesheet (`SuperHFRplus/Assets/HTML/style-liste-light.css` / `style-liste-dark.css`), the classic / modern switch is legacy's own variables (`HFRswift/Swift/MessagesView.swift:1760-1775`), and the Legacy settings (hue slider, dark styles, brightness, imported from the previous app) keep their legacy meaning. SwiftHFR adds nothing to Legacy's look (no tint, decoration or colour of its own) unless a parity gap or an accessibility requirement of the system (Dynamic Type, the text size setting) calls for it, and each such difference has its GAP row. **Every other theme is free**: it may have its own reader stylesheet and its own look, within the token contract and the contrast rule below. A change asked « as legacy » for the look therefore goes to the Legacy theme; a SwiftHFR improvement of the look goes to the other themes, or behind an Expérimental option.
+
 **Tokens** (every variant defines all of them; the contrast rule is a unit test of LOT-188, WCAG 2.x relative luminance, no 3:1 large-text exception):
 
 | Token | Use | Rule |
