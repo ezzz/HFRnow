@@ -1,6 +1,8 @@
 # App Store visuals (#1381)
 
-The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no final image is here; `art-direction.jpg` shows the iPhone large frames with placeholders.
+The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`, and `creative-direction.jpg` shows them with the art safe area drawn.
+
+![The two creative assets with their safe area](creative-direction.jpg)
 
 ![The phone frames with placeholders](art-direction.jpg)
 
@@ -48,6 +50,26 @@ From Apple's App Store Connect Help, « Screenshot specifications », read 2026-
 
 Also from that page: `.jpeg`, `.jpg` or `.png`; at least one and up to 10 screenshots per device size; « Images can't include alpha channels or transparencies » (`render.js` writes opaque RGB PNGs); « you only need to provide screenshots for the highest required resolution. App Store Connect automatically scales them down for smaller device sizes ».
 
+## Creative assets: product page header and search results (iOS and iPadOS 27 and later)
+
+From Apple's App Store Connect Help, « Creative assets specifications », read 2026-12-09: <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications>; announced in « Showcase your apps with new assets on the App Store », 2026-10-05: <https://developer.apple.com/news/?id=ljpl7kyn>. The product page and search pages of developer.apple.com give no size. The pages I read do not name an OS version for these placements; « 27 and later » is the operator's brief. Images only for now: the same page lists a video for each placement (5 to 30 seconds), not made.
+
+| Asset id (`screens.json`, `creative`) | Apple's row | Rendered size | Art safe area (centred) |
+|---|---|---|---|
+| `product-page-header` | 21:9, 3840 × 1646, `.png` only | 3840 × 1646 | 1646 × 661 at (1097, 493) |
+| `search-results` | 3:2, 1920 × 1280 to 3840 × 2560, `.jpeg`, `.jpg` or `.png` | 3840 × 2560, the maximum | « Max: 2168 × 1030 at (836, 765) », which is the centred area of the maximum size |
+
+Also from that page: no alpha channel (`render.js` writes opaque RGB PNGs); « keep key artwork within the safe area of each template »; the page names no rule for text beyond that (« key characters and primary talent » in the safe area, atmospheric art across the whole canvas), and links downloadable templates that I did not fetch. The page has a third image row, « Universal asset » (16:9, 5244 × 2950, `.png`, safe area 1402 × 962 at (1921, 660)), a single image for both placements: not made, since the operator asked for the two others; it can be added the same way. Apple says: « Preview assets to confirm key artwork displays within the safe area on all supported devices » (preview tool of App Store Connect): to do with the final files.
+
+**Artwork only, no capture**: the spec asks for artwork, so these are final images, in `creative/`. They carry the hero tagline of card 1, in the same language as the cards (`:o` poster, orange): the headline and the kicker sit inside the safe area (`render.js` stops if text crosses its edge, or a line wraps), and the `:o` mark is split around it, the colon on the left and the `o` on the right, in the auxiliary area only (`render.js` stops if it enters the safe area). `source/creative.html` is the template.
+
+```sh
+node render.js product-page-header search-results            # into ../creative/ (committed: artwork only)
+node render.js product-page-header search-results --guides   # previews with the safe area drawn, into ../preview/creative/
+```
+
+A plain `node render.js` renders the screenshot sizes and these two assets in the same run.
+
 ## Captures (Mac session)
 
 One PNG per screen and per size, at the simulator's native resolution, in `source/captures/<size id>/<capture>.png` (for example `source/captures/iphone-large/03-topic.png`).
@@ -69,7 +91,7 @@ node render.js --allow-placeholders  # previews while captures are missing, into
 node render.js iphone-large --allow-placeholders --sheet   # also rewrites ../art-direction.jpg
 ```
 
-Node and Playwright with Chromium. If a capture is missing, nothing is written and the run fails with the list. With `--allow-placeholders` the whole run goes to `../preview/<size id>/` with labelled placeholders, so a placeholder never sits where a store image is expected. Images are rendered into a staging folder and replace the previous ones only when the whole run passed, so a failed run changes nothing; each output folder then holds that run only. The run also stops on a caption line too long for a size and on a font that did not load. `frame.html` is the single template (its query parameters are listed at its top). `art-direction.jpg` is the contact sheet of the first size rendered (the first default size when none is named), written by `--sheet`. Today it shows placeholders: when it is rewritten from real captures, update the first paragraph and the image's alt text of this file.
+Node and Playwright with Chromium. If a capture is missing, nothing is written and the run fails with the list. With `--allow-placeholders` the whole run goes to `../preview/<size id>/` with labelled placeholders, so a placeholder never sits where a store image is expected. Images are rendered into a staging folder and replace the previous ones only when the whole run passed, so a failed run changes nothing; each output folder then holds that run only. The run also stops on a caption line too long for a size, on a pair of picker captures too different in aspect ratio for the shared slab to stay inside its card, and on a font that did not load. `frame.html` is the single template (its query parameters are listed at its top). `art-direction.jpg` is the contact sheet of the first size rendered (the first default size when none is named), written by `--sheet`. Today it shows placeholders: when it is rewritten from real captures, update the first paragraph and the image's alt text of this file.
 
 Not checked yet (Mac session): whether simulator captures carry a Display P3 profile. Chromium would convert them to sRGB, and the output PNG carries no colour chunk.
 

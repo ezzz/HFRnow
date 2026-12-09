@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- App Store creative asset frame (#1381): the product page header and the search results image, artwork only (no capture),
+     in the language of the `:o` poster. The viewport is the output size. Everything that matters (kicker, headline) sits inside
+     Apple's art safe area; the auxiliary area carries atmosphere only: the colon of the `:o` on the left, its `o` on the right.
+     Query: caption (*word* = accent colour, | = line break: one line each, at most 4), kicker, sx, sy, sw, sh (the art safe area in pixels),
+     guides (1 = draw the safe area, previews only).
+     The page sets body[data-ready], body[data-outside-safe] when text or decoration crosses the safe area's rule (the text
+     must be inside it, the decoration outside it), and body[data-wrapped] when a line wraps, there are more than 4 lines, or a line is wider
+     than the safe area, and body[data-fonts-missing] when Inter or JetBrains Mono did not load. -->
+<link rel="stylesheet" href="fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; }
+  body { --bg: #f2691c; --fg: #16130f; --accent: #f3eee4; background: var(--bg); color: var(--fg); font-family: Inter, sans-serif; position: relative; }
+  #safe { position: absolute; display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font: 600 calc(var(--u) * 4.4) 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase;
+    border-bottom: calc(var(--u) * .5) solid var(--fg); padding-bottom: calc(var(--u) * 2.4); margin-bottom: calc(var(--u) * 4); }
+  h1 { font-weight: 900; font-size: calc(var(--u) * 19); line-height: .98; letter-spacing: -.05em; }
+  h1 span { display: block; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .ink { position: absolute; background: var(--fg); }
+  .dot, .ring { border-radius: 50%; }
+  .ring { background: none; border-style: solid; border-color: var(--fg); }
+  .guide { position: absolute; border: 3px dashed #16130f; opacity: .55; pointer-events: none; }
+</style></head>
+<body>
+<div id="safe"><div class="kicker" id="kicker"></div><h1 id="caption"></h1></div>
+<script>
+const q = new URLSearchParams(location.search);
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const [sx, sy, sw, sh] = ['sx', 'sy', 'sw', 'sh'].map((k) => +q.get(k));
+const W = innerWidth, H = innerHeight;
+document.body.style.setProperty('--u', sh / 100 + 'px'); // one unit: 1 % of the safe area's height
+const safe = document.getElementById('safe');
+Object.assign(safe.style, { left: sx + 'px', top: sy + 'px', width: sw + 'px', height: sh + 'px' });
+document.getElementById('kicker').innerHTML = `${esc(q.get('kicker') || '')}<span style="float:right;letter-spacing:-.08em;text-transform:none;font-weight:800">:o</span>`;
+const text = esc(q.get('caption') || '').replace(/\*(.+?)\*/g, '<em>$1</em>');
+document.getElementById('caption').innerHTML = text.split('|').map((s) => `<span>${s}</span>`).join('');
+// The colon in the left auxiliary area, the `o` in the right one: each as wide as its area allows (no more than 0.8 of it).
+const add = (cls, x, y, d, border) => {
+  const el = document.createElement('div');
+  el.className = 'ink ' + cls;
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: d + 'px', height: d + 'px' });
+  if (border) el.style.borderWidth = border + 'px';
+  document.body.appendChild(el);
+  return el;
+};
+const left = sx, right = W - (sx + sw);
+const dd = 0.3 * left, cx = left / 2 - dd / 2;
+add('dot', cx, H / 2 - dd * 1.6, dd); add('dot', cx, H / 2 + dd * 0.6, dd);
+const D = Math.min(0.8 * right, 0.8 * H);
+add('ring', sx + sw + right / 2 - D / 2, H / 2 - D / 2, D, D * 0.3);
+if (q.get('guides') === '1') {
+  const g = document.createElement('div');
+  g.className = 'guide';
+  Object.assign(g.style, { left: sx + 'px', top: sy + 'px', width: sw + 'px', height: sh + 'px' });
+  document.body.appendChild(g);
+}
+document.fonts.ready.then(() => {
+  if ([...document.fonts].some((face) => face.status !== 'loaded')) document.body.dataset.fontsMissing = '1';
+  const h1 = document.getElementById('caption'), line = parseFloat(getComputedStyle(h1).lineHeight);
+  const rows = [...h1.children].map((s) => Math.round(s.getBoundingClientRect().height / line));
+  const content = document.createRange();
+  content.selectNodeContents(safe);
+  // The text must sit inside the safe area (a word wider than its width would overflow it); the decoration outside it.
+  const inside = (r) => r.left >= sx - 1 && r.right <= sx + sw + 1 && r.top >= sy - 1 && r.bottom <= sy + sh + 1;
+  const apart = (r) => r.right <= sx + 1 || r.left >= sx + sw - 1 || r.bottom <= sy + 1 || r.top >= sy + sh - 1;
+  const textRects = [safe.querySelector('.kicker'), ...h1.children].map((e) => e.getBoundingClientRect());
+  const widest = Math.max(...[...h1.children].map((s) => { const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect().width; }));
+  if (rows.some((n) => n > 1) || rows.reduce((a, b) => a + b, 0) > 4 || h1.scrollWidth > h1.clientWidth + 1 || widest > sw + 1) document.body.dataset.wrapped = '1';
+  if (!textRects.every(inside) || ![...document.querySelectorAll('.ink')].every((e) => apart(e.getBoundingClientRect()))) document.body.dataset.outsideSafe = '1';
+  document.body.dataset.ready = '1';
+});
+</script>
+</body></html>

@@ -4,8 +4,12 @@
 // - `--allow-placeholders` draws a labelled placeholder for a missing capture and writes the whole run to
 //   ../preview/<size id>/ instead (git-ignored), so a placeholder never sits where a store image is expected.
 // - `--sheet` also writes ../art-direction.jpg, a contact sheet of the first size rendered.
+// - The two creative assets (product page header, search results; artwork only, no capture) are rendered into ../creative/<id>.png
+//   with `creative.html`: by default with the sizes, or alone by naming them (`node render.js product-page-header search-results`);
+//   `--guides` draws the art safe area (previews only, into ../preview/creative/).
 // A run that fails leaves the previous output as it was.
-// A caption too long for a size, or a font that did not load, stops the run.
+// A caption too long for a size, a pair of picker captures too different in ratio for the shared slab, creative text outside its
+// art safe area, or a font that did not load, stops the run.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +21,7 @@ const args = process.argv.slice(2);
 const allowPlaceholders = args.includes('--allow-placeholders');
 const wantSheet = args.includes('--sheet');
 const wanted = args.filter((a) => !a.startsWith('--'));
-const { sizes, screens } = JSON.parse(fs.readFileSync(here('screens.json'), 'utf8'));
+const { sizes, screens, creative } = JSON.parse(fs.readFileSync(here('screens.json'), 'utf8'));
 const screensFor = (size) => screens.filter((screen) => !screen.sizes || screen.sizes.includes(size.id));
 const capture = (size, screen) => `captures/${size.id}/${screen.id}.png`;
 
@@ -76,14 +80,16 @@ function frameURL(size, screen, index, total, pair) {
   // A size id names an output folder that this script empties: only plain names, never a folder that holds sources.
   const unsafe = sizes.map((s) => s.id).filter((id) => !/^[a-z0-9-]+$/.test(id) || ['source', 'preview', 'captures'].includes(id));
   if (unsafe.length) throw new Error(`screens.json: size id not allowed: ${unsafe.map((id) => JSON.stringify(id)).join(', ')}`);
-  const unknown = wanted.filter((id) => !sizes.some((s) => s.id === id));
+  const unknown = wanted.filter((id) => !sizes.some((s) => s.id === id) && !creative.some((a) => a.id === id));
   if (unknown.length) throw new Error(`unknown size: ${unknown.join(', ')}`);
   const chosen = sizes.filter((s) => (wanted.length ? wanted.includes(s.id) : s.render));
+  const chosenCreative = creative.filter((a) => (wanted.length ? wanted.includes(a.id) : true));
   const missing = chosen.flatMap((size) => screensFor(size).map((screen) => capture(size, screen))).filter((file) => !fs.existsSync(here(file)));
   if (missing.length && !allowPlaceholders) {
     throw new Error(`${missing.length} capture(s) missing, nothing written (--allow-placeholders renders previews):\n  ${missing.join('\n  ')}`);
   }
-  const outRoot = missing.length ? here('..', 'preview') : here('..');
+  const withGuides = args.includes('--guides');
+  const outRoot = missing.length || withGuides ? here('..', 'preview') : here('..');
   // Everything is rendered into a staging folder and moved into place only once every size passed its checks: a failed
   // run leaves the previous images untouched.
   const staging = path.join(outRoot, '.staging');
@@ -114,13 +120,37 @@ function frameURL(size, screen, index, total, pair) {
     }
     await page.close();
   }
+  if (chosenCreative.length) {
+    fs.mkdirSync(path.join(staging, 'creative'), { recursive: true });
+    for (const asset of chosenCreative) {
+      const page = await browser.newPage({ viewport: { width: asset.width, height: asset.height }, deviceScaleFactor: 1 });
+      const url = pathToFileURL(here('creative.html'));
+      url.search = new URLSearchParams({ caption: asset.caption, kicker: asset.kicker, guides: withGuides ? '1' : '0',
+        sx: asset.safe.x, sy: asset.safe.y, sw: asset.safe.width, sh: asset.safe.height }).toString();
+      await page.goto(url.href);
+      await page.waitForSelector('body[data-ready="1"]');
+      const flags = await page.evaluate(() => ({ ...document.body.dataset }));
+      if (flags.fontsMissing) throw new Error('Inter or JetBrains Mono did not load: download the fonts again (README.md)');
+      if (flags.wrapped) throw new Error(`${asset.id}: a headline line wraps or is wider than the art safe area, shorten it in screens.json`);
+      if (flags.outsideSafe) throw new Error(`${asset.id}: text outside the art safe area, or decoration inside it`);
+      const rgba = await rgbaOf(page, await page.screenshot({ type: 'png' }));
+      if (rgba.length !== asset.width * asset.height * 4) throw new Error(`${asset.id}: unexpected bitmap size`);
+      fs.writeFileSync(path.join(staging, 'creative', asset.id + '.png'), opaquePNG(rgba, asset.width, asset.height));
+      await page.close();
+      console.log('rendered', `creative/${asset.id}.png`, `${asset.width}x${asset.height}`);
+    }
+  }
   // Each folder holds this run only: an image of a screen since removed from the list does not stay behind.
   for (const size of chosen) {
     fs.rmSync(path.join(outRoot, size.id), { recursive: true, force: true });
     fs.renameSync(path.join(staging, size.id), path.join(outRoot, size.id));
   }
+  if (chosenCreative.length) {
+    fs.rmSync(path.join(outRoot, 'creative'), { recursive: true, force: true });
+    fs.renameSync(path.join(staging, 'creative'), path.join(outRoot, 'creative'));
+  }
   fs.rmSync(staging, { recursive: true, force: true });
-  console.log(`wrote ${chosen.map((size) => path.relative(here('..'), path.join(outRoot, size.id)) + '/').join(', ')}`);
+  console.log(`wrote ${[...chosen.map((size) => size.id), ...(chosenCreative.length ? ['creative'] : [])].map((id) => path.relative(here('..'), path.join(outRoot, id)) + '/').join(', ')}`);
   if (wantSheet) {
     // The frames of the first size side by side on the dark ink, 2800 px wide.
     const size = chosen[0], gap = 48, width = sheet.length * size.width + (sheet.length + 1) * gap, scale = 2800 / width;
