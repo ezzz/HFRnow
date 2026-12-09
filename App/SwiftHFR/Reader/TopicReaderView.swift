@@ -112,8 +112,8 @@ struct TopicReaderView: View {
         .offlineSave(model: model, saver: saver)
         .toolbar {
             ReaderTitleToolbar(
-                depth: model.depth, title: model.title, page: model.page, canChoosePage: !model.suspendsPageInteractions && !model.isLoading,
-                askPage: { askingPage = true })
+                depth: model.depth, title: model.title, page: model.page,
+                canChoosePage: !model.suspendsPageInteractions && !model.isLoading, askPage: { askingPage = true })
             ReaderPageControls(buttons: pageButtons)
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
