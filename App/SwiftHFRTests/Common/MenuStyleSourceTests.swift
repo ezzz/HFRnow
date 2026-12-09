@@ -56,7 +56,8 @@ struct MenuStyleSourceTests {
             if indent.hasPrefix("//") { continue }
             // A comment that names the modifier does not apply it.
             let body = block(in: text, from: start).split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+                .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? String(line) }
+                .joined(separator: "\n")
             if !body.contains(modifier) { found.append(before.filter { $0 == "\n" }.count + 1) }
         }
         return found
@@ -72,10 +73,12 @@ struct MenuStyleSourceTests {
             let start = match.range.lowerBound
             let opening = text[..<start].range(of: "Button(", options: .backwards)?.lowerBound ?? start
             let isRemoveRole = text[match.range].contains("SwipeEntry")
-            let hasIcon = isRemoveRole || text[opening..<match.range.upperBound].contains("systemImage:")
-            guard hasIcon else { continue }
-            let after = text[start...].prefix(600)
-            if after.contains(destructiveModifier) || after.contains("themedDestructive()") { continue }
+            // The statement: from its `Button(` to the next button, so a `label: { Label(…, systemImage:) }` counts and a
+            // neighbour's modifier does not cover this one.
+            let nextButton = text[match.range.upperBound...].range(of: "Button(")?.lowerBound ?? text.endIndex
+            let statement = text[opening..<min(nextButton, text.index(start, offsetBy: 600, limitedBy: text.endIndex) ?? text.endIndex)]
+            guard isRemoveRole || statement.contains("systemImage:") else { continue }
+            if statement.contains(destructiveModifier) || statement.contains("themedDestructive()") { continue }
             found.append(text[..<start].filter { $0 == "\n" }.count + 1)
         }
         return found
@@ -88,6 +91,7 @@ struct MenuStyleSourceTests {
         #expect(Self.unstyledMenus(in: "ToolbarItem(placement: .secondaryAction) {\n  Button {}\n}") == [1])
         #expect(Self.unstyledMenus(in: "let m = UIMenu(title: \"\")").isEmpty)
         #expect(Self.unstyledMenus(in: "Menu {\n  // .menuItemsInLabelColor()\n  A()\n}") == [1])
+        #expect(Self.unstyledMenus(in: "Menu {\n  A() // .menuItemsInLabelColor()\n}") == [1])
         #expect(Self.unstyledMenus(in: "ToolbarItem(placement: .secondaryAction, content: {\n  A()\n})") == [1])
     }
 
@@ -102,6 +106,9 @@ struct MenuStyleSourceTests {
         let marked = "Button(\"A\", systemImage: \"trash\", role: .destructive) {}\n  .destructiveMenuItem()"
         #expect(Self.unredDestructiveIcons(in: marked).isEmpty)
         #expect(Self.unredDestructiveIcons(in: "Button(\"A\", role: .destructive) {}").isEmpty)
+        #expect(Self.unredDestructiveIcons(in: "Button(role: .destructive) {} label: { Label(\"A\", systemImage: \"x\") }") == [1])
+        let neighbour = "Button(\"A\", systemImage: \"x\", role: .destructive) {}\nButton(\"B\") {}.destructiveMenuItem()"
+        #expect(Self.unredDestructiveIcons(in: neighbour) == [1])
         #expect(Self.unredDestructiveIcons(in: "Button(\n \"A\",\n systemImage: \"trash\",\n role: .destructive\n) {}") == [4])
     }
 

@@ -1,3 +1,5 @@
+import SwiftUI
+
 // Port of HFRswift/Swift/Common.swift (MenuActionLabel, `:3222-3277`) @ 87fe0d1c. Differences: legacy draws each icon as an
 // original-rendered image (`withTintColor(.label / .systemRed, renderingMode: .alwaysOriginal)`) and the title in `.primary` /
 // red; here the same result comes from the tint of the menu's content, one modifier per menu instead of one label per entry.
