@@ -62,10 +62,10 @@ async function rgbaOf(page, png) {
   }, png.toString('base64')), 'base64');
 }
 
-function frameURL(size, screen, index, total) {
+function frameURL(size, screen, index, total, pair) {
   const url = pathToFileURL(here('frame.html'));
   url.search = new URLSearchParams({ shot: capture(size, screen), kicker: screen.kicker, caption: screen.caption, ink: screen.ink,
-    layout: screen.layout || '', span: screen.span || '', index, total, ratio: size.width / size.height }).toString();
+    layout: screen.layout || '', span: screen.span || '', pair: pair ? capture(size, pair) : '', index, total, ratio: size.width / size.height }).toString();
   return url.href;
 }
 
@@ -95,7 +95,10 @@ function frameURL(size, screen, index, total) {
     fs.mkdirSync(path.join(staging, size.id), { recursive: true });
     const page = await browser.newPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
     for (const [i, screen] of list.entries()) {
-      await page.goto(frameURL(size, screen, i + 1, list.length));
+      // A `span` card shows its neighbour's capture beside its own: the adjacent card with the opposite side.
+      const pair = screen.span ? list[i + (screen.span === 'left' ? 1 : -1)] : null;
+      if (screen.span && (!pair || pair.span === screen.span || !pair.span)) throw new Error(`${screen.id}: span ${screen.span} needs the adjacent card to carry the other side`);
+      await page.goto(frameURL(size, screen, i + 1, list.length, pair));
       await page.waitForSelector('body[data-ready="1"]');
       const flags = await page.evaluate(() => ({ ...document.body.dataset }));
       if (flags.fontsMissing) throw new Error('Inter or JetBrains Mono did not load: download the fonts again (README.md)');

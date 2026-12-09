@@ -4,7 +4,7 @@
      headline, a monospace kicker. One page for every screen and every size: the viewport is the output size, and every
      measure derives from it.
      Query: shot (image path; absent or missing file: a labelled placeholder), kicker, caption (*word* = accent colour,
-     | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right: half of one disc that runs across the seam into the neighbouring card), index, total, ratio (width/height of the expected capture, placeholder only).
+     | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right) and pair (path of the neighbouring card's capture): one slab holding both captures, centred on the seam, cut in two by it, index, total, ratio (width/height of the expected capture, placeholder only).
      The page sets body[data-ready] when laid out body[data-placeholder] when it drew a placeholder,
      body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 3 lines, more than 5 lines in all, or a word wider than the column), and body[data-fonts-missing]
      when Inter or JetBrains Mono did not load. -->
@@ -25,21 +25,18 @@
   body.hero h1 { font-size: calc(13 * var(--u)); line-height: .98; letter-spacing: -.05em; }
   body.hero h1 span { display: block; }
   body.hero h1 span + span { margin-top: calc(2.2 * var(--u)); }
-  /* Two neighbouring cards (`span`): one flat accent disc centred on the seam, half on each card, behind the slab and below the
-     caption, sized in `place()` from the space under the caption so it fits at every size. */
-  .disc { position: absolute; border-radius: 50%; background: var(--accent); z-index: 0; }
   .kicker, h1, .device { position: relative; z-index: 1; }
   h1 em { font-style: normal; color: var(--accent); }
   /* The whole capture, in a plain dark slab with rounded corners (no maker's detail), as large as the space under the caption allows. */
   .device { margin: calc(6 * var(--u)) 0; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; }
   .slab { background: var(--slab); border-radius: calc(8.5 * var(--u)); padding: calc(2 * var(--u)); }
-  .slab img, .slab .todo { display: block; width: 100%; height: 100%; border-radius: calc(6.5 * var(--u)); }
+  .slab { display: flex; }
+  .slab img, .slab .todo { display: block; min-width: 0; height: 100%; border-radius: calc(6.5 * var(--u)); }
   .todo { display: flex; align-items: flex-start; justify-content: center; padding-top: 30%;
     font: 600 calc(2.4 * var(--u)) 'JetBrains Mono', monospace; color: #6b635a; text-align: center; line-height: 1.6;
     background: repeating-linear-gradient(135deg, #e9e3d8 0 calc(3 * var(--u)), #f3eee4 0 calc(6 * var(--u))); }
 </style></head>
 <body>
-<div class="disc" id="disc" hidden></div>
 <div class="kicker"><span id="kicker"></span><b>:o</b></div>
 <h1 id="caption"></h1>
 <div class="device" id="device"></div>
@@ -49,7 +46,6 @@ const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>':
 document.body.className = ['paper', 'orange', 'ink'].includes(q.get('ink')) ? q.get('ink') : 'paper';
 const hero = q.get('layout') === 'hero', span = q.get('span');
 if (hero) document.body.classList.add('hero');
-if (span === 'left' || span === 'right') document.getElementById('disc').hidden = false;
 const index = q.get('index'), total = q.get('total');
 document.getElementById('kicker').textContent = (index ? `${String(index).padStart(2, '0')}${total ? '/' + String(total).padStart(2, '0') : ''} · ` : '') + (q.get('kicker') || '');
 const captionHTML = esc(q.get('caption') || '').replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -78,42 +74,47 @@ const done = () => document.fonts.ready.then(() => {
   document.body.dataset.ready = '1';
 });
 // The slab keeps the capture's aspect ratio and fills the box under the caption: limited by its height (a phone capture)
-// or by its width (a tablet or the Duo's inner display).
-const place = (content, ratio) => document.fonts.ready.then(() => {
+// or by its width (a tablet or the Duo's inner display). A card with `span` shows one slab that holds its capture and its
+// neighbour's side by side (left card: own then neighbour; right card: neighbour then own), centred on the seam, so the
+// two cards of a pair show the same slab and the seam cuts through the gap between the two captures. Each capture stays whole.
+const place = (items) => document.fonts.ready.then(() => {
   const slab = document.createElement('div');
   slab.className = 'slab';
-  slab.appendChild(content);
+  for (const { el, ratio } of items) { el.style.flex = `${ratio * 1000} 1 0`; slab.appendChild(el); }
   device.appendChild(slab);
-  const bezel = 2 * parseFloat(getComputedStyle(slab).paddingLeft);
+  const pad = parseFloat(getComputedStyle(slab).paddingLeft), bezel = 2 * pad, gap = items.length > 1 ? pad : 0;
+  const ratio = items.reduce((sum, item) => sum + item.ratio, 0);
   const box = device.getBoundingClientRect();
-  const height = Math.min(box.height - bezel, (box.width - bezel) / ratio);
-  slab.style.width = (height * ratio + bezel) + 'px';
+  const room = box.width * items.length - bezel - gap; // two cards wide for a pair
+  const height = Math.min(box.height - bezel, room / ratio);
+  slab.style.width = (height * ratio + bezel + gap) + 'px';
   slab.style.height = (height + bezel) + 'px';
-  if (span === 'left' || span === 'right') {
-    // The disc is centred on the seam (the right edge of the left card, the left edge of the right card), vertically in the
-    // space under the caption; as wide as that space allows, and at most 80 % of the card width.
-    const top = box.top, room = innerHeight - top, r = Math.min(room / 2, 0.8 * innerWidth);
-    const disc = document.getElementById('disc');
-    disc.style.width = disc.style.height = 2 * r + 'px';
-    disc.style.top = top + room / 2 - r + 'px';
-    disc.style.left = (span === 'left' ? innerWidth - r : -r) + 'px';
-  }
+  slab.style.gap = gap + 'px';
+  slab.style.flex = 'none';
+  // The slab's centre goes to the seam: the right edge of the left card, the left edge of the right card.
+  if (span === 'left') slab.style.transform = `translateX(${innerWidth / 2}px)`;
+  if (span === 'right') slab.style.transform = `translateX(${-innerWidth / 2}px)`;
   done();
 });
-const placeholder = (why) => {
-  const todo = document.createElement('div');
-  todo.className = 'todo';
-  todo.innerHTML = `capture à venir<br>${esc(why)}`;
-  document.body.dataset.placeholder = '1';
-  place(todo, +q.get('ratio') || innerWidth / innerHeight);
-};
-const shot = q.get('shot');
-if (!shot) placeholder('');
-else {
+// One capture, or a labelled placeholder when its file is missing.
+const load = (src, ratio) => new Promise((resolve) => {
+  const fallback = () => {
+    const todo = document.createElement('div');
+    todo.className = 'todo';
+    todo.innerHTML = `capture à venir<br>${esc(src || '')}`;
+    document.body.dataset.placeholder = '1';
+    resolve({ el: todo, ratio: ratio || innerWidth / innerHeight });
+  };
+  if (!src) return fallback();
   const img = new Image();
-  img.onload = () => place(img, img.naturalWidth / img.naturalHeight);
-  img.onerror = () => placeholder(shot);
-  img.src = shot;
-}
+  img.onload = () => resolve({ el: img, ratio: img.naturalWidth / img.naturalHeight });
+  img.onerror = fallback;
+  img.src = src;
+});
+const own = load(q.get('shot'), +q.get('ratio'));
+if (span === 'left' || span === 'right') {
+  const pair = load(q.get('pair'), +q.get('ratio'));
+  Promise.all([own, pair]).then(([a, b]) => place(span === 'left' ? [a, b] : [b, a]));
+} else own.then((item) => place([item]));
 </script>
 </body></html>
