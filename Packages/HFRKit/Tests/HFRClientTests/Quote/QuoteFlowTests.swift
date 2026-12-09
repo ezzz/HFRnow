@@ -115,6 +115,30 @@ struct QuoteFlowTests {
         #expect(await session.requests.isEmpty)
     }
 
+    @Test("#1661: on a topic with no sub-category the rewritten citer link is the quote link, when it names the page's topic and forum")
+    func rewrittenQuoteLink() async throws {
+        let page = try #require(URL(string: "https://forum.hardware.fr/hfr/apple/unique-forum-released-sujet_1711_513.htm"))
+        let link = try #require(URL(string: "https://forum.hardware.fr/hfr/apple/citer-1711-938726-513-0.htm#formulaire"))
+        let token = QuoteSelectionToken(forum: "hardwarefr", topic: TopicID(category: .forum(25), topic: 1711), numreponse: 938_726)
+        let message = MessageActions(quoteURL: link, quoteSelection: token)
+        let session = ScriptedQuoteSession([try PostingCapture.form("R41a")])
+        let composer = try await QuoteFlow().quote(message, servedAt: page, through: session)
+        #expect(!composer.prefill.isEmpty)
+        #expect(await session.requests.map(\.url) == [link])
+        // Anything else is refused before a request: no page, another topic's page, another forum's, another message's number.
+        for (served, number) in [(nil, 938_726), (URL(string: "https://forum.hardware.fr/hfr/apple/autre-sujet_1712_1.htm"), 938_726),
+                                 (URL(string: "https://forum.hardware.fr/hfr/Discussions/unique-sujet_1711_513.htm"), 938_726),
+                                 (page, 938_727)] {
+            let other = ScriptedQuoteSession([try PostingCapture.form("R41a")])
+            let otherToken = QuoteSelectionToken(forum: "hardwarefr", topic: token.topic, numreponse: number)
+            let error = await Self.failure { () async throws(QuoteError) in
+                try await QuoteFlow().quote(MessageActions(quoteURL: link, quoteSelection: otherToken), servedAt: served, through: other)
+            }
+            #expect(error == .noQuoteLink)
+            #expect(await other.requests.isEmpty)
+        }
+    }
+
     @Test("LOT-048's refusals come through: an anonymous composer, an off-forum link")
     func formErrors() async throws {
         // R40b is the anonymous answer composer: a multi-quote's request.

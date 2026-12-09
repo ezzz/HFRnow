@@ -30,8 +30,13 @@ public enum MessageActionsParser {
         let elements = (try? toolbar.getAllElements().array().dropFirst()) ?? []
         let numreponse = extracted.block.numreponse
         let isPost = { (url: URL) in path(of: url) == messagePath }
+        // A topic with no sub-category prints the quote link as `/hfr/<forum>/citer-…htm` (#1661, `R1658a`); `QuoteFlow` checks
+        // it against the page's URL, which this parser does not have.
+        let isQuote = { (url: URL) in
+            isPost(url) || HFRURL.hasRewrittenQuoteShape(url.absoluteString, numreponse: numreponse)
+        }
         return MessageActions(
-            quoteURL: keep(obfuscatedLink(wrappingImageWithAlt: "answer", in: elements), if: isPost),
+            quoteURL: keep(obfuscatedLink(wrappingImageWithAlt: "answer", in: elements), if: isQuote),
             editURL: keep(obfuscatedLink(wrappingImageWithAlt: "edit", in: elements), if: isPost),
             alertURL: firstLink(in: elements) { isMessageLink($0, path: alertPath, numreponse: numreponse) },
             profileURL: keep(imageParent(alt: "profil", in: elements).flatMap { forumURL(attribute: "href", of: $0) }, if: isProfileLink),
