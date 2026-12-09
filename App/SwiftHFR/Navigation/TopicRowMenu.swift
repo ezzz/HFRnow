@@ -1,39 +1,40 @@
 import HFRModels
 import SwiftUI
 
-/// The page-number prompt of a row menu ("Page numéro…", legacy `pagePickerSheet`), shared by the topic list, the MP list and the
-/// search results. It owns its text (seeded with the row's suggested page) and validates through `PageEntryRule`, so « Aller » is
-/// off for a page the topic does not have instead of closing the prompt on nothing (#1535).
+// Port of HFRswift/Swift/Common.swift (TopicPagePickerSheet presented by `pagePickerSheet`, `:3092-3190`, `:3724-3731`) @ 87fe0d1c.
+// Differences: it is the reader's `ReaderPageSheet` itself (its quick-button tint: see there), and its « Valider »
+// only offers a page the topic has (#1535, `PageEntryRule`).
+/// The page-number prompt of a row menu ("Page numéro…"), shared by the topic list, Favoris, the MP list and the search results: the
+/// reader's sheet (first | number | last, -10 | -1 | +1 | +10), opened on the row's suggested page (#949). A refused entry never
+/// submits: the sheet validates through `PageEntryRule` (#1535).
 struct TopicPagePrompt: ViewModifier {
-    /// The row being asked about; nil closes the prompt.
+    /// The row being asked about; nil closes the sheet.
     @Binding var topic: TopicSummary?
     let open: (TopicSummary, TopicOpening) -> Void
-    /// What the member typed for the row asked about; nil until they type, so the field shows the suggested page.
-    @State private var typed: String?
+
+    /// What the sheet opens on: the row's suggested page, and the topic's last page.
+    static func sheetPages(of topic: TopicSummary) -> (current: Int, last: Int) {
+        (TopicQuickActions.suggestedPage(of: topic), topic.pageCount)
+    }
+
+    /// What a page chosen in the sheet opens; nil outside the topic's pages (legacy ignores it).
+    static func opening(for page: Int, of topic: TopicSummary) -> TopicOpening? {
+        TopicQuickActions.page(page, of: topic)
+    }
 
     func body(content: Content) -> some View {
-        content
-            .onChange(of: topic) { typed = nil }
-            .alert(
-                PageEntryRule.title, isPresented: Binding(get: { topic != nil }, set: { if !$0 { topic = nil } }), presenting: topic
-            ) { topic in
-                let rule = PageEntryRule(total: topic.pageCount)
-                let text = typed ?? "\(TopicQuickActions.suggestedPage(of: topic))"
-                TextField(rule.placeholder, text: Binding(get: { text }, set: { typed = $0 })).keyboardType(.numberPad)
-                Button("Annuler", role: .cancel) {}
-                Button("Aller") {
-                    if let page = rule.page(fromEntry: text), let opening = TopicQuickActions.page(page, of: topic) { open(topic, opening) }
-                }
-                .disabled(!rule.canSubmit(entry: text))
-            } message: { topic in
-                Text(PageEntryRule(total: topic.pageCount).message)
+        content.sheet(item: $topic) { topic in
+            let pages = Self.sheetPages(of: topic)
+            ReaderPageSheet(currentPage: pages.current, maxPage: pages.last) { page in
+                if let opening = Self.opening(for: page, of: topic) { open(topic, opening) }
             }
+        }
     }
 }
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView.quickActionsMenuContent, `:3558-3600`) @ 87fe0d1c, for the topic lists, the
 // MP rows (`MPListView.swift:845`) and the search results (`ForumSearchView.swift:346-360`). Differences: GAP-028, GAP-110, GAP-130;
-// an entry that cannot run is left out instead of shown (#1162), « Page numéro… » asks in an alert (legacy: a sheet), and « Copier
+// an entry that cannot run is left out instead of shown (#1162), « Page numéro… » opens the reader's sheet (#949), and « Copier
 // le lien » announces « Lien copié » to VoiceOver.
 /// The quick-action entries of a row menu (topic lists, MP list, search results), legacy order; what cannot run is left out (#1162).
 struct TopicRowMenu: View {
