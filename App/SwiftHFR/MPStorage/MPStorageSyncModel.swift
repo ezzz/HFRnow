@@ -210,13 +210,12 @@ final class MPStorageSyncModel {
         didSet { carryRetiredDarkTopicSwitch() }
     }
 
-    /// Whether `function` is on for the account: legacy's single switch governs the blacklist and the bookmarks, and
-    /// « MP multiples → dark topic » also needs its option; an unreadable record turns all off. #859's stored `disabled`
-    /// list is no longer read.
+    /// Whether `function` is on for the account: legacy's single switch governs the blacklist, the bookmarks and the group
+    /// flags alike (`MPListView.swift:354-373`, `MessagesView.swift:3582-3606` @ 87fe0d1c, #1727); an unreadable record turns
+    /// all off. #859's stored `disabled` list is no longer read. « MP multiples → dark topic » no longer gates the flags: it
+    /// governs the app's own positions and the unread mark only.
     func isEnabled(_ function: MPStorageFunction) -> Bool {
-        guard record != nil else { return false }
-        // EXPERIMENTAL(mpDarkTopic, #1014): replaces #859's per-function switches; off, the positions are not read.
-        return function != .mpFlags || ExperimentalSettings.isOn(.mpDarkTopic, in: experimental)
+        record != nil
     }
 
     /// A member who had switched « dark topic » off for this account under #859 keeps it off: the option, if on, goes off,
@@ -277,9 +276,8 @@ final class MPStorageSyncModel {
         isOn && isEnabled(function) ? document : nil
     }
 
-    /// The stored read position of a group conversation (`MPListView.swift:354-373` @ 87fe0d1c), only while `on` and the
-    /// "dark topic" option is on; nil for a one-to-one conversation and for a flag
-    /// without a page above 0 (legacy's link would hold `(null)`).
+    /// The stored read position of a group conversation (`MPListView.swift:354-373` @ 87fe0d1c), whenever MP storage is `on`
+    /// (#1727); nil for a one-to-one conversation and for a flag without a page above 0 (legacy's link would hold `(null)`).
     func flag(for thread: PrivateMessageThread) -> MPStorageMPFlag? {
         guard isOn, isEnabled(.mpFlags), thread.isGroup, let document, let post = thread.summary.topicID?.topic,
               let flag = MPStorageSync.flag(forThread: post, in: document), let page = flag.page, page > 0

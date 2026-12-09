@@ -30,16 +30,17 @@ struct MPDarkTopicTests {
 
     // MARK: The gate
 
-    /// Off (the default): the positions are not read, and everything else of the storage works as legacy's single switch says.
-    @Test func withTheOptionOffOnlyTheDarkTopicIsOff() async throws {
+    /// Off (the default): the app's own positions are not read, and everything else of the storage, the flags included
+    /// (#1727), works as legacy's single switch says.
+    @Test func withTheOptionOffTheStorageFunctionsStillWork() async throws {
         let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
         let fixture = try await Base.make(
             thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text, darkTopic: false
         )
         await fixture.model.start()
-        #expect(!fixture.model.isEnabled(.mpFlags))
+        #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.model.isEnabled(.ignoreList) && fixture.model.isEnabled(.bookmarks))
-        #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
+        #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
         #expect(fixture.model.document(for: .ignoreList) != nil)
         #expect(fixture.model.writeConsent(for: .ignoreList) == .sync)
         let changed = await fixture.model.edit(.ignoreList) { document, stamp in
