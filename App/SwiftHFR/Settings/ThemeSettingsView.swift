@@ -46,7 +46,8 @@ struct ThemeSettingsView: View {
                     }
                 }
             }
-            // Legacy's own section: the theme and the options only Legacy has (#1833). No import row: the importer has no settings step (#1833).
+            // Legacy's own section: the theme and the options only Legacy has (#1833).
+            // No import row: the importer has no settings step.
             ThemedSection("Legacy") {
                 ThemeGallery(scope: .legacy)
                 if theme.theme.isLegacy {
