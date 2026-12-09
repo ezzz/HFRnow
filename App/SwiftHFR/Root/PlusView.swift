@@ -8,6 +8,7 @@ struct PlusView: View {
     let model: RootModel
     @State private var titleVisibility = TitleVisibility()
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.listLook) private var look
 
     var body: some View {
         // A row sets `model.plusEntry` and the tab's stack opens it (RootTabsView), so the open entry is the one selection
@@ -30,7 +31,8 @@ struct PlusView: View {
                             if !entry.isDestructive { MenuRowChevron() }
                         }
                         // Legacy's `PlusRow` padding (`PlusTab.swift:135` @ 87fe0d1c, #825).
-                        .padding(.vertical, 11)
+                        // Not in the experimental dense look, which exists to save height (#1107).
+                        .padding(.vertical, look == .dense ? 0 : 11)
                     }
                 }
             }

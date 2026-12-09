@@ -10,7 +10,7 @@ import SwiftUI
 struct ForumListView: View {
     @Bindable var navigation: NavigationModel
     @State private var titleVisibility = TitleVisibility()
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
@@ -65,9 +65,9 @@ struct ForumListView: View {
             }
             Spacer(minLength: 0)
             // Legacy's iPhone row is a `NavigationLink`, so the system's grey chevron; its iPad sidebar row is a plain `Button`
-            // with none (`MainWindow.swift:170-189` @ 87fe0d1c, #825). The row is selected here, not a link: drawn on the compact
-            // width only.
-            if sizeClass == .compact { MenuRowChevron() }
+            // with none (`MainWindow.swift:170-189` @ 87fe0d1c, #825). The row is selected here, not a link: drawn only where the tab's
+            // split collapsed to a stack (`rowSelectionIsTransient`, decided once by the host, never a size class read here).
+            if selectionIsTransient { MenuRowChevron() }
         }
         .contentShape(Rectangle())
     }

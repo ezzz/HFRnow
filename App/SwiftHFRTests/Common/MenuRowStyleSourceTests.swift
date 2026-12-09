@@ -14,9 +14,8 @@ struct MenuRowStyleSourceTests {
 
     @Test func plusRowsUseTheSharedHeightAndChevron() throws {
         let plus = try Self.text("Root/PlusView.swift")
-        #expect(plus.contains(".padding(.vertical, 11)"))
+        #expect(plus.contains(".padding(.vertical, look == .dense ? 0 : 11)"))
         #expect(plus.contains("if !entry.isDestructive { MenuRowChevron() }"))
-        #expect(plus.contains("MenuRowChevron()"))
         #expect(!plus.contains("chevron.forward"))
     }
 
@@ -32,6 +31,8 @@ struct MenuRowStyleSourceTests {
     }
 
     @Test func categoriesRowsShowTheSharedChevron() throws {
-        #expect(try Self.text("Navigation/ForumListView.swift").contains("MenuRowChevron()"))
+        let forums = try Self.text("Navigation/ForumListView.swift")
+        #expect(forums.contains("if selectionIsTransient { MenuRowChevron() }"))
+        #expect(!forums.contains("horizontalSizeClass"))
     }
 }
