@@ -2,6 +2,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/PlusTab.swift (PlusHomeView, PlusRow) @ 2440d79. Differences: the account button is top left, as
 // `MainToolbar.swift:60-66` @ 87fe0d1c (#1057). #1107: the list look of every list (`listLook`).
+// #825: legacy's 60 pt row height, through `MenuRowStyle`.
 /// The Plus tab: the legacy menu (`PlusTab.swift:11-60`), one row per entry in legacy order.
 struct PlusView: View {
     let model: RootModel
@@ -24,11 +25,10 @@ struct PlusView: View {
                                 .foregroundStyle(entry.isDestructive ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(primaryText))
                             Spacer()
                             PlusBadgeCount(value: model.badge(for: entry))
-                            Image(systemName: "chevron.forward")
-                                .scaledFont(.footnote).fontWeight(.semibold)
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
+                            MenuRowChevron()
                         }
+                        // Legacy's 60 pt rows (#825); a minimum, so a larger text size still grows the row.
+                        .frame(minHeight: MenuRowStyle.plusRowHeight)
                     }
                 }
             }

@@ -62,6 +62,10 @@ struct ForumListView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            Spacer(minLength: 0)
+            // Legacy's discreet grey chevron (`ForumsTableViewController.m:1037` @ 87fe0d1c, #825): the row is selected, not a
+            // `NavigationLink`, so the list draws none.
+            MenuRowChevron()
         }
         .contentShape(Rectangle())
     }
