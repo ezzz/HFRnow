@@ -165,7 +165,7 @@ final class FavoritesOptionsModel {
         FavoritesPresentation.collapsibleSectionIDs(of: page, superFavorites: superFavorites, unreadOnly: unreadOnly)
     }
 
-    /// The Favoris button: « Tous » becomes « Non lus » and back.
+    /// The Options menu's « Non lus seulement » toggle (#1834): « Tous » becomes « Non lus » and back.
     func toggleUnreadOnly() { unreadOnly.toggle() }
 
     /// Reads the settings again (Réglages may have changed them).
