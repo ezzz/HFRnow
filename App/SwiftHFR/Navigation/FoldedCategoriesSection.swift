@@ -7,6 +7,7 @@ import SwiftUI
 struct FoldedCategoriesSection: View {
     let group: TopicGroup
     let options: FavoritesOptionsModel
+    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
         Section {
@@ -26,7 +27,8 @@ struct FoldedCategoriesSection: View {
                 .accessibilityLabel("Déplier \(folded.title), \(TopicRowCues.topicCountLabel(folded.topicCount))")
             }
         } header: {
-            Text(group.title ?? "").themedBandHeader()
+            // The topic list's header look: the dense bold title and the density margin (`TopicListView.header`, #799).
+            Text(group.title ?? "").sectionTitleWeight(DenseRowFormat.titleWeight(experimental)).densityHeaderMargin().themedBandHeader()
         }
     }
 }

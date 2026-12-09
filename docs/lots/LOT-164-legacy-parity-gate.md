@@ -50,7 +50,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Navigation and Plus](#navigation-and-plus) | 25 | 15 | 9 | 1 | 0 |
 | [Accounts](#accounts) | 12 | 6 | 4 | 2 | 0 |
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 19 | 4 | 1 | 0 |
-| [Lists](#lists) | 38 | 24 | 8 | 6 | 0 |
+| [Lists](#lists) | 38 | 23 | 9 | 6 | 0 |
 | [Forum search](#forum-search) | 13 | 9 | 3 | 1 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 11 | 0 | 2 | 0 |
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
@@ -59,7 +59,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Composer](#composer) | 59 | 33 | 19 | 7 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 11 | 7 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 29 | 10 | 2 | 0 |
-| **Total** | **333** | **201** | **90** | **40** | **2** |
+| **Total** | **333** | **200** | **91** | **40** | **2** |
 
 ### Issues opened by this gate
 
@@ -269,7 +269,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-090 | Toolbar button « Afficher/Masquer les sections repliées » (grouped) or « Afficher/Masquer les catégories » on demand (flat) | Favorites.swift:807-821, 462, 488-498, 796-798 | GAP-1450, GAP-031 | RootTabsView.swift FavoritesSourceMenu (« Options » menu items) | intentional difference | Menu items of « Options » instead of a toolbar button (GAP-1450); FavoritesOptionsModelTests.swift: categoriesOnDemandAreMemoryOnlyAndResetWhenTheSortChanges |
 | LP-091 | Long-press on that button: « Tout replier » / « Tout déplier » | Favorites.swift:822-838 | GAP-031, GAP-1450 | FavoritesOptionsMenuItems | ported | FavoritesOptionsModelTests.swift: foldAllAndUnfoldAllTouchOnlyTheSectionsWithTopics, unfoldAllNeverFoldsASectionAgain (moved into the « Options » menu) |
 | LP-092 | Empty categories shown only in « Drapeaux & Favoris » when all sections are shown | Favorites.swift:496-498, 581-591 | GAP-030 | FavoritesPresentation | ported | FavoritesOptionsModelTests.swift: emptyCategoriesNeedTheFlagsAndFavouritesModeInBothSorts; FavoritesPresentationTests.swift: emptyCategoriesShowWhenAsked |
-| LP-093 | « Toutes les sections sont repliées » state with « Afficher les sections repliées » / « Tout déplier » (+ light haptic) | Favorites.swift:617-633 | GAP-031 | TopicListStateViews.swift AllSectionsCollapsedView | ported | FavoritesListModelTests.swift: foldingEverySectionLeavesTheFoldedCategoriesAtTheBottomAndATapUnfoldsOne (#1791: the list shows its bottom group of folded categories, this screen only where nothing else is listed); LegacyHapticsTests.swift: showCollapsedSectionsPlaysOneLightImpactAndTurnsTheOptionOn, expandAllPlaysOneLightImpact (#1321) |
+| LP-093 | « Toutes les sections sont repliées » state with « Afficher les sections repliées » / « Tout déplier » (+ light haptic) | Favorites.swift:617-633 | GAP-031 | FavoritesPresentation.groups, FoldedCategoriesSection | intentional difference | GAP-1791 (#1791, operator 2026-12-08): the folded categories are listed at the bottom of the list, one header row each, a tap unfolds one; the screen and its view were removed. FavoritesListModelTests.swift: foldingEverySectionLeavesTheFoldedCategoriesAtTheBottomAndATapUnfoldsOne |
 | LP-094 | Favoris auto refresh on appear (favorites_auto_refresh) | Favorites.swift:516-528 | — | FavoritesOptionsModel.autoRefresh, TopicListModel | ported | FavoritesListModelTests.swift: withAutoRefreshAReappearingListIsRequestedAgain, withoutAutoRefreshAReappearingListIsNotRequestedAgain |
 | LP-095 | Favoris logged out: « Connectez-vous pour accéder aux favoris » + « Ajouter un pseudo » sheet | Favorites.swift:667-680, 874-876 | GAP-037, GAP-1178 | TopicListLoggedOut.swift, SignInPromptView | ported | TopicListLoggedOutTests.swift: favorisWithoutAccountShowsLegacyPrompt, noAccountAtAllAddsOne, anExpiredCurrentAccountSignsInAgainLikeTheAccountButton |
 | LP-096 | Pull to refresh + toolbar « Actualiser » on Favoris and topic list | Favorites.swift:747-757, 799-806; MainWindow.swift:791-801, 844-852 | GAP-025, GAP-713 | .pullToRefresh (TopicListView) | intentional difference | No refresh button; top and bottom pull with threshold and one haptic (GAP-025 UX change, #1206, #1207); ListPullTests.swift, TopicListToolbarTests.swift: aCategoryListHasNoRefreshButtonInItsBar |

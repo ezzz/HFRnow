@@ -48,12 +48,6 @@ extension TopicListModel {
         }
     }
 
-    /// The page has topics but the options hide every section: the screen says so instead of looking empty.
-    var allSectionsHidden: Bool {
-        guard let content = loader.value, content.favoritesPage != nil, !content.isEmpty else { return false }
-        return displayedGroups.isEmpty
-    }
-
     /// A row of the favourites page shows unread pages and still has its flag (#1058): « Non lus » can have something to show.
     var hasUnreadFavoriteRows: Bool {
         guard let page = loader.value?.favoritesPage else { return false }
