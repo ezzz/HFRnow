@@ -409,7 +409,7 @@ if [ "$POST" -eq 1 ] && [ -n "$REF_NAME" ]; then
   fi
 elif [ "$POST" -eq 1 ]; then
   body="$LINE"$'\n'"$ENGINE_LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623, #1632): no required check is skipped; the Mac's commit statuses on this head satisfy the CI jobs only while the operator has switched the workaround on (.github/mac-ci-workaround)."
-  # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIEL); a human's does not.
+  # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIALS); a human's does not.
   [ -z "${CLAUDECODE:-}" ] || body="$body$FOOTER_CLAUDE"
   if COMMENT_URL="$(gh pr comment "$PR" --repo "$REPO" --body "$body")" && COMMENT_URL="$(printf '%s\n' "$COMMENT_URL" | tail -n 1)"; then
     ok "Posted on #$PR"
