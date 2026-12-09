@@ -35,14 +35,15 @@ def commit(sha, *parents):
 class FakeAPI:
     """`http(path, payload=None)`: answers from `routes` (path without query → answer, or a callable of the query)."""
 
-    def __init__(self, routes, graphql=None):
-        self.routes, self.graphql, self.calls = routes, graphql, []
+    def __init__(self, routes, graphql=None, graphql_refused=True):
+        self.routes, self.graphql, self.refused, self.calls = routes, graphql, graphql_refused, []
 
     def __call__(self, path, payload=None):
         self.calls.append(path)
         if path == "/graphql":
             if self.graphql is None:
-                raise gate.FetchError("/graphql: HTTP 403 refused")
+                raise gate.FetchError("/graphql: HTTP 403 refused" if self.refused else "/graphql: HTTP 502",
+                                      refused=self.refused)
             return self.graphql
         bare, _, query = path.partition("?")
         if bare not in self.routes:
@@ -56,9 +57,9 @@ def first_page(items):
     return lambda query: items if "page=1" in query or "page" not in query else []
 
 
-def compare(status, commits=()):
+def compare(status, commits=(), total=None):
     commits = list(commits)
-    return lambda query: {"status": status, "total_commits": len(commits),
+    return lambda query: {"status": status, "total_commits": len(commits) if total is None else total,
                           "commits": commits if "page=2" not in query else []}
 
 
@@ -92,6 +93,18 @@ class VerdictFormatTests(unittest.TestCase):
     def test_one_line_form_still_read(self):
         body = f"**Adversarial review (Fable 5.2, r, round 1): APPROVED** — head {X}"
         self.assertEqual(gate.check_approval([(body, "t")], X)[0], gate.OK)
+
+    def test_mistyped_negative_verdict_never_leaves_the_approval_standing(self):
+        for line in (f"CHANGES REQUESTED - head {X}", f"CHANGES REQUESTED – head {X}", f"**CHANGES REQUESTED — head {X}**",
+                     f"CHANGES REQUESTED — head {X}.", f"- CHANGES REQUESTED — head {X}"):
+            later = f"**Adversarial review (Fable 5.2, r, round 2)**\n\n1. High: x.\n\n{line}{FOOTER}"
+            state, detail = gate.check_approval([(verdict(X), "2026-12-09T10:00:00Z"), (later, "2026-12-09T11:00:00Z")], X)
+            self.assertEqual(state, gate.MISSING, line)
+            self.assertIn("UNREADABLE", detail)
+
+    def test_fenced_verdict_is_no_verdict(self):
+        body = f"The format:\n```\n**Adversarial review (Fable 5.2, r, round 1)**\nAPPROVED — head {X}\n```"
+        self.assertEqual(gate.check_approval([(body, "t")], X), (gate.MISSING, gate.NO_VERDICT))
 
     def test_latest_verdict_wins_across_forms(self):
         items = [(verdict(X), "2026-12-09T10:00:00Z"), (verdict(X, "CHANGES REQUESTED"), "2026-12-09T11:00:00Z")]
@@ -141,6 +154,28 @@ class ApprovalAfterBaseMergeTests(unittest.TestCase):
         routes.update(reachable_from_base(unreachable=(X, O)))
         self.assertEqual(self.check(M, routes)[0], gate.MISSING)
 
+    def test_merge_of_a_branch_built_on_the_dev_swift_tip_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(O, D), commit(M, X, O)])}
+        routes[f"/repos/{REPO}/compare/{BASE}...{O}"] = compare("ahead")
+        routes.update(reachable_from_base(D, unreachable=(X,)))
+        self.assertEqual(self.check(M, routes)[0], gate.MISSING)
+
+    def test_merge_with_no_dev_swift_parent_is_stale(self):
+        # Both parents are the branch's own history (X and an ancestor P of X): the merge's content is unreviewed
+        p = "9" * 40
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(M, X, p)])}
+        routes.update(reachable_from_base(unreachable=(X, p)))
+        self.assertEqual(self.check(M, routes)[0], gate.MISSING)
+
+    def test_head_behind_the_approved_sha_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{F}": compare("behind")}
+        self.assertEqual(self.check(F, routes)[0], gate.MISSING)
+
+    def test_truncated_comparison_is_unchecked(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(D, "c" * 40), commit(M, X, D)], total=300)}
+        routes.update(reachable_from_base(D, unreachable=(X,)))
+        self.assertEqual(self.check(M, routes)[0], gate.UNCHECKED)
+
     def test_rebased_branch_is_stale(self):
         routes = {f"/repos/{REPO}/compare/{X}...{F}": compare("diverged", [commit(F, D)])}
         self.assertEqual(self.check(F, routes)[0], gate.MISSING)
@@ -171,9 +206,9 @@ def rc(ident, login, reply_to=None, body="Please fix."):
 
 
 class ThreadsWithoutGraphQLTests(unittest.TestCase):
-    def evaluate(self, review_comments, graphql=None):
+    def evaluate(self, review_comments, graphql=None, refused=True):
         api = FakeAPI(pull_routes(X, comments=[{"body": verdict(X), "created_at": "t"}],
-                                  review_comments=review_comments), graphql=graphql)
+                                  review_comments=review_comments), graphql=graphql, graphql_refused=refused)
         _, rows = gate.evaluate(api, REPO, 7, {"body_lines": ["issue", "claim"], "security_labels": []}, False)
         return {label: (state, detail) for state, label, detail in rows}
 
@@ -198,6 +233,10 @@ class ThreadsWithoutGraphQLTests(unittest.TestCase):
             "nodes": [{"isResolved": False, "path": "a.py", "comments": {"nodes": [{"body": "x", "url": "u"}]}}]}}}}}
         self.assertEqual(self.evaluate([rc(1, "coderabbitai[bot]"), rc(2, AUTHOR, 1)], graphql=graphql)[
             "no open review thread"][0], gate.MISSING)
+
+    def test_transient_graphql_failure_is_unchecked(self):
+        self.assertEqual(self.evaluate([rc(1, "coderabbitai[bot]"), rc(2, AUTHOR, 1)], refused=False)[
+            "no open review thread"][0], gate.UNCHECKED)
 
     def test_rest_failure_too_is_unchecked(self):
         routes = pull_routes(X, comments=[{"body": verdict(X), "created_at": "t"}])

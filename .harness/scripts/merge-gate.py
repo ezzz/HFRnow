@@ -3,7 +3,7 @@
 
 Read-only: it never merges. One line per check, `ok`, `missing` or `unchecked` (could not be read):
   PR open · not a draft · mergeable · CI green on the head sha (check runs and commit statuses)
-  adversarial review APPROVED naming the head sha (an APPROVED on another sha is a "stale approval")
+  adversarial review APPROVED naming the head sha, or a sha followed only by base-branch merges (SwiftHFR, below)
   no open review thread (a security thread: the operator decides) · no open question in the report
   required labels present · no security label (blocks until the operator decides) · PR body lines
 A requirement the project does not have is left out, not failed: no required label, no report with an
@@ -74,8 +74,11 @@ DOCS_RE = re.compile(r"^Docs:[ \t]*(\S.*)$", re.M)
 DOCS_NONE_RE = re.compile(r"^none\b(?!\s*\(\s*[^)\s])", re.I)
 LEDGER_RE = re.compile(r"^###[ \t]+Ledger\b", re.M)
 SECURITY_RE = re.compile(r"\bsecurity\b", re.I)
+REFUSED_HTTP = (401, 403, 404, 405, 407)
+FENCE_RE = re.compile(r"^(```|~~~)")
 # SwiftHFR verdict form (AGENTS.md §12): a heading line, then a final line with the verdict and the full head sha
 HEADING_RE = re.compile(r"^\*\*Adversarial review \([^)\n]*\)\*\*$")
+UNREADABLE = "UNREADABLE (a verdict heading with no `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>` line)"
 FINAL_RE = re.compile(r"^(APPROVED|CHANGES REQUESTED) — head `?([0-9a-fA-F]{7,40})`?$")
 
 THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
@@ -115,7 +118,13 @@ issue_line = _load_issue_line()
 
 
 class FetchError(Exception):
-    """The API could not be read (network, HTTP error, invalid JSON)."""
+    """The API could not be read (network, HTTP error, invalid JSON). `refused`: the endpoint itself is denied to this
+    session (HTTP 401, 403, 404, 405 or 407, or a connection that fails other than by a timeout), as GraphQL is in
+    a cloud session; a timeout, a 429, a 5xx or a GraphQL `errors` answer is transient, never a refusal."""
+
+    def __init__(self, message, refused=False):
+        super().__init__(message)
+        self.refused = refused
 
 
 def github(token):
@@ -129,8 +138,12 @@ def github(token):
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read() or b"null")
         except urllib.error.HTTPError as e:
-            raise FetchError(f"{path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}") from None
-        except (urllib.error.URLError, OSError, ValueError) as e:
+            raise FetchError(f"{path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}",
+                             refused=e.code in REFUSED_HTTP) from None
+        except (urllib.error.URLError, OSError) as e:
+            reason = getattr(e, "reason", e)
+            raise FetchError(f"{path}: {e}", refused=not isinstance(reason, TimeoutError)) from None
+        except ValueError as e:
             raise FetchError(f"{path}: {e}") from None
     return http
 
@@ -248,18 +261,30 @@ def check_ci(http, repo, sha):
 def adversarial_verdicts(body):
     """[(verdict, head sha or None)] of a comment, in order: the one-line form flow-metrics.py reads, and (SwiftHFR,
     AGENTS.md §12, operator 2026-12-09) a heading `**Adversarial review (…)**` with a later line
-    `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>`. Quoted (`>`) lines never count."""
-    found, heading = [], False
+    `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>`. Quoted (`>`) and fenced lines never count. A heading
+    with no such line before the next heading or the end is UNREADABLE: a mistyped negative verdict must never let an
+    earlier APPROVED stand."""
+    found, heading, fence = [], False, None
     for line in body.splitlines():
         text = line.strip()
+        if (opening := FENCE_RE.match(text)) and (fence is None or text.startswith(fence)):
+            fence = opening.group(1) if fence is None else None
+            continue
+        if fence:
+            continue
         for m in flow.verdict_matches(line):
             if m.group(1) == "Adversarial":
                 head = flow.HEAD_RE.search(m.string[m.end():])
                 found.append((m.group(2), head.group(1).lower() if head else None))
         if HEADING_RE.match(text):
+            if heading:
+                found.append((UNREADABLE, None))
             heading = True
         elif heading and (final := FINAL_RE.match(text)):
             found.append((final.group(1), final.group(2).lower()))
+            heading = False
+    if heading:
+        found.append((UNREADABLE, None))
     return found
 
 
@@ -499,7 +524,8 @@ def evaluate(http, repo, number, gate, ledger):
     try:
         threads = [t for t in review_threads(http, repo, number) if not t.get("isResolved")]
     except FetchError as e:
-        add("no open review thread", rest_threads(http, repo, number, (pull.get("user") or {}).get("login"), e))
+        add("no open review thread", (UNCHECKED, f"{e} (GraphQL failed without refusing: run again)") if not e.refused
+            else rest_threads(http, repo, number, (pull.get("user") or {}).get("login"), e))
     else:
         detail = []
         for t in threads:
