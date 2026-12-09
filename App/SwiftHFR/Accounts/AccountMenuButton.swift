@@ -4,7 +4,8 @@ import SwiftUI
 // HFRswift/Swift/MainWindow.swift (CategoriesListView.accountMenuItems) and HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow)
 // @ 2440d79. Differences: a "manage accounts" entry (GAP-009, GAP-162); a pushed category topic list carries it after its back
 // button (#425, `MainWindow.swift:803-818` @ 87fe0d1c); other pushed screens have none; an expired session shows the badge symbol
-// instead of the avatar.
+// instead of the avatar; « Déconnexion » (#430, UXD-21) removes the current account after a confirmation, as
+// `MainWindow.swift:242-248, 291` and `Favorites.swift:869-904` @ 87fe0d1c.
 /// Toolbar entry to the accounts, as legacy's account menu (`HFRswift/Swift/MainWindow.swift:267-290`): switch account,
 /// add one, manage them. Logged out, it offers to log in.
 struct AccountMenuButton: View {
@@ -24,6 +25,8 @@ struct AccountMenuButton: View {
     @State private var showsAccounts = false
     @State private var loginTarget: LoginTarget?
     @State private var actionError: String?
+    @State private var actionErrorTitle = AlertTitles.accountSwitchFailed
+    @State private var confirmLogOut = false
 
     var body: some View {
         Group {
@@ -58,6 +61,11 @@ struct AccountMenuButton: View {
                     }
                     Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
                     Button("Gérer les comptes…", systemImage: "person.2") { showsAccounts = true }
+                    Divider()
+                    Button(AlertTitles.logOutQuestion, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                        confirmLogOut = true
+                    }
+                    .disabled(!AccountMenuLogout.isAvailable(hasCurrentAccount: accounts.current != nil))
                 } label: {
                     menuLabel
                 }
@@ -71,7 +79,13 @@ struct AccountMenuButton: View {
         .sheet(item: $loginTarget) { target in
             LoginView(target: target, accounts: accounts)
         }
-        .alert(AlertTitles.accountSwitchFailed, isPresented: errorBinding) {
+        .alert(AlertTitles.logOutQuestion, isPresented: $confirmLogOut) {
+            Button(AlertVerbs.cancel, role: .cancel) {}
+            Button(AlertVerbs.logOut, role: .destructive) { logOut() }
+        } message: {
+            Text(AccountMenuLogout.confirmationMessage)
+        }
+        .alert(actionErrorTitle, isPresented: errorBinding) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(actionError ?? "")
@@ -93,13 +107,32 @@ struct AccountMenuButton: View {
         Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })
     }
 
+    private func logOut() {
+        do {
+            try accounts.logOutCurrent()
+        } catch {
+            actionErrorTitle = AlertTitles.accountRemoveFailed
+            actionError = AccountMessages.message(for: error)
+        }
+    }
+
     private func select(_ row: AccountRow) {
         do {
             try accounts.select(row.id)
         } catch {
+            actionErrorTitle = AlertTitles.accountSwitchFailed
             actionError = AccountMessages.message(for: error)
         }
     }
+}
+
+/// The « Déconnexion » item of the account menu (#430).
+enum AccountMenuLogout {
+    /// Legacy disables it with no current account (`Favorites.swift:869-871` @ 87fe0d1c).
+    static func isAvailable(hasCurrentAccount: Bool) -> Bool { hasCurrentAccount }
+
+    /// The alert's question, legacy's wording (`Favorites.swift:903` @ 87fe0d1c).
+    static let confirmationMessage = "Déconnecter le compte courant ?"
 }
 
 /// What the account menu's label shows.
