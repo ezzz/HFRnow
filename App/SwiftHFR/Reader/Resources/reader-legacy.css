@@ -1,0 +1,67 @@
+/* The Legacy theme's reader sheet (#1832, operator 2026-12-09: under Legacy the reader takes legacy's stylesheet with legacy's preferences;
+   every other theme keeps `reader.css` alone). Loaded after `reader.css`, and every rule below is scoped to `:root:not([data-app-theme])`:
+   the app removes `data-app-theme` under Legacy and sets it under a gallery theme (`ThemeAppearance.readerScript`), so a live theme switch
+   adds or drops these rules with no reload. What `reader.css` keeps under Legacy, as recorded differences (GAP rows of the PR): Dynamic Type
+   and the text size (`--px`), the « Nouveau » line, the « Cité N× » pill, the seasonal overlays, `--me-bar`, the contrast floors.
+
+   Legacy loads one sheet, `style-liste-light.css` (`Classes/ObjCTopicHTMLRenderer.m:28` @ 87fe0d1c; `style-liste-dark.css` is dead,
+   `OnlineMessagesTableViewController.m:1626-1630`, and is not ported). Classic and modern are 8 variables set over it by
+   `applyMessageStyleIfNeeded` (`HFRswift/Swift/MessagesView.swift:1822-1838`), and dark comes from `MessageWebLegacyThemeVariables`
+   (`:2830-2866`) on the same sheet. The names below are legacy's; the colours are SwiftHFR's own variables for the same colours
+   (`--action` is legacy's `--color-action`, `--love` its love colour, `--modo` its `--color-message-modo-background`). */
+
+/* Legacy's lengths are px at the default 17 px body; `--px` is one such px (`reader.css`), so `calc(6 * var(--px))` is legacy's 6px and
+   follows Dynamic Type and the text size. Modern (`isModernStyle`, `:1822-1838`). `--message-content-right-width` is legacy's text column, `calc(100% - 52px)`: its text sits
+   52 px from the edge. The reader draws the same position as `--indent` (42 px) on top of the article's 10 px `--edge`, in Dynamic
+   Type units (`reader.css`), so the width is kept for the record and the test and `--indent` is what draws it. */
+:root:not([data-app-theme]) body.style-modern {
+  --message-content-right-width: calc(100% - 52px);
+  --message-content-padding-top: 0px;
+  --message-header-left-margin-top: calc(6 * var(--px));
+  /* `var(--color-message-background)`: the page itself, so no fill (it keeps #1829's untinted header). */
+  --color-message-header-background: transparent;
+  /* `ThemeColors.rgba(tintColor, 0.03)`, `MessagesView.swift:2845`. */
+  --color-message-header-me-background: color-mix(in srgb, var(--action) 3%, transparent);
+  /* `ThemeColors.rgba(loveColor, 0.4)`, `:2847`. */
+  --color-message-header-love-background: color-mix(in srgb, var(--love) 40%, transparent);
+}
+
+/* Classic: the flat look, a neutral grey header (`messageClassicHeaderBackgroundCSS`, `Common.swift:875-884`: rgb(244, 244, 244) in
+   light, rgb(30, 31, 34) in dark), the own header at 15 % accent and the love header at the full love colour (`:2845, 2847`). */
+:root:not([data-app-theme]) body.style-classic {
+  --message-content-right-width: calc(100% - 10px);
+  --message-content-padding-top: calc(8 * var(--px));
+  --message-header-left-margin-top: calc(8 * var(--px));
+  --color-message-header-background: rgb(244, 244, 244);
+  --color-message-header-me-background: color-mix(in srgb, var(--action) 15%, transparent);
+  --color-message-header-love-background: var(--love);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* `adjustedSurfaceColor(rgb(30, 31, 34))` follows the dark brightness slider in legacy: the slider's adjustment is a recorded gap. */
+  :root:not([data-app-theme]) body.style-classic {
+    --color-message-header-background: rgb(30, 31, 34);
+  }
+}
+
+/* `.ios7 .message .header` and its own, love and moderation variants (`style-liste-light.css:577-619`). */
+:root:not([data-app-theme]) .message .header {
+  background: var(--color-message-header-background);
+}
+:root:not([data-app-theme]) .message.mode .header {
+  background: var(--modo);
+}
+:root:not([data-app-theme]) .message.me .header {
+  background: var(--color-message-header-me-background);
+}
+:root:not([data-app-theme]) .message.whitelist .header {
+  background: var(--color-message-header-love-background);
+}
+
+/* The pseudo's top margin (`.message .header .left`, `:221`) and the content's top padding (`.message .content`, `:310-326`). */
+:root:not([data-app-theme]) .message .byline {
+  padding-top: var(--message-header-left-margin-top);
+}
+:root:not([data-app-theme]) .message .content {
+  padding-top: var(--message-content-padding-top);
+}
