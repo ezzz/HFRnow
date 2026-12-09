@@ -30,7 +30,7 @@ extension ReaderPageButtons {
     /// EXPERIMENTAL(pageBubble, #1690): restores the bubble of #820 / #961 / #1419, which the default bar no longer draws.
     func bubble(_ page: ReaderPage) -> some View {
         Menu {
-            ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: askPage)
+            ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: askPage).menuItemsInLabelColor()
         } label: {
             // A page loading shows here, as the shipped page bar did.
             if model.isLoading { ProgressView() } else { Text("\(page.currentPage) / \(page.maxPage)").monospacedDigit() }

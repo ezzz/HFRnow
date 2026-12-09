@@ -131,12 +131,15 @@ struct FavoritesSourceMenu: View {
 
     var body: some View {
         Menu("Options", systemImage: "ellipsis") {
-            Picker("Liste", selection: $navigation.selectedSource) {
-                ForEach(RootModel.favoritesSources, id: \.self) { source in
-                    Text(source.title).tag(Optional(source))
+            Group {
+                Picker("Liste", selection: $navigation.selectedSource) {
+                    ForEach(RootModel.favoritesSources, id: \.self) { source in
+                        Text(source.title).tag(Optional(source))
+                    }
                 }
+                if let options = navigation.favorites { FavoritesOptionsMenuItems(navigation: navigation, options: options) }
             }
-            if let options = navigation.favorites { FavoritesOptionsMenuItems(navigation: navigation, options: options) }
+            .menuItemsInLabelColor()
         }
     }
 }
