@@ -88,8 +88,9 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
         let script = """
             const probe = document.createElement('i'); probe.style.color = 'var(--action)'; document.body.appendChild(probe);
             const action = getComputedStyle(probe).color; probe.remove();
-            const header = getComputedStyle(document.querySelector('.header')), content = getComputedStyle(document.querySelector('.content'));
-            const article = getComputedStyle(document.querySelector('article.message'));
+            const style = (selector) => getComputedStyle(document.querySelector(selector));
+            const header = style('.header'), content = style('.content');
+            const article = style('article.message');
             return JSON.stringify([header.borderTopWidth, header.borderTopColor, article.borderBottomWidth,
                                    header.borderLeftWidth, String(header.borderLeftColor === action ? 1 : 0),
                                    String(content.borderLeftColor === action ? 1 : 0)]);
