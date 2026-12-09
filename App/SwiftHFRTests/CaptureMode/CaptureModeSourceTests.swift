@@ -10,7 +10,9 @@ struct CaptureModeSourceTests {
 
     private static let captureFolder = "CaptureMode/"
     /// What only exists in a Debug build.
-    private static let symbols = ["CaptureMode", "CaptureTransport", "CapturePages", "simulatesLogin", "CaptureAvatars", ".capture(", "makeCapture"]
+    private static let symbols = [
+        "CaptureMode", "CaptureTransport", "CapturePages", "simulatesLogin", "CaptureAvatars", ".capture(", "makeCapture"
+    ]
 
     private static func sources() throws -> [(file: String, text: String)] {
         let root = appSources.standardizedFileURL.path
