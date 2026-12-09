@@ -164,7 +164,9 @@ it) or `status: needs-decision`.
 - **Merge-ready** = all required checks green **and** 0 open threads **and** CodeRabbit reviewed the head **and** an adversarial APPROVED
   on the head (a cross-contributor one when §7 requires it). Then comment `READY FOR REVIEW — merge-ready at <sha>. Author model: <model>.`
 - **Merging** (operator decision 2026-10-29): **the author merges** (squash) as soon as the PR is merge-ready. A merge-ready PR
-  is never left open. **Exceptions**, merged by the core orchestrator (or the maintainer) after your `READY FOR REVIEW` comment:
+  is never left open. Every merge goes through the gate (AGENTS.md §8, #1813): `python3 .harness/scripts/merge-gate.py <pr> --repo ezzz/HFRnow`,
+  then `gh pr merge <pr> --squash --match-head-commit <sha>` with the sha it prints, only on `may merge`; a session where the gate
+  answers `could not check` (a cloud session: GraphQL is refused) does not merge and leaves it to the core orchestrator. **Exceptions**, merged by the core orchestrator (or the maintainer) after your `READY FOR REVIEW` comment:
   risky flows (state-changing flows, sessions, auth, cookies, tokens, any security finding, `HFRModels` public types, ADRs),
   and **every PR whose author has no write access** (GitHub requires write access to merge). Whoever merges closes the issue
   with `Done in #PR (merged as <sha>)` and checks that it is closed; an author without write access keeps that closure as a
