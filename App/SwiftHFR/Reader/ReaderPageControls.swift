@@ -2,7 +2,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom bar :5639-5690, `shouldShowBottomRefreshButton` and
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
-// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the end of a page are ported (#1830, operator 2026-12-09; the side rail has no second refresh); the "N / M" page bubble of SwiftHFR (#820, 2026-11-15) is off by
+// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the page's end are ported (#1830);
+// the "N / M" page bubble of SwiftHFR (#820, 2026-11-15) is off by
 // default since #1690 (operator, 2026-12-07) and comes back with Réglages › Expérimental › « Pastille de page »
 // (`Experimental/PageBubble/`): then only at the end of the page, with the bottom refresh; the top refresh stays and the bottom one
 // is the same button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times when it is on; "Page …" opens the page
