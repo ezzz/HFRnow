@@ -43,3 +43,4 @@ tooling/roadmap/out/
 
 # Third-party API keys (ADR 0007): the real values never enter the repository
 App/Config/Secrets.xcconfig
+**/.claude/settings.local.json

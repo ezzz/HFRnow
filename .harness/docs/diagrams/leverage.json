@@ -1,0 +1,399 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1200,
+  "height": 900,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "title",
+  "x": 40,
+  "y": 20,
+  "text": "Leverage the harness in your project",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "subtitle",
+  "x": 40,
+  "y": 64,
+  "text": "six steps, any GitHub repository, any coding agent; nothing is imposed",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "rectangle",
+  "id": "p1",
+  "x": 40,
+  "y": 120,
+  "width": 370,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "1. Fetch\ngit clone --branch vX.Y.Z\ninto ../belayline",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "p2",
+  "x": 450,
+  "y": 120,
+  "width": 370,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "2. Sync\nharness-sync.sh --dry-run,\nthen without --dry-run",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "p3",
+  "x": 860,
+  "y": 120,
+  "width": 370,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "3. Configure\n.harness/config.json:\nbranches, language, compliance",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "p4",
+  "x": 860,
+  "y": 360,
+  "width": 370,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "4. Work\n/intent, /lot-start,\nreviews, /lot-finish",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "p5",
+  "x": 450,
+  "y": 360,
+  "width": 370,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "5. Steer\ndaily dashboard,\n/status-report",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "p6",
+  "x": 40,
+  "y": 360,
+  "width": 370,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "6. Update\nsync PR (/harness-update),\nlessons fed back upstream",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "c12",
+  "x": 410,
+  "y": 185,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "c23",
+  "x": 820,
+  "y": 185,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "c34",
+  "x": 1045,
+  "y": 250,
+  "width": 0,
+  "height": 110,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    110
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "c45",
+  "x": 860,
+  "y": 425,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -40,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "c56",
+  "x": 450,
+  "y": 425,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -40,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "c62",
+  "x": 370,
+  "y": 360,
+  "width": 120,
+  "height": 110,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    120,
+    -110
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeStyle": "dashed",
+  "label": {
+   "text": "new version",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "ag",
+  "x": 40,
+  "y": 560,
+  "width": 575,
+  "height": 110,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "strokeColor": "#868e96",
+  "strokeStyle": "dashed",
+  "label": {
+   "text": "Your coding agent\nClaude Code: skills, agents, hooks, plugin\nother agents read AGENTS.md",
+   "fontSize": 20
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "br",
+  "x": 655,
+  "y": 560,
+  "width": 575,
+  "height": 110,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "strokeColor": "#868e96",
+  "strokeStyle": "dashed",
+  "label": {
+   "text": "Every building block can be replaced\nyour compliance reviewer, review bot,\nsecurity tools, labels",
+   "fontSize": 20
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "lg0",
+  "x": 40,
+  "y": 700,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057"
+ },
+ {
+  "type": "text",
+  "id": "lgt0",
+  "x": 78,
+  "y": 700,
+  "text": "harness release",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg1",
+  "x": 239,
+  "y": 700,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44"
+ },
+ {
+  "type": "text",
+  "id": "lgt1",
+  "x": 277,
+  "y": 700,
+  "text": "your repository",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg2",
+  "x": 438,
+  "y": 700,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2"
+ },
+ {
+  "type": "text",
+  "id": "lgt2",
+  "x": 476,
+  "y": 700,
+  "text": "agent",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg3",
+  "x": 554,
+  "y": 700,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c"
+ },
+ {
+  "type": "text",
+  "id": "lgt3",
+  "x": 592,
+  "y": 700,
+  "text": "automation",
+  "fontSize": 16
+ }
+]

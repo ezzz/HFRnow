@@ -9,7 +9,11 @@
     "docs/lots/TEMPLATE.md",
     ".github/labels.local.json",
     ".harness/scripts/repo-settings.py",
-    ".github/repo-settings.json"
+    ".github/repo-settings.json",
+    "docs/DECISIONS.md",
+    "docs/compliance/TEMPLATE.md",
+    "scripts/local-check.sh",
+    "docs/diagrams/architecture.*"
   ],
   "protected_branches": [
     "master",
@@ -31,9 +35,19 @@
     ]
   },
   "ledger": {
-    "enabled": true,
+    "enabled": false,
     "label": "ledger",
     "fold_command": "python3 tooling/docs/ledger.py fold --apply --commit"
   },
-  "compliance": []
+  "compliance": [],
+  "merge_gate": {
+    "required_labels": [],
+    "security_labels": [
+      "type: security"
+    ],
+    "body_lines": [
+      "issue",
+      "claim"
+    ]
+  }
 }

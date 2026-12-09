@@ -1,70 +1,105 @@
-# Stewards : rôles d'entretien et rapport d'état
+# Stewards: upkeep roles and status report
 
-Un **steward** est un agent jetable, spécialisé, qui entretient un bien commun du projet pour que les agents de lot
-travaillent vite : la file d'issues, la documentation, le flux. Il est lancé par l'orchestrateur ou par un workflow
-planifié, fait une passe, rend compte, et s'arrête ([FINOPS](FINOPS.md) §1). Définitions vendorisées dans
-`.claude/agents/` ; appel : « utilise le sous-agent `issue-steward` sur … ».
+A **steward** is a disposable, specialised agent that maintains a shared asset of the project so that lot agents
+work fast: the issue queue, the documentation, the flow. It is started by the orchestrator or by a scheduled
+workflow, does one pass, reports, and stops ([FINOPS](FINOPS.md) §1). Definitions vendored in
+`.claude/agents/`; call: "use the `issue-steward` subagent on …".
 
-| Rôle | Agent | Niveau | Quand | Peut écrire |
+| Role | Agent | Tier | When | May write |
 |---|---|---|---|---|
-| Orchestrateur (SPOC) | session principale | solide | toujours | issues, commentaires, sessions enfants |
-| Issue steward | `issue-steward` | rapide | nouvelle issue, chaque jour, avant une vague de lots | labels, commentaires de tri ; **propose** fusions et fermetures |
-| Doc steward | `doc-steward` | solide | après un merge qui touche le comportement, chaque semaine | une PR de docs (brouillon) |
-| Flow monitor | `flow-monitor` (lecture seule) ; `flow-report.yml` écrit l'issue | rapide | chaque jour | rien (le workflow tient l'issue « Tableau de bord ») |
-| Relecteur adversarial | `adversarial-reviewer` | ≥ auteur, autre modèle | avant « Ready for review » | rien (lecture seule) |
-| Service de revue | `ai-review.yml` | solide / frontière | chaque PR prête | une revue de PR ([REVIEW-SERVICE](REVIEW-SERVICE.md)) |
-| Relecteurs conformité | `compliance-*` | frontière | diff dans leur périmètre | rien ([COMPLIANCE](COMPLIANCE.md)) |
+| Orchestrator (SPOC) | main session | solid | always | issues, comments, child sessions |
+| Issue steward | `issue-steward` | fast | new issue, every day, before a wave of lots | labels, triage comments; **proposes** merges and closures |
+| Doc steward | `doc-steward`; `doc-steward.yml` | solid | at each merge into the integration branch; weekly audit | one docs PR (draft); audit issues |
+| Flow monitor | `flow-monitor` (read-only); `flow-report.yml` writes the issue | fast | every day | nothing (the workflow maintains the "Project dashboard" issue) |
+| Adversarial reviewer | `adversarial-reviewer` | ≥ author, other model | before "Ready for review" | nothing (read-only) |
+| Review service | `ai-review.yml` | solid / frontier | every ready PR | a PR review ([REVIEW-SERVICE](REVIEW-SERVICE.md)) |
+| Compliance reviewers | `compliance-*` | frontier | diff in their scope | nothing ([COMPLIANCE](COMPLIANCE.md)) |
 
-## 1. Issue steward : une file prête à être prise
+## 1. Issue steward: a queue ready to be claimed
 
-Objectif : qu'un agent de lot puisse prendre une issue **sans poser de question**.
-- Labels d'axe complets (type, priorité, et modèle / taille si le projet a ces axes : METHODOLOGY §4) ; `à clarifier` avec la question exacte quand une décision
-  manque ; `bloqué` avec le prérequis ; `hôte: mac` si besoin.
-- Intention exploitable : user story, comportements d'erreur, définition de fini ([METHODOLOGY](METHODOLOGY.md) §2) ;
-  sinon un commentaire qui liste ce qui manque.
-- Doublons : propose la fusion (la plus ancienne gagne), ne ferme jamais seul ce qu'un autre a écrit.
-- Routage : jalon, lot, dépendances (`Dépend de #n`), sous-issues du parapluie ; taille L → proposition de découpe.
-- Prises en charge abandonnées (`/claim` actif sans activité depuis 24 h) : les signale à l'orchestrateur, ne les reprend pas.
+Goal: a lot agent can claim an issue **without asking a question**.
+- Complete axis labels (type, priority, status, and difficulty if the project has that axis: METHODOLOGY §4);
+  `status: needs-decision` with the exact question when a decision is missing; `status: blocked` with the
+  prerequisite; `needs: host` if needed.
+- Usable intent: user story, error behaviours, definition of done ([METHODOLOGY](METHODOLOGY.md) §2);
+  otherwise a comment that lists what is missing.
+- Duplicates: proposes the merge (the oldest wins), never closes on its own what someone else wrote.
+- Routing: milestone, lot, dependencies (`Depends on #n`), sub-issues of the umbrella issue; `difficulty: hard`
+  spanning several layers → proposes a split into lots.
+- Abandoned claims (an active `/claim` with no activity for 24 h): reports them to the orchestrator, does not take them over.
 
-## 2. Doc steward : des docs toujours vraies et lisibles
+## 2. Doc steward: docs that stay true and readable
 
-- Compare les docs au code mergé : comportement décrit = comportement livré (LESSONS L08), liens et ancres vivants,
-  tableaux non cassés (L07). Ce qui a dérivé : une PR de docs, une issue si le code est en cause.
-- Lisible par un humain : un fichier un rôle (L10), titres stables, TL;DR en tête des docs longs, **un schéma** quand
-  un flux ou une architecture se décrit mieux en image (Mermaid dans le Markdown : rendu par GitHub, versionné, relu
-  comme du code).
-- Tient à jour les vues d'ensemble : README (contenu, état), plan des lots, index des ADR.
-- Si le projet tient un registre ([CONVENTIONS](CONVENTIONS.md) §Registre) : après un lot de merges, lance la commande
-  de repli du projet (`.harness/config.json` → `ledger.fold_command`), ouvre **une** PR de docs qui ne touche que les
-  fichiers du registre et que le script reproduit, signale les entrées mal formées sur leur PR, puis marque les PR
-  repliées (`ledger: done`).
+Docs are kept true at three levels, from the cheapest to the widest:
 
-## 3. Flow monitor : voir les dérives tôt
+| Level | When | Who | What |
+|---|---|---|---|
+| **Per PR** | every ready PR, no agent | the author; `pr-hygiene.yml`, `docs-security.yml` | a `Docs:` line declares the doc impact ([CONVENTIONS](CONVENTIONS.md) §Ledger; a warning if missing); deterministic checks in the existing docs job: README standard, diagram renders up to date, relative links and cross-file anchors (`doc-links.py`), tables and in-file anchors (markdownlint) |
+| **At merge** | after each merge into the integration branch | `doc-steward.yml`, mode `merge` (opt-in) | folds the ledger, updates the files the merged PRs' `Docs:` lines name, refreshes the README progress block: **one** draft docs PR |
+| **Weekly safety net** | every week | `doc-steward.yml`, mode `audit` | audit only: README standard, links, diagram renders, progress block; **one issue per gap**, no doc rewritten |
 
-Lit le tableau de bord ([FINOPS](FINOPS.md) §4), et pour chaque 🔴 ou 🟠 nomme l'action et son responsable. Il ne
-corrige rien lui-même : il alerte l'orchestrateur, qui arrête une boucle, relance une PR en panne ou remonte un goulot.
+**At merge** (reusable `doc-steward.yml`, job `steward` of `harness.yml`, opt-in):
+- `doc-steward.py pending` decides **without an agent**: PRs merged since the last steward PR whose `### Ledger`
+  section has entry blocks (no label needed; `ledger` still read as a hint) or whose `Docs:` line names files, plus
+  the entries the last pass did not fold. Nothing → the run ends after one short Linux job.
+- Otherwise: the project's `ledger.fold_command` folds the ledger, `readme-progress.py` rewrites the progress block,
+  and the agent (`doc-steward`, read-only token) edits only the files the `Docs:` lines name. A job without an agent
+  then opens **one** draft PR from `docs/steward`, built from the integration branch; it never pushes to a
+  protected branch, never touches `.github/` or `.harness/`, and does not overwrite a branch that carries someone
+  else's commits. One fold at a time (`doc-steward.py fold-guard`, [CONVENTIONS](CONVENTIONS.md) §Ledger): while that
+  PR is open, a pass is refused with its link and pushes nothing; merging it starts the next pass.
+- The PR body carries `Steward-Through: <time>` (the next pass starts there) and `Folded: #a #b` (after its merge,
+  the next pass marks these PRs `ledger: done`, the only label the harness writes). Contested entries (both texts)
+  and unplaced ones (malformed ones quoted with the expected format; they stay in their PR) are listed in two
+  sections of the docs PR, never dropped. Several merges queue in one concurrency group: one pass covers them all.
+- No `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`: skipped with a notice; never a required check. A merged fork
+  PR has no secret: the next pass folds it. A pass that changes nothing opens no PR (and does not move the marker).
 
-## 4. Rapport d'état pour un public non technique
+**Weekly** (`doc-steward.yml`, mode `audit`, no agent, no secret): `readme-check.py`, `doc-links.py`,
+`diagrams-render.py --check`, `readme-progress.py --check`; `doc-steward.py audit` files one issue per gap (label
+`type: docs`, none if an open issue has the same title, at most 10 per run). On demand, the `doc-steward` agent does
+the full review below:
+- Compares the docs with the merged code: described behaviour = delivered behaviour (LESSONS L08), live links and
+  anchors, unbroken tables (L07). What has drifted: a docs PR, an issue if the code is at fault.
+- Readable by a human: one file one role (L10), stable headings, TL;DR at the top of long docs, **a diagram** when
+  a flow or an architecture is better described as a picture (Excalidraw for the README and overviews, versioned
+  source and render checked in CI; Mermaid in Markdown for a short flow).
+- Keeps the overviews up to date: README to the standard ([README-STANDARD](README-STANDARD.md): badges, image,
+  Excalidraw architecture diagram, lot progress, Contributing), lot plan, ADR index.
+- Checks the repository identity ([CONVENTIONS](CONVENTIONS.md) §Repository identity): description and topics filled
+  in `.github/repo-settings.json`, banner shown at the top of the README, social preview versioned (1280×640), all
+  true to the project's intent; missing or out of date → an issue, or the docs PR for the description and topics
+  (uploading the social preview in the settings is the operator's job).
+- If the project keeps a ledger ([CONVENTIONS](CONVENTIONS.md) §Ledger): the merge pass above runs the project's
+  fold command (`.harness/config.json` → `ledger.fold_command`) in the one docs PR; malformed entries are reported
+  in that PR, and the folded PRs are marked `ledger: done` once it is merged.
 
-Produit par l'orchestrateur (skill `/status-report`), à partir du tableau de bord et des issues. Pas de jargon, pas
-de SHA, des liens cliquables.
+## 3. Flow monitor: see drift early
+
+Reads the dashboard ([FINOPS](FINOPS.md) §4), and for each 🔴 or 🟠 names the action and its owner. It
+fixes nothing itself: it alerts the orchestrator, which stops a loop, nudges a stalled PR or escalates a bottleneck.
+
+## 4. Status report for a non-technical audience
+
+Produced by the orchestrator when the operator types `/status-report`, from the dashboard and the issues. No jargon, no
+SHAs, clickable links.
 
 ```text
-# État du projet <nom> — semaine du <date>
+# Status of project <name> — week of <date>
 
-TL;DR : 🟢|🟠|🔴 <une phrase : où on en est, ce qui compte>
+TL;DR: 🟢|🟠|🔴 <one sentence: where we are, what matters>
 
-| Jalon | Avancement | Échéance | État |
+| Milestone | Progress | Due date | State |
 |---|---|---|---|
-| Jalon 1 : <nom lisible> | ███████░░░ 70 % (7/10) | <date> | 🟢 dans les temps |
+| Milestone 1: <readable name> | ███████░░░ 70 % (7/10) | <date> | 🟢 on time |
 
-Livré cette semaine : <3 à 5 puces orientées utilisateur, avec liens>
-Prochaine étape : <3 puces>
-Blocages et décisions attendues : <qui doit décider quoi, avant quand>
-Risques : 🔴/🟠 <risque> → <mesure>
-Qualité : <x> % de PR avec constat en revue (agents <a> %, humains <h> %), <n> commits de correction en moyenne
-Coût : <minutes CI, tendance jetons> (FINOPS)
+Delivered this week: <3 to 5 user-oriented bullets, with links>
+Next step: <3 bullets>
+Blockers and pending decisions: <who must decide what, by when>
+Risks: 🔴/🟠 <risk> → <measure>
+Quality: <x> % of PRs with a review finding (agents <a> %, humans <h> %), <n> fix commits on average
+Cost: <CI minutes, token trend> (FINOPS)
 ```
 
-Catégories reprises des labels (type, priorité, zone du projet), des jalons GitHub (milestones), des assignés et des
-lots ; un goulot est toujours formulé comme « qui doit faire quoi ».
+Categories taken from the labels (type, priority, project area), GitHub milestones, assignees and
+lots; a bottleneck is always worded as "who must do what".

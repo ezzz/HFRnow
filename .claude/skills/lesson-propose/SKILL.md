@@ -1,21 +1,30 @@
 ---
 name: lesson-propose
-description: Propose une nouvelle leçon (erreur récurrente, constat de revue d'un genre nouveau) au tableau LESSONS.md — dans le projet, ou au cadre agentic-harness par une issue « Leçon » si elle vaut ailleurs. À utiliser après un cycle de revue, un incident ou une erreur qu'on ne veut pas refaire.
-argument-hint: "<constat ou lien de PR / commentaire>"
+description: Proposes a new lesson (recurring mistake, review finding of a new kind) for the LESSONS.md table, in the project, or in the Belayline harness through a "Lesson" issue if it applies elsewhere. Use after a review round, an incident or a mistake that must not happen again.
+argument-hint: "<finding or link to a PR / comment>"
 ---
 
-# Proposer une leçon
+# Propose a lesson
 
-Matière : $ARGUMENTS. Référence : `.harness/docs/LESSONS.md` (en-tête : portée, sources, numérotation stable).
+Material: $ARGUMENTS. Reference: `.harness/docs/LESSONS.md` (header: scope, sources, stable numbering).
 
-1. **Déjà listée ?** Chercher dans le tableau du cadre **et** celui du projet (mots-clés, synonymes). Déjà là → pas de
-   nouvelle ligne : c'est l'auto-relecture qui l'a manquée ; proposer de resserrer `/lessons-check` ou la leçon.
-2. **Rédiger** une ligne : portée (`général`, `docs`, `ci`, `linux-cloud`, `swift`, `ios`…), la leçon en une phrase
-   impérative et vérifiable (ce qu'il faut faire, pas l'anecdote), la **source** (PR, commentaire, commit, à un SHA).
-3. **Où ?**
-   - propre au domaine du projet → tableau du projet, dans le commit qui corrige ;
-   - valable ailleurs → issue sur `francoisgn/agentic-harness` avec le formulaire « Leçon » (labels `leçon`, `docs`) :
-     titre `Leçon : <résumé>`, corps = portée, leçon, source, contre-exemple, comment la vérifier en revue. Depuis une
-     session cloud, le dépôt du cadre doit être attaché (`add_repo`).
-4. Montrer la proposition à l'opérateur avant de créer l'issue (elle touche un autre dépôt). Le numéro `L..` est
-   attribué par la PR du cadre qui l'intègre, jamais par le projet.
+1. **Already listed?** Search the harness table **and** the project table (keywords, synonyms). Already there → no
+   new row: the self-review missed it; propose tightening `/lessons-check` or the lesson.
+2. **Classify** each item (review finding, CI failure, operator correction), one class each:
+   - **mechanical**: a rule can verify it → propose a deterministic check (lint rule, hook, CI step, test) as an
+     issue; **no line** in `LESSONS.md`. If the check would cost more than the failure it prevents, record it as
+     judgment and say that reason.
+   - **judgment**: only a reviewer can tell → a lesson line (steps 3 and 4).
+   - **one-off**: will not recur → add nothing and say why.
+
+   Class unclear → say so, propose **judgment** and the question that would settle it.
+3. **Write** (judgment only) one row: scope (`general`, `docs`, `ci`, `linux-cloud`, `swift`, `ios`…), the lesson as
+   one imperative, verifiable sentence (what to do, not the anecdote), the **source** (PR, comment, commit, at a SHA).
+4. **Where?**
+   - specific to the project's domain → project table, in the commit that fixes it;
+   - valid elsewhere → an issue on `francoisgn/belayline-agentic-harness` with the "Lesson" form (labels `lesson`,
+     `type: docs`): title `Lesson: <summary>`, body = class, scope, lesson, source, counter-example, how to check it
+     in review (for mechanical: the check). From a cloud session, the harness repository must be attached
+     (`add_repo`).
+5. Show the proposal to the operator before creating the issue (it touches another repository). The `L..` number is
+   assigned by the harness PR that integrates it, never by the project.
