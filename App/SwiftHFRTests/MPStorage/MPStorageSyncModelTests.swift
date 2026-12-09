@@ -343,14 +343,19 @@ struct MPStorageSyncModelTests {
         #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
     }
 
-    @Test func flagsAreHiddenWhenTheDarkTopicOptionIsOff() async throws {
+    /// #1727: legacy shows the flags whenever MP storage is on; « dark topic » (#1014) no longer gates them.
+    @Test func flagsShowWhateverTheDarkTopicOptionSays() async throws {
         let text = try Self.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
         let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
         await fixture.model.start()
         fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
-        #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
+        #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
         fixture.model.experimental?.set(.mpDarkTopic, isOn: true)
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
+        // MP storage off: nothing, whatever the option (the label and the writes need the storage).
+        await fixture.model.setEnabled(false)
+        fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
+        #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
     }
 
     @Test func aFlagWithoutPageIsIgnored() async throws {
