@@ -102,6 +102,7 @@ function frameURL(size, screen, index, total, pair) {
       await page.waitForSelector('body[data-ready="1"]');
       const flags = await page.evaluate(() => ({ ...document.body.dataset }));
       if (flags.fontsMissing) throw new Error('Inter or JetBrains Mono did not load: download the fonts again (README.md)');
+      if (flags.slabClipped) throw new Error(`${size.id}/${screen.id}: the shared slab of the pair runs out of its card (the two captures differ too much in aspect ratio)`);
       if (flags.wrapped) throw new Error(`${size.id}/${screen.id}: a caption line is too long (hero: more than 3 lines a sentence or 5 in all, or a word wider than the column), shorten it in screens.json`);
       const png = await page.screenshot({ type: 'png' });
       const rgba = await rgbaOf(page, png);

@@ -6,7 +6,7 @@
      Query: shot (image path; absent or missing file: a labelled placeholder), kicker, caption (*word* = accent colour,
      | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right) and pair (path of the neighbouring card's capture): one slab holding both captures, centred on the seam, cut in two by it, index, total, ratio (width/height of the expected capture, placeholder only).
      The page sets body[data-ready] when laid out body[data-placeholder] when it drew a placeholder,
-     body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 3 lines, more than 5 lines in all, or a word wider than the column), and body[data-fonts-missing]
+     body[data-slab-clipped] when a pair's slab runs out of its card, body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 3 lines, more than 5 lines in all, or a word wider than the column), and body[data-fonts-missing]
      when Inter or JetBrains Mono did not load. -->
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -91,9 +91,17 @@ const place = (items) => document.fonts.ready.then(() => {
   slab.style.height = (height + bezel) + 'px';
   slab.style.gap = gap + 'px';
   slab.style.flex = 'none';
-  // The slab's centre goes to the seam: the right edge of the left card, the left edge of the right card.
-  if (span === 'left') slab.style.transform = `translateX(${innerWidth / 2}px)`;
-  if (span === 'right') slab.style.transform = `translateX(${-innerWidth / 2}px)`;
+  // The centre of the gap between the two captures goes to the seam (the right edge of the left card, the left edge of the right
+  // card), whatever their aspect ratios: the slab sits centred in its card, so the gap centre is `pad + left capture + gap / 2`
+  // from the slab's left edge.
+  if (span === 'left' || span === 'right') {
+    const first = items.find((item) => item.el === slab.firstElementChild);
+    const gapCentre = innerWidth / 2 - (height * ratio + bezel + gap) / 2 + pad + height * first.ratio + gap / 2;
+    slab.style.transform = `translateX(${(span === 'left' ? innerWidth : 0) - gapCentre}px)`;
+    const edge = slab.getBoundingClientRect();
+    // The outer end of the slab must stay inside its card: otherwise the pair is too wide for the card (captures of very different ratios).
+    if ((span === 'left' && edge.left < 0) || (span === 'right' && edge.right > innerWidth)) document.body.dataset.slabClipped = '1';
+  }
   done();
 });
 // One capture, or a labelled placeholder when its file is missing.
