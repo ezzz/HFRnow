@@ -33,7 +33,8 @@ struct MenuRowStyleSourceTests {
         var offenders: [String] = []
         for case let url as URL in enumerator where url.pathExtension == "swift" && url.lastPathComponent != "MenuRowStyle.swift" {
             let text = try String(contentsOf: url, encoding: .utf8)
-            if text.contains("Image(systemName: \"chevron.forward\")") || text.contains("Image(systemName: \"chevron.right\")") { offenders.append(url.lastPathComponent) }
+            let drawn = ["chevron.forward", "chevron.right"].contains { text.contains("Image(systemName: \"\($0)\")") }
+            if drawn { offenders.append(url.lastPathComponent) }
         }
         #expect(offenders.isEmpty)
     }
