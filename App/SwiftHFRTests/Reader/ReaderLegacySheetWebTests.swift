@@ -66,4 +66,36 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
         guard seen.count == 3 else { return }
         #expect(seen[0] != "rgb(244, 244, 244)", "a gallery theme must not take legacy's grey: \(seen[0])")
     }
+
+    /// Legacy's rule is the header's 1 px top border in `textColor2`, none below the message (`style-liste-light.css:153-160`,
+    /// `ThemeColors.m:251-257`); an own post keeps legacy's 2 px bar in the full accent (`:606-612`), not `--me-bar`.
+    @Test(arguments: [(UIUserInterfaceStyle.light, "rgb(224, 224, 224)"), (.dark, "rgb(60, 60, 60)")])
+    func theRuleIsLegacysGreyAtTheTopAndAnOwnPostHasTheAccentBar(system: UIUserInterfaceStyle, grey: String) async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        recorder.window?.overrideUserInterfaceStyle = system
+        let message = ReaderMessage(
+            numreponse: 1, author: "moi", isDeleted: false, isContinuation: false, avatarURL: nil,
+            dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>texte</p>")
+        )
+        let readerPage = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
+        let options = ReaderRenderOptions(visibility: VisibilityPolicy(ownPseudo: "moi", allowlist: []))
+        let token = system == .dark ? 32 : 31
+        controller.show(ReaderDocument(
+            token: token, html: TopicHTMLBuilder.document(for: readerPage, token: token, options: options),
+            anchor: nil, keepsScrollPosition: false
+        ))
+        guard await until({ recorder.ready == [token] }) else { return }
+        let script = """
+            const probe = document.createElement('i'); probe.style.color = 'var(--action)'; document.body.appendChild(probe);
+            const action = getComputedStyle(probe).color; probe.remove();
+            const header = getComputedStyle(document.querySelector('.header')), content = getComputedStyle(document.querySelector('.content'));
+            const article = getComputedStyle(document.querySelector('article.message'));
+            return JSON.stringify([header.borderTopWidth, header.borderTopColor, article.borderBottomWidth,
+                                   header.borderLeftWidth, String(header.borderLeftColor === action ? 1 : 0),
+                                   String(content.borderLeftColor === action ? 1 : 0)]);
+            """
+        let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
+        let seen = (try? JSONDecoder().decode([String].self, from: Data(json.utf8))) ?? []
+        #expect(seen == ["1px", grey, "0px", "2px", "1", "1"], "seen: \(json)")
+    }
 }

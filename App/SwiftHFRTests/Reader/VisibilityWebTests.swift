@@ -31,8 +31,7 @@ struct VisibilityWebTests: ReaderWebTesting {
     private func show(
         _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false, gallery: Bool = false
     ) async -> (ReaderWebController, ReaderWebRecorder) {
-        let (controller, recorder) = makeController(transport: imageTransport())
-        if gallery { useGalleryTheme(controller) }
+        let (controller, recorder) = makeController(transport: imageTransport(), gallery: gallery)
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
         let options = ReaderRenderOptions(showsSignatures: showsSignatures, visibility: policy)
         controller.show(ReaderDocument(

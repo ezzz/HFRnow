@@ -75,7 +75,7 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
     }
 
     private func read(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async -> Seen? {
-        let (controller, recorder) = makeController(transport: imageTransport())
+        let (controller, recorder) = makeController(transport: imageTransport(), gallery: true)
         recorder.window?.overrideUserInterfaceStyle = style
         controller.show(twoMessages(token: token, style: theme))
         guard await until({ recorder.ready == [token] }) else { return nil }

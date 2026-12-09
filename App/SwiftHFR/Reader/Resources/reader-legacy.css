@@ -26,6 +26,11 @@
   --color-message-header-love-background: color-mix(in srgb, var(--love) 40%, transparent);
 }
 
+/* `textColor2`, legacy's `--color-text2` (its message rule): rgb(224, 224, 224) in light, rgb(60, 60, 60) in dark (`ThemeColors.m:251-257`). */
+:root:not([data-app-theme]) body {
+  --color-text2: rgb(224, 224, 224);
+}
+
 /* Classic: the flat look, a neutral grey header (`messageClassicHeaderBackgroundCSS`, `Common.swift:875-884`: rgb(244, 244, 244) in
    light, rgb(30, 31, 34) in dark), the own header at 15 % accent and the love header at the full love colour (`:2845, 2847`). */
 :root:not([data-app-theme]) body.style-classic {
@@ -42,9 +47,12 @@
   :root:not([data-app-theme]) body.style-classic {
     --color-message-header-background: rgb(30, 31, 34);
   }
+  :root:not([data-app-theme]) body {
+    --color-text2: rgb(60, 60, 60);
+  }
 }
 
-/* `.ios7 .message .header` and its own, love and moderation variants (`style-liste-light.css:577-619`). */
+/* `.ios7 .message .header` and its own, love and moderation variants (`style-liste-light.css:577-621`). */
 :root:not([data-app-theme]) .message .header {
   background: var(--color-message-header-background);
 }
@@ -76,20 +84,28 @@
 :root:not([data-app-theme]) .separator1::after {
   content: none;
 }
+/* Legacy's rule is the header's own `border-top: 1px solid var(--color-text2)` (`.message .header`, `style-liste-light.css:153-160`;
+   `--color-text2` is `textColor2`, rgb(224, 224, 224) in light and rgb(60, 60, 60) in dark, `ThemeColors.m:251-257`). The body carries
+   the class `ios7` (`ObjCTopicHTMLRenderer.m:104`), so `.ios7 .message .header` (`:577-583`) wins: no margin, 5 px of padding above the
+   avatar, inside the (tinted) header, and the rule at the very top of the message, full width. `reader.css`'s rule below each message
+   (#568) is not legacy's and goes. */
 :root:not([data-app-theme]) .message {
-  position: relative;
   border-bottom-width: 0;
+  padding-top: 0;
 }
-/* Legacy's rule is the header's own `border-top: 1px solid var(--color-text2)`, full width, below the header's 5 px margin
-   (`.message .header`, `style-liste-light.css:153-160`): drawn as the article's first child-less pseudo so no layout moves. It replaces
-   `reader.css`'s rule below each message (#568), which legacy does not have. */
-:root:not([data-app-theme]) .message::before {
-  content: ""; position: absolute; left: 0; right: 0; top: calc(5 * var(--px));
-  border-top: 1px solid var(--text);
+:root:not([data-app-theme]) .message .header {
+  margin: 0 calc(-1 * var(--edge));
+  padding: calc(5 * var(--px)) var(--edge) 0;
+  border-top: 1px solid var(--color-text2);
+}
+/* A blocklisted post's header sits in a block that has no side padding: it keeps the article's own side margin instead. */
+:root:not([data-app-theme]) .message.blocked .header {
+  margin: 0 var(--edge);
+  padding: calc(5 * var(--px)) 0 0;
 }
 
 /* An own post is marked as legacy marks it (#1466's toned-down `--me-bar` is dropped under Legacy): the header tint above and the 2 px
-   bar in the full accent, `--color-action`, on its header and content (`style-liste-light.css:318-322, 616-621`). */
+   bar in the full accent, `--color-action`, on its header and content (`style-liste-light.css:318-322, 606-612`). */
 :root:not([data-app-theme]) .message.me .header,
 :root:not([data-app-theme]) .message.me .content {
   border-left-color: var(--action);

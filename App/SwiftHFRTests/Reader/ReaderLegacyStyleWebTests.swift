@@ -115,8 +115,9 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
         #expect(values.count == 10, "seen: \(seen ?? "nil")")
         guard values.count == 10 else { return }
         let expected: [(String, Double)] = [
-            ("avatar size", 32), ("avatar left edge", 10), ("avatar top", 5), ("pseudo size", 13), ("pseudo weight", 700),
-            ("date size", 9), ("header bar", 38), ("text top (5 + 38)", 43), ("text left (10 + 32 + 10)", 52), ("text right inset", 10)
+            ("avatar size", 32), ("avatar left edge", 10), ("avatar top (1 rule + 5)", 6), ("pseudo size", 13), ("pseudo weight", 700),
+            ("date size", 9), ("header (1 + 5 + 38)", 44), ("text top (1 + 5 + 38)", 44), ("text left (10 + 32 + 10)", 52),
+            ("text right inset", 10)
         ]
         for (index, (name, want)) in expected.enumerated() {
             #expect(abs(values[index] - want) < 0.6, "\(name): \(values[index]), legacy \(want)")
@@ -125,7 +126,7 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
 
     /// #1829 (after #1680): the ordinary header of the modern style has no tint under the Legacy theme (operator, 2026-12-09; legacy
     /// has none), 3 % under the Swift theme (`readerHeaderTint`) and 1 % under another gallery theme; the classic header keeps its 15 %
-    /// and my own posts their 3 %, light and dark (#1832: the Legacy theme's classic ordinary header is legacy's opaque grey, not the accent).
+    /// and my own posts their 3 %, light and dark (#1832: Legacy's classic ordinary header is legacy's opaque grey, not the accent).
     /// The alpha is read from the computed colour.
     @Test(arguments: [UIUserInterfaceStyle.light, .dark], ["legacy", "gallery", "swift"])
     func theModernHeaderHasNoTintUnderLegacyAndTheOthersKeepTheirs(system: UIUserInterfaceStyle, theme: String) async {

@@ -72,7 +72,8 @@ struct ReaderLegacySheetSourceTests {
         }
         #expect(modern.contains("--message-content-right-width: calc(100% - 52px)"))
         #expect(classic.contains("--message-content-right-width: calc(100% - 10px)"))
-        #expect(modern.contains("--message-content-padding-top: 0px") && classic.contains("--message-content-padding-top: calc(8 * var(--px))"))
+        #expect(modern.contains("--message-content-padding-top: 0px"))
+        #expect(classic.contains("--message-content-padding-top: calc(8 * var(--px))"))
         #expect(modern.contains("--message-header-left-margin-top: calc(6 * var(--px))")
                 && classic.contains("--message-header-left-margin-top: calc(8 * var(--px))"))
         // The ordinary modern header is on the message's own background (no tint, #1829), the classic one neutral grey, not the accent.
@@ -89,8 +90,14 @@ struct ReaderLegacySheetSourceTests {
     @Test func theClassicHeaderIsGreyInDarkToo() throws {
         let sheet = try Self.legacySheet()
         #expect(sheet.contains("@media (prefers-color-scheme: dark)"))
-        let dark = try #require(Self.body(of: ":root:not([data-app-theme]) body.style-classic", in: sheet.components(separatedBy: "@media (prefers-color-scheme: dark)")[1]))
+        let darkSheet = sheet.components(separatedBy: "@media (prefers-color-scheme: dark)")[1]
+        let dark = try #require(Self.body(of: ":root:not([data-app-theme]) body.style-classic", in: darkSheet))
         #expect(dark.contains("--color-message-header-background: rgb(30, 31, 34)"))
+        // `textColor2`, the rule's colour: rgb(224, 224, 224) in light, rgb(60, 60, 60) in dark (`ThemeColors.m:251-257`).
+        let darkText = try #require(Self.body(of: ":root:not([data-app-theme]) body", in: darkSheet))
+        #expect(darkText.contains("--color-text2: rgb(60, 60, 60)"))
+        let lightText = try #require(Self.body(of: ":root:not([data-app-theme]) body", in: sheet))
+        #expect(lightText.contains("--color-text2: rgb(224, 224, 224)"))
     }
 
     @Test func theHeadersReadTheVariablesAndTheClassicHeaderIsNotTheAccent() throws {
@@ -101,7 +108,7 @@ struct ReaderLegacySheetSourceTests {
         #expect(own.contains("background: var(--color-message-header-me-background)"))
         let love = try #require(Self.body(of: ":root:not([data-app-theme]) .message.whitelist .header", in: sheet))
         #expect(love.contains("background: var(--color-message-header-love-background)"))
-        // `.ios7 .message.mode .header`, `style-liste-light.css:597-602`.
+        // `.ios7 .message.mode .header`, `style-liste-light.css:599-604`.
         let modo = try #require(Self.body(of: ":root:not([data-app-theme]) .message.mode .header", in: sheet))
         #expect(modo.contains("background: var(--modo)"))
         // The paddings and the pseudo's top margin are the variables' (`:221`, `:310`).
@@ -129,12 +136,12 @@ struct ReaderLegacySheetSourceTests {
         #expect(line.contains("border-top: 2px solid") && line.contains("margin: 0"))
         let chip = try #require(Self.body(of: ":root:not([data-app-theme]) .separator1::after", in: sheet))
         #expect(chip.contains("content: none"))
-        // The rule is legacy's: a 1 px line in the text colour at the top of each message, none below it.
-        let rule = try #require(Self.body(of: ":root:not([data-app-theme]) .message::before", in: sheet))
-        #expect(rule.contains("border-top: 1px solid var(--text)") && rule.contains("top: calc(5 * var(--px))"))
+        // The rule is legacy's: the header's own 1 px top border in `--color-text2` (a light grey), none below the message.
+        let header = try #require(Self.body(of: ":root:not([data-app-theme]) .message .header", in: sheet))
+        #expect(header.contains("border-top: 1px solid var(--color-text2)"))
+        #expect(header.contains("padding: calc(5 * var(--px)) var(--edge) 0"))
         let article = try #require(Self.body(of: ":root:not([data-app-theme]) .message", in: sheet))
-        #expect(article.contains("border-bottom-width: 0"))
-        #expect(!sheet.contains("--me-bar"))
+        #expect(article.contains("border-bottom-width: 0") && article.contains("padding-top: 0"))
         #expect(sheet.contains("border-left-color: var(--action)"))
     }
 }
