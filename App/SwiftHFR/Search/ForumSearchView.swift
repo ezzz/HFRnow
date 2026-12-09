@@ -7,7 +7,7 @@ import SwiftUI
 // CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP-221.
-// #869: the favourite and super-favourite swipes of a result (`ForumSearchModel.rowFlags`, as the topic lists).
+// #869, #1691: the favourite swipe of a result (`ForumSearchModel.rowFlags`, as the topic lists); the super favourite is in its menu.
 // #1107: the list look of every list (`listLook`): the Favoris card, or the dense look behind « Lignes denses ».
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -68,7 +68,8 @@ struct ForumSearchView: View {
                 }
                 ForEach(content.topics) { topic in
                     SearchResultRow(topic: topic) { model.selected = topic }
-                        // #869: the favourite and super-favourite swipes, as in the topic lists (`TopicFlagButtons`).
+                        // #869, #1691: the favourite swipe like the lists (`TopicFlagButtons`): empty while the search is cookie-less,
+                        // kept for when the operator decides the favourite writes there; the super favourite: menu and VoiceOver.
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
                         .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {

@@ -1,0 +1,32 @@
+import Foundation
+
+// Port of HFRswift/Swift/Common.swift (AppHaptics.refreshStarted / refreshCompleted, lines 108-114) @ 87fe0d1c. Differences: the
+// completion haptic is decided here, in one place, instead of by each list's `shouldTriggerHaptic`; the setting is read through
+// `HapticFeedback`.
+/// The two haptics legacy plays around a refresh the user asked for (#1790): a light impact when it starts and a second one
+/// when the list has been updated. A failed, cancelled or superseded refresh plays no second one, and a refresh nobody asked for
+/// (the auto-refresh of Favoris, a scene return) never goes through here. The reader's refresh (`ReaderRefresh.run`, #1310) keeps
+/// its own rule, legacy's: the second haptic also plays when the reader's load failed.
+@MainActor
+enum UserRefresh {
+    /// Plays the start haptic (unless `startsWithHaptic` is false: the pull plays its own when it fires), runs `refresh`, and
+    /// plays the completion haptic when it returns true. Returns what `refresh` returned.
+    @discardableResult
+    static func run(
+        haptics: HapticFeedback = .live, startsWithHaptic: Bool = true, _ refresh: () async -> Bool
+    ) async -> Bool {
+        if startsWithHaptic { haptics.impact(.light) }
+        let succeeded = await refresh()
+        if succeeded { haptics.impact(.light) }
+        return succeeded
+    }
+
+    /// `run` for a refresh of a list held by `loader`: it succeeded when the loader took a new value.
+    @discardableResult
+    static func run<Value>(
+        _ loader: ContentLoader<Value>, haptics: HapticFeedback = .live, startsWithHaptic: Bool = true,
+        _ refresh: () async -> Void
+    ) async -> Bool {
+        await run(haptics: haptics, startsWithHaptic: startsWithHaptic) { await loader.didUpdate(during: refresh) }
+    }
+}

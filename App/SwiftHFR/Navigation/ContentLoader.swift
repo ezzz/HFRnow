@@ -60,6 +60,15 @@ final class ContentLoader<Value: Sendable> {
         return await task.value
     }
 
+    /// Runs `refresh` and says whether this loader took a new value meanwhile and holds no failure: false for a failed or
+    /// cancelled load (#1790, the completion haptic of a refresh the user asked for). A newer load that applies meanwhile counts:
+    /// the list was updated all the same.
+    func didUpdate(during refresh: () async -> Void) async -> Bool {
+        let before = valueVersion
+        await refresh()
+        return valueVersion != before && error == nil
+    }
+
     /// Stops the load in flight without changing the content.
     func cancel() {
         task?.cancel()
