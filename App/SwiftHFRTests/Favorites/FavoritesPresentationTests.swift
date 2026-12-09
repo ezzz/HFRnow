@@ -55,7 +55,7 @@ struct FavoritesPresentationTests {
 
     @Test func aCollapsedSectionIsHiddenUnlessCollapsedSectionsShow() {
         let hidden = FavoritesPresentation.groups(of: page(), options: grouped, collapsed: ["cat:1"], superFavorites: [])
-        #expect(ids(hidden) == ["cat:3"])
+        #expect(ids(hidden) == ["cat:3", "folded-categories"], "gone from its place, listed at the bottom (#1791)")
         var options = grouped
         options.showsCollapsedSections = true
         let shown = FavoritesPresentation.groups(of: page(), options: options, collapsed: ["cat:1"], superFavorites: [])
@@ -63,6 +63,43 @@ struct FavoritesPresentationTests {
         #expect(shown[0].isCollapsed)
         #expect(shown[0].topics.count == 2)
         #expect(!shown[1].isCollapsed)
+        #expect(shown.allSatisfy { $0.foldedSections.isEmpty }, "with « sections repliées » on they stay in place, no bottom group")
+    }
+
+    /// #1791: the folded categories form the last group, one header each in page order, no topic; the others keep their place.
+    @Test func foldedCategoriesAreListedHeaderOnlyInALastGroupInPageOrder() throws {
+        let groups = FavoritesPresentation.groups(of: page(), options: grouped, collapsed: ["cat:1", "cat:3"], superFavorites: [])
+        #expect(ids(groups) == ["folded-categories"])
+        let last = try #require(groups.last)
+        #expect(last.title == "Catégories repliées (2)")
+        #expect(last.topics.isEmpty)
+        #expect(last.foldedSections.map(\.id) == ["cat:1", "cat:3"])
+        #expect(last.foldedSections.map(\.title) == ["Catégorie 1", "Catégorie 3"])
+        #expect(last.foldedSections.map(\.topicCount) == [2, 1])
+        let partly = FavoritesPresentation.groups(of: page(), options: grouped, collapsed: ["cat:1"], superFavorites: [])
+        #expect(ids(partly) == ["cat:3", "folded-categories"])
+        #expect(partly[0].foldedSections.isEmpty)
+    }
+
+    @Test func noFoldedCategoryMeansNoBottomGroup() {
+        let groups = FavoritesPresentation.groups(of: page(), options: grouped, collapsed: [], superFavorites: [])
+        #expect(!ids(groups).contains("folded-categories"))
+    }
+
+    /// A folded category with nothing to show (empty, or only super-favourites) has no header to unfold: it is not listed.
+    @Test func aFoldedCategoryWithNoRowIsNotListed() {
+        let empty = FavoritesPresentation.groups(of: page(), options: grouped, collapsed: ["cat:2"], superFavorites: [])
+        #expect(ids(empty) == ["cat:1", "cat:3"])
+        let supers: Set<TopicID> = [TopicID(category: .forum(3), topic: 3)]
+        let groups = FavoritesPresentation.groups(of: page(), options: grouped, collapsed: ["cat:3"], superFavorites: supers)
+        #expect(ids(groups) == ["super-favorites", "cat:1"])
+    }
+
+    @Test func theFlatSortHasNoBottomGroup() {
+        var options = grouped
+        options.groupedByCategory = false
+        let groups = FavoritesPresentation.groups(of: page(), options: options, collapsed: ["cat:1"], superFavorites: [])
+        #expect(ids(groups) == ["topics"])
     }
 
     @Test func aCollapsedEmptyCategoryIsNotFoldedWhenShown() {
