@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The top bar of a topic list (#1206): no refresh button (the list refreshes on a pull), « Afficher les catégories » (#1834) only on Favoris.
+/// The top bar of a topic list (#1206): no refresh button (a pull refreshes), « Afficher les catégories » (#1834) on Favoris only.
 @MainActor
 @Suite(.serialized)
 struct TopicListToolbarTests {
