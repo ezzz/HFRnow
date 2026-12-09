@@ -102,6 +102,9 @@ final class ForumListModel {
         if applied { sessionChangedSincePage = false }
     }
 
+    /// `reload()`, and whether the page was replaced by a new one (the completion haptic of a refresh the user asked for, #1790).
+    func reloadSucceeded() async -> Bool { await loader.didUpdate { await reload() } }
+
     /// The current session was renewed or found expired without becoming another object (a re-login keeps it, so the root
     /// is not rebuilt): the page on screen no longer says whether the account is signed in, nor which categories it sees.
     /// Reloads it and returns true (#1195). An expiry the page already shows (a launch with an expired session: the home page

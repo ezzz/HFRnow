@@ -26,12 +26,14 @@ struct ListPull: Equatable {
 }
 
 /// Pull to refresh from the top and from the bottom of a scrolling list (#1207), replacing the system's `.refreshable`, which exists
-/// at the top only: an icon grows with the pull (`PullRefreshRule`), one haptic and the refresh come when it is full, and a release
-/// before that does nothing. Built on the scroll geometry and phase, with the system symbol and no custom physics (the operator's
-/// rule of #1070). VoiceOver keeps a refresh through an "Actualiser" action on the list.
+/// at the top only: an icon grows with the pull (`PullRefreshRule`), one haptic and the refresh come when it is full, a second
+/// haptic when the refresh brought the list up to date (`UserRefresh`, #1790), and a release before that does nothing. Built on
+/// the scroll geometry and phase, with the system symbol and no custom physics (the operator's rule of #1070).
+/// VoiceOver keeps a refresh through an "Actualiser" action on the list.
 private struct PullToRefresh: ViewModifier {
     let isRefreshing: Bool
-    let refresh: @MainActor () async -> Void
+    /// Returns whether the list was updated: the completion haptic follows it.
+    let refresh: @MainActor () async -> Bool
 
     @State private var tracker = PullEdgesTracker()
     @State private var lastPull = ListPull(top: 0, bottom: 0)
@@ -56,7 +58,7 @@ private struct PullToRefresh: ViewModifier {
             .overlay(alignment: .bottom) {
                 PullRefreshIcon(progress: bottomScale, isRefreshing: pulledEdge == .bottom).allowsHitTesting(false)
             }
-            .accessibilityAction(named: "Actualiser") { Task { await refresh() } }
+            .accessibilityAction(named: "Actualiser") { Task { await UserRefresh.run { await refresh() } } }
     }
 
     private func moved(_ pull: ListPull) {
@@ -68,15 +70,16 @@ private struct PullToRefresh: ViewModifier {
         HapticFeedback.live.impact(.light)
         pulledEdge = edge
         Task {
-            await refresh()
+            await UserRefresh.run(startsWithHaptic: false) { await refresh() }
             pulledEdge = nil
         }
     }
 }
 
 extension View {
-    /// Pull to refresh from the top and the bottom of this list; `isRefreshing` keeps the icon turning until `refresh` is done.
-    func pullToRefresh(isRefreshing: Bool, refresh: @escaping @MainActor () async -> Void) -> some View {
+    /// Pull to refresh from the top and the bottom of this list; `isRefreshing` keeps the icon turning until `refresh` is done,
+    /// which returns whether the list was updated (a `ContentLoader.didUpdate(during:)`).
+    func pullToRefresh(isRefreshing: Bool, refresh: @escaping @MainActor () async -> Bool) -> some View {
         modifier(PullToRefresh(isRefreshing: isRefreshing, refresh: refresh))
     }
 }

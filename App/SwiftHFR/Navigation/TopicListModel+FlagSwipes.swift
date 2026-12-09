@@ -3,11 +3,12 @@ import HFRModels
 // Port of HFRswift/Swift/Favorites.swift (trailing swipe « Supprimer », `:1198-1211`; super-favourite menu entry, `:1150-1158`) and
 // HFRswift/Swift/MainWindow.swift (trailing swipe « Supprimer », `:761-770`) @ 87fe0d1c. Differences (#869, operator decisions of
 // 2026-11-13 and 2026-11-28, M4): the trailing swipe names the favourite by its state (« Retirer des favoris » on a favourite,
-// legacy « Supprimer » on another flag, « Ajouter aux favoris » on a row that is none) and adds « Ajouter aux / Retirer des super
-// favoris » in every list, where legacy had the super favourite only in the Favoris row menu and no add from a list. The add
+// legacy « Supprimer » on another flag, « Ajouter aux favoris » on a row that is none, where legacy had no add from a list); the
+// super favourite is in the menu and the VoiceOver actions of every list, not the swipe (as legacy, #1691). The add
 // reads the row's last page and follows its last message's `addflag.php` link (`TopicFlagFlow`, option A): the topic's read flag
 // moves to the end of that page, as the operator accepted.
-/// The flag swipes of a topic row (#869): the favourite action named by the row's state and the super-favourite toggle.
+/// The flag actions of a topic row (#869): the favourite action named by the row's state and the super-favourite toggle (menu and
+/// VoiceOver, #1691).
 extension TopicListModel {
     /// The last flag change HFR confirmed from this list since the last load (a removal is of any flag), nil when there was
     /// none; the later of an addition and a removal wins.
@@ -34,7 +35,7 @@ extension TopicListModel {
     }
 
     /// « Ajouter aux favoris » is offered: logged in, a forum topic that is not a favourite. It is the row's first trailing
-    /// action; a followed or read row keeps legacy « Supprimer » after the super favourite.
+    /// action; a followed or read row keeps legacy « Supprimer » last.
     func canAddFavorite(_ topic: TopicSummary) -> Bool {
         guard flagActions != nil, let id = topic.topicID, case .forum = id.category else { return false }
         return !isFavorite(topic)
@@ -68,7 +69,7 @@ extension TopicListModel {
         superFavoriteOptions?.canMarkSuperFavorites == true && topic.topicID != nil
     }
 
-    /// The row is a super-favourite of the current account (the swipe and menu label; the row's tint stays `isSuperFavorite`).
+    /// The row is a super-favourite of the current account (the menu and VoiceOver label; the row's tint stays `isSuperFavorite`).
     func isMarkedSuperFavorite(_ topic: TopicSummary) -> Bool {
         guard let superFavoriteOptions else { return false }
         return FavoritesPresentation.isSuper(topic, in: superFavoriteOptions.superFavorites)

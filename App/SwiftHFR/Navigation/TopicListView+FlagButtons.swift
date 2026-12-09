@@ -42,7 +42,7 @@ struct TopicFlagButtons {
         let removing = state.isRemoving
         // Not the super favourite's `star.circle`: this one is an HFR write the list cannot undo (#869 review).
         let icon = state.isFavorite ? "star.slash" : "trash"
-        return Button(role: .destructive) {
+        return Button(role: SwipeEntry.remove.role) {
             Task { await model.removeFlag(topic) }
         } label: {
             Label(removing ? "Suppression…" : state.removeTitle, systemImage: removing ? "hourglass" : icon)
@@ -62,24 +62,33 @@ struct TopicFlagButtons {
         .disabled(adding)
     }
 
-    /// « Ajouter aux / Retirer des super favoris » (#869; legacy had it in the Favoris row menu only, `Favorites.swift:1150-1158`
-    /// @ 87fe0d1c).
-    func superFavorite(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
-        Button {
-            Task { await model.toggleSuperFavorite(topic) }
-        } label: {
-            Label(state.superTitle, systemImage: "star.circle")
-        }
-        .tint(.orange)
+    /// A button of the trailing swipe. The super favourite is not one: it stays in the menu and the VoiceOver actions (legacy had
+    /// it in the Favoris row menu only, `Favorites.swift:1150-1158` @ 87fe0d1c; operator, 2026-12-06, #1691).
+    enum SwipeEntry: Hashable {
+        case add, remove
+
+        /// The removal is red: it is an HFR write the list cannot undo.
+        var role: ButtonRole? { self == .remove ? .destructive : nil }
     }
 
-    /// The trailing swipe: the first button (at the edge) is the favourite, then the super favourite, labelled by the row's state;
-    /// a followed or read row that is no favourite keeps legacy « Supprimer » last.
+    /// The trailing swipe's buttons, edge first: « Ajouter aux favoris » or the removal (« Retirer des favoris » on a favourite,
+    /// legacy « Supprimer » on another flag), and a followed or read row that is no favourite keeps « Supprimer » last.
+    nonisolated static func swipeEntries(_ state: TopicRowFlagState) -> [SwipeEntry] {
+        var entries: [SwipeEntry] = []
+        if state.canAdd { entries.append(.add) } else if state.canRemove { entries.append(.remove) }
+        if state.canAdd, state.canRemove { entries.append(.remove) }
+        return entries
+    }
+
+    /// The trailing swipe: `swipeEntries`, drawn.
     @ViewBuilder
     func swipe(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
-        if state.canAdd { add(topic, state) } else if state.canRemove { remove(topic, state) }
-        if state.canToggleSuper { superFavorite(topic, state) }
-        if state.canAdd, state.canRemove { remove(topic, state) }
+        ForEach(Self.swipeEntries(state), id: \.self) { entry in
+            switch entry {
+            case .add: add(topic, state)
+            case .remove: remove(topic, state)
+            }
+        }
     }
 
     /// The trailing swipe, its state read from the model now (the search results).

@@ -58,7 +58,8 @@ extension TopicReaderModel {
         isLoadingQuote = true
         defer { isLoadingQuote = false }
         do throws(QuoteError) {
-            hand(ReplyRequest(quote: ReplyQuote(text: try await quoting.quote(actions), release: await currentRelease())))
+            let text = try await quoting.quote(actions, servedAt: page?.pageURL)
+            hand(ReplyRequest(quote: ReplyQuote(text: text, release: await currentRelease())))
         } catch {
             showMenuFeedback(ComposerMessages.quote(error))
         }
@@ -72,7 +73,7 @@ extension TopicReaderModel {
         isLoadingQuote = true
         defer { isLoadingQuote = false }
         do throws(QuoteError) {
-            let prefill = try await quoting.quote(actions)
+            let prefill = try await quoting.quote(actions, servedAt: page?.pageURL)
             let narrowed = QuoteSelectionFormatter.format(prefill, selection: text, bold: bold)
             hand(ReplyRequest(quote: ReplyQuote(text: narrowed, release: await currentRelease())))
         } catch {

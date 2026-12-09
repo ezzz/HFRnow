@@ -19,7 +19,8 @@ final class NavigationModel {
     }
     /// Options of the favourites lists (LOT-124); nil on the Catégories tab.
     let favorites: FavoritesOptionsModel?
-    /// The account's super-favourites for every list's swipe and menu (#869), the Catégories tab included; `favorites` when nil.
+    /// The account's super-favourites for every list's menu and VoiceOver actions (#869, #1691), the Catégories tab included;
+    /// `favorites` when nil.
     let superFavorites: FavoritesOptionsModel?
     /// The Tous / Favoris / Suivis / Lus choice of the category lists; nil where the tab has none (Favoris).
     let topicFilter: TopicFilterModel?
@@ -105,10 +106,12 @@ final class NavigationModel {
         }
     }
 
-    /// Reloads the list the selection shows, as a re-selection of its tab does (#426).
-    func reloadSelectedTopicList() async {
-        guard let source = selectedSource else { return }
-        await topicList(for: source).refresh()
+    /// Reloads the list the selection shows, as a re-selection of its tab does (#426); true when the list took a new page (#1790).
+    @discardableResult
+    func reloadSelectedTopicList() async -> Bool {
+        guard let source = selectedSource else { return false }
+        let list = topicList(for: source)
+        return await list.loader.didUpdate { await list.refresh() }
     }
 
     /// The model of `source`, created once so going back keeps rows, page and scroll position.
