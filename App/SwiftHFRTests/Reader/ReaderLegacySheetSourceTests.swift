@@ -129,7 +129,11 @@ struct ReaderLegacySheetSourceTests {
         #expect(line.contains("border-top: 2px solid") && line.contains("margin: 0"))
         let chip = try #require(Self.body(of: ":root:not([data-app-theme]) .separator1::after", in: sheet))
         #expect(chip.contains("content: none"))
-        #expect(sheet.contains(":root:not([data-app-theme]) .message:has(+ .separator1)"))
+        // The rule is legacy's: a 1 px line in the text colour at the top of each message, none below it.
+        let rule = try #require(Self.body(of: ":root:not([data-app-theme]) .message::before", in: sheet))
+        #expect(rule.contains("border-top: 1px solid var(--text)") && rule.contains("top: calc(5 * var(--px))"))
+        let article = try #require(Self.body(of: ":root:not([data-app-theme]) .message", in: sheet))
+        #expect(article.contains("border-bottom-width: 0"))
         #expect(!sheet.contains("--me-bar"))
         #expect(sheet.contains("border-left-color: var(--action)"))
     }

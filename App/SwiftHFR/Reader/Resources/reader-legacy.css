@@ -68,8 +68,7 @@
 
 /* The new-message line (operator, 2026-12-09, #1832: GAP-807 / GAP-1681 do not apply under Legacy): legacy's own, `.separator1`,
    `style-liste-light.css:134-136`, a 2 px solid line in both looks, no label and no margin (`--color-separator-new-message` is the pseudo
-   grey at 50 %, `ObjCTopicHTMLRenderer.m:60, 93`, here `--secondary`, as `reader.css` already does), and the message above keeps its own
-   bottom rule: legacy draws both, the next header's rule 5 px lower (`:153-161`). */
+   grey at 50 %, `ObjCTopicHTMLRenderer.m:60, 93`, here `--secondary`, as `reader.css` already does), and the next message's rule sits 5 px below it (`:153-161`). */
 :root:not([data-app-theme]) .separator1 {
   margin: 0;
   border-top: 2px solid var(--separator-new);
@@ -77,8 +76,16 @@
 :root:not([data-app-theme]) .separator1::after {
   content: none;
 }
-:root:not([data-app-theme]) .message:has(+ .separator1) {
-  border-bottom-width: 1px;
+:root:not([data-app-theme]) .message {
+  position: relative;
+  border-bottom-width: 0;
+}
+/* Legacy's rule is the header's own `border-top: 1px solid var(--color-text2)`, full width, below the header's 5 px margin
+   (`.message .header`, `style-liste-light.css:153-160`): drawn as the article's first child-less pseudo so no layout moves. It replaces
+   `reader.css`'s rule below each message (#568), which legacy does not have. */
+:root:not([data-app-theme]) .message::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(5 * var(--px));
+  border-top: 1px solid var(--text);
 }
 
 /* An own post is marked as legacy marks it (#1466's toned-down `--me-bar` is dropped under Legacy): the header tint above and the 2 px
