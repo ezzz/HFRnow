@@ -35,7 +35,7 @@ extension TopicListModel {
     }
 
     /// « Ajouter aux favoris » is offered: logged in, a forum topic that is not a favourite. It is the row's first trailing
-    /// action; a followed or read row keeps legacy « Supprimer » after the super favourite.
+    /// action; a followed or read row keeps legacy « Supprimer » last.
     func canAddFavorite(_ topic: TopicSummary) -> Bool {
         guard flagActions != nil, let id = topic.topicID, case .forum = id.category else { return false }
         return !isFavorite(topic)
