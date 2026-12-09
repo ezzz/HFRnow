@@ -64,4 +64,40 @@ extension TopicRowActionsTests {
         #expect(model.canMarkRead(marked))
         #expect(!model.canMarkRead(behind) && !model.canMarkRead(unknown))
     }
+
+    // MARK: Opened rows read as visited (#1711)
+
+    /// Legacy `isVisited` (`Favorites.swift:1091-1094` @ 87fe0d1c): a favourites row is bold while it has pages behind its flag and
+    /// regular once caught up, marked « Lu » or opened.
+    @Test func aFavouritesRowIsBoldUntilItIsMarkedOrCaughtUp() {
+        let unread = favouriteRow(1, behind: 2)
+        #expect(TopicRowCues.isUnread(unread, markedRead: false))
+        #expect(!TopicRowCues.isUnread(unread, markedRead: true))
+        #expect(!TopicRowCues.isUnread(favouriteRow(2, behind: 0), markedRead: false))
+        #expect(!TopicRowCues.isUnread(flaggedTopic(3, read: .read), markedRead: false))
+        #expect(TopicRowCues.isUnread(flaggedTopic(4, read: .unread), markedRead: false))
+        #expect(!TopicRowCues.isUnread(flaggedTopic(4, read: .unread), markedRead: true))
+    }
+
+    @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
+    func openingAnUnreadRowMarksItLikeLuUntilTheNextLoad(source: TopicSource) async {
+        let writer = FakeFlagWriter()
+        let opened = favouriteRow(1, behind: 2)
+        let other = favouriteRow(2, behind: 3)
+        let (model, _) = await favoritesList([opened, other], source: source, writer: writer)
+        model.markOpened(opened)
+        #expect(model.isMarkedRead(opened) && !model.isMarkedRead(other))
+        #expect(!TopicRowCues.isUnread(opened, markedRead: model.isMarkedRead(opened)))
+        #expect(TopicRowCues.isUnread(other, markedRead: model.isMarkedRead(other)), "another row stays bold, selected or not")
+        #expect(writer.removed.isEmpty && writer.added.isEmpty, "opening sends nothing to HFR")
+        await model.refresh()
+        #expect(!model.isMarkedRead(opened))
+    }
+
+    @Test func openingARowWithNothingToClearMarksNothing() async {
+        let caughtUp = favouriteRow(1, behind: 0)
+        let (model, _) = await favoritesList([caughtUp])
+        model.markOpened(caughtUp)
+        #expect(!model.isMarkedRead(caughtUp))
+    }
 }

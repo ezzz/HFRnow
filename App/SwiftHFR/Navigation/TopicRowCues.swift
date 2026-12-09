@@ -36,6 +36,19 @@ enum TopicRowCues {
         return unreadPages(topic)
     }
 
+    /// Whether the row's title is drawn in the unread weight (semibold) rather than regular: legacy's `titleWeight: isVisited ? .regular :
+    /// .semibold` (`Favorites.swift:1129`, `isVisited` = `isViewed || isLocallyViewedInApp || visitedURLs`, `:1091-1094` @ 87fe0d1c).
+    /// A forum row is unread by its marker; a flags or favourites row (`.unknown`) by its pages-behind capsule; opening the row or
+    /// « Lu » (`markedRead`) makes it regular until the next load (#1711).
+    static func isUnread(_ topic: TopicSummary, markedRead: Bool) -> Bool {
+        guard !markedRead else { return false }
+        switch topic.readState {
+        case .unread: return true
+        case .unknown: return unreadPages(topic) != nil
+        case .read: return false
+        }
+    }
+
     /// "⚑ cur / max", with legacy's "≣" for a poll, when the flagged row's page is known and within the topic (legacy `pageLabel`).
     static func pageFooter(_ topic: TopicSummary) -> String? {
         guard topic.flagPath != nil, let current = topic.currentPage, current > 0, current <= topic.pageCount else { return nil }

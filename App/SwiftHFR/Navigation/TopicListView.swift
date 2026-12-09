@@ -76,6 +76,8 @@ struct TopicListView: View {
             }
             .listLookRows()
         }
+        // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
+        .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(
             title: model.source.navigationTitle, style: titleStyle,
@@ -177,7 +179,8 @@ struct TopicListView: View {
     /// Hands the rows' menus what this build of the list does (the owner's `open`, this list's page prompt). Not observed: the
     /// menus read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
-        rowActions.open = open
+        // A topic opened from a row's menu reads as visited too (#1711); the row itself is marked by the selection (`.onChange` below).
+        rowActions.open = open.map { open in { [model] topic, opening in model.markOpened(topic); open(topic, opening) } }
         rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }
         return rowActions
     }

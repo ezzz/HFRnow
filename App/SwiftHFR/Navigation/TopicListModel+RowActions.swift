@@ -41,6 +41,15 @@ extension TopicListModel {
         markedRead[topic.id] = rowActionSerial
     }
 
+    /// The user opened the row's topic: it reads as visited until a later load, as « Lu » does (legacy `isLocallyViewedInApp`, set when
+    /// the row is opened, `Favorites.swift:1181-1188`; `MainWindow.swift:745-751` @ 87fe0d1c). Only a row drawn unread is marked, so
+    /// opening a row that has nothing to clear changes nothing (#1711).
+    func markOpened(_ topic: TopicSummary) {
+        guard TopicRowCues.isUnread(topic, markedRead: isMarkedRead(topic)) else { return }
+        rowActionSerial += 1
+        markedRead[topic.id] = rowActionSerial
+    }
+
     /// "Supprimer" is offered: logged in, a flag to remove and a topic number to name.
     func canRemoveFlag(_ topic: TopicSummary) -> Bool {
         flagActions != nil && topic.topicID != nil && hasFlag(topic)

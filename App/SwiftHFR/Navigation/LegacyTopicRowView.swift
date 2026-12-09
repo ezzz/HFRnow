@@ -19,7 +19,7 @@ struct LegacyTopicRowView: View {
     var now: Date?
     @Environment(\.listDensity) private var density
 
-    private var isUnread: Bool { topic.readState == .unread && !markedRead }
+    private var isUnread: Bool { TopicRowCues.isUnread(topic, markedRead: markedRead) }
 
     /// What the dense row's marks said and this row shows by weight or tint only (colour is never the only cue).
     private var spokenState: String {
