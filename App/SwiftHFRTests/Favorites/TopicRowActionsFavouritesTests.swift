@@ -68,12 +68,15 @@ extension TopicRowActionsTests {
     // MARK: Opened rows read as visited (#1711)
 
     /// Legacy `isVisited` (`Favorites.swift:1091-1094` @ 87fe0d1c): a favourites row is bold while it has pages behind its flag and
-    /// regular once caught up, marked « Lu » or opened.
+    /// regular without a flag link (`Favorite.m:163-172`), marked « Lu » or opened.
     @Test func aFavouritesRowIsBoldUntilItIsMarkedOrCaughtUp() {
         let unread = favouriteRow(1, behind: 2)
         #expect(TopicRowCues.isUnread(unread, markedRead: false))
         #expect(!TopicRowCues.isUnread(unread, markedRead: true))
-        #expect(!TopicRowCues.isUnread(favouriteRow(2, behind: 0), markedRead: false))
+        #expect(TopicRowCues.isUnread(favouriteRow(2, behind: 0), markedRead: false), "caught up on its last page, still bold as legacy")
+        var noLink = favouriteRow(5, behind: 2)
+        noLink.flagPath = nil
+        #expect(!TopicRowCues.isUnread(noLink, markedRead: false))
         #expect(!TopicRowCues.isUnread(flaggedTopic(3, read: .read), markedRead: false))
         #expect(TopicRowCues.isUnread(flaggedTopic(4, read: .unread), markedRead: false))
         #expect(!TopicRowCues.isUnread(flaggedTopic(4, read: .unread), markedRead: true))
@@ -84,7 +87,7 @@ extension TopicRowActionsTests {
         let writer = FakeFlagWriter()
         let opened = favouriteRow(1, behind: 2)
         let other = favouriteRow(2, behind: 3)
-        let (model, _) = await favoritesList([opened, other], source: source, writer: writer)
+        let (model, _) = await favoritesList([opened, other], writer: writer, source: source)
         model.markOpened(opened)
         #expect(model.isMarkedRead(opened) && !model.isMarkedRead(other))
         #expect(!TopicRowCues.isUnread(opened, markedRead: model.isMarkedRead(opened)))
@@ -95,9 +98,10 @@ extension TopicRowActionsTests {
     }
 
     @Test func openingARowWithNothingToClearMarksNothing() async {
-        let caughtUp = favouriteRow(1, behind: 0)
-        let (model, _) = await favoritesList([caughtUp])
-        model.markOpened(caughtUp)
-        #expect(!model.isMarkedRead(caughtUp))
+        var plain = favouriteRow(1, behind: 0)
+        plain.flagPath = nil
+        let (model, _) = await favoritesList([plain])
+        model.markOpened(plain)
+        #expect(!model.isMarkedRead(plain))
     }
 }
