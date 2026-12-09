@@ -31,9 +31,11 @@ struct LegacyTopicRowView: View {
 
     /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
     /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
-    /// marked read in the app is not. It is the weight only: « Non lu » still follows `isUnread`.
+    /// marked read in the app is not, nor a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). It is the weight
+    /// only: « Non lu » still follows `isUnread`. A row opened from the list is not yet visited here (no local viewed state; GAP-026).
     static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
-        topic.readState == .read || markedRead ? .regular : .semibold
+        let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
+        return topic.readState == .read || markedRead || noFlagLink ? .regular : .semibold
     }
 
     var body: some View {
@@ -59,6 +61,7 @@ struct LegacyTopicRowView: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityValue(spokenState)
+        // Kept for a row hosted without the list's `densityRowInsets()`; the list's call site overrides it.
         .listRowInsets(density.rowInsets)
     }
 }

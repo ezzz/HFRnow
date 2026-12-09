@@ -7,10 +7,10 @@ import Testing
 /// (`Favorites.swift:188-215, 383-388, 1121` and `Common.swift:3608-3650` @ 87fe0d1c), measured on the Mac on the same screen.
 @MainActor
 struct FavorisLegacyMetricsTests {
-    private func topic(_ state: TopicReadState) -> TopicSummary {
+    private func topic(_ state: TopicReadState, flagPath: String? = "/flag") -> TopicSummary {
         TopicSummary(
             topicID: TopicID(category: .forum(13), topic: 1), title: "Sujet", path: "/t1",
-            starterOrInterlocutors: "membre", readState: state
+            starterOrInterlocutors: "membre", flagPath: flagPath, readState: state
         )
     }
 
@@ -71,5 +71,6 @@ struct FavorisLegacyMetricsTests {
         #expect(LegacyTopicRowView.titleWeight(for: topic(.read), markedRead: false) == .regular)
         #expect(LegacyTopicRowView.titleWeight(for: topic(.unread), markedRead: true) == .regular)
         #expect(LegacyTopicRowView.titleWeight(for: topic(.unknown), markedRead: true) == .regular)
+        #expect(LegacyTopicRowView.titleWeight(for: topic(.unknown, flagPath: nil), markedRead: false) == .regular)
     }
 }

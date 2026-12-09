@@ -4,12 +4,6 @@ import SwiftUI
 // compactListSectionSpacing :309) @ 21173e77. Differences: every list follows the setting, not only the favourites and the
 // settings; compact rows also shorten the title, merge the meta lines and shrink the markers (LOT-169). Deliberate gap
 // (#799): legacy's inset-grouped lists keep wide side margins (`Favorites.swift:429` @ 87fe0d1c); compact halves them here.
-/// Extra padding above and below a section header's text; negative values take back part of the system's.
-struct VerticalPadding: Equatable, Sendable {
-    var top: CGFloat
-    var bottom: CGFloat
-}
-
 /// The density of every list: regular rows, or compact rows (`compact_mode`) that show more of a list per screen.
 enum ListDensity: Sendable {
     case regular
@@ -147,6 +141,12 @@ enum ListDensity: Sendable {
         case .compact: 28
         }
     }
+}
+
+/// Extra padding above and below a section header's text; negative values take back part of the system's.
+struct VerticalPadding: Equatable, Sendable {
+    var top: CGFloat
+    var bottom: CGFloat
 }
 
 extension EnvironmentValues {
