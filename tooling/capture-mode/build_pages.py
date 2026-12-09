@@ -175,7 +175,10 @@ def private_thread():
     tail = tail.replace(old_number, "9802001")
     blocks = []
     for offset, (pseudo, text) in enumerate(THREAD_MESSAGES):
-        blocks.append(rewrite_block(template, old_pseudo, pseudo, text, 9802001 + offset * 3, old_number))
+        block = rewrite_block(template, old_pseudo, pseudo, text, 9802001 + offset * 3, old_number)
+        # Each message has its own author id and time (the source thread's are 900001 and one instant).
+        block = block.replace("900001", str(900000 + int(pseudo[4:])))
+        blocks.append(block.replace("19:51:36", f"19:{51 + offset}:{36 + offset * 5}"))
     return strip_scripts(head + "".join(blocks) + tail)
 
 
@@ -199,8 +202,6 @@ def private_list():
     built = []
     for index, row in enumerate(chosen):
         row = row.replace("Private subject", SUBJECTS[index])
-        if index == 0:
-            row = re.sub(r"user1, user2,user3", "user1, user2,user3", row)
         built.append(row)
     return strip_scripts(head + "".join(built) + tail)
 

@@ -43,7 +43,7 @@ struct SwiftHFRApp: App {
     init() {
         let accounts = Self.accountsModel()
         _accounts = State(initialValue: accounts)
-        _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: .live))
+        _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: Self.dataEraser()))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
         // A device that already holds a theme keeps it; one with nothing stored opens on « OG clair » (#1663).
@@ -72,6 +72,13 @@ struct SwiftHFRApp: App {
         if CaptureMode.isActive { return .capture() }
         #endif
         return .live()
+    }
+
+    private static func dataEraser() -> AccountDataEraser {
+        #if DEBUG
+        if CaptureMode.isActive { return .inMemory() }
+        #endif
+        return .live
     }
 
     private static func legacyImportModel() -> LegacyImportModel {
@@ -142,6 +149,10 @@ struct SwiftHFRApp: App {
         }
         // The background MP check (LOT-140): the next one is scheduled first, as legacy (`MPBackgroundService.swift:71`).
         .backgroundTask(.appRefresh(MPBackgroundScheduler.taskIdentifier)) {
+            #if DEBUG
+            // Capture mode (#1826): a refresh scheduled by an earlier run must not read the Keychain nor send anything.
+            if CaptureMode.isActive { return }
+            #endif
             await MPBackgroundScheduler.schedule()
             await MPBackgroundCheck.live.run()
         }

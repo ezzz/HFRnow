@@ -197,7 +197,7 @@ struct AppEnvironment {
         /// The avatar cache of a capture: it never downloads.
         func avatarStore(refresh: AvatarRefresh?) -> AvatarStore {
             #if DEBUG
-            return .live(refresh: refresh, loader: CaptureAvatars())
+            return .live(refresh: refresh, loader: NoAvatars())
             #else
             return .live(refresh: refresh)
             #endif
