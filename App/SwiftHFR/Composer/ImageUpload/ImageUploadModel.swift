@@ -81,11 +81,18 @@ final class ImageUploadModel {
             + "Les conditions de l'hébergeur s'appliquent."
     }
 
+    /// The panel opens: each opening starts at « Sans limite » (#1754, Amendment 8), then reads the history (`load()`). Not
+    /// `load()` itself: « Repartir de zéro » reloads on an open panel and keeps the retention the member chose (#1786).
+    func open() async {
+        // EXPERIMENTAL(uploaderV2, #1754): the retention starts again at each opening.
+        uploaderV2.retention = .unlimited
+        await load()
+    }
+
     /// Reads the remembered uploads, once per model: reopening the panel keeps what is in memory. Unreadable data is never overwritten.
     func load() async {
         removalNotice = nil
-        // EXPERIMENTAL(uploaderV2, #1754): each opening starts at « Sans limite » and tidies the delete links (Amendment 8).
-        uploaderV2.retention = .unlimited
+        // EXPERIMENTAL(uploaderV2, #1754): each load tidies the delete links (Amendment 8).
         uploaderV2.notice = nil
         guard !didLoad else {
             await tidyDeleteLinks()
