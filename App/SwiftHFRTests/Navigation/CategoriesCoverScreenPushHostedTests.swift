@@ -26,7 +26,7 @@ private struct HostedCategoriesTab {
 /// simulator (iOS 27.2): 466 × 678 pt, safe area right 84 pt, compact width; the sequence passes, also with the system large title
 /// put back on Catégories, so the legacy loop itself does not show in a hosted test there: the physical Duo stays the check.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .enabled(if: DuoSimulator.isSupported, DuoSimulator.skipReason))
 struct CategoriesCoverScreenPushHostedTests {
     /// The last category of the list: far enough down that the list must scroll to show it.
     nonisolated private static let lastCategory = 34
@@ -111,8 +111,8 @@ struct CategoriesCoverScreenPushHostedTests {
         log.heartbeat()
     }
 
-    /// Scrolls `scrollView` to its end in steps, as a finger would: the large title row leaves the screen on the way and the pill
-    /// takes over. The end is read again at each step, as the list sizes its rows as they come.
+    /// Scrolls `scrollView` to its end in steps, as a finger would: the large title row leaves the screen on the way and the bar title
+    /// shows. The end is read again at each step, as the list sizes its rows as they come.
     private func scrollToEnd(_ scrollView: UIScrollView, in window: UIWindow, _ log: HostedHangWatchdog) async throws {
         for _ in 0..<60 {
             let end = scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
@@ -129,7 +129,8 @@ struct CategoriesCoverScreenPushHostedTests {
         _ label: String, in collection: UICollectionView, window: UIWindow, _ log: HostedHangWatchdog
     ) async throws {
         var row: IndexPath?
-        for _ in 0..<40 where row == nil {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while row == nil, ContinuousClock.now < deadline {
             try await frame(window, log)
             row = rowIndexPath(label, in: collection)
         }
@@ -164,7 +165,8 @@ struct CategoriesCoverScreenPushHostedTests {
         )
 
         var list: UIScrollView?
-        for _ in 0..<100 where list == nil {
+        let listDeadline = ContinuousClock.now + .seconds(60)
+        while list == nil, ContinuousClock.now < listDeadline {
             try await frame(window, log)
             list = categoryList(in: window)
         }
@@ -176,7 +178,8 @@ struct CategoriesCoverScreenPushHostedTests {
 
         let category = scrolled ? Self.lastCategory : 13
         try await selectRow("Catégorie \(category)", in: collection, window: window, log)
-        for _ in 0..<100 where !data.requests.contains(where: { $0.hasPrefix("topics:\(category):") }) {
+        let requestDeadline = ContinuousClock.now + .seconds(60)
+        while !data.requests.contains(where: { $0.hasPrefix("topics:\(category):") }), ContinuousClock.now < requestDeadline {
             try await frame(window, log)
         }
         // A push loop shows once the push has settled, over the scrolled list: give it frames.

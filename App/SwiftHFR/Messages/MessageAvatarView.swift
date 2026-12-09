@@ -31,7 +31,7 @@ struct MessageAvatarView: View {
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .aspectRatio(1, contentMode: .fit)
         .clipShape(Circle())
-        .overlay { Circle().stroke(.tertiary, lineWidth: 1) }
+        .overlay { Circle().stroke(Color(uiColor: .tertiaryLabel), lineWidth: 1) }
         .accessibilityHidden(true)
         .task(id: TaskKey(pseudo: pseudo, generation: refresh?.generation ?? 0)) {
             let loaded = isGroup ? nil : await Self.cachedImage(pseudo: pseudo)
@@ -50,9 +50,11 @@ struct MessageAvatarView: View {
         let generation: Int
     }
 
+    /// The system's label levels by name, not `.quaternary` / `.secondary`: a gallery theme's `themedRowText()` sets the row's primary
+    /// and secondary styles, which turns every deeper hierarchical level into the same colour and left a bare disc (#1465).
     private var groupPlaceholder: some View {
-        Circle().fill(.quaternary).overlay {
-            Image(systemName: "person.2.fill").resizable().scaledToFit().foregroundStyle(.secondary).padding(8)
+        Circle().fill(Color(uiColor: .quaternaryLabel)).overlay {
+            Image(systemName: "person.2.fill").resizable().scaledToFit().foregroundStyle(Color(uiColor: .secondaryLabel)).padding(8)
         }
     }
 

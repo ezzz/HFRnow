@@ -29,10 +29,19 @@ Legacy app: `master` of ezzz/HFRnow (read-only), SwiftUI layer `HFRswift/`. Func
 host; a non-default port is refused too, as `PostingFlow` does). `TopicReaderModel.replyTarget` is non-nil when the page
 on screen has that link **and** names its topic (the draft key), and the link's own `cat` and `post` name that same
 topic (`HFRURL.topicID(in:)`; `#repondre_form` comes after the messages in `R61d`, so a parser slip never posts to
-another topic); `ReaderReplyFlow` shows a "Répondre" toolbar button only then and only with a current account
-(`AppEnvironment.composer`, nil when logged out), and presents the sheet. The link is absent logged out (`R20`, `R31`) and present logged in
-(`R21`, `R61d`). A locked topic seen by a member is pending capture (#131): the button follows the page (legacy rule), and
-if HFR serves no form, the composer shows HFR's own sentence (`PostingError.formUnavailable(message:)`).
+another topic); the reader's "Répondre" button is active only then and only with a current account
+(`AppEnvironment.composer`, nil when logged out), and `ReaderReplyFlow` presents the sheet. The link is absent logged out (`R20`, `R31`) and present logged in
+(`R21`, `R61d`). A locked topic seen by a member (`R122a`, verified) has no form either: a page of messages served
+logged in (non-empty search `hash_check`, `ReaderPage.servedLoggedIn`) without the form shows the button greyed and
+disabled, « Sujet fermé » (`ReaderReplyButton`, operator 2026-12-03, #1650), and the « … » menu offers no « Répondre ».
+Logged out, a page served anonymously to an account (expired session, `R20`/`R31`) and a page without messages (the
+maintenance page, a `.hop` notice) show no button. This departs from legacy @ 87fe0d1c, whose bottom-bar button
+ignores the form (`MessagesView.swift:5680-5691`) and fails on send (`AnswerView.swift:1462-1467`); only its « … » item
+checks it (`MessagesView.swift:5587`). A page without the form for another reason reads « Sujet fermé » too (accepted by
+the operator): a ban or a category the account may not post in (not captured), a private conversation its owner deleted
+(`RU2`), and an answer link the parser refuses (host or scheme: `answerURL` is nil). A link the parser keeps but
+`replyTarget` refuses (another topic or port) shows no button. If HFR serves no form at send time, the
+composer shows HFR's own sentence (`PostingError.formUnavailable(message:)`).
 
 **Sending** (`ReplyComposerModel.send`). Refused locally, nothing requested: blank text (Send disabled) and characters
 with a scalar above U+FFFF (Q-3: HFR cuts the message at the first one and answers success, `W12`), listed in the
@@ -145,8 +154,9 @@ order.
 
 ## Pending capture
 
-- Reply form of a locked topic, and of a topic where the account may not post (#131): the button follows the page's
-  answer link; HFR's sentence is shown if it serves no form.
+- What HFR answers to a reply POSTed to a locked topic, or to a topic where the account may not post (#131). The pages
+  themselves are captured: a locked topic seen logged in has no answer link (`R122a`, the button reads « Sujet fermé »,
+  #1650), and its reply composer GET is the ordinary form (`R131a`, `R131b`). HFR's sentence is shown if it serves no form.
 - Edit or quote form whose stored text starts with a newline (#130): not used by the reply composer (empty composer).
 - A public reply posted from a form fetched at another page than 1 (the app's case, `R61d`'s link carries the page
   shown): whether HFR's refresh echoes that `page`. Not needed: the reader does not use the refresh.

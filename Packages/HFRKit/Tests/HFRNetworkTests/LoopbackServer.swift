@@ -152,7 +152,7 @@ final class LoopbackServer: @unchecked Sendable {
         let size = (reply.body.count + reply.dripChunks - 1) / reply.dripChunks
         for index in 0..<reply.dripChunks {
             let start = min(index * size, reply.body.count)
-            write(client, reply.body[start..<min(start + size, reply.body.count)])
+            guard write(client, reply.body[start..<min(start + size, reply.body.count)]) else { return }
             if reply.stallsAfterFirstChunk {
                 holdOpen(client)
                 return
@@ -202,7 +202,9 @@ final class LoopbackServer: @unchecked Sendable {
         return count < 0 ? nil : Data(bytes[..<count])
     }
 
-    private func write(_ client: Int32, _ data: Data) {
+    /// Sends `data`; false once the client is gone (a drip then stops instead of sleeping on for nothing).
+    @discardableResult
+    private func write(_ client: Int32, _ data: Data) -> Bool {
         #if canImport(Darwin)
         // A client that timed out has closed its end: a write must fail with EPIPE, not kill the test process.
         var noSigPipe: Int32 = 1
@@ -211,13 +213,14 @@ final class LoopbackServer: @unchecked Sendable {
         #else
         let flags = Int32(MSG_NOSIGNAL)
         #endif
-        data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { raw -> Bool in
             var offset = 0
             while offset < raw.count {
                 let sent = send(client, raw.baseAddress.map { $0 + offset }, raw.count - offset, flags)
-                if sent <= 0 { return }
+                if sent <= 0 { return false }
                 offset += sent
             }
+            return true
         }
     }
 }

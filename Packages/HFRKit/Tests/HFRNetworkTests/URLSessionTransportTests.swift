@@ -140,9 +140,12 @@ struct URLSessionTransportTests {
     }
 
     /// Global search also caps the whole transfer (legacy `timeoutIntervalForResource`, `ObjCForumSearchWorker.m:131-132`).
-    @Test func totalTimeoutCutsAnAnswerThatKeepsFlowing() async throws {
+    @Test(.timeLimit(.minutes(3))) func totalTimeoutCutsAnAnswerThatKeepsFlowing() async throws {
+        // 2000 chunks, 0.25 s apart (500 s): the answer can only end because the total timeout cut it. With 12 chunks (3 s) a runner
+        // stall of a minute (macos-26, 3 cores, parallel run: trivial tests took 75 s, #1740) let the answer finish before the deadline
+        // task ran, and the test got a 200.
         let server = try makeServer { _ in
-            ServerReply(body: Data(String(repeating: "x", count: 12).utf8), dripChunks: 12, dripInterval: 0.25)
+            ServerReply(body: Data(String(repeating: "x", count: 2000).utf8), dripChunks: 2000, dripInterval: 0.25)
         }
         defer { server.stop() }
         let request = HTTPRequest(url: server.baseURL, timeout: 0.8, totalTimeout: 1.0)
@@ -196,6 +199,25 @@ struct URLSessionTransportTests {
         request.maximumBodyBytes = 1_000
         let response = try await makeTransport().send(request)
         #expect(response.body.count == 1_000)
+    }
+
+    /// The cap is exact through the real transport: a body of `limit` bytes passes, one more byte is refused, an empty body is empty
+    /// (#1506), announced by `Content-Length` or streamed until the connection closes.
+    @Test(arguments: [false, true])
+    func theLimitIsExactAtTheBoundaries(streamed: Bool) async throws {
+        let limit = 40_000
+        for (size, accepted) in [(0, true), (limit, true), (limit + 1, false)] {
+            let server = try makeServer { _ in ServerReply(body: Data(count: size), omitsContentLength: streamed) }
+            defer { server.stop() }
+            var request = HTTPRequest.get(server.baseURL.appending(path: "edge"))
+            request.maximumBodyBytes = limit
+            if accepted {
+                let response = try await makeTransport().send(request)
+                #expect(response.body.count == size)
+            } else {
+                await #expect(throws: NetworkError.invalidResponse) { try await makeTransport().send(request) }
+            }
+        }
     }
 
     /// An announced size above the limit, and a streamed body that grows past it, are both refused.

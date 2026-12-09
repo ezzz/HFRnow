@@ -26,18 +26,10 @@ struct AppThemeTests {
         var body: some View { ProbeView(probe: probe).appTheme(model) }
     }
 
-    func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<500 {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     @Test func aManualThemeOverridesIOSThenAutomaticFollowsItAgainLive() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         // Distinct accents: red in light, blue in dark.
-        let model = ThemeSettingsModel(store: InMemorySettingsStore([
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme([
             "theme_day_color_action": .string("{1.000, 0.000, 0.000, 1.000}"),
             "theme_night_color_action": .string("{0.000, 0.000, 1.000, 1.000}")
         ]))
@@ -114,7 +106,7 @@ struct AppThemeTests {
 
     @Test func theDarkerStylePaintsTheScreenBehindAListAndLightModeIsUntouched() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let store = InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)])
+        let store = InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)])
         let model = ThemeSettingsModel(store: store)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
@@ -139,7 +131,9 @@ struct AppThemeTests {
     /// A screen pushed on a container whose root carries `appScreenBackground()` shows the same background.
     @Test func aPushedScreenKeepsTheDarkBackground() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)]))
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(
+            ["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)]
+        ))
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
         window.rootViewController = UIHostingController(rootView: ListRoot(model: model, pushed: true))
@@ -189,7 +183,7 @@ struct AppThemeTests {
     /// iPad: the sidebar, the content and the detail column of a split view all show the dark style.
     @Test func everySplitViewColumnShowsTheDarkStyle() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let store = InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)])
+        let store = InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)])
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 1100, height: 700)
         window.rootViewController = UIHostingController(rootView: SplitRoot(model: ThemeSettingsModel(store: store)))

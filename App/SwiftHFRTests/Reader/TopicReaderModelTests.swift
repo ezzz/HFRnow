@@ -229,6 +229,27 @@ struct TopicReaderModelTests {
         #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 4))
     }
 
+    /// #1394: a page change, a refresh and the reload after a reply are asked from the URL HFR served the page at, so the engine
+    /// requests the canonical path (one round trip) instead of `forum2.php` and its redirects; the first open has none.
+    @Test func pageChangesCarryTheServedPage() async throws {
+        let served = try #require(URL(string: "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm"))
+        let pages = FakeTopicPages { target in
+            var page = readerPage(page: target.page)
+            page.pageURL = served
+            return page
+        }
+        let reader = model(pages)
+        await reader.onAppear()
+        #expect(pages.requests == [ReaderTarget(source: .topic(readerTopic), page: 1)])
+        await reader.goToPage(2)
+        #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 2, servedPage: served))
+        await reader.refresh()
+        #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 2, servedPage: served))
+        await reader.showLatestPost()
+        #expect(pages.requests.last?.page == 6)
+        #expect(pages.requests.last?.servedPage == served)
+    }
+
     @Test func thePageServedWinsOverThePageAsked() async {
         let pages = FakeTopicPages { _ in readerPage(page: 5) }
         let reader = model(pages, page: 99)
@@ -314,6 +335,21 @@ extension TopicReaderModelTests {
         #expect(reader.action(forLink: answer, defaultBrowser: false) == .inAppBrowser(answer))
         let quoteOnly = url("https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=28563&page=2&quote_only=1")
         #expect(reader.action(forLink: quoteOnly, defaultBrowser: false) == .inAppBrowser(quoteOnly))
+    }
+
+    /// #1564: a YouTube embed never opens the player, even if a page claims its index.
+    @Test func aYouTubeEmbedIsNeverHandedToThePlayer() async {
+        let embed = MessageEmbed(
+            provider: .youtube, sourceURL: url("https://youtu.be/abc"), embedURL: url("https://www.youtube.com/embed/abc")
+        )
+        let pages = FakeTopicPages { target in
+            var page = readerPage(page: target.page)
+            page.messages[0].content.embeds = [embed]
+            return page
+        }
+        let reader = model(pages)
+        await reader.onAppear()
+        #expect(reader.video(post: 100, index: 0, token: reader.document?.token ?? 0) == nil)
     }
 
     @Test func aVideoIsFoundOnlyInTheCurrentDocument() async {

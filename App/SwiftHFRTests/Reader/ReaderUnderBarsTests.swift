@@ -26,7 +26,7 @@ struct ReaderUnderBarsTests {
         window.isHidden = false
         defer { window.isHidden = true }
         host.view.layoutIfNeeded()
-        for _ in 0..<50 where (seen.insets?.bottom ?? 0) < 80 { try await Task.sleep(for: .milliseconds(20)) }
+        await until { (seen.insets?.bottom ?? 0) >= 80 }
         let insets = try #require(seen.insets)
         #expect(insets.top >= 100, "top: \(insets.top)")
         #expect(insets.bottom >= 80, "bottom: \(insets.bottom)")
@@ -66,7 +66,7 @@ struct ReaderUnderBarsTests {
             let bar = side ? max(insets.leading, insets.trailing) >= max(reserved.left, reserved.right) : insets.bottom >= 44
             return insets.top >= statusBar + 44 && bar
         }
-        for _ in 0..<150 where !pageIsReady() { try await Task.sleep(for: .milliseconds(20)) }
+        await until { pageIsReady() }
         let insets = try #require(seen.insets)
         // At least a bar each (44 points), on top of what the window's own safe area adds (status bar, Dynamic Island).
         #expect(insets.top >= window.safeAreaInsets.top + 44, "top: \(insets.top), window: \(window.safeAreaInsets)")

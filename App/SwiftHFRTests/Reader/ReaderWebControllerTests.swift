@@ -113,11 +113,7 @@ struct ReaderWebControllerTests: ReaderWebTesting {
         #expect(await transport.requests.contains { $0.url.host() == "i.imgur.com" } == false)
         _ = try await evaluate("document.querySelector('button.image-tap').click(); return true;", in: controller)
         #expect(await until { controller.imageRequests.contains { $0.requested.host() == "i.imgur.com" && $0.allowed } })
-        var fetched = false
-        for _ in 0..<100 where !fetched {
-            fetched = await transport.requests.contains { $0.url.absoluteString == "https://i.imgur.com/photo.jpg" }
-            if !fetched { try await Task.sleep(for: .milliseconds(20)) }
-        }
+        let fetched = await until(async: { await transport.requests.contains { $0.url.absoluteString == "https://i.imgur.com/photo.jpg" } })
         #expect(fetched)
         #expect(await transport.requests.allSatisfy { $0.headers["Cookie"] == nil && $0.headers["Referer"] == nil })
     }

@@ -5,7 +5,7 @@ import SwiftUI
 // a Favoris / Drapeaux source menu (GAP-032; UXD). The reader hides the tab bar only while the split is collapsed
 // (GAP-008, UXD-02, see `TopicReaderView`). On a large iPhone in landscape the splits collapse to a stack, as legacy's tab root
 // (`TabSplitWidth`, UXD-24, #431).
-// LOT-185: the options menu symbol is `ellipsis`, not `ellipsis.circle`; GAP row pending #545.
+// LOT-185: the options menu symbol is `ellipsis`, not `ellipsis.circle`; GAP-224.
 /// The iPhone root: a tab bar Catégories / Favoris / Messages / Plus, with Recherche before Plus behind an experimental option.
 /// Each tab keeps its own navigation, and the reader opens inside the tab (a collapsed split view is a stack).
 struct RootTabsView: View {
@@ -49,6 +49,9 @@ struct RootTabsView: View {
             .badge(model.plusBadge)
         }
         .tabBarMinimizeBehavior(model.minimizesTabBarOnScroll ? .onScrollDown : .never)
+        // The filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554).
+        .environment(\.readerFiltering, model.readerFiltering)
+        .filteredPosts(model.readerFiltering, reader: environment.reader)
         // Re-selecting the current tab reloads its list with a haptic (GAP-007, UXD-04, #426).
         .background {
             TabBarReselectionObserver(
@@ -118,6 +121,9 @@ struct FavoritesTabView: View {
     }
 }
 
+// Port of HFRswift/Swift/Favorites.swift (toolbar button, :808-846; `showsCategoriesOnDemand`, :462, :488-494, :796-798) @ 87fe0d1c.
+// Differences: GAP-1450 (a menu item of « Options », not a toolbar button of its own; the grouped sort keeps its
+// « sections repliées » toggle).
 /// The Favoris tab's menu: which list it shows (legacy lists both there, setting `AppSettingsView.swift:130-131`) and the
 /// favourites options of LOT-124, so they are reachable from the screen and not only from Réglages.
 struct FavoritesSourceMenu: View {
@@ -148,6 +154,13 @@ private struct FavoritesOptionsMenuItems: View {
         Section {
             Toggle("Trier par catégorie", isOn: $options.groupedByCategory)
             Toggle("Afficher les sections repliées", isOn: $options.showsCollapsedSections)
+            if !options.groupedByCategory {
+                Button(
+                    options.showsCategoriesOnDemand ? "Masquer les catégories" : "Afficher les catégories",
+                    systemImage: options.showsCategoriesOnDemand ? "list.bullet.circle.fill" : "list.bullet.circle"
+                ) { options.toggleCategoriesOnDemand() }
+                .accessibilityLabel(options.showsCategoriesOnDemand ? "Masquer les catégories" : "Afficher toutes les catégories")
+            }
             Toggle("Actualisation automatique des favoris", isOn: $options.autoRefresh)
         }
         Section {
@@ -156,7 +169,7 @@ private struct FavoritesOptionsMenuItems: View {
             }
             .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
             Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
-                .disabled(!options.groupedByCategory || options.collapsedSections.isEmpty)
+                .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
         }
     }
 }
@@ -182,7 +195,7 @@ struct TopicsColumn: View {
                 model: navigation.topicList(for: source), selection: $navigation.selectedTopic, filtering: navigation.filtering,
                 composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: source),
                 openCategory: navigation.favorites == nil ? nil : (openCategory ?? { navigation.openCategory($0) }),
-                // Favoris is a main screen with its large title; the lists a forum row pushes get the pill (#977, #978).
+                // Favoris is a main screen with its large title; the lists a forum row pushes get the plain bar title (#977, #978, #1693).
                 titleStyle: .topicList(isFavoritesRoot: navigation.favorites != nil),
                 showsAccountMenu: showsAccountMenu && horizontalSizeClass != .regular
             )
@@ -193,6 +206,8 @@ struct TopicsColumn: View {
                     composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: category),
                     showsAccountMenu: true
                 )
+                // The picker replaces `openedCategory` while this list is shown: a new view per category (#1403).
+                .id(category)
                 .appScreenBackground()
             }
         } else {
@@ -219,7 +234,7 @@ struct ReaderColumn: View {
                 )
             }
             // A row menu's page (LOT-125) is a new reader even for the topic on screen.
-            .id("\(topic.id)#\(navigation.readerGeneration)")
+            .id(navigation.readerSlot.columnID(for: topic.id))
         } else {
             MessagePlaceholderView(topic: navigation.selectedTopic)
         }

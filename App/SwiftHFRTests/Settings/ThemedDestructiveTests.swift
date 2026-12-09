@@ -32,7 +32,7 @@ struct ThemedDestructiveTests {
 
     private func model(themed: Bool) throws -> ThemeSettingsModel {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
         if themed { model.select(try #require(catalog.themes.first { $0.id == "test-theme" })) }
         model.mode = .dark
         return model
@@ -67,10 +67,7 @@ struct ThemedDestructiveTests {
 
     /// Waits for the window to settle on a pixel `condition` accepts, then returns that pixel.
     private func settled(_ window: UIWindow, until condition: ([Int]) -> Bool) async -> [Int] {
-        for _ in 0..<500 {
-            if condition(label(of: window)) { break }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
+        await until { condition(label(of: window)) }
         return label(of: window)
     }
 

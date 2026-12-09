@@ -3,7 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView, :3608-3650) and MainWindow.swift (footerLeft/footerRight, :455-504) @ 87fe0d1c.
 // Differences: the date is formatted from the parsed `Date` (`TopicRowInfoLine`), the tint is drawn by `rowPill` around this view
-// (GAP-026, 027; #817, #857); the pin and lock are not coloured per theme yet.
+// (GAP-026, 027; #817, #857); the pin and lock are not coloured per theme yet; the footer's two sides are stacked at accessibility
+// sizes (#1439; legacy keeps them side by side at every size).
 /// The default topic row, as legacy draws it: no flag or star before the title, no reply count, no starter.
 struct LegacyTopicRowView: View {
     let topic: TopicSummary
@@ -13,8 +14,10 @@ struct LegacyTopicRowView: View {
     var flagIsTinted = false
     var markedRead = false
     var showsFlag = true
+    /// The time the last post's date is told against (« il y a 3 min »); nil reads the clock when the row is drawn. A list passes
+    /// its load's time, so a row kept by SwiftUI and one drawn again agree (#1510).
+    var now: Date?
     @Environment(\.listDensity) private var density
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isUnread: Bool { topic.readState == .unread && !markedRead }
 
@@ -27,28 +30,26 @@ struct LegacyTopicRowView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: density.lineSpacing) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        // The shared title + info line row (#1551). The pin and lock stay before the title at every size (`stacksLead: false`), the
+        // title keeps its fixed two lines (`titleLines`: a density difference awaiting the operator, #1551).
+        TitledInfoRow(
+            title: topic.displayTitle, titleWeight: isUnread ? .semibold : .regular, titleLines: 2,
+            info: RowInfo(
+                leading: TopicRowInfoLine.leading(topic, showsFlag: showsFlag),
+                leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag), leadingRole: .counter,
+                trailing: TopicRowInfoLine.trailing(topic, now: now ?? .now)
+            ),
+            stacksLead: false,
+            lead: {
                 if topic.isSticky { Image(systemName: "pin.fill").foregroundStyle(.red).accessibilityLabel("Post-it") }
                 if topic.isClosed { Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Fermé") }
-                Text(topic.displayTitle)
-                    .scaledFont(density.titleStyle)
-                    .fontWeight(isUnread ? .semibold : .regular)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                Spacer(minLength: 0)
-                if showsFlag, let pages = TopicRowCues.unreadPages(topic) {
+            },
+            badge: {
+                if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {
                     BadgeCapsule(text: "\(pages)", isBold: true).accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
                 }
             }
-            HStack(spacing: 6) {
-                Text(TopicRowInfoLine.leading(topic, showsFlag: showsFlag))
-                    .accessibilityLabel(TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag))
-                Spacer(minLength: 0)
-                if let trailing = TopicRowInfoLine.trailing(topic) { Text(trailing).lineLimit(1) }
-            }
-            .scaledFont(.caption)
-            .foregroundStyle(.secondary)
-        }
+        )
         .accessibilityElement(children: .combine)
         .accessibilityValue(spokenState)
         .listRowInsets(density.rowInsets)

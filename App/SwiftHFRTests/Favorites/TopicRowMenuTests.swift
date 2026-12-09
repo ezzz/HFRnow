@@ -76,10 +76,10 @@ struct TopicRowMenuTests {
         #expect(model.selected == thread)
         #expect(model.reader(for: thread)?.requested == ReaderTarget(source: .topic(id), page: 1))
         // Another entry on the conversation already on screen replaces its reader (and rebuilds the view).
-        let generation = model.readerGeneration
+        let generation = model.readerSlot.generation
         let last = try #require(TopicQuickActions.lastPage(of: thread.summary))
         model.open(thread, at: last)
-        #expect(model.readerGeneration == generation + 1)
+        #expect(model.readerSlot.generation == generation + 1)
         #expect(model.reader(for: thread)?.requested == ReaderTarget(source: .topic(id), page: 457))
     }
 
@@ -147,9 +147,9 @@ struct TopicRowMenuTests {
         model.selected = row
         #expect(model.reader(for: row)?.requested == ForumSearchModel.target(of: row))
         let opening = try #require(TopicQuickActions.firstPage(of: row))
-        let generation = model.readerGeneration
+        let generation = model.readerSlot.generation
         model.open(row, at: opening)
-        #expect(model.readerGeneration == generation + 1)
+        #expect(model.readerSlot.generation == generation + 1)
         #expect(model.reader(for: row)?.requested == ReaderTarget(source: .topic(id), page: 1))
     }
 }

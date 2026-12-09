@@ -44,34 +44,22 @@ struct LiveTopicPageSource: TopicPageSource {
                 if let numreponse = target.numreponse {
                     // `forum2.php?…&page=1&numreponse=M`: HFR redirects to the page holding M (R25); the final URL gives it.
                     if Task.isCancelled { throw .cancelled }
-                    return RawPage(response: try await session.send(try Self.messageRequest(topic: topic, numreponse: numreponse)))
+                    let request = try HFREndpoint.topicPage(topic: topic, page: 1, numreponse: numreponse)
+                    return RawPage(response: try await session.send(request))
                 }
-                return try await fetcher.topicPage(topic: topic, page: target.page, as: .authenticated).page
+                return try await fetcher.topicPage(
+                    topic: topic, page: target.page, servedAt: target.servedPage, as: .authenticated
+                ).page
             case .quotingMessages(let link):
                 // `R126a`: the posts quoting one message, through the account session like the page the user is reading.
                 if Task.isCancelled { throw .cancelled }
-                return RawPage(response: try await session.send(try Self.quotingRequest(link)))
+                let request = try HFREndpoint.quotingMessages(
+                    topic: link.topic, subcategory: link.subcategory, numreponse: link.numreponse
+                )
+                return RawPage(response: try await session.send(request))
             }
         } catch {
             throw ListLoadError(error)
-        }
-    }
-
-    /// LOT-095's request for a message whose page is unknown: page 1 plus `numreponse`, exactly the shape of `R25`.
-    static func messageRequest(topic: TopicID, numreponse: Int) throws(NetworkError) -> HTTPRequest {
-        do {
-            return try HFREndpoint.topicPage(topic: topic, page: 1, numreponse: numreponse)
-        } catch {
-            throw .invalidRequest(reason: "message link")
-        }
-    }
-
-    /// `R126a`'s request for the quote view of `link`: the endpoint throws untyped, the reader's `do throws(NetworkError)` wants its own.
-    static func quotingRequest(_ link: HFRQuotingLink) throws(NetworkError) -> HTTPRequest {
-        do {
-            return try HFREndpoint.quotingMessages(topic: link.topic, subcategory: link.subcategory, numreponse: link.numreponse)
-        } catch {
-            throw .invalidRequest(reason: "quote view link")
         }
     }
 
@@ -79,11 +67,13 @@ struct LiveTopicPageSource: TopicPageSource {
     static func parse(_ html: String, pageURL: URL, normalizer: any MessageContentNormalizing) throws(ListLoadError) -> ReaderPage {
         var page: ReaderPage
         do throws(ParsingError) {
-            let metadata = try TopicPageMetadataParser.parse(html: html, pageURL: pageURL.absoluteString)
-            let blocks = try MessageBlockParser.blocks(in: html)
+            // One document for the metadata, the blocks, the toolbars and the poll (#1497).
+            let parsed = try TopicPageParser.parse(html: html, pageURL: pageURL.absoluteString)
+            let metadata = parsed.metadata
+            let blocks = parsed.blocks
+            let actionSets = parsed.actions
             // One action set per block, in the blocks' order (LOT-031); a count that differs would mismatch messages and
             // links, so no message then offers an action.
-            let actionSets = try MessageActionsParser.actions(in: html)
             let hasActions = actionSets.count == blocks.count
             var messages: [ReaderMessage] = []
             messages.reserveCapacity(blocks.count)
@@ -100,6 +90,7 @@ struct LiveTopicPageSource: TopicPageSource {
                     quotedByCount: block.quotedByCount,
                     content: content,
                     quotes: ReaderMessage.quotes(of: content),
+                    videoCards: ReaderMessage.videoCards(of: content),
                     actions: hasActions ? actionSets[index] : MessageActions(),
                     quotedByURL: block.quotedByURL
                 ))
@@ -112,8 +103,9 @@ struct LiveTopicPageSource: TopicPageSource {
                 messages: messages,
                 answerURL: metadata.answerFormURL,
                 pageURL: ReaderTarget.forumURL(pageURL.absoluteString),
-                poll: metadata.hasPoll ? try? PollParser.poll(in: html) : nil,
-                markUnreadURL: metadata.markUnreadURL
+                poll: parsed.poll,
+                markUnreadURL: metadata.markUnreadURL,
+                servedLoggedIn: !(metadata.searchFormFields?["hash_check"] ?? "").isEmpty
             )
         } catch {
             throw .unreadable
@@ -124,7 +116,7 @@ struct LiveTopicPageSource: TopicPageSource {
 
     /// A page without any message may be one of HFR's message pages: the maintenance page and the `.hop` notices are
     /// read by the list parser's classification (LOT-022), so the reader shows HFR's text instead of "no message".
-    private static func notice(in html: String, pageURL: URL) throws(ListLoadError) -> String? {
+    static func notice(in html: String, pageURL: URL) throws(ListLoadError) -> String? {
         do throws(ListPageFailure) {
             return try TopicListParser.parse(html, pageURL: pageURL.absoluteString).notice
         } catch .malformed {

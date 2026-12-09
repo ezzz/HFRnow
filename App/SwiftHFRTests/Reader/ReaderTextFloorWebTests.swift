@@ -12,7 +12,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         func message(_ number: Int, quoted: Int?) -> ReaderMessage {
             ReaderMessage(
                 numreponse: number, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
-                dateText: "27-10-2026 10:00:00", editNote: "Message édité", quotedByCount: quoted,
+                dateText: "27-10-2026 10:00:00", editNote: "auteur le 27-10-2026 à 10:05:00", quotedByCount: quoted,
                 content: MessageContent(
                     html: """
                         <div class="container"><table class="oldcitation"><tr class="none">
@@ -58,18 +58,16 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
     }
 
     /// Name, selector (`::after` for a pseudo-element) and the size at 100 % over the root's: what dev-swift computed before
-    /// #1237, from each element's real nesting. The video button and card are children of the article, so they follow the
+    /// #1237, from each element's real nesting. The video button is a child of the article, so it follows the
     /// body, not the message text; the signature's children are one 0.85 step further than the message text's.
     private let elements: [ProbedElement] = [
         ProbedElement("content", ".content", 15 / 17.0),
-        ProbedElement("date", ".date", 0.85),
+        ProbedElement("date", ".date", 9 / 17.0),
+        ProbedElement("author", ".author", 13 / 17.0),
         ProbedElement("quote header", "table.oldcitation b.s1", 0.85 * 15 / 17),
-        ProbedElement("bubble", ".quoted-bubble", 0.765),
         ProbedElement("badge", ".separator1::after", 0.7),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
-        ProbedElement("trailer", ".trailer", 0.85),
         ProbedElement("video button", ".videos button.video", 0.85),
-        ProbedElement("video card", ".videolinks .video-pill", 0.85),
         ProbedElement("code header", "table.code b.s1", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image button", ".signature button.image-tap", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image link", ".signature .image-link", 0.85 * 0.85 * 15 / 17),
@@ -96,9 +94,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         return """
             \(rootPixels.map { "document.documentElement.style.fontSize = '\($0)px';" } ?? "")
             const article = document.querySelector('article.message');
-            article.insertAdjacentHTML('beforeend', '<div class="videos"><button type="button" class="video">Video</button></div>'
-                + '<div class="videolinks"><a class="video-card" href="https://example.invalid/v">'
-                + '<span class="video-pill">YouTube</span></a></div>');
+            article.insertAdjacentHTML('beforeend', '<div class="videos"><button type="button" class="video">Video</button></div>');
             const px = (selector, pseudo) => parseFloat(
                 getComputedStyle(document.querySelector(selector), pseudo ? '::after' : null).fontSize);
             const sizes = [\(list.joined(separator: ", "))].map(([selector, pseudo]) => px(selector, pseudo));
@@ -152,6 +148,80 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                 for (element, size) in zip(elements, seen) {
                     let expected = element.ratio * rootSize * scale
                     #expect(abs(size - expected) < 0.05, "\(element.name) at \(percent) %, root \(rootSize): \(size), expected \(expected)")
+                }
+            }
+        }
+    }
+
+    /// #1468: legacy's `editedhfrlink` is 0.7em italic, right-aligned (`LinkItem.m:241`, `style-liste-light.css:465-473` @ 87fe0d1c).
+    /// The note is 0.7 of the message text, never under the floor and never above the signature, sits at the right of the
+    /// footer next to the bubble, and reads at 4.5:1 or more in light and dark.
+    private func trailerProbe(rootPixels: Int?) -> String {
+        """
+        \(rootPixels.map { "document.documentElement.style.fontSize = '\($0)px';" } ?? "")
+        const note = document.querySelector('.message .trailer p'), signature = document.querySelector('.message .signature');
+        const style = getComputedStyle(note), background = getComputedStyle(document.body).backgroundColor;
+        const lum = (c) => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(x => { x /= 255;
+            return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+            return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+        const a = lum(style.color), b = lum(background);
+        // The footer's content edge is the article's own side padding edge (where the header row ends, #1561).
+        const edge = (f) => f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight);
+        const headerRight = document.querySelector('.message .header').getBoundingClientRect().right;
+        const footer = { right: edge(document.querySelector('.message .trailer')) };
+        const bubble = document.querySelector('.message .quoted-bubble').getBoundingClientRect();
+        // The note's text itself (not its box) must never touch the pill, even when it wraps or the pill drops to its own line.
+        const range = document.createRange(); range.selectNodeContents(note);
+        const touches = [...range.getClientRects()].some((r) => r.left < bubble.right - 0.5 && r.right > bubble.left + 0.5
+            && r.top < bubble.bottom - 0.5 && r.bottom > bubble.top + 0.5);
+        // The second message has a note and no count: the note is against the footer's right edge (#1561).
+        const lastFooter = { right: edge([...document.querySelectorAll('.message .trailer')].pop()) };
+        const lastNote = [...document.querySelectorAll('.message .trailer p')].pop().getBoundingClientRect();
+        return JSON.stringify([
+            parseFloat(style.fontSize), parseFloat(getComputedStyle(signature).fontSize),
+            style.textAlign === 'right' || style.textAlign === 'end' ? 1 : 0, style.fontStyle === 'italic' ? 1 : 0,
+            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), !touches && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
+            Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
+            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
+            Math.abs(lastFooter.right - lastNote.right), Math.abs(headerRight - footer.right),
+            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontWeight),
+            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).borderTopWidth)]);
+        """
+    }
+
+    @Test func editedNoteIsSmallRightAlignedAndReadable() async {
+        var token = 60
+        for dark in [false, true] {
+            for root in roots + [53] {  // 53 px: the largest accessibility size, where the note wraps next to the pill
+                for percent in [70, 100, 130, 200] {
+                    token += 1
+                    let (controller, recorder) = makeController(transport: imageTransport())
+                    recorder.window?.overrideUserInterfaceStyle = dark ? .dark : .light
+                    controller.textScale = TextScale(percent: percent)
+                    controller.show(floorDocument(token: token))
+                    guard await until({ recorder.ready == [token] }) else { Issue.record("not ready"); continue }
+                    let json = (try? await evaluate(trailerProbe(rootPixels: root), in: controller)) as? String ?? "[]"
+                    let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
+                    guard seen.count == 13 else { Issue.record("seen: \(json)"); continue }
+                    let label = "dark \(dark), root \(seen[7]), \(percent) %: \(seen)"
+                    let expected = min(seen[1], max(0.7 * Double(percent) / 100 * 15 / 17 * seen[7], 11))
+                    #expect(abs(seen[0] - expected) < 0.05, "\(label): expected \(expected) px")
+                    #expect(seen[0] <= seen[1] + 0.01, "\(label): larger than the signature")
+                    #expect(seen[2] == 1, "\(label): not right-aligned")
+                    #expect(seen[3] == 1, "\(label): not italic")
+                    #expect(seen[4] >= 4.5, "\(label): contrast")
+                    #expect(seen[5] == 1, "\(label): overlaps the pill")
+                    #expect(seen[6] < 0.5, "\(label): the pill left the right edge of the footer")
+                    #expect(seen[10] < 0.5, "\(label): the footer's right edge is not the header row's")
+                    #expect(seen[9] < 0.5, "\(label): without a count the note is not against the right edge")
+                    #expect(seen[8] <= seen[0] + 0.01, "\(label): the pill is larger than the note")
+                    #expect(seen[8] >= min(seen[0], 11) - 0.01, "\(label): the pill is under the 11 px floor")
+                    if seen[0] > 11.5 {
+                        #expect(seen[8] < seen[0] - 0.1, "\(label): above the floor the pill is not smaller than the note")
+                    }
+                    // Operator, 2026-12-01: the pill was too present. Regular weight and a hairline border keep it quieter than the note.
+                    #expect(seen[11] <= 400, "\(label): the pill text is bold")
+                    #expect(seen[12] <= 1, "\(label): the pill border is thicker than 1 px")
                 }
             }
         }

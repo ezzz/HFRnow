@@ -18,11 +18,18 @@ public actor HFRSession: HTTPTransport {
     /// Value of `md_user` with which the server says the session is logged out (`MultisManager.m:55`).
     public static let loggedOutMarker = "deleted"
 
-    private let urlSession: URLSession
-    private let cookieStorage: HTTPCookieStorage
-    private let transport: URLSessionTransport
+    private let connection: SessionConnection
+    private var urlSession: URLSession { connection.urlSession }
+    private var cookieStorage: HTTPCookieStorage { connection.cookieStorage }
+    private var transport: URLSessionTransport { connection.transport }
     /// Where requests may go: the forum in production, one host in tests.
     let hosts: SessionHostPolicy
+    /// The connections this session's probes send through (#1398); a probe shares its source's pool.
+    package nonisolated let probeConnections: ProbeConnectionPool
+    /// Whether `connection` came from `probeConnections` and goes back there when this session is released.
+    private let isProbe: Bool
+    /// Set once an exchange threw: its task may still answer, so the connection is never given to another probe.
+    private var exchangeFailed = false
 
     /// The anti-CSRF token every POST needs (HFR-PROTOCOL §5); nil until known.
     public private(set) var hashCheck: String?
@@ -30,6 +37,13 @@ public actor HFRSession: HTTPTransport {
     /// Moves once per login this session installed; a request that reads it before and after knows whether a login landed
     /// in between, even one of the same account with the same token (issue #340).
     public private(set) var loginGeneration = 0
+
+    /// The last session check HFR confirmed for the login this session holds (#1424), which a gated write may reuse for a
+    /// short window. Set only by a valid check, in the actor turn that adopts it; dropped by a login, a cookie change that
+    /// moves the identity, emptying the jar, and every check or gated write that did not succeed.
+    package private(set) var confirmedCheck: ConfirmedSessionCheck?
+    /// Moves on every drop of `confirmedCheck`: a check that started before a drop cannot record its verdict after it.
+    package private(set) var confirmedCheckEpoch = 0
 
     /// Creates a session with its own jar holding `cookies` (expired ones skipped) and the last known `hashCheck`.
     public init(cookies: [StoredCookie] = [], hashCheck: String? = nil, now: Date = Date()) {
@@ -42,36 +56,32 @@ public actor HFRSession: HTTPTransport {
         cookies: [StoredCookie], hashCheck: String?, now: Date,
         configuration base: URLSessionConfiguration, hosts: SessionHostPolicy
     ) {
-        // `URLSession.configuration` is one stored object on Linux (a copy per read on Darwin): write a copy, so the
-        // configuration a caller passes, another session's included (`probe`), is never changed.
-        guard let configuration = base.copy() as? URLSessionConfiguration else {
-            preconditionFailure("URLSessionConfiguration.copy() returned another type")
-        }
-        // A fresh ephemeral configuration gets its own in-memory jar on every platform (never `.shared`), and it is the
-        // only public way to obtain one: corelibs has no public `HTTPCookieStorage` initializer.
-        guard let storage = URLSessionConfiguration.ephemeral.httpCookieStorage else {
-            preconditionFailure("URLSessionConfiguration.ephemeral provides no cookie storage")
-        }
-        storage.cookieAcceptPolicy = HTTPCookie.AcceptPolicy.always
-        configuration.httpCookieStorage = storage
-        configuration.httpCookieAcceptPolicy = .always
-        configuration.httpShouldSetCookies = true
-        // Pages and credentials of one account must not be reused for another: no shared cache or credential store.
-        configuration.urlCache = nil
-        configuration.urlCredentialStorage = nil
-        let urlSession = URLSession(
-            configuration: configuration, delegate: HostPolicyRedirectDelegate(policy: hosts), delegateQueue: nil
-        )
-        self.urlSession = urlSession
+        connection = SessionConnection(configuration: base, hosts: hosts)
+        probeConnections = ProbeConnectionPool(configuration: base, hosts: hosts)
+        isProbe = false
         self.hosts = hosts
-        self.cookieStorage = storage
-        self.transport = URLSessionTransport(session: urlSession)
         self.hashCheck = Self.normalizedHashCheck(hashCheck)
-        Self.install(cookies, in: storage, now: now)
+        Self.install(cookies, in: connection.cookieStorage, now: now)
+    }
+
+    /// A probe of `pool`: a connection taken from it (jar emptied), seeded with `cookies`, no `hash_check`.
+    private init(probeOf pool: ProbeConnectionPool, cookies: [StoredCookie], now: Date) {
+        connection = pool.checkOut()
+        probeConnections = pool
+        isProbe = true
+        hosts = pool.hosts
+        hashCheck = nil
+        Self.install(cookies, in: connection.cookieStorage, now: now)
     }
 
     deinit {
-        urlSession.finishTasksAndInvalidate()
+        // Nothing can send through this session any more: a probe's connection serves the next probe, unless an
+        // exchange threw (its task may still be running).
+        if isProbe {
+            probeConnections.checkIn(connection, reusable: !exchangeFailed)
+        } else {
+            connection.invalidate()
+        }
     }
 
     /// Whether this session's configuration still names its own jar (tests: a probe must not change it, #320).
@@ -81,9 +91,11 @@ public actor HFRSession: HTTPTransport {
 
     /// A fresh session holding `cookies`, with this session's host policy and network settings but its own jar and no
     /// `hash_check`: what a session check sends its request through, so a test session restricted to the loopback host
-    /// never yields a probe that may reach the forum (#320).
+    /// never yields a probe that may reach the forum (#320). Its `URLSession` is recycled from earlier probes of this
+    /// account once they are released, with an emptied jar, so that a check can reuse a connection an earlier probe left open
+    /// (#1398; the handshakes saved are to be measured on a device, #893).
     package nonisolated func probe(cookies: [StoredCookie], now: Date) -> HFRSession {
-        HFRSession(cookies: cookies, hashCheck: nil, now: now, configuration: urlSession.configuration, hosts: hosts)
+        HFRSession(probeOf: probeConnections, cookies: cookies, now: now)
     }
 
     // MARK: - Transport
@@ -97,7 +109,12 @@ public actor HFRSession: HTTPTransport {
         guard hosts.allows(request.url) else {
             throw .invalidRequest(reason: "An account session only contacts hardware.fr")
         }
-        return try await transport.perform(request)
+        do {
+            return try await transport.perform(request)
+        } catch {
+            exchangeFailed = true
+            throw error
+        }
     }
 
     // MARK: - hash_check
@@ -113,6 +130,33 @@ public actor HFRSession: HTTPTransport {
     public func advanceLoginGeneration() {
         // Wrapping: the fences only compare generations for equality, the count itself is never used.
         loginGeneration &+= 1
+        clearConfirmedCheck()
+    }
+
+    // MARK: - Confirmed check
+
+    /// Records that HFR confirmed `identity`'s login of generation `loginGeneration` by a check started at `start` (#1424),
+    /// unless the confirmed check was dropped since that check started (`epoch` is the `confirmedCheckEpoch` it read).
+    package func recordConfirmedCheck(identity: String, loginGeneration: Int, epoch: Int, start: ContinuousClock.Instant) {
+        guard epoch == confirmedCheckEpoch else { return }
+        confirmedCheck = ConfirmedSessionCheck(identity: identity, loginGeneration: loginGeneration, start: start)
+    }
+
+    /// Forgets the confirmed check, and fences out every check in flight: the next gated write asks HFR again.
+    package func clearConfirmedCheck() {
+        confirmedCheck = nil
+        // Wrapping: only compared for equality, as `loginGeneration`.
+        confirmedCheckEpoch &+= 1
+    }
+
+    /// Whether a check HFR confirmed less than `window` before `instant` covers the login this session holds at `now`:
+    /// same usable `md_user` (a response's `Set-Cookie` can change it without `mergeCookies`), same login generation. A
+    /// check recorded after `instant` (one that ended while this caller waited) covers nothing: the caller asks again.
+    package func holdsRecentConfirmedCheck(at instant: ContinuousClock.Instant, window: Duration, now: Date) -> Bool {
+        guard let confirmedCheck, let identity = userKey(now: now) else { return false }
+        let elapsed = confirmedCheck.start.duration(to: instant)
+        return confirmedCheck.identity == identity && confirmedCheck.loginGeneration == loginGeneration
+            && elapsed >= .zero && elapsed < window
     }
 
     // MARK: - Cookies
@@ -129,7 +173,10 @@ public actor HFRSession: HTTPTransport {
     /// cookies were installed (Foundation rejects malformed ones).
     @discardableResult
     public func mergeCookies(_ cookies: [StoredCookie], now: Date = Date()) -> Int {
-        Self.install(cookies, in: cookieStorage, now: now)
+        let installed = Self.install(cookies, in: cookieStorage, now: now)
+        // A logout by cookie (`deleted`, removal) or another `md_user` ends the confirmed login, even if it comes back later.
+        if let confirmedCheck, userKey(now: now) != confirmedCheck.identity { clearConfirmedCheck() }
+        return installed
     }
 
     /// Empties the jar, then installs `cookies`. Returns how many were installed.
@@ -142,6 +189,7 @@ public actor HFRSession: HTTPTransport {
     /// Empties the jar (the `hash_check` is kept; it is replaced at the next login).
     public func removeAllCookies() {
         for cookie in cookieStorage.cookies ?? [] { cookieStorage.deleteCookie(cookie) }
+        clearConfirmedCheck()
     }
 
     // MARK: - Identity
@@ -251,4 +299,30 @@ public actor HFRSession: HTTPTransport {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
         return trimmed
     }
+}
+
+// MARK: - Member id
+
+extension HFRSession {
+    /// Name of the member-id cookie (`StoredCookie.memberIDName`, #1420).
+    public static let memberIDCookieName = StoredCookie.memberIDName
+
+    /// True when the jar holds a live `md_id` (`StoredCookie.isLiveMemberID`): what a profile request needs besides the
+    /// login (#1420).
+    public func holdsMemberID(now: Date = Date()) -> Bool {
+        cookies(now: now).contains { $0.isLiveMemberID(at: now) }
+    }
+}
+
+// MARK: - Confirmed check
+
+/// A session check HFR confirmed (#1424): whose login, which login generation, and when the check started.
+package struct ConfirmedSessionCheck: Sendable, Equatable {
+    /// The `md_user` value the check confirmed.
+    package let identity: String
+    /// The session's login generation when the check started; a login installed since moves it.
+    package let loginGeneration: Int
+    /// When the check started, before its request left, so the window never outlasts the answer. Monotonic: a wall clock
+    /// set back or ahead never stretches the window.
+    package let start: ContinuousClock.Instant
 }

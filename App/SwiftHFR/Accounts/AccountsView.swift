@@ -38,10 +38,10 @@ struct AccountsView: View {
                         }
                     }
                     if accounts.storeProblem == nil {
-                        Section {
+                        ThemedSection {
                             Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
                         } footer: {
-                            Text(Self.footer).themedSectionHeader()
+                            Text(Self.footer)
                         }
                     }
                 }
@@ -150,7 +150,7 @@ struct AccountRowView: View {
                         if let status = AccountRowView.statusText(row.status, expiry: row.sessionExpiry) {
                             Text(status)
                                 .scaledFont(.footnote)
-                                .foregroundStyle(row.status == .expired ? AccessibleColors.errorText : Color.secondary)
+                                .foregroundStyle(row.status == .expired ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(Color.secondary))
                         }
                     }
                     Spacer(minLength: 0)
@@ -163,7 +163,7 @@ struct AccountRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if row.status == .expired {
+            if row.offersRelogin {
                 Button("Se reconnecter", action: onRelogin)
                     .buttonStyle(.bordered)
             }

@@ -37,12 +37,12 @@ import Testing
             "HFRswiftGlobalTopicListFlag",
             "icon_previous", "icon_revert_asked",
             // LOT-166: the two seasonal toggles, new.
-            "season.automatic", "season.animations", "season.noel.activeYear",
+            "season.automatic", "season.animations", "season.fir", "season.noel.activeYear", "season.samain.activeYear",
             // #903: the Réglages › Expérimental switches, new.
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
             "experimental.denseRows", "experimental.imageLoadingChoice",
             // #1003: the first activation of « Chargement des images », new.
-            "experimental.imageLoadingChoice.started",
+            "experimental.imageLoadingChoice.started", "experimental.pageBubble", "experimental.uploaderV2",
             // LOT-140: the background MP check interval, new.
             "mp_check_interval",
             // #1060: the « Notifications » switch of Réglages › Notifications MP, new.
@@ -67,7 +67,7 @@ import Testing
         #expect(store.value(for: SettingKey.textSizeScale) == .percent100)
         #expect(store.value(for: SettingKey.haptics))
         #expect(store.value(for: SettingKey.landscapeMode) == .galerieMessage)
-        #expect(store.value(for: SettingKey.appIconName) == "superblue")
+        #expect(store.value(for: SettingKey.appIconName) == "glass-h")
         #expect(store.value(for: SettingKey.appIconPrevious) == nil)
         #expect(store.value(for: SettingKey.appIconRevertAsked) == nil)
         #expect(store.value(for: SettingKey.privateMessageBadge))
@@ -95,6 +95,7 @@ import Testing
         #expect(store.value(for: SettingKey.rehostMaxDimension) == .px1200)
         #expect(store.value(for: SettingKey.seasonalThemesAutomatic))
         #expect(store.value(for: SettingKey.seasonalAnimations))
+        #expect(store.value(for: SettingKey.seasonalFir))
         #expect(store.value(for: SettingKey.noelActiveYear) == nil)
         // #903: every experimental switch is off; the modern composer too since #855 delivered legacy's.
         #expect(!store.value(for: SettingKey.experimentalModernComposer))
@@ -103,6 +104,8 @@ import Testing
         #expect(!store.value(for: SettingKey.experimentalDenseRows))
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoice))
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoiceStarted), "#1003: no activation yet")
+        #expect(!store.value(for: SettingKey.experimentalPageBubble), "#1690: the page bubble is off by default")
+        #expect(!store.value(for: SettingKey.experimentalUploaderV2), "#1754: the default uploader stays")
     }
 
     /// LOT-166: one set of Noël keys per season, named after its year (THEMES.md §5), all empty at first.

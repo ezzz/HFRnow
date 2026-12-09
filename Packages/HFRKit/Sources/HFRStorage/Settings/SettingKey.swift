@@ -70,8 +70,9 @@ public enum SettingKey {
         default: LandscapeMode.galerieMessage,
         fallback: { _ in .galerieMessage }
     )
-    /// `icon`: alternate icon name (`superblue`, `classic`, `classic-red`, `redface`, `redface-blue`, `beta`, `blue`, `white`).
-    public static let appIconName = Setting.string("icon", default: "superblue")
+    /// `icon`: the `AppIconOption` raw value (`superblue`, `classic`, `glass-h`, …). Nothing stored reads as `glass-h`, « H plein
+    /// cadre » (#1663, operator 2026-12-04); a stored `superblue` is « Défaut », now an alternate icon.
+    public static let appIconName = Setting.string("icon", default: "glass-h")
     /// `icon_previous` (LOT-189, new key): the `icon` value an app-chosen dated icon replaced, for the "Revenir à l'icône
     /// précédente ?" question. Nothing stored when no dated icon is active. A property of the device: never synced.
     public static let appIconPrevious = Setting.optionalString("icon_previous")
@@ -135,8 +136,8 @@ public enum SettingKey {
     /// `theme_light_style` (#1213, new): Blanc (today's light look) or Doux (warm, low glare). Device-only, like the dark style: how a
     /// screen looks in light is a property of the screen (ADR 0013 matrix E).
     public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
-    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nil or an id no bundled theme has reads as Legacy, and is
-    /// left in the store. Device-only, like the dark style (ADR 0013 matrix E).
+    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored reads as « OG clair »
+    /// (#1663), an id no bundled theme has as Legacy, and is left in the store. Device-only, like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
 
     // MARK: Messages
@@ -159,8 +160,8 @@ public enum SettingKey {
         decode: { SettingCoercion.string($0).map { $0 == "double" } },
         encode: { .string($0 ? "double" : "default") }
     )
-    /// `embedded_videos`.
-    public static let embeddedVideos = Setting.stringEnum("embedded_videos", default: EmbeddedVideosMode.inlinePlayer)
+    /// `embedded_videos`. Synced like `display_sig` (operator, 2026-11-29, #1148; ADR 0013 Amendment 6).
+    public static let embeddedVideos = Setting.stringEnum("embedded_videos", default: EmbeddedVideosMode.inlinePlayer).synced
     /// `display_sig`: `yes`/`no`; the legacy test is `isEqualToString:@"yes"`.
     public static let displaySignatures = Setting(
         key: "display_sig",
@@ -222,9 +223,17 @@ public enum SettingKey {
     public static let seasonalThemesAutomatic = Setting.bool("season.automatic", default: true)
     /// `season.animations` (new): seasonal animations play (THEMES.md §4); off counts as Reduce Motion. Device-only.
     public static let seasonalAnimations = Setting.bool("season.animations", default: true)
+    /// `season.fir` (#1616): « Sapin et cadeau ». The fir was removed (operator, 2026-12-04, #1652): the key is no longer shown nor
+    /// read by the app, and stays here so a store written by a build that had it still decodes. Device-only.
+    public static let seasonalFir = Setting.bool("season.fir", default: true)
     /// `season.noel.activeYear` (new): the season whose Noël theme is on, so a theme left on any number of years ago is restored.
     public static let noelActiveYear = Setting<Int?>(
         key: "season.noel.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
+    )
+    /// `season.samain.activeYear` (LOT-191, new): the season whose Spooktober theme is on, so a theme left on any number of years
+    /// ago is restored. Device-only.
+    public static let samainActiveYear = Setting<Int?>(
+        key: "season.samain.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
     )
 
     // MARK: Experimental (#903)
@@ -243,6 +252,12 @@ public enum SettingKey {
     /// `experimental.imageLoadingChoice` (new, #903/#902): the Jamais / Wi-Fi uniquement / Toujours choice of image loading.
     /// Device-only.
     public static let experimentalImageLoadingChoice = Setting.bool("experimental.imageLoadingChoice", default: false)
+    /// `experimental.pageBubble` (new, #903/#1690): the « N / M » page bubble at the end of the reader's page. Off by default
+    /// (operator, 2026-12-07): the bar is legacy's, without it. Device-only.
+    public static let experimentalPageBubble = Setting.bool("experimental.pageBubble", default: false)
+    /// `experimental.uploaderV2` (new, #903/#1754): « Uploader img3 v2 », a retention chosen at upload, the remaining lifetime
+    /// in the history and a delete through the host's link (ADR 0013 Amendment 8). Off by default. Device-only.
+    public static let experimentalUploaderV2 = Setting.bool("experimental.uploaderV2", default: false)
     /// `experimental.imageLoadingChoice.started` (new, #1003): « Chargement des images » was turned on once since #1003, so
     /// its first activation has reset the choice to « Toujours » and later ones keep the member's. Absent or unreadable reads
     /// as false: the next activation is a first one. Device-only.
@@ -269,8 +284,10 @@ public enum SettingKey {
         nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
         mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
-        seasonalThemesAutomatic, seasonalAnimations, noelActiveYear, experimentalModernComposer, experimentalSearchTab,
-        experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted
+        seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
+        experimentalSearchTab,
+        experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
+        experimentalPageBubble, experimentalUploaderV2
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.

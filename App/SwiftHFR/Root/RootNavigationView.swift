@@ -4,7 +4,9 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MainWindow.swift (RootTabView.usesSidebarRoot) @ 87fe0d1c (`:1380-1388`, the same at 2fe43da3
 // `:1357-1365`), and its tab root on a landscape Pro Max (`compactTabRoot`, #431) @ 87fe0d1c. Differences: none in the
-// condition (GAP-210, GAP-215, LOT-147); the fold handoff is the shared `RootModel` (GAP-217, see `RootModel.rootSwapped`).
+// condition (GAP-210, GAP-215, LOT-147); the fold handoff is the shared `RootModel` (GAP-217, see `RootModel.rootSwapped`); while
+// the window is away (#1404) the root built is kept and the condition is applied on return, where legacy swaps at once
+// (`.onChange(of: usesSidebarRoot)`, `MainWindow.swift:1747-1749` @ 87fe0d1c), also for the app-switcher snapshots.
 /// The root navigation: the legacy bottom tab bar, or the legacy sidebar on a regular-width iPad and on a phone regular in both
 /// dimensions (the iPhone Duo unfolded). A compact-width iPad (Slide Over, Split View), the Duo's cover screen and a
 /// landscape Pro Max get the tab bar, as legacy.
@@ -39,6 +41,8 @@ struct RootNavigationView: View {
 
     var body: some View {
         RootLayout(model: model, environment: environment)
+        // Above the root, so the root and its lists know when the window is away (#1404).
+        .tracksSceneAway()
         .task { await model.forums.loadIfNeeded() }
         // A re-login in place keeps this root (same session object): the lists ask again whether the account is signed in (#1195).
         .onChange(of: accounts?.currentSessionChanges) {
@@ -80,6 +84,7 @@ struct RootNavigationView: View {
         .onDisappear {
             model.categories.filtering.cancel()
             model.favorites.filtering.cancel()
+            model.readerFiltering.cancel()
         }
     }
 
@@ -144,8 +149,8 @@ struct RootNavigationView: View {
 extension EnvironmentValues {
     /// The idiom `TabSplitWidth` decides for; nil is the device's. Tests set it to check both rules on one simulator.
     @Entry var tabSplitIdiom: UIUserInterfaceIdiom?
-    /// The idiom `RootLayout` and `RootSidebarView` decide for; nil is the device's. Tests set it to check the iPhone Duo rules on
-    /// any simulator.
+    /// The idiom of the scene; nil is the device's. Tests set it to check the iPhone Duo rules on any simulator, and `RootLayout`
+    /// publishes the one it decided to everything below it, so the placements (the composer's, #1549) read it, not the device.
     @Entry var rootLayoutIdiom: UIUserInterfaceIdiom?
 }
 
@@ -165,11 +170,19 @@ struct RootLayout: View {
     /// The split root was shown on a `.phone` since launch: only a foldable does that (`hasShownExpandedPhoneLayout`,
     /// `MainWindow.swift:1365`, `:1685-1691` @ 87fe0d1c; memory only, see `PhoneDisplayPolicy.displayKind`).
     @State private var hasShownExpandedPhoneLayout = false
+    /// The window is away (#1404, `SceneAwayTracking`): iOS lays it out in other size classes for the app-switcher snapshots,
+    /// which must not swap the roots (a swap rebuilds the lists, whose appearance loads them).
+    @Environment(\.sceneIsAway) private var isAway
+    /// The root last built, kept while away; a root first built while away follows the size classes until one is built.
+    @State private var builtSidebarRoot = false
+    @State private var hasBuiltRoot = false
     private static let isFoldableModel = PhoneDisplayPolicy.isFoldableModel(PhoneDisplayPolicy.currentModelIdentifier)
 
     var body: some View {
         let idiom = idiomOverride ?? UIDevice.current.userInterfaceIdiom
-        let usesSidebarRoot = RootNavigationView.usesSidebarRoot(idiom: idiom, horizontal: horizontal, vertical: vertical)
+        let sizeClassesWant = RootNavigationView.usesSidebarRoot(idiom: idiom, horizontal: horizontal, vertical: vertical)
+        // Away, the root built stays; back on screen the size classes decide again, so a fold made meanwhile swaps then.
+        let usesSidebarRoot = isAway && hasBuiltRoot ? builtSidebarRoot : sizeClassesWant
         // Which iPhone Duo display the scene is on (`phoneDisplayKind`, `MainWindow.swift:1398-1408` @ 87fe0d1c).
         let displayKind = PhoneDisplayPolicy.displayKind(
             isPhone: idiom == .phone, usesSidebarRoot: usesSidebarRoot,
@@ -187,14 +200,32 @@ struct RootLayout: View {
             }
         }
         .environment(\.rootHasTabBar, !usesSidebarRoot)
+        // The idiom this root decided on, for the placements below it (the composer's, #1549): not a second read of the device.
+        .environment(\.rootLayoutIdiom, idiom)
         .environment(\.phoneDisplayKind, displayKind)
-        .onGeometryChange(for: WindowShape.self) { proxy in
-            WindowShape(
-                isPortrait: proxy.size.height > proxy.size.width,
-                horizontalSafeAreaInset: max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing)
-            )
-        } action: { windowShape = $0 }
+        .environment(
+            \.barsInSideColumn,
+            PhoneDisplayPolicy.barsInSideColumn(isPhone: idiom == .phone, kind: displayKind, window: windowShape)
+        )
+        // Measured on a layer laid out under the keyboard (the geometry read inside `ignoresSafeArea`, which is what gets the
+        // larger frame): the roots' own frame ends at the keyboard's top, and a keyboard raised on the Duo's inner screen in
+        // portrait (the docked composer, #1568) made it wider than tall, read as landscape: the split brought its list column
+        // back over the reader, dimmed, and moved the bars to the side column (operator's device check of #1574).
+        .background {
+            Color.clear
+                .onGeometryChange(for: WindowShape.self) { proxy in
+                    let insets = proxy.safeAreaInsets
+                    return WindowShape(
+                        isPortrait: proxy.size.height > proxy.size.width,
+                        horizontalSafeAreaInset: max(insets.leading, insets.trailing),
+                        hasOneSidedInset: (insets.leading > 0) != (insets.trailing > 0)
+                    )
+                } action: { windowShape = $0 }
+                .ignoresSafeArea(.keyboard)
+        }
         .onChange(of: usesSidebarRoot, initial: true) { _, isSidebarRoot in
+            builtSidebarRoot = isSidebarRoot
+            hasBuiltRoot = true
             // Remembered until the app quits, so the cover screen is recognised even if the other signals miss.
             if isSidebarRoot, idiom == .phone { hasShownExpandedPhoneLayout = true }
         }
@@ -217,8 +248,11 @@ struct TabSplitWidth: ViewModifier {
 
     func body(content: Content) -> some View {
         let idiom = idiomOverride ?? UIDevice.current.userInterfaceIdiom
-        return content.environment(
-            \.horizontalSizeClass, RootNavigationView.tabSplitSizeClass(idiom: idiom, horizontal: horizontal, vertical: vertical)
-        )
+        let sizeClass = RootNavigationView.tabSplitSizeClass(idiom: idiom, horizontal: horizontal, vertical: vertical)
+        // A compact class is a collapsed split, a stack: a tapped row is on its way to the push (#1679). Decided here, once, for
+        // every column: a row inside a column reads its own traits, which an expanded split sets per column.
+        return content
+            .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.rowSelectionIsTransient, sizeClass == .compact)
     }
 }

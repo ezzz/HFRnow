@@ -8,7 +8,7 @@ extension HFREndpoint {
     /// daterange` then `jour, mois, annee` only for a start date. The text is lowercased and sent as typed:
     /// the banned-word policy (Q-7) belongs to the caller. The session must be cookie-less (LOT-042); an unknown
     /// `hash_check` may be passed empty, as legacy did when it had none.
-    public static func globalSearch(_ query: GlobalSearchQuery, hashCheck: String) throws -> HTTPRequest {
+    public static func globalSearch(_ query: GlobalSearchQuery, hashCheck: String) throws(NetworkError) -> HTTPRequest {
         guard !query.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw NetworkError.invalidRequest(reason: "empty search text")
         }
@@ -46,7 +46,7 @@ extension HFREndpoint {
     ///
     /// Fields in this order, empty optional ones left out: `hash_check, p, post, cat, word, spseudo, filter=1,
     /// firstnum, currentnum`. Redirects are not followed: the answer's `Location` header is the result.
-    public static func topicSearch(_ query: TopicSearchQuery, hashCheck: String) throws -> HTTPRequest {
+    public static func topicSearch(_ query: TopicSearchQuery, hashCheck: String) throws(NetworkError) -> HTTPRequest {
         let hasWord = !query.word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hasAuthor = !query.author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard hasWord || hasAuthor else { throw NetworkError.invalidRequest(reason: "no search criterion") }

@@ -1,0 +1,15 @@
+{
+  "id": "U04f",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "<image.url of U04>",
+  "url": "<image.url of U04>",
+  "final_url": "<image.url of U04>",
+  "status": 404,
+  "content_type": "text/html; charset=iso-8859-1",
+  "date": "Tue, 08 Dec 2026 05:35:19 GMT",
+  "redirects": [],
+  "set_cookie_names": [],
+  "note": "U04's image.url after U04c: deleted; 236 bytes, 2026-12-08 (#1752)",
+  "private": false
+}

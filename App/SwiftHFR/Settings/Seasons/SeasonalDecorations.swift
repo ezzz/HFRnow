@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Port of Classes/HFRNavigationController.m (userThemeDidChange, refreshTheme: the animated "snow" image behind the navigation
 // bar, `:85-90, 134-139`) and Classes/HFRplusAppDelegate.m (setTheme `:363-388`, the snow block at 382-388) @ 87fe0d1c.
@@ -19,20 +20,27 @@ private struct SeasonalDecorationsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // The Samain art on the screens' backgrounds fades while the witch sweeps (`SamainBackdrop`).
+            .environment(\.seasonalDecorationsHidden, model.packing.hidesDecorations)
             .overlay {
-                // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play.
-                if model.drawnTheme == .noelSoft {
+                // Drawn until the packing elves have taken it down (PR 3); they fade while the elves play. Noël abusé has them too
+                // (#1617): it forces the dark appearance, so its flakes are white on its green.
+                if model.drawsNoelSnow {
                     ZStack {
                         NoelSnowLayer(falls: model.snowFalls && !reduceMotion)
                         NoelBottomDrifts()
                     }
+                    // The keyboard moves none of it: the pile stays where it is (#1625).
+                    .ignoresSafeArea(.keyboard)
                     .opacity(model.packing.hidesDecorations ? 0 : 1)
                     .animation(.easeIn(duration: NoelPackingModel.duration * 0.6), value: model.packing.hidesDecorations)
                 }
             }
-            // The sleigh crosses on any theme (25–26/12, automatic themes off); the small objects in Noël soft only.
+            // The sleigh crosses on any theme (25–26/12, automatic themes off); the small objects in Noël soft and Noël abusé.
             .overlay { NoelBand { NoelCrossingLayer(seasonal: model, isCovered: isCovered) } }
             .overlay { NoelBand { NoelPackingLayer(seasonal: model, isCovered: isCovered) } }
+            // 14 July, on any theme (LOT-194).
+            .overlay { NoelBand { FeteNationaleLayer(seasonal: model, isCovered: isCovered) } }
     }
 }
 
@@ -54,7 +62,9 @@ struct NoelBand<Content: View>: View {
 }
 
 /// Light falling snow, in the band between the bars (`NoelBand`), so that no button, badge, status bar or home
-/// indicator is covered (THEMES.md §4 rule 9); never touched, never read by VoiceOver.
+/// indicator is covered (THEMES.md §4 rule 9); never touched, never read by VoiceOver. The flakes are a Core Animation emitter
+/// (`SnowEmitterView`), so they fall on at the same pace while a list or the reader scrolls, with no main-thread work per frame
+/// (#1616, LESSONS 49).
 struct NoelSnowLayer: View {
     /// Flakes fall; without it (Reduce Motion, « Animations de saison » off) none is drawn. Piled snow is static and drawn apart
     /// (`NoelSnowPile.swift`), off the rows' text.
@@ -62,20 +72,22 @@ struct NoelSnowLayer: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    private let scroll = SeasonalScrollActivity.shared
-
-    /// Flakes stop while the scene is not active, in Low Power Mode and while a list or the reader scrolls (THEMES.md §4 rule 8).
-    static func isPaused(active: Bool, lowPower: Bool, scrolling: Bool) -> Bool { !active || lowPower || scrolling }
 
     var body: some View {
         NoelBand {
             if falls {
-                let paused = Self.isPaused(active: scenePhase == .active, lowPower: lowPower, scrolling: scroll.isScrolling)
-                Snowfall(color: flakeColor, paused: paused)
+                SnowEmitterView(
+                    color: flakeColor, paused: SnowEmission.isPaused(active: scenePhase == .active, lowPower: lowPower)
+                )
+                .transition(.opacity)
             } else {
                 Color.clear
             }
         }
+        // Flakes that come back after Reduce Motion or the setting was off fade in instead of appearing at once.
+        .animation(.easeIn(duration: 0.6), value: falls)
+        // The keyboard resizes nothing: a new band size would lay the flakes out again (#1616).
+        .ignoresSafeArea(.keyboard)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {
@@ -86,28 +98,7 @@ struct NoelSnowLayer: View {
     }
 
     /// A blue-grey in light, so flakes show on white; white in dark (≥ 3:1 on the dark surfaces, THEMES.md §4 rule 7).
-    private var flakeColor: Color {
-        scheme == .dark ? .white : Color(red: 0.55, green: 0.66, blue: 0.80)
-    }
-}
-
-/// The falling flakes, redrawn at 30 frames per second at most and not at all while `paused` (inactive, Low Power Mode,
-/// scrolling).
-private struct Snowfall: View {
-    let color: Color
-    let paused: Bool
-    private let field = SnowField.light
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused)) { timeline in
-            Canvas { context, size in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                for (flake, point) in zip(field.flakes, field.positions(at: time, in: size)) {
-                    let side = flake.radius * 2
-                    let rect = CGRect(x: point.x - flake.radius, y: point.y - flake.radius, width: side, height: side)
-                    context.fill(Path(ellipseIn: rect), with: .color(color.opacity(flake.opacity)))
-                }
-            }
-        }
+    private var flakeColor: UIColor {
+        scheme == .dark ? .white : UIColor(red: 0.55, green: 0.66, blue: 0.80, alpha: 1)
     }
 }

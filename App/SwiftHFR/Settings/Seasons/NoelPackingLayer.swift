@@ -7,64 +7,35 @@ import UIKit
 struct NoelPackingLayer: View {
     let seasonal: SeasonalThemeModel
     let isCovered: @MainActor () -> Bool
-    @State private var scene = UUID()
-    @State private var keyboardVisible = false
-    @State private var window = WindowReference()
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var scene = SceneScreen()
 
     private var packing: NoelPackingModel { seasonal.packing }
 
     var body: some View {
         GeometryReader { proxy in
-            if packing.isPlaying(in: scene) {
-                NoelElves(area: proxy.size, windowHeight: window.window?.bounds.height ?? proxy.size.height) {
-                    packing.finish()
+            if packing.isPlaying(in: scene.id) {
+                let windowHeight = scene.window.window?.bounds.height ?? proxy.size.height
+                // Noël's elves, or Samain's witch sweeping the decorations away (LOT-191).
+                switch PackingOverlay(theme: packing.current?.theme) {
+                case .witch: WitchSweep(area: proxy.size, windowHeight: windowHeight) { packing.finish() }
+                case .elves: NoelElves(area: proxy.size, windowHeight: windowHeight) { packing.finish() }
                 }
             }
         }
-        .background(WindowReader(reference: window))
         .task(id: packing.current != nil) {
-            await watch()
-        }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillShowNotification) {
-                keyboardVisible = true
-                packing.screenChanged(for: scene, screen: screen)
+            await packing.overlay.watch(scene: scene, duration: NoelPackingModel.duration) {
+                seasonal.dropOverlaysOutOfSeason()
+                return packing.start(for: scene.id, screen: scene.state, animationsAllowed: seasonal.animationsAllowed) != nil
+            } announce: {
+                AccessibilityNotification.Announcement("Allez on remballe").post()
             }
         }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidHideNotification) {
-                keyboardVisible = false
-            }
-        }
-        // Each scene reports its own phase: only an active scene plays the elves, and another window leaving never ends them.
-        .onChange(of: scenePhase, initial: true) { _, phase in packing.sceneChanged(scene, active: phase == .active) }
-        .onDisappear { packing.release(scene: scene) }
-    }
-
-    private var screen: SeasonalThemeModel.ScreenState {
-        SeasonalThemeModel.ScreenState(isCovered: isCovered(), isPresenting: window.isPresenting, isKeyboardVisible: keyboardVisible)
-    }
-
-    /// Asks until the packing starts here (or another scene, or nothing, takes it), plays it to its end, and asks again if it
-    /// was cut in its first second and waits to replay.
-    private func watch() async {
-        while !Task.isCancelled, packing.current != nil {
-            guard packing.start(for: scene, screen: screen, animationsAllowed: seasonal.animationsAllowed) != nil else {
-                try? await Task.sleep(for: .milliseconds(500))
-                continue
-            }
-            // The overlay is hidden from VoiceOver (rule 6): its words are announced instead, once per packing, not per replay.
-            if packing.shouldAnnounce() { AccessibilityNotification.Announcement("Allez on remballe").post() }
-            let end = Date().addingTimeInterval(NoelPackingModel.duration)
-            while !Task.isCancelled, packing.isPlaying(in: scene), Date() < end {
-                try? await Task.sleep(for: .milliseconds(250))
-                packing.screenChanged(for: scene, screen: screen)
-            }
-            // Played to the end on a clear screen: done. Cut, it waits to replay or is held; the loop asks again, and a held
-            // theme goes once this screen is clear.
-            if packing.isPlaying(in: scene) { packing.finish() }
-        }
+        .sceneScreenWatch(
+            scene, isCovered: isCovered,
+            onKeyboardShow: { packing.screenChanged(for: scene.id, screen: scene.state) },
+            onPhase: { packing.sceneChanged(scene.id, active: $0) },
+            onRelease: { packing.release(scene: scene.id) }
+        )
     }
 }
 

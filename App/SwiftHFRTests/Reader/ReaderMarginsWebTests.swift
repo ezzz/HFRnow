@@ -5,7 +5,8 @@ import Testing
 import UIKit
 
 /// #1038 in the real reader: the signature text sits at the message text's left inset while its dotted rule starts at the
-/// message edge, the text has legacy's right padding (`div[id^=para] { padding-right: 10px }`, `style-liste-light.css:505-509`,
+/// message edge, the text ends legacy's 10 px from the message edge
+/// (`div[id^=para] { padding-right: 10px }`, `style-liste-light.css:505-509`,
 /// `style-liste-dark.css:506-509`, `style-liste-oled.css:502-505` @ 87fe0d1c), and no rule frames a quote (legacy:
 /// `border: none; border-left`, `style-liste-dark.css:296-300`).
 @MainActor
@@ -32,7 +33,8 @@ struct ReaderMarginsWebTests: ReaderWebTesting {
         )
     }
 
-    /// [signature text left minus message text left, signature rule left minus article left, content padding-right,
+    /// [signature text left minus message text left, signature rule left minus article left,
+    ///  right inset of the text from the article's edge (px at a 17 px body),
     ///  signature text right edge minus message text right edge, quote and container and cell top/bottom border widths (sum)
     ///  plus the number of visible `hr` (HFR writes two in a quote),
     ///  signature rule right minus article right].
@@ -48,7 +50,8 @@ struct ReaderMarginsWebTests: ReaderWebTesting {
         const shown = (h) => { const x = getComputedStyle(h); return x.visibility !== 'hidden' && x.display !== 'none'; };
         const rules = [...document.querySelectorAll('hr')].filter(shown).length;
         const textRight = content.getBoundingClientRect().right - parseFloat(cs.paddingRight);
-        return JSON.stringify([sigLeft - textLeft, box.left - article.left, parseFloat(cs.paddingRight),
+        const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return JSON.stringify([sigLeft - textLeft, box.left - article.left, (article.right - textRight) / root * 17,
                                (box.right - parseFloat(ss.paddingRight)) - textRight, framing + rules, box.right - article.right]);
         """
 
@@ -67,7 +70,7 @@ struct ReaderMarginsWebTests: ReaderWebTesting {
         guard seen.count == 6 else { return }
         #expect(abs(seen[0]) < 0.5, "signature text is \(seen[0]) px from the message text's left")
         #expect(abs(seen[1]) < 0.5, "the dotted rule starts \(seen[1]) px from the article's left edge")
-        #expect(seen[2] == 10, "right padding of the text: \(seen[2])")
+        #expect(abs(seen[2] - 10) < 0.1, "right inset of the text: \(seen[2])")
         #expect(abs(seen[3]) < 0.5, "signature and text share the right inset: \(seen[3])")
         #expect(seen[4] == 0, "a quote has no rule above or below: \(seen[4])")
         #expect(abs(seen[5]) < 0.5, "the dotted rule ends \(seen[5]) px from the article's right edge")

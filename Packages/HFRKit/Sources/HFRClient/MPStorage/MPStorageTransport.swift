@@ -60,7 +60,15 @@ public struct MPStorageTransport: Sendable {
     /// - Throws: the errors of `findThread`, `read` and posting, and `notFoundAfterCreation`. An error of the search or
     ///   read after the confirmed POST means the thread exists: calling `create` again returns it as `.existing`.
     public func create(stamp: MPStorageStamp, in session: HFRSession) async throws(MPStorageTransportError) -> MPStorageCreation {
-        try await create(stamp: stamp, through: session)
+        try await create(stamp: stamp, searching: true, through: session)
+    }
+
+    /// `create(stamp:in:)`, with the search before the POST skipped when `searching` is false: the caller's own search found
+    /// no thread seconds ago (#1395). The search after the POST always runs.
+    public func create(
+        stamp: MPStorageStamp, searching: Bool, in session: HFRSession
+    ) async throws(MPStorageTransportError) -> MPStorageCreation {
+        try await create(stamp: stamp, searching: searching, through: session)
     }
 }
 
@@ -68,10 +76,10 @@ public struct MPStorageTransport: Sendable {
 
 extension MPStorageTransport {
     func findThread(through session: any PostingSession) async throws(MPStorageTransportError) -> Int? {
-        let first = try Self.endpoint { () throws -> HTTPRequest in try HFREndpoint.privateMessages(page: 1) }
+        let first = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateMessages(page: 1) }
         func fetch(_ url: URL) async throws(MPStorageTransportError) -> MPStorageThreadSearch {
             let response = try await Self.get(.get(url), through: session)
-            guard PostingFlow.isForumPage(response.url) else { throw .unexpectedPage }
+            guard ForumOrigin.isForumPage(response.url) else { throw .unexpectedPage }
             do throws(ListPageFailure) {
                 return try MPStoragePageParser.findThread(in: response.decodedText().text, pageURL: response.url.absoluteString)
             } catch {
@@ -115,7 +123,7 @@ extension MPStorageTransport {
             guard let path = navigation.nextPath else { return nil }
             guard
                 navigation.current > previous,
-                let next = HFREndpoint.absoluteURL(href: path), PostingFlow.isForumPage(next)
+                let next = HFREndpoint.absoluteURL(href: path), ForumOrigin.isForumPage(next)
             else { throw .unexpectedPage }
             previous = navigation.current
             url = next
@@ -130,10 +138,10 @@ extension MPStorageTransport {
     /// The storage message of thread `post`, from its first page: its `numreponse` and the account's edit link. A first
     /// message without that link is another member's (`RU1`, `R44`): `editLinkMissing`.
     func locate(post: Int, through session: any PostingSession) async throws(MPStorageTransportError) -> MPStorageLocation {
-        let request = try Self.endpoint { () throws -> HTTPRequest in try HFREndpoint.privateThreadFirstPage(post: post) }
+        let request = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateThreadFirstPage(post: post) }
         let response = try await Self.get(request, through: session)
         // Not followed: a redirect answer is somewhere else than the thread asked for.
-        guard PostingFlow.isForumPage(response.url), !(300..<400).contains(response.statusCode) else {
+        guard ForumOrigin.isForumPage(response.url), !(300..<400).contains(response.statusCode) else {
             throw .unexpectedPage
         }
         // Locate only: the document comes from the edit form, so a page HFR renders unlike the stored text still reads.
@@ -176,13 +184,13 @@ extension MPStorageTransport {
         return MPStorageSaveResult(snapshot: stored, conflicts: merged.conflicts, wrote: true)
     }
 
-    func create(stamp: MPStorageStamp, through session: any PostingSession) async throws(MPStorageTransportError)
-        -> MPStorageCreation {
-        if let post = try await findThread(through: session) {
+    func create(stamp: MPStorageStamp, searching: Bool = true, through session: any PostingSession)
+        async throws(MPStorageTransportError) -> MPStorageCreation {
+        if searching, let post = try await findThread(through: session) {
             return .existing(try await read(post: post, through: session))
         }
         let text = try Self.encode(Self.emptyDocument(stamp: stamp))
-        let request = try Self.endpoint { () throws -> HTTPRequest in
+        let request = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in
             try HFREndpoint.newPrivateMessageForm(to: MPStorageDocument.recipient)
         }
         do {

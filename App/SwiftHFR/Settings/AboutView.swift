@@ -23,34 +23,11 @@ struct AboutView: View {
             ThemedSection("Version") {
                 VersionRow()
             }
-            Section {
-                Group {
-                    ForEach(AboutTopicLink.allCases, id: \.self) { link in
-                        Button { model.selected = link } label: {
-                            HStack {
-                                Label(link.title, systemImage: "bubble.left.and.text.bubble.right")
-                                    .foregroundStyle(Color.primary)
-                                Spacer()
-                                Image(systemName: "chevron.forward")
-                                    .scaledFont(.footnote).fontWeight(.semibold)
-                                    .foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                }.themedListRow()
-            } header: {
-                Text("Sujets HFR+").themedSectionHeader()
-            } footer: {
-                Text("Les sujets de l'app sur le forum, ouverts dans l'app.").themedSectionHeader()
-            }
-            // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
-            Section {
-                Group {
-                    Text(AboutContact.notice).scaledFont(.footnote).foregroundStyle(.secondary)
-                    Button { model.openForumContact() } label: {
+            ThemedSection("Sujets HFR+") {
+                ForEach(AboutTopicLink.allCases, id: \.self) { link in
+                    Button { model.selected = link } label: {
                         HStack {
-                            Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
+                            Label(link.title, systemImage: "bubble.left.and.text.bubble.right")
                                 .foregroundStyle(Color.primary)
                             Spacer()
                             Image(systemName: "chevron.forward")
@@ -59,19 +36,34 @@ struct AboutView: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                }.themedListRow()
-            } header: {
-                Text("Nous contacter").themedSectionHeader()
+                }
+            } footer: {
+                Text("Les sujets de l'app sur le forum, ouverts dans l'app.")
+            }
+            // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
+            ThemedSection("Nous contacter") {
+                Text(AboutContact.notice).scaledFont(.footnote).foregroundStyle(.secondary)
+                Button { model.openForumContact() } label: {
+                    HStack {
+                        Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
+                            .foregroundStyle(Color.primary)
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .scaledFont(.footnote).fontWeight(.semibold)
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
             Section {
-                Group {
+                ThemedRows {
                     NavigationLink { ChangelogView().appScreenBackground() } label: {
                         Label("Nouveautés", systemImage: "sparkles")
                     }
                     NavigationLink { StaticPageView(page: .credits).appScreenBackground() } label: {
                         Label(StaticPage.credits.title, systemImage: "info.circle")
                     }
-                }.themedListRow()
+                }
             }
         }
         .navigationTitle(StaticPage.credits.title)
@@ -80,7 +72,7 @@ struct AboutView: View {
             if let reader = model.reader(for: link) {
                 TopicReaderView(model: reader, services: services, composer: composer)
             } else {
-                ContentUnavailableView("Sujet introuvable", systemImage: "questionmark.folder").appScreenBackground()
+                ReaderUnavailableView(title: "Sujet introuvable")
             }
         }
     }
@@ -95,7 +87,7 @@ struct ChangelogView: View {
         List {
             if let changelog {
                 if changelog.entries.isEmpty {
-                    ContentUnavailableView("Aucune nouveauté", systemImage: "sparkles").themedListRow()
+                    ThemedRows { ContentUnavailableView("Aucune nouveauté", systemImage: "sparkles") }
                 }
                 ForEach(changelog.sections, id: \.self) { section in
                     ThemedSection(verbatim: section.title) {

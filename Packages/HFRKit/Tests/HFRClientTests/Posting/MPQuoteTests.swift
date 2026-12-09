@@ -20,7 +20,7 @@ struct MPQuoteTests {
     func linksAccepted(file: String) throws {
         let links = try Self.quoteLinks(file)
         #expect(!links.isEmpty)
-        #expect(links.allSatisfy { PostingFlow.isForumPage($0) && $0.path() == "/message.php" })
+        #expect(links.allSatisfy { ForumOrigin.isForumPage($0) && $0.path() == "/message.php" })
         #expect(links.allSatisfy { HFRURL.queryValue(named: "cat", in: $0.absoluteString) == "prive" })
     }
 

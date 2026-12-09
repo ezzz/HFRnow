@@ -44,6 +44,8 @@ struct PostingCaptureTests {
             try await flow.reply("fixture-test 2, line 1", with: form)
         }
         let get = try #require(outcome.requests.first)
+        // A confirmed post leaves the confirmed check of the gated writes alone (#1424).
+        #expect(outcome.clearedChecks == 0)
         #expect(get.method == .get)
         #expect(get.timeout == 60)
         #expect(get.timeout == PostingFlow.formTimeout)

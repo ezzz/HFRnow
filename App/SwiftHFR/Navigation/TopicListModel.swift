@@ -55,7 +55,7 @@ struct TopicListContent: Sendable, Equatable {
         groups = [TopicGroup(id: "topics", title: nil, topics: page.topics)]
         self.page = page.navigation.current
         hasNext = page.navigation.nextPath != nil
-        pageCount = max(page.navigation.last, page.navigation.current + (hasNext ? 1 : 0))
+        pageCount = PagerPageCount.lowerBound(last: page.navigation.last, current: page.navigation.current, hasNext: hasNext)
         pageCountIsExact = page.navigation.isExact || !hasNext
         emptyReason = Self.reason(isEmpty: page.topics.isEmpty, notice: page.notice, isLoggedIn: isLoggedIn)
         newTopicPath = page.newTopicPath
@@ -88,7 +88,7 @@ struct TopicListContent: Sendable, Equatable {
 /// Refresh reloads the page on screen, not page 1, keeps the rows meanwhile and after a failure (LOTS "Issues to open" #6).
 @MainActor
 @Observable
-final class TopicListModel {
+final class TopicListModel: PagedList {
     let source: TopicSource
     let loader = ContentLoader<TopicListContent>()
 
@@ -104,6 +104,9 @@ final class TopicListModel {
 
     /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists.
     let favorites: FavoritesOptionsModel?
+    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the menu and VoiceOver
+    /// entry but leave the row's look as legacy's (`isSuperFavorite` reads `favorites`).
+    let superFavoriteOptions: FavoritesOptionsModel?
     /// The flag writes of the current account (LOT-125); nil when logged out, which hides "Supprimer".
     let flagActions: TopicFlagActions?
 
@@ -117,12 +120,21 @@ final class TopicListModel {
     var removedFlags: [TopicSummary.ID: Int] = [:]
     /// Counts the row marks, so a load knows which ones its page already holds (one that left before a mark does not).
     var rowActionSerial = 0
+    /// Rows HFR confirmed added to the favourites from the list (#869), with the `rowActionSerial` of the confirmation; the
+    /// later of this and `removedFlags` is the row's state until a load that starts after both.
+    var addedFavorites: [TopicSummary.ID: Int] = [:]
     /// Rows whose flag removal is in flight: offered once, never twice.
     var removingFlags: Set<TopicSummary.ID> = []
+    /// Rows whose favourite addition is in flight (#869): offered once, never twice.
+    var addingFavorites: Set<TopicSummary.ID> = []
     /// Why the last row action did not end as asked, in French; the row stays as it was.
     var actionFailure: String?
+    /// Which row action `actionFailure` is about: its alert's title and « Réessayer » follow it.
+    var actionFailureKind = RowActionFailure.flagRemoval
     /// The row whose removal failed with nothing sent and may work if sent again: the failure offers « Réessayer » (#1056).
     var retryableRemoval: TopicSummary?
+    /// The row whose favourite addition failed with nothing sent and may work if sent again (#869).
+    var retryableAddition: TopicSummary?
 
     /// The Tous / Favoris / Suivis / Lus choice shared by the lists that offer it; nil where there is none.
     let topicFilter: TopicFilterModel?
@@ -136,55 +148,32 @@ final class TopicListModel {
     private let dataSource: any ForumDataSource
     private let isLoggedIn: @Sendable () async -> Bool
 
-    /// Creates the model; `isLoggedIn` is read when a load starts. `favorites` applies to the flags and favourites sources only,
-    /// `topicFilter` to a category's list.
+    // Internal only so `TopicListModel+Groups.swift` can hold `displayedGroups` (this file is near its length limit): that file is
+    // their only writer.
+    /// The last `displayedGroups` and what they were computed from (#1510).
+    @ObservationIgnored var groupsMemo: (key: TopicListGroupsKey, groups: [TopicGroup])?
+    /// The filter the load in flight was started for (#1393): a state change that moves `wantedFilter` while that load runs must
+    /// not start a second load for it.
+    @ObservationIgnored private var filterInFlight: TopicListFilter?
+    #if DEBUG
+    /// Test seam (#1510): how many times `displayedGroups` was computed rather than kept.
+    @ObservationIgnored var groupings = 0
+    #endif
+
+    /// Creates the model; `isLoggedIn` is read when a load starts. `favorites` lays out the flags and favourites sources only
+    /// (and gives the super-favourites when `superFavorites` is nil), `topicFilter` applies to a category's list.
     init(
         source: TopicSource, dataSource: any ForumDataSource, isLoggedIn: @escaping @Sendable () async -> Bool = { false },
-        favorites: FavoritesOptionsModel? = nil, flagActions: TopicFlagActions? = nil, topicFilter: TopicFilterModel? = nil
+        favorites: FavoritesOptionsModel? = nil, superFavorites: FavoritesOptionsModel? = nil, flagActions: TopicFlagActions? = nil,
+        topicFilter: TopicFilterModel? = nil
     ) {
         self.source = source
         self.dataSource = dataSource
         self.isLoggedIn = isLoggedIn
         self.topicFilter = source.supportsFlagFilter ? topicFilter : nil
         self.favorites = source.isFavoritesList ? favorites : nil
+        self.superFavoriteOptions = superFavorites ?? favorites
         self.flagActions = flagActions
-    }
-
-    /// The groups to show: the loaded ones, laid out by the favourites options when there are some. On flags and favourites
-    /// a row whose flag was removed leaves the list (legacy `removeTopic`); a forum row stays, without its flag.
-    var displayedGroups: [TopicGroup] {
-        guard let content = loader.value else { return [] }
-        let groups: [TopicGroup]
-        if let favorites, let page = content.favoritesPage { groups = favorites.groups(for: page) } else { groups = content.groups }
-        // « Non lus » with nothing unread left (#1058): no row, so no empty header either, whatever the empty-sections setting says.
-        if showsNoUnreadFavorites { return [] }
-        guard source.isFavoritesList, !removedFlags.isEmpty else { return groups }
-        return groups.map { group in
-            var group = group
-            group.topics.removeAll { removedFlags[$0.id] != nil }
-            if group.topics.isEmpty { group.isCollapsible = false }
-            return group
-        }
-    }
-
-    /// The page has topics but the options hide every section: the screen says so instead of looking empty.
-    var allSectionsHidden: Bool {
-        guard let content = loader.value, content.favoritesPage != nil, !content.isEmpty else { return false }
-        return displayedGroups.isEmpty
-    }
-
-    /// A row of the favourites page shows unread pages and still has its flag (#1058): « Non lus » can have something to show.
-    var hasUnreadFavoriteRows: Bool {
-        guard let page = loader.value?.favoritesPage else { return false }
-        return page.sections.contains { $0.topics.contains { FavoritesPresentation.isUnread($0) && removedFlags[$0.id] == nil } }
-    }
-
-    /// « Non lus » is on, the page has favourites and none is unread (#1058): the screen says so instead of listing nothing or
-    /// empty headers. An unread row inside a folded section counts as unread, so this is false then.
-    var showsNoUnreadFavorites: Bool {
-        guard favorites?.unreadOnly == true, let content = loader.value else { return false }
-        guard content.favoritesPage != nil, !content.isEmpty else { return false }
-        return !hasUnreadFavoriteRows
     }
 
     /// Whether `topic` is a super-favourite (tinted row).
@@ -206,11 +195,12 @@ final class TopicListModel {
 
     /// Page on screen; 1 before the first load.
     var currentPage: Int { loader.value?.page ?? 1 }
-    var canGoToPrevious: Bool { source.isPaged && currentPage > 1 && !loader.isLoading }
     /// Pages in the list and whether that is the real last page; 1 and true before the first load.
     var pageCount: Int { loader.value?.pageCount ?? 1 }
     var pageCountIsExact: Bool { loader.value?.pageCountIsExact ?? true }
-    var canGoToNext: Bool { source.isPaged && (loader.value?.hasNext ?? false) && !loader.isLoading }
+    var hasNext: Bool { loader.value?.hasNext ?? false }
+    var isLoadingPage: Bool { loader.isLoading }
+    var isPaged: Bool { source.isPaged }
 
     /// The new-topic composer the page on screen links to (legacy "+" button, `MainWindow.swift:748-757` @ 2440d79, enabled
     /// when `newTopicURL`, GAP-098, read from `md_btn_new_topic`, exists); nil before a load, on flags and favourites, in the private
@@ -276,13 +266,15 @@ final class TopicListModel {
     /// Favourites refresh on their own only with "Actualisation automatique" (`favorites_auto_refresh`, legacy default off):
     /// otherwise the list is refreshed by pull or by the refresh action.
     func onAppear() async {
-        await favorites?.reload()
+        // The super-favourites too on a forum list (#869): its menu label reads them.
+        await superFavoriteOptions?.reload()
         if loader.value == nil {
             await loadIfNeeded()
         } else if pageSessionChanges != sessionChanges {
             // Loaded before a re-login or an expiry in place: signed-in state, filter and notices are those of then (#1195).
             await load(page: 1)
-        } else if wantedFilter != loadedFilter {
+        } else if wantedFilter != loadedFilter, filterInFlight != wantedFilter {
+            // (Not while a load for it runs, #1393: a sub-forum's first load changes `wantedFilter` and asks for it itself.)
             // The choice changed here or in another list: HFR's page for it starts at 1 (legacy reloads on every change).
             await load(page: 1)
         } else if !source.isPaged, !loader.isLoading, favorites?.autoRefresh ?? true {
@@ -296,32 +288,13 @@ final class TopicListModel {
     /// Asks again for the last page that was asked for (after a failure).
     func retry() async { await load(page: requestedPage) }
 
-    func goToNextPage() async { if canGoToNext { await load(page: currentPage + 1) } }
-    func goToPreviousPage() async { if canGoToPrevious { await load(page: currentPage - 1) } }
-    func goToFirstPage() async { if canGoToPrevious { await load(page: 1) } }
-    /// Offered only when `pageCount` is the real last page.
-    var canGoToLast: Bool { canGoToNext && (loader.value?.pageCountIsExact ?? false) }
-    func goToLastPage() async { if canGoToLast { await load(page: pageCount) } }
-    /// Exactly HFR page `page`; clamped to 1...`pageCount` unless that is only a lower bound.
-    func goToPage(_ page: Int) async {
-        guard source.isPaged, !loader.isLoading else { return }
-        let target = pageCountIsExact ? min(max(page, 1), pageCount) : max(page, 1)
-        if target != currentPage { await load(page: target) }
-    }
-
-    /// What the pager's page menu asks for (#980); the same rules as the MP list's (#968).
-    func perform(_ jump: PagerJump) async {
-        switch jump {
-        case .first: await goToFirstPage()
-        case .previous: await goToPreviousPage()
-        case .next: await goToNextPage()
-        case .last: await goToLastPage()
-        case .page(let page): await goToPage(page)
-        }
-    }
+    /// A topic list has no search past a page: `exact` changes nothing.
+    func loadPage(_ page: Int, exact: Bool) async { await load(page: page) }
 
     private func load(page: Int) async {
         requestedPage = page
+        // What this load asks for, so `onAppear` does not ask again for it (#1393).
+        filterInFlight = wantedFilter
         // Marks made from here on are newer than the page this load brings: they outlive it.
         let startedAfter = rowActionSerial
         let source = source
@@ -361,6 +334,8 @@ final class TopicListModel {
                 return TopicListContent(favorites: try await dataSource.favorites(filter: .favorites), isLoggedIn: loggedIn)
             }
         }
+        // A superseding load is still running (`isLoading`) and keeps its own filter; a finished or failed one frees `onAppear`.
+        if !loader.isLoading { filterInFlight = nil }
         // Only the page this call put on screen reconciles: a superseded load (its page dropped) or a failed one changes nothing.
         guard applied else { return }
         pageSessionChanges = startedUnder
@@ -369,6 +344,7 @@ final class TopicListModel {
         // them in the rows it replaced on reload). A mark made while it was in flight stays: the page may predate it.
         markedRead = markedRead.filter { $0.value > startedAfter }
         removedFlags = removedFlags.filter { $0.value > startedAfter }
+        addedFavorites = addedFavorites.filter { $0.value > startedAfter }
         if let page = loader.value?.favoritesPage {
             await favorites?.prune(to: page)
             await favorites?.placePendingSuperFavorites(from: page)

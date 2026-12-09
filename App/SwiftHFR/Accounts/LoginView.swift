@@ -34,38 +34,36 @@ struct LoginView: View {
     var body: some View {
         LoginStack(presentation: presentation) {
             Form {
-                Section {
-                    Group {
-                        TextField("Pseudo", text: $model.pseudo)
-                            .textContentType(.username)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .disabled(!model.canEditPseudo)
-                            .focused($focusedField, equals: .pseudo)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .password }
-                        SecureField("Mot de passe", text: $model.password)
-                            .textContentType(.password)
-                            .focused($focusedField, equals: .password)
-                            .submitLabel(.go)
-                            .onSubmit { model.submit() }
-                    }.themedListRow()
+                ThemedSection {
+                    TextField("Pseudo", text: $model.pseudo)
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .disabled(!model.canEditPseudo)
+                        .focused($focusedField, equals: .pseudo)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .password }
+                    SecureField("Mot de passe", text: $model.password)
+                        .textContentType(.password)
+                        .focused($focusedField, equals: .password)
+                        .submitLabel(.go)
+                        .onSubmit { model.submit() }
                 } footer: {
                     Group {
                         if case .existing = model.target {
                             Text("Saisis le mot de passe de ce compte pour renouveler sa session.")
                         }
-                    }.themedSectionHeader()
+                    }
                 }
 
                 if let message = model.errorMessage {
                     Section {
-                        StatusLabel(text: message, symbol: "exclamationmark.triangle.fill", tint: .red).themedListRow()
+                        ThemedRows { StatusLabel(text: message, symbol: "exclamationmark.triangle.fill", tint: .red) }
                     }
                 }
 
                 Section {
-                    Group {
+                    ThemedRows {
                         Button {
                             model.submit()
                         } label: {
@@ -80,7 +78,7 @@ struct LoginView: View {
                             }
                         }
                         .disabled(!model.canSubmit)
-                    }.themedListRow()
+                    }
                 }
             }
             .navigationTitle(model.canEditPseudo ? "Ajouter un compte" : "Se reconnecter")

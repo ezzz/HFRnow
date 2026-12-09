@@ -22,8 +22,15 @@ extension TopicListView {
     /// large-title visibility, when given.
     func counting<Value>(_ part: RenderPart, _ value: Value, title: TitleVisibility? = nil) -> Value {
         #if DEBUG
-        Self.renders[ObjectIdentifier(model), default: [:]][part, default: 0] += 1
         if let title { Self.titleVisibilities[ObjectIdentifier(model)] = title }
+        #endif
+        return Self.count(part, for: model, value)
+    }
+
+    /// Passes `value` through; a debug build also counts one build of `part` for the list of `model` (a row counts itself, #1510).
+    static func count<Value>(_ part: RenderPart, for model: TopicListModel, _ value: Value) -> Value {
+        #if DEBUG
+        renders[ObjectIdentifier(model), default: [:]][part, default: 0] += 1
         #endif
         return value
     }

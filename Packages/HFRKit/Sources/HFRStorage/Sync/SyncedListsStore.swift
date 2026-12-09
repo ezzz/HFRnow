@@ -34,23 +34,6 @@ public actor SyncedListsStore {
         case graceEnded
     }
 
-    /// The local stores, by the prefix of their cloud keys.
-    enum Slot: String, CaseIterable {
-        case allowlist
-        case superFavorites = "superfavorites"
-        case smileyFavorites = "smileyfavorites"
-        case positions
-        case rehostHistory = "rehosthistory"
-
-        /// Whether the store holds one list for the device (its cloud key is its raw value), not one per account.
-        var isGlobal: Bool { self == .allowlist || self == .rehostHistory }
-
-        /// Whether `key` is the cloud key of one of this store's lists.
-        func owns(_ key: String) -> Bool {
-            isGlobal ? key == rawValue : key.hasPrefix("\(rawValue).")
-        }
-    }
-
     let cloud: any SyncedKeyValueStore
     let pseudoLists: PseudoListStore
     let superFavorites: SuperFavoritesStore
@@ -72,6 +55,8 @@ public actor SyncedListsStore {
     var unsaved: [String: SyncQuarantineEntry] = [:]
     /// Per cloud key, the digest of the list last synced (`SyncedListsDeviceState.synced`).
     var synced: [String: String] = [:]
+    /// The account erases (`SyncedListsStore+Erase.swift`, #1595).
+    var erase = EraseState()
     /// Whether the device file lags behind the owner, the stale stores or the digests: the sync then pauses, since
     /// the next launch would read an older owner.
     var stateUnsaved = false
@@ -90,6 +75,10 @@ public actor SyncedListsStore {
     public internal(set) var quotaViolations: Set<String> = []
     /// Accounts whose cloud keys would exceed `maximumKeyLength`: their lists stay on the device.
     public internal(set) var unsyncedAccounts: Set<String> = []
+    /// Whether the last look found no Apple ID (a nil identity token). Nothing syncs then; the app can log it, since the
+    /// token is the iCloud Drive identity and has not been checked against the key-value store on a device (#1596).
+    /// With an unreadable device file the sync stops at launch and the flag is set only there.
+    public internal(set) var noAppleIDSeen = false
     /// Why the device state file could not be read or written, or nil. Unreadable, it stops the sync: the owner of the
     /// local lists is unknown, so nothing may be pushed.
     public internal(set) var deviceStateFailure: SmallStoreError?
@@ -151,7 +140,7 @@ public actor SyncedListsStore {
             }
             isRunning = true
             for await event in events {
-                await handle(event)
+                await handleUnlessErasing(event)
             }
             positionsTimer?.cancel()
             group.cancelAll()
@@ -171,6 +160,7 @@ public actor SyncedListsStore {
 
     /// The launch: the device file is read, an Apple ID change made meanwhile is handled, then the initial-sync rule.
     func start() async {
+        _ = appleIDSeen()
         guard let document = device.document() else {
             deviceStateFailure = device.failure()
             return
@@ -179,9 +169,10 @@ public actor SyncedListsStore {
         owner = document.owner
         stale = document.stale
         synced = document.synced
+        erase.pending = document.erasures
         purge()
         await settleStaleStores()
-        guard let current = cloud.accountIdentity() else { return }
+        guard let current = appleIDSeen() else { return }
         guard let owner else {
             // No owner yet: the lists made without an Apple ID seed this one (ADR 0013 §5 step 2).
             setOwner(current)
@@ -205,6 +196,7 @@ public actor SyncedListsStore {
         // the store kept for the latest one and replace the local list with it.
         if case .cloud(let change) = event, change.reason == .quotaViolation { refused(change.keys) }
         await catchUp()
+        settlePendingErasures()
         switch event {
         case .cloud(let change):
             await handle(change)
@@ -302,9 +294,16 @@ public actor SyncedListsStore {
         return cloud.isCurrentAccount(owner)
     }
 
+    /// The current identity token, recording whether there is one (`noAppleIDSeen`).
+    private func appleIDSeen() -> String? {
+        let identity = cloud.accountIdentity()
+        noAppleIDSeen = identity == nil
+        return identity
+    }
+
     func accountChanged() async {
         // Signed out: the lists stay and nothing is pushed until an Apple ID signs in (Amendment 2).
-        guard let current = cloud.accountIdentity() else { return }
+        guard let current = appleIDSeen() else { return }
         if let owner, !cloud.isCurrentAccount(owner) {
             await switchOwner(from: owner, to: current)
         } else if owner == nil {

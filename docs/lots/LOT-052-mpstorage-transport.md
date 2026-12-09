@@ -51,7 +51,7 @@ storage it is; legacy used the main account's cookies, `:696-698, 772-774`).
    is `notVerified(readBack: <its error>)`. Either way, save again: `save` re-reads and merges. LOT-048's errors are
    `posting(_)`; `posting(.unconfirmed)` may have been stored. A stale location (thread deleted from another device) is
    `posting(.formUnavailable)` here, not `notAddressed` (the edit form's answer for it is not captured): find again.
-4. **Create** — `create(stamp:)`: find first, and an existing thread is read and returned as `.existing` (no POST: a
+4. **Create** — `create(stamp:)`: find first (skipped by `create(stamp:searching: false)` when the sync loop's own search found nothing under 2 min ago, #1395; a thread another device creates in that window is duplicated, as in legacy `MPStorage.m:88-110` @ 87fe0d1c), and an existing thread is read and returned as `.existing` (no POST: a
    retry after an unconfirmed creation, or another device's thread). Otherwise GET
    `HFREndpoint.newPrivateMessageForm(to: "MultiMP")` and LOT-048 `newPrivateMessage(to: "MultiMP", subject:, text:)`
    with legacy's empty document (`:740`: one `0.1` entry, three empty sections, every level stamped with `stamp`).

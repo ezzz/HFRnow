@@ -4,6 +4,8 @@ import SwiftUI
 struct LoadFailureView: View {
     let error: ListLoadError
     let retry: () async -> Void
+    /// Opens the login of the current account; nil when there is none, and the failure keeps its retry (#1531).
+    var relogin: (() -> Void)?
 
     var body: some View {
         ContentUnavailableView {
@@ -11,8 +13,14 @@ struct LoadFailureView: View {
         } description: {
             Text(error.detail)
         } actions: {
-            Button("Réessayer") { Task { await retry() } }
-                .appProminentButtonStyle()
+            switch error.action(canRelogin: relogin != nil) {
+            case .retry:
+                Button(FailureAction.retry.title) { Task { await retry() } }
+                    .appProminentButtonStyle()
+            case .relogin:
+                Button(FailureAction.relogin.title) { relogin?() }
+                    .appProminentButtonStyle()
+            }
         }
     }
 }
@@ -21,6 +29,8 @@ struct LoadFailureView: View {
 struct LoadFailureBanner: View {
     let error: ListLoadError
     let retry: () async -> Void
+    /// Opens the login of the current account; nil when there is none, and the failure keeps its retry (#1531).
+    var relogin: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -30,7 +40,10 @@ struct LoadFailureBanner: View {
                 Text(error.detail).scaledFont(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Réessayer") { Task { await retry() } }
+            switch error.action(canRelogin: relogin != nil) {
+            case .retry: Button(FailureAction.retry.title) { Task { await retry() } }
+            case .relogin: Button(FailureAction.relogin.title) { relogin?() }
+            }
         }
         .padding(12)
         .floatingCard()

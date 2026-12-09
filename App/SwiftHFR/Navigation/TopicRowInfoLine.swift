@@ -44,9 +44,10 @@ enum TopicRowInfoLine {
         return String(format: "%02d/%02d/%02d", parts.day ?? 0, parts.month ?? 0, (parts.year ?? 0) % 100)
     }
 
-    private static var parisCalendar: Calendar {
+    /// Built once (#1501): a row older than a day used to build a calendar at each evaluation.
+    private static let parisCalendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Paris") ?? .gmt
         return calendar
-    }
+    }()
 }

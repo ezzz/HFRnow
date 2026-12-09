@@ -14,7 +14,7 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct ReaderDockedComposerInsetsHostedTests {
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func thePageUnderADockedComposerAtItsCapEndsAtBothBars() async throws {
         // The space a keyboard leaves on a phone (a window of this size has no safe area): the capped card (six lines with no
         // keyboard measured) and the page's former 135 pt minimum do not fit together under the navigation bar.
@@ -44,7 +44,7 @@ struct ReaderDockedComposerInsetsHostedTests {
 
     /// #1207's pull icons over a page on screen, once the review of #1377 moved them to overlays: a pull at either end draws its
     /// icon, at the top under the navigation bar and at the bottom (an overlay of a view that builds nothing draws nothing).
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone))
+    @Test(.enabled { await TestDevice.isPhone })
     func bothPullIconsShowOverAShownPage() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let hosted = try await Self.host(frame: scene.effectiveGeometry.coordinateSpace.bounds)
@@ -56,7 +56,7 @@ struct ReaderDockedComposerInsetsHostedTests {
         reader.pullTop = 1
         reader.pullBottom = 1
         var changed: [CGFloat] = []
-        _ = await Self.until {
+        await until(every: .milliseconds(50)) {
             changed = PixelSnapshot(window).map { rest.changedRows(in: $0, aroundX: window.bounds.midX) } ?? []
             return changed.contains { $0 < window.bounds.midY } && changed.contains { $0 > window.bounds.midY }
         }
@@ -107,13 +107,13 @@ extension ReaderDockedComposerInsetsHostedTests {
     fileprivate static func settle(window: UIWindow, webView: WKWebView, box: InsetsFramesBox) async throws {
         var last: [CGFloat] = []
         var steady = 0
-        for _ in 0..<200 where steady < 4 {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             let insets = webView.scrollView.contentInset
             let now = [insets.top, insets.bottom, box.frames[.card]?.minY ?? -1, box.layout.text]
             steady = box.layout.text > ComposerCardLayout.maximumLines * box.layout.line && now == last ? steady + 1 : 0
             last = now
+            return steady >= 4
         }
         try #require(steady >= 4, "never settled: card \(String(describing: box.frames[.card])), text \(box.layout.text)")
     }
@@ -126,11 +126,6 @@ extension ReaderDockedComposerInsetsHostedTests {
         let feedback = { HostedAccessibility.elements(under: window).first { $0.accessibilityLabel == text } }
         try #require(await until { feedback() != nil }, "the confirmation is shown")
         return try #require(feedback()).accessibilityFrame
-    }
-
-    fileprivate static func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<300 where !condition() { try? await Task.sleep(for: .milliseconds(50)) }
-        return condition()
     }
 
     fileprivate static func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {

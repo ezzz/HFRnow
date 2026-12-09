@@ -5,7 +5,7 @@
 - **Issue:** #214
 
 ## Legacy sources
-- `HFRswift/Swift/AppSettingsView.swift:40-80` @ 2440d79: `AppIconOption` (eight values, `alternateIconName`), `:92` `@AppStorage("haptics")` (default true), `:94` `@AppStorage("icon")` (default `superblue`), `:178` `hasAlternateIconSupport`, `:213-224` `applyIconSelection` (`UIApplication.setAlternateIconName`, error shown in an alert), `:357-365` the toggle and the picker, `:524` `onChange(of: iconValue)`.
+- `HFRswift/Swift/AppSettingsView.swift:40-80` @ 2440d79: `AppIconOption` (eight values, `alternateIconName`), `:92` `@AppStorage("haptics")` (default true), `:94` `@AppStorage("icon")` (default `superblue` until #1663, now `glass-h`), `:178` `hasAlternateIconSupport`, `:213-224` `applyIconSelection` (`UIApplication.setAlternateIconName`, error shown in an alert), `:357-365` the toggle and the picker, `:524` `onChange(of: iconValue)`.
 - `HFRswift/Swift/Common.swift:50-85` @ 2440d79: `AppHaptics` (`isEnabled` tolerant of Bool, number and string; `impact`, `notification`).
 - `SuperHFRplus/Helpers/UIImpactFeedbackGenerator+UserDefaults.m` @ 2440d79: `impactOccurredWithDefaults` plays only when `haptics` is on.
 - `HFRswift/Info.plist:37-137` @ 2440d79: the alternates are loose PNGs (`Icon-CLASSIC`, `-RED`, `-BLUE`, iPad variants) listed under `CFBundleAlternateIcons`. Art: `SuperHFRplus/Assets/AlternativeIcons/` (PNG sets `BETA`, `BLUE`, `CLASSIC`, `CLASSIC-RED`, `REDFACE`, `REDFACE-BLUE`, `WHITE`, plus the layered `Icon-RedFace3DBig.icon`).

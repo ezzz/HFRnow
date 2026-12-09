@@ -40,7 +40,7 @@ enum ReaderPagePicker {
     /// The field's text as a page: a number out of range is held in range, text that is no number reads as page 1
     /// (legacy `resolvedPage`).
     static func resolved(_ input: String, maxPage: Int) -> Int {
-        clamped(Int(input.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 1, maxPage: maxPage)
+        clamped(PageEntryRule.number(fromEntry: input) ?? 1, maxPage: maxPage)
     }
 
     /// The field after a step button: the resolved page moved by the step, held in range (legacy `offsetPage`).
@@ -50,10 +50,7 @@ enum ReaderPagePicker {
 
     /// What "Valider" opens: nil while the field is not a page of the topic (legacy `isInputValid`, which disables the button).
     static func target(_ input: String, maxPage: Int) -> Int? {
-        guard let page = Int(input.trimmingCharacters(in: .whitespacesAndNewlines)), (1...max(maxPage, 1)).contains(page) else {
-            return nil
-        }
-        return page
+        PageEntryRule(total: maxPage).page(fromEntry: input)
     }
 }
 
@@ -78,10 +75,10 @@ struct ReaderPageSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Choisir une page entre 1 et \(maxPage)").font(.footnote).foregroundStyle(.secondary)
+                    Text(PageEntryRule(total: maxPage).message).font(.footnote).foregroundStyle(.secondary)
                     HStack(spacing: 10) {
                         quickButton(systemImage: "backward.end", label: "Première page") { input = "1" }
-                        TextField("1...\(maxPage)", text: $input)
+                        TextField(PageEntryRule(total: maxPage).placeholder, text: $input)
                             .keyboardType(.numberPad)
                             .font(.body.monospacedDigit())
                             .textFieldStyle(.roundedBorder)
@@ -101,7 +98,7 @@ struct ReaderPageSheet: View {
             // The sheet opens at 260 pt as legacy's; at a large text size the member can drag it taller and the content
             // scrolls meanwhile (#1167).
             .scrollBounceBehavior(.basedOnSize)
-            .navigationTitle("Page numéro")
+            .navigationTitle(PageEntryRule.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetCloseToolbarItem { dismiss() }
@@ -135,5 +132,21 @@ struct ReaderPageSheet: View {
         }
         .buttonStyle(.bordered)
         .accessibilityLabel(label)
+    }
+}
+
+/// The « Page numéro… » sheet of the reader, kept out of `TopicReaderView` (file length).
+struct ReaderPageSheetFlow: ViewModifier {
+    let model: TopicReaderModel
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            if let page = model.page {
+                ReaderPageSheet(currentPage: page.currentPage, maxPage: page.maxPage) { number in
+                    Task { await model.goToPage(number) }
+                }
+            }
+        }
     }
 }

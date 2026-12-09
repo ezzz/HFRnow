@@ -21,6 +21,32 @@ struct ForumListModelTests {
         unreadPrivateMessages: 2
     )
 
+    /// #1543: the categories list loads as the other lists do (#1404): a load stopped by `suspendLoad()` is remembered and
+    /// `retry()` asks for the home page again.
+    @Test(.timeLimit(.minutes(2)))
+    func aStoppedLoadIsRememberedAndRetryAppliesThePage() async {
+        let source = FakeDataSource()
+        let gate = CheckGate()
+        let page = page
+        source.forumHandler = {
+            await gate.wait()
+            return page
+        }
+        let model = ForumListModel(dataSource: source, accountName: { "someone" })
+        let load = gate.run { await model.onAppear() }
+        guard await gate.entered() else { Issue.record("The load never asked for the home page"); return }
+
+        #expect(model.suspendLoad())
+        #expect(model.hasSuspendedLoad)
+        await gate.open()
+        await load.value
+        #expect(model.loader.value == nil, "the stopped load applied nothing")
+
+        await model.retry()
+        #expect(model.loader.value?.sections.map(\.title) == ["Hardware", "Apple"])
+        #expect(!model.hasSuspendedLoad)
+    }
+
     @Test func appliesTheAppleRuleAndResolvesSources() async {
         let source = FakeDataSource()
         let page = page

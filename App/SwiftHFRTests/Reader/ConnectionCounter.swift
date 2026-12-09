@@ -35,7 +35,8 @@ final class ConnectionCounter: @unchecked Sendable {
 
     /// Returns once the listener accepts connections.
     func ready() async throws {
-        for _ in 0..<500 {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while ContinuousClock.now < deadline {
             if lock.withLock({ isReady }) { return }
             try await Task.sleep(for: .milliseconds(10))
         }

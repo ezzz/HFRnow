@@ -12,7 +12,9 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct RegularWidthListStyleTests {
-    private func rootModel(favorites topics: [TopicSummary] = [topicSummary(1)]) -> RootModel {
+    private func rootModel(
+        favorites topics: [TopicSummary] = [topicSummary(1)], messages: FakePrivateMessages = FakePrivateMessages()
+    ) -> RootModel {
         let data = FakeDataSource()
         data.forumHandler = {
             ForumListPage(forums: [ForumCategory(categoryID: .forum(13), title: "Discussions", path: "/hfr/Discussions/liste_sujet-1.htm")])
@@ -30,7 +32,7 @@ struct RegularWidthListStyleTests {
                 dataSource: data, forums: forums, sessionIsLoggedIn: { true }, startupSource: .favorites,
                 favorites: FavoritesOptionsModel(settings: InMemorySettingsStore())
             ),
-            messages: MessageListModel(source: FakePrivateMessages(), isLoggedIn: { true }),
+            messages: MessageListModel(source: messages, isLoggedIn: { true }),
             store: InMemorySettingsStore(), initial: .tab(.categories)
         )
     }
@@ -57,12 +59,14 @@ struct RegularWidthListStyleTests {
         return drawn ? Array(pixel.prefix(3)) : []
     }
 
+    /// Every collection view under `view`, `view` included.
+    private func collectionViews(in view: UIView) -> [UICollectionView] {
+        ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(collectionViews(in:))
+    }
+
     /// The content column's list: the widest one (the sidebar's is narrower).
     private func contentList(in view: UIView) -> UICollectionView? {
-        func lists(_ view: UIView) -> [UICollectionView] {
-            ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
-        }
-        return lists(view).max { $0.bounds.width < $1.bounds.width }
+        collectionViews(in: view).max { $0.bounds.width < $1.bounds.width }
     }
 
     /// For each list of the iPad root (Catégories, Favoris, Messages), the colours beside and inside its last row: the column
@@ -89,13 +93,11 @@ struct RegularWidthListStyleTests {
             model.selectedDestination = .tab(tab)
             // Polls until this tab's list (not the previous one's) shows its title and a row (a cold simulator can take a while).
             var shown: UICollectionView?
-            for _ in 0..<100 {
-                try await Task.sleep(for: .milliseconds(50))
+            await until(every: .milliseconds(50)) {
                 window.layoutIfNeeded()
-                if let list = contentList(in: window), list !== previous, list.visibleCells.count >= 2 {
-                    shown = list
-                    break
-                }
+                guard let list = contentList(in: window), list !== previous, list.visibleCells.count >= 2 else { return false }
+                shown = list
+                return true
             }
             try await Task.sleep(for: .milliseconds(300))
             window.layoutIfNeeded()
@@ -122,11 +124,93 @@ struct RegularWidthListStyleTests {
         }
     }
 
+    /// #1627: the sidebar's section groups are the rounded cards of every other list, and the selected row's tint follows the
+    /// card at its first, middle and last row. The Forum section is Catégories, Favoris, Messages (rows 0 to 2 of the list).
+    @Test(arguments: [(RootTab.categories, 0), (.favorites, 1), (.messages, 2)])
+    func sidebarSectionIsARoundedCardWithItsSelection(tab: RootTab, row: Int) async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
+        let model = rootModel()
+        // The sidebar's list alone in its stack, as the split's sidebar column holds it: the phone-idiom CI simulator keeps that
+        // column hidden (CI of ddc3a105: one list, the content's), so the split itself cannot be what this test relies on.
+        let host = UIHostingController(rootView: ThemedNavigationStack { SidebarList(model: model).appScreenBackground() }
+            .environment(makeModel(store: InMemoryCredentialStore())))
+        host.overrideUserInterfaceStyle = .light
+        host.traitOverrides.horizontalSizeClass = .regular
+        host.traitOverrides.verticalSizeClass = .regular
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 1032)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(tab)
+        // Polled on every try with a layout pass (the selection reaches the sidebar a frame later), then again after 20 more
+        // passes: the highlight has to survive them (#1572).
+        var now = sidebarSample(in: window, row: row)
+        await until(every: .milliseconds(50)) {
+            now = sidebarSample(in: window, row: row)
+            return now.tinted.count == 3 && now.tinted != now.inside
+        }
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+        }
+        now = sidebarSample(in: window, row: row)
+        try #require(now.frames.count == 3, "no sidebar rows: \(describeLists(in: window))")
+        let selected = now.frames[row]
+        // The column beside the card is read inside the sidebar, not off its edge.
+        #expect(selected.minX - 4 >= now.list.minX, "the card starts at the list's edge: \(selected), \(now.list)")
+        let (beside, inside, tinted) = (now.beside, now.inside, now.tinted)
+        // A block: the row differs from the column beside it (the system sidebar style has no card).
+        #expect(beside.count == 3 && beside != inside, "no card: beside \(beside), inside \(inside)")
+        // The selection is a tint on the row.
+        #expect(tinted != inside, "row \(row) not highlighted: selected \(tinted), other \(inside)")
+        // Rounded: the section's outer corners show the column, tint included, never a square corner.
+        if row == 0 {
+            let corner = colour(of: window, at: CGPoint(x: selected.minX + 1, y: selected.minY + 1))
+            #expect(corner == beside, "square top corner: \(corner), column \(beside)")
+        }
+        if row == 2 {
+            let corner = colour(of: window, at: CGPoint(x: selected.minX + 1, y: selected.maxY - 2))
+            #expect(corner == beside, "square bottom corner: \(corner), column \(beside)")
+        }
+    }
+
     /// #1107: the dense look draws its rows on a clear background, which would hide the list's own selection in an iPad
     /// column; the selected topic keeps a highlight there.
     @Test func denseLookKeepsTheSelectedTopicHighlighted() async throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let model = rootModel(favorites: [topicSummary(1), topicSummary(2)])
+        let window = try denseRoot(model)
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(.favorites)
+        await until(every: .milliseconds(50)) {
+            window.layoutIfNeeded()
+            return (contentList(in: window)?.visibleCells.count ?? 0) >= 3
+        }
+        model.favorites.selectedTopic = topicSummary(1)
+        await expectSelectedRowHighlighted(in: window)
+    }
+
+    /// #1107, #1572: the same in Messages, whose rows are equatable views too (#1510).
+    @Test func denseLookKeepsTheSelectedConversationHighlighted() async throws {
+        let source = FakePrivateMessages()
+        source.handler = { _ in
+            PrivateMessageListPage(threads: [messageThread(1), messageThread(2)], navigation: PageNavigation(current: 1, last: 1))
+        }
+        let model = rootModel(messages: source)
+        let window = try denseRoot(model)
+        defer { window.isHidden = true }
+        model.selectedDestination = .tab(.messages)
+        await until(every: .milliseconds(50)) {
+            window.layoutIfNeeded()
+            return model.messages.loader.value != nil && (contentList(in: window)?.visibleCells.count ?? 0) >= 3
+        }
+        model.messages.selected = messageThread(1)
+        await expectSelectedRowHighlighted(in: window)
+    }
+
+    /// The iPad root of `model` in a window, with the dense look on (light appearance).
+    private func denseRoot(_ model: RootModel) throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let experimentalStore = InMemorySettingsStore()
         experimentalStore.set(true, for: SettingKey.experimentalDenseRows)
         let host = UIHostingController(rootView: RootSidebarView(
@@ -141,24 +225,97 @@ struct RegularWidthListStyleTests {
         window.frame = CGRect(x: 0, y: 0, width: 1376, height: 1032)
         window.rootViewController = host
         window.isHidden = false
-        defer { window.isHidden = true }
-        model.selectedDestination = .tab(.favorites)
-        var rows: [UICollectionViewCell] = []
-        for _ in 0..<100 where rows.count < 3 {
-            try await Task.sleep(for: .milliseconds(50))
-            window.layoutIfNeeded()
-            rows = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
-        }
-        model.favorites.selectedTopic = topicSummary(1)
-        try await Task.sleep(for: .milliseconds(800))
+        return window
+    }
+
+    /// One sample of the content list's last two cells: the selected row, then the other one, and how many cells there were.
+    private struct RowColours {
+        var selected: [UInt8] = []
+        var other: [UInt8] = []
+        var rows = 0
+    }
+
+    /// The colours of the content list's last two cells (the selected row, then the other one), sampled after a layout pass.
+    private func lastTwoRowColours(in window: UIWindow) -> RowColours {
         window.layoutIfNeeded()
-        // The two topic rows are the list's last two cells (the large title and the section come first).
-        let cells = try #require(contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY }, "no list")
-        try #require(cells.count >= 2, "rows \(cells.count)")
+        let cells = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
+        guard cells.count >= 2 else { return RowColours(rows: cells.count) }
         let selected = cells[cells.count - 2].convert(cells[cells.count - 2].bounds, to: nil)
         let other = cells[cells.count - 1].convert(cells[cells.count - 1].bounds, to: nil)
-        let selectedColour = colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3))
-        let otherColour = colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3))
-        #expect(selectedColour.count == 3 && selectedColour != otherColour, "selected \(selectedColour), other \(otherColour)")
+        return RowColours(
+            selected: colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3)),
+            other: colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3)),
+            rows: cells.count
+        )
+    }
+
+    /// The selected row (the second last) is drawn unlike the other one (the last), and stays so. Polled with a layout pass on
+    /// every try, never a fixed wait, then checked again after 20 more passes: the highlight has to survive repeated layout
+    /// passes. A fixed 800 ms wait and a single layout hid a highlight that a later pass dropped (#1572, failed twice on CI).
+    private func expectSelectedRowHighlighted(in window: UIWindow) async {
+        var sample = lastTwoRowColours(in: window)
+        await until(every: .milliseconds(50)) {
+            sample = lastTwoRowColours(in: window)
+            return sample.selected.count == 3 && sample.selected != sample.other
+        }
+        #expect(sample.selected.count == 3 && sample.selected != sample.other,
+                "selected \(sample.selected), other \(sample.other), rows \(sample.rows)")
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+        }
+        let later = lastTwoRowColours(in: window)
+        #expect(later.selected.count == 3 && later.selected != later.other,
+                "after 20 layout passes: selected \(later.selected), other \(later.other), rows \(later.rows)")
+    }
+}
+
+/// The sidebar's list and its sampling (#1627), apart from the suite's body.
+extension RegularWidthListStyleTests {
+    /// Items per section of the sidebar's list: Forum (3), Outils (2), Plus (5), plus one each if the list counts a header as an item.
+    private static let sidebarSections = [3, 2, 5]
+
+    /// The sidebar's list, found by its shape (three sections of 3, 2 and 5 rows), not by its place: the columns beside it are lists too.
+    private func sidebarList(in view: UIView) -> UICollectionView? {
+        collectionViews(in: view).first { list in
+            let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
+            return counts == Self.sidebarSections || counts == Self.sidebarSections.map { $0 + 1 }
+        }
+    }
+
+    /// What every collection view of `window` holds, for a failure message.
+    private func describeLists(in window: UIWindow) -> String {
+        collectionViews(in: window).map { list in
+            let counts = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
+            return "\(counts)@\(Int(list.convert(list.bounds, to: nil).minX)) visible \(list.visibleCells.count)"
+        }.joined(separator: "; ")
+    }
+
+    /// The sidebar's rows, the card's frame and the colours sampled after a layout pass (#1627).
+    private struct SidebarSample {
+        var frames: [CGRect] = []
+        var list = CGRect.zero
+        var beside: [UInt8] = []
+        var inside: [UInt8] = []
+        var tinted: [UInt8] = []
+    }
+
+    /// One sample of the sidebar with `row` (0 to 2, the Forum section) selected: the column beside its card, another row of the
+    /// card, and the selected row's right side. `frames` holds the three rows of the Forum section, empty until all are laid out.
+    private func sidebarSample(in window: UIWindow, row: Int) -> SidebarSample {
+        window.layoutIfNeeded()
+        guard let list = sidebarList(in: window) else { return SidebarSample() }
+        // A header counted as an item shifts the rows by one.
+        let first = list.numberOfItems(inSection: 0) - Self.sidebarSections[0]
+        let frames = (0..<3).compactMap { list.cellForItem(at: IndexPath(item: first + $0, section: 0)) }
+            .map { $0.convert($0.bounds, to: nil) }
+        guard frames.count == 3 else { return SidebarSample() }
+        let selected = frames[row], other = frames[(row + 1) % 3]
+        return SidebarSample(
+            frames: frames, list: list.convert(list.bounds, to: nil),
+            beside: colour(of: window, at: CGPoint(x: selected.minX - 4, y: selected.midY)),
+            inside: colour(of: window, at: CGPoint(x: other.minX + other.width * 0.9, y: other.midY)),
+            tinted: colour(of: window, at: CGPoint(x: selected.minX + selected.width * 0.9, y: selected.midY))
+        )
     }
 }

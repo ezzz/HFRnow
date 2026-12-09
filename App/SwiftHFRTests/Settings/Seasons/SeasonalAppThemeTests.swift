@@ -15,18 +15,10 @@ struct SeasonalAppThemeTests {
         var body: some View { Color.clear.appTheme(theme, seasonal: seasonal.activeTheme) }
     }
 
-    func until(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<500 {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
     @Test func pickingNoelSoftTintsTheWindowRedAndTurningItOffGivesTheAccentBack() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         // A blue accent in both variants.
-        let store = InMemorySettingsStore([
+        let store = InMemorySettingsStore.holdingLegacyTheme([
             "theme_day_color_action": .string("{0.000, 0.000, 1.000, 1.000}"),
             "theme_night_color_action": .string("{0.000, 0.000, 1.000, 1.000}")
         ])

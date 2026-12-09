@@ -66,6 +66,7 @@ struct ModeratorAlertSubmitTests {
         )
         #expect(outcome.answer == .success(ModeratorAlertAnswer(message: "Un message a été envoyé avec succès aux modérateurs")))
         #expect(outcome.requests.map(\.method) == [.get, .post])
+        #expect(outcome.clearedChecks == 0)
     }
 
     @Test("The other captured refusals are rejected with HFR's own sentence, one POST", arguments: [
@@ -115,6 +116,8 @@ struct ModeratorAlertSubmitTests {
         let answer = id.contains("-") ? try Self.served(id) : try Self.answer(id)
         let outcome = await ModeratorAlertHarness.run(page: try ModeratorAlertHarness.formPage(), reason: "Spam", answer: answer)
         #expect(outcome.error == .notLoggedIn)
+        // HFR's logged-out word drops the confirmed check of the gated writes (#1424).
+        #expect(outcome.clearedChecks == 1)
     }
 
     @Test("An answer without a sentence, or a failed exchange, is unconfirmed and never retried", arguments: [

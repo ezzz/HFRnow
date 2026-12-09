@@ -105,12 +105,36 @@ struct ThemeEngineTests {
         let catalog = ThemeCatalog.bundled
         let retro = try #require(catalog.themes.first { $0.id == "retro-5250" })
         _ = try #require(catalog.themes.first { $0.id == "swift" })
-        #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro"])
+        #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro", "OG Web"])
         let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         model.mode = .light
         model.select(retro)
         #expect(model.appearance.forcedColorScheme == .dark && model.preferredColorScheme == .dark)
         #expect(retro.fontDesign == .monospaced)
+    }
+
+    /// LOT-193: OG clair is bundled in the OG Web family; a single variant that shows in the light appearance whatever the picker
+    /// says (black text contrasts more with its #FFFFFF background).
+    @Test func ogClairIsInTheBundledGallery() throws {
+        let catalog = ThemeCatalog.bundled
+        let clair = try #require(catalog.themes.first { $0.id == "og-clair" })
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_id": .string("og-gris")]), catalog: catalog)
+        model.mode = .dark
+        model.select(clair)
+        #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)
+    }
+
+    /// LOT-193: OG gris (the forum's mid grey since #1659, on a page that still reads as light) shares the OG Web family with
+    /// OG clair and also shows in the light appearance whatever the picker says; both credits read « d'après … » with no « par ».
+    @Test func ogGrisIsInTheBundledGalleryAndShowsInLight() throws {
+        let catalog = ThemeCatalog.bundled
+        let gris = try #require(catalog.themes.first { $0.id == "og-gris" })
+        #expect(catalog.galleryFamilies.first { $0.family == "OG Web" }?.themes.map(\.id) == ["og-clair", "og-gris"])
+        #expect(gris.creditLine == "d'après le forum HFR (thème web)")
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.mode = .dark
+        model.select(gris)
+        #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)
     }
 
     @Test func aSingleVariantThemeImposesItsAppearance() throws {

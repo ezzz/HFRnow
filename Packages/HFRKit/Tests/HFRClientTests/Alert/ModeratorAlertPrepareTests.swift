@@ -68,6 +68,8 @@ struct ModeratorAlertPrepareTests {
         let outcome = await ModeratorAlertHarness.run(page: page)
         #expect(outcome.error == .notLoggedIn)
         #expect(outcome.hashChecks.isEmpty)
+        // HFR's logged-out word drops the confirmed check of the gated writes (#1424).
+        #expect(outcome.clearedChecks == 1)
     }
 
     @Test("A logged-out session is notLoggedIn before any request")

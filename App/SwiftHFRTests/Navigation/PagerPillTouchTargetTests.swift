@@ -28,9 +28,9 @@ struct PagerPillTouchTargetTests {
         window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<60 where box.size == .zero {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return box.size != .zero
         }
         return box.size
     }

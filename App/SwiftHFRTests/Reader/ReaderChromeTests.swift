@@ -1,6 +1,11 @@
 import CoreGraphics
+import Foundation
+import HFRModels
+import HFRStorage
 @testable import SwiftHFR
+import SwiftUI
 import Testing
+import UIKit
 
 /// LOT-186: the reader's bottom bar (legacy ‹ › and page menu, #428) and the scroll math with the page under the bars.
 @MainActor
@@ -23,6 +28,96 @@ struct ReaderChromeTests {
         #expect(ReaderScrollGeometry.offsetY(keeping: -160, from: 160, to: 100) == -100)
         // The first layout: from no inset to the bars.
         #expect(ReaderScrollGeometry.offsetY(keeping: 0, from: 0, to: 100) == -100)
+    }
+
+    /// #1419, #1418: where iOS lays the bars in its side column (the Duo's cover screen, its inner screen in landscape) the
+    /// controls are a rail. The rail's items are the same mid page and at the end of the page (‹ › in one pill, reply; no second
+    /// « Actualiser », the top one is in the same column), and the "N / M" bubble is the only control the end adds, outside the
+    /// rail. A visible tab bar still takes the strip (#649).
+    @Test func inASideColumnTheRailKeepsItsItemsAndTheEndAddsOnlyTheBubble() {
+        #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, sideColumn: true) == .rail)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, sideColumn: true) == .rail)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .automatic, sideColumn: true) == .inset)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, sideColumn: false) == .bottomBar)
+        #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, sideColumn: false) == .bottomBar)
+        func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
+            ReaderBottomBar.state(
+                currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement, pageBubble: true
+            )
+        }
+        let (mid, end) = (state(false, .rail), state(true, .rail))
+        #expect(mid.leading == end.leading && mid.trailing == end.trailing && mid.separatesArrows == end.separatesArrows)
+        #expect(end.trailing == [.reply] && !end.separatesArrows)
+        #expect(mid.centre.isEmpty && end.centre == [.pageBubble])
+        // Elsewhere the end of the page keeps its own refresh and two arrow pills (#820, #965).
+        #expect(state(true, .bottomBar).trailing == [.refresh, .reply] && state(true, .bottomBar).separatesArrows)
+    }
+
+    /// #1419, the operator's call on the inner screen's follow-up: one place says which container holds what at the end of the
+    /// page, for every placement. The system bar keeps one height by itself; the strip under the page either holds controls
+    /// that are there all along (beside a tab bar, ‹ › at least) or keeps one height (beside a side column), so the end of the
+    /// page never changes the page's bottom inset. The renderers (`ReaderPageControls`, `ReaderPageStrip`) only draw these.
+    @Test func oneStateSaysWhatEachContainerHoldsInEveryPlacement() {
+        typealias Pills = ReaderBottomBar.Pills
+        func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
+            ReaderBottomBar.state(
+                currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement, pageBubble: true
+            )
+        }
+        // A plain bottom bar: everything in the bar, no strip.
+        #expect(state(true, .bottomBar).bar == Pills(leading: [.previous, .next], centre: [.pageBubble], trailing: [.refresh, .reply]))
+        #expect(state(true, .bottomBar).strip.isEmpty && state(false, .bottomBar).strip.isEmpty)
+        // A side column: the same bar mid page and at the end; the bubble alone in a strip of one height.
+        #expect(state(true, .rail).bar == state(false, .rail).bar)
+        #expect(state(true, .rail).bar == Pills(leading: [.previous, .next], centre: [], trailing: [.reply]))
+        #expect(state(true, .rail).strip == Pills(centre: [.pageBubble]) && state(false, .rail).strip.isEmpty)
+        #expect(state(true, .rail).stripKeepsHeight && state(false, .rail).stripKeepsHeight)
+        // Beside a visible tab bar: no bar, the strip holds everything, ‹ › mid page as at the end.
+        #expect(state(true, .inset).bar.isEmpty && state(false, .inset).bar.isEmpty)
+        #expect(state(false, .inset).strip.leading == [.previous, .next] && state(true, .inset).strip.leading == [.previous, .next])
+        #expect(!state(true, .inset).stripKeepsHeight && !state(true, .bottomBar).stripKeepsHeight)
+    }
+
+    /// #1622: the strip under the page drew nothing, so the reader's black showed through under the « N / M » bubble. It now has
+    /// the reader's page colour for the theme (what the web view's layer shows), in light and in dark.
+    @Test func theStripUnderThePageHasTheReadersBackgroundForTheTheme() throws {
+        func rgb(_ color: Color, dark: Bool) -> [Int] {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+                .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return [red, green, blue].map { Int(($0 * 255).rounded()) }
+        }
+        let catalog = try ThemeFixtures.catalog()
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
+        var doux = ThemeAppearance.standard
+        doux.lightStyle = .doux
+        let noelModel = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: ThemeCatalog.bundled)
+        noelModel.select(try #require(ThemeCatalog.bundled.themes.first { $0.id == "noel-abuse" }))
+        #expect(rgb(ReaderPageStrip.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF]) // Legacy, light
+        // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
+        #expect(rgb(ReaderPageStrip.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
+        #expect(rgb(ReaderPageStrip.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
+        // #1617: Noël abusé's drawn backdrop runs behind the reader, so its strip paints nothing over it.
+        var alpha: CGFloat = 1
+        UIColor(ReaderPageStrip.backdrop(for: noelModel.appearance)).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            .getRed(nil, green: nil, blue: nil, alpha: &alpha)
+        #expect(alpha == 0)
+    }
+
+    /// #1622: the strip's views have no unit seam; this guards that the bubble's strip draws the backdrop (the pills above a tab bar
+    /// do not, the page shows through them) and that the web view's fill follows the theme. Deleting either brings the black back.
+    @Test func theStripAndTheWebViewDrawTheThemesBackground() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Reader/ReaderPageControls.swift")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text.contains("state.strip.centre.isEmpty ? Color.clear : Self.backdrop"), "and only while it holds the bubble")
+        // The web view's own fill follows the theme too, not `.systemBackground` (black in dark).
+        let controller = try String(
+            contentsOf: url.deletingLastPathComponent().appending(path: "ReaderWebController+Scripts.swift"), encoding: .utf8
+        )
+        #expect(controller.contains("webView.backgroundColor = background"))
     }
 
     @Test func thePageMenuOffersTheLastThreePagesAfterPageOne() {

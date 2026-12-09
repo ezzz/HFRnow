@@ -10,26 +10,22 @@ import HFRParsing
 /// cookies, as `SmileyLookupFlow` does: whatever HFR sets is written back nowhere. Nothing is retried, and a task cancelled
 /// before the request goes out sends nothing. Legacy's picker never listed them (`AnswerView.swift:1357-1385` @ 2440d79).
 public struct OwnSmileysFlow: Sendable {
-    private let account: HFRSession
-    private let makeProbe: (@Sendable ([StoredCookie]) -> any HTTPTransport)?
+    private let probes: AccountProbe.Source
 
     /// Creates a flow that reads with the cookies of `session`, without ever changing it.
     public init(session: HFRSession) {
-        self.account = session
-        self.makeProbe = nil
+        self.probes = AccountProbe.Source(account: session, makeProbe: nil)
     }
 
     /// Creates a flow with another probe factory (tests).
     init(session: HFRSession, makeProbe: @escaping @Sendable ([StoredCookie]) -> any HTTPTransport) {
-        self.account = session
-        self.makeProbe = makeProbe
+        self.probes = AccountProbe.Source(account: session, makeProbe: makeProbe)
     }
 
     /// The smileys the member created, empty when there are none.
     /// - Throws: `network`, or `page` when the answer has no « Smilies persos » row (a logged-out or another page).
     public func load() async throws(SmileyLookupError) -> [OwnSmiley] {
-        let cookies = await account.cookies()
-        let probe: any HTTPTransport = makeProbe?(cookies) ?? account.probe(cookies: cookies, now: Date())
+        let probe = probes.transport(cookies: await probes.account.cookies())
         let page: RawPage
         do {
             page = try await PageFetcher(session: probe).profileEdit(page: .hashAndAvatar)

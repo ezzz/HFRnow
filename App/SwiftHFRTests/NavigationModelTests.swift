@@ -31,13 +31,13 @@ struct NavigationModelTests {
         let topic = topicSummary(1)
         model.selectedTopic = topic
         let first = try #require(model.reader(for: topic))
-        let generation = model.readerGeneration
+        let generation = model.readerSlot.generation
         let page = TopicOpening(target: ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 1)), page: 7))
         model.open(topic, at: page)
         let opened = try #require(model.reader(for: topic))
         #expect(opened !== first)
         #expect(opened.requested == page.target)
-        #expect(model.readerGeneration == generation + 1)
+        #expect(model.readerSlot.generation == generation + 1)
         #expect(model.selectedTopic == topic)
         #expect(model.reader(for: topic) === opened)
     }
@@ -184,6 +184,32 @@ struct NavigationModelTests {
         #expect(await model.forums.sessionDidChange(expired: true))
         #expect(source.requests == ["forums", "forums", "forums"])
         #expect(await !model.isLoggedIn())
+    }
+
+    /// #1235 case 1: a list whose load started before the home page landed took the session's answer (signed in); the expiry
+    /// found by the check finds the home page already logged out. The list reloads logged out; one already logged out sends nothing.
+    @Test func anExpiryUnderALoggedOutHomePageReloadsTheListsThatLoadedSignedIn() async {
+        let source = FakeDataSource()
+        let loggedIn = LoginFlag()
+        loggedIn.value = true
+        source.forumHandler = { ForumListPage(forums: [ForumCategory(categoryID: .forum(13), title: "A", path: "/a")], isLoggedIn: false) }
+        let model = NavigationModel(dataSource: source, sessionIsLoggedIn: { loggedIn.value })
+        let category = TopicSource.forum(.forum(13), title: "A")
+        model.selectedSource = category
+        let list = model.topicList(for: category)
+        await list.onAppear()
+        #expect(list.isSignedIn)
+        await model.forums.loadIfNeeded()
+        #expect(await !model.isLoggedIn())
+        #expect(await !model.forums.sessionDidChange(expired: true))
+        let sent = source.requests.count
+
+        await model.sessionDidExpireUnderLoggedOutHome()
+
+        #expect(!list.isSignedIn)
+        #expect(source.requests.count == sent + 1)
+        await model.sessionDidExpireUnderLoggedOutHome()
+        #expect(source.requests.count == sent + 1, "a list that already says logged out was loaded again")
     }
 
     /// The home page read before the change no longer answers, even when its reload fails: the session does (#1195).

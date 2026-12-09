@@ -28,6 +28,9 @@ actor ScriptedQuoteSession: QuotingSession {
         if let value, !value.isEmpty { hashCheck = value }
     }
 
+    /// No gated write runs through this session: nothing to drop (#1424).
+    func clearConfirmedCheck() {}
+
     func userKey(now: Date) -> String? {
         "user2"
     }

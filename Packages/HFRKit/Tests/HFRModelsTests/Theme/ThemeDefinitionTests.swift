@@ -49,10 +49,10 @@ import Testing
     @Test func theBrokenThemeFailsTheContrastRuleItBreaks() throws {
         let theme = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("broken-theme"))
         let failures = theme.contrastViolations.map { "\($0.variant) \($0.violation.rule.foreground)/\($0.violation.rule.background)" }
-        // Its dark link fails on every surface links are drawn on (the reader's page, quotes, spoilers, code, even messages).
+        // Its dark link fails on every surface links are drawn on (the reader page, quotes, spoilers, code, even messages, cells).
         #expect(failures == [
             "dark link/surface", "dark link/quoteBackground", "dark link/spoilerBackground", "dark link/codeBackground",
-            "dark link/readerAlternate"
+            "dark link/readerAlternate", "dark link/alternateCell"
         ])
         #expect(theme.contrastViolations.first?.violation.description == "link on surface: 1.64:1, needs 4.5:1")
     }
@@ -90,7 +90,62 @@ import Testing
             Issue.record("Rétro 5250 is a single variant")
             return
         }
-        #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro"])
+        #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro", "OG Web"])
+    }
+
+    /// LOT-193: OG clair (family OG Web, one variant, credited « d'après le forum HFR (thème web) ») ships with the optional table
+    /// tokens (header band, alternate cell, meta, page bar and the text on both bars).
+    @Test func ogClairIsBundledWithItsTableTokens() throws {
+        let catalog = ThemeCatalog(files: try Self.bundledFiles())
+        let theme = try #require(catalog.themes.first { $0.id == "og-clair" })
+        #expect(theme.name == "OG clair" && theme.family == "OG Web" && theme.fontDesign == .default)
+        #expect(theme.author == nil && theme.credit == "d'après le forum HFR (thème web)")
+        guard case .single(let tokens)? = theme.variants else {
+            Issue.record("OG clair is a single variant")
+            return
+        }
+        #expect(tokens.resolvedHeaderBand == ThemeRGB(hex: "#001932"))
+        #expect(tokens.alternateCell != nil && tokens.meta != nil && tokens.pageBar != nil)
+        #expect(tokens.onHeaderBand != nil && tokens.onPageBar != nil)
+        #expect(catalog.galleryFamilies.first { $0.family == "OG Web" }?.themes.map(\.id) == ["og-clair", "og-gris"])
+    }
+
+    /// #1659 (reverses #1436 (a)): OG gris is the forum's mid grey (`R728c`): rows #AAAAAA / #BBBBBB under the #202530 band, on
+    /// the closest page to the forum's #666666 under which black text reaches 4.5:1 and the variant still reads as light.
+    @Test func ogGrisIsTheForumsMidGrey() throws {
+        let catalog = ThemeCatalog(files: try Self.bundledFiles())
+        let theme = try #require(catalog.themes.first { $0.id == "og-gris" })
+        #expect(theme.name == "OG gris" && theme.family == "OG Web" && theme.credit == "d'après le forum HFR (thème web)")
+        guard case .single(let tokens)? = theme.variants else {
+            Issue.record("OG gris is a single variant")
+            return
+        }
+        #expect(tokens.background == ThemeRGB(hex: "#767676") && tokens.surface == ThemeRGB(hex: "#AAAAAA"))
+        #expect(tokens.resolvedAlternateCell == ThemeRGB(hex: "#BBBBBB") && tokens.resolvedHeaderBand == ThemeRGB(hex: "#202530"))
+        #expect(tokens.isLight && tokens.textPrimary == ThemeRGB(hex: "#000000"))
+        // One step darker (#757575) the page reads as dark (white text contrasts more), and the rows' black text would turn white.
+        let darker = try #require(ThemeRGB(hex: "#757575"))
+        #expect(darker.contrast(with: tokens.textPrimary) < darker.contrast(with: ThemeRGB(red: 255, green: 255, blue: 255)))
+        // The forum's `.cFondu` (#4F5258) and `.cCatTopicVIP` (#0000FF) fail on #AAAAAA: darker values of the same hue that
+        // hold on a flagged row too (`ThemeRowTintTests`).
+        #expect(tokens.resolvedMeta == ThemeRGB(hex: "#34373D") && tokens.resolvedCounter == ThemeRGB(hex: "#0000C0"))
+    }
+
+    /// Rows of a table theme sit on `alternateCell`: every text a row draws is checked on it (it falls back to `surface`).
+    @Test func everyTextOfARowIsCheckedOnTheAlternateCell() {
+        let rules = Set(ThemeTokens.contrastRules.filter { $0.background == "alternateCell" }.map(\.foreground))
+        #expect(rules.isSuperset(of: ["textPrimary", "textSecondary", "link", "meta", "counter", "accentText", "systemText",
+                                      "errorText", "badgeOutline"]), "\(rules.sorted())")
+    }
+
+    /// The text of a band falls back to `textPrimary`, and the rule follows it.
+    @Test func aBandTextTokenFallsBackToTextPrimaryAndIsChecked() throws {
+        let tokens = try #require(ThemeCatalog(files: try Self.bundledFiles()).themes.first { $0.id == "swift" }?.variants?.light)
+        #expect(tokens.resolvedOnHeaderBand == tokens.textPrimary && tokens.resolvedOnPageBar == tokens.textPrimary)
+        let rules = ThemeTokens.contrastRules
+        #expect(rules.contains { $0.foreground == "onHeaderBand" && $0.background == "headerBand" })
+        #expect(rules.contains { $0.foreground == "onPageBar" && $0.background == "pageBar" })
+        #expect(rules.contains { $0.foreground == "link" && $0.background == "alternateCell" })
     }
 
     /// The contrast test fails on a broken bundled theme: the same check, given the broken fixture among the bundled files.

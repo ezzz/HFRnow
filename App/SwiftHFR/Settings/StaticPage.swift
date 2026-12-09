@@ -45,23 +45,12 @@ enum StaticPage: CaseIterable, Hashable, Sendable {
     static let missingPage = "<html><head><meta charset=\"utf-8\"></head><body><p>Page introuvable</p></body></html>"
 
     /// What tapping a link of a static page does: a browser, never the reader and never with the session.
-    static func action(forLink url: URL, defaultBrowser: Bool) -> StaticPageLinkAction {
-        guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return .ignored }
-        return defaultBrowser ? .defaultBrowser(url) : .inAppBrowser(url)
+    static func action(forLink url: URL, defaultBrowser: Bool) -> WebLinkAction {
+        WebLinkAction(url: url, defaultBrowser: defaultBrowser)
     }
 
     private static func text(of name: String, extension fileExtension: String, in bundle: Bundle) -> String? {
         guard let url = bundle.url(forResource: name, withExtension: fileExtension) else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)
     }
-}
-
-/// What a tapped link of a static page leads to.
-enum StaticPageLinkAction: Equatable, Sendable {
-    /// Safari's view inside the app.
-    case inAppBrowser(URL)
-    /// The system's default browser ("Navigateur par défaut", LOT-119).
-    case defaultBrowser(URL)
-    /// Not an `http(s)` link: nothing happens.
-    case ignored
 }

@@ -40,9 +40,9 @@ struct GifSearchClearTouchTargetTests {
         window.isHidden = false
         measured.window = window
         measured.host = controller
-        for _ in 0..<60 where measured.layout == .zero || (probed && measured.region == .zero) {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
+            return !(measured.layout == .zero || (probed && measured.region == .zero))
         }
         return measured
     }

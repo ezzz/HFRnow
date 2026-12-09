@@ -49,7 +49,8 @@ public struct RehostUploadHistoryDocument: SmallStoreDocument {
 
     /// The document once another copy's uploads and removals are merged in (#966): the union by `RehostedImage.id`,
     /// every removed id left out, the removals of both sides kept (the newest date of an id), newest first, capped to
-    /// `removalsLimit`. Order: unchanged when nothing comes from `images`, else `newestFirst`.
+    /// `removalsLimit`. A device's own copy of an upload is kept, except that a missing expiry is taken from the other copy
+    /// (ADR 0013 Amendment 8). Order: unchanged when nothing comes from `images`, else `newestFirst`.
     func merging(images incoming: [RehostedImage], removals incomingRemovals: [RehostUploadRemoval]) -> Self {
         var newest: [String: Date] = [:]
         for removal in removals + incomingRemovals {
@@ -60,10 +61,24 @@ public struct RehostUploadHistoryDocument: SmallStoreDocument {
             .sorted { ($0.removedAt, $1.id) > ($1.removedAt, $0.id) }
         merged.removals = Array(merged.removals.prefix(Self.removalsLimit))
         merged.images.removeAll { newest[$0.id] != nil }
+        merged.images = Self.fillingLimits(merged.images, from: incoming)
         var known = Set(merged.images.map(\.id))
         let added = incoming.filter { newest[$0.id] == nil && known.insert($0.id).inserted }
         if !added.isEmpty { merged.images = Self.newestFirst(merged.images + added) }
         return merged
+    }
+
+    /// `images` with each missing `expiresAt` and `expiration` taken from `incoming`'s copy of the same id (a build before #1754
+    /// dropped them when it pushed); a value already there is never replaced.
+    static func fillingLimits(_ images: [RehostedImage], from incoming: [RehostedImage]) -> [RehostedImage] {
+        let limits = Dictionary(incoming.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return images.map { image in
+            guard let other = limits[image.id] else { return image }
+            var filled = image
+            if filled.expiresAt == nil { filled.expiresAt = other.expiresAt }
+            if filled.expiration == nil { filled.expiration = other.expiration }
+            return filled
+        }
     }
 
     /// Uploads by date, newest first, equal dates by id: every device orders the same uploads the same way, so their

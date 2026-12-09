@@ -57,7 +57,10 @@ import Testing
                 miniURL: URL(string: "\(base).th.jpg"),
                 width: 4_032,
                 height: 3_024,
-                uploadedAt: Self.date(index)
+                uploadedAt: Self.date(index),
+                // #1754 (ADR 0013 Amendment 8): every upload with a limit, the longest code.
+                expiresAt: Self.date(index).addingTimeInterval(1_234_567.891),
+                expiration: "PT15M"
             )
         }
         let removals = uploads.map { RehostUploadRemoval(id: $0.id, removedAt: $0.uploadedAt.addingTimeInterval(0.5)) }

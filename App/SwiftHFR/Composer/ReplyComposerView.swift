@@ -37,6 +37,8 @@ struct ReplyComposerView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Hosted layout tests only (#854); nil in the app.
     @Environment(\.composerLayoutProbe) private var probe
+    /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
+    @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
     @FocusState private var focused: Field?
     @State private var selection: TextSelection?
     /// The first focus (once the draft is read) happened: later `canEdit` flips (a send) never steal it.
@@ -130,7 +132,7 @@ struct ReplyComposerView: View {
         .modifier(ComposerSheetSettings(
             isSheet: placement == .sheet, isModern: usesModernComposer, detent: detent,
             dismissDisabled: model.closeNeedsChoice || model.isSending
-        ))
+        )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
             ArchivedDraftsView(model: model) {
                 isShowingArchive = false
@@ -278,7 +280,7 @@ extension ReplyComposerView {
             : "Le brouillon est retrouvé à la prochaine réponse dans ce sujet."
     }
 
-    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    private var isPhone: Bool { ComposerPlacement.isPhone(rootIdiom: rootIdiom) }
 
     // EXPERIMENTAL(modernComposer, #904): replaces the full-height composer with legacy's bar and row (the iPad's, and legacy's
     // full-screen cover in the reader, #855) by the compact card docked on the keyboard, on an iPhone (`ModernComposer`).

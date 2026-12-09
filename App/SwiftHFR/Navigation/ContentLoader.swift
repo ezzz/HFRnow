@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// Loads one value with the rules every list screen shares: one load at a time, the content stays while a reload runs
@@ -11,6 +12,17 @@ final class ContentLoader<Value: Sendable> {
     private(set) var isLoading = false
     /// Failure of the latest load; cleared by the next success.
     private(set) var error: ListLoadError?
+    /// The last load was stopped by `suspend()` (its window went away, #1404) and nothing loaded since: the list asks for it
+    /// again on return. Kept here, with the list's model, so a screen rebuilt meanwhile (a root swap) still knows.
+    private(set) var wasSuspended = false
+    /// Changes with every value set, so a view of `value` can keep what it derived from it until the next one (#1510). Not
+    /// observed: who reads it reads `value` too.
+    @ObservationIgnored private(set) var valueVersion = 0
+    /// When `value` was set: the rows' relative dates (« il y a 3 min ») are drawn against it, so a reload of the same content
+    /// draws them again (#1510).
+    private(set) var loadedAt = Date.distantPast
+    /// The clock `loadedAt` reads; a test sets it.
+    @ObservationIgnored var clock: @MainActor () -> Date = { .now }
 
     private var generation = 0
     private var task: Task<Bool, Never>?
@@ -27,6 +39,7 @@ final class ContentLoader<Value: Sendable> {
     ) async -> Bool {
         task?.cancel()
         generation += 1
+        wasSuspended = false
         let mine = generation
         isLoading = true
         let task = Task { [weak self] in
@@ -47,6 +60,15 @@ final class ContentLoader<Value: Sendable> {
         return await task.value
     }
 
+    /// Runs `refresh` and says whether this loader took a new value meanwhile and holds no failure: false for a failed or
+    /// cancelled load (#1790, the completion haptic of a refresh the user asked for). A newer load that applies meanwhile counts:
+    /// the list was updated all the same.
+    func didUpdate(during refresh: () async -> Void) async -> Bool {
+        let before = valueVersion
+        await refresh()
+        return valueVersion != before && error == nil
+    }
+
     /// Stops the load in flight without changing the content.
     func cancel() {
         task?.cancel()
@@ -55,10 +77,19 @@ final class ContentLoader<Value: Sendable> {
         isLoading = false
     }
 
+    /// Stops the load in flight as `cancel()` does and remembers it (`wasSuspended`); true when there was one.
+    func suspend() -> Bool {
+        guard isLoading else { return false }
+        cancel()
+        wasSuspended = true
+        return true
+    }
+
     /// Stops the load in flight and forgets the value and the failure (a new query must not show the previous one's rows).
     func reset() {
         cancel()
         value = nil
+        valueVersion += 1
         error = nil
     }
 
@@ -70,6 +101,8 @@ final class ContentLoader<Value: Sendable> {
         switch result {
         case .success(let loaded):
             value = loaded
+            valueVersion += 1
+            loadedAt = clock()
             error = nil
             return true
         case .failure(.cancelled):

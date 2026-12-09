@@ -30,10 +30,10 @@ struct MessageRowGroupHostedTests {
         defer { window.isHidden = true }
         let title = thread.summary.displayTitle
         var found: [NSObject] = []
-        for _ in 0..<100 where found.isEmpty {
-            try await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             found = HostedAccessibility.elements(under: window).filter { $0.accessibilityLabel?.contains(title) == true }
+            return !found.isEmpty
         }
         try #require(!found.isEmpty, "the row is not in the accessibility tree")
         return found.map { $0.accessibilityValue ?? "" }

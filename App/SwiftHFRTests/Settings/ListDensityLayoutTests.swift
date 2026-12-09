@@ -43,12 +43,11 @@ struct ListDensityLayoutTests {
         defer { window.isHidden = true }
         var count = 0
         // Polls until the list has laid out its rows (a cold simulator can take a while).
-        for _ in 0..<200 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            guard let collection = Self.collectionView(in: host.view) else { continue }
+            guard let collection = Self.collectionView(in: host.view) else { return false }
             count = collection.visibleCells.filter { collection.bounds.contains($0.frame) }.count
-            if count > 0 { break }
+            return count > 0
         }
         return count
     }

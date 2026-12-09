@@ -108,14 +108,16 @@ final class ThemeSettingsModel {
             if lightStyle != oldValue { store.set(lightStyle, for: SettingKey.lightStyle) }
         }
     }
-    /// The stored theme id (`theme_id`, LOT-188), as stored: nil or an id no bundled theme has reads as Legacy, and stays.
+    /// The stored theme id (`theme_id`, LOT-188), as stored. Nil (nothing stored) reads as « OG clair » (`ThemeDefinition.defaultID`,
+    /// #1663); an id no bundled theme has reads as Legacy, and stays.
     private(set) var themeID: String?
     /// The bundled themes (LOT-188).
     let catalog: ThemeCatalog
-    /// The gallery's theme: the stored one, or Legacy.
-    var theme: ThemeDefinition { catalog.theme(id: themeID) }
+    /// The gallery's theme: the stored one, or the default when nothing is stored.
+    var theme: ThemeDefinition { catalog.theme(id: themeID ?? ThemeDefinition.defaultID) }
 
-    /// Selects `theme` and stores its id; Legacy is stored as its id too, so a later default cannot change the user's choice.
+    /// Selects `theme` and stores its id; Legacy and the default are stored as their id too, so a later default cannot change the
+    /// user's choice.
     func select(_ theme: ThemeDefinition) {
         guard theme.id != themeID else { return }
         themeID = theme.id
@@ -154,7 +156,8 @@ final class ThemeSettingsModel {
         return ThemeAppearance(
             dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, darkStyle: darkStyle,
             lightStyle: lightStyle,
-            themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations
+            themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations,
+            themeListStyle: selected.listStyle
         )
     }
 
@@ -260,61 +263,44 @@ private struct AppScreenBackground: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
 
-    /// Only the style chooses the structure; the appearance only changes values. A flip between light and dark (iOS's sunset
-    /// schedule, Control Center) must not give the wrapped screen (a reader's web view, a composer, a list) a new identity, or
-    /// its state resets. A change of the style in Settings rebuilds, which the user asked for.
+    /// Nothing changes the structure of the wrapped screen: the theme, the style and the appearance only change values, so the
+    /// screen keeps its identity and its state (a reader's web view, a composer, a list, and what its stack pushed from it). #1673:
+    /// a change between Legacy and a theme rebuilt the screen, and its stack dropped the screens pushed from it (Réglages › Thème
+    /// popped back to Réglages, Réglages back to Plus). The container backgrounds, whose structure does change, are set from a
+    /// clear view behind the screen (`ScreenFillCarrier`).
     ///
-    /// Standard applies nothing at all: an empty `containerBackground` is not "no modifier", it clears the stack's own opaque
-    /// fill (measured). In light a darker or OLED user gets the system's background on stacks; a split column and a sheet lose
-    /// their own fill (the iPad sidebar's material, the sheet's shade) there, which no empty or fallback form avoids.
-    ///
-    /// A theme (LOT-188) paints its `background` in both appearances with one dynamic colour, so a flip changes a value, not
-    /// the structure; a change between Legacy and a theme, or between Legacy's styles, rebuilds, which the user asked for. One
-    /// change is not the user's: Noël abusé (LOT-166) drawn over Legacy is a theme too, so its packing, once a year at the
-    /// first launch from 27/12, rebuilds the screens it wraps when the elves are done.
+    /// Standard sets no container background at all: an empty `containerBackground` is not "no modifier", it clears the stack's
+    /// own opaque fill (measured). In light a darker or OLED user gets the system's background on stacks; a split column and a
+    /// sheet lose their own fill (the iPad sidebar's material, the sheet's shade) there, which no empty or fallback form avoids.
+    /// A theme (LOT-188) paints its `background` in both appearances with one dynamic colour; Noël abusé (LOT-166) drawn over
+    /// Legacy is a theme too.
     func body(content: Content) -> some View {
-        // #1120 (operator, 2026-11-18): every screen's top bar sits on Apple's soft scroll-edge effect, set once here because every
-        // screen root carries this modifier. Measured: the automatic style draws a hard-edged frosted band 116 pt tall; the soft
-        // one fades the content out toward the bar. No custom blur or material (#1070).
-        screen(content).scrollEdgeEffectStyle(.soft, for: .top)
+        let fill = appearance.screenFill
+        let paints = Self.paintsLists(fill, scheme: scheme)
+        content
+            // `.automatic` and `false` are what no modifier gives: the system's, as Legacy in the standard style keeps.
+            .scrollContentBackground(paints ? .hidden : .automatic)
+            .environment(\.screenPaintsLists, paints)
+            .background { ScreenFillCarrier(fill: fill, decorations: appearance.themeDecorations, scheme: scheme) }
+            // #1120 (operator, 2026-11-18): every screen's top bar sits on Apple's soft scroll-edge effect, set once here because
+            // every screen root carries this modifier. Measured: the automatic style draws a hard-edged frosted band 116 pt tall;
+            // the soft one fades the content out toward the bar. No custom blur or material (#1070).
+            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
-    @ViewBuilder private func screen(_ content: Content) -> some View {
-        switch appearance.screenFill {
-        case let .theme(light, dark):
-            let fill = Color(uiColor: ThemeAppearance.dynamic(light: light, dark: dark))
-            // A theme's art sits on its background, behind the content (LOT-166: Noël abusé); each column draws its own.
-            let decorations = appearance.themeDecorations
-            content
-                .scrollContentBackground(.hidden)
-                .environment(\.screenPaintsLists, true)
-                .containerBackground(for: .navigation) { ThemeScreenBackdrop(fill: fill, decorations: decorations) }
-                .containerBackground(for: .navigationSplitView) { ThemeScreenBackdrop(fill: fill, decorations: decorations) }
-        case let .softLight(light, dark):
-            // Doux (#1213): one dynamic colour in both appearances, like a theme's, so a flip changes a value, not the structure. This
-            // also hides the list and split-view backgrounds in dark, where « Blanc » leaves them to the system (the iPad sidebar
-            // keeps no material of its own, as under any theme: device check on #893).
-            // The dark side the style leaves to the system is the system's own background, resolved with the trait collection the
-            // fill is drawn in (a sheet's or a popover's elevated level keeps its lighter black).
-            let fill = Color(uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark ? (dark?.uiColor ?? UIColor.systemBackground.resolvedColor(with: traits)) : light.uiColor
-            })
-            content
-                .scrollContentBackground(.hidden)
-                .environment(\.screenPaintsLists, true)
-                .containerBackground(for: .navigation) { fill }
-                .containerBackground(for: .navigationSplitView) { fill }
-        case let .darkOnly(color):
-            let fill = Color(uiColor: color.uiColor)
-            let dark = scheme == .dark
-            content
-                .scrollContentBackground(dark ? .hidden : .automatic)
-                .environment(\.screenPaintsLists, dark)
-                .containerBackground(for: .navigation) { if dark { fill } else { Rectangle().fill(.background) } }
-                // A column of a split view (iPad sidebar, content, detail) has its own container, set the same way.
-                .containerBackground(for: .navigationSplitView) { if dark { fill } }
-        case .system:
-            content
+    /// Whether the screen paints behind its lists, which then hide their own background.
+    static func paintsLists(_ fill: ThemeAppearance.ScreenFill, scheme: ColorScheme) -> Bool {
+        fill.paintsLists(in: scheme)
+    }
+}
+
+extension ThemeAppearance.ScreenFill {
+    /// Whether the screen paints this fill in `scheme` (the one rule: `AppScreenBackground` and the smiley cells both read it).
+    func paintsLists(in scheme: ColorScheme) -> Bool {
+        switch self {
+        case .theme, .softLight: true
+        case .darkOnly: scheme == .dark
+        case .system: false
         }
     }
 }

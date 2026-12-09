@@ -52,7 +52,7 @@ struct MessageListContent: Sendable, Equatable {
         threads = list.threads
         page = list.navigation.current
         hasNext = list.navigation.nextPath != nil
-        pageCount = max(list.navigation.last, list.navigation.current + (list.navigation.nextPath == nil ? 0 : 1))
+        pageCount = PagerPageCount.lowerBound(last: list.navigation.last, current: list.navigation.current, hasNext: hasNext)
         pageCountIsExact = list.navigation.isExact || list.navigation.nextPath == nil
         emptyReason = list.threads.isEmpty ? .nothing : nil
         newMessageURL = list.newMessagePath.flatMap { HFRURL.absolute($0) }

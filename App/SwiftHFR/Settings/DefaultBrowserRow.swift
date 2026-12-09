@@ -1,20 +1,17 @@
 import SwiftUI
 
-/// The « Navigateur par défaut » row of Réglages: the switch and an info button that opens a bubble saying where links open
-/// in each position (#1071, operator decision of 2026-11-17: a bubble, not a line under the switch).
+/// The « Navigateur par défaut » row of Réglages: the switch and an ⓘ that shows, under the row, where links open in each position
+/// (#1071; inline since #1495).
 struct DefaultBrowserRow: View {
     @Bindable var general: GeneralSettingsModel
+    /// Starts the row with its explanation shown (hosted tests cannot tap).
+    var showsExplanation = false
 
     var body: some View {
-        HStack {
+        SettingsInfoRow(infoLabel: DefaultBrowserMessages.infoLabel, isExplained: showsExplanation) {
             Toggle(DefaultBrowserMessages.title, isOn: $general.opensLinksInDefaultBrowser)
-            InfoBubbleButton(label: DefaultBrowserMessages.infoLabel) {
-                VStack(alignment: .leading) {
-                    ForEach(DefaultBrowserMessages.explanation, id: \.self) { Text($0) }
-                }
-                .padding()
-                .fixedSize(horizontal: false, vertical: true)
-            }
+        } explanation: {
+            SettingsInfoText(DefaultBrowserMessages.explanation)
         }
     }
 }

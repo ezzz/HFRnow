@@ -2,7 +2,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MainWindow.swift (ForumTopicsPaginationBar, `:926-981`) and of the pager of HFRswift/Swift/ForumSearchView.swift
 // (`:395-432`) @ 2440d79. Differences: legacy drew its own glass capsule; the iPad sidebar root uses the system bottom bar, the tab bar
-// root (every iPhone, compact iPad) a glass strip inset above the tab bar (#565); GAP row pending #545 (LOT-185).
+// root (every iPhone, compact iPad) a glass strip inset above the tab bar (#565); GAP-221 (LOT-185).
 /// The page controls of a list: system bottom-bar items under the iPad sidebar root (Liquid Glass), a glass strip above the tab bar
 /// under the tab bar root (`PagerPlacement`), instead of a hand-built strip with an opaque fill.
 struct PagerToolbar {
@@ -152,6 +152,10 @@ struct PagerToolbar {
 /// Where a list's pager goes (#565): the system bottom bar of a list inside the iPhone tab bar's TabView lands in the floating
 /// tab bar's frame and cannot be used, so the root with a tab bar gets an inset above it. The size class does not tell the roots
 /// apart (a Plus or Pro Max iPhone in landscape is regular width WITH the tab bar): `RootNavigationView` says which root it built.
+///
+/// It reads the root, not `\.barsInSideColumn` (the reader's rule, `ReaderBottomBar.placement`), by the operator's decision
+/// (2026-12-08, #1549): on the iPhone Duo's inner screen in landscape the reader moves its controls to the side column while a list
+/// keeps its system bottom bar, and the controls stay where they are (that row of `BarsPlacementTableTests`).
 enum PagerPlacement: Equatable {
     case bottomBar
     case inset

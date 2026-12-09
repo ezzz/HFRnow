@@ -1,0 +1,20 @@
+{
+  "id": "R1658a",
+  "account": "user1",
+  "method": "GET",
+  "url_template": "/hfr/apple/unique-forum-released-sujet_1711_513.htm",
+  "url": "https://forum.hardware.fr/hfr/apple/unique-forum-released-sujet_1711_513.htm",
+  "final_url": "https://forum.hardware.fr/hfr/apple/unique-forum-released-sujet_1711_513.htm",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "date": "Fri, 04 Dec 2026 05:55:57 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "md_user",
+    "md_user",
+    "md_passs",
+    "md_passs"
+  ],
+  "file": "R1658a-topic-no-subcat-last-page-logged-in.html",
+  "private": false
+}

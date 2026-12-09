@@ -13,10 +13,10 @@ import Observation
 @MainActor
 @Observable
 final class FilteredPostsMenuModel: MenuFeedbackShowing {
-    /// The confirmation of the last action ("Lien copié", the lists' sentences).
-    private(set) var menuFeedback: String?
-    /// Bumped by each confirmation, so a repeated text is shown and announced again.
-    private(set) var menuFeedbackSerial = 0
+    /// The confirmation of the last action ("Lien copié", the lists' sentences), through `MenuFeedbackShowing`.
+    var menuFeedbackState = MenuFeedbackState()
+    /// Clears that confirmation by itself, and never under VoiceOver (#1541).
+    let menuFeedbackTimer = ConfirmationAutoDismiss()
     /// Bumped when an action changed the pseudo lists: the sheet builds its document again, so a blocked author's posts hide.
     private(set) var listsRevision = 0
     /// « Connectez-vous pour bloquer » was picked: the sheet opens the login (LOT-159 D3); the view clears it when it closes.
@@ -88,17 +88,6 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     func perform(_ action: MessageMenuAction, in menu: MessageMenu) async {
         guard menu.entries.contains(action) else { return }
         await registry.perform(action, with: menu.context)
-    }
-
-    /// Shows `text` as the confirmation of the last action.
-    func showMenuFeedback(_ text: String) {
-        menuFeedback = text
-        menuFeedbackSerial += 1
-    }
-
-    func clearMenuFeedback(serial: Int) {
-        guard serial == menuFeedbackSerial else { return }
-        menuFeedback = nil
     }
 
     /// The entries never offered on the user's own post (legacy's policy: alert and lists are for another member).

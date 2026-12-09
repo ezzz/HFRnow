@@ -14,9 +14,9 @@ public struct FilteredPostsFlow: Sendable {
 
     private let fetcher: PageFetcher
 
-    /// Creates the flow over its own cookie-less transport.
+    /// Creates the flow over the shared cookie-less transport (`AnonymousTransport.shared`).
     public init() {
-        self.init(transport: AnonymousTransport())
+        self.init(transport: AnonymousTransport.shared)
     }
 
     /// A flow over `transport` (tests: a scripted one); every page goes through it.
@@ -42,17 +42,20 @@ public struct FilteredPostsFlow: Sendable {
         }
         var posts: [FilteredPost] = []
         var page = startPage
+        // The page just read is where the next one is asked from: its canonical path, one request instead of the
+        // `forum2.php` redirects each page would cost (#1504, #1394). The first page has no served page yet.
+        var served: URL?
         while true {
             let blocks: [MessageBlock]
             let maxPage: Int
-            switch try await read(page, of: topic) {
+            switch try await read(page, of: topic, servedAt: served) {
             case .pastEnd(let lastPage):
                 // HFR served its last page instead (`R24`): the topic ends before `page`.
                 return FilteredPostsBatch(
                     posts: posts, startPage: startPage, endPage: max(page - 1, startPage), maxPage: lastPage, isFinished: true
                 )
-            case .page(let read, let last):
-                (blocks, maxPage) = (read, last)
+            case .page(let read, let last, let url):
+                (blocks, maxPage, served) = (read, last, url)
             }
             posts += try Self.kept(blocks, page: page, after: page == startPage ? message : nil, criteria: criteria)
             await progress(FilteredPostsProgress(page: page, maxPage: maxPage, resultCount: posts.count))
@@ -72,10 +75,15 @@ public struct FilteredPostsFlow: Sendable {
         var kept: [FilteredPost] = []
         for block in blocks where !block.isContinuation && block.numreponse > (message ?? 0) {
             let quotes: [MessageQuote]
-            do {
-                quotes = try MessageQuoteAnalyzer.quotes(inContentHTML: block.contentHTML)
-            } catch {
-                throw .page(error)
+            // A quote is a `table`: content without one has none, and is not parsed again (#1497; `ReaderMessage.quotes(of:)`).
+            if block.contentHTML.range(of: "<table", options: .caseInsensitive) == nil {
+                quotes = []
+            } else {
+                do {
+                    quotes = try MessageQuoteAnalyzer.quotes(inContentHTML: block.contentHTML)
+                } catch {
+                    throw .page(error)
+                }
             }
             if criteria.keeps(block, quotes: quotes) { kept.append(FilteredPost(page: page, block: block, quotes: quotes)) }
         }
@@ -84,15 +92,15 @@ public struct FilteredPostsFlow: Sendable {
 
     /// What one fetch gave: the page's blocks and the topic's last page, or HFR's last page served instead of `page`.
     private enum PageRead {
-        case page(blocks: [MessageBlock], maxPage: Int)
+        case page(blocks: [MessageBlock], maxPage: Int, servedAt: URL)
         case pastEnd(lastPage: Int)
     }
 
-    private func read(_ page: Int, of topic: TopicID) async throws(FilteredPostsError) -> PageRead {
+    private func read(_ page: Int, of topic: TopicID, servedAt served: URL?) async throws(FilteredPostsError) -> PageRead {
         let fetched: FetchedTopicPage
         // A cancelled task sends nothing: `PageFetcher` checks it before each request (`NetworkError.cancelled`).
         do {
-            fetched = try await fetcher.topicPage(topic: topic, page: page, as: .anonymous)
+            fetched = try await fetcher.topicPage(topic: topic, page: page, servedAt: served, as: .anonymous)
         } catch {
             throw .network(error)
         }
@@ -102,13 +110,17 @@ public struct FilteredPostsFlow: Sendable {
         let blocks: [MessageBlock]
         let metadata: TopicPageMetadata
         do {
-            blocks = try MessageBlockParser.blocks(in: html)
-            metadata = try TopicPageMetadataParser.parse(html: html, pageURL: fetched.page.finalURL.absoluteString)
+            // One document for both reads, and no toolbar or poll (#1497).
+            let parsed = try TopicPageParser.parse(
+                html: html, pageURL: fetched.page.finalURL.absoluteString, readsActions: false, readsPoll: false
+            )
+            blocks = parsed.blocks
+            metadata = parsed.metadata
         } catch {
             throw .page(error)
         }
         // Every topic page holds a message: page 1 its first post, later pages the continuation block at least.
         guard !blocks.isEmpty else { throw .unexpectedPage }
-        return .page(blocks: blocks, maxPage: max(metadata.maxPage, page))
+        return .page(blocks: blocks, maxPage: max(metadata.maxPage, page), servedAt: fetched.page.finalURL)
     }
 }

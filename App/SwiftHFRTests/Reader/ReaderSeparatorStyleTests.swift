@@ -31,8 +31,10 @@ struct ReaderSeparatorStyleTests {
     @Test func theNouveauChipIsGeneratedContentOfTheLineOnly() throws {
         let sheet = try css()
         let chip = try rule(".separator1::after", in: sheet)
-        #expect(chip.contains("color: var(--text)"), "readable on any accent hue: never the background colour on the accent")
+        #expect(chip.contains("color: var(--secondary)"), "the sheet's own grey, 4.5:1 on the page (#1681)")
         #expect(!chip.contains("color: var(--background)"))
+        #expect(!chip.contains("--action") && !chip.contains("--love"), "no accent colour on the chip (#1681)")
+        #expect(chip.contains("background: var(--background)"), "opaque page background: it masks the line behind it")
         #expect(chip.contains("font-size: var(--fs-70)"), "follows the body size and `--text-scale`, floored (#1237)")
         #expect(sheet.contains("--fs-70: max(calc(0.7 * var(--text-scale, 1) * 1rem)"))
         #expect(try rule(".separator1::after", in: sheet).contains("content: \"Nouveau\""))

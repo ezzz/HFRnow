@@ -70,6 +70,7 @@ Each sub-agent claims its issue (`/claim mac/lot-<NNN>`), works per AGENTS.md, a
 
 ## 6. Watchdog and housekeeping
 - A sub-agent that has made no commit and no comment for 30 minutes, or repeats the same failing command 3 times, is stopped. Note its state on its issue and `/release` it.
+- Before any device or TestFlight build in a new worktree or clone, copy the git-ignored `App/Config/Secrets.xcconfig` into it (`git clean -x` deletes it): a Beta or Release build without it now fails (`scripts/check-secrets.sh`, #1581).
 - At the end: remove every worktree you created (`git worktree remove`) and its DerivedData folder, delete the simulator clones you made, delete the raw captures of merged batches, and keep the raw captures of unmerged batches only (list their path in the report). Leave the main checkout on dev-swift, clean.
 
 ## 7. Final report
@@ -103,7 +104,7 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 2. List the open issues with the label `host: mac` whose title contains "hand check", "Mac check", "Post-capture review" or "checks on the Mac" (today #344 first, because it blocks TestFlight LOT-161; then #322, #330, #329 and #328). Also search the merged PRs of the last 14 days for "Mac check" or "hand check" in their body or comments, in case a check has no issue yet. If so, add it to the general-review list on #893 instead of opening an issue (since 2026-11-16 a check owed by a merge goes to the operator's general review, AGENTS.md §7).
 3. Claim each one (`/claim mac/verify-merges` + label `status: claimed`).
 
-## 2. Run the checks (the app on the iOS 27 simulator, then a device if one is connected)
+## 2. Run the checks (the app on the iOS 27 simulator, and on an iOS 26 one since the minimum is 26, #1688; then a device if one is connected)
 - Build once from the current dev-swift head (Debug, simulator), install, then run every check that uses this build in a row; that is what will ship. Group checks by screen to save launches. Record the build SHA and, for each check, the merge commit it covers.
 - A check that fails on the head is reproduced on a build at the SHA of the merge it covers before anything is blamed or reverted: if it passes there, a later merge broke it, so find that merge (`git bisect` between the two) and name it instead.
 - For each check: the steps from the issue, what you saw, and a screenshot saved under `docs/assets/checks/<issue>-<n>.png` (light mode; dark mode and Dynamic Type XL too when the issue asks). Never commit a screenshot that shows a real pseudo, a private message or a cookie. Use the operator's fixture accounts and fixture MP threads only.

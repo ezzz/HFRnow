@@ -74,6 +74,6 @@ struct LinkActionHandler: MessageActionHandler {
     func perform(with context: MessageMenuContext) async {
         guard let url = context.permalinkURL else { return }
         copy(url)
-        confirm("Lien copié")
+        confirm(LinkClipboard.confirmation)
     }
 }

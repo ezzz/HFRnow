@@ -40,9 +40,9 @@ struct FilteredPostsFlowTests {
             if case .failure(let error) = result { return error }
             return nil
         }
-        /// The page number of each request, read from the `forum2.php` query.
+        /// The page number of each request, read from the `forum2.php` query or the canonical path (#1504).
         var pages: [String] {
-            requests.map { HFRURL.queryValue(named: "page", in: $0.url.absoluteString) ?? "?" }
+            requests.map { String(WireCountingForum.page(of: $0.url)) }
         }
     }
 

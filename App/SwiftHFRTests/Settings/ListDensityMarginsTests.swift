@@ -109,10 +109,10 @@ struct ListDensityMarginsTests {
         window.rootViewController = UIHostingController(rootView: ProbeList(box: box, margins: margins))
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            if let collection = Self.collectionView(in: window), !collection.visibleCells.isEmpty { break }
+            guard let collection = Self.collectionView(in: window) else { return false }
+            return !collection.visibleCells.isEmpty
         }
         guard let collection = Self.collectionView(in: window) else { return nil }
         return body(collection)
@@ -172,10 +172,9 @@ struct ListDensityMarginsTests {
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            if box.minXs.count == 2 { break }
+            return box.minXs.count == 2
         }
         // In window coordinates, as the reported x: the list may not start at the window's edge.
         let card = Self.collectionView(in: window)?.visibleCells.map { $0.convert($0.bounds, to: nil).minX }.min() ?? 0

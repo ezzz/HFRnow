@@ -25,19 +25,52 @@ struct ThemedListColors {
     let sectionHeader: UIColor
     /// The large title, drawn on `background` (`title`).
     let title: UIColor
+    /// The web forum's table look (`listStyle: ogTable`, LOT-193), or nil for every other theme.
+    var table: ThemedTableColors?
+}
+
+/// What `listStyle: ogTable` adds to a list (LOT-193): a section header drawn with `themedBandHeader()` is a band (`headerBand`,
+/// text `onHeaderBand`), the rows alternate `surface` and `alternateCell`, and a row's info line and counters are `meta` and
+/// `counter`, as the forum's tables do.
+struct ThemedTableColors {
+    /// The section header's band (`headerBand`).
+    let headerBand: UIColor
+    /// The text on the band (`onHeaderBand`).
+    let onHeaderBand: UIColor
+    /// Every other row (`alternateCell`).
+    let alternateCell: UIColor
+    /// The info line of a row (`meta`: last poster and date).
+    let meta: UIColor
+    /// The counters of a row (`counter`: the page count).
+    let counter: UIColor
 }
 
 extension ThemeAppearance {
-    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all).
+    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all). Built once
+    /// per theme (#1501): two reads of one appearance, or of two equal ones, return the same colour objects.
     var listColors: ThemedListColors? {
+        // Legacy has nothing to build: no lock, no key.
+        guard themeVariants != nil else { return nil }
+        return ThemedListColorsCache.shared.colors(for: self)
+    }
+
+    func buildListColors() -> ThemedListColors? {
         guard let screen = themeColor(\.background), let row = themeColor(\.surface), let selectedRow = themeColor(\.selection),
               let separator = themeColor(\.separator),
               let text = themeColor(\.textPrimary), let secondaryText = themeColor(\.textSecondary),
               let sectionHeader = themeColor(\.sectionHeader), let title = themeColor(\.title) else { return nil }
-        return ThemedListColors(
+        var colors = ThemedListColors(
             screen: screen, row: row, selectedRow: selectedRow, separator: separator, text: text, secondaryText: secondaryText,
             sectionHeader: sectionHeader, title: title
         )
+        if themeListStyle == .ogTable, let band = themeColor(\.resolvedHeaderBand), let onBand = themeColor(\.resolvedOnHeaderBand),
+           let alternate = themeColor(\.resolvedAlternateCell), let meta = themeColor(\.resolvedMeta),
+           let counter = themeColor(\.resolvedCounter) {
+            colors.table = ThemedTableColors(
+                headerBand: band, onHeaderBand: onBand, alternateCell: alternate, meta: meta, counter: counter
+            )
+        }
+        return colors
     }
 }
 
@@ -49,7 +82,14 @@ extension View {
     /// row in both, since a row background replaces the system's own selection fill. A row's own `listRowBackground` set inside
     /// it wins (`listLookRows()`). `listLookRows()` and `listLookRow(isSelected:)` hand their rows to it under a theme. Legacy:
     /// nothing.
-    func themedListRow(isSelected: Bool = false) -> some View { modifier(ThemedListRow(isSelected: isSelected)) }
+    /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
+    /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
+    /// `GroupOutline.swift`); a row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed.
+    /// `isPressed`: a tapped row of a stack (#1679) is the system's light fill, set here: an outer row background loses to this one.
+    func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil, isPressed: Bool = false)
+        -> some View {
+        modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position, isPressed: isPressed))
+    }
 
     /// A row's text under the theme (#842): `textPrimary` as the primary style and `textSecondary` as the secondary one, so
     /// `.primary` and `.secondary` text follow. For a row's own content (a topic, a conversation, a forum, a field), never
@@ -65,38 +105,76 @@ extension View {
     /// Legacy: nothing.
     func themedSectionHeader() -> some View { modifier(ThemedListText(role: .sectionHeader)) }
 
-    /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes `AccessibleColors.errorText`
-    /// (the system red measures 3.75:1 on some themes' `surface`). The system still dims it when disabled, explicit style
-    /// included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity is added here. Never on a `.plain`
+    /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes the theme's error text
+    /// (`ThemeAppearance.themeErrorText`, #1659; the system red measures 3.75:1 on some themes' `surface`). The system still
+    /// dims it when disabled, explicit style included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity
+    /// is added here. Never on a `.plain`
     /// button (the role's red does not reach its glyph), an alert, a dialog, a swipe action or a toolbar. Legacy: nothing.
     func themedDestructive() -> some View { modifier(ThemedDestructive()) }
+
+    /// A section **header** (never a footer) of a list under the theme: `themedSectionHeader()`, and in the table look
+    /// (`listStyle: ogTable`, classic look) the forum's band, `headerBand` behind its text in `onHeaderBand` (#734). The band is
+    /// aligned with the card and its text inset; the dense look keeps the plain header. Legacy: nothing.
+    func themedBandHeader() -> some View { modifier(ThemedBandHeader()) }
+
+    /// The info line of a row (the last poster and date) in the table look's `meta` (classic rows only, #1659); unchanged
+    /// otherwise (#734).
+    func themedMeta() -> some View { modifier(ThemedTableText(role: .meta)) }
+
+    /// The counters of a row (the page count) in the table look's `counter` (classic rows only, #1659); unchanged otherwise
+    /// (#734).
+    func themedCounter() -> some View { modifier(ThemedTableText(role: .counter)) }
 
     /// A screen's large title under the theme (#842): `title`, which holds 4.5:1 on `background`. Legacy: nothing.
     func themedTitle() -> some View { modifier(ThemedListText(role: .title)) }
 }
 
-private struct ThemedListRow: ViewModifier {
+struct ThemedListRow: ViewModifier {
     let isSelected: Bool
+    var isAlternate = false
+    var position: GroupRowPosition?
+    var isPressed = false
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.listLook) private var look
+    @Environment(\.colorScheme) private var scheme
 
-    /// Legacy keeps `content` as is; only a change between Legacy and a theme changes the structure, which the user asked for
-    /// (as `appScreenBackground()`), never a flip of appearance (the colours are dynamic).
+    /// Legacy keeps `content` as is, but for the values « Doux » sets on a section's rows (#1221); only a change between Legacy and
+    /// a theme changes the structure, which the user asked for (as `appScreenBackground()`), never a flip of appearance.
     @ViewBuilder func body(content: Content) -> some View {
         if let colors = appearance.listColors {
             let separator = Color(uiColor: colors.separator)
             content
-                .listRowBackground(Self.background(colors, isSelected: isSelected, look: look))
+                .listRowBackground(rowBackground(colors))
                 .listRowSeparatorTint(separator)
                 .listSectionSeparatorTint(separator)
+        } else if position != nil {
+            // « Doux » (#1221): the rows of a section card (`ThemedRows`), warm under that style, the system's otherwise (nil values,
+            // the dense look's clear row). A row with no `position` (the iPad sidebar, no card) keeps its content. The structure
+            // depends on `position` alone, so a style change only changes values.
+            content
+                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+                .lightStyleSeparators()
         } else {
             content
         }
     }
 
-    /// A themed row's background: `selection` when selected, else `surface` in the classic look and none in the dense one.
-    static func background(_ colors: ThemedListColors, isSelected: Bool, look: ListLook) -> Color {
-        if isSelected { return Color(uiColor: colors.selectedRow) }
+    /// The row's fill, with the group outline (#1456) in the classic look, where a card exists to be outlined.
+    @ViewBuilder private func rowBackground(_ colors: ThemedListColors) -> some View {
+        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, look: look, isPressed: isPressed)
+        if look == .classic, let position, let outline = appearance.groupOutlineColor {
+            GroupOutlineRowBackground(fill: fill, outline: Color(uiColor: outline), position: position)
+        } else {
+            fill
+        }
+    }
+
+    /// A themed row's background: the system's light fill when pressed (#1679), `selection` when selected, else `surface` in the classic
+    /// look (`alternateCell` on every other row of a table theme) and none in the dense one.
+    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook, isPressed: Bool = false)
+        -> Color {
+        if isPressed || isSelected { return isPressed ? ListLook.pressedRowBackground : Color(uiColor: colors.selectedRow) }
+        if isAlternate, look == .classic, let table = colors.table { return Color(uiColor: table.alternateCell) }
         return look == .dense ? DenseListLook.rowBackground : Color(uiColor: colors.row)
     }
 }
@@ -126,12 +204,51 @@ private struct ThemedListText: ViewModifier {
     }
 }
 
+/// The header band of the table look (`themedBandHeader()`).
+private struct ThemedBandHeader: ViewModifier {
+    @Environment(\.themeAppearance) private var appearance
+    @Environment(\.listLook) private var look
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let table = appearance.listColors?.table, look == .classic {
+            content
+                .foregroundStyle(Color(uiColor: table.onHeaderBand))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: table.headerBand))
+                // No extra inset: the band spans the card below it (the header's own inset is measured from the card's edge).
+                .listRowInsets(EdgeInsets())
+        } else {
+            content.themedSectionHeader()
+        }
+    }
+}
+
+/// A row's `meta` or `counter` text in the table look's classic rows; the content as is for every other theme, Legacy and the
+/// dense look, whose rows sit on the page, where only the row text tokens are checked (#1659: OG gris's `meta` and `counter`
+/// hold on its rows, not on its mid-grey page).
+private struct ThemedTableText: ViewModifier {
+    enum Role { case meta, counter }
+    let role: Role
+    @Environment(\.themeAppearance) private var appearance
+    @Environment(\.listLook) private var look
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let table = appearance.listColors?.table, look == .classic {
+            content.foregroundStyle(Color(uiColor: role == .meta ? table.meta : table.counter))
+        } else {
+            content
+        }
+    }
+}
+
 private struct ThemedDestructive: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
     @ViewBuilder func body(content: Content) -> some View {
-        if appearance.listColors != nil {
-            content.foregroundStyle(AccessibleColors.errorText)
+        if appearance.listColors != nil, let error = appearance.themeErrorText {
+            content.foregroundStyle(Color(uiColor: error))
         } else {
             content
         }
@@ -141,53 +258,143 @@ private struct ThemedDestructive: ViewModifier {
 private struct ThemedListScreen: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if let colors = appearance.listColors {
-            content
-                .scrollContentBackground(.hidden)
-                .background { Color(uiColor: colors.screen).ignoresSafeArea() }
-        } else {
-            content
-        }
+    /// Values only, as `appScreenBackground()` (#1673): a change between Legacy and a theme (a season's included) keeps the sheet's
+    /// state. Legacy's `.automatic` and empty background are what no modifier gives.
+    func body(content: Content) -> some View {
+        let colors = appearance.listColors
+        content
+            .scrollContentBackground(colors == nil ? .automatic : .hidden)
+            .background {
+                if let colors { Color(uiColor: colors.screen).ignoresSafeArea() }
+            }
     }
 }
 
-/// A list section with a text header, as `Section("…") { … }`, whose rows and header follow the theme (#842); Legacy draws what
-/// `Section("…")` draws.
-struct ThemedSection<Content: View>: View {
-    private let title: Text
+/// The rows of one section under the theme, as `Group { … }.themedListRow()` did, each told its place in the section so that a flat
+/// theme outlines the group as one shape (#1456, `GroupOutline.swift`). Put it directly in the `Section`, around every row.
+struct ThemedRows<Content: View>: View {
     private let content: Content
 
-    /// A localized header, as `Section(_ titleKey:content:)`.
-    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        title = Text(titleKey)
-        self.content = content()
-    }
-
-    /// A header read verbatim, as `Section(_ title:content:)` with a string value.
-    init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content) {
-        self.title = Text(title)
-        self.content = content()
-    }
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        Section {
-            Group { content }.themedListRow()
-        } header: {
-            title.themedSectionHeader()
+        Group(subviews: content) { rows in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                row.themedListRow(position: GroupRowPosition(index: index, count: rows.count))
+            }
         }
     }
 }
 
-/// Error text on a list row (#842): the system red for Legacy, as before; under a theme the app's `AccessibleColors.errorText`,
-/// which the theme's contrast test checks on `surface` (`errorText`): the system red is under 4.5:1 on some themes' rows.
+/// A list section whose rows, header and footer follow the theme (#842, #1540); Legacy draws what `Section` draws. The header is
+/// the table look's band (`themedBandHeader()`), the footer the plain section text (`themedSectionHeader()`, never a band).
+/// Every Réglages or form section goes through this, so a theme's band reaches all of them.
+struct ThemedSection<Header: View, Footer: View, Content: View>: View {
+    private let header: Header
+    private let footer: Footer
+    private let content: Content
+    /// False for a section with no header: no empty band is drawn above it in the table look.
+    private let hasHeader: Bool
+
+    /// A header that is not plain text (a count, a custom view), a footer that may be empty (`EmptyView`, or a `Group` whose
+    /// condition is false: the footer then draws nothing). The order is `Section(content:header:footer:)`'s, so a call reads
+    /// `ThemedSection { rows } header: { … } footer: { … }`.
+    init(
+        @ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer
+    ) {
+        self.header = header()
+        self.footer = footer()
+        self.content = content()
+        hasHeader = true
+    }
+
+    @ViewBuilder var body: some View {
+        if hasHeader {
+            Section {
+                ThemedRows { content }
+            } header: {
+                header.themedBandHeader()
+            } footer: {
+                footer.themedSectionHeader()
+            }
+        } else {
+            Section {
+                ThemedRows { content }
+            } footer: {
+                footer.themedSectionHeader()
+            }
+        }
+    }
+}
+
+extension ThemedSection where Header == EmptyView {
+    /// A section with a footer and no header (the first section of a form).
+    init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        header = EmptyView()
+        self.footer = footer()
+        self.content = content()
+        hasHeader = false
+    }
+}
+
+extension ThemedSection where Footer == EmptyView {
+    /// A header that is not plain text and no footer.
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header) {
+        self.init(content: content, header: header, footer: { EmptyView() })
+    }
+}
+
+extension ThemedSection where Header == Text {
+    /// A localized header, as `Section(_ titleKey:content:footer:)`.
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content, header: { Text(titleKey) }, footer: footer)
+    }
+
+    /// A header read verbatim, as `Section(_ title:content:footer:)` with a string value.
+    init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content, header: { Text(title) }, footer: footer)
+    }
+}
+
+extension ThemedSection where Header == Text, Footer == EmptyView {
+    /// A localized header and no footer, as `Section(_ titleKey:content:)`.
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.init(titleKey, content: content, footer: { EmptyView() })
+    }
+
+    /// A header read verbatim and no footer, as `Section(_ title:content:)` with a string value.
+    init(verbatim title: some StringProtocol, @ViewBuilder content: () -> Content) {
+        self.init(verbatim: title, content: content, footer: { EmptyView() })
+    }
+}
+
+/// Error text on a list row (#842): the system red for Legacy, as before; under a theme its error text (`themeErrorText`: its
+/// `errorText` token, else the app's `AccessibleColors.errorText`, #1659), which the theme's contrast test checks on its rows: the
+/// system red is under 4.5:1 on some themes' rows.
 struct ThemedErrorStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        environment.themeAppearance.listColors == nil ? AnyShapeStyle(Color.red) : AnyShapeStyle(AccessibleColors.errorText)
+        guard environment.themeAppearance.listColors != nil, let error = environment.themeAppearance.themeErrorText else {
+            return AnyShapeStyle(Color.red)
+        }
+        return AnyShapeStyle(Color(uiColor: error))
+    }
+}
+
+/// Error text that is `AccessibleColors.errorText` under Legacy and the theme's error text under a theme (#1659): for a row
+/// that already used the accessible red under Legacy (the « Plus » destructive entry, an expired account, the bookmarks' error
+/// icon).
+struct AccessibleErrorStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.themeAppearance.themeErrorText.map { AnyShapeStyle(Color(uiColor: $0)) } ?? AnyShapeStyle(AccessibleColors.errorText)
     }
 }
 
 extension ShapeStyle where Self == ThemedErrorStyle {
     /// `ThemedErrorStyle`: `.red` for Legacy, the accessible error colour under a theme.
     static var themedError: ThemedErrorStyle { ThemedErrorStyle() }
+}
+
+extension ShapeStyle where Self == AccessibleErrorStyle {
+    /// `AccessibleErrorStyle`: the accessible error colour for Legacy, the theme's error text under a theme.
+    static var accessibleError: AccessibleErrorStyle { AccessibleErrorStyle() }
 }

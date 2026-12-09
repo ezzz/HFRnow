@@ -8,13 +8,13 @@ final class RenderProbe {
     private(set) var asked = 0
     @ObservationIgnored fileprivate(set) var rendered = 0
 
-    /// Asks for `passes` updates one after the other and returns whether the host rendered each (within about two seconds
-    /// each). It proves the host rendered after the change; it bounds, without proving, how long a later chain (a `Task` hop,
+    /// Asks for `passes` updates one after the other and returns whether the host rendered each (within 30 s each,
+    /// a deadline). It proves the host rendered after the change; it bounds, without proving, how long a later chain (a `Task` hop,
     /// then a state write and its `onChange`) had to land, so a test also checks the negative at its source when it can.
     func settled(passes: Int = 3) async -> Bool {
         for _ in 0..<passes {
             asked += 1
-            for _ in 0..<100 where rendered != asked { try? await Task.sleep(for: .milliseconds(20)) }
+            await until(timeout: .seconds(30)) { rendered == asked }
             guard rendered == asked else { return false }
         }
         return true

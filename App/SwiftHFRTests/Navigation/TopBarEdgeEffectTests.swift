@@ -62,13 +62,14 @@ struct TopBarEdgeEffectTests {
 
     /// The top edge styles of the lists on screen, polled until one shows.
     private func styles(in window: UIWindow) async throws -> [UIScrollEdgeEffect.Style] {
-        for _ in 0..<100 {
-            try await Task.sleep(for: .milliseconds(50))
+        var styles: [UIScrollEdgeEffect.Style] = []
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             let shown = Self.lists(window).filter { !$0.isHidden && $0.window != nil && $0.bounds.width > 300 && $0.numberOfSections > 0 }
-            if !shown.isEmpty { return shown.map(\.topEdgeEffect.style) }
+            styles = shown.map(\.topEdgeEffect.style)
+            return !shown.isEmpty
         }
-        return []
+        return styles
     }
 
     @Test("Catégories, Favoris, Messages and Plus draw their top edge with the soft effect")

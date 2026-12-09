@@ -14,12 +14,16 @@ import Observation
 /// the page on screen). Logged out, nothing is requested: the list says a login is needed.
 @MainActor
 @Observable
-final class MessageListModel {
+final class MessageListModel: PagedList {
     let loader = ContentLoader<MessageListContent>()
     /// Conversation chosen in the list, shown by the reader.
     var selected: PrivateMessageThread? {
-        // Leaving the conversation drops its reader, so opening it again fetches the current messages.
-        didSet { if selected == nil { currentReader = nil } }
+        // Another conversation, or none, drops the reader and the ones its links pushed, so opening it again fetches the current
+        // messages and never opens under a page a link had pushed (#1533).
+        didSet {
+            readerSlot.selectionChanged(to: selected?.id)
+            conversationChanged(from: oldValue, to: selected) // EXPERIMENTAL(mpDarkTopic, #858): sends the flags reading moved.
+        }
     }
 
     /// The switch position: the current account's last choice (`MPListSegmentStore`, #899), Tous the first time (or the old
@@ -43,6 +47,9 @@ final class MessageListModel {
 
     /// MPStorage sync of the current account (LOT-130), for the group rows' flags; nil when logged out.
     let mpStorage: MPStorageSyncModel?
+    // EXPERIMENTAL(mpDarkTopic, #858): the app's own positions of the group conversations (`MessageListModel+DarkTopic.swift`).
+    /// What « MP multiples → dark topic » keeps for the list: the positions and the send of the flags.
+    let darkTopic: MPDarkTopicPositions
     /// The Messages badge's count, moved by one when a conversation is read or marked unread here (#762); nil in tests that
     /// do not need it.
     let privateMessageCount: PrivateMessageCount?
@@ -55,8 +62,6 @@ final class MessageListModel {
 
     private let source: any PrivateMessageSource
     private let isLoggedIn: @Sendable () async -> Bool
-    private let topicPages: any TopicPageSource
-    private let renderOptions: @Sendable () -> ReaderRenderOptions
     /// Where the switch position is kept, per account; nil keeps it in memory only.
     private let segments: MPListSegmentStore?
     /// The account whose choice this list shows (a new account rebuilds the root, so it never changes); nil logged out.
@@ -67,14 +72,10 @@ final class MessageListModel {
     /// Threads HFR confirmed unread: the page on screen predates the write, so the row shows unread until a load answers. The
     /// reload that follows the confirmation supersedes any older load, so the next load applied started after it (LESSONS 57).
     private var markedUnread: Set<String> = []
-    /// Loads started so far; tells a load that is still the newest from one that was superseded.
-    private var loadCount = 0
-    /// The reader of the selected conversation, created once per selection so a view update never refetches the page (E25).
-    @ObservationIgnored private var currentReader: (id: String, model: TopicReaderModel)?
-    /// A row menu's opening, taken by the next `reader(for:)` of that conversation (#1311).
-    @ObservationIgnored private var requestedOpening: (id: String, opening: TopicOpening)?
-    /// Bumped by every `open(_:at:)`, so the reader's view is rebuilt even when the conversation stays selected.
-    private(set) var readerGeneration = 0
+    /// Loads started so far; tells a load that is still the newest from one that was superseded (not private: `suspendLoad`).
+    var loadCount = 0
+    /// The reader of the selected conversation (#1537), shared with the other lists that open their rows in a reader.
+    let readerSlot: ReaderSlot<String>
 
     /// Creates the model; `isLoggedIn` is read when a load starts.
     init(
@@ -85,6 +86,7 @@ final class MessageListModel {
         settings: (any SettingsStore)? = nil,
         account: String? = nil,
         mpStorage: MPStorageSyncModel? = nil,
+        readingPositions: MPReadingPositions? = nil,
         privateMessageCount: PrivateMessageCount? = nil,
         ledgerSeen: (@Sendable (NotificationSummary) async -> Void)? = nil,
         ledgerThread: (@Sendable (_ topic: Int, _ unread: UnreadThreadMark?) async -> Void)? = nil
@@ -92,13 +94,13 @@ final class MessageListModel {
         self.ledgerSeen = ledgerSeen
         self.ledgerThread = ledgerThread
         self.mpStorage = mpStorage
+        darkTopic = MPDarkTopicPositions(store: readingPositions)
         self.privateMessageCount = privateMessageCount
         segments = settings.map(MPListSegmentStore.init(settings:))
         self.account = account
         self.source = source
         self.isLoggedIn = isLoggedIn
-        self.topicPages = topicPages
-        self.renderOptions = renderOptions
+        readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
         // The first read seeds the new key from the retired setting and stores it, so the old key is never read again.
         if let segments {
             segment = segments.segment(for: account)
@@ -188,9 +190,8 @@ final class MessageListModel {
     /// Pages in the list and whether that is the real last page (`MessageListContent`); 1 and true before the first load.
     var pageCount: Int { loader.value?.pageCount ?? 1 }
     var pageCountIsExact: Bool { loader.value?.pageCountIsExact ?? true }
-    var canGoToPrevious: Bool { currentPage > 1 && !loader.isLoading }
-    var canGoToNext: Bool { (loader.value?.hasNext ?? false) && !loader.isLoading }
-    var canGoToLast: Bool { canGoToNext && pageCountIsExact }
+    var hasNext: Bool { loader.value?.hasNext ?? false }
+    var isLoadingPage: Bool { loader.isLoading }
 
     /// The list became visible: first load, or a refresh, because reading a conversation elsewhere changes its unread state.
     /// Rows stay meanwhile.
@@ -212,71 +213,43 @@ final class MessageListModel {
     /// Asks again for the last page that was asked for (after a failure).
     func retry() async { await load(page: requestedPage) }
 
-    func goToNextPage() async { if canGoToNext { await load(page: currentPage + 1) } }
-    /// Going back never searches forward: the member asked for that page.
-    func goToPreviousPage() async { if canGoToPrevious { await load(page: currentPage - 1, advancing: false) } }
-    func goToFirstPage() async { await goToPage(1) }
-    func goToLastPage() async { if canGoToLast { await goToPage(pageCount) } }
-    /// Exactly HFR page `page`, nothing searched past it; clamped to 1...`pageCount` unless that is only a lower bound.
-    func goToPage(_ page: Int) async {
-        let target = pageCountIsExact ? min(max(page, 1), pageCount) : max(page, 1)
-        guard target != currentPage, !loader.isLoading else { return }
-        await load(page: target, advancing: false)
-    }
+    /// The shared moves (`PagedList`): « next » searches on in a split list whose segment is empty on the page it reaches
+    /// (LOT-171); every other move is exactly the page asked for, nothing searched past it.
+    func loadPage(_ page: Int, exact: Bool) async { await load(page: page, advancing: !exact) }
 
     /// Closes the readers the open conversation's links opened, keeping its reader and page (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
-        currentReader?.model.closeLinkedReaders()
+        readerSlot.closeLinkedReaders()
     }
 
     /// The reader of `thread`: the same model while it stays selected, a new one (a new load) for another conversation.
     /// Nil when the row names no thread page.
     func reader(for thread: PrivateMessageThread) -> TopicReaderModel? {
-        if let currentReader, currentReader.id == thread.id { return currentReader.model }
-        let requested = requestedOpening?.id == thread.id ? requestedOpening?.opening : nil
-        requestedOpening = nil
-        let opening = requested.map { (target: $0.target, fromLatestMessage: $0.atLastMessage) } ?? openingTarget(of: thread)
-        guard let opening else { return nil }
-        let model = TopicReaderModel(
-            target: opening.target, title: thread.summary.title, source: topicPages,
-            opensAtLastMessage: opening.fromLatestMessage, renderOptions: renderOptions
-        )
-        currentReader = (thread.id, model)
-        return model
+        readerSlot.reader(id: thread.id, title: thread.summary.title) {
+            openingTarget(of: thread).map { TopicOpening(target: $0.target, atLastMessage: $0.fromLatestMessage) }
+        }
     }
 
     /// Opens `thread` at `opening` (a row menu's "Première page", "Dernière page", "Page numéro…", #1311): a new reader, even
     /// for the conversation on screen.
     func open(_ thread: PrivateMessageThread, at opening: TopicOpening) {
-        requestedOpening = (thread.id, opening)
-        // The pushed readers go with it: a stack that only changes identity keeps what a link pushed on top (#1089).
-        currentReader?.model.closeLinkedReaders()
-        currentReader = nil
-        readerGeneration += 1
+        readerSlot.open(id: thread.id, at: opening)
         selected = thread
     }
 
     /// Where a row opens: the page of its latest message (legacy tap, `HFRMPViewController.m:255`), so a conversation with
     /// new messages shows them. MP rows carry no HFR flag link (`sujetCase5` is empty, `R13u1`). The reader then opens at the
     /// page's last message, as the link's `#bas` does in legacy (`OnlineMessagesTableViewController.m:1838,2050`). A row
-    /// without a usable latest-message link opens like any topic row. A group row does not open at its MPStorage flag yet
-    /// (legacy `HFRMPViewController.m:228-251` @ 87fe0d1c): SwiftHFR does not move the flag while reading, so a flag nobody
-    /// moves would open an old page forever; the opening comes with the reader's flag write (LOT-130 spec, Out of scope).
+    /// without a usable latest-message link opens like any topic row. With « MP multiples → dark topic » on, a group row with
+    /// a position opens there (legacy `HFRMPViewController.m:228-251`, `Common.swift:2738-2742` @ 87fe0d1c; #858).
     private func openingTarget(of thread: PrivateMessageThread) -> (target: ReaderTarget, fromLatestMessage: Bool)? {
+        if let opening = positionOpening(of: thread) { return opening } // EXPERIMENTAL(mpDarkTopic, #858): replaces the latest.
         if let last = thread.summary.lastPost?.path,
            let target = ReaderTarget(link: last, fallbackTopic: thread.summary.topicID) {
             return (target, true)
         }
         guard let target = ReaderTarget(opening: thread.summary) else { return nil }
         return (target, false)
-    }
-
-    /// The group row's MPStorage flag as legacy wrote it, `⚑ <page> / <max>` (`MPListView.swift:775-786` @ 87fe0d1c), max being
-    /// at least the flag's page (`:368`); nil without a flag (one-to-one rows, MPStorage off, no document yet).
-    func flagLabel(for thread: PrivateMessageThread) -> String? {
-        guard let page = mpStorage?.flag(for: thread)?.page else { return nil }
-        let current = max(page, 1)
-        return "⚑ \(current) / \(max(thread.summary.pageCount, current))"
     }
 
     /// The new-MP composer the page on screen links to (legacy `newTopic` on the MP list, `TopicsTableViewController.m:222-245`
@@ -335,7 +308,7 @@ final class MessageListModel {
         switch outcome {
         case .failed(let reason), .retryable(let reason):
             // Only the reader that sent it holds the failure: the same conversation opened again has a new one, which shows nothing.
-            if currentReader?.model !== reader { actionFailure = reason }
+            if readerSlot.model !== reader { actionFailure = reason }
         case .done(let message):
             sentConfirmation = message
             // Legacy adds one for a row that showed read (`MPListView.swift:536-540` @ 87fe0d1c).
@@ -391,6 +364,7 @@ final class MessageListModel {
         markedUnread.removeAll()
         // A session that expired while a conversation was open: the list asks for a login, the reader must not keep showing it.
         if loader.value == .signedOut { selected = nil } else { await recordReadState() }
+        await reloadPositions() // EXPERIMENTAL(mpDarkTopic, #858): the rows' positions as the app now holds them.
         if advancing { await advanceWhileSegmentEmpty() }
     }
 }

@@ -34,7 +34,7 @@ once (the transport never retries). The only other request is a write's session 
 
 1. **Link writes** — `addFavorite(link:in:)` (`addflag.php`) and `removeFlag(link:in:)` (`delflag.php`) are
    state-changing GETs of a link HFR printed. `FlagLink` accepts the link only when it is `https` on `forum.hardware.fr`,
-   default port, no user info (the posting rule, `PostingFlow.isForumPage`), its path is **exactly** the write's
+   default port, no user info (the posting rule, `ForumOrigin.isForumPage`), its path is **exactly** the write's
    (`/user/addflag.php`, `/user/delflag.php`), and its query has `config=hfr.inc`, one `cat` that is a forum category above 0
    and one positive ASCII `post` (`R21`, `P03a`, `P03d`); a repeated one of those is refused (the server may read either
    copy). Anything else is `invalidLink`, nothing sent. The fragment is dropped; the other parameters (`numreponse`,
@@ -69,6 +69,10 @@ once (the transport never retries). The only other request is a write's session 
 7. **Session check before a write** (#314) — `addFavorite`, `removeFlag` and `removeFavoriteFromList` first check the
    inputs (`invalidLink`, `invalidTopic`: nothing is asked), then the account session with LOT-044
    (`SessionRefreshFlow.refresh`, one GET of profile page 1, which also merges the cookies and token HFR sends back).
+   Since #1424 (operator decision of 2026-11-29) every gated write goes through `SessionRefreshFlow.checkBeforeWrite`:
+   a check HFR confirmed less than 60 s ago for the same session, `md_user` and login generation stands for that GET,
+   so a burst of writes costs one check; a login, a logout by cookie, a check that is not `valid`, a failed gated
+   write and HFR's logged-out answer elsewhere (stale-session page, post, alert) drop it (LOT-044).
    Only `valid` lets the write leave; `expired` or `unconfirmed` is `sessionNotConfirmed(health)` and a check that
    fails is `network`, the write not sent either way. Why: HFR answers an `addflag` sent without any cookie with the
    bytes of the logged-in success (`P03q` = `P03a`), and never refuses a `delflag` (`P03o` = `P03n`), so for these GETs

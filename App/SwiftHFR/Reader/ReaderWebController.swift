@@ -81,6 +81,10 @@ final class ReaderWebController: NSObject {
     var stopped = false
     /// The document `stopLoading()` cut, and whether SwiftUI's last word was `onDisappear` (`ReaderWebController+Presence`).
     var stoppedDocument: ReaderDocument?, disappeared = false
+    /// The web view has been in a window once; a disappearance before that is deferred (`+Presence`, #1590).
+    var hasBeenInWindow = false
+    /// The deferred leave of a reader that disappeared before its web view reached a window, and how long it waits for it.
+    var pendingLeave: Task<Void, Never>?, leaveGrace: Duration = .milliseconds(400)
     /// The reading top (`ReaderScrollGeometry`, in the page's own points) a refresh restores;
     /// the insets may change before the next document is ready.
     private var savedReadingTop: CGFloat?
@@ -90,6 +94,9 @@ final class ReaderWebController: NSObject {
     /// it comes back (#1187).
     private var inFlightSources: [ObjectIdentifier: String] = [:], cutImageSources: [String] = []
     private var appliedScrollID: Int?
+    /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
+    /// restore lands (#1421, `+RefreshCover`; tests set the limit).
+    var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -100,6 +107,8 @@ final class ReaderWebController: NSObject {
     private(set) var consented: Set<String> = []
     /// Image requests of the current document and whether the policy let them through (tests read it).
     private(set) var imageRequests: [(requested: URL, allowed: Bool)] = []
+    /// Main-frame loads this controller started (a reload after a failure or a process death counts): one open is one load (#1590).
+    private(set) var pageLoads = 0
 
     /// Creates the web view. `autoLoadsThirdPartyImages` is read for every page and every image request.
     init(imageFetcher: ReaderImageFetcher, autoLoadsThirdPartyImages: @escaping @Sendable () -> Bool) {
@@ -133,8 +142,6 @@ final class ReaderWebController: NSObject {
         webView.backgroundColor = .systemBackground
         trackUnderPageBackground()
         configureScrollEdges()
-        // Falling snow pauses while the page scrolls (LOT-166).
-        SeasonalScrollActivity.shared.track(webView.scrollView)
         messageMenu.attach(to: webView)
         pullWatcher.track(webView.scrollView, progress: { [weak self] in self?.pullProgressChanged(top: $0, bottom: $1) },
                           pulled: { [weak self] in self?.pulledPastEnd($0) })
@@ -155,6 +162,8 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("show loads token=\(document.token)")
         savedReadingTop = document.keepsScrollPosition ? readingTop : nil
+        // A refresh away from the page's top keeps the page on screen until the new one stands there (#1421).
+        coverIfRefreshing(document, keeping: savedReadingTop, overReadyPage: readyToken != nil && readyToken == self.document?.token)
         lastReportedPost = nil
         relandingPost = nil
         cutImageSources = []
@@ -171,6 +180,7 @@ final class ReaderWebController: NSObject {
 
     /// Starts the main-frame navigation of `document`, remembered to tell its failures from those of another navigation.
     func loadPage(_ document: ReaderDocument) {
+        pageLoads += 1
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
     }
 
@@ -191,6 +201,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        uncoverRefresh()
         stopped = true
         stoppedDocument = document
         pageNavigation = nil
@@ -202,15 +213,6 @@ final class ReaderWebController: NSObject {
         running.removeAll()
         waiting.removeAll()
     }
-
-    static func pageURL(token: Int) -> URL {
-        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
-    }
-
-    private static let stylesheet: Data? = {
-        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
-        return try? Data(contentsOf: url)
-    }()
 
     // MARK: - Messages from reader.js
 
@@ -254,8 +256,8 @@ final class ReaderWebController: NSObject {
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
-        case .video, .videoLink:
-            openVideo(message, token: document.token)
+        case .video, .videoLink, .smiley:
+            openTapped(message, token: document.token)
             return nil
         case .menu(let post, let source, let anchor):
             // `getBoundingClientRect` counts from the bars' edge (`obscuredContentInsets`): the view starts above it.
@@ -349,6 +351,7 @@ final class ReaderWebController: NSObject {
             return
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
+        uncoverRefresh()
         events.failed(document.token)
     }
 }
@@ -356,6 +359,15 @@ final class ReaderWebController: NSObject {
 // MARK: - hfrreader: scheme
 
 extension ReaderWebController {
+    static func pageURL(token: Int) -> URL {
+        URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
+    }
+
+    private static let stylesheet: Data? = {
+        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
+        return try? Data(contentsOf: url)
+    }()
+
     func start(_ task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return fail(task) }
         switch url.host() {

@@ -58,11 +58,9 @@ struct AppIconBadgeHostedTests {
         return window
     }
 
-    /// Waits up to 2 s for `condition`.
+    /// Waits for `condition` (the shared deadline).
     private func wait(until condition: () async -> Bool) async throws {
-        for _ in 0..<100 where !(await condition()) {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await until(async: condition)
     }
 
     // The home page the root loads at launch, whatever the start tab, carries the count: the badge follows it with Messages

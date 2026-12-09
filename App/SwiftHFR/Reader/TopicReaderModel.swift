@@ -54,10 +54,10 @@ final class TopicReaderModel {
     var presentedMenu: MessageMenu?
     /// « Connectez-vous pour bloquer » was picked in the author menu: the reader opens the login (LOT-159 D3).
     var asksLogin = false
-    /// Short confirmation of the last menu action ("Lien copié"), shown until cleared.
-    var menuFeedback: String?
-    /// Grows with every confirmation, so the view restarts its timer when the same text comes twice.
-    var menuFeedbackSerial = 0
+    /// Short confirmation of the last menu action ("Lien copié"), through `MenuFeedbackShowing`.
+    var menuFeedbackState = MenuFeedbackState()
+    /// Clears that confirmation by itself, and never under VoiceOver (#1541).
+    let menuFeedbackTimer = ConfirmationAutoDismiss()
     /// Where "Marquer comme non lu" stands (LOT-127).
     var markUnreadState = MarkUnreadState.idle
     /// The reply the reader asks its screen to open: set by "Répondre" and by a quote, taken by `takePendingReply()` (LOT-086).
@@ -219,7 +219,7 @@ final class TopicReaderModel {
             await load(requested, keepsScrollPosition: false, anchor: requestedAnchor)
             return
         }
-        await load(ReaderTarget(source: shown.source, page: shown.page), keepsScrollPosition: true)
+        await load(shown.atPage(shown.page), keepsScrollPosition: true)
     }
 
     /// Asks again for the page that failed; a conversation's latest page still follows its pager (`showLatestPost`).
@@ -328,9 +328,10 @@ final class TopicReaderModel {
         // Same origin rule as `PostingFlow`: a link it would refuse (another port) offers no reply.
         guard let page, let formURL = page.answerURL, formURL.port == nil || formURL.port == 443,
               let topic = page.topicID else { return nil }
-        // `#repondre_form` comes after the messages (`R61d`) and its link carries `cat` and `post`: a link that names
-        // another topic would post there under this topic's draft, so a parser slip offers no reply instead.
-        guard HFRURL.topicID(in: formURL.absoluteString) == topic else { return nil }
+        // `#repondre_form` comes after the messages (`R61d`): a link that names another topic would post there under this
+        // topic's draft, so a parser slip offers no reply instead. Its link carries `cat` and `post`, or, on a topic with no
+        // sub-category, is the rewritten `/hfr/<forum>/repondre-<post>-<page>.htm` matched to the page's own URL (#1658).
+        guard HFRURL.answerLink(formURL.absoluteString, names: topic, servedAt: page.pageURL?.absoluteString) else { return nil }
         return ReplyTarget(formURL: formURL, topic: topic)
     }
 
@@ -574,8 +575,13 @@ final class TopicReaderModel {
         watchWait()
         ReaderLog.debug("load start model=\(debugID) generation=\(mine) page=\(target.page)")
         let source = self.source
+        // The document is built in the load, off the main actor (#1498). Nothing else bumps `nextToken` while this load runs
+        // (`applyDisplaySettings()` waits for `isLoading`, a superseded load never delivers), so this is the token `finish` takes.
+        let build = DocumentBuild(
+            token: nextToken + 1, options: currentRenderOptions(), separatorAfter: rule == .target ? target.anchor : nil
+        )
         let task = Task { [weak self] in
-            let result = await TopicReaderModel.fetch(target, from: source)
+            let result = await TopicReaderModel.fetch(target, from: source, building: build)
             // Delivered, page or failure: what a write owed is settled, in the same turn (a failure shows "Réessayer").
             if settles { self?.settleFollowUp(generation: mine) }
             self?.finish(result, target: target, keepsScrollPosition: keepsScrollPosition, anchor: rule, generation: mine)
@@ -585,14 +591,34 @@ final class TopicReaderModel {
         return generation == mine
     }
 
+    /// What the document of a loaded page is built with.
+    private struct DocumentBuild: Sendable {
+        var token: Int
+        var options: ReaderRenderOptions
+        var separatorAfter: Int?
+    }
+
+    /// A loaded page and its document, built where it was parsed.
+    private struct LoadedPage: Sendable {
+        var page: ReaderPage
+        var build: DocumentBuild
+        var html: String
+    }
+
     nonisolated private static func fetch(
-        _ target: ReaderTarget, from source: any TopicPageSource
-    ) async -> Result<ReaderPage, ListLoadError> {
+        _ target: ReaderTarget, from source: any TopicPageSource, building build: DocumentBuild
+    ) async -> Result<LoadedPage, ListLoadError> {
         do throws(ListLoadError) {
             // A cancellation nobody asked for (`cancel()` and a newer load cancel this task): asked once more (#566, #1191).
-            return .success(try await retryingUnrequestedCancellation(cancelledAs: .cancelled) {
+            let page = try await retryingUnrequestedCancellation(cancelledAs: .cancelled) {
                 () async throws(ListLoadError) -> ReaderPage in try await source.page(for: target)
-            })
+            }
+            // Superseded or cancelled: `finish` drops the page, so the document is not built.
+            if Task.isCancelled { return .failure(.cancelled) }
+            let html = TopicHTMLBuilder.document(
+                for: page, token: build.token, options: build.options, separatorAfter: build.separatorAfter
+            )
+            return .success(LoadedPage(page: page, build: build, html: html))
         } catch {
             return .failure(error)
         }
@@ -604,7 +630,7 @@ final class TopicReaderModel {
     }
 
     private func finish(
-        _ result: Result<ReaderPage, ListLoadError>, target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule,
+        _ result: Result<LoadedPage, ListLoadError>, target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule,
         generation mine: Int
     ) {
         ReaderLog.debug(
@@ -615,7 +641,8 @@ final class TopicReaderModel {
         isLoading = false
         task = nil
         switch result {
-        case .success(let loaded):
+        case .success(let delivery):
+            let loaded = delivery.page
             // The quote view stays the quote view (#1039): the page's topic would make a refresh ask for the whole topic.
             let source: ReaderTarget.Source = if case .quotingMessages = target.source {
                 target.source
@@ -623,7 +650,8 @@ final class TopicReaderModel {
                 loaded.topicID.map(ReaderTarget.Source.topic) ?? target.source
             }
             // HFR may serve another page than the one asked (past the end): the target follows the page served.
-            shown = ReaderTarget(source: source).atPage(loaded.currentPage)
+            // Its served URL comes along: the next page of the topic is asked for at its canonical path (#1394).
+            shown = ReaderTarget(source: source, page: loaded.currentPage, servedPage: loaded.pageURL)
             page = loaded
             heldPoll?.pageDidReload(loaded.poll)
             // The topic is open: a draft legacy kept for its number becomes its reply draft (LOT-067 D1).
@@ -642,12 +670,16 @@ final class TopicReaderModel {
             case .message(let post):
                 loaded.messages.first { !$0.isContinuation && $0.numreponse >= post }?.numreponse
             }
-            let options = currentRenderOptions()
-            appliedOptions = options
-            separatorAfter = rule == .target ? target.anchor : nil
+            appliedOptions = delivery.build.options
+            separatorAfter = delivery.build.separatorAfter
+            // The invariant above makes this the document built in the load; were it ever broken, build here rather than
+            // show a document numbered for another token.
+            let html = delivery.build.token == nextToken ? delivery.html : TopicHTMLBuilder.document(
+                for: loaded, token: nextToken, options: delivery.build.options, separatorAfter: delivery.build.separatorAfter
+            )
             document = ReaderDocument(
                 token: nextToken,
-                html: TopicHTMLBuilder.document(for: loaded, token: nextToken, options: options, separatorAfter: separatorAfter),
+                html: html,
                 anchor: anchor,
                 keepsScrollPosition: keepsScrollPosition && anchor == nil
             )

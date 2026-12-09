@@ -4,13 +4,18 @@ import SwiftUI
 // Port of HFRswift/Swift/UserProfileView.swift (GAP-167: UserProfileView, UserProfileHeaderView, UserProfileQuickActionsView,
 // UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79. Differences: images
 // through the reader's cookie-less fetcher and image policy, not `AsyncImage`; no smiley favourite toggle (LOT-104); a
-// list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107).
+// list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy
+// (#1312): the toolbar's « Actualiser » reloads, like legacy's button.
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
     let model: UserProfileModel
     let services: ReaderServices
-    @State private var external: ProfileExternalLink?
+    @State private var external: ExternalLink?
+    /// The login the error screen opens for the current account (#1531), pushed on this sheet's stack, never a second sheet
+    /// over it (#1176, HIG › Sheets).
+    @State private var loginTarget: LoginTarget?
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
 
@@ -30,7 +35,15 @@ struct UserProfileView: View {
                 // A blocklist toggle here can be an account's first one (LOT-131): the sheet covers the root's questions.
                 .blocklistSyncQuestions()
                 .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
-                .sheet(item: $external) { link in SafariView(url: link.url).ignoresSafeArea() }
+                .navigationDestination(item: $loginTarget) { target in
+                    if let accounts { LoginView(target: target, accounts: accounts, presentation: .pushed) }
+                }
+                // Back from the login, done or cancelled: load again. A session still without `md_id` sends nothing and fails
+                // the same way, so this needs no check of the login's outcome.
+                .onChange(of: loginTarget) { old, new in
+                    if old != nil, new == nil { Task { await model.reload() } }
+                }
+                .webLinkOpener($external)
         }
     }
 
@@ -40,14 +53,15 @@ struct UserProfileView: View {
                 // #1107: every row of the list takes its look, once for the whole content.
                 Group {
                     if let error = model.error {
-                        LoadFailureBanner(error: error, retry: model.reload).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                        LoadFailureBanner(error: error, retry: model.reload, relogin: relogin)
+                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     }
                     ProfileHeaderSection(profile: profile, fetcher: services.imageFetcher, model: model).densityRowMargin()
                     ForEach(profile.sections) { section in
-                        Section {
+                        ThemedSection {
                             ForEach(section.fields) { field in ProfileFieldRow(field: field, open: open).densityRowMargin() }
                         } header: {
-                            Text(section.title).densityHeaderMargin().themedSectionHeader()
+                            Text(section.title).densityHeaderMargin()
                         }
                     }
                     if !profile.personalSmilies.isEmpty {
@@ -57,34 +71,36 @@ struct UserProfileView: View {
                         .densityRowMargin()
                     }
                     if !profile.actions.isEmpty {
-                        Section {
+                        ThemedSection {
                             ForEach(profile.actions) { action in ProfileActionRow(action: action, open: open).densityRowMargin() }
                         } header: {
-                            Text("Liens").densityHeaderMargin().themedSectionHeader()
+                            Text("Liens").densityHeaderMargin()
                         }
                     }
                 }
                 .listLookRows()
             }
             .listLook()
-            .refreshable { await model.reload() }
         } else {
-            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload)
+            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload, relogin: relogin)
         }
+    }
+
+    /// « Se reconnecter » for the current account; nil without one, and the failure keeps its retry (#1531).
+    private var relogin: (() -> Void)? {
+        guard accounts?.current != nil else { return nil }
+        return { startRelogin() }
+    }
+
+    private func startRelogin() {
+        guard let current = accounts?.current else { return }
+        loginTarget = .existing(id: current.id, displayName: current.displayName)
     }
 
     private func open(_ url: URL) {
-        switch model.action(forLink: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser()) {
-        case .inAppBrowser(let url): external = ProfileExternalLink(url: url)
-        case .defaultBrowser(let url): openURL(url)
-        case .ignored: break
-        }
+        model.action(forLink: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser())
+            .open(in: $external, openURL: openURL)
     }
-}
-
-private struct ProfileExternalLink: Identifiable {
-    let url: URL
-    var id: String { url.absoluteString }
 }
 
 /// Avatar, pseudo, status, the three figures and the quick actions.
@@ -194,7 +210,7 @@ private struct ProfileSmileysSection: View {
     let generation: Int
 
     var body: some View {
-        Section {
+        ThemedSection {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
                 ForEach(smileys) { smiley in
                     VStack(spacing: 8) {
@@ -210,7 +226,7 @@ private struct ProfileSmileysSection: View {
                 }
             }
         } header: {
-            Text("Smilies persos (\(smileys.count))").themedSectionHeader()
+            Text("Smilies persos (\(smileys.count))")
         }
     }
 }

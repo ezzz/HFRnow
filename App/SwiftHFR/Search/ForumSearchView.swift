@@ -5,8 +5,9 @@ import SwiftUI
 // Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchView, ForumSearchViewModel) @ 2440d79.
 // Differences: GAP-130..134. A banned word is refused with a warning instead of a silent substitution (Q-7,
 // CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
-// #1012 (GAP-978): a large title at landing, then the title pill, as the other main screens.
-// LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP row pending #545.
+// #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
+// LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP-221.
+// #869, #1691: the favourite swipe of a result (`ForumSearchModel.rowFlags`, as the topic lists); the super favourite is in its menu.
 // #1107: the list look of every list (`listLook`): the Favoris card, or the dense look behind « Lignes denses ».
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -19,28 +20,27 @@ struct ForumSearchView: View {
     /// "Annuler" ended the load: no result to announce (the loader keeps the previous value).
     @State private var cancelledLoad = false
     @State private var titleVisibility = TitleVisibility()
-    /// "Page numéro…" of a result's menu: the result asked about, and the page typed.
+    /// The result whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
-    @State private var pageText = ""
 
     var body: some View {
         List {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 ScreenLargeTitle(title: "Recherche", visibility: titleVisibility)
-                formSection
+                ForumSearchFormSection(model: model, fieldFocused: $fieldFocused, submit: submit)
                 resultsSection
             }
             .listLookRows()
         }
         .listLook()
-        .screenTitle("Recherche", style: .largeThenPill, visibility: titleVisibility)
+        .screenTitle("Recherche", style: .largeThenInline, visibility: titleVisibility)
         .pagerBar(pager, hidden: fieldFocused)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
-                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerGeneration)
+                TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerSlot.columnID(for: topic.id))
             } else {
-                ContentUnavailableView("Sujet introuvable", systemImage: "questionmark.folder").appScreenBackground()
+                ReaderUnavailableView(title: "Sujet introuvable")
             }
         }
         .onChange(of: model.loader.isLoading) { wasLoading, isLoading in
@@ -53,18 +53,97 @@ struct ForumSearchView: View {
                 AccessibilityNotification.Announcement(summary(content)).post()
             }
         }
-        .modifier(TopicPagePrompt(topic: $pagePrompt, text: $pageText, open: model.open))
+        .modifier(TopicPagePrompt(topic: $pagePrompt, open: model.open))
+        .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
 
-    private var formSection: some View {
+    @ViewBuilder
+    private var resultsSection: some View {
+        let loader = model.loader
+        if let content = loader.value {
+            ThemedSection(verbatim: summary(content)) {
+                if content.topics.isEmpty {
+                    Text(content.notice ?? "Aucun résultat").foregroundStyle(.secondary)
+                }
+                ForEach(content.topics) { topic in
+                    SearchResultRow(topic: topic) { model.selected = topic }
+                        // #869, #1691: the favourite swipe like the lists (`TopicFlagButtons`): empty while the search is cookie-less,
+                        // kept for when the operator decides the favourite writes there; the super favourite: menu and VoiceOver.
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
+                        .accessibilityActions { flagButtons.voiceOver(topic) }
+                        .contextMenu {
+                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
+                            flagButtons.menu(topic)
+                        }
+                }
+            }
+        }
+        if loader.isLoading {
+            Section {
+                ThemedRows {
+                    HStack { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
+                        .accessibilityElement(children: .combine)
+                    Button("Annuler") { cancelledLoad = true; model.cancel() }
+                }
+            }
+        } else if let error = loader.error {
+            Section {
+                ThemedRows {
+                    Label(error.title, systemImage: error.symbol)
+                    Text(error.detail).font(.footnote).foregroundStyle(.secondary)
+                    Button("Réessayer") { Task { await model.retry() } }
+                }
+            }
+        }
+    }
+
+    private var flagButtons: TopicFlagButtons { TopicFlagButtons(model: model.rowFlags) }
+
+    private var pager: PagerToolbar? {
+        if let content = model.loader.value, content.previousPath != nil || content.nextPath != nil {
+            return PagerToolbar(
+                first: .init(enabled: model.canGoToPrevious && content.firstPath != nil) {
+                    Task { await model.goToFirstPage() }
+                },
+                previous: .init(enabled: model.canGoToPrevious) { Task { await model.goToPreviousPage() } },
+                next: .init(enabled: model.canGoToNext) { Task { await model.goToNextPage() } },
+                last: .init(enabled: model.canGoToNext && content.lastPath != nil) {
+                    Task { await model.goToLastPage() }
+                },
+                status: .page(content.page)
+            )
+        }
+        return nil
+    }
+
+    private func summary(_ content: SearchContent) -> String {
+        guard !content.topics.isEmpty else { return "Aucun résultat" }
+        return "\(FrenchPlural.count(content.topics.count, "résultat", "résultats")) · p. \(content.page)"
+    }
+
+    private func submit() {
+        guard model.canSubmit else { return }
+        fieldFocused = false
+        Task { await model.search() }
+    }
+}
+
+/// The form of the search (#1510): its own view, so the text and what derives from it (the banned and short word notices, the
+/// submit button's state) are read here and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
+private struct ForumSearchFormSection: View {
+    @Bindable var model: ForumSearchModel
+    var fieldFocused: FocusState<Bool>.Binding
+    let submit: () -> Void
+
+    var body: some View {
         Section {
-            Group {
+            ThemedRows {
                 TextField("Rechercher", text: $model.text)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
-                    .focused($fieldFocused)
+                    .focused(fieldFocused)
                     .onSubmit(submit)
                 if let word = model.bannedWord {
                     StatusLabel(
@@ -99,74 +178,8 @@ struct ForumSearchView: View {
                 .pickerStyle(.segmented)
                 Button(action: submit) { Label("Rechercher", systemImage: "magnifyingglass") }
                     .disabled(!model.canSubmit)
-            }.themedListRow()
-        }
-    }
-
-    @ViewBuilder
-    private var resultsSection: some View {
-        let loader = model.loader
-        if let content = loader.value {
-            ThemedSection(verbatim: summary(content)) {
-                if content.topics.isEmpty {
-                    Text(content.notice ?? "Aucun résultat").foregroundStyle(.secondary)
-                }
-                ForEach(content.topics) { topic in
-                    SearchResultRow(topic: topic) { model.selected = topic }
-                        .contextMenu {
-                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { topic in
-                                pageText = "\(TopicQuickActions.suggestedPage(of: topic))"
-                                pagePrompt = topic
-                            })
-                        }
-                }
             }
         }
-        if loader.isLoading {
-            Section {
-                Group {
-                    HStack { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
-                        .accessibilityElement(children: .combine)
-                    Button("Annuler") { cancelledLoad = true; model.cancel() }
-                }.themedListRow()
-            }
-        } else if let error = loader.error {
-            Section {
-                Group {
-                    Label(error.title, systemImage: error.symbol)
-                    Text(error.detail).font(.footnote).foregroundStyle(.secondary)
-                    Button("Réessayer") { Task { await model.retry() } }
-                }.themedListRow()
-            }
-        }
-    }
-
-    private var pager: PagerToolbar? {
-        if let content = model.loader.value, content.previousPath != nil || content.nextPath != nil {
-            return PagerToolbar(
-                first: .init(enabled: model.canGoToPrevious && content.firstPath != nil) {
-                    Task { await model.goToFirstPage() }
-                },
-                previous: .init(enabled: model.canGoToPrevious) { Task { await model.goToPreviousPage() } },
-                next: .init(enabled: model.canGoToNext) { Task { await model.goToNextPage() } },
-                last: .init(enabled: model.canGoToNext && content.lastPath != nil) {
-                    Task { await model.goToLastPage() }
-                },
-                status: .page(content.page)
-            )
-        }
-        return nil
-    }
-
-    private func summary(_ content: SearchContent) -> String {
-        guard !content.topics.isEmpty else { return "Aucun résultat" }
-        return "\(FrenchPlural.count(content.topics.count, "résultat", "résultats")) · p. \(content.page)"
-    }
-
-    private func submit() {
-        guard model.canSubmit else { return }
-        fieldFocused = false
-        Task { await model.search() }
     }
 }
 
@@ -175,9 +188,16 @@ struct SearchResultRow: View {
     let topic: TopicSummary
     let open: () -> Void
     @Environment(\.listDensity) private var density
+    #if DEBUG
+    /// Test seam (#1510): builds of a result's body per topic id.
+    @MainActor private(set) static var builds: [String: Int] = [:]
+    #endif
 
     var body: some View {
-        Button(action: open) {
+        #if DEBUG
+        Self.builds[topic.id, default: 0] += 1
+        #endif
+        return Button(action: open) {
             VStack(alignment: .leading, spacing: 4) {
                 TopicRowView(topic: topic)
                 if let snippet = topic.searchHit?.snippet, !snippet.isEmpty {

@@ -14,28 +14,31 @@ import Testing
         "theme_day_color_superfavori": .synced, "theme_night_color_superfavori": .synced,
         "theme_night_brightness": .synced,
         "blacklist_hide_pseudo": .synced, "filter_posts_quotes": .synced, "filter_posts_min_quotes": .synced,
-        "display_sig": .synced, "rehost_use_link": .synced, "rehost_resize_before_upload": .synced,
+        "display_sig": .synced, "embedded_videos": .synced, "rehost_use_link": .synced, "rehost_resize_before_upload": .synced,
         "compact_mode": .device, "tabbar_minimize_on_scroll": .device, "text_size_scale": .device,
         "text_size_percent": .device, "haptics": .device, "landscape_mode": .device, "icon": .device,
         "theme_dark_style": .device, "theme_light_style": .device, "theme_id": .device, "mp_badge_enabled": .device,
         "display_images": .device,
         "recherche_categorie": .device,
         "FavoritesShowCollapsedSections": .device, "favorites_unread_only": .device, "HFRswiftGlobalTopicListFlag": .device,
-        // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `embedded_videos` was removed from
-        // legacy by `d645f52`, `mpstorage_active` becomes the per-account record of §7, `mpstorage_last_rw` is this
-        // device's last sync.
-        "size_smileys": .device, "embedded_videos": .device, "mpstorage_active": .device, "mpstorage_last_rw": .device,
+        // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `mpstorage_active` becomes the
+        // per-account record of §7, `mpstorage_last_rw` is this device's last sync. (`embedded_videos` syncs since
+        // #1148, ADR 0013 Amendment 6.)
+        "size_smileys": .device, "mpstorage_active": .device, "mpstorage_last_rw": .device,
         // LOT-173: the app lock is a property of the device (ADR 0013 §6, appendix E's device-capability rule).
         "app_lock_enabled": .device, "app_lock_grace_seconds": .device,
         // LOT-189: the dated-icon bookkeeping follows the icon the device shows.
         "icon_previous": .device, "icon_revert_asked": .device,
         // LOT-166: seasonal themes are a presentation of this device, like the dark style (THEMES.md §5).
-        "season.automatic": .device, "season.animations": .device, "season.noel.activeYear": .device,
+        "season.automatic": .device, "season.animations": .device, "season.fir": .device, "season.noel.activeYear": .device,
+        "season.samain.activeYear": .device,
         // #903: the Expérimental switches try a presentation on this device.
         "experimental.modernComposer": .device, "experimental.searchTab": .device, "experimental.mpDarkTopic": .device,
         "experimental.denseRows": .device, "experimental.imageLoadingChoice": .device,
         // #1003: the first activation of « Chargement des images » happened on this device.
-        "experimental.imageLoadingChoice.started": .device,
+        "experimental.imageLoadingChoice.started": .device, "experimental.pageBubble": .device,
+        // #1754: « Uploader img3 v2 ».
+        "experimental.uploaderV2": .device,
         // LOT-140: the background check runs on this device.
         "mp_check_interval": .device,
         // #1060: notifications follow this device's iOS permission, like the badge.
@@ -61,6 +64,26 @@ import Testing
         ])
         #expect(keys.allSatisfy { $0.scope == .device })
         #expect(SettingKey.syncedKeys.isDisjoint(with: keys.map(\.key)))
+    }
+
+    /// LOT-191: the Samain keys follow the same rule, and name the season by the year of its October.
+    @Test func theSamainSeasonKeysStayOnTheDevice() {
+        let keys = SettingKey.samainSeason(year: 2027)
+        #expect(keys.map(\.key) == [
+            "season.samain.2027.arrivalShown", "season.samain.2027.arrivalPending", "season.samain.2027.optedOut",
+            "season.samain.2027.previousThemeID", "season.samain.2027.packingShown", "season.samain.2027.themeID"
+        ])
+        #expect(keys.allSatisfy { $0.scope == .device })
+        #expect(SettingKey.syncedKeys.isDisjoint(with: keys.map(\.key)))
+        #expect(SettingKey.samainActiveYear.key == "season.samain.activeYear")
+    }
+
+    /// LOT-194: the 14 July overlay's per-year key never syncs (each device plays it once).
+    @Test func theFeteNationaleKeyStaysOnTheDevice() {
+        let key = SettingKey.feteNationaleShown(year: 2027)
+        #expect(key.key == "event.fete-nationale.2027")
+        #expect(key.scope == .device)
+        #expect(!SettingKey.syncedKeys.contains(key.key))
     }
 
     @Test func theSevenThemeKeysSyncUnchanged() {

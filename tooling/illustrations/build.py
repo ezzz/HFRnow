@@ -565,7 +565,7 @@ def og_home(tok, font, radius, retro):
 
 R04_TOPICS = [  # anonymized capture R04 (Discussions, page 1)
     ("Message important : user9 nous a quittés", 84, "user3", 3350, "24-10-2026 à 12:44", True),
-    ("KiMarc - kimousses en hommage à user9", 6, "user5", 219, "29-09-2026 à 17:56", True),
+    ("user110 - kimousses en hommage à user9", 6, "user5", 219, "29-09-2026 à 17:56", True),
     ("Liste des user100 topics - A lire avant de poster", 19, "user7", 722, "14-09-2026 à 19:49", True),
 ]
 

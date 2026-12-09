@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 
 /// Small text rules shared by parsers.
 public enum HFRText {
@@ -30,8 +31,8 @@ public enum HFRText {
         return decoded.map { $0 == key ? [key] : [key, $0] } ?? [key]
     }
 
-    /// Key to compare two pseudos: normalized and lowercased (`BlackList.m:130-141`).
+    /// Key to compare two pseudos: `PseudoKey.comparisonKey`, the one rule of every module (`BlackList.m:130-141`, #1552).
     public static func pseudoComparisonKey(_ pseudo: String) -> String {
-        normalizedPseudo(pseudo).lowercased()
+        PseudoKey.comparisonKey(pseudo)
     }
 }

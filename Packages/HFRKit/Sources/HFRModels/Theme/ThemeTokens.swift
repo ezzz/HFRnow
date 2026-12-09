@@ -56,6 +56,19 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     public let pageBar: ThemeRGB?
     /// Optional: counters of a table-like theme; `textSecondary` when absent.
     public let counter: ThemeRGB?
+    /// Optional: text on `headerBand`; `textPrimary` when absent.
+    public let onHeaderBand: ThemeRGB?
+    /// Optional: text on `pageBar`; `textPrimary` when absent.
+    public let onPageBar: ThemeRGB?
+    /// Optional: the 1 pt outline of a grouped section whose card does not stand out from the page (#1456); `separator` when
+    /// absent.
+    public let groupOutline: ThemeRGB?
+    /// Optional: error text on the theme's page and rows (#1659), for a palette the app's `AccessibleColors.errorText` fails on;
+    /// that colour of the appearance when absent.
+    public let errorText: ThemeRGB?
+    /// Optional: the outlined unread capsule's text and outline (#1659), for a palette the app's badge grey fails on; that grey of
+    /// the appearance when absent.
+    public let badgeOutline: ThemeRGB?
 
     /// Decodes every token; a name that is not a token (a typo of an optional one would otherwise be ignored) is an error.
     public init(from decoder: any Decoder) throws {
@@ -94,6 +107,11 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         meta = try optional("meta")
         pageBar = try optional("pageBar")
         counter = try optional("counter")
+        onHeaderBand = try optional("onHeaderBand")
+        onPageBar = try optional("onPageBar")
+        groupOutline = try optional("groupOutline")
+        errorText = try optional("errorText")
+        badgeOutline = try optional("badgeOutline")
     }
 
     /// The names of the required tokens, in the order of THEMES.md §3.
@@ -104,7 +122,10 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     ]
 
     /// The names of the optional tokens.
-    public static let optionalNames = ["headerBand", "alternateCell", "meta", "pageBar", "counter"]
+    public static let optionalNames = [
+        "headerBand", "alternateCell", "meta", "pageBar", "counter", "onHeaderBand", "onPageBar", "groupOutline",
+        "errorText", "badgeOutline"
+    ]
 
     /// `headerBand`, or its fallback.
     public var resolvedHeaderBand: ThemeRGB { headerBand ?? surfaceRaised }
@@ -116,6 +137,28 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     public var resolvedPageBar: ThemeRGB { pageBar ?? surfaceRaised }
     /// `counter`, or its fallback.
     public var resolvedCounter: ThemeRGB { counter ?? textSecondary }
+    /// `onHeaderBand`, or its fallback.
+    public var resolvedOnHeaderBand: ThemeRGB { onHeaderBand ?? textPrimary }
+    /// `onPageBar`, or its fallback.
+    public var resolvedOnPageBar: ThemeRGB { onPageBar ?? textPrimary }
+
+    /// `groupOutline`, or its fallback.
+    public var resolvedGroupOutline: ThemeRGB { groupOutline ?? separator }
+    /// `errorText`, or the app's error text of the appearance the variant shows in (`inLight`).
+    public func resolvedErrorText(inLight: Bool) -> ThemeRGB { errorText ?? (inLight ? Self.lightError : Self.darkError) }
+    /// `badgeOutline`, or the app's badge grey of the appearance the variant shows in (`inLight`).
+    public func resolvedBadgeOutline(inLight: Bool) -> ThemeRGB { badgeOutline ?? (inLight ? Self.lightBadge : Self.darkBadge) }
+
+    /// The contrast of `surface` against `background` under which a grouped section's card does not stand out from the page
+    /// (#1456): below it the list draws `resolvedGroupOutline` around the group. Measured: Rétro 1.0:1, OG clair
+    /// (#F7F7F7 on #FFFFFF) 1.07:1, Swift 1.11:1, Noël 1.16:1. The value is a choice (operator 2026-11-28, #1456),
+    /// not a perceptibility standard: at 1.10 the flat and faint cards are outlined and Swift's and Noël's are left as they are.
+    public static let groupOutlineThreshold = 1.10
+    /// The WCAG 1.4.11 minimum for a UI component boundary: the outline against `background` when it is drawn.
+    public static let groupOutlineMinimumContrast = 3.0
+
+    /// Whether a grouped section's card is told from the page by its fill alone; when not, the group is outlined.
+    public var cardStandsOut: Bool { surface.contrast(with: background) >= Self.groupOutlineThreshold }
 
     private static let black = ThemeRGB(red: 0, green: 0, blue: 0)
     private static let white = ThemeRGB(red: 255, green: 255, blue: 255)
@@ -143,13 +186,15 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     }
 
     /// Every rule a variant must meet (WCAG 2.x, 4.5:1, no large-text exception): THEMES.md §3, then every other pair the app
-    /// draws (LOT-188 spec, #842). Five names are derived, not tokens: `systemText` (the system label of the appearance the
+    /// draws (LOT-188 spec, #842). Five names are not plain tokens: `systemText` (the system label of the appearance the
     /// variant shows in, black in light, white in dark: native text outside a themed row's own content keeps it, on `surface`
     /// since #842), `systemCard` (the system's list card in that appearance, #FFFFFF or #1C1C1E, where views no themed list
-    /// covers still draw the tint), `errorText` (the app's `AccessibleColors.errorText` of that appearance, written on themed
-    /// rows), `badgeOutline` (the app's `AccessibleColors` badge fill, the outlined unread capsule's text and outline) and
+    /// covers still draw the tint), `errorText` (the theme's `errorText` token, else the app's `AccessibleColors.errorText` of that
+    /// appearance, written on themed rows), `badgeOutline` (the theme's `badgeOutline` token, else the app's `AccessibleColors`
+    /// badge fill: the outlined unread capsule's text and outline) and
     /// `readerAlternate` (the reader's even message, `textPrimary` mixed into `surface` at its strongest, Increase Contrast,
-    /// strength: 7 % in light, 16 % in dark, `reader.css`).
+    /// strength: 7 % in light, 16 % in dark, `reader.css`). `tintedRow` is every tint pill of a topic row (`rowTints`,
+    /// `ThemeTokens+RowTint.swift`, #1659): a rule on it holds on the darkest and the lightest of them.
     public static let contrastRules: [ContrastRule] = [
         // THEMES.md §3.
         ("title", "background"), ("sectionHeader", "background"),
@@ -175,7 +220,13 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         ("accentText", "readerAlternate"),
         // Optional table tokens (LOT-193), on what they sit on.
         ("meta", "surface"), ("meta", "alternateCell"), ("counter", "surface"), ("counter", "alternateCell"),
-        ("textPrimary", "alternateCell"), ("textPrimary", "headerBand"), ("textPrimary", "pageBar")
+        ("textPrimary", "alternateCell"), ("link", "alternateCell"), ("onHeaderBand", "headerBand"), ("onPageBar", "pageBar"),
+        // The rows of a table theme alternate `surface` and `alternateCell` (`listStyle: ogTable`): the rest of a row's text too.
+        ("textSecondary", "alternateCell"), ("accentText", "alternateCell"), ("systemText", "alternateCell"),
+        ("errorText", "alternateCell"), ("badgeOutline", "alternateCell"),
+        // A flagged or super-favourite topic row carries a tint pill (`RowTint`, #1659): the table look's info line and counters
+        // on it, when the theme defines them (`tintedRowRuleApplies`).
+        ("meta", "tintedRow"), ("counter", "tintedRow")
     ].map { ContrastRule(foreground: $0.0, background: $0.1, minimum: 4.5) }
 
     /// A rule the variant breaks, or a token of a rule that is not opaque.
@@ -200,7 +251,8 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         "quoteBackground": \.quoteBackground, "quoteBorder": \.quoteBorder, "codeBackground": \.codeBackground,
         "codeText": \.codeText, "spoilerBackground": \.spoilerBackground, "spoilerText": \.spoilerText, "unread": \.unread,
         "onUnread": \.onUnread, "headerBand": \.resolvedHeaderBand, "alternateCell": \.resolvedAlternateCell,
-        "meta": \.resolvedMeta, "pageBar": \.resolvedPageBar, "counter": \.resolvedCounter
+        "meta": \.resolvedMeta, "pageBar": \.resolvedPageBar, "counter": \.resolvedCounter,
+        "onHeaderBand": \.resolvedOnHeaderBand, "onPageBar": \.resolvedOnPageBar, "groupOutline": \.resolvedGroupOutline
     ]
 
     /// The colour of the token `name`, or of a derived name of `contrastRules`, for a variant shown in light (`inLight`) or
@@ -209,23 +261,33 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         switch name {
         case "systemText": inLight ? Self.black : Self.white
         case "systemCard": inLight ? Self.white : ThemeRGB(red: 0x1C, green: 0x1C, blue: 0x1E)
-        case "errorText": inLight ? Self.lightError : Self.darkError
-        case "badgeOutline": inLight ? Self.lightBadge : Self.darkBadge
+        case "errorText": resolvedErrorText(inLight: inLight)
+        case "badgeOutline": resolvedBadgeOutline(inLight: inLight)
         case "readerAlternate": surface.mixed(with: textPrimary, amount: inLight ? 0.07 : 0.16)
         default: Self.tokensByName[name].map { self[keyPath: $0] }
         }
     }
 
+    /// The outline rule (#1456): when the card does not stand out, `groupOutline` (or its fallback) must reach 3:1 on `background`.
+    private var outlineViolation: [Violation] {
+        guard !cardStandsOut else { return [] }
+        let rule = ContrastRule(foreground: "groupOutline", background: "background", minimum: Self.groupOutlineMinimumContrast)
+        let outline = resolvedGroupOutline
+        guard outline.isOpaque else { return [Violation(rule: rule, ratio: 0)] }
+        let ratio = outline.contrast(with: background)
+        return ratio >= rule.minimum ? [] : [Violation(rule: rule, ratio: ratio)]
+    }
+
     /// The rules this variant breaks, shown in light (`inLight`, a `light` slot or a light single variant) or in dark; empty when
     /// it meets them all.
     public func contrastViolations(inLight: Bool) -> [Violation] {
-        Self.contrastRules.compactMap { rule in
+        outlineViolation + Self.contrastRules.filter(tintedRowRuleApplies).compactMap { rule in
             guard let foreground = color(named: rule.foreground, inLight: inLight),
-                  let background = color(named: rule.background, inLight: inLight) else {
+                  let backgrounds = backgrounds(named: rule.background, inLight: inLight) else {
                 return Violation(rule: rule, ratio: 0)
             }
-            guard foreground.isOpaque, background.isOpaque else { return Violation(rule: rule, ratio: 0) }
-            let ratio = foreground.contrast(with: background)
+            guard foreground.isOpaque, backgrounds.allSatisfy(\.isOpaque) else { return Violation(rule: rule, ratio: 0) }
+            let ratio = backgrounds.map { foreground.contrast(with: $0) }.min() ?? 0
             return ratio >= rule.minimum ? nil : Violation(rule: rule, ratio: ratio)
         }
     }

@@ -8,13 +8,13 @@ struct AccountDataEraserTests {
     @Test func erasesEveryStoreOfTheAccountAndNothingOfTheOthers() async throws {
         let stores = SeededStores()
         try await stores.seed(["user1", "user2"])
-        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1, 2])
 
         let failed = await stores.eraser.erase(account: "user1")
 
         #expect(failed.isEmpty)
-        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0])
-        #expect(await stores.counts("user2") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0, 0])
+        #expect(await stores.counts("user2") == [1, 1, 1, 1, 1, 1, 2])
         // The allowlist belongs to no account: it stays.
         #expect(await stores.pseudoLists.allowlist().map(\.pseudo) == ["member2"])
         // The account's keys leave the documents, not only their items.
@@ -22,6 +22,17 @@ struct AccountDataEraserTests {
         #expect(await stores.smileyFavorites.accountKeys() == ["user2"])
         #expect(await stores.positions.accounts() == ["user2"])
         #expect(await stores.legacyPending.accountKeys() == ["user2"])
+        #expect(await stores.notificationLedger.accountKeys() == ["user2"])
+    }
+
+    @Test func anAccountWhoseOnlyDataIsALedgerEntryIsListedAndErased() async throws {
+        let stores = SeededStores()
+        _ = try await stores.notificationLedger.record(NotificationSummary(unreadPrivateMessages: 1), account: "User1")
+        #expect(await stores.eraser.accountKeys() == ["user1"])
+
+        #expect(await stores.eraser.erase(account: "user1").isEmpty)
+
+        #expect(await stores.eraser.accountKeys().isEmpty)
     }
 
     @Test func triesEveryStoreAndReportsTheOnesThatFailed() async throws {
@@ -71,13 +82,14 @@ struct AccountDataEraserTests {
         #expect(live.superFavorites === FavoritesStores.shared.superFavorites)
         #expect(live.smileyFavorites === ComposerServices.liveSmileyFavorites)
         #expect(live.legacyPending === LegacyImportServices.livePending)
+        #expect(live.notificationLedger === MPNotificationLedger.live)
         #expect(live.legacyImport === LegacyImportServices.liveImporter)
     }
 
     @Test func everyKindHasAFrenchName() {
         #expect(AccountDataKind.allCases.map(\.title) == [
             "les brouillons", "la liste noire", "les positions de lecture", "les super-favoris", "les smileys favoris",
-            "les éléments en attente de l’ancienne app"
+            "les éléments en attente de l’ancienne app", "l’historique des notifications"
         ])
     }
 }
@@ -106,7 +118,7 @@ struct AccountDeletionModelTests {
         #expect(accounts.rows.isEmpty)
         #expect(accounts.currentSession == nil)
         #expect(accounts.session(for: "user1") == nil)
-        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0])
+        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0, 0])
         // The legacy import will not bring the account back: legacy's own Keychain item still lists it.
         #expect(try stores.erasedAccounts.keys() == ["user1"])
         #expect(deletion.leftovers.isEmpty)
@@ -128,8 +140,8 @@ struct AccountDeletionModelTests {
         #expect(try store.accounts().map(\.pseudo) == ["user2"])
         #expect(accounts.current?.id == "user2")
         #expect(accounts.currentSession === other)
-        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0])
-        #expect(await stores.counts("user2") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0, 0])
+        #expect(await stores.counts("user2") == [1, 1, 1, 1, 1, 1, 2])
     }
 
     @Test func theAccountIsExcludedFromTheLegacyImportBeforeItIsRemoved() async throws {
@@ -171,7 +183,7 @@ struct AccountDeletionModelTests {
 
         #expect(deletion.phase == .refused(message: AccountDeletionModel.legacyImportFailure))
         #expect(try store.accounts().map(\.pseudo) == ["user1"])
-        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1, 2])
         #expect(!deletion.isErasing)
     }
 
@@ -191,7 +203,7 @@ struct AccountDeletionModelTests {
         await deletion.erase(row)
 
         #expect(deletion.phase == .refused(message: message))
-        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1, 2])
     }
 
     @Test func anAccountRemovedMeanwhileIsReportedAndNothingIsErased() async throws {
@@ -208,7 +220,7 @@ struct AccountDeletionModelTests {
         await deletion.erase(row)
 
         #expect(deletion.phase == .refused(message: message))
-        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [1, 1, 1, 1, 1, 1, 2])
     }
 
     @Test func aStoreThatFailedIsNamedAndOfferedAgainAsALeftover() async throws {
@@ -259,8 +271,8 @@ struct AccountDeletionModelTests {
         #expect(deletion.leftovers == ["user1"])
         await deletion.eraseLeftover("user1")
 
-        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0])
-        #expect(await stores.counts("user2") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0, 0])
+        #expect(await stores.counts("user2") == [1, 1, 1, 1, 1, 1, 2])
         #expect(deletion.leftovers.isEmpty)
         #expect(try store.accounts().map(\.pseudo) == ["user2"])
     }
@@ -277,7 +289,7 @@ struct AccountDeletionModelTests {
         await deletion.eraseLeftover("user1")
 
         #expect(deletion.phase == .idle)
-        #expect(await stores.counts("User1") == [1, 1, 1, 1, 1, 1])
+        #expect(await stores.counts("User1") == [1, 1, 1, 1, 1, 1, 2])
     }
 
     @Test func noLeftoverIsOfferedWhileTheAccountStoreCannotBeRead() async throws {
@@ -310,7 +322,7 @@ struct AccountDeletionModelTests {
         // The account itself is gone and its data erased; only the empty item is left.
         #expect(accounts.rows.isEmpty)
         #expect(store.inner.envelope != nil)
-        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0])
+        #expect(await stores.counts("user1") == [0, 0, 0, 0, 0, 0, 0])
 
         await deletion.retry()
 

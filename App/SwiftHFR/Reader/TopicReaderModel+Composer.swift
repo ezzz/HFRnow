@@ -40,13 +40,14 @@ struct ReaderComposerGuard: ViewModifier {
     let controller: ReaderWebController?
     /// "Editer" has its composer open.
     let isEditing: Bool
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
+    @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: isEditing) { _, isOpen in model.composer(.edit, isOpen: isOpen) }
+            .onChange(of: isEditing, initial: true) { _, isOpen in model.composer(.edit, isOpen: isOpen) }
             .onChange(of: model.suspendsPageInteractions) { _, suspended in
                 controller?.ignoresPageTaps = suspended
                 controller?.offersSelectionQuote = model.offersSelectionQuote
@@ -59,12 +60,13 @@ struct ReaderComposerGuard: ViewModifier {
 
     private var hidesBottomBar: Bool {
         Self.hidesBottomBar(
-            placement: .reader(horizontalSizeClass: horizontalSizeClass, experimental: experimental),
+            placement: .reader(experimental: experimental, rootIdiom: rootIdiom),
             composerIsOpen: model.suspendsPageInteractions
         )
     }
 
-    /// The bottom bar makes way for a docked composer; under a sheet it stays, as before.
+    /// The bottom bar makes way for a docked composer, and so does the page strip under it (`ReaderPageStrip`, #1569); under a
+    /// sheet they stay, as before.
     static func hidesBottomBar(placement: ComposerPlacement, composerIsOpen: Bool) -> Bool {
         placement == .docked && composerIsOpen
     }

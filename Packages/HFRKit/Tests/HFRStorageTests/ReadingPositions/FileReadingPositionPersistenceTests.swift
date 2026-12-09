@@ -61,7 +61,7 @@ import Testing
         try garbage.write(to: file)
         let persistence = FileReadingPositionPersistence(fileURL: file)
         let store = ReadingPositionStore(persistence: persistence)
-        await #expect(throws: ReadingPositionError.self) {
+        await #expect(throws: SmallStoreError.self) {
             try await store.advance(Self.cuisine, to: ReadingPosition(page: 2), account: "user1")
         }
         #expect(try Data(contentsOf: file) == garbage)

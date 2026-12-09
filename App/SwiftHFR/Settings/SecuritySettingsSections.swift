@@ -11,57 +11,57 @@ struct SecuritySettingsSections: View {
 
     var body: some View {
         @Bindable var lock = lock
-        Section {
-            Group {
-                HStack {
-                    Toggle(AccountSyncMessages.title, isOn: Binding(
-                        get: { accounts.isAccountSyncOn },
-                        set: { accounts.setAccountSync($0) }
-                    ))
-                    InfoBubbleButton(label: AccountSyncMessages.infoLabel) {
-                        Text(AccountSyncMessages.explanation)
-                            .padding()
-                            .fixedSize(horizontal: false, vertical: true)
+        ThemedSection("Comptes") {
+            AccountSyncRow(isOn: Binding(
+                get: { accounts.isAccountSyncOn },
+                set: { accounts.setAccountSync($0) }
+            ))
+            if let notice = accounts.accountSyncNotice {
+                Text(notice)
+                    .scaledFont(.footnote)
+            }
+            if accounts.isAccountSyncDamaged {
+                // Only for damaged bytes, and only once confirmed: a reset is never silent (#1200 P3, option (b)).
+                Button(AccountSyncMessages.resetButton, role: .destructive) { confirmsSyncReset = true }
+                    .confirmationDialog(
+                        AccountSyncMessages.resetTitle, isPresented: $confirmsSyncReset, titleVisibility: .visible
+                    ) {
+                        Button(AccountSyncMessages.resetButton, role: .destructive) { accounts.resetAccountSync() }
+                        Button("Annuler", role: .cancel) {}
+                    } message: {
+                        Text(AccountSyncMessages.resetMessage)
                     }
-                }
-                if let notice = accounts.accountSyncNotice {
-                    Text(notice)
-                        .scaledFont(.footnote)
-                }
-                if accounts.isAccountSyncDamaged {
-                    // Only for damaged bytes, and only once confirmed: a reset is never silent (#1200 P3, option (b)).
-                    Button(AccountSyncMessages.resetButton, role: .destructive) { confirmsSyncReset = true }
-                        .confirmationDialog(
-                            AccountSyncMessages.resetTitle, isPresented: $confirmsSyncReset, titleVisibility: .visible
-                        ) {
-                            Button(AccountSyncMessages.resetButton, role: .destructive) { accounts.resetAccountSync() }
-                            Button("Annuler", role: .cancel) {}
-                        } message: {
-                            Text(AccountSyncMessages.resetMessage)
-                        }
-                }
-            }.themedListRow()
-        } header: {
-            Text("Comptes").themedSectionHeader()
+            }
         }
-        Section {
-            Group {
-                Toggle(lock.switchTitle, isOn: Binding(
-                    get: { lock.isEnabled },
-                    set: { lock.setEnabled($0) }
-                ))
-                if lock.isEnabled {
-                    Picker("Verrouiller", selection: $lock.grace) {
-                        ForEach(AppLockGrace.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
+        ThemedSection("Sécurité") {
+            Toggle(lock.switchTitle, isOn: Binding(
+                get: { lock.isEnabled },
+                set: { lock.setEnabled($0) }
+            ))
+            if lock.isEnabled {
+                Picker("Verrouiller", selection: $lock.grace) {
+                    ForEach(AppLockGrace.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                if let message = lock.message, !lock.isLocked {
-                    Text(message)
-                        .scaledFont(.footnote)
-                }
-            }.themedListRow()
-        } header: {
-            Text("Sécurité").themedSectionHeader()
+            }
+            if let message = lock.message, !lock.isLocked {
+                Text(message)
+                    .scaledFont(.footnote)
+            }
+        }
+    }
+}
+
+/// The « Synchro des comptes dans iCloud » switch and its ⓘ (#1065), apart from the section so a test hosts it alone (#1457).
+struct AccountSyncRow: View {
+    @Binding var isOn: Bool
+    /// Starts the row with its explanation shown (hosted tests cannot tap).
+    var showsExplanation = false
+
+    var body: some View {
+        SettingsInfoRow(infoLabel: AccountSyncMessages.infoLabel, isExplained: showsExplanation) {
+            Toggle(AccountSyncMessages.title, isOn: $isOn)
+        } explanation: {
+            SettingsInfoText([AccountSyncMessages.explanation])
         }
     }
 }

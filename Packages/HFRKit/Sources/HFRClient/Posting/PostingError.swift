@@ -71,14 +71,3 @@ public enum PostingInput: String, Sendable, Hashable {
         }
     }
 }
-
-/// Why a write that may have reached HFR is not reported as done.
-public enum PostingUncertainty: Sendable, Equatable {
-    /// The exchange failed after the request was handed to the network (timeout, lost connection, cancellation, HTTP
-    /// error): HFR may have stored the message.
-    case transport(NetworkError)
-    /// HFR answered a page that is neither its confirmation nor a refusal; `message` is its `.hop` text, if any.
-    case unrecognizedAnswer(message: String?)
-    /// HFR answered a confirmation, but not the sentence of this write (spec "Per-flow confirmation").
-    case unexpectedConfirmation(message: String?)
-}

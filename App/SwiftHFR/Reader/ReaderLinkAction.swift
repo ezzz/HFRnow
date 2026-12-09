@@ -7,10 +7,13 @@ enum ReaderLinkAction: Equatable, Sendable {
     /// A member's public profile (`/hfr/profil-<id>.htm`): the profile sheet (LOT-116), as legacy
     /// `OnlineMessagesTableViewController.m:1953-1964` at `2440d79` opened `ProfilViewController`.
     case profile(memberID: Int)
-    /// Anything else on the web, in Safari's view inside the app (`SFSafariViewController`, LOT-071 T8).
-    case inAppBrowser(URL)
-    /// Anything else on the web, in the system's default browser ("Navigateur par défaut", LOT-119).
-    case defaultBrowser(URL)
+    /// Anything else: a web link, opened by the one rule of `WebLinkAction` (#1547).
+    case web(WebLinkAction)
+
+    /// Safari's view inside the app.
+    static func inAppBrowser(_ url: URL) -> ReaderLinkAction { .web(.inAppBrowser(url)) }
+    /// The system's default browser.
+    static func defaultBrowser(_ url: URL) -> ReaderLinkAction { .web(.defaultBrowser(url)) }
     /// Not an `http(s)` link: nothing happens.
-    case ignored
+    static var ignored: ReaderLinkAction { .web(.ignored) }
 }

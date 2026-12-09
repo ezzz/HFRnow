@@ -11,6 +11,11 @@ public actor MPStorageSync {
     private let remote: any MPStorageRemote
     private let persistence: any MPStorageSyncPersistence
     private let sourceName: String
+    /// How long a search that found no thread counts as fresh for `create`, in seconds. Only a `.notFound` counts, never a
+    /// walk that hit its limit (the thread may exist past it): `lastSearch` holds both, `notFoundAt` only the first.
+    static let freshSearchWindow: TimeInterval = 120
+    /// When this loop's last `detect` ended `.notFound`; in memory only, so a restart searches again.
+    private var notFoundAt: Date?
     /// The last call queued; the next one waits for it.
     private var tail: Task<Void, Never>?
     /// Calls entered and not returned yet, the running one included: a test waits until a call is queued behind another
@@ -51,7 +56,8 @@ public actor MPStorageSync {
 
     /// Looks for the account's storage thread without writing anything (ADR 0013 §7, "found → on"): the cached thread
     /// first, then the MP list. Found, its document becomes the copy's base (unless local edits wait, which keep theirs);
-    /// not found, `lastSearch` is `now`.
+    /// not found, `lastSearch` is `now`. A search that stops at its limit throws `searchLimitReached` and dates `lastSearch`
+    /// too (the next start waits `searchInterval`), but stores no thread and does not count as "not found" for `create`.
     public func detect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performDetect(now: now) }
     }
@@ -79,16 +85,20 @@ public actor MPStorageSync {
 
     private func performDetect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
         var copy = try await persistence.load()
+        notFoundAt = nil
         do throws(MPStorageSyncError) {
             guard let snapshot = try await locate(&copy) else {
                 copy.lastSearch = now
                 try await persistence.save(copy)
+                notFoundAt = now
                 return .notFound
             }
             adopt(snapshot, into: &copy, now: now)
             try await persistence.save(copy)
             return .found
         } catch {
+            // A walk that hit its limit is dated like one that found nothing: the next start waits `searchInterval` (#1395).
+            if case .transport(.searchLimitReached) = error { copy.lastSearch = now }
             throw await failing(error, keeping: copy)
         }
     }
@@ -124,7 +134,16 @@ public actor MPStorageSync {
         do throws(MPStorageSyncError) {
             let snapshot: MPStorageSnapshot
             do throws(MPStorageTransportError) {
-                snapshot = try await remote.create(stamp: stamp(now)).snapshot
+                // A search that found nothing seconds ago is not repeated before the POST; the one after it stays (#1395).
+                // A thread another device creates inside the window is posted over, as legacy's alert-then-POST does
+                // (`MPStorage.m:88-110` @ 87fe0d1c, no time bound).
+                let searched = copy.post == nil && notFoundAt.map {
+                    (0...Self.freshSearchWindow).contains(now.timeIntervalSince($0))
+                } == true
+                notFoundAt = nil
+                let creation = searched
+                    ? try await remote.createAfterFreshSearch(stamp: stamp(now)) : try await remote.create(stamp: stamp(now))
+                snapshot = creation.snapshot
             } catch {
                 throw .transport(error)
             }

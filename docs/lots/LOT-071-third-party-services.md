@@ -161,14 +161,12 @@ rejected. The live legacy app has since dropped embeds altogether (`d645f52`, se
 shows the placeholder; the player request follows R1 and R3 (YouTube's player excepted, R3 exception, #752).
 
 **Amendment (operator, 2026-11-18, #1037): thumbnails of plain YouTube links (T9).** A link whose text is the video's own address
-(`youtu.be/<id>`, `youtube.com/watch?v=<id>`, `m.youtube.com`, `youtube.com/shorts/<id>`) outside a quote, a spoiler or code, and that is not
-one of LOT-035's player candidates, shows a card under the text: the thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg` (T9), or the pill
-« Vidéo YouTube · toucher pour lire » when the thumbnail is refused (images on tap, or on Wi-Fi without it), fails or times out
+(`youtu.be/<id>`, `youtube.com/watch?v=<id>`, `m.youtube.com`, `youtube.com/shorts/<id>`) outside a quote, a spoiler or code (a player candidate
+included, since #1564 below), shows a card under the text: the thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg` (T9), or nothing (the link alone; no pill, #1564)
+when the thumbnail is refused (images on tap, or on Wi-Fi without it), fails or times out
 (`RequestTimeout.standard`, as every reader image, #683). The thumbnail is an ordinary image of the page: policy C, the cookie-less client, no
-`Referer`, a 15 MB cap, one hop at a time. A tap on the card, the pill or the link opens the video as a universal link only (the YouTube app),
-else in Safari (`UIApplication.open`), never in an in-app browser nor in the player sheet; the long press stays the #596 menu. A link LOT-035
-turns into a player (a `youtube.com/watch?v=` or `youtu.be` link alone in a top-level paragraph) keeps its LOT-108 placeholder and gets no card, so the two
-never show for one link; a Shorts link or an upper-case host, which LOT-035 does not embed, gets the card. The link text counts as the address when it is the
+`Referer`, a 15 MB cap, one hop at a time. A tap on the card or the link opens the video as a universal link only (the YouTube app),
+else through the ordinary link route, the browser Réglages chooses, in-app or default (#1564), never the player sheet; the long press stays the #596 menu. **Amendment (operator, 2026-11-30, #1564): one rule for YouTube.** LOT-108's player is gone for YouTube: a link LOT-035 would turn into a player (a `youtube.com/watch?v=` or `youtu.be` link alone in a top-level paragraph) gets the same card as any plain YouTube link, with no placeholder and no pill, whatever « Vidéos » says in « Intégrée »; the tap rule above applies to it. With « Vidéos: Lien » (no card, a plain link) a tap on a YouTube video link still tries the YouTube app first, then the browser Réglages chooses: `route(link:)` sends a link `YouTubeLinkDetector` recognises through the same decision as the card, wherever the link is (a quote, around a picture, including a loaded picture after the #912 confirmation). `YouTubeLinkDetector` accepts `gaming.youtube.com` like LOT-035, but not every `youtube.com/<path>?v=` that LOT-035 embeds (`/results?v=` and the like are no video): such a link has no card and its tap goes to the browser without the app. Vimeo and Streamable keep their LOT-108 placeholder and player. The reader drops a YouTube embed from the placeholders (`TopicHTMLBuilder.videos`) and refuses it as a player (`TopicReaderModel.video`). A Shorts link or an upper-case host gets the card as before. The link text counts as the address when it is the
 address or HFR's shortened form `<start> [...] <last 10 characters>` (captures `R20`, `R21`, `R27`); the id is ASCII, and a link with a port is no video. The page tells
 the app only the card's address; the app re-parses it (`YouTubeLinkDetector.video(for:)`) and opens it over `https`, start time kept.
 

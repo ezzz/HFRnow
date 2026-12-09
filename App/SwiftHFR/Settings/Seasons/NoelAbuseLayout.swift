@@ -38,10 +38,17 @@ nonisolated enum NoelAbuseLayout {
 
     /// The garland pieces, side by side from the leading edge just below `topInset` (the status bar), as many as cover the width.
     static func garland(in size: CGSize, topInset: CGFloat) -> [CGRect] {
-        guard size.width > 0, size.height >= topInset + garlandHeight else { return [] }
-        let width = garlandHeight * garlandAspectRatio
-        let count = Int((size.width / width).rounded(.up))
-        return (0..<count).map { CGRect(x: CGFloat($0) * width, y: topInset, width: width, height: garlandHeight) }
+        guard size.height >= topInset + garlandHeight else { return [] }
+        return garlandPieces(width: size.width, height: garlandHeight, y: topInset)
+    }
+
+    /// Garland pieces `height` high, side by side from the leading edge at `y`, as many as cover `width` (the last one cut at the
+    /// end); none for an empty or non-finite width. The backdrop's garland and Noël abusé's title garland (`NoelTitleArt`).
+    static func garlandPieces(width: CGFloat, height: CGFloat, y: CGFloat) -> [CGRect] {
+        guard width.isFinite, width > 0, height > 0 else { return [] }
+        let piece = height * garlandAspectRatio
+        let count = Int((width / piece).rounded(.up))
+        return (0..<count).map { CGRect(x: CGFloat($0) * piece, y: y, width: piece, height: height) }
     }
 
     /// An ornament's height; one hangs below the middle of each garland piece.

@@ -31,23 +31,25 @@ struct PagerPageMenu: Equatable {
     var nextPage: Int { min(current + 1, total) }
     var lastPage: Int { total }
 
-    /// The page a typed entry names: digits (surrounding spaces ignored) within 1...`total` (1 or more when `total` is only a
-    /// lower bound), else nil (the entry is refused).
-    func page(fromEntry text: String) -> Int? {
-        guard let page = Int(text.trimmingCharacters(in: .whitespaces)), page >= 1, !isExact || page <= total else { return nil }
-        return page
-    }
+    /// The typed entry's rule (`PageEntryRule`, shared with the row prompt and the reader's sheet).
+    var entryRule: PageEntryRule { PageEntryRule(total: total, isExact: isExact) }
 
-    /// Whether « Aller » may be pressed for `text`: the same rule as `page(fromEntry:)`, so a refused entry never closes the alert.
-    func canSubmit(entry text: String) -> Bool { page(fromEntry: text) != nil }
+    /// The page a typed entry names, nil when it is refused.
+    func page(fromEntry text: String) -> Int? { entryRule.page(fromEntry: text) }
+
+    /// Whether « Aller » may be pressed for `text`: a refused entry never closes the alert.
+    func canSubmit(entry text: String) -> Bool { entryRule.canSubmit(entry: text) }
 
     /// The alert's message: the range the entry must be in (legacy `TopicPagePickerSheet`, `Common.swift:3130` @ 87fe0d1c).
-    var entryMessage: String {
-        isExact ? "Choisir une page entre 1 et \(total)" : "Choisir une page à partir de 1 (au moins \(total) pages)"
-    }
+    var entryMessage: String { entryRule.message }
 
     /// « page x / y », « page x / y+ » when `total` is a lower bound.
-    var label: String { "page \(current) / \(total)" + (isExact ? "" : "+") }
+    var label: String { "page " + fraction }
+
+    /// « Page x / y » (« y+ » on a lower bound) as legacy's title line (`MainWindow.swift:412-418` @ 87fe0d1c, #1693).
+    var titleLine: String { "Page " + fraction }
+
+    private var fraction: String { "\(current) / \(total)" + (isExact ? "" : "+") }
 }
 
 /// What the page menu asks for. The steps keep each list's own rule for them; a typed page is always exactly that page.
@@ -80,7 +82,7 @@ struct PagerPageMenuPill: View {
                 Button("Précédente", systemImage: "chevron.left") { onJump(.previous) }.disabled(!menu.canGoPrevious)
                 Button("Suivante", systemImage: "chevron.right") { onJump(.next) }.disabled(!menu.canGoNext)
                 Button("Dernière page", systemImage: "forward.end") { onJump(.last) }.disabled(!menu.canGoLast)
-                Button("Aller à la page…", systemImage: "number") {
+                Button("\(PageEntryRule.title)…", systemImage: "number") {
                     entry = ""
                     isEntering = true
                 }
@@ -91,8 +93,8 @@ struct PagerPageMenuPill: View {
             .buttonStyle(.plain)
             .disabled(isLoading)
             .accessibilityHint("Ouvre le menu des pages")
-            .alert("Aller à la page", isPresented: $isEntering) {
-                TextField(menu.isExact ? "1 à \(menu.total)" : "Numéro", text: $entry).keyboardType(.numberPad)
+            .alert(PageEntryRule.title, isPresented: $isEntering) {
+                TextField(menu.entryRule.placeholder, text: $entry).keyboardType(.numberPad)
                 Button("Annuler", role: .cancel) {}
                 Button("Aller") { if let page = menu.page(fromEntry: entry) { onJump(.page(page)) } }
                     .disabled(!menu.canSubmit(entry: entry))

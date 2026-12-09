@@ -93,16 +93,16 @@ struct ListLookHostedTests {
 
     /// The frame of the cell of `label`, polled until it shows.
     private func frame(of label: String, in window: UIWindow) async throws -> CGRect {
-        for _ in 0..<100 {
-            try await Task.sleep(for: .milliseconds(50))
+        var shown: UIView?
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
-            if let cell = Self.cell(label, in: window) {
-                try await Task.sleep(for: .milliseconds(200))
-                window.layoutIfNeeded()
-                return (Self.cell(label, in: window) ?? cell).convert(cell.bounds, to: window)
-            }
+            shown = Self.cell(label, in: window)
+            return shown != nil
         }
-        throw HostedListLookError.noRow(label)
+        guard let cell = shown else { throw HostedListLookError.noRow(label) }
+        try await Task.sleep(for: .milliseconds(200))
+        window.layoutIfNeeded()
+        return (Self.cell(label, in: window) ?? cell).convert(cell.bounds, to: window)
     }
 
     /// Taps the row of `label` as the list's delegate gets a tap.
@@ -148,13 +148,20 @@ struct ListLookHostedTests {
         let frame: CGRect
         let inside: [UInt8]
         let beside: [UInt8]?
+        /// Colours along the row's middle (10 %, 50 %, 90 % of its width), and the cell's background configuration: what an
+        /// « inside == beside » failure needs to tell a missing fill from a sample that lands on something else (#1740).
+        var trace = ""
     }
 
     private func measure(_ label: String, in window: UIWindow) async throws -> Measure {
         let frame = try await frame(of: label, in: window)
         let inside = Self.colour(of: window, at: CGPoint(x: frame.maxX - 3, y: frame.midY))
         let beside = frame.minX >= 6 ? Self.colour(of: window, at: CGPoint(x: frame.minX - 4, y: frame.midY)) : nil
-        return Measure(frame: frame, inside: inside, beside: beside)
+        let along = [0.1, 0.5, 0.9].map { Self.colour(of: window, at: CGPoint(x: frame.minX + frame.width * $0, y: frame.midY)) }
+        let cell = Self.cell(label, in: window)
+        let trace = "along \(along), background \(String(describing: cell?.backgroundConfiguration?.backgroundColor)), "
+            + "subviews \(cell?.subviews.map { String(describing: type(of: $0)) } ?? [])"
+        return Measure(frame: frame, inside: inside, beside: beside, trace: trace)
     }
 
     /// The large-title row of the screen on show: the topmost cell of the list that shows « Hardware ».
@@ -264,7 +271,8 @@ struct ListLookHostedTests {
         let requests = hosted.data.requests.count
         hosted.experimental.set(.denseRows, isOn: true)
         var dense = classic
-        for _ in 0..<40 where dense.frame.minX != 0 {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while dense.frame.minX != 0, ContinuousClock.now < deadline {
             dense = try await measure("Sujet deux", in: hosted.window)
         }
         #expect(classic.frame.minX >= 16 && dense.frame.minX == 0, "classic \(classic.frame), dense \(dense.frame)")

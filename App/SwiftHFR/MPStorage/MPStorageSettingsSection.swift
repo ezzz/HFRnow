@@ -9,16 +9,12 @@ struct MPStorageSettingsSection: View {
     let model: MPStorageSyncModel?
 
     var body: some View {
-        Section {
-            Group {
-                if let model {
-                    MPStorageSettingsRows(model: model)
-                } else {
-                    Text("Connecte-toi pour utiliser le stockage MP.").foregroundStyle(.secondary)
-                }
-            }.themedListRow()
-        } header: {
-            Text("Stockage MP").themedSectionHeader()
+        ThemedSection("Stockage MP") {
+            if let model {
+                MPStorageSettingsRows(model: model)
+            } else {
+                Text("Connecte-toi pour utiliser le stockage MP.").foregroundStyle(.secondary)
+            }
         }
     }
 }

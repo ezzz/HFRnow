@@ -27,7 +27,7 @@ struct ThemeLightStyleTests {
         #expect(blanc.lightScreenBackground == nil)
         #expect(blanc.screenFill == .system)
         #expect(variables(blanc).keys.allSatisfy { !$0.hasPrefix("--app-light-") })
-        #expect(variables(blanc).count == 6)
+        #expect(variables(blanc).count == 8)
     }
 
     // MARK: Doux
@@ -41,7 +41,7 @@ struct ThemeLightStyleTests {
         #expect(sent["--app-light-placeholder"] == "rgb(233, 231, 222)")
         #expect(sent["--app-light-separator"] == "rgb(214, 211, 200)")
         #expect(sent["--app-light-secondary"] == "rgb(99, 99, 102)")
-        #expect(sent.count == 10)
+        #expect(sent.count == 12)
     }
 
     /// Text (#1C1C1E) and the secondary text of Doux keep 4.5:1 on every Doux surface that carries text, and on the tints the
@@ -80,6 +80,43 @@ struct ThemeLightStyleTests {
         #expect(blancOLED.screenFill == .darkOnly(ThemeColor(hex: 0)))
     }
 
+    // MARK: Native lists (#1221)
+
+    /// Doux's rows are the warm white and its separators the reader's warm line in light; in dark nothing is set (the system's).
+    @Test func douxTintsTheListRowsInLightOnly() throws {
+        let colors = try #require(doux.lightListColors)
+        #expect(UIColor(colors.row).cgColor.components?.prefix(3).map { Int(($0 * 255).rounded()) } == [0xFB, 0xFA, 0xF7])
+        #expect(UIColor(colors.separator).cgColor.components?.prefix(3).map { Int(($0 * 255).rounded()) } == [0xD6, 0xD3, 0xC8])
+        #expect(doux.lightCardFill(.light) != nil)
+        #expect(doux.lightSeparator(.light) != nil)
+        #expect(doux.lightCardFill(.dark) == nil)
+        #expect(doux.lightSeparator(.dark) == nil)
+        #expect(doux.lightSeparator(.light, contrast: .increased) == nil) // the system's line darkens
+    }
+
+    /// The row keeps the text contrast: the system's primary and `#636366` secondary text, and it stays close to the page.
+    @Test func theDouxRowKeepsTheTextContrast() {
+        let row = ThemeAppearance.douxRow
+        #expect(ThemeColor(hex: 0x1C1C1E).contrast(with: row) >= 7)
+        #expect(ThemeColor(hex: 0x636366).contrast(with: row) >= 4.5)
+        #expect(row.contrast(with: ThemeAppearance.douxPage) < 1.1)
+    }
+
+    /// Blanc (every dark style), and a gallery theme under Doux, get no light list colours: their lists are drawn exactly as before.
+    @Test func blancAndGalleryThemesAddNothingToTheLists() throws {
+        for style in [DarkStyle.standard, .darker, .oled] {
+            var blanc = ThemeAppearance.standard
+            blanc.darkStyle = style
+            #expect(blanc.lightListColors == nil)
+            #expect(blanc.lightCardFill(.light) == nil)
+            #expect(blanc.lightSeparator(.light) == nil)
+        }
+        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        var appearance = doux
+        appearance.themeVariants = theme.variants
+        #expect(appearance.lightListColors == nil)
+    }
+
     /// A gallery theme has its own palette: Doux is ignored there, like the dark style.
     @Test func aGalleryThemeIgnoresTheLightStyle() throws {
         let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
@@ -102,7 +139,7 @@ struct ThemeLightStyleTests {
     // MARK: The setting
 
     @Test func theLightStyleDefaultsToBlancPersistsAndFeedsTheAppearance() {
-        let store = InMemorySettingsStore()
+        let store = InMemorySettingsStore.holdingLegacyTheme()
         let model = ThemeSettingsModel(store: store)
         #expect(model.lightStyle == .blanc)
         #expect(model.appearance.lightStyle == .blanc)
@@ -114,7 +151,7 @@ struct ThemeLightStyleTests {
     }
 
     @Test func anUnknownStoredLightStyleReadsAsBlanc() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_light_style": .int(9)]))
+        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(["theme_light_style": .int(9)]))
         #expect(model.lightStyle == .blanc)
     }
 
@@ -132,7 +169,7 @@ struct ThemeLightStyleTests {
     /// screen shows them.
     @Test func choosingATileSetsTheModeAndTheStoredSetting() {
         #expect(ThemeModeTiles.order == [.light, .dark, .system])
-        let store = InMemorySettingsStore()
+        let store = InMemorySettingsStore.holdingLegacyTheme()
         let model = ThemeSettingsModel(store: store)
         var chosen = model.mode
         let binding = Binding(get: { chosen }, set: { chosen = $0; model.mode = $0 })

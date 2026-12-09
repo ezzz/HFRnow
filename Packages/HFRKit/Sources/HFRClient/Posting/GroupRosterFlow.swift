@@ -11,7 +11,7 @@ import HFRNetwork
 /// a success, never assumed from what was sent.
 public struct GroupRosterFlow: Sendable {
     /// What the change asks before it leaves: the health of the account session, from one GET of HFR (LOT-044).
-    typealias SessionCheck = () async throws(NetworkError) -> SessionHealth
+    typealias SessionCheck = SessionRefreshFlow.WriteCheck
 
     /// The fewest other members a group can keep: with one, the composer stops serving `newdest` (`W72`, `R124`).
     static let minimumMembers = 2
@@ -32,16 +32,17 @@ public struct GroupRosterFlow: Sendable {
     /// Replies with `text` through the owner's composer `form`, its `newdest` being `members`: every member but the owner,
     /// as `PostingForm.groupMembers` lists them. Names are trimmed; blanks and repeated names are dropped.
     ///
-    /// `session` is the session that loaded `form`; it is checked first (one GET of the profile page).
+    /// `session` is the session that loaded `form`; it is checked first (one GET of the profile page, unless one confirmed it less than
+    /// 60 s ago, #1424).
     /// - Throws: `rosterNotOffered`, `emptyRoster`, `tooFewMembers`, `namesOwner`, `invalidMemberName`,
     ///   `sessionNotConfirmed`, `posting`.
     public func changeMembers(
         to members: [String], text: String, options: [PostOption: Bool] = [:], with form: PostingForm, in session: HFRSession
     ) async throws(GroupRosterError) -> GroupRosterChange {
         guard form.session === session else { throw .posting(.sessionChanged) }
-        let refresh = self.refresh
-        let check: SessionCheck = { () async throws(NetworkError) -> SessionHealth in try await refresh.refresh(session) }
-        return try await changeMembers(to: members, text: text, options: options, with: form, after: check)
+        return try await refresh.gatedWrite(in: session) { check async throws(GroupRosterError) -> GroupRosterChange in
+            try await changeMembers(to: members, text: text, options: options, with: form, after: check)
+        }
     }
 
     // MARK: - Steps
@@ -56,7 +57,8 @@ public struct GroupRosterFlow: Sendable {
         } catch {
             throw .posting(error)
         }
-        try await Self.confirm(check)
+        // The reply is fenced on the form's identity (`PostingFlow.submit`), not on the checked login (#315, #340).
+        _ = try await WriteExchange<GroupRosterError>.confirmSession(check, in: form.session)
         let result: PostingResult
         do throws(PostingError) {
             let overrides = [PostingForm.groupMembersField: roster]
@@ -70,6 +72,8 @@ public struct GroupRosterFlow: Sendable {
     /// The `newdest` value of `members`, joined as HFR serves it and as the captured edits sent it (", ", `W74`, `W75`).
     static func roster(_ members: [String], for form: PostingForm) throws(GroupRosterError) -> String {
         guard form.shape == .reply, form.isPrivateThread, form.groupMembers != nil else { throw .rosterNotOffered }
+        // Lower-case only, not `PseudoKey`: this dedupes the names HFR itself compares for `newdest`, and only case is known to
+        // matter there (`W74`, `W75`); dropping format characters could merge two names HFR keeps apart (#1552).
         var seen: Set<String> = []
         let names = members.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
@@ -83,18 +87,6 @@ public struct GroupRosterFlow: Sendable {
 
     private static func isSendable(_ name: String) -> Bool {
         !name.contains(",") && !name.contains(where: \.isNewline) && PostCharacterCheck.truncatingCharacters(in: name).isEmpty
-    }
-
-    /// Lets the POST leave only after a `valid` session check; a check that could not be done is a `network` failure.
-    private static func confirm(_ check: SessionCheck) async throws(GroupRosterError) {
-        if Task.isCancelled { throw .posting(.network(.cancelled)) }
-        let health: SessionHealth
-        do throws(NetworkError) {
-            health = try await check()
-        } catch {
-            throw .posting(.network(error))
-        }
-        guard health == .valid else { throw .sessionNotConfirmed(health) }
     }
 
     /// The change is confirmed whatever this read gives: a failure leaves the roster unknown, not the write undone.

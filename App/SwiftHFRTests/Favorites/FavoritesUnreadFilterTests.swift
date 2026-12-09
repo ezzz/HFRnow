@@ -200,8 +200,7 @@ struct FavoritesUnreadFilterTests {
         defer { window.isHidden = true }
         var control: UIControl?
         var seen = ""
-        for _ in 0..<100 {
-            try? await Task.sleep(for: .milliseconds(50))
+        await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             let bars = Self.views(in: window).compactMap { $0 as? UINavigationBar }
             let controls = bars.flatMap { bar in
@@ -211,7 +210,7 @@ struct FavoritesUnreadFilterTests {
             seen = "\(bars.count) bar(s), right controls: "
                 + controls.map { "\(type(of: $0)) events \($0.allControlEvents.rawValue) targets \($0.allTargets.count)" }.description
             control = controls.first
-            if control != nil { break }
+            return control != nil
         }
         print("FavoritesUnreadFilterTests button: \(seen)")
         let button = try #require(control, "no control on the right of the bar: \(seen)")
