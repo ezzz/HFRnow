@@ -8,6 +8,7 @@ struct PlusView: View {
     let model: RootModel
     @State private var titleVisibility = TitleVisibility()
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.listDensity) private var density
 
     var body: some View {
         // A row sets `model.plusEntry` and the tab's stack opens it (RootTabsView), so the open entry is the one selection
@@ -27,14 +28,15 @@ struct PlusView: View {
                             PlusBadgeCount(value: model.badge(for: entry))
                             MenuRowChevron()
                         }
-                        // Legacy's 60 pt rows (#825); a minimum, so a larger text size still grows the row.
-                        .frame(minHeight: MenuRowStyle.plusRowHeight)
                     }
                 }
             }
             .listLookRows()
         }
         .listLook()
+        // Legacy's 60 pt rows (#825): the system minimum counts the row's insets, as legacy's cell height does, and still grows
+        // with Dynamic Type.
+        .environment(\.defaultMinListRowHeight, MenuRowStyle.plusMinimumRowHeight(for: density))
         .screenTitle("Plus", style: .largeThenInline, visibility: titleVisibility)
         .accountMenuToolbarItem()
     }

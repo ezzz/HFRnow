@@ -18,9 +18,24 @@ struct MenuRowStyleSourceTests {
 
     @Test func plusRowsUseTheSharedHeightAndChevron() throws {
         let plus = try Self.text("Root/PlusView.swift")
-        #expect(plus.contains("minHeight: MenuRowStyle.plusRowHeight"))
+        #expect(plus.contains("defaultMinListRowHeight, MenuRowStyle.plusMinimumRowHeight"))
         #expect(plus.contains("MenuRowChevron()"))
         #expect(!plus.contains("chevron.forward"))
+    }
+
+    @Test func compactDensityKeepsItsOwnRowHeight() {
+        #expect(MenuRowStyle.plusMinimumRowHeight(for: .regular) == 60)
+        #expect(MenuRowStyle.plusMinimumRowHeight(for: .compact) == ListDensity.compact.minimumRowHeight)
+    }
+
+    @Test func noScreenDrawsItsOwnChevron() throws {
+        let enumerator = try #require(FileManager.default.enumerator(at: Self.appSources, includingPropertiesForKeys: nil))
+        var offenders: [String] = []
+        for case let url as URL in enumerator where url.pathExtension == "swift" && url.lastPathComponent != "MenuRowStyle.swift" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            if text.contains("Image(systemName: \"chevron.forward\")") || text.contains("Image(systemName: \"chevron.right\")") { offenders.append(url.lastPathComponent) }
+        }
+        #expect(offenders.isEmpty)
     }
 
     @Test func categoriesRowsShowTheSharedChevron() throws {
