@@ -33,4 +33,13 @@ struct ReaderBottomBarProminentTests {
         let last = ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true, voiceOver: false)
         #expect(last.bar.trailing.contains(.refresh) && last.prominent == .refresh)
     }
+
+    /// #1830: the label on the filled pill holds 4.5:1 on the Legacy accent, whatever the hue and the appearance (the system's white
+    /// label did not: 1.4:1 on the default day tint).
+    @Test(arguments: [0.0, 0.1, 0.25, 0.4, 0.5, 190.0 / 360, 0.6, 0.7, 0.85, 1.0])
+    func theLabelOnTheLegacyAccentHoldsFourPointFive(hue: Double) {
+        for fill in [ThemeAppearance.dayTint(hue: hue), ThemeAppearance.nightTint(hue: hue)] {
+            #expect(ProminentLabel.color(on: fill).contrast(with: fill) >= 4.5, "hue \(hue)")
+        }
+    }
 }
