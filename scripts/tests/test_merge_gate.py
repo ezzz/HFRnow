@@ -98,5 +98,56 @@ class VerdictFormatTests(unittest.TestCase):
         self.assertEqual(gate.check_approval(items, X)[0], gate.MISSING)
 
 
+class ApprovalAfterBaseMergeTests(unittest.TestCase):
+    def holds(self, routes):
+        return lambda approved, head: gate.base_only_since(FakeAPI(routes), REPO, BASE, approved, head)
+
+    def check(self, head, routes):
+        return gate.check_approval([(verdict(X), "t")], head, holds=self.holds(routes))
+
+    def test_dev_swift_merge_keeps_the_approval(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(D, "c" * 40), commit(M, X, D)])}
+        routes.update(reachable_from_base(D, unreachable=(X,)))
+        state, detail = self.check(M, routes)
+        self.assertEqual(state, gate.OK, detail)
+        self.assertIn(f"approval of {X[:7]} holds: only {BASE} merges since", detail)
+
+    def test_two_dev_swift_merges_keep_the_approval(self):
+        m1, d2 = "a" * 40, "b" * 40
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(D, "c" * 40), commit(m1, X, D),
+                                                                        commit(d2, D), commit(M, m1, d2)])}
+        routes.update(reachable_from_base(D, d2, unreachable=(X, m1)))
+        self.assertEqual(self.check(M, routes)[0], gate.OK)
+
+    def test_fix_commit_after_the_approval_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{F}": compare("ahead", [commit(F, X)])}
+        state, detail = self.check(F, routes)
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("stale approval", detail)
+
+    def test_fix_commit_after_a_dev_swift_merge_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{F}": compare("ahead", [commit(D, "c" * 40), commit(M, X, D),
+                                                                        commit(F, M)])}
+        routes.update(reachable_from_base(D, unreachable=(X, M)))
+        self.assertEqual(self.check(F, routes)[0], gate.MISSING)
+
+    def test_fix_commit_merged_in_from_a_side_branch_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(F, X), commit(M, D, F)])}
+        routes.update(reachable_from_base(D, unreachable=(F,)))
+        self.assertEqual(self.check(M, routes)[0], gate.MISSING)
+
+    def test_merge_of_another_branch_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{M}": compare("ahead", [commit(O, "c" * 40), commit(M, X, O)])}
+        routes.update(reachable_from_base(unreachable=(X, O)))
+        self.assertEqual(self.check(M, routes)[0], gate.MISSING)
+
+    def test_rebased_branch_is_stale(self):
+        routes = {f"/repos/{REPO}/compare/{X}...{F}": compare("diverged", [commit(F, D)])}
+        self.assertEqual(self.check(F, routes)[0], gate.MISSING)
+
+    def test_api_error_is_unchecked(self):
+        self.assertEqual(self.check(M, {})[0], gate.UNCHECKED)
+
+
 if __name__ == "__main__":
     unittest.main()

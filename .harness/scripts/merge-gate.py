@@ -220,8 +220,63 @@ def adversarial_verdicts(body):
     return found
 
 
-def check_approval(items, sha):
-    """Latest adversarial verdict: APPROVED and naming the head `sha`."""
+def compare(http, repo, base, head):
+    """(status, {sha: commit}) of GET /repos/{o}/{r}/compare/{base}...{head}: `status` is `ahead`, `behind`,
+    `identical` or `diverged`; the commits are those reachable from `head` and not from the merge base."""
+    path = f"/repos/{repo}/compare/{urllib.parse.quote(base, safe='/')}...{urllib.parse.quote(head, safe='/')}"
+    status, total, commits = None, 0, {}
+    for page in range(1, MAX_PAGES + 1):
+        answer = http(f"{path}?per_page={PER_PAGE}&page={page}")
+        if not isinstance(answer, dict) or not isinstance(answer.get("commits"), list):
+            raise FetchError(f"{path}: not a comparison")
+        if status is None:
+            status, total = answer.get("status"), answer.get("total_commits") or 0
+        commits.update({c["sha"]: c for c in answer["commits"] if isinstance(c, dict) and c.get("sha")})
+        if len(commits) >= total or len(answer["commits"]) < PER_PAGE:
+            break
+    if len(commits) < total:
+        raise FetchError(f"{path}: {len(commits)} of {total} commits read")
+    return status, commits
+
+
+def base_only_since(http, repo, base, approved, head):
+    """(holds, detail): True when every commit after `approved` up to `head` is a merge of `base` into the branch.
+
+    SwiftHFR rule (AGENTS.md §8 and §12, operator 2026-12-09, #1813): an APPROVED survives merges of the base branch,
+    conflict resolutions included. From `head`, walk the commits of approved...head: each one must have two parents
+    or more, one of them reachable from `base` (compare base...parent is `behind` or `identical`); the walk goes on
+    through the other parents. A commit with one parent (a fix, a cherry-pick) or a merge of another branch makes the
+    approval stale, and so does a head that does not descend from the approved sha (a rebase). Raises FetchError."""
+    status, after = compare(http, repo, approved, head)
+    if status != "ahead":
+        return False, f"the head does not descend from {approved[:7]} (compare: {status})"
+    reachable = {}
+
+    def from_base(sha):
+        if sha not in reachable:
+            reachable[sha] = compare(http, repo, base, sha)[0] in ("behind", "identical")
+        return reachable[sha]
+
+    stack, seen, merges = [head], set(), 0
+    while stack:
+        sha = stack.pop()
+        if sha in seen or sha not in after:
+            continue
+        seen.add(sha)
+        parents = [p.get("sha") for p in after[sha].get("parents") or [] if isinstance(p, dict)]
+        if len(parents) < 2:
+            return False, f"{sha[:7]} is not a merge"
+        branch_side = [p for p in parents if not from_base(p)]
+        if len(branch_side) == len(parents):
+            return False, f"{sha[:7]} merges no {base} commit"
+        merges += 1
+        stack += branch_side
+    return True, f"approval of {approved[:7]} holds: only {base} merges since ({merges} merge commit(s))"
+
+
+def check_approval(items, sha, holds=None):
+    """Latest adversarial verdict: APPROVED and naming the head `sha`, or a sha from which only base merges lead to
+    `sha` (`holds(approved, sha) -> (bool, detail)`, may raise FetchError; None: the exact head only)."""
     verdicts = []
     for body, at in items:
         verdicts += [(at, verdict, head) for verdict, head in adversarial_verdicts(body)]
@@ -233,7 +288,15 @@ def check_approval(items, sha):
     if not head:
         return MISSING, "the APPROVED verdict names no head sha"
     if not sha.lower().startswith(head):
-        return MISSING, f"stale approval: given on {head[:7]}, the head is {sha[:7]}"
+        if holds is None:
+            return MISSING, f"stale approval: given on {head[:7]}, the head is {sha[:7]}"
+        try:
+            kept, detail = holds(head, sha)
+        except FetchError as e:
+            return UNCHECKED, f"approval given on {head[:7]}, the head is {sha[:7]}: {e}"
+        if not kept:
+            return MISSING, f"stale approval: given on {head[:7]}, the head is {sha[:7]}; {detail}"
+        return OK, detail
     return OK, f"head {sha[:7]}"
 
 
@@ -381,7 +444,9 @@ def evaluate(http, repo, number, gate, ledger):
     else:
         items = [(r.get("body") or "", r["submitted_at"]) for r in reviews if r.get("submitted_at")]
         items += [(c.get("body") or "", c.get("created_at") or "") for c in comments]
-        approval = check_approval(items, sha)
+        base = (pull.get("base") or {}).get("ref")
+        approval = check_approval(items, sha, holds=(lambda approved, head: base_only_since(
+            http, repo, base, approved, head)) if base else None)
         slice_of = batch_key((pull.get("base") or {}).get("ref"), gate.get("batch_prefix"))
         if slice_of and approval[0] == MISSING and approval[1] == NO_VERDICT:
             approval = (OK, f"slice of batch {slice_of}: the intent review is given once, on the batch PR")
