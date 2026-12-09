@@ -29,11 +29,18 @@ struct LegacyTopicRowView: View {
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
+    /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
+    /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
+    /// marked read in the app is not. It is the weight only: « Non lu » still follows `isUnread`.
+    static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
+        topic.readState == .read || markedRead ? .regular : .semibold
+    }
+
     var body: some View {
         // The shared title + info line row (#1551). The pin and lock stay before the title at every size (`stacksLead: false`), the
         // title keeps its fixed two lines (`titleLines`: a density difference awaiting the operator, #1551).
         TitledInfoRow(
-            title: topic.displayTitle, titleWeight: isUnread ? .semibold : .regular, titleLines: 2,
+            title: topic.displayTitle, titleWeight: Self.titleWeight(for: topic, markedRead: markedRead), titleLines: 2,
             info: RowInfo(
                 leading: TopicRowInfoLine.leading(topic, showsFlag: showsFlag),
                 leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag), leadingRole: .counter,

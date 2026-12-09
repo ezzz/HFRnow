@@ -24,12 +24,27 @@ struct TextScale: Equatable, Sendable {
     /// under 11 pt, so it is not reached today; it only stops the floor from ever raising a text above the default.
     static let minimumPointSize: CGFloat = 11
 
-    /// Point size of `style` at Dynamic Type size `size`, times the percentage, never under 11 pt when shrinking.
-    func pointSize(_ style: Font.TextStyle, at size: DynamicTypeSize) -> CGFloat {
+    /// The system's point size of `style` at Dynamic Type size `size`, before the percentage.
+    private func systemPointSize(_ style: Font.TextStyle, at size: DynamicTypeSize) -> CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        let system = UIFont.preferredFont(forTextStyle: style.uiTextStyle, compatibleWith: traits).pointSize
+        return UIFont.preferredFont(forTextStyle: style.uiTextStyle, compatibleWith: traits).pointSize
+    }
+
+    /// `system` times the percentage, never under 11 pt when shrinking (and never raised above `system` by the floor).
+    private func scaledSize(_ system: CGFloat) -> CGFloat {
         guard factor < 1 else { return system * factor }
         return max(system * factor, min(system, Self.minimumPointSize))
+    }
+
+    /// Point size of `style` at Dynamic Type size `size`, times the percentage, never under 11 pt when shrinking.
+    func pointSize(_ style: Font.TextStyle, at size: DynamicTypeSize) -> CGFloat {
+        scaledSize(systemPointSize(style, at: size))
+    }
+
+    /// Point size of a text that is `base` points at the default Dynamic Type size (`.large`) and grows with `style` from there,
+    /// times the percentage (#1677: legacy's 14.3 pt row title, `Favorites.swift:1121` @ 87fe0d1c, sits between two system styles).
+    func pointSize(base: CGFloat, relativeTo style: Font.TextStyle, at size: DynamicTypeSize) -> CGFloat {
+        scaledSize(base * systemPointSize(style, at: size) / systemPointSize(style, at: .large))
     }
 
     /// `value` (an icon or spacing size, already scaled by Dynamic Type through `@ScaledMetric`) times the percentage.
@@ -77,7 +92,25 @@ private struct ScaledFont: ViewModifier {
     }
 }
 
+/// Sets a font of `base` points that scales like `style` (`TextScale.pointSize(base:relativeTo:at:)`).
+private struct ScaledSizedFont: ViewModifier {
+    let base: CGFloat
+    let style: Font.TextStyle
+    @Environment(\.textScale) private var scale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: scale.pointSize(base: base, relativeTo: style, at: dynamicTypeSize)))
+    }
+}
+
 extension View {
+    /// A font of `base` points at the default size that grows with `style` and the type scale: for a size a system style does not
+    /// have (legacy's 14.3 pt title, #1677).
+    func scaledFont(base: CGFloat, relativeTo style: Font.TextStyle) -> some View {
+        modifier(ScaledSizedFont(base: base, style: style))
+    }
+
     /// The font of `style` on the app-wide type scale (LOT-169): use it instead of `.font(.body)` and fixed point sizes.
     func scaledFont(_ style: Font.TextStyle) -> some View {
         modifier(ScaledFont(style: style))

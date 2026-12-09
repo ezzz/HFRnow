@@ -78,11 +78,11 @@ private struct ProbeList: View {
 @MainActor
 @Suite(.serialized)
 struct ListDensityMarginsTests {
-    @Test("Regular keeps the system outer margin and the legacy 16 pt inner one")
+    @Test("Regular keeps the system outer margin and legacy's inner one: 12 pt row inset + 6 pt content padding (#1677)")
     func regularMargins() {
         #expect(ListDensity.regular.outerMargin == nil)
-        #expect(ListDensity.regular.rowInsets.leading == 16)
-        #expect(ListDensity.regular.rowInsets.trailing == 16)
+        #expect(ListDensity.regular.rowInsets.leading == 18)
+        #expect(ListDensity.regular.rowInsets.trailing == 18)
         #expect(ListDensity.regular.rowSideInset == nil)
     }
 
