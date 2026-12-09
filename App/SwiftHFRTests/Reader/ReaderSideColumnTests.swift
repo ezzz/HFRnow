@@ -66,3 +66,26 @@ struct ReaderSideColumnTests {
         }
     }
 }
+
+/// The wiring the helper's tests cannot see: both hosts of the reader's web view attach the modifier, and it paints through every
+/// container safe area (the column's corners beside the top inset and the bubble strip too, #1808).
+struct ReaderSideColumnSourceTests {
+    private static let appSources = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: "SwiftHFR")
+
+    private static func text(_ file: String) throws -> String {
+        try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
+    }
+
+    @Test(arguments: ["Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift"])
+    func everyHostOfTheReadersWebViewAttachesTheSideColumnBackground(file: String) throws {
+        #expect(try Self.text(file).contains(".modifier(ReaderSideColumnBackground())"))
+    }
+
+    @Test func theFillPaintsThroughEveryContainerSafeAreaWithThePagesToken() throws {
+        let source = try Self.text("Reader/ReaderSideColumnBackground.swift")
+        #expect(source.contains("ReaderPageStrip.backdrop(for: appearance).ignoresSafeArea(.container)"))
+        #expect(!source.contains("edges: .horizontal"), "horizontal only left dark corners beside the top inset and the strip")
+    }
+}
