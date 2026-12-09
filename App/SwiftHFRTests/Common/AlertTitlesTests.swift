@@ -6,7 +6,7 @@ struct AlertTitlesTests {
     private let all = [
         AlertTitles.pseudoAddFailed, AlertTitles.pseudoAlreadyListed, AlertTitles.pseudoRemoveFailed, AlertTitles.listResetFailed,
         AlertTitles.iconChangeFailed, AlertTitles.accountSwitchFailed, AlertTitles.accountRemoveFailed,
-        AlertTitles.logOutQuestion,
+        AlertTitles.logOut,
         AlertTitles.markUnreadFailed, AlertTitles.flagRemoveFailed, AlertTitles.blocklistSyncQuestion, AlertTitles.mpStorageQuestion,
         AlertTitles.imageHostQuestion, AlertTitles.gifServiceQuestion, AlertTitles.qualityNoticeQuestion,
         AlertTitles.qualityAdditionQuestion, AlertTitles.mpStorageRefusalQuestion, AlertTitles.superFavoriteSaveFailed,

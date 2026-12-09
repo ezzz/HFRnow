@@ -62,7 +62,7 @@ struct AccountMenuButton: View {
                     Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
                     Button("Gérer les comptes…", systemImage: "person.2") { showsAccounts = true }
                     Divider()
-                    Button(AlertTitles.logOutQuestion, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                    Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                         confirmLogOut = true
                     }
                     .disabled(!AccountMenuLogout.isAvailable(hasCurrentAccount: accounts.current != nil))
@@ -79,7 +79,7 @@ struct AccountMenuButton: View {
         .sheet(item: $loginTarget) { target in
             LoginView(target: target, accounts: accounts)
         }
-        .alert(AlertTitles.logOutQuestion, isPresented: $confirmLogOut) {
+        .alert(AlertTitles.logOut, isPresented: $confirmLogOut) {
             Button(AlertVerbs.cancel, role: .cancel) {}
             Button(AlertVerbs.logOut, role: .destructive) { logOut() }
         } message: {

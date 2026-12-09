@@ -46,7 +46,7 @@ struct AccountLogoutTests {
 
     @Test func theConfirmationNamesItsAction() {
         #expect(AlertVerbs.logOut == "Déconnecter")
-        #expect(AlertTitles.logOutQuestion == "Déconnexion")
+        #expect(AlertTitles.logOut == "Déconnexion")
         #expect(AccountMenuLogout.confirmationMessage == "Déconnecter le compte courant ?")
     }
 }

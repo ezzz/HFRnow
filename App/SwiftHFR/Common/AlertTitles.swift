@@ -16,8 +16,8 @@ enum AlertTitles {
     static let accountSwitchFailed = "Changement de compte impossible"
     /// The account could not be removed from the app.
     static let accountRemoveFailed = "Retrait du compte impossible"
-    /// The question before « Déconnexion » of the account menu (legacy's title, `Favorites.swift:898` @ 87fe0d1c, #430).
-    static let logOutQuestion = "Déconnexion"
+    /// The account menu's « Déconnexion » item and the alert it opens (legacy's title, `Favorites.swift:898` @ 87fe0d1c, #430).
+    static let logOut = "Déconnexion"
     /// « Marquer comme non lu » was not confirmed by the forum.
     static let markUnreadFailed = "Marquage comme non lu impossible"
     /// A favourite flag could not be removed (« Supprimer » on a favourites row).
