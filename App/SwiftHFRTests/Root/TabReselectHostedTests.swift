@@ -152,7 +152,8 @@ struct TabReselectHostedTests {
         #expect(delegate.tabBarController?(controller, shouldSelectTab: other) == true)
         #expect(log.played.isEmpty)
         #expect(delegate.tabBarController?(controller, shouldSelectTab: selected) == true)
-        #expect(await duo.settle(window) { log.played == [.impact(.light)] })
+        // The reselect reloads Favoris: a light impact at the start and another when the list took its page (#1790).
+        #expect(await duo.settle(window) { log.played == [.impact(.light), .impact(.light)] })
 
         // UIKit tells what it selected: the model follows (legacy `handleUIKitTabSelection`, `MainWindow.swift:1613-1625`).
         delegate.tabBarController?(controller, didSelectTab: other, previousTab: selected)
