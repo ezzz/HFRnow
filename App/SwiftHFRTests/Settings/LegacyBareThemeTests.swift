@@ -59,7 +59,9 @@ struct LegacyBareThemeTests {
         let store = InMemorySettingsStore()
         // The earlier build: Noël soft switched on by itself, no restore flag.
         #expect(clock.model(store: store).sceneDidBecomeActive() == [.arrival(year: 2026, switchedOn: true, sleigh: true)])
+        // The earlier build knew neither key: without the second reset `dropAutomaticOverLegacy` alone would do the drop.
         store.reset(SettingKey.seasonLegacyRestored)
+        store.reset(SettingKey.seasonAutoSwitched(family: "noel", year: 2026))
         clock.move(to: 10, 12, 2026)
         let updated = clock.model(store: store, overlaysSuppressed: { true })
         #expect(updated.activeTheme == .noelSoft)
@@ -115,6 +117,23 @@ struct LegacyBareThemeTests {
         legacy = true
         model.themeChanged()
         #expect(model.activeTheme == .noelAbuse)
+    }
+
+    /// A soft theme the earlier build switched on over another theme is recorded as automatic at the first activation, so the later
+    /// switch to Legacy drops it (the flag is already set then).
+    @Test func anUnrecordedSoftThemeIsRecordedAndDroppedWhenLegacyComesLater() {
+        let clock = SeasonTestClock(2, 12, 2026)
+        let store = InMemorySettingsStore()
+        clock.model(store: store).sceneDidBecomeActive()
+        store.reset(SettingKey.seasonLegacyRestored)
+        store.reset(SettingKey.seasonAutoSwitched(family: "noel", year: 2026))
+        var legacy = false
+        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        #expect(model.sceneDidBecomeActive().isEmpty)
+        #expect(store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
+        legacy = true
+        model.themeChanged()
+        #expect(model.activeTheme == nil && model.drawnTheme == nil)
     }
 
     @Test func anotherThemeKeepsItsSeasonalThemeAndTheFlagIsSetAnyway() {

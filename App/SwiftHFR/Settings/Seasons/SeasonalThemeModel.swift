@@ -363,12 +363,17 @@ extension SeasonalThemeModel {
     private func restoreLegacyOnce(on date: Date) -> [Event] {
         guard !store.value(for: SettingKey.seasonLegacyRestored) else { return [] }
         store.set(true, for: SettingKey.seasonLegacyRestored)
-        guard overlaysSuppressed() else { return [] }
+        let legacy = overlaysSuppressed()
         return SeasonFamily.allCases.compactMap { family in
             let year = family.seasonYear(of: date, in: calendar)
             // A pick before the update cannot be told from an automatic switch, except Noël abusé: the scheduler only ever switched
             // on the family's soft theme, so only that one goes.
             guard isOn(family, year: year), onTheme(family, year: year) == family.defaultTheme else { return nil }
+            // Over another theme it is recorded as automatic, so a later switch to Legacy drops it (`dropAutomaticOverLegacy`).
+            guard legacy else {
+                store.set(true, for: family.autoSwitched(year: year))
+                return nil
+            }
             restore(family, year: year)
             return .restoredSilently(year: year)
         }
