@@ -22,6 +22,9 @@ final class RootModel {
     let messages: MessageListModel
     /// The favourites options the Favoris tab shares with its lists (LOT-124); nil in tests that do not need them.
     let favoriteOptions: FavoritesOptionsModel?
+    /// The post filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554), shared by the tab
+    /// bar and the sidebar; each root shows its banner and sheet.
+    let readerFiltering: FilteredPostsModel
     /// The forum search form and results (LOT-115), shared by the tab bar and the sidebar so a size-class change keeps them.
     let search: ForumSearchModel
     /// MPStorage sync of the current account (LOT-130), shared by the Messages list (flags) and Réglages; nil logged out.
@@ -122,9 +125,12 @@ final class RootModel {
         store: any SettingsStore, initial: SidebarDestination? = nil, favoriteOptions: FavoritesOptionsModel? = nil,
         mpStorage: MPStorageSyncModel? = nil, privateMessageCount: PrivateMessageCount = PrivateMessageCount(),
         blocklistSync: BlocklistSyncModel? = nil, clearsIconBadgeBeforeCount: Bool = false,
-        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live
+        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live,
+        readerFiltering: FilteredPostsModel = FilteredPostsModel()
     ) {
         self.haptics = haptics
+        self.readerFiltering = readerFiltering
+        readerFiltering.siblings = [categories.filtering, favorites.filtering]
         self.clearsIconBadgeBeforeCount = clearsIconBadgeBeforeCount
         self.mpStorage = mpStorage
         self.blocklistSync = blocklistSync
@@ -229,7 +235,8 @@ final class RootModel {
                 source: environment.qualityAlertsSource,
                 visibility: environment.visibility, isLoggedIn: environment.isLoggedIn, accountName: environment.accountName,
                 store: store, launchFeed: environment.qualityAlertsFeed ?? QualityAlertsLaunchFeed()
-            )
+            ),
+            readerFiltering: FilteredPostsModel(services: environment.filteredPosts)
         )
     }
 
