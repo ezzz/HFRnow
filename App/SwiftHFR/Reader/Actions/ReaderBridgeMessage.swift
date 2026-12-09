@@ -35,6 +35,10 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// every entry and decides what the link means; the page's list and link are claims.
     case image(urls: [String], index: Int, link: String? = nil)
 
+    /// The user tapped a personal smiley (#1682): its `alt` and the `src` the page loaded it from. Both are claims; the app checks
+    /// that the address is a personal smiley of the forum's image host and that the code is a smiley code.
+    case smiley(code: String, src: String)
+
     /// The page's end came on screen (`atBottom`) or left it: legacy's `scrollState` message (`MessagesView.swift:1013-1035`
     /// @ 87fe0d1c), sent only on a change. It drives the end-of-page bar (#820).
     case edge(atBottom: Bool)
@@ -64,6 +68,9 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// Longest selection kept, in characters: a message holds far less, so a longer one is not a selection of it.
     static let maximumQuoteText = 20_000
 
+    /// Longest smiley code taken from the page, in bytes: HFR's personal smileys are named with a few words.
+    static let maximumSmileyCode = 200
+
     /// Longest link taken from the page, in bytes: browsers and servers refuse far less, so more is not a video link.
     static let maximumLinkLength = 2_048
 
@@ -87,6 +94,10 @@ enum ReaderBridgeMessage: Equatable, Sendable {
             return .tap(url: url)
         case "ready":
             return .ready
+        case "smiley":
+            guard let code = object["code"] as? String, let src = object["src"] as? String,
+                  code.utf8.count <= maximumSmileyCode, src.utf8.count <= maximumLinkLength else { throw .invalidPayload }
+            return .smiley(code: code, src: src)
         case "videolink":
             guard let url = object["url"] as? String, url.utf8.count <= maximumLinkLength else { throw .invalidPayload }
             return .videoLink(url: url)
@@ -204,7 +215,7 @@ extension ReaderBridgeMessage {
     /// selection (the `tap` of a third-party placeholder answers with a consent and is handled on its own).
     var isTapAction: Bool {
         switch self {
-        case .menu, .video, .videoLink, .image, .quote: true
+        case .menu, .video, .videoLink, .image, .quote, .smiley: true
         case .images, .tap, .ready, .position, .edge, .scroller: false
         }
     }
