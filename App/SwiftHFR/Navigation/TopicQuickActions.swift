@@ -121,6 +121,10 @@ enum TopicRowMenuContext: Equatable {
     /// A topic list (forum, Favoris, Drapeaux; legacy `.forum` and `.favorites`): the five entries, "Dernière réponse" by the
     /// list's source (the flags list opens the last page, the others the last post's link).
     case topicList(TopicSource)
+    /// Legacy `.generic`: the Bookmarks and Alertes Qualitay rows (`BookmarksPlusView.swift:189-203`, `AQPlusView.swift:401-416`
+    /// @ 87fe0d1c, #1710). Their row has no page count and no last post (legacy faked one page), so only « Première page » and
+    /// « Copier le lien » can run.
+    case plusList
 }
 
 extension TopicQuickActions {
@@ -131,9 +135,12 @@ extension TopicQuickActions {
         var entries: [TopicRowMenuEntry] = []
         if context == .globalSearch, let opening = searchMatch(of: topic) { entries.append(.searchMatch(opening)) }
         if let opening = firstPage(of: topic) { entries.append(.firstPage(opening)) }
-        if let opening = lastPage(of: topic) { entries.append(.lastPage(opening)) }
-        if let opening = lastReplyOpening(of: topic, in: context) { entries.append(.lastReply(opening)) }
-        if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
+        // A Plus list's row knows no page count (« Dernière page » would be the first) and no last post.
+        if context != .plusList {
+            if let opening = lastPage(of: topic) { entries.append(.lastPage(opening)) }
+            if let opening = lastReplyOpening(of: topic, in: context) { entries.append(.lastReply(opening)) }
+            if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
+        }
         if let link = link(of: topic) { entries.append(.copyLink(link)) }
         return entries
     }
@@ -143,7 +150,7 @@ private extension TopicQuickActions {
     /// "Dernière réponse" of a context: none for the MP list, the last post's link for search, the source's rule for a topic list.
     static func lastReplyOpening(of topic: TopicSummary, in context: TopicRowMenuContext) -> TopicOpening? {
         switch context {
-        case .privateMessages: nil
+        case .privateMessages, .plusList: nil
         case .globalSearch: lastReply(of: topic, usingLastPost: true)
         case .topicList(let source): lastReply(of: topic, in: source)
         }

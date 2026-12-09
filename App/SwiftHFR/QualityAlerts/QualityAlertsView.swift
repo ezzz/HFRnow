@@ -29,6 +29,8 @@ struct QualityAlertsView: View {
                     QualityAlertRow(row: row, now: .now) {
                         if let target = row.target { openTopicInDetail?(target, title: row.title) }
                     }
+                    // The quick actions of every topic row (#1710, legacy `.generic`): « Première page », « Copier le lien ».
+                    .contextMenu { rowMenu(row) }
                 }
             }
             .listLookRows()
@@ -50,6 +52,14 @@ struct QualityAlertsView: View {
         .appScreenBackground()
         .pullToRefresh(isRefreshing: model.isLoading) { await model.load() }
         .sceneAwareListLoad(visit, id: 0)
+    }
+
+    /// The shared quick-action menu; the entries that open a page need the detail column (hidden without it, #1162).
+    private func rowMenu(_ row: QualityAlertsModel.Row) -> some View {
+        let open: ((TopicSummary, TopicOpening) -> Void)? = openTopicInDetail.map { opener in
+            { _, opening in opener(opening.target, title: row.title) }
+        }
+        return TopicRowMenu(topic: row.summary, context: .plusList, open: open, askPage: { _ in })
     }
 
     /// What stands in for the rows: the build without an address, the empty list, or the first load's spinner or failure.

@@ -77,6 +77,8 @@ struct BookmarksView: View {
             ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
                     .buttonStyle(.plain)
+                    // The quick actions of every topic row (#1710, legacy `.generic`): « Première page », « Copier le lien ».
+                    .contextMenu { rowMenu(bookmark) }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
                     // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint),
@@ -95,6 +97,17 @@ struct BookmarksView: View {
                 }
             }
         }
+    }
+
+    /// The shared quick-action menu; the entries that open a page need the detail column (hidden without it, #1162).
+    private func rowMenu(_ bookmark: MPStorageBookmark) -> some View {
+        let open: ((TopicSummary, TopicOpening) -> Void)? = openInDetail.map { opener in
+            { _, opening in
+                model.didOpen(bookmark)
+                opener(opening.target, title: BookmarkList.title(of: bookmark))
+            }
+        }
+        return TopicRowMenu(topic: BookmarkList.summary(of: bookmark), context: .plusList, open: open, askPage: { _ in })
     }
 
     /// Selected only while it shows beside the list.
