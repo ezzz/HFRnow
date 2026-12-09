@@ -1,5 +1,5 @@
 {
-  "comment": "The screens, their order and their French captions (operator decisions of 2026-12-09, #1381). In a caption, *word* takes the accent colour and | breaks the line. `ink` alternates the three backgrounds. A capture is read from captures/<size id>/<id>.png. A screen with `sizes` exists only at those sizes (the two-column screen needs a wide display); the others exist at every size. `layout: hero` sets the first card in larger type that wraps (see frame.html). `span: left|right` marks two neighbouring cards whose background shape continues across the seam; each card keeps its own whole capture.",
+  "comment": "The screens, their order and their French captions (operator decisions of 2026-12-09, #1381). In a caption, *word* takes the accent colour and | breaks the line. `ink` alternates the three backgrounds. A capture is read from captures/<size id>/<id>.png. A screen with `sizes` exists only at those sizes (the two-column screen needs a wide display); the others exist at every size. `layout: hero` sets the first card in type larger than the other captions, each sentence wrapping (see frame.html). `span: left|right` marks two neighbouring cards whose background shape continues across the seam; each card keeps its own whole capture.",
   "specification": "https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/ (read 2026-12-09)",
   "sizes": [
     { "id": "iphone-large", "width": 1320, "height": 2868, "row": "iPhone with Dynamic Island (large display)", "render": true },
@@ -9,7 +9,7 @@
     { "id": "duo-inner", "width": 2007, "height": 2853, "row": "iPhone Duo, inner display", "render": true }
   ],
   "screens": [
-    { "id": "01-hero", "kicker": "Forum HFR", "caption": "Le forum de 1997, après 30\u00a0ans…|l'app en *Swift*, en\u00a0*2027.*", "ink": "orange", "layout": "hero" },
+    { "id": "01-hero", "kicker": "Forum HFR", "caption": "Le forum de\u00a01997, après\u00a030\u00a0ans…|l'app en *Swift*, en\u00a0*2027.*", "ink": "orange", "layout": "hero" },
     { "id": "02-categories", "kicker": "Catégories", "caption": "HFR en|*Swift natif.*", "ink": "paper" },
     { "id": "03-topic", "kicker": "Lecture", "caption": "Lisibilité revue,|*parité gardée.*", "ink": "ink" },
     { "id": "04-messages", "kicker": "Messages privés", "caption": "Ergonomie|*repensée.*", "ink": "paper" },

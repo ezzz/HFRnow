@@ -12,9 +12,9 @@ The language of the `:o` social preview (#1380), not the README hero's: an App S
 |---|---|
 | Background | Three flat inks in turn: HFR orange `#F2691C`, paper `#F3EEE4`, ink `#16130F`. No gradient, no texture |
 | Caption | French, two short lines, Inter 900, tight; the second line (or its key words) in the accent colour. At most about 15 characters per line: `render.js` refuses a line wider than 94 % of the column at any rendered size |
-| Kicker | One monospace line above a rule: `02/07 · CATÉGORIES`, and the `:o` signature on the right |
+| Kicker | One monospace line above a rule: `02/07 · CATÉGORIES` (`/08` on the wide sizes), and the `:o` signature on the right |
 | Screenshot | The whole capture, never cropped, in a plain dark slab with rounded corners: no maker's detail (no island, button or lens), no device name |
-| Hero card | Card 1 only (`layout: hero`): each sentence wraps on its own in 9.4 units of type (the other cards break by hand at 12), at most 2 lines a sentence and 4 in all; `render.js` refuses more |
+| Hero card | Card 1 only (`layout: hero`): 13 units of type against 12, each sentence wraps on its own, at most 3 lines a sentence and 5 in all; `render.js` refuses more |
 | Panorama | Cards 6 and 7 (`span`): one flat accent band crossing the seam, each card showing its half; every card still holds its own whole capture, never cropped. Drop `span` from `screens.json` to remove it |
 | Tone | The forum's own voice: short, concrete, no superlative. A caption says only what its capture shows and the default build does |
 
@@ -50,9 +50,9 @@ Also from that page: `.jpeg`, `.jpg` or `.png`; at least one and up to 10 screen
 
 ## Captures (Mac session)
 
-One PNG per screen and per size, at the simulator's native resolution, in `source/captures/<size id>/<capture>.png` (for example `source/captures/iphone-large/02-topic.png`).
+One PNG per screen and per size, at the simulator's native resolution, in `source/captures/<size id>/<capture>.png` (for example `source/captures/iphone-large/03-topic.png`).
 
-- The current `dev-swift` build, default theme (screen 5 is the Rétro 5250 theme, screens 6 and 7 the pickers), a test account only.
+- The current `dev-swift` build, default theme except screen 5 (screen 5 is the Rétro 5250 theme, screens 6 and 7 the pickers), a test account only.
 - Invented or anonymized content: no real member name, avatar, signature or post. A capture is reviewed like a fixture before it is committed ([FIXTURES](../../FIXTURES.md)).
 - Status bar cleaned with `xcrun simctl status_bar <device> override` (9:41, full signal and battery; see `xcrun simctl status_bar --help` for the flags).
 - The capture's pixel size is the one the simulator gives; the frame adapts to its aspect ratio.

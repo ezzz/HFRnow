@@ -6,7 +6,7 @@
      Query: shot (image path; absent or missing file: a labelled placeholder), kicker, caption (*word* = accent colour,
      | = line break), ink (paper | orange | ink), layout (hero: larger type, each sentence may wrap), span (left | right: a band that continues across the seam with the neighbouring card), index, total, ratio (width/height of the expected capture, placeholder only).
      The page sets body[data-ready] when laid out body[data-placeholder] when it drew a placeholder,
-     body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 2 lines or more than 4 lines in all), and body[data-fonts-missing]
+     body[data-wrapped] when a caption line is wider than 94 % of the column (hero: a sentence over 3 lines, more than 5 lines in all, or a word wider than the column), and body[data-fonts-missing]
      when Inter or JetBrains Mono did not load. -->
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -21,13 +21,13 @@
     letter-spacing: .06em; text-transform: uppercase; border-bottom: calc(.35 * var(--u)) solid var(--fg); padding-bottom: calc(1.8 * var(--u)); }
   .kicker b { font-weight: 800; font-size: calc(3.6 * var(--u)); letter-spacing: -.08em; text-transform: none; }
   h1 { margin-top: calc(5 * var(--u)); font-weight: 900; font-size: calc(12 * var(--u)); line-height: .94; letter-spacing: -.05em; }
-  /* Hero card: one size up in type, each sentence (a `|` part) wraps on its own, at most 2 lines each. */
-  body.hero h1 { font-size: calc(9.4 * var(--u)); line-height: 1; letter-spacing: -.045em; }
+  /* Hero card: bigger than the 12-unit captions, each sentence (a `|` part) wraps on its own, at most 3 lines each and 5 in all. */
+  body.hero h1 { font-size: calc(13 * var(--u)); line-height: .98; letter-spacing: -.05em; }
   body.hero h1 span { display: block; }
   body.hero h1 span + span { margin-top: calc(2.2 * var(--u)); }
   /* Two neighbouring cards: one band, 200 % of a card wide, each card showing its own half. Flat, behind the slab. */
   .band { position: absolute; top: 58%; height: calc(15 * var(--u)); width: 200vw; background: var(--accent); z-index: 0; }
-  body.span-left .band { left: 0; } body.span-right .band { left: -100vw; }
+  body.span-left .band { left: 50vw; } body.span-right .band { left: -100vw; width: 150vw; }
   .kicker, h1, .device { position: relative; z-index: 1; }
   h1 em { font-style: normal; color: var(--accent); }
   /* The whole capture, in a plain dark slab with rounded corners (no maker's detail), as large as the space under the caption allows. */
@@ -65,7 +65,7 @@ const done = () => document.fonts.ready.then(() => {
   if (hero) {
     const line = parseFloat(getComputedStyle(h1).lineHeight);
     const rows = [...h1.children].map((s) => Math.round(s.getBoundingClientRect().height / line));
-    if (rows.some((n) => n > 2) || rows.reduce((a, b) => a + b, 0) > 4) document.body.dataset.wrapped = '1';
+    if (rows.some((n) => n > 3) || rows.reduce((a, b) => a + b, 0) > 5 || h1.scrollWidth > h1.clientWidth + 1) document.body.dataset.wrapped = '1';
     document.body.dataset.ready = '1';
     return;
   }
