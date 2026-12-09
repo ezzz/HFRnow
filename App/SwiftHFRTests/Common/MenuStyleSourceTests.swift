@@ -43,7 +43,7 @@ struct MenuStyleSourceTests {
 
     /// The 1-based lines where a SwiftUI menu or a « ⋯ » toolbar item is declared and whose content block lacks `modifier`.
     static func unstyledMenus(in text: String, modifier: String = menuModifier) -> [Int] {
-        let pattern = /Menu\s*[({]|\.contextMenu\s*[({]|placement:\s*\.secondaryAction\)/
+        let pattern = /Menu\s*[({]|\.contextMenu\s*[({]|placement:\s*\.secondaryAction/
         var found: [Int] = []
         for match in text.matches(of: pattern) {
             let start = match.range.lowerBound
@@ -54,22 +54,31 @@ struct MenuStyleSourceTests {
             // A comment or a doc line names a menu, it does not declare one.
             let indent = text[lineStart..<start].trimmingCharacters(in: .whitespaces)
             if indent.hasPrefix("//") { continue }
-            let body = block(in: text, from: start)
+            // A comment that names the modifier does not apply it.
+            let body = block(in: text, from: start).split(separator: "\n", omittingEmptySubsequences: false)
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
             if !body.contains(modifier) { found.append(before.filter { $0 == "\n" }.count + 1) }
         }
         return found
     }
 
-    /// The 1-based lines of a destructive button that carries an icon and is not marked red.
+    /// The 1-based lines where a menu is declared, styled or not.
+    static func declaredMenus(in text: String) -> [Int] { unstyledMenus(in: text, modifier: "\u{0}never") }
+
+    /// The 1-based lines of a destructive button that carries an icon and is not marked red, across lines (`Button(` … `role:`).
     static func unredDestructiveIcons(in text: String) -> [Int] {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        return lines.enumerated().compactMap { index, line in
-            let isDestructive = line.contains("role: SwipeEntry.remove.role") || line.contains("role: .destructive")
-            let hasIcon = line.contains("systemImage:") || (line.contains("role: SwipeEntry.remove.role"))
-            guard isDestructive, hasIcon else { return nil }
-            let window = lines[index...].prefix(8).joined(separator: "\n")
-            return window.contains(destructiveModifier) || window.contains("themedDestructive()") ? nil : index + 1
+        var found: [Int] = []
+        for match in text.matches(of: /role:\s*(\.destructive|SwipeEntry\.remove\.role)/) {
+            let start = match.range.lowerBound
+            let opening = text[..<start].range(of: "Button(", options: .backwards)?.lowerBound ?? start
+            let isRemoveRole = text[match.range].contains("SwipeEntry")
+            let hasIcon = isRemoveRole || text[opening..<match.range.upperBound].contains("systemImage:")
+            guard hasIcon else { continue }
+            let after = text[start...].prefix(600)
+            if after.contains(destructiveModifier) || after.contains("themedDestructive()") { continue }
+            found.append(text[..<start].filter { $0 == "\n" }.count + 1)
         }
+        return found
     }
 
     @Test func detectsAMenuWithoutTheLabelColour() {
@@ -78,6 +87,8 @@ struct MenuStyleSourceTests {
         #expect(Self.unstyledMenus(in: "    // a Menu { is named here\n").isEmpty)
         #expect(Self.unstyledMenus(in: "ToolbarItem(placement: .secondaryAction) {\n  Button {}\n}") == [1])
         #expect(Self.unstyledMenus(in: "let m = UIMenu(title: \"\")").isEmpty)
+        #expect(Self.unstyledMenus(in: "Menu {\n  // .menuItemsInLabelColor()\n  A()\n}") == [1])
+        #expect(Self.unstyledMenus(in: "ToolbarItem(placement: .secondaryAction, content: {\n  A()\n})") == [1])
     }
 
     @Test func everyMenuDrawsItsIconsInTheLabelColour() throws {
@@ -91,13 +102,16 @@ struct MenuStyleSourceTests {
         let marked = "Button(\"A\", systemImage: \"trash\", role: .destructive) {}\n  .destructiveMenuItem()"
         #expect(Self.unredDestructiveIcons(in: marked).isEmpty)
         #expect(Self.unredDestructiveIcons(in: "Button(\"A\", role: .destructive) {}").isEmpty)
+        #expect(Self.unredDestructiveIcons(in: "Button(\n \"A\",\n systemImage: \"trash\",\n role: .destructive\n) {}") == [4])
     }
 
     @Test func aDestructiveEntryWithAnIconIsRedInTheMenus() throws {
-        // The lists' own buttons (a toolbar button, a swipe, a form row) are not menu entries: only the files that declare a menu.
-        let menuFiles: Set = ["Accounts/AccountsView.swift", "Navigation/TopicListView+FlagButtons.swift"]
-        let offenders = try Self.sources().filter { menuFiles.contains($0.file) }
-            .flatMap { source in Self.unredDestructiveIcons(in: source.text).map { "\(source.file):\($0)" } }
+        // Only the files that declare a menu (or the shared flag buttons, whose `remove` is a menu entry and a swipe button): a toolbar
+        // button, a swipe or a form row elsewhere is not a menu entry.
+        let offenders = try Self.sources().filter {
+            $0.file == "Navigation/TopicListView+FlagButtons.swift" || !Self.declaredMenus(in: $0.text).isEmpty
+        }
+        .flatMap { source in Self.unredDestructiveIcons(in: source.text).map { "\(source.file):\($0)" } }
         #expect(offenders.isEmpty, "add .destructiveMenuItem() so the icon is red like the label: \(offenders)")
     }
 }
