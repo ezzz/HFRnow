@@ -3,7 +3,7 @@ import HFRModels
 
 // Port of HFRswift/Swift/BookmarksPlusView.swift (`makeTopic(from:)`, `:139-149`) and HFRswift/Swift/AQPlusView.swift (`topic(for:)`,
 // `:370-380`, `pageNumber(for:)`) @ 87fe0d1c. Differences: the topic number comes from the row's link when the router reads one
-// (legacy kept only the URL); « Première page » opens page 1 (legacy's `aURLOfFirstPage ?? aURL` reopened the row's own page).
+// (legacy kept only the URL), which the page picker uses to build page N; the entries are legacy's (`TopicQuickActions.plusListMenu`).
 /// The topic row a Bookmarks or Alertes Qualitay row stands for, so the shared quick-action menu (`TopicRowMenu`,
 /// `.plusList`) reads it as it reads every other row (#1710).
 enum PlusListRow {

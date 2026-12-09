@@ -122,9 +122,10 @@ enum TopicRowMenuContext: Equatable {
     /// list's source (the flags list opens the last page, the others the last post's link).
     case topicList(TopicSource)
     /// Legacy `.generic`: the Bookmarks and Alertes Qualitay rows (`BookmarksPlusView.swift:189-203`, `AQPlusView.swift:401-416`
-    /// @ 87fe0d1c, #1710). Their row has no last post, and its page count is the page of its own message (legacy
-    /// `curTopicPage = maxTopicPage`), so its « Dernière page » and « Dernière réponse » only reopened that page: left out. The
-    /// page picker needs more than one page.
+    /// @ 87fe0d1c, #1710): the five entries as legacy has them (operator, 2026-12-09). The row's `Topic` has the message link for
+    /// its first and last page (`aURL`, `aURLOfLastPage`) and no last post, so « Première page », « Dernière page » and
+    /// « Dernière réponse » reopen the row's own page (the last one at its end), « Page numéro… » goes to 1…`curTopicPage`
+    /// (`maxTopicPage`), « Copier le lien » copies the link.
     case plusList
 }
 
@@ -133,26 +134,38 @@ extension TopicQuickActions {
     /// dimmed (HIG, #1162); "Page numéro…" needs a page it can build (a topic number or a link).
     /// Later entries of the MP menu (#676: "Marquer non lu", "Supprimer") follow these in the view, after a divider.
     static func menu(of topic: TopicSummary, in context: TopicRowMenuContext) -> [TopicRowMenuEntry] {
+        if context == .plusList { return plusListMenu(of: topic) }
         var entries: [TopicRowMenuEntry] = []
         if context == .globalSearch, let opening = searchMatch(of: topic) { entries.append(.searchMatch(opening)) }
         if let opening = firstPage(of: topic) { entries.append(.firstPage(opening)) }
-        // A Plus list's row has no last post and no pages beyond its own message's: no « Dernière page » nor « Dernière réponse », and
-        // « Page numéro… » only when there is more than page 1 to go to.
-        if context != .plusList {
-            if let opening = lastPage(of: topic) { entries.append(.lastPage(opening)) }
-            if let opening = lastReplyOpening(of: topic, in: context) { entries.append(.lastReply(opening)) }
-        }
-        if context != .plusList || topic.pageCount > 1, page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
+        if let opening = lastPage(of: topic) { entries.append(.lastPage(opening)) }
+        if let opening = lastReplyOpening(of: topic, in: context) { entries.append(.lastReply(opening)) }
+        if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
         if let link = link(of: topic) { entries.append(.copyLink(link)) }
         return entries
     }
 }
 
 private extension TopicQuickActions {
+    /// The five entries of a Bookmarks or Alertes Qualitay row, legacy `.generic` (#1710): the row's own page for « Première
+    /// page » and « Dernière page », at its end for « Dernière réponse »; none opens when the row's link is no topic link.
+    static func plusListMenu(of topic: TopicSummary) -> [TopicRowMenuEntry] {
+        var entries: [TopicRowMenuEntry] = []
+        if let own = read(topic.path, of: topic, fallbackTopic: topic.topicID) {
+            entries.append(.firstPage(TopicOpening(target: own)))
+            entries.append(.lastPage(TopicOpening(target: own)))
+            entries.append(.lastReply(TopicOpening(target: own, atLastMessage: true)))
+        }
+        if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
+        if let link = link(of: topic) { entries.append(.copyLink(link)) }
+        return entries
+    }
+
     /// "Dernière réponse" of a context: none for the MP list, the last post's link for search, the source's rule for a topic list.
     static func lastReplyOpening(of topic: TopicSummary, in context: TopicRowMenuContext) -> TopicOpening? {
         switch context {
-        case .privateMessages, .plusList: nil
+        case .privateMessages: nil
+        case .plusList: nil // `plusListMenu` has its own
         case .globalSearch: lastReply(of: topic, usingLastPost: true)
         case .topicList(let source): lastReply(of: topic, in: source)
         }

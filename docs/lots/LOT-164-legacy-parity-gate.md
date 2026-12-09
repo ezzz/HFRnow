@@ -52,14 +52,14 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 19 | 4 | 1 | 0 |
 | [Lists](#lists) | 38 | 25 | 8 | 5 | 0 |
 | [Forum search](#forum-search) | 13 | 9 | 3 | 1 | 0 |
-| [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 11 | 2 | 0 | 0 |
+| [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
 | [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
 | [Composer](#composer) | 59 | 33 | 19 | 7 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 11 | 7 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 29 | 10 | 2 | 0 |
-| **Total** | **333** | **202** | **92** | **37** | **2** |
+| **Total** | **333** | **204** | **90** | **37** | **2** |
 
 ### Issues opened by this gate
 
@@ -109,7 +109,7 @@ The [FEATURES](../FEATURES.md#not-to-lose-legacy-features-missing-from-the-propo
 | Multi-account | LP-026 to LP-037 | ported; « Déconnexion » in the menu is #430, menu avatars #1718 |
 | Blacklist / whitelist | LP-201 to LP-205, LP-317, LP-318 | ported |
 | MPStorage sync | LP-205, LP-324 to LP-330 | ported with recorded differences (GAP-181, GAP-182, GAP-183); an unreadable storage message is #1717 |
-| Bookmarks | LP-113 to LP-118, LP-135, LP-330 | ported; row menu: two of the five entries (#1710) |
+| Bookmarks | LP-113 to LP-118, LP-135, LP-330 | ported (row menus #1710) |
 | Post filter | LP-081 to LP-085, LP-321, LP-322 | ported (the default Favoris mode too, #1709) |
 | MP actions (new, mark unread, delete) | LP-269, LP-288, LP-289 | new MP ported (GAP-114); mark unread and delete in the list are #676 |
 | New topic | LP-099 | ported, the draft kept per forum (GAP-098) |
@@ -304,14 +304,14 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-115 | Tap bookmark opens its message | BookmarksPlusView.swift:189-203 | GAP-040 | BookmarksView.open | ported | BookmarksTests.swift: aBookmarkOpensItsMessagePageAtTheMessage |
 | LP-116 | Swipe to delete (closes it in the iPad detail) | BookmarksPlusView.swift:88-97, 156-166, 205 | GAP-040 | BookmarksView .onDelete | ported | BookmarksTests.swift: aDeletionIsWrittenAndClosesTheBookmarkOpenBesideTheList |
 | LP-117 | « Actualiser » toolbar + pull to refresh (MPStorage reload) | BookmarksPlusView.swift:209-235 | GAP-040 | BookmarksView toolbar / .refreshable | ported | BookmarksTests.swift: aFailedRefreshSaysWhy; #1102 |
-| LP-118 | Bookmark row context menu quick actions (Première page, Dernière page, Dernière réponse, Page numéro…, Copier le lien) | BookmarksPlusView.swift:191-203 (TopicListRowView, openContext .generic); Common.swift:3557-3600, 3692 | — | TopicRowMenu(context: .plusList), PlusListRow | intentional difference | « Première page » (page 1 of the topic; legacy reopened the bookmarked page) and « Copier le lien » only (GAP-028, #1710): legacy faked one page for a bookmark (`makeTopic`, `curTopicPage = maxTopicPage = 1`), so its « Dernière page », « Dernière réponse » and « Page numéro… » only reopened the same page. PlusListRowMenuTests.swift: aBookmarkRowOffersFirstPageAndCopyLinkOnly |
+| LP-118 | Bookmark row context menu quick actions (Première page, Dernière page, Dernière réponse, Page numéro…, Copier le lien) | BookmarksPlusView.swift:191-203 (TopicListRowView, openContext .generic); Common.swift:3557-3600, 3692 | — | TopicRowMenu(context: .plusList), TopicQuickActions.plusListMenu, PlusListRow | ported | The five legacy `.generic` entries, legacy order and behaviour (operator, 2026-12-09, #1710): « Première page », « Dernière page » and « Dernière réponse » reopen the row's own page (the last at its end), « Page numéro… » goes to 1 to the row's page count (a bookmark's is 1), « Copier le lien ». PlusListRowMenuTests.swift: aBookmarkRowOffersTheFiveLegacyEntries, theThreeOpeningEntriesReopenTheRowsOwnPage |
 | LP-119 | Plus › Alertes Qualitay list: title bold when new, « par initiateur », relative date, AQ title + comment | AQPlusView.swift:381-419, 182-231; PlusTab.swift:37-40 | GAP-039 | QualityAlerts/QualityAlertsView.swift | ported | QualityAlertsRowTests.swift: (ageCases), anUnreadableDateHasNoAgeAndIsNotNew; QualityAlertRowHostedTests.swift; #1001 |
 | LP-120 | Tap AQ opens the reported topic at its page | AQPlusView.swift:341-379 | GAP-005 | QualityAlertsView → openTopicInDetail | ported | QualityAlertsRowTests.swift: everyCapturedRowOpensItsTopicAtItsPageAndMessage (also at the message anchor) |
 | LP-121 | « Actualiser » toolbar + pull to refresh; first load on appear | AQPlusView.swift:421-444 | GAP-039 | QualityAlertsView toolbar / .refreshable / .task | ported | QualityAlertsModelTests.swift: aNewerLoadWinsOverAnOlderOneStillRunning; #1001 |
 | LP-122 | Loading « Chargement... », « Erreur : … », « Aucune AQ » | AQPlusView.swift:383-399 | GAP-039 | QualityAlertsPlaceholder | ported | QualityAlertsModelTests.swift: aFailedFirstLoadIsAFailureNotAnEmptyList, aCancelledFirstLoadIsNeitherAFailureNorAnEmptyList (ContentUnavailableView + « Réessayer »; same family as #1309) |
 | LP-123 | Viewing the list marks AQ seen (last_check_aq) and clears the badge | AQPlusView.swift:313-314 | GAP-005 | QualityAlertsModel | ported | QualityAlertsModelTests.swift: showingTheListMarksItSeenAndClearsTheBadge |
 | LP-124 | Badge check 3 s after launch, counts AQ newer than last check; category 25 dropped logged out / for applereview | MainWindow.swift:1600-1611; AQPlusView.swift:52-91, 174-180 | GAP-005 | QualityAlertsModel, QualityAlertsLaunchFeed | ported | QualityAlertsModelTests.swift: theLaunchCheckWaitsThenFetchesAndACancelledWaitFetchesNothing, theCountOnlyHoldsItemsNewerThanTheLastCheck; QualityAlertsVisibilityTests.swift: forum25ShowsForAnotherAccountAndIsCounted |
-| LP-125 | AQ row context menu quick actions (Première page, Dernière page, Dernière réponse, Page numéro…, Copier le lien) | AQPlusView.swift:401-416 (TopicListRowView, openContext .generic); Common.swift:3557-3600, 3692 | — | TopicRowMenu(context: .plusList), PlusListRow | intentional difference | « Première page » (page 1; legacy reopened the alerted page), « Page numéro… » (pages 1 to the alerted message's page, as legacy's `maxTopicPage`) and « Copier le lien » (GAP-028, #1710); « Dernière page » and « Dernière réponse » left out: legacy's only reopened the alerted page. PlusListRowMenuTests.swift: anAlertBeyondPageOneOffersThePagePromptUpToItsPage |
+| LP-125 | AQ row context menu quick actions (Première page, Dernière page, Dernière réponse, Page numéro…, Copier le lien) | AQPlusView.swift:401-416 (TopicListRowView, openContext .generic); Common.swift:3557-3600, 3692 | — | TopicRowMenu(context: .plusList), TopicQuickActions.plusListMenu, PlusListRow | ported | The five legacy `.generic` entries, legacy order and behaviour (operator, 2026-12-09, #1710): « Première page », « Dernière page » and « Dernière réponse » reopen the row's own page (the last at its end), « Page numéro… » goes to 1 to the row's page count (an alert's is the page of its link), « Copier le lien ». PlusListRowMenuTests.swift: anAlertRowOffersTheFiveEntriesToo, anAlertsPagePickerGoesUpToTheLinksPage |
 
 ### Reader
 

@@ -3,10 +3,11 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// #1710: the Bookmarks and Alertes Qualitay rows offer the shared quick-action menu (legacy `.generic`, `BookmarksPlusView.swift:189-203`,
-/// `AQPlusView.swift:401-416` @ 87fe0d1c). Their row knows no page count and no last post (legacy faked one page), so only
-/// « Première page » and « Copier le lien » can run, and « Page numéro… » when the alert's message is beyond page 1 (legacy
-/// `curTopicPage = maxTopicPage = page`, `AQPlusView.swift:370-380`); an entry that cannot is left out (#1162).
+/// #1710: the Bookmarks and Alertes Qualitay rows offer legacy's `.generic` menu as it is (operator, 2026-12-09;
+/// `BookmarksPlusView.swift:139-149, 189-203`, `AQPlusView.swift:370-380, 401-416` @ 87fe0d1c): the five entries in legacy
+/// order; « Première page », « Dernière page » and « Dernière réponse » reopen the row's own page (the last at its end),
+/// « Page numéro… » goes to 1 to the row's page count (a bookmark's is 1, an alert's the page of its link), « Copier le lien »
+/// copies the message link.
 @MainActor
 struct PlusListRowMenuTests {
     private static let messageLink = "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=96827&numreponse=59533822#t59533822"
@@ -30,32 +31,51 @@ struct PlusListRowMenuTests {
         return QualityAlertsModel.Row(item: item, isNew: false, target: ReaderTarget(link: link))
     }
 
-    @Test func aBookmarkRowOffersFirstPageAndCopyLinkOnly() throws {
+    private static let five = ["first", "last", "reply", "page", "copy"]
+
+    @Test func aBookmarkRowOffersTheFiveLegacyEntries() throws {
         let summary = BookmarkList.summary(of: sampleBookmark())
-        #expect(kinds(TopicQuickActions.menu(of: summary, in: .plusList)) == ["first", "copy"])
+        #expect(kinds(TopicQuickActions.menu(of: summary, in: .plusList)) == Self.five)
         #expect(summary.topicID == TopicID(category: .forum(13), topic: 96_827))
     }
 
-    @Test func aBookmarksFirstPageIsThePageOneOfItsTopicAndItsLinkIsTheMessages() throws {
+    /// Legacy's first and last page are the row's link (`aURL`, `aURLOfLastPage`), the last reply that page at its end: the page
+    /// of the message, at the message, never page 1 of the topic.
+    @Test func theThreeOpeningEntriesReopenTheRowsOwnPage() throws {
+        let saved = sampleBookmark()
+        let entries = TopicQuickActions.menu(of: BookmarkList.summary(of: saved), in: .plusList)
+        let own = try #require(BookmarkList.target(of: saved))
+        #expect(entries[0] == .firstPage(TopicOpening(target: own)))
+        #expect(entries[1] == .lastPage(TopicOpening(target: own)))
+        #expect(entries[2] == .lastReply(TopicOpening(target: own, atLastMessage: true)))
+        #expect(own.numreponse == saved.numreponse, "at the message, not page 1")
+    }
+
+    @Test func theLinkCopiedIsTheMessageLink() throws {
         let summary = BookmarkList.summary(of: sampleBookmark())
-        let id = try #require(summary.topicID)
-        #expect(TopicQuickActions.firstPage(of: summary) == TopicOpening(target: ReaderTarget(source: .topic(id), page: 1)))
         let link = try #require(TopicQuickActions.link(of: summary))
         #expect(link.absoluteString == Self.messageLink)
     }
 
-    @Test func anAlertRowOffersTheSameTwoEntries() throws {
+    /// Legacy `maxTopicPage = 1` for a bookmark: the picker accepts page 1 only.
+    @Test func aBookmarksPagePickerAcceptsPageOneOnly() {
+        let summary = BookmarkList.summary(of: sampleBookmark())
+        #expect(TopicQuickActions.page(1, of: summary) != nil)
+        #expect(TopicQuickActions.page(2, of: summary) == nil)
+    }
+
+    @Test func anAlertRowOffersTheFiveEntriesToo() throws {
         let row = try alertRow(link: Self.messageLink)
-        #expect(kinds(TopicQuickActions.menu(of: row.summary, in: .plusList)) == ["first", "copy"])
+        #expect(kinds(TopicQuickActions.menu(of: row.summary, in: .plusList)) == Self.five)
         #expect(row.summary.topicID == TopicID(category: .forum(13), topic: 96_827))
     }
 
     /// Legacy `maxTopicPage` of an alert is the page its link names: « Page numéro… » reaches pages 1 to that page.
-    @Test func anAlertBeyondPageOneOffersThePagePromptUpToItsPage() throws {
+    @Test func anAlertsPagePickerGoesUpToTheLinksPage() throws {
         let row = try alertRow(link: "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=96827&page=4078&numreponse=0")
         let summary = row.summary
         #expect(summary.pageCount == 4078 && summary.currentPage == 4078)
-        #expect(kinds(TopicQuickActions.menu(of: summary, in: .plusList)) == ["first", "page", "copy"])
+        #expect(kinds(TopicQuickActions.menu(of: summary, in: .plusList)) == Self.five)
         #expect(TopicQuickActions.page(4078, of: summary) != nil)
         #expect(TopicQuickActions.page(4079, of: summary) == nil)
     }
