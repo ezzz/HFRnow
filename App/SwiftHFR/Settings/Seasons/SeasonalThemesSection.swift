@@ -37,7 +37,8 @@ struct SeasonalThemesSection: View {
     private static let outOfSeasonFooter = "Automatiques : le thème de saison s’active tout seul pendant sa période. "
         + "Sans animations, la neige ne tombe plus et rien ne traverse l’écran."
 
-    private static let noelFooter = "Noël soft : neige légère, le thème garde son accent. "
+    private static let noelFooter = "Noël soft : neige légère et accent rouge sur le thème Legacy choisi à la main "
+        + "(un thème de la galerie garde son accent). "
         + "Noël abusé : vert sapin, guirlande, sapin et cadeaux, identique en clair et en sombre, avec la neige, "
         + "et des objets de Noël qui traversent l’écran toutes les 10 à 20 minutes. "
         + "Jusqu’au 26 décembre ; ton thème revient ensuite. Sans animations, la neige ne tombe plus et rien ne traverse. "

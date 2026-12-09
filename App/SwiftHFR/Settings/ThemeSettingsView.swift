@@ -55,7 +55,8 @@ struct ThemeSettingsView: View {
                     legacyColors
                 }
             } footer: {
-                Text(Self.legacyFooter)
+                // The brightness slider shows for Sombre and Système (#1213): its explanation stays after the operator's sentence.
+                Text(theme.theme.isLegacy && theme.mode != .light ? Self.legacyFooter + " " + Self.brightnessFooter : Self.legacyFooter)
             }
             // Swift alone, then Rétro, OG Web…, each its own group.
             ThemeGallery(scope: .others)
@@ -69,6 +70,8 @@ struct ThemeSettingsView: View {
 
     /// What Legacy is, under its section: no seasonal animation, no light style (#1842, operator 2026-12-09).
     static let legacyFooter = "Thème Legacy de HFR+, repris tel quel de l'ancienne app : pas d'animation saisonnière."
+
+    private static let brightnessFooter = "La luminosité s’applique aux fonds sombres du sujet ouvert."
 
     /// Legacy's accent hue, then the dark controls the mode shows (LOT-121, LOT-122, #1213).
     @ViewBuilder private var legacyColors: some View {

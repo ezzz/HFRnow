@@ -53,6 +53,34 @@ struct LegacyBareThemeTests {
         #expect(!model.suppressesOverlays)
     }
 
+    /// #1842: a Noël soft that an earlier build switched on by itself is dropped once under Legacy; a later hand pick sticks.
+    @Test func aLegacyUserGoesBackToLegacyOnceAndALaterPickSticks() {
+        let clock = SeasonTestClock(2, 12, 2026)
+        let store = InMemorySettingsStore()
+        // The earlier build: Noël soft switched on by itself, no restore flag.
+        #expect(clock.model(store: store).sceneDidBecomeActive() == [.arrival(year: 2026, switchedOn: true, sleigh: true)])
+        store.reset(SettingKey.seasonLegacyRestored)
+        clock.move(to: 10, 12, 2026)
+        let updated = clock.model(store: store, overlaysSuppressed: { true })
+        #expect(updated.activeTheme == .noelSoft)
+        #expect(updated.sceneDidBecomeActive() == [.restoredSilently(year: 2026)])
+        #expect(updated.activeTheme == nil && updated.drawnTheme == nil)
+        updated.select(.noelSoft)
+        #expect(clock.model(store: store, overlaysSuppressed: { true }).sceneDidBecomeActive().isEmpty)
+        #expect(clock.model(store: store, overlaysSuppressed: { true }).activeTheme == .noelSoft, "the pick sticks")
+    }
+
+    @Test func anotherThemeKeepsItsSeasonalThemeAndTheFlagIsSetAnyway() {
+        let clock = SeasonTestClock(2, 12, 2026)
+        let store = InMemorySettingsStore()
+        clock.model(store: store).sceneDidBecomeActive()
+        store.reset(SettingKey.seasonLegacyRestored)
+        let model = clock.model(store: store, overlaysSuppressed: { false })
+        #expect(model.sceneDidBecomeActive().isEmpty)
+        #expect(model.activeTheme == .noelSoft)
+        #expect(store.value(for: SettingKey.seasonLegacyRestored))
+    }
+
     @Test func aSeasonalThemePickedByHandReplacesLegacyWhilePicked() {
         let clock = SeasonTestClock(10, 12, 2026)
         let model = clock.model(store: InMemorySettingsStore(), overlaysSuppressed: { true })

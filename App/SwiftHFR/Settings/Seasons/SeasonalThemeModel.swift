@@ -144,10 +144,25 @@ final class SeasonalThemeModel {
     @discardableResult
     func sceneDidBecomeActive() -> [Event] {
         let date = now()
-        let events = SeasonFamily.allCases.flatMap { activate($0, on: date) }
+        var events = restoreLegacyOnce(on: date)
+        events += SeasonFamily.allCases.flatMap { activate($0, on: date) }
         fete.sceneDidBecomeActive(animationsAllowed: animationsAllowed)
         refresh()
         return events
+    }
+
+    /// The first activation after the update of #1842, whatever the theme: a Legacy user whose seasonal theme an earlier build
+    /// switched on by itself goes back to Legacy once (they can pick it again); the flag is set for everyone, so a later pick sticks.
+    private func restoreLegacyOnce(on date: Date) -> [Event] {
+        guard !store.value(for: SettingKey.seasonLegacyRestored) else { return [] }
+        store.set(true, for: SettingKey.seasonLegacyRestored)
+        guard overlaysSuppressed() else { return [] }
+        return SeasonFamily.allCases.compactMap { family in
+            let year = family.seasonYear(of: date, in: calendar)
+            guard isOn(family, year: year) else { return nil }
+            restore(family, year: year)
+            return .restoredSilently(year: year)
+        }
     }
 
     /// One family's part of an activation (see `sceneDidBecomeActive`): at most one family is inside its window at a time.

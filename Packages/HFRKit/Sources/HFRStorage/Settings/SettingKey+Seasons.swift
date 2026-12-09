@@ -19,6 +19,12 @@ extension SettingKey {
         .bool("event.fete-nationale.\(year)", default: false)
     }
 
+    /// `season.legacyRestored` (#1842, new): the one-time return to Legacy was done. Before it, a Noël soft that an earlier build
+    /// switched on by itself stayed over Legacy; at the first activation after the update, whatever the theme, this is set and a
+    /// Legacy user's seasonal theme is dropped once (they can pick it again). Device-only, outside the static catalogue like the
+    /// 14 July key (THEMES.md §5).
+    public static let seasonLegacyRestored = Setting.bool("season.legacyRestored", default: false)
+
     /// The Noël keys of one season. They stay out of `all`, which lists fixed keys; all are device-only (ADR 0013 matrix E).
     public static func noelSeason(year: Int) -> [any CatalogueSetting] {
         [
