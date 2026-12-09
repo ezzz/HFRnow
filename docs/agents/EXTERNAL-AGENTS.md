@@ -115,9 +115,9 @@ explanations or conclusions. The text below is its brief; pass it verbatim.
 > or retries on writes; cookies or tokens leaking; a "success" without HFR's own confirmation. Check module boundaries, Swift 6
 > concurrency, SwiftLint traps, doc claims traceable to a capture or to legacy `file:line`, tests shown to fail without
 > the change, and `Closes #N` / `Claim:` lines. Go through every row of LESSONS.md. Return under 300 words:
-> `**Adversarial review (<model>, <reviewer id>, independent of the author): APPROVE | REQUEST CHANGES** — head <sha>`,
+> `**Adversarial review (<model>, <reviewer id>, independent of the author): APPROVED | CHANGES REQUESTED** — head <sha>`,
 > numbered findings (High / Medium / Low / Nit, `file:line`, failing scenario, fix), then a short **Checked** list.
-> A security problem: write only "REQUEST CHANGES — security finding, details sent privately" and put the details after the verdict.
+> A security problem: write only "CHANGES REQUESTED — security finding, details sent privately" and put the details after the verdict.
 
 Post the verdict verbatim as a PR comment. Fix every High and Medium finding in **one commit**, have the same reviewer
 re-check that head, and post the new verdict. **A self-spawned review is not enough** for these PRs, which also need a
@@ -161,7 +161,7 @@ it) or `status: needs-decision`.
 - Commits end with `Co-Authored-By: <model> <noreply@…>` (or your tool's equivalent). Draft until CI is green.
 - Handle every CodeRabbit thread per REVIEW-ROUNDS: one commit and one push per round, then reply to and resolve each thread
   (security threads stay open for the maintainer).
-- **Merge-ready** = all required checks green **and** 0 open threads **and** CodeRabbit reviewed the head **and** an adversarial APPROVE
+- **Merge-ready** = all required checks green **and** 0 open threads **and** CodeRabbit reviewed the head **and** an adversarial APPROVED
   on the head (a cross-contributor one when §7 requires it). Then comment `READY FOR REVIEW — merge-ready at <sha>. Author model: <model>.`
 - **Merging** (operator decision 2026-10-29): **the author merges** (squash) as soon as the PR is merge-ready. A merge-ready PR
   is never left open. **Exceptions**, merged by the core orchestrator (or the maintainer) after your `READY FOR REVIEW` comment:
