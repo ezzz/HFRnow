@@ -332,6 +332,13 @@ final class AccountsModel {
         reloadRows()
         noteSyncChange(.removal(pseudo: removed.pseudo))
     }
+
+    /// « Déconnexion » of the account menu: removes the current account from the app, as legacy's `deleteCurrent()` (#430,
+    /// `Favorites.swift:898-904` @ 87fe0d1c; no server logout). Throws `unknownAccount` when there is none.
+    func logOutCurrent() throws(AccountActionError) {
+        guard let current else { throw .unknownAccount }
+        try remove(current.id)
+    }
 }
 
 // MARK: - Private

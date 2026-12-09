@@ -1,62 +1,176 @@
-# Cycles de revue (bots, CodeQL, humains)
+# Review rounds (bots, CodeQL, humans)
 
-Source : `docs/agents/REVIEW-ROUNDS.md` de HFRnow, traduit et généralisé. Skill : `/review-round`.
+Source: `docs/agents/REVIEW-ROUNDS.md` of HFRnow, generalised. Skill: `/review-round`.
 
-Chaque cycle coûte un passage de CI, une nouvelle revue et des jetons. Le faire **une fois, complètement**.
+Each round costs a CI run, a new review and tokens. Do it **once, completely**.
 
-1. **Tout lire d'abord** : commentaires en ligne, « Outside diff range », détails, bloc « Prompt for AI agents », chaque
-   fil ouvert de la PR.
-2. **Un constat est une affirmation à vérifier, pas un ordre.** Suivre un vrai chemin (entrée ou appelant → défaillance).
-   Réel et correctif proportionné → corriger. Tiré par les cheveux ou correctif plus coûteux que le gain → répondre dans
-   son fil avec le chemin suivi et pourquoi non, et le signaler au mainteneur.
-   **Un constat de sécurité reste ouvert jusqu'à la décision du mainteneur.**
-3. **Corriger la classe, pas l'instance** : lister les cas voisins (autres points d'entrée, autres analyseurs ou
-   requêtes du même motif, ordre inverse, autres limites) et les corriger tous, un test par cas.
-4. **Chaque test est montré en échec sans le correctif** (annuler le cœur du changement, voir rouge) et passe par le vrai
-   point d'entrée. Un run filtré doit annoncer des tests exécutés (LESSONS L01).
-5. **Contre-vérification avant de pousser** : un agent séparé reçoit le constat, le diff et LESSONS.md, **pas** la
-   conclusion de l'auteur, avec la consigne de trouver ce que le correctif rate ou casse. Intégrer ses constats.
-6. **Un commit + un push par cycle**, tous les constats traités. Jamais un push par constat.
-7. **Puis une réponse par fil** (commit correctif, ou pourquoi non), dans la même unité de travail que le push ; un push
-   seul n'est pas une réponse. Constats hors diff : un commentaire de PR adressé au bot. Résoudre chaque fil traité.
-8. **Constats facultatifs** (détail, suggestion) : jamais de push pour eux seuls. Réponse d'une ligne ; les intégrer au
-   prochain push qui touche ces fichiers.
-9. **Après le cycle** : comparer les constats à [LESSONS](LESSONS.md). Déjà listé = l'auto-relecture l'a manqué,
-   resserrer cette étape. Nouveau genre = nouvelle ligne.
+## The two reviews
 
-Un bot de revue peut sauter une revue (« Review skipped ») ou se mettre en pause sur une branche : après le push,
-vérifier qu'il a relu la **nouvelle tête** ; sinon demander `@coderabbitai review` (depuis une session cloud, les
-`@mentions` sont altérées : l'opérateur le poste). Le cycle n'est complet que quand le bot a relu la tête poussée.
+Two distinct reviews answer two distinct questions from two distinct inputs. They are never blended: the first
+checks the change against the **intent**, the second checks the **code** on its own.
 
-**Bruit de CI ou vraie panne** : un contrôle qui échoue en quelques secondes sans journal (jeton absent, service
-indisponible, runner jamais acquis) n'est pas « CI rouge » : le dire et pointer les vrais contrôles. « Instable » n'est
-pas une cause : une relance au plus, puis enquête.
+| Review | Question | Input | Who | When |
+|---|---|---|---|---|
+| Adversarial | Does the change do what the issue asks? | Issue intent (spec, error behaviours, definition of done) + diff + LESSONS | A fresh sub-agent of another model than the author, read-only, isolated from the author's context (`adversarial-reviewer`) | Before "Ready for review" |
+| Code | Is the code correct and clean? | The diff only | The review service on the PR (CodeRabbit or [the in-house service](REVIEW-SERVICE.md)) | On the ready PR, once per head |
 
-**Prête à merger** = contrôles requis verts **et** zéro fil ouvert **et** le bot a relu la tête **et** une revue
-adversariale APPROUVÉ sur cette tête (et la politique de merge du projet).
+- **Batches** ([CONVENTIONS](CONVENTIONS.md#batches-by-intent-opt-in), opt-in): the adversarial review is given once,
+  on the batch PR, against the roadmap row or epic; each slice still gets its code review.
+- **Isolation.** An adversarial reviewer that cannot be isolated from the author's context (same session, no
+  sub-agent tool) says so and gives **no verdict**: a review in the author's context is not an adversarial review.
+- **No review service.** A project without one has the code review done by the AI review workflow or by a human, and
+  the PR says which.
+- **Review service installed but silent.** If the service posts a skip notice (e.g. CodeRabbit: "does not receive
+  automatic reviews") or has not reviewed the current head, the code review falls back to the `review` job
+  (`ai-review.yml`) when it is enabled, otherwise to a fresh sub-agent of another model than the author, given the
+  diff only. Its verdict uses the `**AI review (<model>): …**` line, and the PR says which fallback was used.
+- **The reviewer's model is part of the verdict.** Every reviewer states the model it actually ran on, in its verdict
+  line. A session can change model while it runs: an adversarial verdict given on the author's model is traced with
+  that model, does not count as the adversarial review, and a reviewer of another model redoes it (LESSONS L84).
 
-## Traçabilité : chaque verdict sur la PR
+## Convergence: a settled finding stays settled
 
-Le harnais mesure le **ratio de PR à problème** (au moins un constat en revue adversariale, revue IA, conformité,
-CodeRabbit ou humaine) et l'**effort de correction** (commits après le premier constat, délai jusqu'au merge) :
-c'est la jauge de la qualité initiale et du coût de la seconde passe ([FINOPS](FINOPS.md) §4). La mesure n'est juste
-que si **tous** les verdicts sont visibles sur la PR, surtout le premier négatif :
-- l'auteur poste **chaque** verdict de revue adversariale et de conformité en commentaire de la PR, mot pour mot, y
-  compris `CHANGEMENTS DEMANDÉS` / `ÉCARTS` (jamais seulement le dernier `APPROUVÉ`) ; la première ligne suit le
-  format de sa source : `**Revue adversariale (<modèle>) : APPROUVÉ | CHANGEMENTS DEMANDÉS** — tête <sha>`,
-  `**Revue conformité <référentiel> (<modèle>) : CONFORME | ÉCARTS | HORS PÉRIMÈTRE** — tête <sha>`, ou
-  `**Revue IA (<modèle>) : …**` pour le service de revue. Le tableau de bord la lit en début de ligne (éventuellement
-  en puce `- ` ou numérotée `1. `) ; une citation `>` ou une ligne de tableau ne compte pas ;
-- une revue faite avant l'ouverture de la PR se poste dès l'ouverture, dans l'ordre ;
-- un constat de sécurité se trace sans détail (« CHANGEMENTS DEMANDÉS — constat de sécurité, détail transmis en
-  privé ») : il compte, il ne fuit pas ;
-- ne jamais réécrire ni supprimer un verdict passé pour « nettoyer » la PR.
+- **One clean round ends the loop**: a round with no finding on the current head is the last one. It stays within the
+  bound of 3 cycles ([FINOPS](FINOPS.md) §3); two clean rounds are never required.
+- **Re-check after an approval.** When the head moves after an APPROVED, the scope of the re-check follows the delta.
+  A **form-only** delta (wording, formatting, links, line wrapping, or nits the reviewer itself asked for) gets a short
+  confirmation from the same reviewer, on the delta only, posted as a verdict on the new head with the usual first
+  line (`**Adversarial review (<model>): APPROVED** — head <sha>`, or `CHANGES REQUESTED`). Any other delta (code,
+  tests, configuration, a sourced fact, anything security-related) gets a full re-review.
+- **A round is one fix commit, whoever triggered it.** Adversarial review, review service, CodeQL or a human: each
+  fix commit answering a review counts as one of the 3 cycles ([FINOPS](FINOPS.md) §3), and a clean review of a
+  head costs none.
+- **After the bound, minor bot findings do not reopen the loop.** A bot review of the head after round 3 that finds
+  only minor things (nit, suggestion, no failing path) is not a 4th round: each finding goes to the next push that is
+  needed anyway (e.g. a harness update) or is fixed under a follow-up issue; either way open the issue, and the PR
+  lists the finding as `[deferred: #n]`, `#n` being that issue (a push that has not happened yet has no number).
+  A real defect (a failing path, a regression, a security finding) is handled by a 4th round, which **needs the operator's go**. This is the
+  one rule past the bound (FINOPS §3 and REVIEW-SERVICE §3 point here): the agent asks **once** on the PR (the
+  findings, its classification, "4th round: yes/no"), writes the same on the issue, and carries on with other work
+  instead of stalling or polling. The PR is not merged while the question is open and a real defect stands; the
+  orchestrator stops the author only if the operator declines or the work is blocked, and reassigns.
+- **Settled findings are listed in the PR**, each with its recorded reason and an **outcome tag** at the start of the
+  line: `[fixed]` (fixed in a commit, cite it), `[declined: false positive]` (the claim does not hold, say why) or
+  `[declined: not worth it]` (real but not worth the change, say why) or `[deferred: #n]` (minor, after the bound: carried
+  to the next needed push, tracked by the follow-up issue #n), e.g. `- [fixed] unanchored regex (abc1234)`.
+  No colon right after the tag: `[fixed]: …` at the start of a line is a Markdown link definition and disappears
+  from the rendered page. The tags make the value of reviews searchable
+  later ([FINOPS](FINOPS.md) §5); the harness computes nothing from them. A reviewer that reopens one is answered
+  by pointing to that record: it counts as a new finding only with **new evidence** (a new failure path, a changed
+  head, a new input). A security finding is never settled this way: it stays open until the maintainer decides.
 
-Une PR mergée sans aucun verdict tracé est signalée à part (🟠) et sort du ratio.
+1. **Read everything first**: inline comments, "Outside diff range", details, the "Prompt for AI agents" block, every
+   open thread of the PR.
+2. **A finding is a claim to verify, not an order.** Follow a real path (input or caller → failure).
+   Real and the fix is proportionate → fix it. Far-fetched, or the fix costs more than the gain → reply in
+   its thread with the path followed and why not, and flag it to the maintainer.
+   **A security finding stays open until the maintainer decides.**
+3. **Fix the class, not the instance**: list the neighbouring cases (other entry points, other parsers or
+   queries of the same pattern, reverse order, other limits) and fix them all, one test per case.
+4. **Every test is shown failing without the fix** (revert the core of the change, see red) and goes through the real
+   entry point. A filtered run must report executed tests (LESSONS L01).
+5. **Cross-check before pushing**: a separate agent, isolated from your context, receives the finding, the diff and
+   LESSONS.md, **not** the author's conclusion, with the instruction to find what the fix misses or breaks.
+   Integrate its findings.
+6. **One commit + one push per round**, all findings handled. Never one push per finding.
+7. **Then one reply per thread** (fixing commit, or why not), in the same unit of work as the push; a push
+   alone is not a reply. Findings outside the diff: a PR comment addressed to the bot. Resolve every handled thread.
+8. **Optional findings** (nit, suggestion): never a push for them alone. One-line reply (on CodeRabbit threads: in
+   the summary comment, §CodeRabbit threads); fold them into the
+   next push that touches those files.
+9. **After the round**: compare the findings with [LESSONS](LESSONS.md). Already listed = the self-review missed it,
+   tighten that step. New kind = new line.
 
-## Configuration CodeRabbit recommandée
-Sur le modèle des deux projets (`.coderabbit.yaml`) : `language: fr-FR`, `auto_review.drafts: false` (pas de revue des
-brouillons, comme la CI), `base_branches` = branches d'intégration et de promotion, `path_filters` qui excluent les
-fichiers générés (PNG, SVG exportés), `path_instructions` qui rappellent les règles du projet par dossier (moteur sans UI,
-workflows épinglés par SHA et permissions minimales, données de test anonymisées, docs sourcées). Profil `chill` pour un
-projet solo, `assertive` quand des contributeurs externes arrivent.
+A review bot can skip a review ("Review skipped") or pause on a branch: after the push,
+check that it reviewed the **new head**; otherwise ask for `@coderabbitai review`: the agent posts it once per
+ready head when `.harness/config.json` › `coderabbit.agent_requests_review` is true
+([REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project) §5), else the operator does (from a cloud
+session, `@mentions` are altered). The round is complete only when the bot, or its fallback
+(§The two reviews), has reviewed the pushed head.
+
+**CI noise or real failure**: a check that fails in a few seconds with no log (missing token, service
+unavailable, runner never acquired) is not "CI red": say so and point to the real checks. "Flaky" is
+not a cause: one re-run at most, then investigate.
+
+**Ready to merge** = required checks green **and** zero open threads **and** the bot, or its fallback (§The two
+reviews), has reviewed the head **and** an
+adversarial review APPROVED on that head, with settled findings listed in the PR and every unverified point
+verified or accepted (and the project's merge policy).
+
+## CI playbook: red base, stuck run
+
+The dashboard lists the CI health signals ([FINOPS](FINOPS.md) §4); it never cancels, re-runs or deletes. What the
+orchestrator does with them:
+
+- **Base red, same failure.** While the integration branch is red on a job, red PRs failing on that same job are not
+  re-run: each re-run costs minutes and proves nothing. Fix the base first (its own issue and PR), then re-run or
+  update the red PRs one after the other. A re-run that turns green is recorded, never silent: one `type: bug`
+  issue per job name (search for an open one first), linked from the PR. "Flaky" is not a cause (LESSONS L47).
+- **Run queued with no job.** Seen on 2026-11-11: runs `queued` with zero jobs; cancel and force-cancel answered 409,
+  delete was refused. A run `pending` waits for its concurrency group and is not this case. The way out:
+  1. Stop retrying the cancel; note the run ids.
+  2. Give the PR a real new event: update the branch from the base. Never an empty commit, never a close and reopen.
+  3. The review of the previous head holds only if `git show --remerge-diff <merge sha>` prints nothing (the merge
+     resolved no conflict and added no edit); otherwise re-review the delta (§Convergence).
+  4. Report the run ids, times and 409 answers to GitHub Support. A run can be deleted once it is more than two weeks
+     old; the dashboard lists it until then.
+- **Per-test durations** (`.xcresult`, JUnit) are the project's: a step of its own CI parses them and fails or writes
+  the job summary; the harness does not read result bundles.
+
+What was known on 2026-11-12 (read that day):
+- GitHub REST docs, [workflow runs](https://docs.github.com/en/rest/actions/workflow-runs): cancel and force-cancel
+  list "409 - Conflict" without saying when; force-cancel: "You should only use this endpoint to cancel a workflow run
+  when the workflow run is not responding to" a cancel. Nothing on runs with no job: **not found** in the docs.
+- [Deleting a workflow run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/delete-a-workflow-run):
+  "You can delete a workflow run that has been completed, or is more than two weeks old."
+- [githubstatus.com history](https://www.githubstatus.com/history), 2026-11-11: "Incident with Webhooks" 20:22–20:26
+  UTC ("We are investigating reports of degraded performance for Webhooks"), then from 20:48 UTC "Actions is
+  experiencing degraded availability", resolved 21:21 UTC ("The backlog of Actions jobs has been fully processed").
+  That the stuck runs come from it is not established.
+- Community reports of the same state, none with a public answer from GitHub:
+  [discussion 135366](https://github.com/orgs/community/discussions/135366) (since 2024-08, again 2026-08-26:
+  force-cancel 409 "Cannot cancel a workflow re-run that has not yet queued."),
+  [discussion 196717](https://github.com/orgs/community/discussions/196717) (2026-05 to 2026-11-12: delete 403 "Could
+  not delete the workflow run."; settled through a private Support ticket),
+  [actions/runner#3872](https://github.com/actions/runner/issues/3872) (open, no GitHub reply).
+
+## Traceability: every verdict on the PR
+
+The harness measures the **problem-PR ratio** (at least one finding in adversarial review, AI review, compliance,
+CodeRabbit or human review) and the **fix effort** (commits after the first finding, time to merge):
+this is the gauge of initial quality and of the cost of the second pass ([FINOPS](FINOPS.md) §4). The measure is only
+right if **all** verdicts are visible on the PR, above all the first negative one:
+- the author posts **every** adversarial and compliance review verdict as a PR comment, word for word,
+  including `CHANGES REQUESTED` / `GAPS` (never only the last `APPROVED`); the first line follows the
+  format of its source: `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`,
+  `**Compliance review <framework> (<model>): COMPLIANT | GAPS | OUT OF SCOPE** — head <sha>`, or
+  `**AI review (<model>): …**` for the review service. The dashboard reads it at the start of a line (possibly
+  as a `- ` bullet or a numbered `1. ` item); a `>` quote or a table row does not count;
+- a review done before the PR is opened is posted as soon as it opens, in order;
+- a claim the reviewer could not check (host blocked, tool missing, page not readable) is listed under
+  **Unverified** in the verdict, and the verdict line ends with `· unverified: N`. A verdict whose points are all
+  unverified is not APPROVED. Before the merge, each unverified point is either verified by the author (the evidence
+  in a PR comment) or accepted by the operator in a PR comment; the dashboard counts the merged PRs whose last
+  verdict still carries unverified points;
+- a security finding is traced without detail ("CHANGES REQUESTED — security finding, detail sent
+  privately"): it counts, it does not leak;
+- never rewrite or delete a past verdict to "clean up" the PR.
+
+A PR merged with no traced verdict is reported separately (🟠) and leaves the ratio.
+
+## CodeRabbit threads: batch the replies
+CodeRabbit's chat is rate-limited per person and per repository owner, and a reply on one of its threads is a chat
+message ([REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project) §5). Step 7 ("one reply per thread")
+therefore becomes, on CodeRabbit threads: **one PR-level summary comment** (each finding with its outcome tag and
+commit, §Convergence), then **resolve** the handled threads; a reply **in a thread** only to decline a finding or to
+ask for a decision. The summary does not mention `@coderabbitai` (a mention is another chat message), and findings
+outside the diff go in it too. Other reviewers' threads keep one reply each.
+
+## Recommended CodeRabbit configuration
+Modelled on the two projects (`.coderabbit.yaml`; the harness seeds the review keys, [REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project)
+§5): `language` set to the project's language (`fr-FR` in both),
+`auto_review.drafts: false` (no review of drafts, like the CI), `auto_incremental_review: false` (one review per
+ready head), `base_branches` = integration and promotion branches,
+`path_filters` that exclude generated files (PNG, exported SVG) and, in an adopter, the vendored harness (seeded), `path_instructions` that restate the project's rules
+per directory (engine without UI, workflows pinned by SHA with minimal permissions, anonymised test data, sourced
+docs). Profile `chill` for a solo project, `assertive` when external contributors arrive.
