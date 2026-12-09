@@ -25,7 +25,7 @@ struct ThemeScreenSectionsTests {
     @Test func theScreenOrdersLegacySwiftThenSeasonsLast() throws {
         let text = try Self.source("ThemeSettingsView.swift")
         let marks = [
-            "ThemedSection(\"Legacy\")", "LegacySettingsImportRow()", "ThemeGallery(scope: .others)",
+            "ThemedSection(\"Legacy\")", "ThemeGallery(scope: .others)",
             "SeasonalThemesSection(model: seasonal)"
         ]
         let positions = try marks.map { try #require(text.range(of: $0), "missing \($0)").lowerBound }

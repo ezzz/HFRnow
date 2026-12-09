@@ -46,13 +46,12 @@ struct ThemeSettingsView: View {
                     }
                 }
             }
-            // Legacy's own section: the theme, the import of the previous app's settings, and the options only Legacy has (#1833).
+            // Legacy's own section: the theme and the options only Legacy has (#1833). No import row: the importer has no settings step (#1833).
             ThemedSection("Legacy") {
                 ThemeGallery(scope: .legacy)
                 if theme.theme.isLegacy {
                     legacyColors
                 }
-                LegacySettingsImportRow()
             } footer: {
                 Group {
                     if theme.theme.isLegacy {
@@ -224,6 +223,5 @@ private struct LightStylePreview: View {
     ThemedNavigationStack { ThemeSettingsView() }
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
-        .environment(LegacyImportModel.preview())
-        .environment(AccountsModel.preview())
+        .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
 }

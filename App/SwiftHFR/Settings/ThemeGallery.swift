@@ -47,6 +47,7 @@ struct ThemeGallery: View {
             ForEach(Array(others.enumerated()), id: \.element.title) { index, group in
                 ThemedSection {
                     rows(of: group)
+                    if index == others.count - 1 { ThemeProposalRow() }
                 } header: { Text(group.title) } footer: {
                     Group {
                         if index == others.count - 1 {
@@ -59,8 +60,8 @@ struct ThemeGallery: View {
     }
 
     /// The note under the last group: where the files and rules to propose a theme are (docs/THEMES.md, by PR).
-    static let proposalNote: LocalizedStringKey = "Envie de proposer un thème ? Les fichiers et les règles sont dans le dépôt : "
-        + "[docs/THEMES.md](https://github.com/ezzz/HFRnow/blob/dev-swift/docs/THEMES.md) (proposition par pull request)."
+    static let proposalNote = "Envie de proposer un thème ? Les fichiers et les règles sont dans le dépôt : docs/THEMES.md "
+        + "(proposition par pull request)."
 
     private func rows(of group: GalleryGroup) -> some View {
         ForEach(group.themes) { item in
@@ -176,5 +177,21 @@ struct ThemeSwatch: View {
             }
             .overlay { RoundedRectangle(cornerRadius: size / 5).strokeBorder(.separator, lineWidth: 1) }
             .frame(width: size, height: size)
+    }
+}
+
+/// « Proposer un thème »: opens docs/THEMES.md through the app's browser rule (#1833).
+struct ThemeProposalRow: View {
+    @Environment(GeneralSettingsModel.self) private var general
+    @Environment(\.openURL) private var openURL
+    @State private var external: ExternalLink?
+
+    static let url = URL(string: "https://github.com/ezzz/HFRnow/blob/dev-swift/docs/THEMES.md")!
+
+    var body: some View {
+        Button("Proposer un thème (docs/THEMES.md)") {
+            WebLinkAction(url: Self.url, defaultBrowser: general.opensLinksInDefaultBrowser).open(in: $external, openURL: openURL)
+        }
+        .webLinkOpener($external)
     }
 }
