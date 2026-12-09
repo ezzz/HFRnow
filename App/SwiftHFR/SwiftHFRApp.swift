@@ -41,7 +41,7 @@ struct SwiftHFRApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        let accounts = AccountsModel.live()
+        let accounts = Self.accountsModel()
         _accounts = State(initialValue: accounts)
         _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: .live))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
@@ -54,15 +54,47 @@ struct SwiftHFRApp: App {
         ))
         _theme = State(initialValue: ThemeSettingsModel(store: UserDefaultsSettingsStore()))
         _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
-        let legacyImport = LegacyImportModel(importer: LegacyImportServices.liveImporter)
+        let legacyImport = Self.legacyImportModel()
         let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore())
-        let appLock = AppLockModel(store: UserDefaultsSettingsStore(), authenticator: LocalAuthenticationAuthenticator())
+        let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
         _seasonal = State(initialValue: seasonal)
         _appLock = State(initialValue: appLock)
-        _lifecycle = State(initialValue: AppLifecycle.live(
+        _lifecycle = State(initialValue: Self.lifecycle(
             accounts: accounts, legacyImport: legacyImport, appLock: appLock, seasonal: seasonal
         ))
+    }
+
+    // The composition of the launch: what the app runs with, or, in a Debug build started in capture mode, the in-memory one of
+    // the capture mode (#1826). A Release build has no such branch.
+    private static func accountsModel() -> AccountsModel {
+        #if DEBUG
+        if CaptureMode.isActive { return .capture() }
+        #endif
+        return .live()
+    }
+
+    private static func legacyImportModel() -> LegacyImportModel {
+        #if DEBUG
+        if CaptureMode.isActive { return .preview() }
+        #endif
+        return LegacyImportModel(importer: LegacyImportServices.liveImporter)
+    }
+
+    private static func appLockModel() -> AppLockModel {
+        #if DEBUG
+        if CaptureMode.isActive { return .preview() }
+        #endif
+        return AppLockModel(store: UserDefaultsSettingsStore(), authenticator: LocalAuthenticationAuthenticator())
+    }
+
+    private static func lifecycle(
+        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel, seasonal: SeasonalThemeModel
+    ) -> AppLifecycle {
+        #if DEBUG
+        if CaptureMode.isActive { return .capture(accounts: accounts) }
+        #endif
+        return .live(accounts: accounts, legacyImport: legacyImport, appLock: appLock, seasonal: seasonal)
     }
 
     var body: some Scene {
