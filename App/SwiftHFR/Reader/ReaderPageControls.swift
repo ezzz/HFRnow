@@ -41,8 +41,9 @@ enum ReaderBottomBar {
         /// the right. An empty pill is not drawn, and the bubble keeps its own pill with or without the others.
         var leading: [Control] { [.previous, .next] }
         var centre: [Control] { showsPageBubble ? [.pageBubble] : [] }
-        /// ‹ and › are two pills at the end of the page and one shared pill mid-page (#965); a filled › is never inside a shared pill.
-        var separatesArrows: Bool { showsRefresh || prominent == .next }
+        /// ‹ and › are two pills at the end of the page and one shared pill mid-page (#965); the side rail keeps one layout all along
+        /// (#1418), so there a filled › stays in the shared pill, as legacy (`MessagesView.swift:5641-5648` @ 87fe0d1c).
+        var separatesArrows: Bool { showsRefresh }
         var previousTint: ArrowTint { canGoPrevious ? .accent : .grey }
         var nextTint: ArrowTint { canGoNext ? .accent : .grey }
         var trailing: [Control] { (showsRefresh ? [.refresh] : []) + (showsReply ? [.reply] : []) }
@@ -294,14 +295,17 @@ struct ReaderPageButtons {
         .disabled(!state.canGoPrevious || blocked)
     }
 
-    /// Greyed and disabled on the last page (#965).
+    /// Greyed and disabled on the last page (#965). The filled one (#1830) has no foreground style of its own: its pill draws the label.
+    @ViewBuilder
     func next(_ page: ReaderPage, state: ReaderBottomBar.State) -> some View {
-        Button("Page suivante", systemImage: "chevron.forward") {
+        let button = Button("Page suivante", systemImage: "chevron.forward") {
             Task { await model.goToPage(page.currentPage + 1) }
         }
-        .foregroundStyle(Self.color(state.nextTint, enabled: !blocked))
-        .readerProminent(state.prominent == .next)
-        .disabled(!state.canGoNext || blocked)
+        if state.prominent == .next {
+            button.readerProminent(true).disabled(!state.canGoNext || blocked)
+        } else {
+            button.foregroundStyle(Self.color(state.nextTint, enabled: !blocked)).disabled(!state.canGoNext || blocked)
+        }
     }
 
     /// The arrow's colour (#965): accent when its move exists. A filled pill (`.readerProminent`) draws its own label colour, so a

@@ -23,14 +23,14 @@ struct ReaderBottomBarProminentTests {
         #expect(prominent(5, of: 5, atEnd: true, .rail) == nil)
     }
 
-    /// The filled control is one the bar draws, and a filled › is never inside the shared ‹ › pill.
-    @Test func theFilledControlIsDrawnAndSeparatedFromThePreviousArrow() {
+    /// The filled control is one the bar draws; the side rail keeps one layout mid-page and at the end (#1418), so there › stays in
+    /// the shared ‹ › pill.
+    @Test func theFilledControlIsDrawnAndTheRailKeepsItsLayout() {
         let middle = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false)
         #expect(middle.bar.leading.contains(.next) && middle.separatesArrows)
         let rail = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false, placement: .rail)
-        #expect(rail.bar.leading.contains(.next) && rail.separatesArrows, "no refresh in the rail, yet › is filled alone")
+        #expect(rail.bar.leading.contains(.next) && !rail.separatesArrows)
         let last = ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true, voiceOver: false)
         #expect(last.bar.trailing.contains(.refresh) && last.prominent == .refresh)
-        #expect(!ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, voiceOver: false).separatesArrows)
     }
 }
