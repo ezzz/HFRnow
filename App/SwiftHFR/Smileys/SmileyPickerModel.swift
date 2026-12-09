@@ -97,6 +97,9 @@ final class SmileyPickerModel: Identifiable {
     /// The forum search, history and wiki keywords (LOT-105); nil when there is no account to search with.
     let search: SmileySearchModel?
 
+    /// The haptic of a favourite change (#1705); a test records it through `HapticFeedback`'s `perform`.
+    @ObservationIgnored var haptics = HapticFeedback.live
+
     private let store: AppSmileyFavoritesStore
     private let account: String
     private let forumLoader: (@Sendable () async -> [ForumSmiley]?)?
@@ -292,6 +295,8 @@ final class SmileyPickerModel: Identifiable {
             return
         }
         favorites = await store.favorites(for: account).map { PickerSmiley(code: $0.code, imageURL: $0.url) }
+        // Legacy `AnswerView.swift:1553` @ 87fe0d1c: a light impact on success only, before the notice.
+        haptics.impact(.light)
         say(add ? "Smiley ajouté aux favoris" : "Smiley retiré des favoris")
         // A removed favourite has no detail to show any more.
         if !add, presented?.code == smiley.code { presented = nil }
