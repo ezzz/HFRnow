@@ -26,7 +26,7 @@ final class SeasonalThemeModel {
 
     /// The alert to show once nothing covers the screen.
     enum Alert: Hashable, Identifiable {
-        /// « Thème de Noël activé » (or « Thème de Noël » when nothing was switched on) [OK] [Désactiver].
+        /// « Thème de Noël disponible » [OK] [Désactiver].
         case noelArrival(year: Int)
         /// « Spooktober est là ! » [OK] [Désactiver] (LOT-191).
         case samainArrival(year: Int)
@@ -225,22 +225,23 @@ final class SeasonalThemeModel {
     /// theme is switched on when `switching` (Noël: 01/12–24/12, Samain: all of October), automatic themes are on and the season
     /// is not opted out.
     private func arrive(_ family: SeasonFamily, year: Int, switching: Bool) -> Event? {
-        // Under Legacy nothing is switched on nor announced: the arrival comes at the first activation under another theme (#1842).
-        guard !overlaysSuppressed(), !store.value(for: family.arrivalShown(year: year)) else { return nil }
+        guard !store.value(for: family.arrivalShown(year: year)) else { return nil }
         store.set(true, for: family.arrivalShown(year: year))
         store.set(true, for: family.arrivalPending(year: year))
-        let switched = switching && isAutomatic && !store.value(for: family.optedOut(year: year)) && !isOn(family, year: year)
+        // Under Legacy the alert alone: nothing is switched on, no sleigh crosses, nothing is drawn (#1842, operator 2026-12-09).
+        let bare = suppressesOverlays
+        let switched = !bare && switching && isAutomatic && !store.value(for: family.optedOut(year: year)) && !isOn(family, year: year)
         if switched { switchOn(family, year: year, theme: family.defaultTheme) }
-        if animationsAllowed { crossings.queueArrival(items: family.arrivalItems) }
-        return .arrival(year: year, switchedOn: switched, sleigh: animationsAllowed)
+        let sleigh = animationsAllowed && !bare
+        if sleigh { crossings.queueArrival(items: family.arrivalItems) }
+        return .arrival(year: year, switchedOn: switched, sleigh: sleigh)
     }
 
-    /// The alert's title: it names the situation (HIG › Alerts, #1174), so « activé » only when a Noël theme really is on (not on
-    /// 25–26/12, with automatic themes off, or after the user picked another theme before the alert came). Spooktober's is the
-    /// operator's sentence, true whether or not a theme was switched on.
+    /// The alert's title: it says what is true whether or not a theme was switched on (« disponible », #1842: the alert is shown
+    /// under Legacy too, where nothing is switched on; it was « activé » or bare, #1174). Spooktober's is the operator's sentence.
     func title(for alert: Alert) -> String {
         switch alert {
-        case .noelArrival: activeTheme != nil ? "Thème de Noël activé" : "Thème de Noël"
+        case .noelArrival: "Thème de Noël disponible"
         case .samainArrival: "Spooktober est là !"
         }
     }
@@ -259,8 +260,7 @@ final class SeasonalThemeModel {
 
     /// The alert `scene` may present now: the pending one, when `screen` allows it and no other scene shows it.
     func alert(for scene: UUID, screen: ScreenState) -> Alert? {
-        // « Thème de Noël activé » over a theme that draws nothing would be untrue: it waits for another theme (#1842).
-        guard let pendingAlert, !suppressesOverlays, alertScene == nil || alertScene == scene else { return nil }
+        guard let pendingAlert, alertScene == nil || alertScene == scene else { return nil }
         // The sleigh crosses first (THEMES.md §5).
         guard !crossings.arrivalPending, crossings.current?.isArrival != true else { return nil }
         // A scene that already shows it keeps it; the others wait for a clear screen.
