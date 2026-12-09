@@ -47,8 +47,20 @@ struct OrientationPolicyTests {
         OrientationPolicy.lockForComposer()
         OrientationPolicy.lockForComposer()
         #expect(OrientationPolicy.composerLocks == before + 2)
+        // The live mask reads the counter (at least two locks are held here, whatever other tests hold).
+        #expect(OrientationPolicy.supported(idiom: .phone, store: InMemorySettingsStore(), expanded: false) == .portrait)
         OrientationPolicy.unlockForComposer()
         OrientationPolicy.unlockForComposer()
         #expect(OrientationPolicy.composerLocks == before)
+    }
+
+    @Test func unlockingWithoutALockStaysAtZero() {
+        // Take what is held, so the counter is at zero for this synchronous test, then give it back.
+        let held = OrientationPolicy.composerLocks
+        for _ in 0..<held { OrientationPolicy.unlockForComposer() }
+        OrientationPolicy.unlockForComposer()
+        #expect(OrientationPolicy.composerLocks == 0)
+        for _ in 0..<held { OrientationPolicy.lockForComposer() }
+        #expect(OrientationPolicy.composerLocks == held)
     }
 }
