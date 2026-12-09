@@ -100,8 +100,8 @@ final class ThemeSettingsModel {
             if darkStyle != oldValue { store.set(darkStyle, for: SettingKey.darkStyle) }
         }
     }
-    /// How the light theme looks (« Blanc », « Doux »); `theme_light_style`, device-only (#1213). Kept as stored but drawn under no
-    /// theme today: Legacy draws legacy's white whatever it holds (#1842), and a gallery theme has its own palette.
+    /// How the light theme looks (« Blanc », « Doux »); `theme_light_style`, device-only (#1213). Still read and stored (decodable),
+    /// but drawn under no theme and offered nowhere: Legacy draws legacy's white only (#1842).
     var lightStyle: LightStyle {
         didSet {
             if lightStyle != oldValue { store.set(lightStyle, for: SettingKey.lightStyle) }
@@ -154,7 +154,7 @@ final class ThemeSettingsModel {
         let selected = self.theme
         return ThemeAppearance(
             dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, darkStyle: darkStyle,
-            lightStyle: selected.isLegacy ? .blanc : lightStyle,
+            lightStyle: .blanc,
             themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations,
             themeListStyle: selected.listStyle
         )

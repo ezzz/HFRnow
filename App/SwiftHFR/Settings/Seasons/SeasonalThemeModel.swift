@@ -91,12 +91,12 @@ final class SeasonalThemeModel {
 
     /// Animations may play: the setting is on and Reduce Motion is off (THEMES.md §4 rules 1–2).
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
-    /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store; nil
-    /// while overlays are suppressed (the Legacy theme draws none, #1842).
-    var drawnTheme: SeasonalTheme? { suppressesOverlays ? nil : activeTheme ?? packing.current?.theme }
-    /// The user's theme draws no seasonal overlay (the Legacy theme: legacy's look to the letter, THEMES.md §3, #1842). The seasons
-    /// go on underneath, stored as ever: the overlays and the arrival alert come back with the first other theme.
-    var suppressesOverlays: Bool { overlaysSuppressed() }
+    /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
+    var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
+    /// Nothing seasonal is drawn: the user's theme is Legacy (legacy's look to the letter, THEMES.md §3, #1842) and no seasonal
+    /// theme is on. A seasonal theme picked by hand replaces Legacy while it is picked, with its animations; none is ever switched on
+    /// under Legacy, so the sleigh, the packing, the 14 July overlay and the arrival alert wait for another theme.
+    var suppressesOverlays: Bool { overlaysSuppressed() && drawnTheme == nil }
     /// A Noël theme is drawn (Noël soft or Noël abusé): the snow and the drifts are its (#1617).
     var drawsNoelSnow: Bool { drawnTheme?.family == .noel }
     /// Snow falls: a Noël theme is drawn and animations are allowed (static snow stays otherwise).
@@ -225,7 +225,8 @@ final class SeasonalThemeModel {
     /// theme is switched on when `switching` (Noël: 01/12–24/12, Samain: all of October), automatic themes are on and the season
     /// is not opted out.
     private func arrive(_ family: SeasonFamily, year: Int, switching: Bool) -> Event? {
-        guard !store.value(for: family.arrivalShown(year: year)) else { return nil }
+        // Under Legacy nothing is switched on nor announced: the arrival comes at the first activation under another theme (#1842).
+        guard !overlaysSuppressed(), !store.value(for: family.arrivalShown(year: year)) else { return nil }
         store.set(true, for: family.arrivalShown(year: year))
         store.set(true, for: family.arrivalPending(year: year))
         let switched = switching && isAutomatic && !store.value(for: family.optedOut(year: year)) && !isOn(family, year: year)

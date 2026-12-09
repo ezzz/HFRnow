@@ -17,7 +17,7 @@ struct LegacyBareThemeTests {
 
     // MARK: « Style du thème clair »
 
-    /// Legacy draws legacy's white whatever « Doux » is stored; the stored value survives and applies on another theme.
+    /// Legacy draws legacy's white whatever « Doux » is stored; the stored value stays, decodable, unused.
     @Test func legacyDrawsWhiteWhateverTheStoredLightStyleAndTheValueStays() {
         let store = InMemorySettingsStore.holdingLegacyTheme(["theme_light_style": .int(LightStyle.doux.rawValue)])
         let model = ThemeSettingsModel(store: store)
@@ -25,10 +25,6 @@ struct LegacyBareThemeTests {
         let legacy = model.appearance
         #expect(legacy.lightStyle == .blanc)
         #expect(legacy.lightScreenBackground == nil && legacy.lightListColors == nil && legacy.lightSurfaces.isEmpty)
-        model.select(model.catalog.theme(id: "og-gris"))
-        #expect(model.appearance.lightStyle == .doux, "another theme gets the stored style again")
-        model.select(model.catalog.theme(id: "legacy"))
-        #expect(model.appearance.lightStyle == .blanc)
         #expect(store.value(for: SettingKey.lightStyle) == .doux, "the stored value was never rewritten")
     }
 
@@ -42,29 +38,29 @@ struct LegacyBareThemeTests {
 
     // MARK: Seasonal overlays
 
-    @Test func noSeasonalThemeIsDrawnWhileOverlaysAreSuppressedAndItComesBackAfter() {
+    @Test func underLegacyNothingIsSwitchedOnAndOverlaysAreSuppressed() {
         let clock = SeasonTestClock(10, 12, 2026)
         let store = InMemorySettingsStore()
-        var suppressed = true
-        let model = clock.model(store: store, overlaysSuppressed: { suppressed })
-        model.sceneDidBecomeActive()
-        #expect(model.activeTheme == .noelSoft, "the season goes on underneath")
-        #expect(model.suppressesOverlays)
-        #expect(model.drawnTheme == nil && !model.drawsNoelSnow && !model.snowFalls)
-        suppressed = false
-        #expect(model.drawnTheme == .noelSoft && model.drawsNoelSnow && model.snowFalls)
+        var legacy = true
+        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        #expect(model.sceneDidBecomeActive().isEmpty, "no arrival under Legacy")
+        #expect(model.activeTheme == nil && model.pendingAlert == nil && !model.crossings.arrivalPending)
+        #expect(model.suppressesOverlays && !model.drawsNoelSnow)
+        // Another theme: the arrival and Noël soft come at the next activation.
+        legacy = false
+        #expect(!model.suppressesOverlays)
+        #expect(model.sceneDidBecomeActive() == [.arrival(year: 2026, switchedOn: true, sleigh: true)])
+        #expect(model.activeTheme == .noelSoft)
     }
 
-    @Test func theArrivalAlertWaitsWhileOverlaysAreSuppressed() {
+    @Test func aSeasonalThemePickedByHandReplacesLegacyWhilePicked() {
         let clock = SeasonTestClock(10, 12, 2026)
-        var suppressed = true
-        let model = clock.model(store: InMemorySettingsStore(), overlaysSuppressed: { suppressed })
+        let model = clock.model(store: InMemorySettingsStore(), overlaysSuppressed: { true })
         model.sceneDidBecomeActive()
-        model.playArrivalSleigh()
-        let scene = UUID()
-        #expect(model.alert(for: scene, screen: .init()) == nil, "« Thème de Noël activé » over a theme that draws nothing")
-        suppressed = false
-        #expect(model.alert(for: scene, screen: .init()) == .noelArrival(year: 2026))
+        model.select(.noelAbuse)
+        #expect(model.drawnTheme == .noelAbuse && !model.suppressesOverlays && model.snowFalls)
+        model.select(nil)
+        #expect(model.drawnTheme == nil && model.suppressesOverlays)
     }
 
     @Test func theAppAsksTheThemeModelAndGatesTheCrossingLayers() throws {

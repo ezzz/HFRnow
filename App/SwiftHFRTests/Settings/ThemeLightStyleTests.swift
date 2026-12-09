@@ -147,10 +147,8 @@ struct ThemeLightStyleTests {
         model.lightStyle = .doux
         #expect(store.value(for: SettingKey.lightStyle) == .doux)
         #expect(ThemeSettingsModel(store: store).lightStyle == .doux)
-        // Legacy draws legacy's white whatever is stored (#1842); another theme's appearance carries the stored style again.
+        // The stored style is drawn under no theme (#1842).
         #expect(model.appearance.lightStyle == .blanc)
-        model.select(model.catalog.theme(id: "og-gris"))
-        #expect(model.appearance.lightStyle == .doux)
     }
 
     @Test func anUnknownStoredLightStyleReadsAsBlanc() {
