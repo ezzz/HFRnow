@@ -48,11 +48,12 @@ enum OrientationPolicy {
     static func supported(
         idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom,
         store: any SettingsStore = UserDefaultsSettingsStore(),
-        expanded: Bool = showsExpandedPhoneLayout()
+        expanded: Bool = showsExpandedPhoneLayout(),
+        composing: Bool = composerLocks > 0
     ) -> UIInterfaceOrientationMask {
         supported(
             idiom: idiom, rotationAllowed: store.value(for: SettingKey.landscapeMode) != .none, expanded: expanded,
-            composing: composerLocks > 0
+            composing: composing
         )
     }
 
