@@ -265,7 +265,7 @@ struct ListDensityMarginsTests {
         return nil
     }
 
-    @Test("In compact, a search result's text sits near 7 pt from the card, 9 pt closer than in regular")
+    @Test("In compact, a search result's text sits near 7 pt from the card, as much closer than in regular as the insets differ (11 pt)")
     func searchResultsFollowTheDensity() async {
         let regular = await searchRowTextInset(.regular)
         let compact = await searchRowTextInset(.compact)
@@ -273,7 +273,10 @@ struct ListDensityMarginsTests {
             Issue.record("no ink found: regular \(String(describing: regular)), compact \(String(describing: compact))")
             return
         }
-        #expect(abs((regular - compact) - 9) <= 1, "regular \(regular), compact \(compact)")
+        // The rows' inner margins differ by 18 - 7 (#1677: regular is legacy's 12 + 6, `Favorites.swift:188-215, 1135` @ 87fe0d1c;
+        // it was 16, so the gap was 9).
+        let gap = ListDensity.regular.rowInsets.leading - ListDensity.compact.rowInsets.leading
+        #expect(abs((regular - compact) - gap) <= 1, "regular \(regular), compact \(compact), insets differ by \(gap)")
         #expect(compact <= 9, "compact \(compact)")
     }
 }
