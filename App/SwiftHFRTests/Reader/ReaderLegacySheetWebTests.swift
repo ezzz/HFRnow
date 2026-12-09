@@ -68,7 +68,8 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
     }
 
     /// Legacy's rule is the header's 1 px top border in `textColor2`, none below the message (`style-liste-light.css:153-160`,
-    /// `ThemeColors.m:251-257`); an own post keeps legacy's 2 px bar in the full accent (`:606-612`), not `--me-bar`.
+    /// `ThemeColors.m:251-257`); an own post keeps legacy's 2 px bar in the full accent (`:606-612`), not
+    /// `--me-bar`, one straight line: the header and the content span the same width (`:153-160, 180-192`).
     @Test(arguments: [(UIUserInterfaceStyle.light, "rgb(224, 224, 224)"), (.dark, "rgb(60, 60, 60)")])
     func theRuleIsLegacysGreyAtTheTopAndAnOwnPostHasTheAccentBar(system: UIUserInterfaceStyle, grey: String) async {
         let (controller, recorder) = makeController(transport: imageTransport())
@@ -91,12 +92,14 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
             const style = (selector) => getComputedStyle(document.querySelector(selector));
             const header = style('.header'), content = style('.content');
             const article = style('article.message');
+            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+            const aligned = box('.header').left === box('.content').left && box('.header').right === box('.content').right;
             return JSON.stringify([header.borderTopWidth, header.borderTopColor, article.borderBottomWidth,
                                    header.borderLeftWidth, String(header.borderLeftColor === action ? 1 : 0),
-                                   String(content.borderLeftColor === action ? 1 : 0)]);
+                                   String(content.borderLeftColor === action ? 1 : 0), String(aligned ? 1 : 0)]);
             """
         let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
         let seen = (try? JSONDecoder().decode([String].self, from: Data(json.utf8))) ?? []
-        #expect(seen == ["1px", grey, "0px", "2px", "1", "1"], "seen: \(json)")
+        #expect(seen == ["1px", grey, "0px", "2px", "1", "1", "1"], "seen: \(json)")
     }
 }

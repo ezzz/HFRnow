@@ -70,13 +70,29 @@
 :root:not([data-app-theme]) .message .byline {
   padding-top: var(--message-header-left-margin-top);
 }
+/* The content spans the message like the header (`.message .content`, `style-liste-light.css:180-192`: no side margin or padding of its
+   own), so its background and its own / love bar run edge to edge and line up with the header's bar. The text keeps its place: the
+   article's `--edge` and the style's inset (`--text-inset`, which counts a 2 px bar, taken off for an own or love post). */
 :root:not([data-app-theme]) .message .content {
+  margin: 0 calc(-1 * var(--edge));
   padding-top: var(--message-content-padding-top);
+  padding-left: calc(var(--edge) + var(--text-inset));
+  padding-right: calc(var(--edge) + var(--text-right));
+}
+:root:not([data-app-theme]) .message.me .content,
+:root:not([data-app-theme]) .message.whitelist .content {
+  padding-left: calc(var(--edge) + var(--text-inset) - 2px);
+}
+/* In a blocklisted post the content sits in a block with no side padding: it keeps the article's side margin, as the header does. */
+:root:not([data-app-theme]) .message.blocked .content {
+  margin: 0 var(--edge);
+  padding-left: var(--text-inset);
+  padding-right: var(--text-right);
 }
 
 /* The new-message line (operator, 2026-12-09, #1832: GAP-807 / GAP-1681 do not apply under Legacy): legacy's own, `.separator1`,
    `style-liste-light.css:134-136`, a 2 px solid line in both looks, no label and no margin (`--color-separator-new-message` is the pseudo
-   grey at 50 %, `ObjCTopicHTMLRenderer.m:60, 93`, here `--secondary`, as `reader.css` already does), and the next message's rule sits 5 px below it (`:153-161`). */
+   grey at 50 %, `ObjCTopicHTMLRenderer.m:60, 93`, here `--secondary`, as `reader.css` already does), and the next message's rule sits directly under it (`:153-161`). */
 :root:not([data-app-theme]) .separator1 {
   margin: 0;
   border-top: 2px solid var(--separator-new);

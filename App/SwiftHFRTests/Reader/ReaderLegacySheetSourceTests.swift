@@ -114,6 +114,9 @@ struct ReaderLegacySheetSourceTests {
         // The paddings and the pseudo's top margin are the variables' (`:221`, `:310`).
         let content = try #require(Self.body(of: ":root:not([data-app-theme]) .message .content", in: sheet))
         #expect(content.contains("padding-top: var(--message-content-padding-top)"))
+        // The content spans the message like the header (`style-liste-light.css:180-192`): same negative margin, text kept in place.
+        #expect(content.contains("margin: 0 calc(-1 * var(--edge))"))
+        #expect(content.contains("padding-left: calc(var(--edge) + var(--text-inset))"))
         let byline = try #require(Self.body(of: ":root:not([data-app-theme]) .message .byline", in: sheet))
         #expect(byline.contains("padding-top: var(--message-header-left-margin-top)"))
     }
