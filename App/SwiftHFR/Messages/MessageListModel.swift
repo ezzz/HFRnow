@@ -22,7 +22,7 @@ final class MessageListModel: PagedList {
         // messages and never opens under a page a link had pushed (#1533).
         didSet {
             readerSlot.selectionChanged(to: selected?.id)
-            conversationChanged(from: oldValue, to: selected) // EXPERIMENTAL(mpDarkTopic, #858): sends the flags reading moved.
+            conversationChanged(from: oldValue, to: selected) // Sends the flags reading moved (#858, #1727).
         }
     }
 
@@ -240,10 +240,11 @@ final class MessageListModel: PagedList {
     /// Where a row opens: the page of its latest message (legacy tap, `HFRMPViewController.m:255`), so a conversation with
     /// new messages shows them. MP rows carry no HFR flag link (`sujetCase5` is empty, `R13u1`). The reader then opens at the
     /// page's last message, as the link's `#bas` does in legacy (`OnlineMessagesTableViewController.m:1838,2050`). A row
-    /// without a usable latest-message link opens like any topic row. With « MP multiples → dark topic » on, a group row with
-    /// a position opens there (legacy `HFRMPViewController.m:228-251`, `Common.swift:2738-2742` @ 87fe0d1c; #858).
+    /// without a usable latest-message link opens like any topic row. A group row with a position opens there: the stored flag
+    /// whenever MP storage is on, the app's own position too with « MP multiples → dark topic » on (legacy
+    /// `HFRMPViewController.m:228-251`, `Common.swift:2738-2742` @ 87fe0d1c; #858, #1727).
     private func openingTarget(of thread: PrivateMessageThread) -> (target: ReaderTarget, fromLatestMessage: Bool)? {
-        if let opening = positionOpening(of: thread) { return opening } // EXPERIMENTAL(mpDarkTopic, #858): replaces the latest.
+        if let opening = positionOpening(of: thread) { return opening } // The flag's page, not the latest message (#858, #1727).
         if let last = thread.summary.lastPost?.path,
            let target = ReaderTarget(link: last, fallbackTopic: thread.summary.topicID) {
             return (target, true)

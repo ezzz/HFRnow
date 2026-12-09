@@ -130,6 +130,7 @@ struct FilteredPostsView: View {
                 }
             }
         }
+        .modifier(ReaderSideColumnBackground()) // the bars' side column takes the page's background (#1808)
         .navigationTitle(model.title)
         .navigationSubtitle(model.result?.subtitle ?? "")
         .navigationBarTitleDisplayMode(.inline)

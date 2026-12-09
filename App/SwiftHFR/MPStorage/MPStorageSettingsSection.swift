@@ -74,7 +74,7 @@ enum MPStorageFunctionInfo {
         switch function {
         case .ignoreList: "Liste noire partagée"
         case .bookmarks: "Favoris de messages"
-        case .mpFlags: MPDarkTopic.title
+        case .mpFlags: "Position des MP multiples (⚑)"
         }
     }
 
