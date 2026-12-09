@@ -19,7 +19,8 @@ final class NavigationModel {
     }
     /// Options of the favourites lists (LOT-124); nil on the Catégories tab.
     let favorites: FavoritesOptionsModel?
-    /// The account's super-favourites for every list's swipe and menu (#869), the Catégories tab included; `favorites` when nil.
+    /// The account's super-favourites for every list's menu and VoiceOver actions (#869, #1691), the Catégories tab included;
+    /// `favorites` when nil.
     let superFavorites: FavoritesOptionsModel?
     /// The Tous / Favoris / Suivis / Lus choice of the category lists; nil where the tab has none (Favoris).
     let topicFilter: TopicFilterModel?

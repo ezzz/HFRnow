@@ -5,7 +5,8 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// #869: the favourite and super-favourite swipes of the search results, through the topic lists' own flag mechanism.
+/// #869, #1691: the favourite and super-favourite actions of the search results (the swipe holds the favourite only), through
+/// the topic lists' own flag mechanism.
 @MainActor
 struct SearchFlagSwipeTests {
     private func model(writer: FakeFlagWriter?, supers: FavoritesOptionsModel? = favoritesOptions()) -> ForumSearchModel {
