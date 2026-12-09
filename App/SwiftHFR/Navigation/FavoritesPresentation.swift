@@ -79,6 +79,7 @@ enum FavoritesPresentation {
     /// Whether a favourites row shows as unread: its flag is pages behind the end of the topic, which is the badge the row draws
     /// (`TopicRowCues.unreadPages`, legacy `unreadCount` = `maxTopicPage - curTopicPage`, `Favorites.swift:1096-1100` @ 87fe0d1c, badge
     /// only above 0, `:1130-1131`). Favourites rows carry no `sujetCase1` marker (`readState` is `.unknown`), so that is the state to use.
+    /// This is « Non lu » and « Non lus »; the title weight follows the flag link instead (`TopicRowCues.isUnread`, #1711, #1827).
     static func isUnread(_ topic: TopicSummary) -> Bool {
         TopicRowCues.unreadPages(topic) != nil
     }

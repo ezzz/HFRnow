@@ -50,6 +50,18 @@ enum TopicRowCues {
         }
     }
 
+    /// Whether the row says « Non lu » (VoiceOver, the dense row's dot): a forum row by its marker, a flags or favourites row by its
+    /// pages-behind capsule, the rule of « Non lus » (`FavoritesPresentation.isUnread`); `markedRead` clears it. Apart
+    /// from the title weight (`isUnread`), which follows the flag link as legacy; #1827 decides the filter.
+    static func announcesUnread(_ topic: TopicSummary, markedRead: Bool) -> Bool {
+        guard !markedRead else { return false }
+        switch topic.readState {
+        case .unread: return true
+        case .unknown: return FavoritesPresentation.isUnread(topic)
+        case .read: return false
+        }
+    }
+
     /// "⚑ cur / max", with legacy's "≣" for a poll, when the flagged row's page is known and within the topic (legacy `pageLabel`).
     static func pageFooter(_ topic: TopicSummary) -> String? {
         guard topic.flagPath != nil, let current = topic.currentPage, current > 0, current <= topic.pageCount else { return nil }

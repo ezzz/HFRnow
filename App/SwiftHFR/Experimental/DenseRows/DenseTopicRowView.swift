@@ -30,7 +30,7 @@ struct DenseTopicRowView: View {
         HStack(alignment: .top, spacing: scale.scaled(dynamicType * 8)) {
             // EXPERIMENTAL(denseRows, #905): the unread dot and the flag icon before the title, in place of the legacy rows of
             // #817 (`LegacyTopicRowView`, the default), read at `TopicRowStyle.current`.
-            if isUnread { UnreadDotMark() }
+            if TopicRowCues.announcesUnread(topic, markedRead: markedRead) { UnreadDotMark() }
             if isSuperFavorite {
                 Image(systemName: "star.circle.fill").foregroundStyle(.orange)
                     .scaledFont(density.titleStyle).accessibilityLabel("Super favori")

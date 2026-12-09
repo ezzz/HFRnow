@@ -106,4 +106,14 @@ extension TopicRowActionsTests {
         model.markOpened(plain)
         #expect(!model.isMarkedRead(plain))
     }
+
+    /// #1711 round 3: a caught-up favourite is bold (flag link) but does not say « Non lu », as « Non lus » (pages behind) hides it.
+    @Test func aCaughtUpFavouriteIsBoldButNotAnnouncedUnread() {
+        let caughtUp = favouriteRow(1, behind: 0)
+        let behind = favouriteRow(2, behind: 2)
+        #expect(TopicRowCues.isUnread(caughtUp, markedRead: false) && !TopicRowCues.announcesUnread(caughtUp, markedRead: false))
+        #expect(TopicRowCues.announcesUnread(behind, markedRead: false) && !TopicRowCues.announcesUnread(behind, markedRead: true))
+        #expect(TopicRowCues.announcesUnread(flaggedTopic(3, read: .unread), markedRead: false))
+        #expect(!TopicRowCues.announcesUnread(flaggedTopic(4, read: .read), markedRead: false))
+    }
 }

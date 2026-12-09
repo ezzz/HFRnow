@@ -128,7 +128,10 @@ struct TopicListView: View {
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
-        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in open?(topic, opening) })
+        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
+            model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
+            open?(topic, opening)
+        })
     }
 
     /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
