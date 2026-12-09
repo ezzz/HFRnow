@@ -80,7 +80,7 @@ final class ForumSearchModel {
     /// The flag state of the results (#869): the swipes go through the topic lists' own mechanism. This model is never loaded.
     /// The search runs without cookies (`GlobalSearchFlow`, `AnonymousTransport`), so no result says whether it is already a
     /// favourite: adding one could move an existing favourite to the last message. Until the operator decides, results offer
-    /// only the super favourite (`offersFavoriteWrites`); what a swipe confirmed is kept across searches once they do.
+    /// only the super favourite (`offersFavoriteWrites`); what a row action confirmed is kept across searches once they do.
     let rowFlags: TopicListModel
     /// Whether results offer « Ajouter aux favoris » and the removal; off: the favourite state of a result is unknown (#869).
     static let offersFavoriteWrites = false

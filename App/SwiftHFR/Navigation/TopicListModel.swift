@@ -104,7 +104,7 @@ final class TopicListModel: PagedList {
 
     /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists.
     let favorites: FavoritesOptionsModel?
-    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the swipe and the menu
+    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the menu and VoiceOver
     /// entry but leave the row's look as legacy's (`isSuperFavorite` reads `favorites`).
     let superFavoriteOptions: FavoritesOptionsModel?
     /// The flag writes of the current account (LOT-125); nil when logged out, which hides "Supprimer".
@@ -266,7 +266,7 @@ final class TopicListModel: PagedList {
     /// Favourites refresh on their own only with "Actualisation automatique" (`favorites_auto_refresh`, legacy default off):
     /// otherwise the list is refreshed by pull or by the refresh action.
     func onAppear() async {
-        // The super-favourites too on a forum list (#869): its swipe label reads them.
+        // The super-favourites too on a forum list (#869): its menu label reads them.
         await superFavoriteOptions?.reload()
         if loader.value == nil {
             await loadIfNeeded()
