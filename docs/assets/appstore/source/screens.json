@@ -1,0 +1,28 @@
+{
+  "comment": "The screens, their order and their French captions (operator decisions of 2026-12-09, #1381). In a caption, *word* takes the accent colour and | breaks the line. `ink` alternates the three backgrounds. A capture is read from captures/<size id>/<id>.png. A screen with `sizes` exists only at those sizes (the two-column screen needs a wide display); the others exist at every size. `layout: hero` sets the first card in type larger than the other captions, each sentence wrapping (see frame.html). `span: left|right` marks two neighbouring cards that show one slab that holds both captures side by side and straddles the seam (left card first); each card keeps its own whole capture.",
+  "specification": "https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/ (read 2026-12-09)",
+  "sizes": [
+    { "id": "iphone-large", "width": 1320, "height": 2868, "row": "iPhone with Dynamic Island (large display)", "render": true },
+    { "id": "iphone-medium", "width": 1206, "height": 2622, "row": "iPhone with Dynamic Island (medium display): the required iPhone size", "render": true },
+    { "id": "ipad-13", "width": 2064, "height": 2752, "row": "iPad 13\" display: required if the app runs on iPad", "render": true },
+    { "id": "duo-outer", "width": 1398, "height": 2034, "row": "iPhone Duo, outer display", "render": true },
+    { "id": "duo-inner", "width": 2007, "height": 2853, "row": "iPhone Duo, inner display", "render": true }
+  ],
+  "screens": [
+    { "id": "01-hero", "kicker": "Forum HFR", "caption": "Le forum de\u00a01997, après\u00a030\u00a0ans…|l'app en *Swift*, en\u00a0*2027.*", "ink": "orange", "layout": "hero" },
+    { "id": "02-categories", "kicker": "Catégories", "caption": "HFR en|*Swift natif.*", "ink": "paper" },
+    { "id": "03-topic", "kicker": "Lecture", "caption": "Lisibilité revue,|*parité gardée.*", "ink": "ink" },
+    { "id": "04-messages", "kicker": "Messages privés", "caption": "Ergonomie|*repensée.*", "ink": "paper" },
+    { "id": "05-retro-5250", "kicker": "Thème Rétro 5250", "caption": "Rétro|*5250.*", "ink": "orange" },
+    { "id": "06-theme-picker", "kicker": "Thèmes", "caption": "Nouveaux|*thèmes.*", "ink": "ink", "span": "left" },
+    { "id": "07-icon-picker", "kicker": "Icônes", "caption": "Nouvelles|*icônes.*", "ink": "ink", "span": "right" },
+    { "id": "08-large-screen", "kicker": "Grand écran", "caption": "Grand écran,|*deux colonnes.*", "ink": "paper", "sizes": ["ipad-13", "duo-inner"] }
+  ],
+  "creative_specification": "https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications (read 2026-12-09). Artwork only, no capture. The art safe area is given by Apple for the placement's resolution (centred); keep every critical element inside it.",
+  "creative": [
+    { "id": "product-page-header", "row": "Product page header: 21:9, 3840 x 1646, .png; art safe area 1646 x 661 at (1097, 493)", "width": 3840, "height": 1646,
+      "safe": { "x": 1097, "y": 493, "width": 1646, "height": 661 }, "kicker": "Forum HFR", "caption": "Le forum de\u00a01997,|après\u00a030\u00a0ans…|l'app en *Swift*,|en\u00a0*2027.*" },
+    { "id": "search-results", "row": "Search results: 3:2, 1920 x 1280 to 3840 x 2560, .jpeg/.jpg/.png; art safe area 'Max: 2168 x 1030 at (836, 765)', rendered at the maximum", "width": 3840, "height": 2560,
+      "safe": { "x": 836, "y": 765, "width": 2168, "height": 1030 }, "kicker": "Forum HFR", "caption": "Le forum de\u00a01997,|après\u00a030\u00a0ans…|l'app en *Swift*,|en\u00a0*2027.*" }
+  ]
+}
