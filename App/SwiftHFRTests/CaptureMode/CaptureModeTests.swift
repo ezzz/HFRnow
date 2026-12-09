@@ -155,13 +155,33 @@ struct CaptureModeTests {
         #expect(await accounts.forumSession.hashCheck == nil)
     }
 
+    // MARK: - What the capture environment wires
+
     @MainActor
-    @Test func theSimulatedLoginAnswersTrueOnlyInAnEnvironmentThatAsksForIt() async {
-        let session = HFRSession()
-        var environment = AppEnvironment.make(session: session, accountName: CaptureMode.accountName)
-        #expect(await environment.isLoggedIn() == false)
-        environment.simulatesLogin = true
+    @Test func theCaptureEnvironmentReadsFromTheFixturesAndOffersNothingThatSends() async throws {
+        let environment = AppEnvironment.makeCapture(session: HFRSession(), accountName: CaptureMode.accountName)
         #expect(await environment.isLoggedIn())
+        let forums = try await environment.dataSource.forumList()
+        #expect(forums.forums.count == 13)
+        #expect(environment.searchSource is UnavailableForumSearch)
+        #expect(environment.composer == nil)
+        #expect(environment.flagActions == nil)
+        #expect(environment.memberAvatars == nil)
+        #expect(environment.qualityAlertsSource == nil)
+        #expect(environment.reader.flagActions == nil)
+        #expect(environment.reader.moderatorAlerts == nil)
+        #expect(environment.reader.qualityAlerts == nil)
+        // The reader's images go through the capture transport: a forum image host is refused locally.
+        let image = try #require(URL(string: "https://forum-images.hardware.fr/images/perso/user1.gif"))
+        await #expect(throws: NetworkError.self) { try await environment.reader.imageFetcher.transport.perform(.get(image)) }
+    }
+
+    @MainActor
+    @Test func anEnvironmentOutsideCaptureModeIsNotSimulated() async {
+        let environment = AppEnvironment.make(session: HFRSession(), accountName: CaptureMode.accountName)
+        // The test process has no `-captureMode` argument.
+        #expect(await environment.isLoggedIn() == false)
+        #expect(environment.simulatesLogin == false)
     }
 }
 #endif

@@ -31,7 +31,7 @@ private struct CaptureSessionCheck: SessionChecking {
 }
 
 /// Never downloads an avatar.
-private struct CaptureAvatars: AvatarLoading {
+struct CaptureAvatars: AvatarLoading {
     func avatarData(at url: URL) async -> Data? { nil }
 }
 

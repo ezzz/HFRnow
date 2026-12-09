@@ -52,7 +52,36 @@ struct AppEnvironment {
         session: HFRSession, accountName: String?, avatarRefresh: AvatarRefresh? = nil,
         privateMessageCount: PrivateMessageCount? = nil
     ) -> AppEnvironment {
-        let transports = Transports(session: session)
+        #if DEBUG
+        let isCapture = CaptureMode.isActive
+        #else
+        let isCapture = false
+        #endif
+        return build(
+            session: session, accountName: accountName, avatarRefresh: avatarRefresh, count: privateMessageCount, isCapture: isCapture
+        )
+    }
+
+    /// The forum search of this environment: none in the capture mode, which sends no request (#1826).
+    var searchSource: any ForumSearchSource {
+        #if DEBUG
+        if simulatesLogin { return UnavailableForumSearch() }
+        #endif
+        return LiveForumSearchSource(session: session)
+    }
+
+    #if DEBUG
+    /// The environment of the capture mode (#1826), whatever the launch arguments: tests build it to check what it wires.
+    static func makeCapture(session: HFRSession, accountName: String?) -> AppEnvironment {
+        build(session: session, accountName: accountName, avatarRefresh: nil, count: nil, isCapture: true)
+    }
+    #endif
+
+    private static func build(
+        session: HFRSession, accountName: String?, avatarRefresh: AvatarRefresh?, count privateMessageCount: PrivateMessageCount?,
+        isCapture: Bool
+    ) -> AppEnvironment {
+        let transports = Transports(session: session, isCapture: isCapture)
         let fetcher = transports.fetcher
         let source = LiveForumDataSource(fetcher: fetcher, transport: transports.pages)
         NetworkMonitor.start()
@@ -60,14 +89,14 @@ struct AppEnvironment {
         // One held list per account for every window (LOT-146), one stream per window.
         let blocklistChanges = accountName.map { BlocklistChangeLog(held: .shared(for: $0)) }
         // Every page read hands its authors' avatars to the cache (GAP-230); each write refreshes the MP rows.
-        let avatars = AvatarStore.live(refresh: avatarRefresh)
+        let avatars = transports.isCapture ? transports.avatarStore(refresh: avatarRefresh) : AvatarStore.live(refresh: avatarRefresh)
         let pages = AvatarFillingTopicPageSource(
             base: RefreshingTopicPageSource(
                 base: LiveTopicPageSource(fetcher: fetcher, session: transports.pages, normalizer: LiveContentNormalizer()), lists: lists
             ),
             store: avatars
         )
-        let flagActions = accountName == nil ? nil : TopicFlagActions(writer: LiveTopicFlagWriter(session: session))
+        let flagActions = accountName == nil || transports.isCapture ? nil : TopicFlagActions(writer: LiveTopicFlagWriter(session: session))
         let reader = readerServices(
             transports: transports, accountName: accountName, lists: lists, flagActions: flagActions, blocklistChanges: blocklistChanges
         )
@@ -77,7 +106,8 @@ struct AppEnvironment {
             privateMessages: LivePrivateMessageSource(
                 fetcher: fetcher, storagePost: LivePrivateMessageSource.locatedStoragePost(of: accountName)
             ),
-            composer: .live(session: session, account: accountName),
+            // Capture mode: nothing that writes to the forum nor downloads smileys from it (#1826).
+            composer: transports.isCapture ? nil : .live(session: session, account: accountName),
             // The same lists as the reader's, refreshed at the start of each run (a run can start from a topic list, with no reader
             // load before it).
             filteredPosts: .live(
@@ -117,10 +147,10 @@ struct AppEnvironment {
             pseudoLists: PseudoListManager(
                 store: PseudoListsSnapshot.liveStore, account: accountName, snapshot: lists, blocklistChanges: blocklistChanges
             ),
-            moderatorAlerts: accountName == nil ? nil : LiveModeratorAlerter(session: session),
+            moderatorAlerts: accountName == nil || transports.isCapture ? nil : LiveModeratorAlerter(session: session),
             moderatorAlertMail: ModeratorAlertMail.address(from: Bundle.main.infoDictionary ?? [:])
         )
-        reader.qualityAlerts = LiveQualityAlertsSource.services(
+        reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
             from: Bundle.main.infoDictionary ?? [:], pseudo: accountName, settings: UserDefaultsSettingsStore()
         )
         return reader
@@ -147,9 +177,9 @@ struct AppEnvironment {
         let images: any HTTPTransport
         let isCapture: Bool
 
-        init(session: HFRSession) {
+        init(session: HFRSession, isCapture: Bool) {
             #if DEBUG
-            if CaptureMode.isActive {
+            if isCapture {
                 let capture = CaptureTransport()
                 self.init(
                     session: session, fetcher: PageFetcher(session: capture, anonymous: capture), pages: capture, images: capture,
@@ -162,6 +192,15 @@ struct AppEnvironment {
                 session: session, fetcher: PageFetcher(session: session), pages: session, images: ReaderImageFetcher.sharedTransport,
                 isCapture: false
             )
+        }
+
+        /// The avatar cache of a capture: it never downloads.
+        func avatarStore(refresh: AvatarRefresh?) -> AvatarStore {
+            #if DEBUG
+            return .live(refresh: refresh, loader: CaptureAvatars())
+            #else
+            return .live(refresh: refresh)
+            #endif
         }
 
         private init(session: HFRSession, fetcher: PageFetcher, pages: any HTTPTransport, images: any HTTPTransport, isCapture: Bool) {

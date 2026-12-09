@@ -96,6 +96,8 @@ def topic_list():
         row = row.replace("9800006", str(number)).replace("Sujet n°" + str(number), "Sujet n°" + str(number))
         row = re.sub(r'class="cCatTopic">\d+</a>', f'class="cCatTopic">{pages}</a>', row)
         row = row.replace("user9", author).replace("user10", last)
+        row = re.sub(r'(<td class="sujetCase7">)\d+', lambda m: m.group(1) + str(pages * 40 + index * 3), row)
+        row = re.sub(r'(<td class="sujetCase8">)\d+', lambda m: m.group(1) + str(pages * 900 + index * 111), row)
         row = re.sub(r"\d\d-\d\d-\d{4}(&nbsp;|\s)à(&nbsp;|\s)\d\d:\d\d", f"{date}&nbsp;à&nbsp;{18 - index % 9:02d}:{10 + index * 4 % 50:02d}", row)
         built.append(row)
     return strip_scripts(head + "".join(built) + tail)
@@ -129,6 +131,10 @@ def message_blocks(page):
 
 def rewrite_block(block, old_pseudo, new_pseudo, text, number, old_number):
     block = block.replace(old_pseudo, new_pseudo).replace(old_number, str(number))
+    # No id of the source topic survives, and each message has its own author id and time.
+    seq = (number % 97) + 1
+    block = block.replace("1711", "9800101").replace("910001", str(910000 + int(new_pseudo[4:] or 0)))
+    block = block.replace("22:13:23", f"{20 + seq % 3:02d}:{seq % 60:02d}:{(seq * 7) % 60:02d}")
     block = re.sub(r'<div id="para' + str(number) + r'">.*?</div></td></tr></table>',
                    f'<div id="para{number}"><p>{text}<div style="clear: both;"> </div></p></div></td></tr></table>', block, flags=re.S)
     # No remote image and no mood in a capture: the avatar cell and the mood line go.
