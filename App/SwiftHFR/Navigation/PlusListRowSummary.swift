@@ -1,16 +1,26 @@
+import Foundation
 import HFRModels
 
-// Port of HFRswift/Swift/BookmarksPlusView.swift (`makeTopic(from:)`, `:133-143`) and HFRswift/Swift/AQPlusView.swift (`topic(for:)`)
-// @ 87fe0d1c. Differences: the topic number comes from the row's link when the router reads one (legacy kept only the URL);
-// a page count of 1 and no last post, as legacy's `maxTopicPage = 1` (#1710).
+// Port of HFRswift/Swift/BookmarksPlusView.swift (`makeTopic(from:)`, `:139-149`) and HFRswift/Swift/AQPlusView.swift (`topic(for:)`,
+// `:370-380`, `pageNumber(for:)`) @ 87fe0d1c. Differences: the topic number comes from the row's link when the router reads one
+// (legacy kept only the URL); « Première page » opens page 1 (legacy's `aURLOfFirstPage ?? aURL` reopened the row's own page).
 /// The topic row a Bookmarks or Alertes Qualitay row stands for, so the shared quick-action menu (`TopicRowMenu`,
-/// `.plusList`) reads it as it reads every other row.
+/// `.plusList`) reads it as it reads every other row (#1710).
 enum PlusListRow {
-    /// A row titled `title` whose message is at `link`; `target` is what the router read from that link.
-    static func summary(title: String, link: String, target: ReaderTarget?) -> TopicSummary {
+    /// A row titled `title` whose message is at `link`; `target` is what the router read from that link; `page` the topic page
+    /// the link names, which stands for the row's whole page count as in legacy (`curTopicPage = maxTopicPage = page`): a bookmark
+    /// has none (1), an alert has its message's.
+    static func summary(title: String, link: String, target: ReaderTarget?, page: Int = 1) -> TopicSummary {
         var topicID: TopicID?
         if let target, case .topic(let id) = target.source { topicID = id }
-        return TopicSummary(topicID: topicID, title: title, path: link, pageCount: 1, lastPagePath: link, currentPage: 1)
+        return TopicSummary(topicID: topicID, title: title, path: link, pageCount: page, lastPagePath: link, currentPage: page)
+    }
+
+    /// The page a link names: its `page` parameter, else the `_<page>.htm` of a canonical path, else 1 (legacy `pageNumber(for:)`).
+    static func page(of url: URL) -> Int {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        if let text = QueryParameter.single("page", in: items), let page = PositiveInteger.parse(text) { return page }
+        return CanonicalTopicPath(path: url.path(percentEncoded: true))?.page ?? 1
     }
 }
 
@@ -22,8 +32,8 @@ extension BookmarkList {
 }
 
 extension QualityAlertsModel.Row {
-    /// The row an alert stands for (`PlusListRow`): the reported message's link.
+    /// The row an alert stands for (`PlusListRow`): the reported message's link, with the page that link names.
     var summary: TopicSummary {
-        PlusListRow.summary(title: title, link: item.link.absoluteString, target: target)
+        PlusListRow.summary(title: title, link: item.link.absoluteString, target: target, page: PlusListRow.page(of: item.link))
     }
 }

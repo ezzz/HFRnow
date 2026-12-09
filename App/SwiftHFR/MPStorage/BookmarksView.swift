@@ -77,7 +77,7 @@ struct BookmarksView: View {
             ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
                     .buttonStyle(.plain)
-                    // The quick actions of every topic row (#1710, legacy `.generic`): « Première page », « Copier le lien ».
+                    // The quick actions of every topic row (#1710, legacy `.generic`, `TopicQuickActions.menu`).
                     .contextMenu { rowMenu(bookmark) }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)

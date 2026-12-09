@@ -122,8 +122,9 @@ enum TopicRowMenuContext: Equatable {
     /// list's source (the flags list opens the last page, the others the last post's link).
     case topicList(TopicSource)
     /// Legacy `.generic`: the Bookmarks and Alertes Qualitay rows (`BookmarksPlusView.swift:189-203`, `AQPlusView.swift:401-416`
-    /// @ 87fe0d1c, #1710). Their row has no page count and no last post (legacy faked one page), so only « Première page » and
-    /// « Copier le lien » can run.
+    /// @ 87fe0d1c, #1710). Their row has no last post, and its page count is the page of its own message (legacy
+    /// `curTopicPage = maxTopicPage`), so its « Dernière page » and « Dernière réponse » only reopened that page: left out. The
+    /// page picker needs more than one page.
     case plusList
 }
 
@@ -135,12 +136,13 @@ extension TopicQuickActions {
         var entries: [TopicRowMenuEntry] = []
         if context == .globalSearch, let opening = searchMatch(of: topic) { entries.append(.searchMatch(opening)) }
         if let opening = firstPage(of: topic) { entries.append(.firstPage(opening)) }
-        // A Plus list's row knows no page count (« Dernière page » would be the first) and no last post.
+        // A Plus list's row has no last post and no pages beyond its own message's: no « Dernière page » nor « Dernière réponse », and
+        // « Page numéro… » only when there is more than page 1 to go to.
         if context != .plusList {
             if let opening = lastPage(of: topic) { entries.append(.lastPage(opening)) }
             if let opening = lastReplyOpening(of: topic, in: context) { entries.append(.lastReply(opening)) }
-            if page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
         }
+        if context != .plusList || topic.pageCount > 1, page(suggestedPage(of: topic), of: topic) != nil { entries.append(.pagePrompt) }
         if let link = link(of: topic) { entries.append(.copyLink(link)) }
         return entries
     }
