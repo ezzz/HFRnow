@@ -13,7 +13,8 @@
     "docs/DECISIONS.md",
     "docs/compliance/TEMPLATE.md",
     "scripts/local-check.sh",
-    "docs/diagrams/architecture.*"
+    "docs/diagrams/architecture.*",
+    ".harness/scripts/merge-gate.py"
   ],
   "protected_branches": [
     "master",
