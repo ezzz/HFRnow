@@ -29,11 +29,20 @@ struct LegacyTopicRowView: View {
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
+    /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
+    /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
+    /// marked read in the app is not, nor a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). It is the weight
+    /// only: « Non lu » still follows `isUnread`. A row opened from the list is not yet visited here (no local viewed state; GAP-026).
+    static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
+        let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
+        return topic.readState == .read || markedRead || noFlagLink ? .regular : .semibold
+    }
+
     var body: some View {
         // The shared title + info line row (#1551). The pin and lock stay before the title at every size (`stacksLead: false`), the
         // title keeps its fixed two lines (`titleLines`: a density difference awaiting the operator, #1551).
         TitledInfoRow(
-            title: topic.displayTitle, titleWeight: isUnread ? .semibold : .regular, titleLines: 2,
+            title: topic.displayTitle, titleWeight: Self.titleWeight(for: topic, markedRead: markedRead), titleLines: 2,
             info: RowInfo(
                 leading: TopicRowInfoLine.leading(topic, showsFlag: showsFlag),
                 leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag), leadingRole: .counter,
@@ -52,6 +61,7 @@ struct LegacyTopicRowView: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityValue(spokenState)
+        // Kept for a row hosted without the list's `densityRowInsets()`; the list's call site overrides it.
         .listRowInsets(density.rowInsets)
     }
 }

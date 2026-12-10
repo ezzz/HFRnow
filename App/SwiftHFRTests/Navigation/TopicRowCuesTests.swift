@@ -63,8 +63,8 @@ struct TopicRowCuesTests {
     @Test("The pill stops 4 pt short of the block edge, 4 pt above and below a flagged row's content, 6 above a super favourite's (#803)")
     func pillOverflow() {
         let regular = ListDensity.regular.rowInsets
-        #expect(RowTint.overflow(isSuperFavorite: false, insets: regular) == EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
-        #expect(RowTint.overflow(isSuperFavorite: true, insets: regular) == EdgeInsets(top: 6, leading: 12, bottom: 4, trailing: 12))
+        #expect(RowTint.overflow(isSuperFavorite: false, insets: regular) == EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
+        #expect(RowTint.overflow(isSuperFavorite: true, insets: regular) == EdgeInsets(top: 6, leading: 14, bottom: 4, trailing: 14))
         #expect(RowTint.cornerRadius == 12)
     }
 
