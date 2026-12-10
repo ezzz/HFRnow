@@ -255,15 +255,17 @@ def workflow_suites(http, repo, sha):
         runs = paged(http, f"/repos/{repo}/actions/runs?head_sha={sha}&per_page={PER_PAGE}", key="workflow_runs")
     except FetchError:
         return {}
-    return {r.get("check_suite_id"): (r.get("workflow_id"), r.get("event")) for r in runs if r.get("check_suite_id")}
+    return {r.get("check_suite_id"): (r.get("workflow_id"), r.get("event"))
+            for r in runs if isinstance(r, dict) and r.get("check_suite_id")}
 
 
 def check_ci(http, repo, sha):
     """(state, detail) of CI on `sha`: check runs and commit statuses."""
-    red, pending, errors, seen = [], [], [], 0
+    red, pending, errors, seen, suites = [], [], [], 0, None
     try:
+        suites = workflow_suites(http, repo, sha)
         runs = latest_check_runs(paged(http, f"/repos/{repo}/commits/{sha}/check-runs?per_page={PER_PAGE}", key="check_runs"),
-                                workflow_suites(http, repo, sha))
+                                 suites)
         seen += len(runs)
         for r in runs:
             if r.get("status") != "completed":
@@ -285,6 +287,8 @@ def check_ci(http, repo, sha):
         errors.append(str(e))
     if red or pending:
         parts = ([f"red: {', '.join(red)}"] if red else []) + ([f"not finished: {', '.join(pending)}"] if pending else [])
+        if suites == {}:
+            parts.append("workflow runs unreadable: each check suite counted apart, so an older failure may still show")
         return MISSING, "; ".join(parts)
     if errors:
         return UNCHECKED, "; ".join(errors)

@@ -337,6 +337,20 @@ class LatestCheckRunTests(unittest.TestCase):
         self.assertEqual(state, gate.MISSING)
         self.assertIn("not finished: App build + tests", detail)
 
+    def test_unreadable_workflow_runs_are_named_in_the_detail(self):
+        state, detail = self.state([self.check_run(1, "failure", "2026-12-10T09:00:00Z", suite=301),
+                                    self.check_run(2, "success", "2026-12-10T10:00:00Z", suite=302)])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("workflow runs unreadable", detail)
+
+    def test_a_malformed_workflow_run_is_ignored(self):
+        runs = [self.check_run(1, "failure", "2026-12-10T09:00:00Z", suite=201),
+                self.check_run(2, "success", "2026-12-10T10:00:00Z", suite=202)]
+        workflow_runs = ["junk", {"check_suite_id": 201, "workflow_id": 9, "event": "pull_request"},
+                         {"check_suite_id": 202, "workflow_id": 9, "event": "pull_request"}]
+        state, detail = self.state(runs, workflow_runs)
+        self.assertEqual(state, gate.OK, detail)
+
 
 if __name__ == "__main__":
     unittest.main()
