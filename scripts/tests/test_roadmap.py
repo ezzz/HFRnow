@@ -1097,6 +1097,11 @@ class WeeklyCounts(unittest.TestCase):
         self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
         out = build.slide_experimental({"captures": {"modernComposer": "assets/x.png"}})
         self.assertIn('src="assets/x.png"', out)
+        self.assertIn('<div class="ph cap"><img src="assets/x.png"', out)  # a capture: unframed
+        self.assertIn('<div class="ph">', out)  # a screen plan keeps the phone frame
+        # a capture may be a crop zoomed on the feature: drawn whole, never cut to the phone shape or its corners
+        self.assertRegex(build.CSS, r'\.ph\.cap\{[^}]*border-radius:0;overflow:visible')
+        self.assertIn('.ph.cap img{object-fit:contain', build.CSS)
         self.assertIn("plan d'écran", out)
         self.assertIn("bientôt", out)
         self.assertNotIn("bientôt", build.slide_experimental({"captures": {}, "thumb_tap_done": True}))
