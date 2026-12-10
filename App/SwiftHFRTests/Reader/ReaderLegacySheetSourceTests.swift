@@ -125,8 +125,8 @@ struct ReaderLegacySheetSourceTests {
         #expect(content.contains("padding-left: calc(var(--edge) + var(--text-inset))"))
         // The 2 px bar of an own or love post is inside `--text-inset`: taken off, or the text moves 2 px right.
         let scope = ":root:not([data-app-theme])"
-        let own = try #require(Self.body(of: "\(scope) .message.me .content,\n\(scope) .message.whitelist .content", in: sheet))
-        #expect(own.contains("padding-left: calc(var(--edge) + var(--text-inset) - 2px)"))
+        let barred = try #require(Self.body(of: "\(scope) .message.me .content,\n\(scope) .message.whitelist .content", in: sheet))
+        #expect(barred.contains("padding-left: calc(var(--edge) + var(--text-inset) - 2px)"))
         let byline = try #require(Self.body(of: ":root:not([data-app-theme]) .message .byline", in: sheet))
         #expect(byline.contains("padding-top: var(--message-header-left-margin-top)"))
     }
