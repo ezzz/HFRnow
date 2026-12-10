@@ -15,6 +15,16 @@ struct TopicGroup: Identifiable, Hashable, Sendable {
     var isCollapsed = false
     /// Favourites: the category the heading opens (legacy `headerTitleView`); nil on a forum list and on "Super favoris".
     var opens: TopicSource?
+    /// Favourites: on the last group, the folded categories the options hide from their place, header only (#1791); empty elsewhere.
+    var foldedSections: [FoldedSection] = []
+}
+
+/// A folded category of the favourites, listed at the bottom as a header only (#1791); a tap unfolds it.
+struct FoldedSection: Identifiable, Hashable, Sendable {
+    let id: String
+    let title: String
+    /// Topics the category holds, as its header counts them when it is unfolded.
+    let topicCount: Int
 }
 
 /// Why a list has no row, so the screen says what to do instead of showing a blank page.
@@ -104,7 +114,7 @@ final class TopicListModel: PagedList {
 
     /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists.
     let favorites: FavoritesOptionsModel?
-    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the swipe and the menu
+    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the menu and VoiceOver
     /// entry but leave the row's look as legacy's (`isSuperFavorite` reads `favorites`).
     let superFavoriteOptions: FavoritesOptionsModel?
     /// The flag writes of the current account (LOT-125); nil when logged out, which hides "Supprimer".
@@ -266,7 +276,7 @@ final class TopicListModel: PagedList {
     /// Favourites refresh on their own only with "Actualisation automatique" (`favorites_auto_refresh`, legacy default off):
     /// otherwise the list is refreshed by pull or by the refresh action.
     func onAppear() async {
-        // The super-favourites too on a forum list (#869): its swipe label reads them.
+        // The super-favourites too on a forum list (#869): its menu label reads them.
         await superFavoriteOptions?.reload()
         if loader.value == nil {
             await loadIfNeeded()

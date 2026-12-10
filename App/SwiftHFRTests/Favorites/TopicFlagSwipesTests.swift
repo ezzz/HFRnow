@@ -6,7 +6,8 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// #869: the trailing swipe names the favourite by the row's state, and the super favourite is a second action in every list.
+/// #869: the trailing swipe names the favourite by the row's state; the super favourite is an action of every list (menu and
+/// VoiceOver, not the swipe, #1691).
 @MainActor
 struct TopicFlagSwipesTests {
     /// The list kinds of the trailing swipe: a category (« Tous »), Drapeaux, Favoris.

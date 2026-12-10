@@ -30,16 +30,17 @@ struct MPDarkTopicTests {
 
     // MARK: The gate
 
-    /// Off (the default): the positions are not read, and everything else of the storage works as legacy's single switch says.
-    @Test func withTheOptionOffOnlyTheDarkTopicIsOff() async throws {
+    /// Off (the default): the app's own positions are not read, and everything else of the storage, the flags included
+    /// (#1727), works as legacy's single switch says.
+    @Test func withTheOptionOffTheStorageFunctionsStillWork() async throws {
         let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
         let fixture = try await Base.make(
             thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text, darkTopic: false
         )
         await fixture.model.start()
-        #expect(!fixture.model.isEnabled(.mpFlags))
+        #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.model.isEnabled(.ignoreList) && fixture.model.isEnabled(.bookmarks))
-        #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
+        #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
         #expect(fixture.model.document(for: .ignoreList) != nil)
         #expect(fixture.model.writeConsent(for: .ignoreList) == .sync)
         let changed = await fixture.model.edit(.ignoreList) { document, stamp in
@@ -59,7 +60,9 @@ struct MPDarkTopicTests {
     @Test func withoutAnExperimentalEnvironmentTheOptionReadsOff() async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
         fixture.model.experimental = nil
-        #expect(!fixture.model.isEnabled(.mpFlags))
+        #expect(!MPDarkTopic.isOn(for: fixture.model))
+        // The flags are legacy's, not the option's (#1727): they stay on with the storage.
+        #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.model.isEnabled(.bookmarks))
     }
 
@@ -74,8 +77,8 @@ struct MPDarkTopicTests {
 
     // MARK: The retired per-account switch (#859)
 
-    /// A member who had switched « dark topic » off for this account keeps it off, and the retired entry never blocks the
-    /// option again: it goes with the carry-over.
+    /// A member who had switched « dark topic » off for this account keeps the option off, and the retired entry never blocks
+    /// it again: it goes with the carry-over. The flags themselves are legacy's and show with the storage (#1727).
     @Test func aRetiredPerAccountSwitchOffKeepsTheDarkTopicOffOnce() async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
         _ = fixture.states.setFunction(.mpFlags, enabled: false, for: Base.account)
@@ -84,7 +87,8 @@ struct MPDarkTopicTests {
         settings.set(.mpDarkTopic, isOn: true) // the launch migration moved the #859 option here
         fixture.model.experimental = settings
         #expect(!settings.isOn(.mpDarkTopic))
-        #expect(!fixture.model.isEnabled(.mpFlags))
+        // Only the option stays off: legacy's flags follow the storage (#1727, operator decision of 2026-12-07).
+        #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.states.record(for: Base.account)?.isEnabled(.mpFlags) == true)
         #expect(fixture.states.record(for: Base.account)?.state == .on)
         // Turned on again by the member: the entry is gone, so the next assignment changes nothing.
@@ -118,7 +122,8 @@ struct MPDarkTopicTests {
         let message = MPStorageFunctionInfo.refusalMessage
         for function in MPStorageFunction.allCases { #expect(message.contains(MPStorageFunctionInfo.title(function))) }
         #expect(message.contains("Liste noire partagée") && message.contains("Favoris de messages"))
-        #expect(message.contains("MP multiples → dark topic"))
+        // What is lost is the position kept in the storage message, not the option (#1727): the flags follow the storage.
+        #expect(message.contains("Position des MP multiples (⚑)") && !message.contains("dark topic"))
         #expect(message.contains("Rien n'est supprimé"))
     }
 }

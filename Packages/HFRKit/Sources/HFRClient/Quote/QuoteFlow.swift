@@ -1,6 +1,7 @@
 import Foundation
 import HFRModels
 import HFRNetwork
+import HFRParsing
 
 /// Quote composers (LOT-049, audit D4): HFR prefills the reply form with the quotes, the app never builds them.
 ///
@@ -15,11 +16,15 @@ public struct QuoteFlow: Sendable {
 
     /// The quote composer of one message: its quote link (`MessageActions.quoteURL`) fetched through `session`.
     ///
-    /// The multi-quote selection is left as it is, whatever the reply's outcome.
+    /// The multi-quote selection is left as it is, whatever the reply's outcome. `pageURL` is where the message's page was
+    /// served: a topic with no sub-category has its quote link rewritten (`/hfr/<forum>/citer-…htm`, #1661), accepted only
+    /// when it names that page's topic and forum.
     /// - Throws: `noQuoteLink` before any request, `form` when the page is not a form LOT-048 can post, `noQuote` when
     ///   the form is not a reply composer with a prefill.
-    public func quote(_ message: MessageActions, in session: HFRSession) async throws(QuoteError) -> QuoteComposer {
-        try await quote(message, through: session)
+    public func quote(
+        _ message: MessageActions, servedAt pageURL: URL?, in session: HFRSession
+    ) async throws(QuoteError) -> QuoteComposer {
+        try await quote(message, servedAt: pageURL, through: session)
     }
 
     /// The topic's reply composer prefilled with the multi-quote selection of `token`'s topic.
@@ -50,8 +55,10 @@ public struct QuoteFlow: Sendable {
 
     // MARK: - Steps
 
-    func quote(_ message: MessageActions, through session: any QuotingSession) async throws(QuoteError) -> QuoteComposer {
-        guard let url = message.quoteURL, Self.isQuoteLink(url) else { throw .noQuoteLink }
+    func quote(
+        _ message: MessageActions, servedAt pageURL: URL? = nil, through session: any QuotingSession
+    ) async throws(QuoteError) -> QuoteComposer {
+        guard let url = message.quoteURL, Self.isQuoteLink(url, of: message, servedAt: pageURL) else { throw .noQuoteLink }
         let form = try await load(url, through: session)
         return QuoteComposer(form: form, prefill: try Self.prefill(of: form), selection: nil, session: session)
     }
@@ -74,7 +81,17 @@ public struct QuoteFlow: Sendable {
     /// A LOT-031 quote link: path `/message.php` with one positive `numrep` (`R41a`, `R47a`). The topic's answer link has
     /// the same path and no `numrep` (`R40a`): with a multi-quote cookie it serves the selection's prefill (`R42`), which
     /// a single quote must not take. The origin is the loader's check.
-    static func isQuoteLink(_ url: URL) -> Bool {
+    ///
+    /// On a topic with no sub-category HFR writes it as `/hfr/<forum>/citer-<post>-<numreponse>-<page>-<i>.htm` (`R1658a`),
+    /// read by `HFRURL.rewrittenQuoteLink` against the page's own URL (#1661).
+    static func isQuoteLink(_ url: URL, of message: MessageActions, servedAt pageURL: URL?) -> Bool {
+        if HFRURL.rewrittenQuoteLink(
+            url.absoluteString, numreponse: message.quoteSelection?.numreponse, servedAt: pageURL?.absoluteString
+        ) { return true }
+        return isMessageQuoteLink(url)
+    }
+
+    private static func isMessageQuoteLink(_ url: URL) -> Bool {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false), components.percentEncodedPath == "/message.php"
         else { return false }
         let values = (components.queryItems ?? []).filter { $0.name == "numrep" }.compactMap(\.value)

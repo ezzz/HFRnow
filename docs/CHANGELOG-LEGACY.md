@@ -177,5 +177,6 @@ Registre des problèmes **présents dans l'app legacy** (HFR+ / HFRnow, branche 
 | 1751 | UX | Les lignes Bookmarks et Alerte Qualitay suivent la densité (mode compact), empilent leurs deux côtés aux tailles d'accessibilité et prennent les couleurs du thème ; titre limité à 3 lignes (2 en compact), ligne d'info en `.caption`. | #1551 | `BookmarksPlusView.swift:191-203` @ `87fe0d1c`, `Common.swift:3281` @ `87fe0d1c` (légende en `.headline`, sans limite de lignes) |
 | 1773 | UX | L'en-tête des messages du style « Moderne » garde une très légère teinte d'accent (1 %), là où l'ancienne app n'en a aucune. | #1680 | `style-liste-light.css:39` @ `87fe0d1c` |
 | 1774 | UX | Une seule ligne avant le premier message nouveau : la ligne « Nouveau » remplace le filet du message précédent au lieu de le doubler. | #1681 | `style-liste-light.css:134-136, 153-161` @ `87fe0d1c` |
+| 1837 | UX | Favoris : le bouton de la barre du haut affiche les catégories repliées et vides (comme l'app d'origine) ; le filtre « Non lus » passe dans le menu « Options » (« Non lus seulement »). | #1834 | `Favorites.swift:808-846` @ `87fe0d1c` |
 
 Points « non corrigés volontairement » (comportement legacy gardé) : AQ appelé au lancement (D-071-3).

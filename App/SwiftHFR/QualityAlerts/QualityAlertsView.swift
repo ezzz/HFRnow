@@ -14,6 +14,8 @@ struct QualityAlertsView: View {
     @Environment(\.openTopicInDetail) private var openTopicInDetail
     /// This screen's visit: it has asked for its list once, whatever the number of appearances.
     @State private var visit: QualityAlertsVisit
+    /// The row « Page numéro… » asks about (#1710).
+    @State private var pagePrompt: TopicSummary?
 
     init(model: QualityAlertsModel, environment: AppEnvironment) {
         self.model = model
@@ -29,6 +31,8 @@ struct QualityAlertsView: View {
                     QualityAlertRow(row: row, now: .now) {
                         if let target = row.target { openTopicInDetail?(target, title: row.title) }
                     }
+                    // The quick actions of every topic row (#1710, legacy `.generic`, `TopicQuickActions.menu`).
+                    .contextMenu { rowMenu(row) }
                 }
             }
             .listLookRows()
@@ -41,15 +45,26 @@ struct QualityAlertsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { Task { await model.load() } } label: {
+                Button { Task { await UserRefresh.run(model.loader) { await model.load() } } } label: {
                     Label { Text("Actualiser") } icon: { ToolbarRefreshIcon(isLoading: model.isLoading) }
                 }
                 .disabled(model.isLoading)
             }
         }
         .appScreenBackground()
-        .pullToRefresh(isRefreshing: model.isLoading) { await model.load() }
+        .modifier(TopicPagePrompt(topic: $pagePrompt, open: { topic, opening in openPage?(topic, opening) }))
+        .pullToRefresh(isRefreshing: model.isLoading) { await model.loader.didUpdate { await model.load() } }
         .sceneAwareListLoad(visit, id: 0)
+    }
+
+    /// The shared quick-action menu; the entries that open a page need the detail column (hidden without it, #1162).
+    private func rowMenu(_ row: QualityAlertsModel.Row) -> some View {
+        TopicRowMenu(topic: row.summary, context: .plusList, open: openPage, askPage: { pagePrompt = $0 })
+    }
+
+    /// Opens a page the menu or the page prompt named, as the entry's reader; nil without a detail column.
+    private var openPage: ((TopicSummary, TopicOpening) -> Void)? {
+        openTopicInDetail.map { opener in { topic, opening in opener(opening.target, title: topic.title) } }
     }
 
     /// What stands in for the rows: the build without an address, the empty list, or the first load's spinner or failure.

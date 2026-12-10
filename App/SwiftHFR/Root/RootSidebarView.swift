@@ -37,6 +37,8 @@ struct RootSidebarView: View {
             .environment(\.dockedComposerLeaveGuard, leaveGuard)
             .filteredPosts(model.categories.filtering, reader: environment.reader)
             .filteredPosts(model.favorites.filtering, reader: environment.reader)
+            .environment(\.readerFiltering, model.readerFiltering)
+            .filteredPosts(model.readerFiltering, reader: environment.reader)
             .onChange(of: detailLayout) { old, new in
                 visibility = DuoSplitColumns.visibility(
                     visibility, detailOnlyTopic: new.detailOnlyTopic, wasDetailOnlyTopic: old.detailOnlyTopic, hasTopic: new.hasTopic

@@ -70,14 +70,15 @@ import Testing
         cloud: [String: SyncedValue] = [:],
         images: [RehostedImage] = [],
         syncsHistory: Bool = true,
-        persistence: (any SmallStorePersistence<RehostUploadHistoryDocument>)? = nil
+        persistence: (any SmallStorePersistence<RehostUploadHistoryDocument>)? = nil,
+        deviceFile: SyncedListsDeviceState? = nil
     ) async -> Device {
         let cloudStore = InMemorySyncedKeyValueStore(cloud, identity: identity)
         let historyPersistence = FailingSmallStorePersistence(RehostUploadHistoryDocument(images: images))
         let history = RehostUploadHistoryStore(
             persistence: persistence ?? historyPersistence, clock: { SmallStoreTestSupport.date(10_000) }
         )
-        let deviceState = FailingSmallStorePersistence(SyncedListsDeviceState(owner: owner))
+        let deviceState = FailingSmallStorePersistence(deviceFile ?? SyncedListsDeviceState(owner: owner))
         let sync = SyncedListsStore(
             cloud: cloudStore,
             pseudoLists: PseudoListStore(persistence: InMemoryPseudoListPersistence()),

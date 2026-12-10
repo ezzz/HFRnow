@@ -42,29 +42,98 @@ struct AppEnvironment {
     /// The AQ feed already read that the roots of this environment count from (#1398): the app's (`QualityAlertsLaunchFeed.shared`)
     /// from `make`; nil in an environment built by hand (tests), whose roots each get their own, so no test leaves a feed to another.
     var qualityAlertsFeed: QualityAlertsLaunchFeed?
+    #if DEBUG
+    /// Capture mode (#1826): the signed-in state is simulated, with no cookie; `isLoggedIn` answers true.
+    var simulatesLogin = false
+    #endif
 
     /// The environment for `session`.
     static func make(
         session: HFRSession, accountName: String?, avatarRefresh: AvatarRefresh? = nil,
         privateMessageCount: PrivateMessageCount? = nil
     ) -> AppEnvironment {
-        let fetcher = PageFetcher(session: session)
-        let source = LiveForumDataSource(fetcher: fetcher, transport: session)
+        #if DEBUG
+        let isCapture = CaptureMode.isActive
+        #else
+        let isCapture = false
+        #endif
+        return build(
+            session: session, accountName: accountName, avatarRefresh: avatarRefresh, count: privateMessageCount, isCapture: isCapture
+        )
+    }
+
+    /// The forum search of this environment: none in the capture mode, which sends no request (#1826).
+    var searchSource: any ForumSearchSource {
+        #if DEBUG
+        if simulatesLogin { return UnavailableForumSearch() }
+        #endif
+        return LiveForumSearchSource(session: session)
+    }
+
+    #if DEBUG
+    /// The environment of the capture mode (#1826), whatever the launch arguments: tests build it to check what it wires.
+    static func makeCapture(session: HFRSession, accountName: String?) -> AppEnvironment {
+        build(session: session, accountName: accountName, avatarRefresh: nil, count: nil, isCapture: true)
+    }
+    #endif
+
+    private static func build(
+        session: HFRSession, accountName: String?, avatarRefresh: AvatarRefresh?, count privateMessageCount: PrivateMessageCount?,
+        isCapture: Bool
+    ) -> AppEnvironment {
+        let transports = Transports(session: session, isCapture: isCapture)
+        let fetcher = transports.fetcher
+        let source = LiveForumDataSource(fetcher: fetcher, transport: transports.pages)
         NetworkMonitor.start()
         let lists = PseudoListsSnapshot(store: PseudoListsSnapshot.liveStore, account: accountName)
         // One held list per account for every window (LOT-146), one stream per window.
         let blocklistChanges = accountName.map { BlocklistChangeLog(held: .shared(for: $0)) }
         // Every page read hands its authors' avatars to the cache (GAP-230); each write refreshes the MP rows.
-        let avatars = AvatarStore.live(refresh: avatarRefresh)
+        let avatars = transports.isCapture ? transports.avatarStore(refresh: avatarRefresh) : AvatarStore.live(refresh: avatarRefresh)
         let pages = AvatarFillingTopicPageSource(
             base: RefreshingTopicPageSource(
-                base: LiveTopicPageSource(fetcher: fetcher, session: session, normalizer: LiveContentNormalizer()), lists: lists
+                base: LiveTopicPageSource(fetcher: fetcher, session: transports.pages, normalizer: LiveContentNormalizer()), lists: lists
             ),
             store: avatars
         )
-        let flagActions = accountName == nil ? nil : TopicFlagActions(writer: LiveTopicFlagWriter(session: session))
+        let flagActions = accountName == nil || transports.isCapture ? nil : TopicFlagActions(writer: LiveTopicFlagWriter(session: session))
+        let reader = readerServices(
+            transports: transports, accountName: accountName, lists: lists, flagActions: flagActions, blocklistChanges: blocklistChanges
+        )
+        return AppEnvironment(
+            session: session, dataSource: source, visibility: ForumVisibility(), currentAccountName: accountName,
+            topicPages: pages, reader: reader,
+            privateMessages: LivePrivateMessageSource(
+                fetcher: fetcher, storagePost: LivePrivateMessageSource.locatedStoragePost(of: accountName)
+            ),
+            // Capture mode: nothing that writes to the forum nor downloads smileys from it (#1826).
+            composer: transports.isCapture ? nil : .live(session: session, account: accountName),
+            // The same lists as the reader's, refreshed at the start of each run (a run can start from a topic list, with no reader
+            // load before it).
+            filteredPosts: .live(
+                store: UserDefaultsSettingsStore(), pseudo: accountName, allowlist: { lists.current.allowlistWithoutBlocked },
+                prepare: { await lists.refresh() }
+            ),
+            favoriteStores: .live(account: accountName),
+            flagActions: flagActions,
+            // Only the MP list asks, and it needs an account; the id lookup never carries the session, the profile does (#1363).
+            memberAvatars: accountName == nil || transports.isCapture ? nil : .live(fetcher: fetcher, session: session, store: avatars),
+            pseudoListsSnapshot: lists, blocklistChanges: blocklistChanges,
+            privateMessageCount: privateMessageCount,
+            qualityAlertsSource: transports.isCapture ? nil : LiveQualityAlertsSource.configured(from: Bundle.main.infoDictionary ?? [:]),
+            qualityAlertsFeed: .shared
+        ).capturing(transports.isCapture)
+    }
+
+    /// The reader's services (LOT-083), built for one session; its images go through `transports.images`.
+    private static func readerServices(
+        transports: Transports, accountName: String?, lists: PseudoListsSnapshot,
+        flagActions: TopicFlagActions?, blocklistChanges: BlocklistChangeLog?
+    ) -> ReaderServices {
+        let fetcher = transports.fetcher
+        let session = transports.session
         var reader = ReaderServices(
-            imageFetcher: ReaderImageFetcher(),
+            imageFetcher: ReaderImageFetcher(transport: transports.images),
             settings: .live(
                 store: UserDefaultsSettingsStore(), isOnWiFi: { NetworkMonitor.shared.isOnWiFi }, pseudo: accountName,
                 pseudoLists: { lists.current }
@@ -78,33 +147,69 @@ struct AppEnvironment {
             pseudoLists: PseudoListManager(
                 store: PseudoListsSnapshot.liveStore, account: accountName, snapshot: lists, blocklistChanges: blocklistChanges
             ),
-            moderatorAlerts: accountName == nil ? nil : LiveModeratorAlerter(session: session),
+            moderatorAlerts: accountName == nil || transports.isCapture ? nil : LiveModeratorAlerter(session: session),
             moderatorAlertMail: ModeratorAlertMail.address(from: Bundle.main.infoDictionary ?? [:])
         )
-        reader.qualityAlerts = LiveQualityAlertsSource.services(
+        reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
             from: Bundle.main.infoDictionary ?? [:], pseudo: accountName, settings: UserDefaultsSettingsStore()
         )
-        return AppEnvironment(
-            session: session, dataSource: source, visibility: ForumVisibility(), currentAccountName: accountName,
-            topicPages: pages, reader: reader,
-            privateMessages: LivePrivateMessageSource(
-                fetcher: fetcher, storagePost: LivePrivateMessageSource.locatedStoragePost(of: accountName)
-            ),
-            composer: .live(session: session, account: accountName),
-            // The same lists as the reader's, refreshed at the start of each run (a run can start from a topic list, with no reader
-            // load before it).
-            filteredPosts: .live(
-                store: UserDefaultsSettingsStore(), pseudo: accountName, allowlist: { lists.current.allowlistWithoutBlocked },
-                prepare: { await lists.refresh() }
-            ),
-            favoriteStores: .live(account: accountName),
-            flagActions: flagActions,
-            // Only the MP list asks, and it needs an account; the id lookup never carries the session, the profile does (#1363).
-            memberAvatars: accountName == nil ? nil : .live(fetcher: fetcher, session: session, store: avatars),
-            pseudoListsSnapshot: lists, blocklistChanges: blocklistChanges,
-            privateMessageCount: privateMessageCount,
-            qualityAlertsSource: LiveQualityAlertsSource.configured(from: Bundle.main.infoDictionary ?? [:]), qualityAlertsFeed: .shared
-        )
+        return reader
+    }
+
+    /// This environment in the capture mode (#1826): the signed-in state is simulated. Itself in a Release build.
+    private func capturing(_ isCapture: Bool) -> AppEnvironment {
+        #if DEBUG
+        var copy = self
+        copy.simulatesLogin = isCapture
+        return copy
+        #else
+        return self
+        #endif
+    }
+
+    /// Where the page reads and the reader's images go: the forum in production; in the capture mode (#1826, Debug builds only) the
+    /// in-memory `CaptureTransport`, which refuses every host, so no request leaves the device.
+    private struct Transports {
+        let session: HFRSession
+        let fetcher: PageFetcher
+        /// The transport of the reads `PageFetcher` has no endpoint for.
+        let pages: any HTTPTransport
+        let images: any HTTPTransport
+        let isCapture: Bool
+
+        init(session: HFRSession, isCapture: Bool) {
+            #if DEBUG
+            if isCapture {
+                let capture = CaptureTransport()
+                self.init(
+                    session: session, fetcher: PageFetcher(session: capture, anonymous: capture), pages: capture, images: capture,
+                    isCapture: true
+                )
+                return
+            }
+            #endif
+            self.init(
+                session: session, fetcher: PageFetcher(session: session), pages: session, images: ReaderImageFetcher.sharedTransport,
+                isCapture: false
+            )
+        }
+
+        /// The avatar cache of a capture: it never downloads.
+        func avatarStore(refresh: AvatarRefresh?) -> AvatarStore {
+            #if DEBUG
+            return .live(refresh: refresh, loader: NoAvatars())
+            #else
+            return .live(refresh: refresh)
+            #endif
+        }
+
+        private init(session: HFRSession, fetcher: PageFetcher, pages: any HTTPTransport, images: any HTTPTransport, isCapture: Bool) {
+            self.session = session
+            self.fetcher = fetcher
+            self.pages = pages
+            self.images = images
+            self.isCapture = isCapture
+        }
     }
 
     /// The environment of the current account, or of the logged-out session when there is none.
@@ -126,6 +231,9 @@ struct AppEnvironment {
 
     /// Whether the session holds a usable login cookie (an expired current account reads as logged out).
     var isLoggedIn: @Sendable () async -> Bool {
-        { [session] in await session.isLoggedIn() }
+        #if DEBUG
+        if simulatesLogin { return { true } }
+        #endif
+        return { [session] in await session.isLoggedIn() }
     }
 }

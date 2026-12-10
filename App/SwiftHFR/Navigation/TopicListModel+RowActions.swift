@@ -23,13 +23,13 @@ extension TopicListModel {
 
     /// "Lu" is offered on a flagged row the list shows unread, until the user marked it. A forum row is unread by its `sujetCase1`
     /// marker (LOT-022). The flags and favourites rows are `.unknown` (LOT-024) and carry no marker: they show unread by the bold weight
-    /// (`TopicRowCues.isUnread`: the flag link, `Favorite.m:163-172`) and the pages-behind capsule, as legacy's Favoris rows did (« Lu »
+    /// (`LegacyTopicRowView.isBold`, the flag link, `Favorite.m:163-172`) and the pages-behind capsule, as legacy's Favoris rows (« Lu »
     /// on the row, `Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c), so « Lu » clears both (#1685, #1711).
     func canMarkRead(_ topic: TopicSummary) -> Bool {
         guard hasFlag(topic), !isMarkedRead(topic) else { return false }
         switch topic.readState {
         case .unread: return true
-        case .unknown: return source.isFavoritesList && TopicRowCues.isUnread(topic, markedRead: false)
+        case .unknown: return source.isFavoritesList && LegacyTopicRowView.isBold(topic, markedRead: false)
         case .read: return false
         }
     }
@@ -45,7 +45,7 @@ extension TopicListModel {
     /// the row is opened, `Favorites.swift:1181-1188`; `MainWindow.swift:745-751` @ 87fe0d1c). Only a row drawn unread is marked, so
     /// opening a row that has nothing to clear changes nothing (#1711).
     func markOpened(_ topic: TopicSummary) {
-        guard TopicRowCues.isUnread(topic, markedRead: isMarkedRead(topic)) else { return }
+        guard LegacyTopicRowView.isBold(topic, markedRead: isMarkedRead(topic)) else { return }
         rowActionSerial += 1
         markedRead[topic.id] = rowActionSerial
     }
@@ -62,9 +62,11 @@ extension TopicListModel {
     /// trailing swipe button keeps its disabled "Suppression…" state.
     func menuOffersRemove(_ topic: TopicSummary) -> Bool { canRemoveFlag(topic) && !isRemovingFlag(topic) }
 
-    /// The context menu lists "Filtrer les posts" on a Favoris row with a topic number, and only while no filter run is busy (#1162).
+    /// The context menu lists "Filtrer les posts" on a row of either Favoris mode (« Drapeaux & Favoris » and « Favoris uniquement »:
+    /// legacy `Favorites.swift:412-434` @ 87fe0d1c gives `onFilterPosts` to every row, #1709) with a topic number, and only while
+    /// no filter run is busy (#1162).
     func menuOffersFilter(_ topic: TopicSummary, filterIsBusy: Bool) -> Bool {
-        source == .favorites && topic.topicID != nil && !filterIsBusy
+        source.isFavoritesList && topic.topicID != nil && !filterIsBusy
     }
 
     /// "Supprimer": removes the row's flag (legacy `removeFavoriteFlag`, the favourites list POST). On HFR's confirmation the

@@ -22,6 +22,8 @@ extension ReaderWebController {
         var image: @MainActor (_ images: [GalleryImage], _ index: Int, _ token: Int) -> Void = { _, _, _ in }
         /// The user tapped a picture inside a link that is not an image (#912): the app routes it, asking first when it leaves the app.
         var pictureLink: @MainActor (URL) -> Void = { _ in }
+        /// The user tapped a personal smiley of document `token` (#1682); the controller already checked the claims.
+        var smiley: @MainActor (_ smiley: PickerSmiley, _ token: Int) -> Void = { _, _ in }
         /// A short sentence for the reader's feedback line (the result of "Enregistrer dans Photos", #615).
         var notice: @MainActor (_ text: String) -> Void = { _ in }
         /// The reader left the screen: its web view left its window after SwiftUI's `onDisappear`, or no window came within
@@ -36,6 +38,13 @@ extension ReaderWebController {
         var pulled: @MainActor (_ edge: PullEdge, _ token: Int) -> Void = { _, _ in }
         /// How far, as the icons' scales (0 to 1), the page is pulled past its top and end (#1207); 0 at rest and under a composer.
         var pullProgress: @MainActor (_ top: CGFloat, _ bottom: CGFloat, _ token: Int) -> Void = { _, _, _ in }
+    }
+
+    /// A tap that opens something outside the page: a video (`openVideo`) or a personal smiley's sheet (#1682). The smiley's `alt`
+    /// and `src` are claims: only a personal smiley of the forum's image host opens the sheet.
+    func openTapped(_ message: ReaderBridgeMessage, token: Int) {
+        guard case .smiley(let code, let src) = message else { return openVideo(message, token: token) }
+        if let smiley = ReaderSmileyTap.checked(code: code, src: src) { events.smiley(smiley, token) }
     }
 
     /// `reader.js` says whether the page's end is on screen (#820); the page gets no answer.

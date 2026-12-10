@@ -132,7 +132,7 @@ struct ReplyComposerView: View {
         .modifier(ComposerSheetSettings(
             isSheet: placement == .sheet, isModern: usesModernComposer, detent: detent,
             dismissDisabled: model.closeNeedsChoice || model.isSending
-        ))
+        )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
             ArchivedDraftsView(model: model) {
                 isShowingArchive = false

@@ -50,7 +50,9 @@ struct MessageListView: View {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the dense look's
                         // selection highlight was lost on a later layout pass (#1572).
-                        row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate).tag(row.thread)
+                        // The density's insets too, for the same reason (#1677).
+                        row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate)
+                            .densityRowInsets().tag(row.thread)
                     }
                 }
             }
@@ -82,7 +84,7 @@ struct MessageListView: View {
             // The prompt's row is a summary: its conversation is the one the page lists.
             if let thread = loader.value?.threads.first(where: { $0.summary.id == topic.id }) { model.open(thread, at: opening) }
         })
-        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
+        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.loader.didUpdate { await model.refresh() } }
         .sceneAwareListLoad(model, id: 0)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         // Separate from the list's load, which never waits for MPStorage (LOT-130): the flags appear when the copy is read.

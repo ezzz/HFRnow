@@ -1,12 +1,14 @@
-# Décisions d'architecture (ADR)
+# Architecture decisions (ADR)
 
-Un fichier par décision : `NNNN-titre-court.md`, gabarit [TEMPLATE.md](TEMPLATE.md). Statut : Proposé · Accepté ·
-Remplacé par NNNN. Format : Contexte → Options → Décision → Conséquences. Une décision qui n'est pas dans un ADR n'est
-pas une décision. Un ADR accepté ne se réécrit jamais : on le remplace.
+One file per decision: `NNNN-short-title.md`, template [TEMPLATE.md](TEMPLATE.md). Status: Proposed · Accepted ·
+Superseded by NNNN. Format: Context → Options → Decision → Consequences. A decision that is not in an ADR is not a
+decision. An accepted ADR is never rewritten: it is superseded.
 
-Ce dossier contient les ADR **du cadre**. Chaque projet tient les siens dans son propre `docs/adr/`.
+This folder holds the ADRs **of the harness**. Each project keeps its own in its own `docs/adr/`.
 
-| ADR | Titre | Statut |
+| ADR | Title | Status |
 |---|---|---|
-| [0001](0001-mecanisme-de-distribution.md) | Distribuer le cadre : vendorisation versionnée + plugin + workflows réutilisables | Accepté |
-| [0002](0002-agents-specialises-et-tableau-de-bord.md) | Agents spécialisés vendorisés, service de revue et tableau de bord du flux | Proposé |
+| [0001](0001-distribution-mechanism.md) | Distributing the harness: versioned vendoring + plugin + reusable workflows | Accepted |
+| [0002](0002-specialised-agents-and-dashboard.md) | Vendored specialised agents, review service and flow dashboard | Proposed |
+| [0003](0003-labels-readable-by-axis.md) | Labels readable by axis: `axis: value`, states "needs triage" and "ready" | Accepted |
+| [0004](0004-plugin-named-belayline.md) | The Claude Code plugin is named `belayline` | Accepted |

@@ -24,7 +24,7 @@ extension TopicRowActionsTests {
         #expect(model.canMarkRead(unread))
         #expect(model.canMarkRead(caughtUp), "a caught-up row is bold too (#1711): « Lu » must clear it")
         model.markRead(caughtUp)
-        #expect(!TopicRowCues.isUnread(caughtUp, markedRead: model.isMarkedRead(caughtUp)))
+        #expect(!LegacyTopicRowView.isBold(caughtUp, markedRead: model.isMarkedRead(caughtUp)))
         #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
     }
 
@@ -73,15 +73,15 @@ extension TopicRowActionsTests {
     /// regular without a flag link (`Favorite.m:163-172`), marked « Lu » or opened.
     @Test func aFavouritesRowIsBoldWhileItHasItsFlagLinkUntilMarked() {
         let unread = favouriteRow(1, behind: 2)
-        #expect(TopicRowCues.isUnread(unread, markedRead: false))
-        #expect(!TopicRowCues.isUnread(unread, markedRead: true))
-        #expect(TopicRowCues.isUnread(favouriteRow(2, behind: 0), markedRead: false), "caught up on its last page, still bold as legacy")
+        #expect(LegacyTopicRowView.isBold(unread, markedRead: false))
+        #expect(!LegacyTopicRowView.isBold(unread, markedRead: true))
+        #expect(LegacyTopicRowView.isBold(favouriteRow(2, behind: 0), markedRead: false), "caught up, still bold as legacy")
         var noLink = favouriteRow(5, behind: 2)
         noLink.flagPath = nil
-        #expect(!TopicRowCues.isUnread(noLink, markedRead: false))
-        #expect(!TopicRowCues.isUnread(flaggedTopic(3, read: .read), markedRead: false))
-        #expect(TopicRowCues.isUnread(flaggedTopic(4, read: .unread), markedRead: false))
-        #expect(!TopicRowCues.isUnread(flaggedTopic(4, read: .unread), markedRead: true))
+        #expect(!LegacyTopicRowView.isBold(noLink, markedRead: false))
+        #expect(!LegacyTopicRowView.isBold(flaggedTopic(3, read: .read), markedRead: false))
+        #expect(LegacyTopicRowView.isBold(flaggedTopic(4, read: .unread), markedRead: false))
+        #expect(!LegacyTopicRowView.isBold(flaggedTopic(4, read: .unread), markedRead: true))
     }
 
     @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
@@ -92,8 +92,8 @@ extension TopicRowActionsTests {
         let (model, _) = await favoritesList([opened, other], writer: writer, source: source)
         model.markOpened(opened)
         #expect(model.isMarkedRead(opened) && !model.isMarkedRead(other))
-        #expect(!TopicRowCues.isUnread(opened, markedRead: model.isMarkedRead(opened)))
-        #expect(TopicRowCues.isUnread(other, markedRead: model.isMarkedRead(other)), "another row stays bold, selected or not")
+        #expect(!LegacyTopicRowView.isBold(opened, markedRead: model.isMarkedRead(opened)))
+        #expect(LegacyTopicRowView.isBold(other, markedRead: model.isMarkedRead(other)), "another row stays bold, selected or not")
         #expect(writer.removed.isEmpty && writer.added.isEmpty, "opening sends nothing to HFR")
         await model.refresh()
         #expect(!model.isMarkedRead(opened))
@@ -111,7 +111,7 @@ extension TopicRowActionsTests {
     @Test func aCaughtUpFavouriteIsBoldButNotAnnouncedUnread() {
         let caughtUp = favouriteRow(1, behind: 0)
         let behind = favouriteRow(2, behind: 2)
-        #expect(TopicRowCues.isUnread(caughtUp, markedRead: false) && !TopicRowCues.announcesUnread(caughtUp, markedRead: false))
+        #expect(LegacyTopicRowView.isBold(caughtUp, markedRead: false) && !TopicRowCues.announcesUnread(caughtUp, markedRead: false))
         #expect(TopicRowCues.announcesUnread(behind, markedRead: false) && !TopicRowCues.announcesUnread(behind, markedRead: true))
         #expect(TopicRowCues.announcesUnread(flaggedTopic(3, read: .unread), markedRead: false))
         #expect(!TopicRowCues.announcesUnread(flaggedTopic(4, read: .read), markedRead: false))

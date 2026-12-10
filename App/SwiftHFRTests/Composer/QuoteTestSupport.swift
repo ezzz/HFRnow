@@ -17,6 +17,7 @@ final class ScriptedQuoter: QuoteOpening {
         var quote: Result<String, QuoteError> = .success("")
         var selection: Result<String, QuoteError> = .success("")
         var quoteLinks: [URL?] = []
+        var servedPages: [URL?] = []
         var selectionLinks: [URL] = []
         var releases: [ReleaseCall] = []
     }
@@ -40,6 +41,8 @@ final class ScriptedQuoter: QuoteOpening {
 
     /// Quote links `quote` was asked for, in order.
     var quoteLinks: [URL?] { state.withLock { $0.quoteLinks } }
+    /// Page URLs `quote` was given, in order (#1661: the rewritten quote link is checked against the page it was served at).
+    var servedPages: [URL?] { state.withLock { $0.servedPages } }
     /// Answer links `selectionQuote` was asked for, in order.
     var selectionLinks: [URL] { state.withLock { $0.selectionLinks } }
     /// Releases asked for, in order.
@@ -63,8 +66,11 @@ final class ScriptedQuoter: QuoteOpening {
         }
     }
 
-    func quote(_ message: MessageActions) async throws(QuoteError) -> String {
-        state.withLock { $0.quoteLinks.append(message.quoteURL) }
+    func quote(_ message: MessageActions, servedAt pageURL: URL?) async throws(QuoteError) -> String {
+        state.withLock {
+            $0.quoteLinks.append(message.quoteURL)
+            $0.servedPages.append(pageURL)
+        }
         await gate?.wait()
         return try state.withLock { $0.quote }.get()
     }

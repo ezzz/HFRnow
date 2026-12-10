@@ -24,13 +24,13 @@ struct DenseTopicRowView: View {
     /// 1 at the default Dynamic Type size; multiplies the spacing between the marks and the title.
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
-    private var isUnread: Bool { TopicRowCues.isUnread(topic, markedRead: markedRead) }
+    private var isUnread: Bool { TopicRowCues.announcesUnread(topic, markedRead: markedRead) }
 
     var body: some View {
         HStack(alignment: .top, spacing: scale.scaled(dynamicType * 8)) {
             // EXPERIMENTAL(denseRows, #905): the unread dot and the flag icon before the title, in place of the legacy rows of
             // #817 (`LegacyTopicRowView`, the default), read at `TopicRowStyle.current`.
-            if TopicRowCues.announcesUnread(topic, markedRead: markedRead) { UnreadDotMark() }
+            if isUnread { UnreadDotMark() }
             if isSuperFavorite {
                 Image(systemName: "star.circle.fill").foregroundStyle(.orange)
                     .scaledFont(density.titleStyle).accessibilityLabel("Super favori")

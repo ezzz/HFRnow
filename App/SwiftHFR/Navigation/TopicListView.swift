@@ -37,6 +37,7 @@ struct TopicListView: View {
     var showsAccountMenu = false
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
+    @Environment(\.listDensity) private var density
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
     /// The row whose page prompt is shown.
@@ -62,7 +63,9 @@ struct TopicListView: View {
                 if let scope { ForumScopeBar(model: model, scope: scope) }
                 if loader.value != nil {
                     ForEach(groups) { group in
-                        if let title = group.title {
+                        if !group.foldedSections.isEmpty, let favorites = model.favorites {
+                            FoldedCategoriesSection(group: group, options: favorites)
+                        } else if let title = group.title {
                             Section {
                                 if !group.isCollapsed { rows(group.topics, states: states, actions: actions) }
                             } header: {
@@ -79,6 +82,7 @@ struct TopicListView: View {
         // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
         .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
+        .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
             title: model.source.navigationTitle, style: titleStyle,
             subtitle: Self.pageLine(for: loader.value, source: model.source, style: titleStyle), visibility: titleVisibility
@@ -107,8 +111,9 @@ struct TopicListView: View {
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
             // refreshes on a pull (`.pullToRefresh`, #1207), as the operator asked (#1206), on the Duo cover screen too (GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
-                // « Non lus / Tous » (#1058): a deliberate addition, only on the Favoris lists.
-                if let favorites = model.favorites { FavoritesUnreadFilterButton(options: favorites) }
+                // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
+                // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
+                if let favorites = model.favorites { FavoritesAllCategoriesButton(options: favorites) }
                 if let composer, let target = model.newTopicTarget {
                     Button { newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer) } label: {
                         Label("Nouveau sujet", systemImage: "plus")
@@ -124,7 +129,7 @@ struct TopicListView: View {
                 Task { await model.newTopicDidClose(reason) }
             }
         }
-        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.refresh() }
+        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.loader.didUpdate { await model.refresh() } }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
@@ -175,6 +180,8 @@ struct TopicListView: View {
                 // The row background outside the equatable row, beside the tag: set inside it, the dense look's selection
                 // highlight was lost on a later layout pass (#1572, `denseLookKeepsTheSelectedTopicHighlighted`).
                 .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
+                // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
+                .densityRowInsets()
                 .tag(topic)
         }
     }
@@ -191,9 +198,16 @@ struct TopicListView: View {
     /// EXPERIMENTAL(denseRows, #905 F): bold section titles in the dense view; nil keeps the default weight.
     private var titleWeight: Font.Weight? { DenseRowFormat.titleWeight(experimental) }
 
+    /// The fold chevron's hit area: legacy's 38 × 28 (`Favorites.swift:1088` @ 87fe0d1c). It is an overlay, so it adds nothing to the
+    /// header's height (a 44 pt frame in the row made the header 64 pt high against legacy's 36, #1677).
+    static let chevronHitSize = CGSize(width: 38, height: 28)
+    /// The room the header leaves at its end for the chevron (legacy `.padding(.trailing, 34)`).
+    static let headerTrailingRoom: CGFloat = 34
+
     /// A category header with its topic count and, when the section has topics, the fold chevron (legacy `sectionHeader`).
     private func header(_ group: TopicGroup, title: String) -> some View {
-        counting(.header(group.id), HStack {
+        let padding = density.headerPadding(isCollapsed: group.isCollapsed)
+        return counting(.header(group.id), HStack(spacing: 10) {
             if let source = group.opens, let openCategory {
                 let speech = TopicRowCues.sectionTitleSpeech(title)
                 Button { openCategory(source) } label: { Text(title).foregroundStyle(.primary).sectionTitleWeight(titleWeight) }
@@ -204,16 +218,21 @@ struct TopicListView: View {
             } else {
                 Text(title).sectionTitleWeight(titleWeight)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Text("\(group.topics.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                 .accessibilityLabel(TopicRowCues.topicCountLabel(group.topics.count))
+        }
+        .padding(.top, padding.top)
+        .padding(.bottom, padding.bottom)
+        .padding(.trailing, model.favorites == nil ? 0 : Self.headerTrailingRoom)
+        .overlay(alignment: .trailing) {
             if group.isCollapsible, let favorites = model.favorites {
                 Button {
                     Task { await favorites.toggleCollapsed(group.id) }
                 } label: {
-                    Image(systemName: group.isCollapsed ? "chevron.right" : "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .frame(minWidth: 44, minHeight: 44)
+                    SectionFoldChevron(isCollapsed: group.isCollapsed)
+                        .foregroundStyle(.secondary)
+                        .frame(width: Self.chevronHitSize.width, height: Self.chevronHitSize.height)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

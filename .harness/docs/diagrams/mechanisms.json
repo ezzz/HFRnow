@@ -1,0 +1,664 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1200,
+  "height": 900,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "title",
+  "x": 40,
+  "y": 20,
+  "text": "Belayline: the mechanisms",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "subtitle",
+  "x": 40,
+  "y": 64,
+  "text": "one long-lived orchestrator, disposable agents, the state in the repository",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "ellipse",
+  "id": "op",
+  "x": 40,
+  "y": 130,
+  "width": 210,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#fff3bf",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00",
+  "label": {
+   "text": "Operator\n(human)",
+   "fontSize": 20
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "orc",
+  "x": 330,
+  "y": 120,
+  "width": 540,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#d0bfff",
+  "fillStyle": "hachure",
+  "strokeColor": "#6741d9",
+  "label": {
+   "text": "Orchestrator\nthe only long-lived agent\nroutes, tracks, restarts",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-op",
+  "x": 250,
+  "y": 185,
+  "width": 80,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    80,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "startArrowhead": "arrow"
+ },
+ {
+  "type": "rectangle",
+  "id": "lot",
+  "x": 40,
+  "y": 320,
+  "width": 250,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "Lot agents\nTDD, model tier\nmatched to the task",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "stw",
+  "x": 330,
+  "y": 320,
+  "width": 250,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "Stewards\nissues, docs, flow\none pass, then stop",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "rev",
+  "x": 620,
+  "y": 320,
+  "width": 250,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "Reviewers\nadversarial intent,\ncompliance",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-lot",
+  "x": 370,
+  "y": 250,
+  "width": 120,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -120,
+    70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a-stw",
+  "x": 455,
+  "y": 250,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "delegates",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-rev",
+  "x": 745,
+  "y": 250,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "rectangle",
+  "id": "repo",
+  "x": 40,
+  "y": 520,
+  "width": 830,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "Repository: the shared state\nissues, PRs, docs, ADRs, lessons\nthe context lives here, not in an agent",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-lr",
+  "x": 165,
+  "y": 450,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "startArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a-sr",
+  "x": 455,
+  "y": 450,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "startArrowhead": "arrow",
+  "label": {
+   "text": "read, write",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-rr",
+  "x": 745,
+  "y": 450,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "startArrowhead": "arrow"
+ },
+ {
+  "type": "rectangle",
+  "id": "ci",
+  "x": 910,
+  "y": 520,
+  "width": 250,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "CI and code review\nready PRs: tests,\nSAST, SCA, secrets",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-ci",
+  "x": 870,
+  "y": 585,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "rectangle",
+  "id": "dash",
+  "x": 910,
+  "y": 320,
+  "width": 250,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "Dashboard\nstalls, loops,\nproblem PRs, cost",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-dci",
+  "x": 1035,
+  "y": 520,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    -70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "reads",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-drepo",
+  "x": 830,
+  "y": 520,
+  "width": 140,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    140,
+    -70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "reads",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-drift",
+  "x": 1035,
+  "y": 320,
+  "width": 165,
+  "height": 135,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    -50
+   ],
+   [
+    0,
+    -135
+   ],
+   [
+    -165,
+    -135
+   ]
+  ],
+  "strokeColor": "#e8590c",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeStyle": "dashed",
+  "label": {
+   "text": "reports drift",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "harn",
+  "x": 40,
+  "y": 720,
+  "width": 250,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "Versioned harness\nvX.Y.Z: rules,\nskills, agents, CI",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a-sync",
+  "x": 165,
+  "y": 720,
+  "width": 0,
+  "height": 70,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    -70
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "sync PR",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "guard",
+  "x": 330,
+  "y": 720,
+  "width": 830,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131",
+  "label": {
+   "text": "Guardrails\nnothing guessed, no secret, every verdict traced\nbounded loops: 3 review rounds, 6 CI-tested pushes per PR",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  },
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "rectangle",
+  "id": "lg0",
+  "x": 40,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#fff3bf",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00"
+ },
+ {
+  "type": "text",
+  "id": "lgt0",
+  "x": 78,
+  "y": 860,
+  "text": "operator",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg1",
+  "x": 181,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#d0bfff",
+  "fillStyle": "hachure",
+  "strokeColor": "#6741d9"
+ },
+ {
+  "type": "text",
+  "id": "lgt1",
+  "x": 219,
+  "y": 860,
+  "text": "orchestrator",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg2",
+  "x": 355,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2"
+ },
+ {
+  "type": "text",
+  "id": "lgt2",
+  "x": 393,
+  "y": 860,
+  "text": "agents",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg3",
+  "x": 479,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44"
+ },
+ {
+  "type": "text",
+  "id": "lgt3",
+  "x": 517,
+  "y": 860,
+  "text": "repository",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg4",
+  "x": 636,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c"
+ },
+ {
+  "type": "text",
+  "id": "lgt4",
+  "x": 674,
+  "y": 860,
+  "text": "automation",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg5",
+  "x": 793,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057"
+ },
+ {
+  "type": "text",
+  "id": "lgt5",
+  "x": 831,
+  "y": 860,
+  "text": "harness",
+  "fontSize": 16
+ },
+ {
+  "type": "rectangle",
+  "id": "lg6",
+  "x": 925,
+  "y": 860,
+  "width": 28,
+  "height": 20,
+  "strokeWidth": 2,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131"
+ },
+ {
+  "type": "text",
+  "id": "lgt6",
+  "x": 963,
+  "y": 860,
+  "text": "guardrails",
+  "fontSize": 16
+ }
+]
