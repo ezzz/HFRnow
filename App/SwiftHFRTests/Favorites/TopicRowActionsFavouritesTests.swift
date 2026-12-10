@@ -7,7 +7,7 @@ import Testing
 /// « Lu » on the flags and favourites rows (#1685), apart from `TopicRowActionsTests` so that file stays under its length limits.
 extension TopicRowActionsTests {
     /// A flags or favourites row as the parser gives it (`.unknown`, LOT-024) whose flag is `behind` pages before the end of the
-    /// topic: the pages-behind capsule is its unread mark (`TopicRowCues.unreadPages`).
+    /// topic: its flag link is its unread mark (`FavoritesPresentation.isUnread`).
     private func favouriteRow(_ number: Int, behind: Int) -> TopicSummary {
         var topic = flaggedTopic(number, pages: 5)
         topic.flagPath = "/user/delflag.php?topic=\(number)"
@@ -17,13 +17,16 @@ extension TopicRowActionsTests {
 
     /// #1685: « Lu » was never offered in Favoris, whose rows carry no `sujetCase1` marker.
     @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
-    func luIsOfferedOnAFavouritesRowWithUnreadPagesOnly(source: TopicSource) async {
+    func luIsOfferedOnAFavouritesRowWithAFlagLinkOnly(source: TopicSource) async {
         let unread = favouriteRow(1, behind: 2)
-        let caughtUp = favouriteRow(2, behind: 0)
-        let (model, _) = await favoritesList([unread, caughtUp], source: source)
+        let lastPage = favouriteRow(2, behind: 0)
+        var viewed = favouriteRow(3, behind: 0)
+        viewed.flagPath = nil
+        let (model, _) = await favoritesList([unread, lastPage, viewed], source: source)
         #expect(model.canMarkRead(unread))
-        #expect(!model.canMarkRead(caughtUp))
-        #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
+        #expect(model.canMarkRead(lastPage), "bold on its last page (#1827): « Lu » makes it regular")
+        #expect(!model.canMarkRead(viewed), "no flag link: viewed, as legacy")
+        #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(lastPage))
     }
 
     @Test func luClearsAFavouritesRowSendsNothingAndLastsUntilTheNextLoad() async {

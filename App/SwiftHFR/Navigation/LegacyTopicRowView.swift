@@ -33,7 +33,7 @@ struct LegacyTopicRowView: View {
     /// app, or a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). A row whose read state the page does not give
     /// and that has a flag link is not visited, even flagged on its last page. The one rule of the row's weight and of the Favoris
     /// « Non lus » filter (`FavoritesPresentation.isUnread`, #1827).
-    static func isVisited(_ topic: TopicSummary, markedRead: Bool) -> Bool {
+    nonisolated static func isVisited(_ topic: TopicSummary, markedRead: Bool) -> Bool {
         let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
         return topic.readState == .read || markedRead || noFlagLink
     }

@@ -3,7 +3,7 @@ import HFRModels
 // Port of HFRswift/Swift/Favorites.swift (markTopicAsRead, removeFavoriteFlag, `:841-886`) and HFRswift/Swift/MainWindow.swift
 // (markTopicAsRead, removeFlag, `:536-570`) @ 2440d79. Differences: GAP-029, GAP-034, GAP-035; "Lu" stays local as in legacy,
 // lasts until a load that starts after it, and is offered only on a row shown unread (a forum row's marker, a flags or favourites
-// row's pages-behind capsule, #1685); "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
+// row's flag link, #1827); "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
 /// The row actions of a topic list (LOT-125): the leading "Lu" and trailing "Supprimer" swipes, also in the row's menu and
 /// as VoiceOver actions. Legacy offers « Supprimer » on every favourites row and on a forum row that has a flag, « Lu » on every
 /// favourites row; here « Lu » is offered where the row shows something to clear (`canMarkRead`).
@@ -23,13 +23,14 @@ extension TopicListModel {
 
     /// "Lu" is offered on a flagged row the list shows unread, until the user marked it. A forum row is unread by its `sujetCase1`
     /// marker (LOT-022). The flags and favourites rows are `.unknown` (LOT-024) and carry no marker: they show unread through the
-    /// pages-behind capsule (`TopicRowCues.unreadPages`), as legacy's Favoris rows did (`unreadCount`,
-    /// `Favorites.swift:1096-1100`; « Lu » on the row, `:1143-1150`, `:1189-1197` @ 87fe0d1c), so « Lu » clears that capsule (#1685).
+    /// weight rule (`FavoritesPresentation.isUnread`, the rule of « Non lus »: a flag link), as legacy's Favoris rows did (« Lu » on
+    /// the row, `Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c), so « Lu » makes the row regular and clears its capsule
+    /// (#1685, #1827).
     func canMarkRead(_ topic: TopicSummary) -> Bool {
         guard hasFlag(topic), !isMarkedRead(topic) else { return false }
         switch topic.readState {
         case .unread: return true
-        case .unknown: return source.isFavoritesList && TopicRowCues.unreadPages(topic) != nil
+        case .unknown: return source.isFavoritesList && FavoritesPresentation.isUnread(topic)
         case .read: return false
         }
     }
