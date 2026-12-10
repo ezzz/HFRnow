@@ -56,10 +56,10 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
 | [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
-| [Composer](#composer) | 59 | 33 | 19 | 7 | 0 |
+| [Composer](#composer) | 59 | 33 | 20 | 6 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 13 | 5 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 29 | 10 | 2 | 0 |
-| **Total** | **333** | **208** | **87** | **36** | **2** |
+| **Total** | **333** | **208** | **88** | **35** | **2** |
 
 ### Issues opened by this gate
 
@@ -73,7 +73,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1704](https://github.com/ezzz/HFRnow/issues/1704) Profile: « Favori » / « Retirer » on personal smileys | LP-199 | ready |
 | [#1705](https://github.com/ezzz/HFRnow/issues/1705) Composer: send and smiley-favourite haptics | LP-224 | ready |
 | [#1706](https://github.com/ezzz/HFRnow/issues/1706) Composer: portrait lock while composing on iPhone | LP-225 | ready |
-| [#1707](https://github.com/ezzz/HFRnow/issues/1707) Composer: « Fractionner la citation » in the edit menu | LP-235 | ready |
+| [#1707](https://github.com/ezzz/HFRnow/issues/1707) Composer: « Fractionner la citation » in the edit menu | LP-235 | done (PR #1812) |
 | [#1708](https://github.com/ezzz/HFRnow/issues/1708) Composer image panel: full-screen view of an uploaded image | LP-250 | ready |
 | [#1709](https://github.com/ezzz/HFRnow/issues/1709) Favoris: « Filtrer les posts » in « Drapeaux & Favoris » mode | LP-082 | done (PR #1793) |
 | [#1710](https://github.com/ezzz/HFRnow/issues/1710) Bookmarks and Alertes Qualitay rows: quick-action context menu | LP-118, LP-125 | done (PR #1804) |
@@ -437,7 +437,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-232 | Colour palette (16 named colours, "Choisir une couleur", back chevron, closes after use) | AnswerView.swift:54-87, 1103-1145 | GAP-085 | ReplyTextColor, FormattingToolbar | ported | ReplyTextInsertionEngineTests/colourTagsUseTheHex; ComposerFormattingModelTests/aColourClosesThePalette |
 | LP-233 | Clipboard URL question for [url] on a selection ("Utiliser le presse-papiers ?" Non/Oui) | AnswerView.swift:530-547, 1231-1240, 1304-1321 | GAP-085 | ComposerFormattingModel, ComposerClipboardChoice | intentional difference | GAP-085 UX change (#1180): the buttons name their verbs, plus a real « Annuler » that inserts nothing. ComposerFormattingModelTests/linkWithClipboardUrlAsksThenWrapsWithTheAddress, acceptingTheClipboardLinkWritesItAndIsNotOfferedAgain; ComposerClipboardChoiceTests/cancellingInsertsNothingAndLeavesTheTextAlone |
 | LP-234 | Clipboard text question for a tag on an empty selection ("Sans le presse-papiers" / "Insérer") | AnswerView.swift:548-565, 1242-1251, 1293-1302 | GAP-085 | ComposerFormattingModel, ComposerClipboardChoice | intentional difference | GAP-085 UX change (#1180). ComposerFormattingModelTests/clipboardTextIsOfferedForAnEmptySelectionAndWrapped, aNewClipboardIsOfferedAgain, decliningDoesNotMarkTheClipboardUsed |
-| LP-235 | Edit menu "Fractionner la citation" (split a [quotemsg] at the caret) | AnswerView.swift:1333-1336, 3343-3362; ReplyComposer.swift:141-175 | GAP-084, UXD-18 | ComposerFormattingModel.splitQuoteAtCaret (no caller) | missing | `ComposerFormattingModel.splitQuoteAtCaret` is tested (`ComposerFormattingModelTests/splitQuoteWorksFromTheCaret`) but has no caller; GAP-084 « engine only »; UXD-18 lots #177, #414 closed without it. Opened: #1707 |
+| LP-235 | Edit menu "Fractionner la citation" (split a [quotemsg] at the caret) | AnswerView.swift:1333-1336, 3343-3362; ReplyComposer.swift:141-175 | GAP-084, UXD-18 | ComposerFormattingModel.splitQuoteAtCaret, `canSplitQuote`, the formatting bar's scissors button | intentional difference | Offered as a button of the formatting bar (behind « Aa »), enabled with the caret strictly inside a quote and no selection, not as an edit-menu item: SwiftUI's `TextEditor` has no hook for it and the operator kept it (2026-12-09, #1707; GAP-084). Tests: `ComposerFormattingModelTests/splitQuoteIsOfferedOnlyWithTheCaretInsideAQuote`, `splitQuoteIsNotOfferedOverASelection`, `splitQuoteWorksFromTheCaret` |
 | LP-236 | Smileys button opens the picker sheet | AnswerView.swift:1017-1025, 499-503 | GAP-087 | ComposerControlRow, SmileyPickerView | ported | #459 (LOT-104); SmileyPickerModelTests/favouritesAreReadWhenThePanelOpens |
 | LP-237 | Smiley library: three collapsible sections (basiques insert at once; forum favourites and app favourites open a detail), collapse state kept | AnswerView.swift:2342-2370, 2030-2033 | GAP-087 | SmileyPickerView, SmileyPickerModel | ported | SmileyPickerModelTests/tappingABasicSmileyChoosesItAtOnce, tappingAFavouriteOpensItsDetailAndInsertingChoosesIt, sectionsComeInTheOperatorsOrder; same @AppStorage keys (SmileyPickerView.swift:19-22). Adds a "Mes smileys" section (GAP-087) |
 | LP-238 | Smiley inserted at the caret as " code " | AnswerView.swift:1200-1211 | GAP-087 | SmileyInsertion, ComposerFormattingModel.insert | ported | SmileyInsertionTests/aCaretInTheMiddleInsertsThereNotAtTheEnd; ReplyComposerSmileyTests/aSmileyIsInsertedOverTheSelectionAndSavedAsDraft |
