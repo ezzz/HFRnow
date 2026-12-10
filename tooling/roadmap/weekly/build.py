@@ -286,6 +286,9 @@ def gather(since, issues, pulls_all):
 PARITY_ISSUES = (1832, 1829, 1833, 1842, 1843, 1846, 1847, 1848, 1849)  # per-theme stylesheet work (#1866, operator 2026-12-09)
 
 
+PARITY_LABELS = {1842: 'Réglages du thème Legacy'}  # its tracker title also names seasons: not on the slide (operator, 2026-12-10)
+
+
 def parity_work(issues, pulls_all):
     """Live status of the parity issues in flight: the issue (open, claimed, closed) and its newest PR, if any."""
     byn = {i['number']: i for i in issues}
@@ -297,7 +300,7 @@ def parity_work(issues, pulls_all):
         prs = [p for p in pulls_all if re.search(rf'\b(?:closes|refs|fixes) #{n}\b', p.get('body') or '', re.I)]
         pr = max(prs, key=lambda p: p['number'], default=None)
         pst = None if not pr else ('fusionnée' if pr.get('merged_at') else 'ouverte' if pr['state'] == 'open' else 'fermée')
-        out.append({'n': n, 'title': C.clean_title(i['title'], 60), 'status': C.issue_status(i), 'pr': (pr['number'], pst) if pr else None})
+        out.append({'n': n, 'title': PARITY_LABELS.get(n) or C.clean_title(i['title'], 60), 'status': C.issue_status(i), 'pr': (pr['number'], pst) if pr else None})
     return out
 
 
@@ -784,7 +787,7 @@ ORIENTATION = [
     ('palette', "Une feuille de style par thème", "Chaque thème a sa propre feuille de style, jusque dans le lecteur."),
     ('home', "Le thème Legacy colle à l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
     ('shield', "Ce qui peut encore différer", "Un écart de parité, l'accessibilité du système, la règle de contraste des liens, ou une décision de l'opérateur avec sa ligne au registre."),
-    ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre look. Aucune animation de saison sous Legacy."),
+    ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
 ]
 
 
