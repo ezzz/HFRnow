@@ -123,15 +123,37 @@ struct SplitPlaceholderTests {
 
     // MARK: The system's write of `.detailOnly` (Duo portrait, topic open, sidebar overlay, Messages tapped with no selection)
 
-    @Test func aSystemWriteOfDetailOnlyOverAnEmptyDetailBringsTheListBack() {
+    private func ensured(
+        _ current: NavigationSplitViewVisibility, hasTopic: Bool, _ destination: SidebarDestination, duoPortrait: Bool
+    ) -> NavigationSplitViewVisibility {
+        DuoSplitColumns.listEnsured(current, hasTopic: hasTopic, destination: destination, detailOnlyTopic: duoPortrait)
+    }
+
+    @Test func aSystemWriteOfDetailOnlyOverAnEmptyDetailBringsTheListBackInDuoPortrait() {
         let model = root(initial: .tab(.messages))
         let layout = DuoSplitColumns.Layout(model: model, detailOnlyTopic: true)
         #expect(!layout.hasTopic)
         // The overlay closing writes `.detailOnly` into the binding; no layout change follows, so the binding itself is read.
-        #expect(DuoSplitColumns.listEnsured(.detailOnly, hasTopic: layout.hasTopic) == .doubleColumn)
-        #expect(DuoSplitColumns.listEnsured(.detailOnly, hasTopic: true) == .detailOnly)
-        #expect(DuoSplitColumns.listEnsured(.all, hasTopic: false) == .all)
-        #expect(DuoSplitColumns.listEnsured(.doubleColumn, hasTopic: false) == .doubleColumn)
+        let destination = SidebarDestination.tab(.messages)
+        #expect(ensured(.detailOnly, hasTopic: false, destination, duoPortrait: true) == .doubleColumn)
+        #expect(ensured(.detailOnly, hasTopic: true, destination, duoPortrait: true) == .detailOnly)
+        #expect(ensured(.all, hasTopic: false, destination, duoPortrait: true) == .all)
+        #expect(ensured(.doubleColumn, hasTopic: false, destination, duoPortrait: true) == .doubleColumn)
+    }
+
+    @Test func aHideAllIsKeptOnAnIPadAndInLandscape() {
+        for destination: SidebarDestination in [.tab(.messages), .tab(.categories), .plus(.bookmarks)] {
+            #expect(ensured(.detailOnly, hasTopic: false, destination, duoPortrait: false) == .detailOnly)
+        }
+    }
+
+    @Test func aDestinationWithoutAListKeepsDetailOnly() {
+        for entry in PlusEntry.allCases where !entry.usesTopicList {
+            #expect(!DuoSplitColumns.usesList(.plus(entry)), "\(entry)")
+            #expect(ensured(.detailOnly, hasTopic: false, .plus(entry), duoPortrait: true) == .detailOnly)
+        }
+        #expect(DuoSplitColumns.usesList(.plus(.bookmarks)) && DuoSplitColumns.usesList(.plus(.qualityAlerts)))
+        #expect(DuoSplitColumns.usesList(.tab(.categories)) && DuoSplitColumns.usesList(.tab(.favorites)))
     }
 
     // MARK: `ReaderSlot.hasReader` is the one « has a reader » rule

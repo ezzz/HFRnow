@@ -58,7 +58,9 @@ struct RootSidebarView: View {
     }
 
     private func ensureVisibleList() {
-        let next = DuoSplitColumns.listEnsured(visibility, hasTopic: detailLayout.hasTopic)
+        let next = DuoSplitColumns.listEnsured(
+            visibility, hasTopic: detailLayout.hasTopic, destination: model.sidebarDestination, detailOnlyTopic: detailOnlyTopic
+        )
         if next != visibility { visibility = next }
     }
 
@@ -318,10 +320,24 @@ enum DuoSplitColumns {
         idiom == .phone && isPortrait
     }
 
-    /// `current` with the list column back when the topic alone shows no topic: a placeholder is never shown alone, whoever wrote
-    /// the visibility, the user or the system (legacy `ensureVisibleIPadListIfNeeded`, `:2281-2290`; #1872).
-    static func listEnsured(_ current: NavigationSplitViewVisibility, hasTopic: Bool) -> NavigationSplitViewVisibility {
-        current == .detailOnly && !hasTopic ? .doubleColumn : current
+    /// `current` with the list column back when the Duo's portrait split shows a list destination's empty detail: a placeholder is
+    /// never shown alone, whoever wrote the visibility, the user or the system (legacy `ensureVisibleIPadListIfNeeded`,
+    /// `:2281-2290`; #1872). Only there: where the list is an overlay (`detailOnlyTopic`) and the destination has a list (not
+    /// Réglages, Crédits…, whose detail is the screen itself). On an iPad and in landscape the columns are tiled and a hide-all
+    /// stays the user's until the next destination change (`visibility(_:…destinationChanged:)`).
+    static func listEnsured(
+        _ current: NavigationSplitViewVisibility, hasTopic: Bool, destination: SidebarDestination, detailOnlyTopic: Bool
+    ) -> NavigationSplitViewVisibility {
+        current == .detailOnly && !hasTopic && detailOnlyTopic && usesList(destination) ? .doubleColumn : current
+    }
+
+    /// Whether the destination's content column is a list that the detail's placeholder asks a choice from.
+    static func usesList(_ destination: SidebarDestination) -> Bool {
+        switch destination {
+        case .tab(.categories), .tab(.favorites), .tab(.messages): true
+        case .plus(let entry): entry.usesTopicList
+        case .tab(.more), .tab(.search): false
+        }
     }
 
     /// The visibility after a change of the layout, from `current`. A topic opened, still open after a rotation to portrait or a
