@@ -148,6 +148,7 @@ struct MessageListRow: View {
                 TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in
                     model.open(thread, at: opening)
                 }, askPage: { [actions] topic in actions.askPage(topic) })
+                .menuItemsInLabelColor()
             }
     }
 }

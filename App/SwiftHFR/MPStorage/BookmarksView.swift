@@ -81,7 +81,7 @@ struct BookmarksView: View {
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
                     .buttonStyle(.plain)
                     // The quick actions of every topic row (#1710, legacy `.generic`, `TopicQuickActions.menu`).
-                    .contextMenu { rowMenu(bookmark) }
+                    .contextMenu { rowMenu(bookmark).menuItemsInLabelColor() }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
                     // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint),

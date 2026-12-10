@@ -78,15 +78,18 @@ struct PagerPageMenuPill: View {
         let menu = PagerPageMenu(current: current, total: total, isExact: isExact)
         if let onJump {
             Menu {
-                Button("Première page", systemImage: "backward.end") { onJump(.first) }.disabled(!menu.canGoFirst)
-                Button("Précédente", systemImage: "chevron.left") { onJump(.previous) }.disabled(!menu.canGoPrevious)
-                Button("Suivante", systemImage: "chevron.right") { onJump(.next) }.disabled(!menu.canGoNext)
-                Button("Dernière page", systemImage: "forward.end") { onJump(.last) }.disabled(!menu.canGoLast)
-                Button("\(PageEntryRule.title)…", systemImage: "number") {
-                    entry = ""
-                    isEntering = true
+                Group {
+                    Button("Première page", systemImage: "backward.end") { onJump(.first) }.disabled(!menu.canGoFirst)
+                    Button("Précédente", systemImage: "chevron.left") { onJump(.previous) }.disabled(!menu.canGoPrevious)
+                    Button("Suivante", systemImage: "chevron.right") { onJump(.next) }.disabled(!menu.canGoNext)
+                    Button("Dernière page", systemImage: "forward.end") { onJump(.last) }.disabled(!menu.canGoLast)
+                    Button("\(PageEntryRule.title)…", systemImage: "number") {
+                        entry = ""
+                        isEntering = true
+                    }
+                    .disabled(!menu.canEnterPage)
                 }
-                .disabled(!menu.canEnterPage)
+                .menuItemsInLabelColor()
             } label: {
                 pill(menu)
             }
