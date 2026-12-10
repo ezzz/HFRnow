@@ -1053,9 +1053,23 @@ class WeeklyCounts(unittest.TestCase):
         txt = "## Counts\n\n| Gap | Rows |\n|---|---|\n| same | 2 |\n| ported with changes | 3 |\n| ported with changes (engine only) | 1 |\n| **Total** | **6** |\n"
         self.assertEqual(counts.gap_classes(txt), [("identique", 2), ("porté avec changements", 4)])
 
-    def test_the_deck_has_the_eight_slides_of_1866(self):
+    def test_experimental_slide_lists_exactly_the_options_of_the_swift_enum(self):
         import build
-        self.assertEqual(build.TOTAL, 8)
+        self.assertEqual([k for k, *_ in build.EXPERIMENTAL], [c for c, _ in build.experimental_cases()])
+        self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
+        out = build.slide_experimental({"captures": {"modernComposer": "assets/x.png"}})
+        self.assertIn('src="assets/x.png"', out)
+        self.assertIn("plan d'écran", out)
+
+    def test_themes_slide_reads_the_theme_files(self):
+        import build
+        for tid in build.THEME_SHOW:
+            name, tok = build.theme_tokens(tid)
+            self.assertTrue(name and tok["background"].startswith("#"))
+
+    def test_the_deck_has_the_ten_slides_of_1866(self):
+        import build
+        self.assertEqual(build.TOTAL, 10)
         self.assertEqual(set(build.FEATURES), {"M1", "M2", "M3"})
         self.assertEqual(tuple(r[0] for r in build.REVIEWS), counts.REVIEW_ISSUES)
 

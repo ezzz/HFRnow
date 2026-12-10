@@ -7,7 +7,8 @@ Slides (#892): 1 où en est SwiftHFR · 2 indicateurs (KPIs, progress model) · 
 outside every milestone against the baseline date, organisation) · 4 M1 · M2 · M3 (one tile per main feature) · 5 M4 en
 détail (lots, test feedback and its radar, end-of-M4 review tiles) · 6 M5 en détail (tiles and radar by category, band of
 the open issues outside every milestone) · 7 écarts app courante / Swift (orientation by theme stylesheet, the gap register,
-the parity work in flight) · 8 feedback de test (status, trend, the set-aside ones with their reason). The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
+the parity work in flight) · 8 feedback de test (status, trend, the set-aside ones with their reason) · 9 fonctionnalités
+expérimentales (one card per Réglages › Expérimental option, a capture or a drawn screen plan) · 10 nouvelles icônes et nouveaux thèmes. The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
 
 The tracker state is fetched first and written to OUTDIR/state.json (never to tooling/roadmap/state.json, whose
 committed snapshot is stale); `--state FILE` reuses a saved one, refused when older than 6 h.
@@ -34,7 +35,7 @@ from sync_state import REPO, gh_pages  # noqa: E402
 DROPPED = set()  # issue numbers closed not planned or duplicate (set by gather): their lots leave every count
 G = progress = None  # loaded by load_engine() once the fresh state is in place (generate reads it at import time)
 
-TOTAL = 8
+TOTAL = 10
 START = '2026-10-24'  # first commit of SwiftHFR (Phase 0 done that day, ROADMAP)
 MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 MS = ['M1', 'M2', 'M3', 'M4', 'M5']
@@ -531,6 +532,24 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .pw li u{text-decoration:none;color:var(--faint);min-width:52px}.pw li span{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .pw li i{font-style:normal;font-weight:600;border-radius:999px;padding:0 10px;flex:none}
 .fb2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.xps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.xp{display:flex;gap:16px;padding:18px 20px;height:372px;overflow:hidden}
+.ph{position:relative;width:150px;height:300px;flex:none;border-radius:26px;border:3px solid #16130f;background:#f3eee4;overflow:hidden;align-self:center}
+.ph i{position:absolute;display:block}.ph.cap{background:#000}.ph img{width:100%;height:100%;object-fit:cover}
+.xt{display:flex;flex-direction:column;gap:8px;min-width:0}.xt b{font-size:22px;line-height:1.2}.xt p{font-size:20px;line-height:1.35;color:var(--mute)}
+.xt .pill{width:auto;display:block;border-radius:16px;white-space:normal;font-size:20px;line-height:1.25;padding:4px 12px}.xt u{text-decoration:none;color:var(--faint)}
+.lks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.looks{height:640px;padding:36px 40px;display:flex;gap:30px;overflow:hidden}
+.looks.paper{background:#f3eee4;flex-direction:row}.looks.ink{background:#16130f;color:#f3eee4;flex-direction:column}
+.lk{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}.lk h3{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.lk p{font-size:22px;line-height:1.4;color:inherit;opacity:.8}.kick{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#f2691c;font-weight:600}
+.looks.paper .pill{background:rgba(242,105,28,.14);color:#b8480b}
+.ph.home{width:330px;height:470px;border-radius:44px;align-self:center;background:#e9e3d6}
+.ph .igrid i{position:static}
+.igrid{position:absolute;left:22px;right:22px;top:46px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px}
+.ico{display:block;width:100%;aspect-ratio:1;border-radius:22.4%;box-shadow:0 2px 6px rgba(0,0,0,.2)}.ico.ghost{background:rgba(22,19,15,.1);box-shadow:none}
+.tps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;align-self:center}.tp{display:flex;flex-direction:column;align-items:center;gap:12px}
+.tp .ph{border-color:#f3eee4}.tp span{font-size:22px;font-weight:600}
 .k2{display:grid;grid-template-columns:520px 1fr 1fr;gap:20px}
 .k2 .kg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px}
 .k2 .kpi{padding:16px 20px}.k2 .kpi b{font-size:44px}.k2 .kpi span{margin-top:6px}
@@ -844,9 +863,150 @@ def slide_feedback(D):
     return page(8, "Le <b>feedback de test</b>", "Ce que les essais sur appareil ont remonté, et pourquoi certains retours ont été écartés.", inner)
 
 
-def slides(D):
+# ---------------------------------------------------------------- slides 9 and 10 (#1866)
+
+ASSETS = HERE / 'assets'  # captures from the Mac capture mode (#1826): <option key>.png|jpg|jpeg; a missing one shows a screen plan
+SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
+# One line each (French) and the drawn plan of each Réglages › Expérimental option; the keys are the cases of
+# `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
+EXPERIMENTAL = [
+    ('modernComposer', 'Composer moderne', "Le composer s'ouvre en carte posée sur le clavier, le sujet reste visible au-dessus.", 'composer'),
+    ('uploaderV2', 'Uploader img3 v2', "Durée de conservation choisie à l'envoi, historique des images et suppression chez l'hébergeur.", 'uploader'),
+    ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
+    ('denseRows', 'Lignes denses', "Sujets et MP sur des lignes serrées : point, drapeau, dernier posteur, une seule ligne d'infos.", 'dense'),
+    ('mpDarkTopic', 'MP multiples comme un sujet', "La position de lecture est gardée et la liste montre la page en cours.", 'mp'),
+    ('pageBubble', 'Pastille de page', "Une pastille « N / M » dans la barre du bas du lecteur ouvre le choix de page.", 'bubble'),
+    ('imageLoadingChoice', 'Chargement des images', "Toujours, Wi-Fi uniquement ou Jamais : on choisit quand les images se chargent.", 'radio'),
+]
+
+
+def experimental_cases():
+    """(case, issue) of every option of ExperimentalFeature.swift, in declaration order."""
+    src = (SWIFT_DIR / 'Experimental' / 'ExperimentalFeature.swift').read_text(encoding='utf-8')
+    cases = re.findall(r'^\s*case (\w+)$', src, re.M)
+    issues = dict(re.findall(r'case \.(\w+): (\d+)', src.split('var issue: Int', 1)[1].split('var theme', 1)[0]))
+    return [(c, int(issues[c])) for c in cases if c in issues]
+
+
+def box(x, y, w, h, bg, r=6, extra=''):
+    return f'<i style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:{bg};border-radius:{r}px;{extra}"></i>'
+
+
+def plan_shapes(kind):
+    """Shapes (150 x 300 phone) of a screen plan: no text, original drawing, paper and orange of the App Store cards (#1381)."""
+    g, o, ink = '#d9d3c5', '#f2691c', '#16130f'
+    out = [box(55, 8, 40, 10, ink, 6)]
+    if kind == 'composer':
+        out += [box(14, 34 + 18 * k, 122 if k % 3 else 90, 8, g) for k in range(7)]
+        out += [box(0, 196, 150, 104, '#2b2824', 0)]
+        out += [box(8 + 17.5 * c, 232 + 22 * r, 14, 16, '#5a554e', 4) for r in range(3) for c in range(8)]
+        out += [box(8, 140, 134, 62, '#fff', 14, 'box-shadow:0 4px 14px rgba(0,0,0,.25)'), box(18, 152, 90, 8, g), box(18, 168, 60, 8, g), box(112, 168, 24, 24, o, 12)]
+        out += [box(112, 108, 26, 26, '#fff', 13, 'box-shadow:0 2px 8px rgba(0,0,0,.25)')]
+    elif kind == 'uploader':
+        for k, c in enumerate(('#cfd8ff', '#ffd9c2', '#d4f0e6', '#ece3ff')):
+            x, y = 12 + 66 * (k % 2), 36 + 82 * (k // 2)
+            out += [box(x, y, 60, 60, c, 10), box(x, y + 66, 34, 10, o, 5), box(x + 44, y + 66, 14, 10, g, 5)]
+        out += [box(40, 214, 70, 6, g), box(24, 232, 102, 34, o, 17)]
+    elif kind == 'tabs':
+        out += [box(14, 34 + 30 * k, 122, 20, '#fff', 8) for k in range(6)]
+        out += [box(8, 262, 134, 30, '#fff', 15, 'box-shadow:0 2px 8px rgba(0,0,0,.2)')]
+        out += [box(20 + 24 * k, 270, 14, 14, o if k == 3 else g, 7) for k in range(5)]
+    elif kind == 'dense':
+        for k in range(12):
+            y = 32 + 21 * k
+            out += [box(10, y + 4, 8, 8, o if k % 3 == 0 else g, 4), box(24, y + 1, 90 - 10 * (k % 3), 7, ink, 3, 'opacity:.75'), box(24, y + 11, 70, 5, g, 3), box(118, y + 2, 20, 6, g, 3)]
+    elif kind == 'mp':
+        out = [box(0, 0, 150, 300, '#1d1a17', 0), box(55, 8, 40, 10, '#000', 6)]
+        for k in range(5):
+            y = 34 + 48 * k
+            out += [box(10, y, 130, 40, '#2b2824', 10), box(18, y + 10, 70, 8, '#d9d3c5', 4), box(18, y + 24, 44, 6, '#6e675d', 3), box(98, y + 22, 34, 12, o, 6)]
+    elif kind == 'bubble':
+        out += [box(14, 34 + 14 * k, 122 if k % 4 else 80, 7, g) for k in range(14)]
+        out += [box(0, 258, 150, 42, '#fff', 0), box(46, 266, 58, 24, o, 12), box(14, 270, 16, 16, g, 8), box(120, 270, 16, 16, g, 8)]
+    else:  # radio
+        for k in range(3):
+            y = 60 + 62 * k
+            out += [box(12, y, 126, 48, '#fff', 12), box(24, y + 14, 20, 20, o if k == 0 else '#fff', 10, f'border:3px solid {o if k == 0 else "#b9b2a2"}'), box(56, y + 20, 64 - 12 * k, 8, g)]
+    return ''.join(out)
+
+
+def capture_of(key, outdir):
+    """The committed capture of an option, copied beside the slides, or None (then the screen plan is drawn)."""
+    for ext in ('png', 'jpg', 'jpeg'):
+        f = ASSETS / f'{key}.{ext}'
+        if f.is_file():
+            dst = Path(outdir) / 'slides' / 'assets'
+            dst.mkdir(parents=True, exist_ok=True)
+            (dst / f.name).write_bytes(f.read_bytes())
+            return f'assets/{f.name}'
+    return None
+
+
+def slide_experimental(D):
+    issues = dict(experimental_cases())
+    cards = ''
+    for k, (key, title, line, kind) in enumerate(EXPERIMENTAL):
+        cap = D.get('captures', {}).get(key)
+        inner = f'<img src="{cap}" alt="">' if cap else plan_shapes(kind)
+        tag = 'capture' if cap else "plan d'écran · capture à venir"
+        cards += (f'<div class="card xp"><div class="ph{" cap" if cap else ""}">{inner}</div>'
+                  f'<div class="xt"><b>{esc(title)}</b><p>{esc(line)}</p><span class="pill {"ok" if cap else "todo"}">{tag}</span><u>#{issues.get(key, "")}</u></div></div>')
+    return page(9, "Les fonctionnalités <b>expérimentales</b>", "Réglages › Expérimental : désactivées par défaut, le comportement de l'app courante reste celui du départ.",
+                f'<div class="xps">{cards}</div>')
+
+
+ICON_SHOW = ['XFACE-GOLD', 'XFACE-SUNSET', 'XFACE-PRIDE', 'XFACE-5250', 'XFACE-GRADIENT-LIGHT', 'XFACE-GRADIENT-DARK', 'XFACE-NEGATIVE', 'XFACE-GOLD-ON-BLACK']
+THEME_SHOW = ['swift', 'retro-5250', 'og-clair', 'og-gris']
+
+
+def theme_tokens(tid):
+    d = json.loads((SWIFT_DIR / 'Themes' / tid / f'{tid}.theme.json').read_text(encoding='utf-8'))
+    v = d['variants']
+    return d['name'], v.get('light') or v[next(iter(v))]
+
+
+def mini_phone(t):
+    """A 150 x 300 phone drawn from a theme's tokens: page, title, rows (surface, text, second text), unread pill, tab bar."""
+    out = [box(55, 8, 40, 10, '#000', 6), box(14, 30, 70, 12, t['title'], 4)]
+    for k in range(5):
+        y = 54 + 38 * k
+        out += [box(8, y, 134, 32, t['surface'], 8, f'box-shadow:0 0 0 1px {t["separator"]}'), box(16, y + 7, 84 - 8 * (k % 3), 7, t['textPrimary'], 3),
+                box(16, y + 19, 54, 5, t['textSecondary'], 3), box(112, y + 9, 22, 14, t['unread'] if k % 2 == 0 else t['accent'], 7)]
+    out += [box(8, 254, 134, 36, t['surface'], 14, f'box-shadow:0 0 0 1px {t["separator"]}')]
+    out += [box(22 + 28 * k, 264, 16, 16, t['accent'] if k == 0 else t['textSecondary'], 8) for k in range(4)]
+    return f'<div class="ph" style="background:{t["background"]}">{"".join(out)}</div>'
+
+
+def slide_looks(D, outdir=None):
+    icons = ''
+    names = ICON_SHOW
+    dst = Path(outdir or '.') / 'slides' / 'assets'
+    cells = []
+    for n in names:
+        src = SWIFT_DIR / f'Icon-{n}.icon' / 'Assets' / f'Icon-{n}_1024.png'
+        if src.is_file():
+            dst.mkdir(parents=True, exist_ok=True)
+            (dst / f'icon-{n}.png').write_bytes(src.read_bytes())
+            cells.append(f'<img class="ico" src="assets/icon-{n}.png" alt="">')
+    grid = ''.join(cells[k // 2] if k % 2 == 0 and k // 2 < len(cells) else '<i class="ico ghost"></i>' for k in range(16))
+    left = (f'<div class="card looks paper"><div class="lk"><span class="kick">nouvelles icônes</span><h3>Une icône à son goût</h3>'
+            f'<p>Des packs d\'icônes à choisir dans Réglages, jusque sur l\'écran d\'accueil.</p><span class="pill">{len(cells)} à voir ici</span></div>'
+            f'<div class="ph home"><i style="left:55px;top:8px;width:40px;height:10px;background:#16130f;border-radius:6px"></i><div class="igrid">{grid}</div></div></div>')
+    phones = ''
+    for tid in THEME_SHOW:
+        try:
+            nm, tok = theme_tokens(tid)
+        except (OSError, KeyError, ValueError):
+            continue
+        phones += f'<div class="tp">{mini_phone(tok)}<span>{esc(nm)}</span></div>'
+    right = (f'<div class="card looks ink"><div class="lk"><span class="kick">nouveaux thèmes</span><h3>Un thème, un look</h3>'
+             f'<p>Chaque thème a ses propres couleurs et sa propre feuille de style.</p></div><div class="tps">{phones}</div></div>')
+    return page(10, "Nouvelles <b>icônes</b> et nouveaux <b>thèmes</b>", "Ce qui change sur l'écran d'accueil et dans l'app : dessiné à partir des icônes et des fichiers de thème.", f'<div class="lks">{left}{right}</div>')
+
+
+def slides(D, outdir=None):
     return {1: slide_overview(D), 2: slide_kpis(D), 3: slide_today(D), 4: slide_done(D), 5: slide_m4(D), 6: slide_m5(D),
-            7: slide_gaps(D), 8: slide_feedback(D)}
+            7: slide_gaps(D), 8: slide_feedback(D), 9: slide_experimental(D), 10: slide_looks(D, outdir)}
 
 
 if __name__ == '__main__':
@@ -865,7 +1025,8 @@ if __name__ == '__main__':
         pulls = gh_pages(f'repos/{REPO}/pulls?state=all&base=dev-swift')
     issues = [i for i in issues if 'pull_request' not in i]
     D = gather(since, issues, pulls)
+    D['captures'] = {k: capture_of(k, out) for k, *_ in EXPERIMENTAL}
     (out / 'deck.json').write_text(json.dumps({k: v for k, v in D.items() if k != 'titles'}, indent=1, ensure_ascii=False))
-    for n, h in slides(D).items():
+    for n, h in slides(D, out).items():
         (out / 'slides' / f'slide-{n:02d}.html').write_text(h, encoding='utf-8')
     print('slides ->', out / 'slides', 'state', G.GENERATED_AT, {m: (D['ms'][m]['done'], D['ms'][m]['total']) for m in MS})

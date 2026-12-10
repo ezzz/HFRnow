@@ -15,7 +15,7 @@ the milestone boards without an LLM re-deriving them ([#368](https://github.com/
 | `hygiene.py` | Tracker sweep, dry-run by default (`--apply` does the routine part): unblocks (an issue whose single status is `status: blocked` and whose every `### Blocked by` line holds only `#n` (separators and a short id note such as `(LOT-057)` allowed), all closed; a line with other text keeps it blocked; never `status: on-hold`), `status: claimed` (and the other `status:` labels dropped) on an open issue cited by `Closes`/`Refs` of an open PR (#826; `type: roadmap` trackers, held M5 lots and `status: on-hold`/`needs-decision` issues excepted: reported only), missing "Done in" closures, `status:*` labels left on closed issues (removed, counted), reports (claims with no open PR and no comment for 72 h are listed, never released; including the blocked lots gated only by an open capture, every lot dependency done; the `status: blocked` issues without a `### Blocked by` section; the M5 lots to relabel `status: on-hold`) |
 | `classify_blocked.py` | Dry run of #835 part 3: one outcome per open `status: blocked` issue (`on-hold`, `blocked` with its `### Blocked by` lines, `ready`, `needs-decision`), as a Markdown table and a JSON plan; reads the tracker, writes nothing to it |
 | `../docs/fold.py` | Folds the fragments of `docs/changelog-legacy.d/` and `docs/migration/gap.d/` into `docs/CHANGELOG-LEGACY.md` and the GAP report, regenerates the H.1 lists and the Counts table (`--check` is the Docs consistency step, `--dry-run` writes nothing). Tests: `scripts/tests/test_docs_fold.py` ([#612](https://github.com/ezzz/HFRnow/issues/612)) |
-| `weekly/build.py`, `weekly/progress.py`, `weekly/counts.py`, `weekly/shot.js` | The 8-slide report deck (French, #892), below: `build.py OUTDIR` fetches the tracker and writes HTML, `shot.js OUTDIR` renders 2880×1620 JPEGs with Playwright and checks them. Delivered to the maintainer, never posted |
+| `weekly/build.py`, `weekly/progress.py`, `weekly/counts.py`, `weekly/shot.js` | The 10-slide report deck (French, #892), below: `build.py OUTDIR` fetches the tracker and writes HTML, `shot.js OUTDIR` renders 2880×1620 JPEGs with Playwright and checks them. Delivered to the maintainer, never posted |
 
 Tests: `scripts/tests/test_roadmap.py` (run by CI with the other `scripts/tests`).
 
@@ -77,6 +77,14 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
 8. **Feedback de test**: `beta-test finding` issues only, open / done / set aside (closed `not_planned`) now and at the `--since`
    date; a table of the set-aside ones with a short French reason read from the closing comments (`counts.closing_reason`: remplacé
    par #N, pas une régression, non reproduit, limite du système, fallback « décision de l'opérateur »), and the open ones.
+
+9. **Fonctionnalités expérimentales**: one card per option of `ExperimentalFeature.swift` (`build.EXPERIMENTAL`, a test compares it with
+   the enum; issue numbers are read from the enum), one French line each, and a capture from the Mac capture mode (#1826) read from
+   `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `modernComposer.png`; anonymized fixtures only). While a capture is missing
+   the card draws a labelled screen plan (« plan d'écran · capture à venir »), so the routine never breaks.
+10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (#1381: paper, ink, orange, mono kicker; original art): a phone home
+   screen with app icons read from `App/SwiftHFR/Icon-*.icon/Assets` (`ICON_SHOW`), and one mini phone per theme drawn from its
+   `*.theme.json` tokens (`THEME_SHOW`).
 
 Tiles are solid blue → violet gradients stacked like mah-jong tiles (`.tile`, `.pile`): a visible edge drawn by offset
 shadows, a slight overlap; the layout takes its feel from a keynote overview grid (large rounded tiles, one idea each, a
