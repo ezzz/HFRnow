@@ -8,7 +8,7 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
     var showsCollapsedSections: Bool
     /// Categories without any topic stay listed.
     var showsEmptySections: Bool
-    /// « Non lus »: only the rows the list shows with unread pages (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
+    /// « Non lus »: only the rows the list shows unread, as `isUnread` says (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
     var unreadOnly = false
 }
 
@@ -45,7 +45,7 @@ enum FavoritesPresentation {
     static func groups(
         of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>, superFavorites: Set<TopicID>
     ) -> [TopicGroup] {
-        // « Non lus » (#1058) keeps the rows that carry the unread-pages badge; a section it empties follows the empty-sections rule.
+        // « Non lus » (#1058) keeps the unread rows (`isUnread`, the weight rule); a section it empties follows the empty-sections rule.
         func shown(_ topics: [TopicSummary]) -> [TopicSummary] { options.unreadOnly ? topics.filter(isUnread) : topics }
         guard options.groupedByCategory else {
             let topics = shown(page.topicsByLastPost)
@@ -88,11 +88,12 @@ enum FavoritesPresentation {
         }.map(\.id))
     }
 
-    /// Whether a favourites row shows as unread: its flag is pages behind the end of the topic, which is the badge the row draws
-    /// (`TopicRowCues.unreadPages`, legacy `unreadCount` = `maxTopicPage - curTopicPage`, `Favorites.swift:1096-1100` @ 87fe0d1c, badge
-    /// only above 0, `:1130-1131`). Favourites rows carry no `sujetCase1` marker (`readState` is `.unknown`), so that is the state to use.
+    /// Whether a favourites row shows as unread: the row's weight rule (`LegacyTopicRowView.isVisited`, legacy `Favorite.m:163-172`
+    /// @ 87fe0d1c), so a favourite with a flag link to new posts is unread even flagged on its last page (no pages behind, no
+    /// capsule), and one without a flag link is not (operator, #1827; GAP-1058). The weight rule is the only definition: « Non lus »
+    /// and `showsNoUnreadFavorites` never hide a row shown bold. « Lu » in the app does not count here: the row stays until the next load.
     static func isUnread(_ topic: TopicSummary) -> Bool {
-        TopicRowCues.unreadPages(topic) != nil
+        !LegacyTopicRowView.isVisited(topic, markedRead: false)
     }
 
     /// Whether `topic` is a super-favourite; a row without a topic identity never is.

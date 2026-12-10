@@ -7,7 +7,7 @@ import Testing
 /// « Lu » on the flags and favourites rows (#1685), apart from `TopicRowActionsTests` so that file stays under its length limits.
 extension TopicRowActionsTests {
     /// A flags or favourites row as the parser gives it (`.unknown`, LOT-024) whose flag is `behind` pages before the end of the
-    /// topic: the pages-behind capsule is its unread mark (`FavoritesPresentation.isUnread`).
+    /// topic: the pages-behind capsule is its unread mark (`TopicRowCues.unreadPages`).
     private func favouriteRow(_ number: Int, behind: Int) -> TopicSummary {
         var topic = flaggedTopic(number, pages: 5)
         topic.flagPath = "/user/delflag.php?topic=\(number)"

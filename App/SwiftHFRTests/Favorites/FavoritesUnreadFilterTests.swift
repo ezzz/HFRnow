@@ -8,7 +8,8 @@ import Testing
 /// The Favoris « Non lus / Tous » filter (#1058): the unread rule, the presentation under it, its setting and its button.
 @MainActor
 struct FavoritesUnreadFilterTests {
-    /// A row whose flag is `behind` pages before the end of the topic (the badge of `TopicRowCues.unreadPages`); 0 = read.
+    /// A row whose flag link leads `behind` pages before the end of the topic (the badge of `TopicRowCues.unreadPages`); 0 = the
+    /// flag is on the last page, which is still a flag link to new posts and so unread (#1827).
     private func favorite(_ number: Int, category: Int, behind: Int, day: Int) -> TopicSummary {
         var topic = favoriteTopic(number, category: category, day: day)
         topic.pageCount = 5
@@ -17,10 +18,15 @@ struct FavoritesUnreadFilterTests {
         return topic
     }
 
+    /// A favourite with no flag link: legacy marks it viewed (`Favorite.m:166-172` @ 87fe0d1c), so it is read.
+    private func caughtUp(_ number: Int, category: Int, day: Int) -> TopicSummary {
+        favoriteTopic(number, category: category, day: day)
+    }
+
     private func page() -> FavoritesPage {
         FavoritesPage(sections: [
-            favoriteSection(1, [favorite(1, category: 1, behind: 2, day: 1), favorite(2, category: 1, behind: 0, day: 5)]),
-            favoriteSection(2, [favorite(4, category: 2, behind: 0, day: 2)]),
+            favoriteSection(1, [favorite(1, category: 1, behind: 2, day: 1), caughtUp(2, category: 1, day: 5)]),
+            favoriteSection(2, [caughtUp(4, category: 2, day: 2)]),
             favoriteSection(3, [favorite(3, category: 3, behind: 1, day: 3)])
         ])
     }
@@ -31,10 +37,38 @@ struct FavoritesUnreadFilterTests {
 
     private func ids(_ groups: [TopicGroup]) -> [String] { groups.map(\.id) }
 
-    @Test func aRowIsUnreadWhenItsFlagIsPagesBehind() {
+    @Test func aRowIsUnreadWhenItHasAFlagLinkToNewPosts() {
         #expect(FavoritesPresentation.isUnread(favorite(1, category: 1, behind: 2, day: 1)))
-        #expect(!FavoritesPresentation.isUnread(favorite(1, category: 1, behind: 0, day: 1)))
-        #expect(!FavoritesPresentation.isUnread(favoriteTopic(1)), "a row without a flag link shows no badge")
+        #expect(!FavoritesPresentation.isUnread(caughtUp(1, category: 1, day: 1)), "a row without a flag link is viewed")
+    }
+
+    /// #1827 (option A): the filter follows the row's weight, so a row bold on its last page is not hidden by « Non lus ».
+    @Test func aFlagOnTheLastPageIsUnreadLikeItsBoldRow() {
+        let lastPage = favorite(1, category: 1, behind: 0, day: 1)
+        #expect(TopicRowCues.unreadPages(lastPage) == nil, "no capsule: no page is behind")
+        #expect(LegacyTopicRowView.titleWeight(for: lastPage, markedRead: false) == .semibold)
+        #expect(FavoritesPresentation.isUnread(lastPage))
+        for topic in [favorite(1, category: 1, behind: 2, day: 1), caughtUp(2, category: 1, day: 1)] {
+            let bold = LegacyTopicRowView.titleWeight(for: topic, markedRead: false) == .semibold
+            #expect(FavoritesPresentation.isUnread(topic) == bold, "the filter and the weight agree")
+        }
+    }
+
+    @Test func unreadKeepsARowFlaggedOnItsLastPage() {
+        let rows = [favorite(1, category: 1, behind: 0, day: 1), caughtUp(2, category: 1, day: 2)]
+        let page = FavoritesPage(sections: [favoriteSection(1, rows)])
+        let groups = FavoritesPresentation.groups(of: page, options: grouped, collapsed: [], superFavorites: [])
+        #expect(groups.map { $0.topics.map(\.title) } == [["Sujet 1"]])
+    }
+
+    @Test func aFavouriteFlaggedOnItsLastPageIsNotNothingUnread() async {
+        let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
+        options.unreadOnly = true
+        let onlyOne = FavoritesPage(sections: [favoriteSection(1, [favorite(1, category: 1, behind: 0, day: 1)])])
+        let model = await listModel(options: options, page: onlyOne)
+        #expect(model.hasUnreadFavoriteRows)
+        #expect(!model.showsNoUnreadFavorites, "the screen must not say no favourite is unread while a bold row exists")
+        #expect(model.displayedGroups.map(\.id) == ["cat:1"])
     }
 
     @Test func allKeepsTodaysView() {
@@ -76,7 +110,7 @@ struct FavoritesUnreadFilterTests {
         options.groupedByCategory = false
         let groups = FavoritesPresentation.groups(of: page(), options: options, collapsed: [], superFavorites: [])
         #expect(groups.map { $0.topics.map(\.title) } == [["Sujet 3", "Sujet 1"]])
-        let none = FavoritesPage(sections: [favoriteSection(1, [favorite(2, category: 1, behind: 0, day: 1)])])
+        let none = FavoritesPage(sections: [favoriteSection(1, [caughtUp(2, category: 1, day: 1)])])
         #expect(FavoritesPresentation.groups(of: none, options: options, collapsed: [], superFavorites: []).isEmpty)
     }
 
@@ -125,7 +159,7 @@ struct FavoritesUnreadFilterTests {
         let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
         options.unreadOnly = true
         #expect(options.hasCollapsibleSections(in: page()))
-        let none = FavoritesPage(sections: [favoriteSection(1, [favorite(2, category: 1, behind: 0, day: 1)])])
+        let none = FavoritesPage(sections: [favoriteSection(1, [caughtUp(2, category: 1, day: 1)])])
         #expect(!options.hasCollapsibleSections(in: none), "nothing unread: no section to fold")
         #expect(!options.canCollapseMore(in: none))
     }
@@ -142,7 +176,7 @@ struct FavoritesUnreadFilterTests {
         let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
         options.showsCollapsedSections = true
         let allRead = FavoritesPage(sections: [
-            favoriteSection(1, [favorite(1, category: 1, behind: 0, day: 1)]), favoriteSection(2, [])
+            favoriteSection(1, [caughtUp(1, category: 1, day: 1)]), favoriteSection(2, [])
         ])
         let model = await listModel(options: options, page: allRead)
         #expect(!model.showsNoUnreadFavorites, "« Tous »")

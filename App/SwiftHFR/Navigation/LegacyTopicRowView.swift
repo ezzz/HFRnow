@@ -29,13 +29,19 @@ struct LegacyTopicRowView: View {
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
-    /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
-    /// marked read in the app is not, nor a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). It is the weight
+    /// Visited, as legacy (`isVisited`, `Favorites.swift:1091-1094` @ 87fe0d1c; operator, #1677): a read row, one marked read in the
+    /// app, or a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). A row whose read state the page does not give
+    /// and that has a flag link is not visited, even flagged on its last page. The one rule of the row's weight and of the Favoris
+    /// « Non lus » filter (`FavoritesPresentation.isUnread`, #1827).
+    static func isVisited(_ topic: TopicSummary, markedRead: Bool) -> Bool {
+        let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
+        return topic.readState == .read || markedRead || noFlagLink
+    }
+
+    /// Bold means never visited (`titleWeight: isVisited ? .regular : .semibold`, `Favorites.swift` @ 87fe0d1c). It is the weight
     /// only: « Non lu » still follows `isUnread`. A row opened from the list is not yet visited here (no local viewed state; GAP-026).
     static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
-        let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
-        return topic.readState == .read || markedRead || noFlagLink ? .regular : .semibold
+        isVisited(topic, markedRead: markedRead) ? .regular : .semibold
     }
 
     var body: some View {
