@@ -261,3 +261,34 @@ class ThreadsWithoutGraphQLTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LatestCheckRunTests(unittest.TestCase):
+    """A rerun or a newer workflow run adds a check run of the same name: only the newest one counts (#1879, 2026-12-10)."""
+
+    def state(self, runs):
+        routes = {f"/repos/{REPO}/commits/{X}/check-runs": lambda q: {"check_runs": [] if "page=2" in q else runs},
+                  f"/repos/{REPO}/commits/{X}/status": {"statuses": []}}
+        return gate.check_ci(FakeAPI(routes), REPO, X)
+
+    def check_run(self, ident, conclusion, started, status="completed"):
+        return {"id": ident, "name": "App build + tests", "status": status, "conclusion": conclusion,
+                "started_at": started}
+
+    def test_a_newer_success_supersedes_an_older_failure(self):
+        state, detail = self.state([self.check_run(2, "success", "2026-12-10T10:00:00Z"),
+                                    self.check_run(1, "failure", "2026-12-10T09:00:00Z")])
+        self.assertEqual(state, gate.OK, detail)
+
+    def test_a_newer_failure_stays_red(self):
+        state, detail = self.state([self.check_run(1, "success", "2026-12-10T09:00:00Z"),
+                                    self.check_run(2, "failure", "2026-12-10T10:00:00Z")])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("App build + tests (failure)", detail)
+
+    def test_a_newer_run_in_progress_is_pending(self):
+        state, detail = self.state([self.check_run(1, "failure", "2026-12-10T09:00:00Z"),
+                                    self.check_run(2, None, "2026-12-10T10:00:00Z", status="in_progress")])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("not finished: App build + tests", detail)
+        self.assertNotIn("red:", detail)

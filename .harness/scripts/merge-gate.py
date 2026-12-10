@@ -224,11 +224,23 @@ def _labels(pull):
     return [lb["name"] if isinstance(lb, dict) else lb for lb in pull.get("labels", [])]
 
 
+def latest_check_runs(runs):
+    """The newest check run of each name: a rerun or a newer workflow run on the same head supersedes an older one
+    (SwiftHFR, #1879: an old failure kept a head red after its newest run passed)."""
+    newest = {}
+    for r in runs:
+        key = r.get("name", "?")
+        rank = (r.get("started_at") or "", r.get("id") or 0)
+        if key not in newest or rank > newest[key][0]:
+            newest[key] = (rank, r)
+    return [r for _, r in newest.values()]
+
+
 def check_ci(http, repo, sha):
     """(state, detail) of CI on `sha`: check runs and commit statuses."""
     red, pending, errors, seen = [], [], [], 0
     try:
-        runs = paged(http, f"/repos/{repo}/commits/{sha}/check-runs?per_page={PER_PAGE}", key="check_runs")
+        runs = latest_check_runs(paged(http, f"/repos/{repo}/commits/{sha}/check-runs?per_page={PER_PAGE}", key="check_runs"))
         seen += len(runs)
         for r in runs:
             if r.get("status") != "completed":
