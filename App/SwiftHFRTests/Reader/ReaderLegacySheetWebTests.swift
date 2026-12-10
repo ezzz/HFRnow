@@ -102,4 +102,28 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
         let seen = (try? JSONDecoder().decode([String].self, from: Data(json.utf8))) ?? []
         #expect(seen == ["1px", grey, "0px", "2px", "1", "1", "1"], "seen: \(json)")
     }
+
+    /// #1210 under Legacy: no message has a background of its own and `--surface-alt` no longer exists.
+    @Test func noMessageHasATintOrASurfaceAltUnderLegacy() async {
+        let messages = (1...3).map { number in
+            ReaderMessage(
+                numreponse: number, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
+                dateText: "27-10-2026 10:0\(number):00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>texte</p>")
+            )
+        }
+        let readerPage = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
+        let (controller, recorder) = makeController(transport: imageTransport())
+        controller.show(ReaderDocument(
+            token: 41, html: TopicHTMLBuilder.document(for: readerPage, token: 41), anchor: nil, keepsScrollPosition: false
+        ))
+        guard await until({ recorder.ready == [41] }) else { return }
+        let script = """
+            const alpha = (c) => (c === 'transparent' ? 0 : ((c.match(/[\\d.]+/g) || []).map(Number)[3] ?? 1));
+            const articles = [...document.querySelectorAll('article.message')];
+            const alt = getComputedStyle(document.documentElement).getPropertyValue('--surface-alt').trim();
+            return JSON.stringify([articles.map((a) => alpha(getComputedStyle(a).backgroundColor)), alt === '' ? 0 : 1]);
+            """
+        let json = (try? await evaluate(script, in: controller)) as? String ?? ""
+        #expect(json == "[[0,0,0],0]", "seen: \(json)")
+    }
 }

@@ -75,7 +75,8 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
     }
 
     private func read(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async -> Seen? {
-        let (controller, recorder) = makeController(transport: imageTransport(), gallery: true)
+        let (controller, recorder) = makeController(transport: imageTransport(), gallery: style == .dark)
+        if style == .light { useSwiftTheme(controller) } // a real light variant: `.noelAbuse` has none (#1832)
         recorder.window?.overrideUserInterfaceStyle = style
         controller.show(twoMessages(token: token, style: theme))
         guard await until({ recorder.ready == [token] }) else { return nil }
@@ -96,7 +97,7 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
         #expect(seen.alphas == [0, 0, 0], "no message has a background of its own: \(seen.alphas)")
         #expect(seen.altDefined == 0, "--surface-alt no longer exists")
         #expect(seen.width == 1, "the message rule is still there: \(seen.width)")
-        // Drawn under a gallery theme (#1832), whose palette is its own: only the relation holds, the rule is darker than the quiet one.
+        // Drawn under the Swift theme (#1832), whose palette is its own: only the relation holds, the rule is darker than the quiet one.
         #expect(zip(seen.rule, seen.quiet).allSatisfy { $0 < $1 }, "the rule is darker than the separator: \(seen.rule) / \(seen.quiet)")
         #expect(seen.rule != seen.quiet, "the message rule is stronger than the quiet separator")
     }

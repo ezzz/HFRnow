@@ -50,6 +50,17 @@ extension ReaderWebTesting {
         controller.theme = ThemeAppearance.standard.applying(.noelAbuse)
     }
 
+    /// The bundled Swift theme: a gallery theme with a real light variant (`.noelAbuse` is single-variant, so its « light » tokens are
+    /// dark), for a test that needs a light page under `data-app-theme` (#1832).
+    func useSwiftTheme(_ controller: ReaderWebController) {
+        guard let swift = ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" }) else { return }
+        controller.theme = ThemeAppearance(
+            dayAccent: ThemeAppearance.dayTint(hue: ThemeAppearance.defaultHue),
+            nightAccent: ThemeAppearance.nightTint(hue: ThemeAppearance.defaultHue),
+            darkBrightness: ThemeAppearance.defaultDarkBrightness, themeVariants: swift.variants, themeHeaderTint: swift.readerHeaderTint
+        )
+    }
+
     func makeController(
         transport: MockTransport, autoLoad: Bool = false, gallery: Bool = false
     ) -> (ReaderWebController, ReaderWebRecorder) {
