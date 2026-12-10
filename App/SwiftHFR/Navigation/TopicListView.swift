@@ -37,6 +37,7 @@ struct TopicListView: View {
     var showsAccountMenu = false
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
+    @Environment(\.listDensity) private var density
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
     /// The row whose page prompt is shown.
@@ -78,7 +79,10 @@ struct TopicListView: View {
             }
             .listLookRows()
         }
+        // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
+        .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
+        .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
             title: model.source.navigationTitle, style: titleStyle,
             subtitle: Self.pageLine(for: loader.value, source: model.source, style: titleStyle), visibility: titleVisibility
@@ -129,7 +133,10 @@ struct TopicListView: View {
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
-        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in open?(topic, opening) })
+        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
+            model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
+            open?(topic, opening)
+        })
     }
 
     /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
@@ -173,6 +180,8 @@ struct TopicListView: View {
                 // The row background outside the equatable row, beside the tag: set inside it, the dense look's selection
                 // highlight was lost on a later layout pass (#1572, `denseLookKeepsTheSelectedTopicHighlighted`).
                 .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
+                // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
+                .densityRowInsets()
                 .tag(topic)
         }
     }
@@ -180,7 +189,8 @@ struct TopicListView: View {
     /// Hands the rows' menus what this build of the list does (the owner's `open`, this list's page prompt). Not observed: the
     /// menus read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
-        rowActions.open = open
+        // A topic opened from a row's menu reads as visited too (#1711); the row itself is marked by the selection (the `.onChange` above).
+        rowActions.open = open.map { open in { [model] topic, opening in model.markOpened(topic); open(topic, opening) } }
         rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }
         return rowActions
     }
@@ -188,9 +198,16 @@ struct TopicListView: View {
     /// EXPERIMENTAL(denseRows, #905 F): bold section titles in the dense view; nil keeps the default weight.
     private var titleWeight: Font.Weight? { DenseRowFormat.titleWeight(experimental) }
 
+    /// The fold chevron's hit area: legacy's 38 × 28 (`Favorites.swift:1088` @ 87fe0d1c). It is an overlay, so it adds nothing to the
+    /// header's height (a 44 pt frame in the row made the header 64 pt high against legacy's 36, #1677).
+    static let chevronHitSize = CGSize(width: 38, height: 28)
+    /// The room the header leaves at its end for the chevron (legacy `.padding(.trailing, 34)`).
+    static let headerTrailingRoom: CGFloat = 34
+
     /// A category header with its topic count and, when the section has topics, the fold chevron (legacy `sectionHeader`).
     private func header(_ group: TopicGroup, title: String) -> some View {
-        counting(.header(group.id), HStack {
+        let padding = density.headerPadding(isCollapsed: group.isCollapsed)
+        return counting(.header(group.id), HStack(spacing: 10) {
             if let source = group.opens, let openCategory {
                 let speech = TopicRowCues.sectionTitleSpeech(title)
                 Button { openCategory(source) } label: { Text(title).foregroundStyle(.primary).sectionTitleWeight(titleWeight) }
@@ -201,15 +218,21 @@ struct TopicListView: View {
             } else {
                 Text(title).sectionTitleWeight(titleWeight)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Text("\(group.topics.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                 .accessibilityLabel(TopicRowCues.topicCountLabel(group.topics.count))
+        }
+        .padding(.top, padding.top)
+        .padding(.bottom, padding.bottom)
+        .padding(.trailing, model.favorites == nil ? 0 : Self.headerTrailingRoom)
+        .overlay(alignment: .trailing) {
             if group.isCollapsible, let favorites = model.favorites {
                 Button {
                     Task { await favorites.toggleCollapsed(group.id) }
                 } label: {
                     SectionFoldChevron(isCollapsed: group.isCollapsed)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .foregroundStyle(.secondary)
+                        .frame(width: Self.chevronHitSize.width, height: Self.chevronHitSize.height)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

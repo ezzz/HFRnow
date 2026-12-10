@@ -55,6 +55,10 @@ struct FormattingToolbar: View {
             button(tag.label) { model.tap(.bbCode(tag)) } content: { Image(systemName: tag.systemImage) }
         }
         button("Choisir une couleur") { model.isPaletteShown = true } content: { Image(systemName: "paintpalette") }
+        // Legacy's edit-menu item (`AnswerView.swift:3343-3362` @ 87fe0d1c) as a button: `TextEditor` has no hook for the menu (#1707).
+        button("Fractionner la citation", enabled: model.canSplitQuote) { model.splitQuoteAtCaret() } content: {
+            Image(systemName: "scissors")
+        }
     }
 
     @ViewBuilder
@@ -71,7 +75,7 @@ struct FormattingToolbar: View {
     }
 
     private func button<Content: View>(
-        _ label: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content
+        _ label: String, enabled: Bool = true, action: @escaping () -> Void, @ViewBuilder content: () -> Content
     ) -> some View {
         let cell = ComposerControlRow.hitCell(ComposerControlRow.cellSize(metrics.cellSize, inCard: inCard))
         return Button {
@@ -84,8 +88,8 @@ struct FormattingToolbar: View {
                 .frame(minWidth: cell, minHeight: cell).contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(!model.isEnabled)
-        .opacity(model.isEnabled ? 1 : 0.4)
+        .disabled(!model.isEnabled || !enabled)
+        .opacity(model.isEnabled && enabled ? 1 : 0.4)
         .accessibilityLabel(label)
     }
 

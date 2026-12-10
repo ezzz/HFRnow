@@ -32,7 +32,7 @@ struct QualityAlertsView: View {
                         if let target = row.target { openTopicInDetail?(target, title: row.title) }
                     }
                     // The quick actions of every topic row (#1710, legacy `.generic`, `TopicQuickActions.menu`).
-                    .contextMenu { rowMenu(row) }
+                    .contextMenu { rowMenu(row).menuItemsInLabelColor() }
                 }
             }
             .listLookRows()

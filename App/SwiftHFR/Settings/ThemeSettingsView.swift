@@ -3,11 +3,12 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (themeSection) @ 21173e77. Differences: one appearance picker (ADR 0013 §8);
-// a screen behind the "Thème" row (LOT-119 shell) instead of rows inline in the form; the theme gallery below the pickers
+// a screen behind the "Thème" row (LOT-119 shell) instead of rows inline in the form; the theme gallery after the pickers,
+// Legacy's rows in their own section (#1833)
 // (LOT-188, GAP-729: legacy @ 87fe0d1c had two themes, light and dark, `AppSettingsView.swift:421-466`).
 /// The "Thème" settings screen (LOT-121, LOT-122, LOT-188): appearance, accent hue, dark style and brightness, applied live to
-/// every screen, with a preview of the chosen dark surfaces, then the gallery of themes. The hue, style and brightness are
-/// Legacy's own colours: they show while Legacy is the theme.
+/// every screen, with a preview of the chosen dark surfaces, then the gallery of themes (Legacy first, seasons last). The hue,
+/// style and brightness are Legacy's own colours: they show while Legacy is the theme.
 struct ThemeSettingsView: View {
     @Environment(ThemeSettingsModel.self) private var theme
     @Environment(SeasonalThemeModel.self) private var seasonal
@@ -34,28 +35,39 @@ struct ThemeSettingsView: View {
     var body: some View {
         @Bindable var theme = theme
         Form {
+            // The appearance applies to every theme with two variants: it stays first, with no title (#1833).
             ThemedSection {
                 ThemeModeTiles(appearance: previewAppearance, mode: $theme.mode)
+            } footer: {
+                Group {
+                    if let drawn = seasonal.drawnTheme, drawn.isEngineTheme {
+                        Text("\(drawn.title) est affiché jusqu’à la fin de la saison : ces réglages s’appliqueront ensuite.")
+                    } else if !theme.theme.isLegacy, theme.appearance.forcedColorScheme != nil {
+                        Text("« \(theme.theme.name) » n’a qu’une variante : clair = sombre.")
+                    }
+                }
+            }
+            // Legacy's own section: the theme and the options only Legacy has (#1833).
+            // No import row: the importer has no settings step.
+            ThemedSection("Legacy") {
+                ThemeGallery(scope: .legacy)
                 if theme.theme.isLegacy {
                     legacyColors
                 }
             } footer: {
                 Group {
-                    if let drawn = seasonal.drawnTheme, drawn.isEngineTheme {
+                    if let drawn = seasonal.drawnTheme, drawn.isEngineTheme, theme.theme.isLegacy {
                         Text("\(drawn.title) est affiché jusqu’à la fin de la saison : ces réglages s’appliqueront ensuite.")
                     } else if theme.theme.isLegacy {
                         Text(Self.footer(for: theme.mode))
-                    } else if theme.appearance.forcedColorScheme != nil {
-                        Text("« \(theme.theme.name) » n’a qu’une variante : clair = sombre.")
                     }
                 }
             }
-            // Only inside a season's window, as legacy's Noël cell (`PlusSettingsViewController.m:112-115` @ 87fe0d1c); above the
-            // gallery, whose families never show a seasonal one (LOT-188: their window is LOT-166's).
-            if seasonal.isSelectable {
-                SeasonalThemesSection(model: seasonal)
-            }
-            ThemeGallery()
+            // Swift alone, then Rétro, OG Web…, each its own group.
+            ThemeGallery(scope: .others)
+            // At the bottom: in season the pick and the toggles, out of season the toggles only (legacy's Noël cell,
+            // `PlusSettingsViewController.m:112-115` @ 87fe0d1c, was shown in season only).
+            SeasonalThemesSection(model: seasonal)
         }
         .navigationTitle("Thème")
         .navigationBarTitleDisplayMode(.inline)
@@ -215,4 +227,5 @@ private struct LightStylePreview: View {
     ThemedNavigationStack { ThemeSettingsView() }
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
+        .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
 }
