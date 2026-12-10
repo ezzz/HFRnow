@@ -21,7 +21,7 @@ enum UploaderV2 {
         + "l’affichent. Une durée courte casse les messages que tu postes avec."
 
     /// The removal confirmation when the entry has a delete link: removing it gives the link up.
-    static let removalWithLinkMessage = "Seule l'entrée de cet historique est effacée. L'image reste en ligne chez l'hébergeur "
+    static let removalWithLinkMessage = "Seule l'entrée de la liste est retirée. L'image reste en ligne chez l'hébergeur "
         + "et ne pourra plus être supprimée depuis l'application."
 
     /// The delete confirmation's title and text: a GET of the link deletes at once, with no confirmation of the host's
@@ -29,6 +29,9 @@ enum UploaderV2 {
     static let deleteTitle = "Supprimer l’image de l’hébergeur ?"
     static let deleteMessage = "L’image est supprimée définitivement de l’hébergeur et disparaît de tous les messages qui "
         + "l’affichent."
+    /// The swipe button and its VoiceOver text (#1869): it deletes from the host, unlike « Retirer de la liste ».
+    static let deleteActionTitle = "Supprimer de l’hébergeur"
+    static let deleteActionAccessibilityLabel = "Supprimer l’image de l’hébergeur, définitivement"
     static let deletedNotice = "Image supprimée de l’hébergeur."
     static let unconfirmedMessage = "La suppression n’a pas pu être confirmée : l’image est peut-être encore en ligne."
     static let noLinkMessage = "Le lien de suppression de cette image n’est pas disponible sur cet appareil."
@@ -41,6 +44,39 @@ enum UploaderV2 {
     static func linkIsStale(_ image: RehostedImage, at now: Date) -> Bool {
         guard let expiresAt = image.expiresAt else { return false }
         return now.timeIntervalSince(expiresAt) > expiredLinkMargin
+    }
+}
+
+/// The thumbnail of a history row (#1869).
+extension UploaderV2 {
+    /// How the row's thumbnail load stands.
+    enum ThumbnailLoad: Equatable { case loading, loaded, failed }
+
+    /// What stands in for a thumbnail that is not there, and says why.
+    enum ThumbnailPlaceholder: Equatable {
+        case expired, unavailable
+
+        var text: String { self == .expired ? "Expirée" : "Indisponible" }
+        var accessibilityLabel: String {
+            self == .expired ? "Image expirée, supprimée par l’hébergeur" : "Miniature indisponible"
+        }
+    }
+
+    /// The smallest rendition the host returned: what the row shows, and the viewer's fallback.
+    static func thumbnailURL(of image: RehostedImage) -> URL { image.miniURL ?? image.mediumURL ?? image.fullURL }
+
+    /// The placeholder, nil when the thumbnail is showing or still loading. An expired image says so first: the host deleted it,
+    /// whatever the load did.
+    static func placeholder(for image: RehostedImage, load: ThumbnailLoad, at now: Date) -> ThumbnailPlaceholder? {
+        if image.lifetime(at: now) == .expired { return .expired }
+        return load == .failed ? .unavailable : nil
+    }
+
+    /// What a tap on the thumbnail opens: the full-size hosted image, nil once it expired (the host no longer has it). The
+    /// viewer asks through the app's image policy (cookie-less, host table), never a request of the row's own.
+    static func viewerImage(for image: RehostedImage, at now: Date) -> GalleryImage? {
+        guard image.lifetime(at: now) != .expired else { return nil }
+        return GalleryImage(shown: thumbnailURL(of: image), full: image.fullURL, allowsThirdParty: false)
     }
 }
 

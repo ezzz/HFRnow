@@ -7,8 +7,8 @@ import UIKit
 // Port of HFRswift/Swift/AnswerView.swift (ReplyImageInsertionView :1801-1982, ReplyUploadedImageRow :1984-2046) @ 2440d79
 // (GAP-090, GAP-091).
 // LOT-103 (UX evolution b·operator, GAP-091): removal asks first and says the image stays online (legacy :1909 deleted silently).
-// Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; no full-screen viewer of an uploaded image; no
-// "Preview" rendition (the engine has none); the first-use notice N1 before any upload.
+// Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; no full-screen viewer of an uploaded image
+// (Uploader v2 opens one, #1869); no "Preview" rendition (the engine has none); the first-use notice N1 before any upload.
 /// The panel "Insérer image": photos or camera, the size and BBCode choices, the uploaded images and a manual link. Thin: every
 /// rule is in `ImageUploadModel`.
 struct ImageUploadView: View {
@@ -20,6 +20,7 @@ struct ImageUploadView: View {
     @State private var photo: PhotosPickerItem?
     @State private var isShowingCamera = false
     @State private var manualURL = ""
+    @State private var viewer: ImageViewerModel?
 
     var body: some View {
         ThemedNavigationStack {
@@ -40,9 +41,10 @@ struct ImageUploadView: View {
                 Text(model.noticeMessage)
             }
             .confirmationDialog(
-                "Retirer de l'historique ?", isPresented: askingRemoval, titleVisibility: .visible, presenting: model.pendingRemoval
+                UploadHistoryActions.removalDialogTitle, isPresented: askingRemoval, titleVisibility: .visible,
+                presenting: model.pendingRemoval
             ) { image in
-                Button("Retirer de l'historique", role: .destructive) { Task { await model.confirmRemoval(image) } }
+                Button(UploadHistoryActions.removeTitle, role: .destructive) { Task { await model.confirmRemoval(image) } }
                 Button("Annuler", role: .cancel) {}
             } message: { image in
                 Text(model.removalMessage(for: image))
@@ -52,11 +54,13 @@ struct ImageUploadView: View {
                 UploaderV2.deleteTitle, isPresented: askingDeletion, titleVisibility: .visible,
                 presenting: model.uploaderV2.pendingDeletion
             ) { image in
-                Button("Supprimer de l’hébergeur", role: .destructive) { Task { await model.confirmDeletion(image) } }
+                Button(UploaderV2.deleteActionTitle, role: .destructive) { Task { await model.confirmDeletion(image) } }
                 Button("Annuler", role: .cancel) {}
             } message: { _ in
                 Text(UploaderV2.deleteMessage)
             }
+            // EXPERIMENTAL(uploaderV2, #1754): the full-size image of a tapped thumbnail, in the reader's own viewer (#1869).
+            .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
             .fullScreenCover(isPresented: $isShowingCamera) {
                 CameraPicker(
                     onCancel: { isShowingCamera = false },
@@ -157,14 +161,23 @@ struct ImageUploadView: View {
                 Text("Aucune image envoyée.").foregroundStyle(.secondary)
             }
             ForEach(model.history) { image in
-                UploadedImageRow(image: image, thumbnails: model.thumbnails, showsLifetime: model.uploaderV2.isOn) { variant in
-                    onInsert(model.snippet(for: image, variant: variant))
-                }
+                UploadedImageRow(
+                    image: image, thumbnails: model.thumbnails, showsLifetime: model.uploaderV2.isOn,
+                    onOpen: { target in
+                        // The same cookie-less fetcher as the thumbnails: no network path of the panel's own.
+                        viewer = ImageViewerModel(images: [target], index: 0, services: .live(fetcher: ReaderImageFetcher()))
+                    },
+                    onInsert: { variant in onInsert(model.snippet(for: image, variant: variant)) }
+                )
                     .swipeActions(allowsFullSwipe: false) {
-                        Button("Retirer", systemImage: "trash") { model.requestRemoval(image) }.tint(.red)
+                        Button(UploadHistoryActions.removeTitle, systemImage: "trash") { model.requestRemoval(image) }
+                            .accessibilityLabel(UploadHistoryActions.removeAccessibilityLabel)
+                            .tint(.red)
                         // EXPERIMENTAL(uploaderV2, #1754): adds the delete from the host, for an upload whose link this device holds.
                         if model.canDelete(image, at: Date()) {
-                            Button("Supprimer", systemImage: "xmark.bin") { model.requestDeletion(image) }.tint(.purple)
+                            Button(UploaderV2.deleteActionTitle, systemImage: "xmark.bin") { model.requestDeletion(image) }
+                                .accessibilityLabel(UploaderV2.deleteActionAccessibilityLabel)
+                                .tint(.purple)
                         }
                     }
             }
@@ -212,15 +225,22 @@ private struct UploadedImageRow: View {
     let thumbnails: SmileyImageLoader
     /// EXPERIMENTAL(uploaderV2, #1754): adds the lifetime line under the thumbnail.
     let showsLifetime: Bool
+    /// EXPERIMENTAL(uploaderV2, #1754): shows an image full size; the thumbnail is a button only under the option.
+    let onOpen: (GalleryImage) -> Void
     let onInsert: (RehostImageVariant) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                RemoteThumbnail(url: image.miniURL ?? image.mediumURL ?? image.fullURL, loader: thumbnails)
-                .frame(width: 56, height: 56)
-                .clipShape(.rect(cornerRadius: 8))
-                .accessibilityHidden(true)
+                if showsLifetime {
+                    // EXPERIMENTAL(uploaderV2, #1754): replaces the plain thumbnail below (tap to open, placeholder when missing).
+                    UploaderV2HistoryThumbnail(image: image, loader: thumbnails, onOpen: onOpen)
+                } else {
+                    RemoteThumbnail(url: UploaderV2.thumbnailURL(of: image), loader: thumbnails)
+                        .frame(width: 56, height: 56)
+                        .clipShape(.rect(cornerRadius: 8))
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     if let width = image.width, let height = image.height { Text("\(max(width, height)) px").font(.footnote) }
                     Text(image.fullURL.absoluteString).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
