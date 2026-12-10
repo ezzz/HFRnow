@@ -545,9 +545,9 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .lk{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}.lk h3{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .lk p{font-size:22px;line-height:1.4;color:inherit;opacity:.8}.kick{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#f2691c;font-weight:600}
 .looks.paper .pill{background:rgba(242,105,28,.14);color:#b8480b}
-.ph.home{width:330px;height:470px;border-radius:44px;align-self:center;background:#e9e3d6}
+.ph.home{width:330px;height:566px;border-radius:44px;align-self:center;background:#e9e3d6}
 .ph .igrid i{position:static}
-.igrid{position:absolute;left:22px;right:22px;top:46px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px}
+.igrid{position:absolute;left:0;right:0;top:64px;display:grid;grid-template-columns:repeat(2,100px);justify-content:center;gap:28px 40px}
 .ico{display:block;width:100%;aspect-ratio:1;border-radius:22.4%;box-shadow:0 2px 6px rgba(0,0,0,.2)}.ico.ghost{background:rgba(22,19,15,.1);box-shadow:none}
 .tps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;align-self:center}.tp{display:flex;flex-direction:column;align-items:center;gap:12px}
 .tp .ph{border-color:#f3eee4}.tp span{font-size:22px;font-weight:600}
@@ -815,7 +815,7 @@ def slide_today(D):
 
 ORIENTATION = [
     ('palette', "Une feuille de style par thème", "Chaque thème a sa propre feuille de style, jusque dans le lecteur."),
-    ('home', "Le thème Legacy colle à l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
+    ('home', "Le thème d'ezzz reprend l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
     ('shield', "Ce qui peut encore différer", "Un écart de parité, l'accessibilité du système, la règle de contraste des liens, ou une décision de l'opérateur avec sa ligne au registre."),
     ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
 ]
@@ -857,7 +857,7 @@ def slide_feedback(D):
     cap = 9
     ol = ''.join(f'<li><u>#{n}</u><span>{esc(t)}</span></li>' for n, t, _ in ops[:cap])
     if len(ops) > cap:
-        ol += f'<li><span style="color:var(--faint)">+ {len(ops) - cap} autres</span></li>'
+        ol += f'<li><span style="color:var(--faint)">+ {len(ops) - cap} {accord(len(ops) - cap, "autre")}</span></li>'
     ol = ol or '<li><span style="color:var(--faint)">Aucun retour ouvert.</span></li>'
     inner = (f'<div class="cells4">{cells}</div><div class="fb2"><div class="card"><div class="ch">Les retours écartés · {len(F["aside"])}</div><ul class="pw">{aside}</ul></div>'
              f'<div class="card"><div class="ch">Les retours ouverts · {len(ops)}</div><ul class="fl">{ol}</ul></div></div>')
@@ -990,7 +990,7 @@ def slide_looks(D, outdir=None):
             dst.mkdir(parents=True, exist_ok=True)
             (dst / f'icon-{n}.png').write_bytes(src.read_bytes())
             cells.append(f'<img class="ico" src="assets/icon-{n}.png" alt="">')
-    grid = ''.join(cells[k // 2] if k % 2 == 0 and k // 2 < len(cells) else '<i class="ico ghost"></i>' for k in range(16))
+    grid = ''.join(cells)
     left = (f'<div class="card looks paper"><div class="lk"><span class="kick">nouvelles icônes</span><h3>Une icône à son goût</h3>'
             f'<p>Des packs d\'icônes à choisir dans Réglages, jusque sur l\'écran d\'accueil.</p><span class="pill">{len(cells)} à voir ici</span></div>'
             f'<div class="ph home"><i style="left:55px;top:8px;width:40px;height:10px;background:#16130f;border-radius:6px"></i><div class="igrid">{grid}</div></div></div>')
