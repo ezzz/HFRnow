@@ -48,7 +48,10 @@ struct RootSidebarView: View {
 
     /// What the column visibility follows: the Duo portrait rule, the topic on screen and the destination.
     private var detailLayout: DuoSplitColumns.Layout {
-        DuoSplitColumns.Layout(detailOnlyTopic: detailOnlyTopic, topic: model.splitDetailTopic, destination: model.sidebarDestination)
+        DuoSplitColumns.Layout(
+            detailOnlyTopic: detailOnlyTopic, topic: model.splitDetailTopic, destination: model.sidebarDestination,
+            selections: model.splitSelectionCount
+        )
     }
 
     /// The sidebar and the list take legacy's column widths (`MainWindow.swift:1859, 1903` @ 87fe0d1c): with the system's
@@ -277,6 +280,9 @@ enum DuoSplitColumns {
         var detailOnlyTopic: Bool
         var topic: String?
         var destination: SidebarDestination
+        /// The selections made so far (`RootModel.splitSelectionCount`): a tap on the topic already open changes nothing else, yet
+        /// legacy's `selectTopic` closes the list column on it (`MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
+        var selections = 0
 
         var hasTopic: Bool { topic != nil }
     }
