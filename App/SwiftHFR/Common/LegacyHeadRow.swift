@@ -7,7 +7,7 @@ import SwiftUI
 /// Legacy's head rows (#1847, THEMES.md §3): the rows above a topic list's cards sit on the elevated background and take legacy's insets.
 /// Only the Legacy theme and the classic look: a gallery theme has its tokens, the dense look no cards.
 struct LegacyHeadRow: ViewModifier {
-    /// Legacy's vertical insets, in points (`MainWindow.swift:679, 697, 708` @ 87fe0d1c).
+    /// Legacy's vertical insets, in points (`MainWindow.swift:679, 696, 707` @ 87fe0d1c).
     static let subforumInset: CGFloat = 8
     static let filterInset: CGFloat = 10
     static let noteInset: CGFloat = 6
