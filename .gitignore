@@ -19,6 +19,9 @@ CLAUDE.local.md
 docs/assets/source/inter.woff2
 docs/assets/source/jetbrains-mono.woff2
 docs/assets/source/app-forums.standin.png
+docs/assets/appstore/source/*.woff2
+docs/assets/appstore/preview/
+docs/assets/appstore/.staging/
 docs/architecture/source/package/
 docs/architecture/source/*.tgz
 docs/architecture/source/excalidraw-utils.min.js
@@ -43,3 +46,4 @@ tooling/roadmap/out/
 
 # Third-party API keys (ADR 0007): the real values never enter the repository
 App/Config/Secrets.xcconfig
+**/.claude/settings.local.json
