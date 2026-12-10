@@ -2,8 +2,8 @@ import HFRModels
 
 // Port of HFRswift/Swift/Favorites.swift (markTopicAsRead, removeFavoriteFlag, `:841-886`) and HFRswift/Swift/MainWindow.swift
 // (markTopicAsRead, removeFlag, `:536-570`) @ 2440d79. Differences: GAP-029, GAP-034, GAP-035; "Lu" stays local as in legacy,
-// lasts until a load that starts after it, and is offered only on a row shown unread (a forum row's marker, a flags or favourites
-// row's pages-behind capsule, #1685); "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
+// lasts until a load that starts after it, and is offered only on a row drawn bold (a forum row's marker, a flags or favourites
+// row's flag link, `LegacyTopicRowView.isBold`, #1685, #1711); opening a row marks it too; "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
 /// The row actions of a topic list (LOT-125): the leading "Lu" and trailing "Supprimer" swipes, also in the row's menu and
 /// as VoiceOver actions. Legacy offers « Supprimer » on every favourites row and on a forum row that has a flag, « Lu » on every
 /// favourites row; here « Lu » is offered where the row shows something to clear (`canMarkRead`).
@@ -15,10 +15,10 @@ extension TopicListModel {
         return source.isFavoritesList || loadedFilter != .all || topic.flag != nil || topic.flagPath != nil
     }
 
-    /// The user marked the row "Lu" since the last load.
+    /// The user marked the row "Lu" or opened it since the last load.
     func isMarkedRead(_ topic: TopicSummary) -> Bool { markedRead[topic.id] != nil }
 
-    /// The row shows as read: HFR said so, or the user marked it "Lu" since the last load.
+    /// The row shows as read: HFR said so, or the user marked it "Lu" (or opened it) since the last load.
     func isRead(_ topic: TopicSummary) -> Bool { topic.readState != .unread || isMarkedRead(topic) }
 
     /// "Lu" is offered on a flagged row the list shows unread, until the user marked it. A forum row is unread by its `sujetCase1`
