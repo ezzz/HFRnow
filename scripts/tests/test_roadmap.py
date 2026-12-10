@@ -1040,9 +1040,76 @@ class WeeklyCounts(unittest.TestCase):
         self.assertIn("Issues hors jalon", out)
         self.assertIn("#907", out)
 
-    def test_the_deck_has_the_six_slides_of_892(self):
+    def test_closing_reason_maps_comments_to_short_french_categories(self):
+        r = counts.closing_reason
+        self.assertEqual(r(["Not planned: superseded by #1834 (operator decision)"]), "remplacé par #1834")
+        self.assertEqual(r(["Not a regression. The snow falls only"]), "pas une régression")
+        self.assertEqual(r(["Closed as not reproduced"]), "non reproduit")
+        self.assertEqual(r(["SDK investigation: Apple offers no API"]), "limite du système")
+        self.assertEqual(r(["Operator decision: keep"]), "décision de l'opérateur")
+        self.assertEqual(r([]), "décision de l'opérateur")
+
+    def test_closing_reason_reads_the_follow_up_of_a_reversed_cancellation(self):
+        last = "**Operator decision, 2026-12-09:** the 2026-12-07 cancellation is reversed. Follow-up: #1830."
+        self.assertEqual(counts.closing_reason(["older", last]), "remplacé par #1830")
+        self.assertEqual(counts.closing_reason(["Reopened as #12"]), "remplacé par #12")
+        self.assertEqual(counts.closing_reason(["Moved to #7"]), "remplacé par #7")
+
+    def test_feedback_data_baseline_arithmetic_set_aside_rule_and_failing_comments(self):
         import build
-        self.assertEqual(build.TOTAL, 6)
+        mk = lambda n, created, state="open", reason=None, closed=None: {
+            "number": n, "title": f"[SwiftHFR] Thing {n}", "state": state, "state_reason": reason, "created_at": created,
+            "closed_at": closed, "labels": [{"name": "beta-test finding"}]}
+        end = "2026-12-07T23:59:59Z"
+        iss = [mk(1, "2026-12-01T00:00:00Z"),                                                          # open then and now
+               mk(2, "2026-12-01T00:00:00Z", "closed", "completed", "2026-12-09T00:00:00Z"),           # open then, done now
+               mk(3, "2026-12-01T00:00:00Z", "closed", "not_planned", "2026-12-08T00:00:00Z"),         # open then, set aside now
+               mk(4, "2026-12-01T00:00:00Z", "closed", "not_planned", "2026-12-02T00:00:00Z"),         # set aside before the baseline
+               mk(5, "2026-12-09T00:00:00Z"),                                                          # created since
+               mk(6, "2026-12-01T00:00:00Z", "closed", "duplicate", "2026-12-02T00:00:00Z")]           # not feedback, not set aside
+        def boom(n):
+            raise RuntimeError("network")
+        d = build.feedback_data(iss, end, comments=boom)
+        self.assertEqual(d["now"], {"ouvert": 2, "fait": 1, "écarté": 2})
+        self.assertEqual(d["then"], {"ouvert": 3, "écarté": 1})
+        self.assertEqual((d["total"], d["total_then"]), (5, 4))
+        self.assertEqual([a[0] for a in d["aside"]], [4, 3])
+        self.assertTrue(all(a[2] == "décision de l'opérateur" for a in d["aside"]))
+        self.assertEqual([o[0] for o in d["open"]], [5, 1])
+
+    def test_parity_work_takes_the_newest_pr_of_an_issue(self):
+        import build
+        issues = [{"number": 1832, "title": "[SwiftHFR] Reader CSS", "state": "open", "labels": [{"name": "status: claimed"}]}]
+        prs = [{"number": 10, "body": "Refs #1832", "state": "closed", "merged_at": "2026-12-01T00:00:00Z"},
+               {"number": 20, "body": "Closes #1832", "state": "open", "merged_at": None},
+               {"number": 30, "body": "mentions #18320 only", "state": "open", "merged_at": None}]
+        r = build.parity_work(issues, prs)
+        self.assertEqual((r[0]["n"], r[0]["status"], r[0]["pr"]), (1832, "réclamé", (20, "ouverte")))
+
+    def test_gap_classes_merge_the_engine_only_row_and_skip_the_total(self):
+        txt = "## Counts\n\n| Gap | Rows |\n|---|---|\n| same | 2 |\n| ported with changes | 3 |\n| ported with changes (engine only) | 1 |\n| **Total** | **6** |\n"
+        self.assertEqual(counts.gap_classes(txt), [("identique", 2), ("porté avec changements", 4)])
+
+    def test_experimental_slide_lists_exactly_the_options_of_the_swift_enum(self):
+        import build
+        self.assertEqual([k for k, *_ in build.EXPERIMENTAL], [c for c, _ in build.experimental_cases()])
+        self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
+        out = build.slide_experimental({"captures": {"modernComposer": "assets/x.png"}})
+        self.assertIn('src="assets/x.png"', out)
+        self.assertIn("plan d'écran", out)
+        self.assertIn("bientôt", out)
+        self.assertNotIn("bientôt", build.slide_experimental({"captures": {}, "thumb_tap_done": True}))
+        self.assertNotIn("{soon}", out)
+
+    def test_themes_slide_reads_the_theme_files(self):
+        import build
+        for tid in build.THEME_SHOW:
+            name, tok = build.theme_tokens(tid)
+            self.assertTrue(name and tok["background"].startswith("#"))
+
+    def test_the_deck_has_the_ten_slides_of_1866(self):
+        import build
+        self.assertEqual(build.TOTAL, 10)
         self.assertEqual(set(build.FEATURES), {"M1", "M2", "M3"})
         self.assertEqual(tuple(r[0] for r in build.REVIEWS), counts.REVIEW_ISSUES)
 
