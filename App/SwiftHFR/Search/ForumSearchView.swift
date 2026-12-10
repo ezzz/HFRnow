@@ -73,8 +73,11 @@ struct ForumSearchView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { flagButtons.swipe(topic) }
                         .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
-                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
-                            flagButtons.menu(topic)
+                            Group {
+                                TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
+                                flagButtons.menu(topic)
+                            }
+                            .menuItemsInLabelColor()
                         }
                 }
             }

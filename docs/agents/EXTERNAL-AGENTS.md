@@ -115,9 +115,10 @@ explanations or conclusions. The text below is its brief; pass it verbatim.
 > or retries on writes; cookies or tokens leaking; a "success" without HFR's own confirmation. Check module boundaries, Swift 6
 > concurrency, SwiftLint traps, doc claims traceable to a capture or to legacy `file:line`, tests shown to fail without
 > the change, and `Closes #N` / `Claim:` lines. Go through every row of LESSONS.md. Return under 300 words:
-> `**Adversarial review (<model>, <reviewer id>, independent of the author): APPROVE | REQUEST CHANGES** — head <sha>`,
-> numbered findings (High / Medium / Low / Nit, `file:line`, failing scenario, fix), then a short **Checked** list.
-> A security problem: write only "REQUEST CHANGES — security finding, details sent privately" and put the details after the verdict.
+> the heading `**Adversarial review (<model>, <reviewer id>, round <n>)**` (the reviewer is independent of the author),
+> numbered findings (High / Medium / Low / Nit, `file:line`, failing scenario, fix), a short **Checked** list, and last
+> the line `APPROVED — head <full sha>` or `CHANGES REQUESTED — head <full sha>`. A security problem: write only
+> "Security finding, details sent privately" above `CHANGES REQUESTED — head <full sha>`, then the details (never posted).
 
 Post the verdict verbatim as a PR comment. Fix every High and Medium finding in **one commit**, have the same reviewer
 re-check that head, and post the new verdict. **A self-spawned review is not enough** for these PRs, which also need a
@@ -161,10 +162,13 @@ it) or `status: needs-decision`.
 - Commits end with `Co-Authored-By: <model> <noreply@…>` (or your tool's equivalent). Draft until CI is green.
 - Handle every CodeRabbit thread per REVIEW-ROUNDS: one commit and one push per round, then reply to and resolve each thread
   (security threads stay open for the maintainer).
-- **Merge-ready** = all required checks green **and** 0 open threads **and** CodeRabbit reviewed the head **and** an adversarial APPROVE
+- **Merge-ready** = all required checks green **and** 0 open threads **and** CodeRabbit reviewed the head **and** an adversarial APPROVED
   on the head (a cross-contributor one when §7 requires it). Then comment `READY FOR REVIEW — merge-ready at <sha>. Author model: <model>.`
 - **Merging** (operator decision 2026-10-29): **the author merges** (squash) as soon as the PR is merge-ready. A merge-ready PR
-  is never left open. **Exceptions**, merged by the core orchestrator (or the maintainer) after your `READY FOR REVIEW` comment:
+  is never left open. Every merge goes through the gate (AGENTS.md §8, #1813): `python3 .harness/scripts/merge-gate.py <pr> --repo ezzz/HFRnow`,
+  then `gh pr merge <pr> --squash --match-head-commit <sha>` with the sha it prints, only on `may merge` (without GraphQL:
+  `gh api -X PUT repos/ezzz/HFRnow/pulls/<pr>/merge -f merge_method=squash -f sha=<sha>`; the gate then reads threads from REST,
+  so reply in each one). `not ready` or `could not check` is never a go. **Exceptions**, merged by the core orchestrator (or the maintainer) after your `READY FOR REVIEW` comment:
   risky flows (state-changing flows, sessions, auth, cookies, tokens, any security finding, `HFRModels` public types, ADRs),
   and **every PR whose author has no write access** (GitHub requires write access to merge). Whoever merges closes the issue
   with `Done in #PR (merged as <sha>)` and checks that it is closed; an author without write access keeps that closure as a

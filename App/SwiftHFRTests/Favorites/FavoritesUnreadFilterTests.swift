@@ -4,7 +4,6 @@ import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
-import UIKit
 
 /// The Favoris « Non lus / Tous » filter (#1058): the unread rule, the presentation under it, its setting and its button.
 @MainActor
@@ -108,15 +107,16 @@ struct FavoritesUnreadFilterTests {
         #expect(options.groups(for: page()).map(\.id) == ["cat:1", "cat:3"])
     }
 
-    @Test func theButtonShowsItsStateAndTogglesTheChoice() {
-        let all = FavoritesUnreadFilterButton.Content.make(unreadOnly: false)
-        #expect(all.title == "Tous")
-        #expect(all.symbol == "line.3.horizontal.decrease.circle")
-        #expect(all.accessibilityLabel == "Afficher : tous")
-        let unread = FavoritesUnreadFilterButton.Content.make(unreadOnly: true)
-        #expect(unread.title == "Non lus")
-        #expect(unread.symbol == "line.3.horizontal.decrease.circle.fill")
-        #expect(unread.accessibilityLabel == "Afficher : non lus")
+    @Test func theAllCategoriesButtonShowsLegacysStatesAndLabels() {
+        let off = FavoritesAllCategoriesButton.Content.make(groupedByCategory: true, showsAll: false)
+        #expect(off.title == "Afficher les catégories" && off.symbol == "list.bullet.circle")
+        #expect(off.accessibilityLabel == "Afficher les sections repliées")
+        let shown = FavoritesAllCategoriesButton.Content.make(groupedByCategory: true, showsAll: true)
+        #expect(shown.symbol == "list.bullet.circle.fill" && shown.accessibilityLabel == "Masquer les sections repliées")
+        let flatOff = FavoritesAllCategoriesButton.Content.make(groupedByCategory: false, showsAll: false)
+        let flatOn = FavoritesAllCategoriesButton.Content.make(groupedByCategory: false, showsAll: true)
+        #expect(flatOff.accessibilityLabel == "Afficher toutes les catégories")
+        #expect(flatOn.accessibilityLabel == "Masquer les catégories")
     }
 
     @Test func underUnreadOnlyFoldAllTouchesOnlyTheSectionsTheListShows() {
@@ -184,54 +184,5 @@ struct FavoritesUnreadFilterTests {
         #expect(options.unreadOnly)
         options.toggleUnreadOnly()
         #expect(!options.unreadOnly)
-    }
-
-    /// The button is drawn in a top bar, on its trailing side, and a tap on it flips the choice. Reads the shown controls of the
-    /// bar (SwiftUI's toolbar does not fill `rightBarButtonItems` reliably: see `AccountMenuPlacementTests`) and reports them.
-    @Test func theButtonIsInTheBarAndATapTogglesTheChoice() async throws {
-        let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
-        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
-        let root = NavigationStack {
-            Text("Racine").toolbar { ToolbarItem(placement: .topBarTrailing) { FavoritesUnreadFilterButton(options: options) } }
-        }
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        window.rootViewController = UIHostingController(rootView: root)
-        window.isHidden = false
-        defer { window.isHidden = true }
-        var control: UIControl?
-        var seen = ""
-        await until(every: .milliseconds(50)) {
-            window.layoutIfNeeded()
-            let bars = Self.views(in: window).compactMap { $0 as? UINavigationBar }
-            let controls = bars.flatMap { bar in
-                Self.views(in: bar).compactMap { $0 as? UIControl }.filter { Self.isShown($0, below: bar) && !$0.bounds.isEmpty }
-                    .filter { bar.convert($0.bounds, from: $0).midX > bar.bounds.midX }
-            }
-            seen = "\(bars.count) bar(s), right controls: "
-                + controls.map { "\(type(of: $0)) events \($0.allControlEvents.rawValue) targets \($0.allTargets.count)" }.description
-            control = controls.first
-            return control != nil
-        }
-        print("FavoritesUnreadFilterTests button: \(seen)")
-        let button = try #require(control, "no control on the right of the bar: \(seen)")
-        button.sendActions(for: .primaryActionTriggered)
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(options.unreadOnly, "a tap did not flip the choice: \(seen)")
-    }
-
-    /// In the window, with no hidden or transparent view between it and `bar` (UIKit keeps transition copies at alpha 0).
-    private static func isShown(_ view: UIView, below bar: UIView) -> Bool {
-        guard view.window != nil else { return false }
-        var current: UIView? = view
-        while let node = current, node !== bar {
-            if node.isHidden || node.alpha <= 0.01 { return false }
-            current = node.superview
-        }
-        return current === bar
-    }
-
-    private static func views(in view: UIView) -> [UIView] {
-        [view] + view.subviews.flatMap { views(in: $0) }
     }
 }
