@@ -53,7 +53,7 @@ None for this lot. The removal sentence that HFR picks for the browser or the le
 - "Favoris" shows HFR's sentence or why it failed; legacy showed "Favori mis à jour" for any answer.
 - The page prompt lists the accepted pages ("Entre 1 et N"); legacy's sheet ignored an out-of-range page silently.
 - "Lu" lasts until the next load of the list; legacy kept the opened URL in the view's state, so a mark could outlive a reload while the row's link was the same.
-- "Lu" on the flags and favourites rows (#1685, tester feedback of 2026-12-06): legacy offered it on every such row (`Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c) and removed the row; SwiftHFR offers it on a row that shows the unread-pages capsule, clears that capsule and keeps the row in place until the next load, also under « Non lus » (GAP-034). Its forum-side GET is #675.
+- "Lu" on the flags and favourites rows (#1685, tester feedback of 2026-12-06): legacy offered it on every such row (`Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c) and removed the row; SwiftHFR offers it on a row unread by its flag link, even flagged on its last page (#1827), clears its capsule and keeps the row in place until the next load, also under « Non lus » (GAP-034). Its forum-side GET is #675.
 
 ## Learnings
 - A row action whose state lives in the list model must survive a failed reload and a reload that left before it, and give way to a later one: HFR's page is the truth only when it was read after the action (Fable round 1).
