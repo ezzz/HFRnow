@@ -1,11 +1,13 @@
 import HFRModels
+import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (AppThemePalette.listBackgroundColor, listRowBackgroundColor, listElevatedBackgroundColor,
-// adjustedSurfaceColor, `:833-845, 886-892`; ThemeUserColorStore.adjustedDarkThemeColor, `:693-730`) @ 87fe0d1c, applied where legacy
+// adjustedSurfaceColor, `:833-843, 886-892`; ThemeUserColorStore.adjustedDarkThemeColor, `:693-730`) @ 87fe0d1c, applied where legacy
 // applies it: Catégories (`MainWindow.swift:163-194`), the category lists (`:680-790`) and Favoris (`Favorites.swift:430-745`).
 // Differences: only the standard dark style (« Plus sombre » and OLED are the user's own choice of surface, no legacy counterpart);
-// at 100 % nothing is set, so the system keeps the surface (legacy's multiplier 1 returns the same colour).
+// at 100 % the background and the card set nothing, so the system keeps them (legacy's multiplier 1 returns the same colour); the head
+// rows always carry their fill, the one owner of that surface (`MainWindow.swift:680, 697, 708` @ 87fe0d1c).
 extension ThemeAppearance {
     /// The three surfaces of legacy's list palette: the list's background, a row's card, and the head rows above the topics.
     enum LegacyListSurface: CaseIterable, Sendable {
@@ -43,9 +45,11 @@ extension ThemeAppearance {
     }
 
     /// The fill of `surface` in `scheme`, or nil where the system's stays: light, another theme or dark style, and a slider at
-    /// 100 % (the scaling would return the system colour).
+    /// 100 % (the scaling would return the system colour) for the background and the card. The head rows (`.elevatedRow`) are
+    /// legacy's `tertiarySystemGroupedBackground` at every value, 100 % included: with no fill they would look like cards.
     func legacyListFill(_ surface: LegacyListSurface, scheme: ColorScheme) -> Color? {
-        guard scheme == .dark, usesLegacyDarkListPalette, darkBrightness != Self.defaultDarkBrightness else { return nil }
+        guard scheme == .dark, usesLegacyDarkListPalette else { return nil }
+        guard surface == .elevatedRow || darkBrightness != Self.defaultDarkBrightness else { return nil }
         let dark = surface.systemColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
         var (red, green, blue, alpha) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
         guard dark.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }

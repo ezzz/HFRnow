@@ -77,7 +77,7 @@ private struct ListLookModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let look = ListLook.current(experimental)
-        // Legacy's list background at the brightness slider (`Common.swift:833-845` @ 87fe0d1c); nil leaves the system's.
+        // Legacy's list background at the brightness slider (`Common.swift:833-843` @ 87fe0d1c); nil leaves the system's.
         let legacyBackground = legacyPalette && look == .classic ? appearance.legacyListFill(.background, scheme: scheme) : nil
         // EXPERIMENTAL(denseRows, #1107): the dense look replaces the grouped background by the plain list's, unless a theme or
         // a dark style already paints the screen behind the list. The classic value is the one `AppScreenBackground` set (hidden

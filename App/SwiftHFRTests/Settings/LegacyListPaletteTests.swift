@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 
 /// #1846: under Legacy in dark, the « Luminosité du thème sombre » slider reaches the lists of Catégories, Favoris and the category
-/// topics: background, row card and head rows, with legacy's floors 0, 12 and 20 (`Common.swift:833-845, 693-730` @ 87fe0d1c).
+/// topics: background, row card and head rows, with legacy's floors 0, 12 and 20 (`Common.swift:833-843, 693-730` @ 87fe0d1c).
 @MainActor
 struct LegacyListPaletteTests {
     private func appearance(brightness: Double) -> ThemeAppearance {
@@ -52,12 +52,13 @@ struct LegacyListPaletteTests {
         #expect(row <= 1)
     }
 
-    /// A fill is drawn only under Legacy, in dark, in the standard dark style, off 100 %; everywhere else the system's stays.
+    /// A fill is drawn only under Legacy, in dark, in the standard dark style, off 100 % (head rows: at every value); else the system's.
     @Test func fillIsSetOnlyWhereLegacyDrawsIt() throws {
         for surface in ThemeAppearance.LegacyListSurface.allCases {
             #expect(appearance(brightness: 0.5).legacyListFill(surface, scheme: .dark) != nil)
             #expect(appearance(brightness: 1.5).legacyListFill(surface, scheme: .dark) != nil)
-            #expect(appearance(brightness: 1).legacyListFill(surface, scheme: .dark) == nil, "100 % is the system's")
+            // 100 % is the system's for the background and the card; the head rows keep their elevated fill.
+            #expect((appearance(brightness: 1).legacyListFill(surface, scheme: .dark) != nil) == (surface == .elevatedRow))
             #expect(appearance(brightness: 0.5).legacyListFill(surface, scheme: .light) == nil)
             for style in [DarkStyle.darker, .oled] {
                 var other = appearance(brightness: 0.5)
@@ -69,5 +70,38 @@ struct LegacyListPaletteTests {
             gallery.themeVariants = theme.variants
             #expect(gallery.legacyListFill(surface, scheme: .dark) == nil)
         }
+    }
+}
+
+/// #1846: the palette is wired where legacy sets it (`MainWindow.swift`, `Favorites.swift` @ 87fe0d1c) and nowhere else.
+struct LegacyListPaletteSourceTests {
+    private static let sources = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "SwiftHFR")
+
+    private static func text(_ file: String) throws -> String {
+        try String(contentsOf: sources.appending(path: file), encoding: .utf8)
+    }
+
+    /// Catégories and the topic lists (category lists and Favoris) take the palette and the head rows their elevated fill.
+    @Test func categoryAndTopicListsTakeThePalette() throws {
+        #expect(try Self.text("Navigation/ForumListView.swift").contains(".listLook(legacyPalette: true)"))
+        #expect(try Self.text("Navigation/TopicListView.swift").contains(".listLook(legacyPalette: true)"))
+        #expect(try Self.text("Navigation/ForumScopeBar.swift").contains(".legacyElevatedRow()"))
+    }
+
+    /// Plus, Messages, search, Signets, quality alerts and the rest have no palette in legacy: no file but the two lists names it.
+    @Test func otherScreensStayOnTheSystem() throws {
+        let allowed: Set = ["Navigation/ForumListView.swift", "Navigation/TopicListView.swift", "Navigation/ForumScopeBar.swift",
+                            "Common/ListLook.swift", "Settings/ThemeAppearance+LegacyListPalette.swift"]
+        let enumerator = try #require(FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil))
+        let root = Self.sources.standardizedFileURL.path
+        var offenders: [String] = []
+        for case let url as URL in enumerator where url.pathExtension == "swift" {
+            let file = String(url.standardizedFileURL.path.dropFirst(root.count + 1))
+            guard !allowed.contains(file) else { continue }
+            let text = try String(contentsOf: url, encoding: .utf8)
+            if text.contains("legacyPalette: true") || text.contains(".legacyElevatedRow()") { offenders.append(file) }
+        }
+        #expect(offenders.isEmpty, "a legacy palette outside Catégories and the topic lists: \(offenders.joined(separator: ", "))")
     }
 }
