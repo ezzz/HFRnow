@@ -116,6 +116,8 @@ One family for every drawing (Noël, Samain, 14 July and whatever comes next), s
 4. Readable at 64 pt; silhouettes still clear on both variants.
 5. **Original work only**: no copyrighted character, mascot, font or logo, no downloaded model or texture; generic public symbols only (never the French government's Marianne logo). Say in the PR how the art was made; scripts that make it are committed with it.
 
+**Menus.** A theme never recolours a menu (#897): the icons of every context menu, `Menu` and « ⋯ » item take the label colour (white in dark), whatever the accent, and only a destructive entry is red, icon and label (`menuItemsInLabelColor()`, `destructiveMenuItem()`, `Common/MenuStyle.swift`).
+
 ## 7. Layouts to check
 
 Every theme and decoration: iPhone (standard and Pro Max, portrait and landscape), iPad (split view, every column, Stage Manager resize), iPhone Duo inner and outer screens, Dynamic Type XL and AX5. Decorations are placed in fractions of their container and respect safe areas; on iPad each column keeps its own decorations.

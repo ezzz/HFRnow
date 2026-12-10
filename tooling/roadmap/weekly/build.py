@@ -6,7 +6,9 @@
 Slides (#892): 1 où en est SwiftHFR · 2 indicateurs (KPIs, progress model) · 3 aujourd'hui (M1 to M5 and the work
 outside every milestone against the baseline date, organisation) · 4 M1 · M2 · M3 (one tile per main feature) · 5 M4 en
 détail (lots, test feedback and its radar, end-of-M4 review tiles) · 6 M5 en détail (tiles and radar by category, band of
-the open issues outside every milestone). The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
+the open issues outside every milestone) · 7 écarts app courante / Swift (orientation by theme stylesheet, the gap register,
+the parity work in flight) · 8 feedback de test (status, trend, the set-aside ones with their reason) · 9 fonctionnalités
+expérimentales (one card per Réglages › Expérimental option, a capture or a drawn screen plan) · 10 nouvelles icônes et nouveaux thèmes. The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
 
 The tracker state is fetched first and written to OUTDIR/state.json (never to tooling/roadmap/state.json, whose
 committed snapshot is stale); `--state FILE` reuses a saved one, refused when older than 6 h.
@@ -33,7 +35,7 @@ from sync_state import REPO, gh_pages  # noqa: E402
 DROPPED = set()  # issue numbers closed not planned or duplicate (set by gather): their lots leave every count
 G = progress = None  # loaded by load_engine() once the fresh state is in place (generate reads it at import time)
 
-TOTAL = 6
+TOTAL = 10
 START = '2026-10-24'  # first commit of SwiftHFR (Phase 0 done that day, ROADMAP)
 MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 MS = ['M1', 'M2', 'M3', 'M4', 'M5']
@@ -257,6 +259,7 @@ def gather(since, issues, pulls_all):
     root = ROOT
     gap = C.gap_total((root / 'docs/migration/GAP-LEGACY-VS-SWIFT.md').read_text(encoding='utf-8'))
     chg = C.changelog_rows((root / 'docs/CHANGELOG-LEGACY.md').read_text(encoding='utf-8'))
+    gap_classes = C.gap_classes((root / 'docs/migration/GAP-LEGACY-VS-SWIFT.md').read_text(encoding='utf-8'))
     ver = C.marketing_version((root / 'App/SwiftHFR.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
     week = (now_dt - timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%SZ')
     day = (now_dt - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -274,10 +277,68 @@ def gather(since, issues, pulls_all):
                       'items': [(i['number'], C.clean_title(i['title'])) for i in sorted(v, key=lambda x: -x['number']) if i['state'] == 'open']}
                   for k, v in groups.items()},
         'master_prs': [(p['number'], C.clean_title(p['title'])) for p in sorted(master_prs, key=lambda x: -x['number'])],
-        'gap': gap, 'changelog': chg,
+        'gap': gap, 'gap_classes': gap_classes, 'changelog': chg,
+        'thumb_tap_done': any(i['number'] == 1869 and i['state'] == 'closed' for i in issues),
+        'parity': parity_work(issues, pulls_all), 'feedback': feedback_data(issues, end),
         'ms': per_ms, 'days': dict(sorted(days.items())), 'progress': progress.data(pulls, issues),
         **gather_892(issues, end),
     }
+
+
+PARITY_ISSUES = (1832, 1829, 1833, 1842, 1843, 1846, 1847, 1848, 1849)  # per-theme stylesheet work (#1866, operator 2026-12-09)
+
+
+PARITY_LABELS = {1842: 'Réglages du thème Legacy'}  # its tracker title also names seasons: not on the slide (operator, 2026-12-10)
+
+
+def parity_work(issues, pulls_all):
+    """Live status of the parity issues in flight: the issue (open, claimed, closed) and its newest PR, if any."""
+    byn = {i['number']: i for i in issues}
+    out = []
+    for n in PARITY_ISSUES:
+        i = byn.get(n)
+        if not i:
+            continue
+        prs = [p for p in pulls_all if re.search(rf'\b(?:closes|refs|fixes) #{n}\b', p.get('body') or '', re.I)]
+        pr = max(prs, key=lambda p: p['number'], default=None)
+        pst = None if not pr else ('fusionnée' if pr.get('merged_at') else 'ouverte' if pr['state'] == 'open' else 'fermée')
+        out.append({'n': n, 'title': PARITY_LABELS.get(n) or C.clean_title(i['title'], 60), 'status': C.issue_status(i), 'pr': (pr['number'], pst) if pr else None})
+    return out
+
+
+def fetch_closing_comments(n):
+    """Bodies of the comments of issue n, oldest first (REST; empty when the fetch fails: the reason then falls back)."""
+    try:
+        return [c.get('body') or '' for c in gh_pages(f'repos/{REPO}/issues/{n}/comments')]
+    except (SystemExit, OSError, ValueError):
+        return []
+
+
+def safe_reason(comments, n):
+    try:
+        return C.closing_reason(comments(n))
+    except Exception:  # noqa: BLE001  a failing comment fetch degrades to the safe fallback, never breaks the deck
+        return C.closing_reason([])
+
+
+def feedback_data(issues, end, comments=fetch_closing_comments):
+    """Slide 8: `beta-test finding` issues by status now and at the baseline, the set-aside ones with a short French
+    reason read from their closing comments, and the open ones."""
+    # set aside = closed `not_planned` only (README); a duplicate is not feedback and is left out of every count here
+    fb = [i for i in C.feedback(issues) if not (i['state'] == 'closed' and i.get('state_reason') not in (None, 'completed', 'not_planned'))]
+    now = Counter(C.issue_status(i) for i in fb)
+    then = Counter()
+    for i in fb:
+        if i['created_at'] > end:
+            continue
+        if i['state'] == 'closed' and (i.get('closed_at') or '') <= end:
+            then['fait' if i.get('state_reason') in (None, 'completed') else 'écarté'] += 1
+        else:
+            then['ouvert'] += 1
+    aside = sorted((i for i in fb if C.issue_status(i) == 'écarté'), key=lambda i: -i['number'])
+    return {'now': dict(now), 'then': dict(then), 'total': len(fb), 'total_then': sum(then.values()),
+            'aside': [(i['number'], C.clean_title(i['title'], 74), safe_reason(comments, i['number'])) for i in aside],
+            'open': [(i['number'], C.clean_title(i['title'], 74), C.issue_status(i)) for i in sorted(fb, key=lambda i: -i['number']) if i['state'] == 'open']}
 
 
 def day_label(d):
@@ -465,6 +526,38 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .band .k{color:var(--mute);font-size:20px;line-height:1.4}.band .k b{color:var(--ink)}
 .band ul{list-style:none;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}
 .band li{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.band li u{text-decoration:none;color:var(--faint);margin-right:10px}
+.cells4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:20px;align-items:stretch}
+.ori{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:6px}
+.ori li{display:flex;gap:16px;align-items:flex-start}.ori b{font-size:24px;font-weight:600;line-height:1.2}
+.ori p{font-size:20px;line-height:1.4;color:var(--mute);margin-top:4px}
+.n2{display:flex;align-items:baseline;gap:14px}.n2 b{font-size:64px;font-weight:300;letter-spacing:-.03em;line-height:1}.n2 span{color:var(--mute)}
+.gr{display:grid;grid-template-columns:230px 1fr 48px;gap:14px;align-items:center;margin-top:8px;font-size:20px}.gr b{text-align:right;font-weight:600}
+.gn{color:var(--mute);margin-top:12px;font-size:20px}
+.pw{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:6px 36px;margin-top:6px}
+.gp + .card .pw{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pw li{display:flex;gap:12px;align-items:baseline;font-size:20px;line-height:1.3;white-space:nowrap;min-width:0}
+.pw li u{text-decoration:none;color:var(--faint);min-width:52px}.pw li span{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.pw li i{font-style:normal;font-weight:600;border-radius:999px;padding:0 10px;flex:none}
+.fb2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.xps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.xp{display:flex;gap:16px;padding:18px 20px;height:372px;overflow:hidden}
+.ph{position:relative;width:150px;height:300px;flex:none;border-radius:26px;border:3px solid #16130f;background:#f3eee4;overflow:hidden;align-self:center}
+.ph i{position:absolute;display:block}.ph.cap{background:transparent;border:0;border-radius:0;overflow:visible;width:170px}.ph img{width:100%;height:100%;object-fit:cover}.ph.cap img{object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))}
+.xt{display:flex;flex-direction:column;gap:8px;min-width:0}.xt b{font-size:22px;line-height:1.2}.xt p{font-size:20px;line-height:1.35;color:var(--mute)}
+.xt .pill{width:auto;display:block;border-radius:16px;white-space:normal;font-size:20px;line-height:1.25;padding:4px 12px}.xt u{text-decoration:none;color:var(--faint)}
+.lks{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
+.looks{height:720px;padding:36px 40px;display:flex;gap:30px;overflow:hidden}
+.looks.paper{background:#f3eee4;flex-direction:row}.looks.ink{background:#16130f;color:#f3eee4;flex-direction:column}
+.lk{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}.lk h3{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.lk p{font-size:22px;line-height:1.4;color:inherit;opacity:.8}.kick{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#f2691c;font-weight:600}
+.looks.paper .pill{background:rgba(242,105,28,.14);color:#b8480b}
+.looks.icons{flex-direction:column;gap:18px}.looks.icons .lk{flex:none;gap:10px}.looks.icons .lk p{font-size:22px}
+.igroups{display:flex;flex-wrap:wrap;gap:26px 40px;align-content:flex-start}.ig{display:flex;flex-direction:column;gap:8px}.ig b{font-size:20px;font-weight:600;color:#b8480b}
+.irow{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}
+.ico{display:block;width:56px;height:56px;border-radius:22.4%;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tps{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;align-self:stretch;margin:auto 0}.tp{display:flex;flex-direction:column;align-items:center;gap:4px}.tp .ph{zoom:.62}.looks.ink .lk{flex:none}
+.tp .ph{border-color:#f3eee4}.tp span{font-size:22px;font-weight:600}
 .k2{display:grid;grid-template-columns:520px 1fr 1fr;gap:20px}
 .k2 .kg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px}
 .k2 .kpi{padding:16px 20px}.k2 .kpi b{font-size:44px}.k2 .kpi span{margin-top:6px}
@@ -727,8 +820,248 @@ def slide_today(D):
     return page(3, "<b>Aujourd'hui</b>", f"Ce qui a changé depuis le {day_label(D['since'])} (barre claire : l'état de départ) et comment le chantier est mené.", inner)
 
 
-def slides(D):
-    return {1: slide_overview(D), 2: slide_kpis(D), 3: slide_today(D), 4: slide_done(D), 5: slide_m4(D), 6: slide_m5(D)}
+ORIENTATION = [
+    ('palette', "Une feuille de style par thème", "Chaque thème a sa propre feuille de style, jusque dans le lecteur."),
+    ('home', "Le thème d'ezzz reprend l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
+    ('shield', "Ce qui peut encore différer", "Un écart de parité, l'accessibilité du système, la règle de contraste des liens, ou une décision de l'opérateur avec sa ligne au registre."),
+    ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
+]
+
+
+def slide_gaps(D):
+    """Slide 7: the orientation in words (docs/THEMES.md section 3), the gap register in numbers, the parity work in flight."""
+    ori = ''.join(f'<li>{icon(ic)}<div><b>{t}</b><p>{p}</p></div></li>' for ic, t, p in ORIENTATION)
+    mx = max([v for _, v in D['gap_classes']] + [1])
+    cls = ''.join(f'<div class="gr"><span>{esc(k)}</span><div class="bar"><i style="width:{100 * v / mx:.1f}%"></i></div><b>{v}</b></div>' for k, v in D['gap_classes'])
+    reg = (f'<div class="card"><div class="ch">Le registre des écarts</div><div class="n2"><b class="g">{D["gap"]}</b><span>écarts recensés</span></div>{cls}'
+           f'<p class="gn">{D["changelog"]} correctifs de l\'app courante au changelog.</p></div>')
+    rows = ''
+    for r in D['parity']:
+        pill = f'PR #{r["pr"][0]} {r["pr"][1]}' if r['pr'] and r['status'] != 'fait' else r['status']
+        rows += f'<li><u>#{r["n"]}</u><span>{esc(r["title"])}</span><i class="s-{r["status"]}">{pill}</i></li>'
+    live = (f'<div class="card"><div class="ch">Le chantier de parité · état du tracker</div><ul class="pw">{rows}</ul></div>')
+    inner = f'<div class="gp"><div class="card"><div class="ch">La nouvelle orientation (décision de l\'opérateur, 9 déc.)</div><ul class="ori">{ori}</ul></div>{reg}</div>{live}'
+    return page(7, "Écarts <b>app courante / Swift</b>", "Où passe la frontière entre la parité avec l'app courante et le choix de Swift.", inner)
+
+
+def slide_feedback(D):
+    """Slide 8: test feedback by status and trend, the set-aside ones with the reason, the open ones."""
+    F = D['feedback']
+    now, then = F['now'], F['then']
+    names = [('ouvert', 'ouverts', 'ouvert'), ('fait', 'fermés, faits', 'fait'), ('écarté', 'fermés, écartés', 'écarté')]
+    cells = ''
+    for k, label, key in names:
+        a = now.get(key, 0) + (now.get('réclamé', 0) if key == 'ouvert' else 0)
+        b = then.get(key, 0)
+        d = a - b
+        cells += (f'<div class="card cell"><b>{a}<em>{"+" if d >= 0 else "−"}{abs(d)}</em></b><span>{label}</span>'
+                  f'<s>le {day_label(D["since"])} : {b}</s></div>')
+    cells += (f'<div class="card cell"><b>{F["total"]}<em>+{F["total"] - F["total_then"]}</em></b><span>retours de test</span>'
+              f'<s>le {day_label(D["since"])} : {F["total_then"]}</s></div>')
+    aside = ''.join(f'<li><u>#{n}</u><span>{esc(t)}</span><i class="s-écarté">{esc(r)}</i></li>' for n, t, r in F['aside'])
+    aside = aside or '<li><span style="color:var(--faint)">Aucun retour écarté.</span></li>'
+    ops = F['open']
+    cap = 9
+    ol = ''.join(f'<li><u>#{n}</u><span>{esc(t)}</span></li>' for n, t, _ in ops[:cap])
+    if len(ops) > cap:
+        ol += f'<li><span style="color:var(--faint)">+ {len(ops) - cap} {accord(len(ops) - cap, "autre")}</span></li>'
+    ol = ol or '<li><span style="color:var(--faint)">Aucun retour ouvert.</span></li>'
+    inner = (f'<div class="cells4">{cells}</div><div class="fb2"><div class="card"><div class="ch">Les retours écartés · {len(F["aside"])}</div><ul class="pw">{aside}</ul></div>'
+             f'<div class="card"><div class="ch">Les retours ouverts · {len(ops)}</div><ul class="fl">{ol}</ul></div></div>')
+    return page(8, "Le <b>feedback de test</b>", "Ce que les essais sur appareil ont remonté, et pourquoi certains retours ont été écartés.", inner)
+
+
+# ---------------------------------------------------------------- slides 9 and 10 (#1866)
+
+ASSETS = HERE / 'assets'  # captures from the Mac capture mode (#1826): <option key>.png|jpg|jpeg; a missing one shows a screen plan
+SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
+# One line each (French) and the drawn plan of each Réglages › Expérimental option; the keys are the cases of
+# `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
+EXPERIMENTAL = [
+    ('modernComposer', 'Composer moderne', "Le composer s'ouvre en carte posée sur le clavier, le sujet reste visible au-dessus.", 'composer'),
+    ('uploaderV2', 'Uploader img3 v2', "Durée de chaque envoi, suppression chez l'hébergeur (si l'appareil a le lien), miniature à ouvrir en grand{soon}.", 'uploader'),
+    ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
+    ('denseRows', 'Lignes denses', "Sujets et MP sur des lignes serrées : point, drapeau, dernier posteur, une seule ligne d'infos.", 'dense'),
+    ('mpDarkTopic', 'MP multiples comme un sujet', "La position de lecture est gardée et la liste montre la page en cours.", 'mp'),
+    ('pageBubble', 'Pastille de page', "Une pastille « N / M » dans la barre du bas du lecteur ouvre le choix de page.", 'bubble'),
+    ('imageLoadingChoice', 'Chargement des images', "Toujours, Wi-Fi uniquement ou Jamais : on choisit quand les images se chargent.", 'radio'),
+]
+
+
+def experimental_cases():
+    """(case, issue) of every option of ExperimentalFeature.swift, in declaration order."""
+    src = (SWIFT_DIR / 'Experimental' / 'ExperimentalFeature.swift').read_text(encoding='utf-8')
+    cases = re.findall(r'^\s*case (\w+)$', src, re.M)
+    issues = dict(re.findall(r'case \.(\w+): (\d+)', src.split('var issue: Int', 1)[1].split('var theme', 1)[0]))
+    return [(c, int(issues[c])) for c in cases if c in issues]
+
+
+def box(x, y, w, h, bg, r=6, extra=''):
+    return f'<i style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:{bg};border-radius:{r}px;{extra}"></i>'
+
+
+def plan_shapes(kind):
+    """Shapes (150 x 300 phone) of a screen plan: no text, original drawing, paper and orange of the App Store cards (#1381)."""
+    g, o, ink = '#d9d3c5', '#f2691c', '#16130f'
+    out = [box(55, 8, 40, 10, ink, 6)]
+    if kind == 'composer':
+        out += [box(14, 34 + 18 * k, 122 if k % 3 else 90, 8, g) for k in range(7)]
+        out += [box(0, 196, 150, 104, '#2b2824', 0)]
+        out += [box(8 + 17.5 * c, 232 + 22 * r, 14, 16, '#5a554e', 4) for r in range(3) for c in range(8)]
+        out += [box(8, 140, 134, 62, '#fff', 14, 'box-shadow:0 4px 14px rgba(0,0,0,.25)'), box(18, 152, 90, 8, g), box(18, 168, 60, 8, g), box(112, 168, 24, 24, o, 12)]
+        out += [box(112, 108, 26, 26, '#fff', 13, 'box-shadow:0 2px 8px rgba(0,0,0,.25)')]
+    elif kind == 'uploader':
+        for k, c in enumerate(('#cfd8ff', '#ffd9c2', '#d4f0e6', '#ece3ff')):
+            x, y = 12 + 66 * (k % 2), 36 + 82 * (k // 2)
+            out += [box(x, y, 60, 60, c, 10), box(x, y + 66, 34, 10, o, 5), box(x + 44, y + 66, 14, 10, g, 5)]
+        out += [box(40, 214, 70, 6, g), box(24, 232, 102, 34, o, 17)]
+    elif kind == 'tabs':
+        out += [box(14, 34 + 30 * k, 122, 20, '#fff', 8) for k in range(6)]
+        out += [box(8, 262, 134, 30, '#fff', 15, 'box-shadow:0 2px 8px rgba(0,0,0,.2)')]
+        out += [box(20 + 24 * k, 270, 14, 14, o if k == 3 else g, 7) for k in range(5)]
+    elif kind == 'dense':
+        for k in range(12):
+            y = 32 + 21 * k
+            out += [box(10, y + 4, 8, 8, o if k % 3 == 0 else g, 4), box(24, y + 1, 90 - 10 * (k % 3), 7, ink, 3, 'opacity:.75'), box(24, y + 11, 70, 5, g, 3), box(118, y + 2, 20, 6, g, 3)]
+    elif kind == 'mp':
+        out = [box(0, 0, 150, 300, '#1d1a17', 0), box(55, 8, 40, 10, '#000', 6)]
+        for k in range(5):
+            y = 34 + 48 * k
+            out += [box(10, y, 130, 40, '#2b2824', 10), box(18, y + 10, 70, 8, '#d9d3c5', 4), box(18, y + 24, 44, 6, '#6e675d', 3), box(98, y + 22, 34, 12, o, 6)]
+    elif kind == 'bubble':
+        out += [box(14, 34 + 14 * k, 122 if k % 4 else 80, 7, g) for k in range(14)]
+        out += [box(0, 258, 150, 42, '#fff', 0), box(46, 266, 58, 24, o, 12), box(14, 270, 16, 16, g, 8), box(120, 270, 16, 16, g, 8)]
+    else:  # radio
+        for k in range(3):
+            y = 60 + 62 * k
+            out += [box(12, y, 126, 48, '#fff', 12), box(24, y + 14, 20, 20, o if k == 0 else '#fff', 10, f'border:3px solid {o if k == 0 else "#b9b2a2"}'), box(56, y + 20, 64 - 12 * k, 8, g)]
+    return ''.join(out)
+
+
+def capture_of(key, outdir):
+    """The committed capture of an option, copied beside the slides, or None (then the screen plan is drawn). A capture may be a crop
+    zoomed on the feature (operator, 2026-12-10): it is drawn whole (`contain`), unframed, never cropped to a phone shape."""
+    for ext in ('png', 'jpg', 'jpeg'):
+        f = ASSETS / f'{key}.{ext}'
+        if f.is_file():
+            dst = Path(outdir) / 'slides' / 'assets'
+            dst.mkdir(parents=True, exist_ok=True)
+            (dst / f.name).write_bytes(f.read_bytes())
+            return f'assets/{f.name}'
+    return None
+
+
+def slide_experimental(D):
+    issues = dict(experimental_cases())
+    cards = ''
+    for k, (key, title, line, kind) in enumerate(EXPERIMENTAL):
+        line = line.replace('{soon}', '' if D.get('thumb_tap_done') else ' : bientôt')  # the tap on a history thumbnail is #1869
+        cap = D.get('captures', {}).get(key)
+        inner = f'<img src="{cap}" alt="">' if cap else plan_shapes(kind)
+        tag = 'capture' if cap else "plan d'écran · capture à venir"
+        cards += (f'<div class="card xp"><div class="ph{" cap" if cap else ""}">{inner}</div>'
+                  f'<div class="xt"><b>{esc(title)}</b><p>{esc(line)}</p><span class="pill {"ok" if cap else "todo"}">{tag}</span><u>#{issues.get(key, "")}</u></div></div>')
+    return page(9, "Les fonctionnalités <b>expérimentales</b>", "Réglages › Expérimental : désactivées par défaut : SwiftHFR garde alors le comportement de l'app courante.",
+                f'<div class="xps">{cards}</div>')
+
+
+ICON_SWIFT = SWIFT_DIR / 'Settings' / 'AppIconOption.swift'
+# Themes of the slide. Swift (THEME_BOTH) is drawn in both its light and dark variants; the others show their first variant only.
+THEME_SHOW = ['swift', 'retro-5250', 'og-clair', 'og-gris']
+THEME_BOTH = {'swift'}
+
+
+PACK_FR = {'Legacy': 'App courante'}  # the picker's « Legacy » pack: the deck never says « legacy » (shot.js)
+
+
+def icon_catalogue(src=None):
+    """The app's icon picker as data, read from AppIconOption.swift: [(pack title, [(option title, `.icon` bundle name)])], packs in the
+    picker's order (`AppIconPack` cases), icons in the order of the `AppIconOption` cases (the rule of `AppIconSettingsModel.sections`),
+    seasonal windows ignored (all are shown). `//` comments, raw values and `case a, b` lines are tolerated."""
+    t = re.sub(r'//[^\n]*', '', (src or ICON_SWIFT).read_text(encoding='utf-8'))
+
+    def section(start, end):
+        return t.split(start, 1)[1].split(end, 1)[0]
+
+    def cases(body):
+        """Names of the `case x, y = "raw"` lines of an enum body, in order."""
+        return [n for line in re.findall(r'^\s*case\s+([^\n]+)$', body, re.M) for n in re.findall(r'(\w+)\s*(?:=\s*"[^"]*")?\s*(?:,|$)', line)]
+
+    packs = cases(section('enum AppIconPack', 'var id'))
+    ptitle = dict(re.findall(r'case \.(\w+):\s*"([^"]+)"', section('enum AppIconPack', '\n}')))
+    options = cases(section('enum AppIconOption', 'var id'))
+    title = dict(re.findall(r'case \.(\w+):\s*"([^"]+)"', section('var title: String', 'var alternateIconName')))
+    bundle = dict(re.findall(r'case \.(\w+):\s*(?:"([^"]+)"|nil)', section('var alternateIconName', 'var pack')))
+    primary = re.search(r'iconBundleName: String \{ alternateIconName \?\? "([^"]+)"', t).group(1)
+    pack_of = {}
+    for body, name in re.findall(r'((?:case\s+)?(?:\.\w+\s*,\s*)*\.\w+)\s*:\s*\.(\w+)', section('var pack: AppIconPack', 'var window')):
+        for o in re.findall(r'\.(\w+)', body):
+            pack_of[o] = name
+    out = {p: [] for p in packs}
+    for o in options:
+        out[pack_of[o]].append((title[o], bundle.get(o) or primary))
+    return [(ptitle[p], out[p]) for p in packs if out[p]]
+
+
+def theme_tokens(tid):
+    """(theme name, [(variant label or '', tokens)]): the light and the dark variant when drawn in both, else the first one."""
+    d = json.loads((SWIFT_DIR / 'Themes' / tid / f'{tid}.theme.json').read_text(encoding='utf-8'))
+    v = d['variants']
+    if tid in THEME_BOTH and 'light' in v and 'dark' in v:
+        return d['name'], [('clair', v['light']), ('sombre', v['dark'])]
+    return d['name'], [('', v.get('light') or v[next(iter(v))])]
+
+
+def mini_phone(t):
+    """A 150 x 300 phone drawn from a theme's tokens: page, title, rows (surface, text, second text), unread pill, tab bar."""
+    out = [box(55, 8, 40, 10, '#000', 6), box(14, 30, 70, 12, t['title'], 4)]
+    for k in range(5):
+        y = 54 + 38 * k
+        out += [box(8, y, 134, 32, t['surface'], 8, f'box-shadow:0 0 0 1px {t["separator"]}'), box(16, y + 7, 84 - 8 * (k % 3), 7, t['textPrimary'], 3),
+                box(16, y + 19, 54, 5, t['textSecondary'], 3), box(112, y + 9, 22, 14, t['unread'] if k % 2 == 0 else t['accent'], 7)]
+    out += [box(8, 254, 134, 36, t['surface'], 14, f'box-shadow:0 0 0 1px {t["separator"]}')]
+    out += [box(22 + 28 * k, 264, 16, 16, t['accent'] if k == 0 else t['textSecondary'], 8) for k in range(4)]
+    return f'<div class="ph" style="background:{t["background"]}">{"".join(out)}</div>'
+
+
+def slide_looks(D, outdir=None):
+    dst = Path(outdir or '.') / 'slides' / 'assets'
+    groups, total = '', 0
+    try:
+        catalogue = icon_catalogue()
+    except (OSError, KeyError, IndexError, AttributeError, ValueError) as e:  # a catalogue the reader cannot parse leaves the grid empty, never stops the deck
+        print(f'slide 10: icon catalogue unreadable ({type(e).__name__}: {e}); no icons drawn', file=sys.stderr)
+        catalogue = []
+    for pack, opts in catalogue:
+        cells = ''
+        for ttl, name in opts:
+            src = SWIFT_DIR / 'Assets.xcassets' / 'IconPreviews' / f'IconPreview-{name}.imageset' / 'default.png'  # the app's own render of the .icon
+            if not src.is_file():
+                continue
+            dst.mkdir(parents=True, exist_ok=True)
+            (dst / f'{name}.png').write_bytes(src.read_bytes())
+            cells += f'<img class="ico" src="assets/{name}.png" alt="{esc(ttl)}">'
+            total += 1
+        groups += f'<div class="ig"><b>{esc(PACK_FR.get(pack, pack))}</b><div class="irow">{cells}</div></div>'
+    left = (f'<div class="card looks paper icons"><div class="lk"><span class="kick">nouvelles icônes</span><h3>Une icône à son goût</h3>'
+            f'<p>Toutes les icônes de Réglages, rangées par pack comme dans l\'app, jusque sur l\'écran d\'accueil.</p>'
+            f'<span class="pill">{total} icônes</span></div><div class="igroups">{groups}</div></div>')
+    phones = ''
+    for tid in THEME_SHOW:
+        try:
+            nm, variants = theme_tokens(tid)
+        except (OSError, KeyError, ValueError):
+            continue
+        for lab, tok in variants:
+            phones += f'<div class="tp">{mini_phone(tok)}<span>{esc(nm)}{" " + lab if lab else ""}</span></div>'
+    right = (f'<div class="card looks ink"><div class="lk"><span class="kick">nouveaux thèmes</span><h3>Un thème, un look</h3>'
+             f'<p>Chaque thème a ses propres couleurs et sa propre feuille de style.</p></div><div class="tps">{phones}</div></div>')
+    return page(10, "Nouvelles <b>icônes</b> et nouveaux <b>thèmes</b>", "Ce qui change sur l'écran d'accueil et dans l'app : dessiné à partir des icônes et des fichiers de thème.", f'<div class="lks">{left}{right}</div>')
+
+
+def slides(D, outdir=None):
+    return {1: slide_overview(D), 2: slide_kpis(D), 3: slide_today(D), 4: slide_done(D), 5: slide_m4(D), 6: slide_m5(D),
+            7: slide_gaps(D), 8: slide_feedback(D), 9: slide_experimental(D), 10: slide_looks(D, outdir)}
 
 
 if __name__ == '__main__':
@@ -747,7 +1080,8 @@ if __name__ == '__main__':
         pulls = gh_pages(f'repos/{REPO}/pulls?state=all&base=dev-swift')
     issues = [i for i in issues if 'pull_request' not in i]
     D = gather(since, issues, pulls)
+    D['captures'] = {k: capture_of(k, out) for k, *_ in EXPERIMENTAL}
     (out / 'deck.json').write_text(json.dumps({k: v for k, v in D.items() if k != 'titles'}, indent=1, ensure_ascii=False))
-    for n, h in slides(D).items():
+    for n, h in slides(D, out).items():
         (out / 'slides' / f'slide-{n:02d}.html').write_text(h, encoding='utf-8')
     print('slides ->', out / 'slides', 'state', G.GENERATED_AT, {m: (D['ms'][m]['done'], D['ms'][m]['total']) for m in MS})
