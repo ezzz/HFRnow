@@ -88,7 +88,7 @@ struct ArchivedDraftsView: View {
                 Text("·").foregroundStyle(.secondary).accessibilityHidden(true)
                 Text(ArchivedDraftsFormat.dateLabel(of: draft.archivedAt)).scaledFont(.subheadline).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                MenuRowChevron()
             }
             Text(ArchivedDraftsFormat.preview(of: draft.text)).scaledFont(.body).lineLimit(2)
         }

@@ -243,7 +243,7 @@ Read AGENTS.md and follow it. Repository ezzz/HFRnow: create a task branch from 
 never work on dev-swift itself, never touch master. Work only on issue #<N> (<LOT-XXX>), claimed first with /claim.
 Write the spec and the tests before the code.
 Stop and ask me when an HFR behaviour is not documented. Merge only under AGENTS.md §8 (merge policy): a PR that meets
-CONTRIBUTING.md §2 and has an adversarial APPROVE on its head; risky flows are left to the core.
+CONTRIBUTING.md §2 and has an adversarial APPROVED on its head (`merge-gate.py` says `may merge`); risky flows are left to the core.
 ```
 
 Found a security issue? Follow [SECURITY.md](SECURITY.md), never a public issue.

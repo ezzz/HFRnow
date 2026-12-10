@@ -153,7 +153,9 @@ struct FavoritesOptionsModelTests {
             favoriteSection(1, [favoriteTopic(1, category: 1)]), favoriteSection(2, [favoriteTopic(2, category: 2)])
         ])
         await options.toggleCollapsed("cat:1")
-        #expect(options.groups(for: page).map(\.id) == ["cat:2"])
+        // The folded category leaves its place and is listed in the bottom group (#1791).
+        #expect(options.groups(for: page).map(\.id) == ["cat:2", "folded-categories"])
+        #expect(options.groups(for: page).last?.foldedSections.map(\.id) == ["cat:1"])
         options.showsCollapsedSections = true
         #expect(options.groups(for: page).map(\.id) == ["cat:1", "cat:2"])
     }
