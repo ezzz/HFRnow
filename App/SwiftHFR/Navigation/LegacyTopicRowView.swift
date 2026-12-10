@@ -30,7 +30,8 @@ struct LegacyTopicRowView: View {
     /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
     /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
     /// marked read in the app is not, nor a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). It is the weight
-    /// only: « Non lu » follows `TopicRowCues.announcesUnread`, which follows this rule too (#1827). An opened row is marked read (`markOpened`, #1711).
+    /// only: « Non lu » follows `TopicRowCues.announcesUnread`, which follows this rule too (#1827). An opened row is marked read
+    /// (`markOpened`, #1711).
     nonisolated static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
         let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
         return topic.readState == .read || markedRead || noFlagLink ? .regular : .semibold
