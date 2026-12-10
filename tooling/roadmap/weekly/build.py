@@ -543,20 +543,20 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .xps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .xp{display:flex;gap:16px;padding:18px 20px;height:372px;overflow:hidden}
 .ph{position:relative;width:150px;height:300px;flex:none;border-radius:26px;border:3px solid #16130f;background:#f3eee4;overflow:hidden;align-self:center}
-.ph i{position:absolute;display:block}.ph.cap{background:#000}.ph img{width:100%;height:100%;object-fit:cover}
+.ph i{position:absolute;display:block}.ph.cap{background:transparent;border:0;border-radius:0;overflow:visible;width:170px}.ph img{width:100%;height:100%;object-fit:cover}.ph.cap img{object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))}
 .xt{display:flex;flex-direction:column;gap:8px;min-width:0}.xt b{font-size:22px;line-height:1.2}.xt p{font-size:20px;line-height:1.35;color:var(--mute)}
 .xt .pill{width:auto;display:block;border-radius:16px;white-space:normal;font-size:20px;line-height:1.25;padding:4px 12px}.xt u{text-decoration:none;color:var(--faint)}
-.lks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-.looks{height:640px;padding:36px 40px;display:flex;gap:30px;overflow:hidden}
+.lks{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
+.looks{height:720px;padding:36px 40px;display:flex;gap:30px;overflow:hidden}
 .looks.paper{background:#f3eee4;flex-direction:row}.looks.ink{background:#16130f;color:#f3eee4;flex-direction:column}
 .lk{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}.lk h3{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .lk p{font-size:22px;line-height:1.4;color:inherit;opacity:.8}.kick{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#f2691c;font-weight:600}
 .looks.paper .pill{background:rgba(242,105,28,.14);color:#b8480b}
-.ph.home{width:330px;height:566px;border-radius:44px;align-self:center;background:#e9e3d6}
-.ph .igrid i{position:static}
-.igrid{position:absolute;left:0;right:0;top:64px;display:grid;grid-template-columns:repeat(2,100px);justify-content:center;gap:28px 40px}
-.ico{display:block;width:100%;aspect-ratio:1;border-radius:22.4%;box-shadow:0 2px 6px rgba(0,0,0,.2)}.ico.ghost{background:rgba(22,19,15,.1);box-shadow:none}
-.tps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;align-self:center}.tp{display:flex;flex-direction:column;align-items:center;gap:12px}
+.looks.icons{flex-direction:column;gap:18px}.looks.icons .lk{flex:none;gap:10px}.looks.icons .lk p{font-size:22px}
+.igroups{display:flex;flex-wrap:wrap;gap:26px 40px;align-content:flex-start}.ig{display:flex;flex-direction:column;gap:8px}.ig b{font-size:20px;font-weight:600;color:#b8480b}
+.irow{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}
+.ico{display:block;width:56px;height:56px;border-radius:22.4%;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tps{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;align-self:stretch;margin:auto 0}.tp{display:flex;flex-direction:column;align-items:center;gap:4px}.tp .ph{zoom:.62}.looks.ink .lk{flex:none}
 .tp .ph{border-color:#f3eee4}.tp span{font-size:22px;font-weight:600}
 .k2{display:grid;grid-template-columns:520px 1fr 1fr;gap:20px}
 .k2 .kg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px}
@@ -939,7 +939,8 @@ def plan_shapes(kind):
 
 
 def capture_of(key, outdir):
-    """The committed capture of an option, copied beside the slides, or None (then the screen plan is drawn)."""
+    """The committed capture of an option, copied beside the slides, or None (then the screen plan is drawn). A capture may be a crop
+    zoomed on the feature (operator, 2026-12-10): it is drawn whole (`contain`), unframed, never cropped to a phone shape."""
     for ext in ('png', 'jpg', 'jpeg'):
         f = ASSETS / f'{key}.{ext}'
         if f.is_file():
@@ -964,14 +965,51 @@ def slide_experimental(D):
                 f'<div class="xps">{cards}</div>')
 
 
-ICON_SHOW = ['XFACE-GOLD', 'XFACE-SUNSET', 'XFACE-PRIDE', 'XFACE-5250', 'XFACE-GRADIENT-LIGHT', 'XFACE-GRADIENT-DARK', 'XFACE-NEGATIVE', 'XFACE-GOLD-ON-BLACK']
+ICON_SWIFT = SWIFT_DIR / 'Settings' / 'AppIconOption.swift'
+# Themes of the slide. Swift (THEME_BOTH) is drawn in both its light and dark variants; the others show their first variant only.
 THEME_SHOW = ['swift', 'retro-5250', 'og-clair', 'og-gris']
+THEME_BOTH = {'swift'}
+
+
+PACK_FR = {'Legacy': 'App courante'}  # the picker's « Legacy » pack: the deck never says « legacy » (shot.js)
+
+
+def icon_catalogue(src=None):
+    """The app's icon picker as data, read from AppIconOption.swift: [(pack title, [(option title, `.icon` bundle name)])], packs in the
+    picker's order (`AppIconPack` cases), icons in the order of the `AppIconOption` cases (the rule of `AppIconSettingsModel.sections`),
+    seasonal windows ignored (all are shown). `//` comments, raw values and `case a, b` lines are tolerated."""
+    t = re.sub(r'//[^\n]*', '', (src or ICON_SWIFT).read_text(encoding='utf-8'))
+
+    def section(start, end):
+        return t.split(start, 1)[1].split(end, 1)[0]
+
+    def cases(body):
+        """Names of the `case x, y = "raw"` lines of an enum body, in order."""
+        return [n for line in re.findall(r'^\s*case\s+([^\n]+)$', body, re.M) for n in re.findall(r'(\w+)\s*(?:=\s*"[^"]*")?\s*(?:,|$)', line)]
+
+    packs = cases(section('enum AppIconPack', 'var id'))
+    ptitle = dict(re.findall(r'case \.(\w+):\s*"([^"]+)"', section('enum AppIconPack', '\n}')))
+    options = cases(section('enum AppIconOption', 'var id'))
+    title = dict(re.findall(r'case \.(\w+):\s*"([^"]+)"', section('var title: String', 'var alternateIconName')))
+    bundle = dict(re.findall(r'case \.(\w+):\s*(?:"([^"]+)"|nil)', section('var alternateIconName', 'var pack')))
+    primary = re.search(r'iconBundleName: String \{ alternateIconName \?\? "([^"]+)"', t).group(1)
+    pack_of = {}
+    for body, name in re.findall(r'((?:case\s+)?(?:\.\w+\s*,\s*)*\.\w+)\s*:\s*\.(\w+)', section('var pack: AppIconPack', 'var window')):
+        for o in re.findall(r'\.(\w+)', body):
+            pack_of[o] = name
+    out = {p: [] for p in packs}
+    for o in options:
+        out[pack_of[o]].append((title[o], bundle.get(o) or primary))
+    return [(ptitle[p], out[p]) for p in packs if out[p]]
 
 
 def theme_tokens(tid):
+    """(theme name, [(variant label or '', tokens)]): the light and the dark variant when drawn in both, else the first one."""
     d = json.loads((SWIFT_DIR / 'Themes' / tid / f'{tid}.theme.json').read_text(encoding='utf-8'))
     v = d['variants']
-    return d['name'], v.get('light') or v[next(iter(v))]
+    if tid in THEME_BOTH and 'light' in v and 'dark' in v:
+        return d['name'], [('clair', v['light']), ('sombre', v['dark'])]
+    return d['name'], [('', v.get('light') or v[next(iter(v))])]
 
 
 def mini_phone(t):
@@ -987,27 +1025,35 @@ def mini_phone(t):
 
 
 def slide_looks(D, outdir=None):
-    icons = ''
-    names = ICON_SHOW
     dst = Path(outdir or '.') / 'slides' / 'assets'
-    cells = []
-    for n in names:
-        src = SWIFT_DIR / f'Icon-{n}.icon' / 'Assets' / f'Icon-{n}_1024.png'
-        if src.is_file():
+    groups, total = '', 0
+    try:
+        catalogue = icon_catalogue()
+    except (OSError, KeyError, IndexError, AttributeError, ValueError) as e:  # a catalogue the reader cannot parse leaves the grid empty, never stops the deck
+        print(f'slide 10: icon catalogue unreadable ({type(e).__name__}: {e}); no icons drawn', file=sys.stderr)
+        catalogue = []
+    for pack, opts in catalogue:
+        cells = ''
+        for ttl, name in opts:
+            src = SWIFT_DIR / 'Assets.xcassets' / 'IconPreviews' / f'IconPreview-{name}.imageset' / 'default.png'  # the app's own render of the .icon
+            if not src.is_file():
+                continue
             dst.mkdir(parents=True, exist_ok=True)
-            (dst / f'icon-{n}.png').write_bytes(src.read_bytes())
-            cells.append(f'<img class="ico" src="assets/icon-{n}.png" alt="">')
-    grid = ''.join(cells)
-    left = (f'<div class="card looks paper"><div class="lk"><span class="kick">nouvelles icônes</span><h3>Une icône à son goût</h3>'
-            f'<p>Des packs d\'icônes à choisir dans Réglages, jusque sur l\'écran d\'accueil.</p><span class="pill">{len(cells)} à voir ici</span></div>'
-            f'<div class="ph home"><i style="left:55px;top:8px;width:40px;height:10px;background:#16130f;border-radius:6px"></i><div class="igrid">{grid}</div></div></div>')
+            (dst / f'{name}.png').write_bytes(src.read_bytes())
+            cells += f'<img class="ico" src="assets/{name}.png" alt="{esc(ttl)}">'
+            total += 1
+        groups += f'<div class="ig"><b>{esc(PACK_FR.get(pack, pack))}</b><div class="irow">{cells}</div></div>'
+    left = (f'<div class="card looks paper icons"><div class="lk"><span class="kick">nouvelles icônes</span><h3>Une icône à son goût</h3>'
+            f'<p>Toutes les icônes de Réglages, rangées par pack comme dans l\'app, jusque sur l\'écran d\'accueil.</p>'
+            f'<span class="pill">{total} icônes</span></div><div class="igroups">{groups}</div></div>')
     phones = ''
     for tid in THEME_SHOW:
         try:
-            nm, tok = theme_tokens(tid)
+            nm, variants = theme_tokens(tid)
         except (OSError, KeyError, ValueError):
             continue
-        phones += f'<div class="tp">{mini_phone(tok)}<span>{esc(nm)}</span></div>'
+        for lab, tok in variants:
+            phones += f'<div class="tp">{mini_phone(tok)}<span>{esc(nm)}{" " + lab if lab else ""}</span></div>'
     right = (f'<div class="card looks ink"><div class="lk"><span class="kick">nouveaux thèmes</span><h3>Un thème, un look</h3>'
              f'<p>Chaque thème a ses propres couleurs et sa propre feuille de style.</p></div><div class="tps">{phones}</div></div>')
     return page(10, "Nouvelles <b>icônes</b> et nouveaux <b>thèmes</b>", "Ce qui change sur l'écran d'accueil et dans l'app : dessiné à partir des icônes et des fichiers de thème.", f'<div class="lks">{left}{right}</div>')

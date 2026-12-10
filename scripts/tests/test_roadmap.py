@@ -10,7 +10,8 @@ from unittest import mock
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-ROADMAP = Path(__file__).resolve().parents[2] / "tooling" / "roadmap"
+ROOT = Path(__file__).resolve().parents[2]
+ROADMAP = ROOT / "tooling" / "roadmap"
 sys.path.insert(0, str(ROADMAP))
 sys.path.insert(0, str(ROADMAP / "weekly"))
 
@@ -1096,6 +1097,11 @@ class WeeklyCounts(unittest.TestCase):
         self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
         out = build.slide_experimental({"captures": {"modernComposer": "assets/x.png"}})
         self.assertIn('src="assets/x.png"', out)
+        self.assertIn('<div class="ph cap"><img src="assets/x.png"', out)  # a capture: unframed
+        self.assertIn('<div class="ph">', out)  # a screen plan keeps the phone frame
+        # a capture may be a crop zoomed on the feature: drawn whole, never cut to the phone shape or its corners
+        self.assertRegex(build.CSS, r'\.ph\.cap\{[^}]*border-radius:0;overflow:visible')
+        self.assertIn('.ph.cap img{object-fit:contain', build.CSS)
         self.assertIn("plan d'écran", out)
         self.assertIn("bientôt", out)
         self.assertNotIn("bientôt", build.slide_experimental({"captures": {}, "thumb_tap_done": True}))
@@ -1104,8 +1110,9 @@ class WeeklyCounts(unittest.TestCase):
     def test_themes_slide_reads_the_theme_files(self):
         import build
         for tid in build.THEME_SHOW:
-            name, tok = build.theme_tokens(tid)
-            self.assertTrue(name and tok["background"].startswith("#"))
+            name, variants = build.theme_tokens(tid)
+            self.assertEqual(len(variants), 2 if tid in build.THEME_BOTH else 1)
+            self.assertTrue(name and all(tok["background"].startswith("#") for _, tok in variants))
 
     def test_the_deck_has_the_ten_slides_of_1866(self):
         import build
@@ -1272,6 +1279,81 @@ class ReportDeck892(unittest.TestCase):
         self.assertEqual(counts.issue_status(mk(9, state="closed", state_reason="duplicate")), "écarté")
         fb = counts.feedback([mk(10, labels=("beta-test finding",)), mk(11, labels=("moust4ki aka bybifok finding",))])
         self.assertEqual([i["number"] for i in fb], [10])
+
+
+class IconsSlide1874(unittest.TestCase):
+    """Slide 10 draws every icon of the app's picker, grouped and ordered as the picker (#1874)."""
+
+    def test_deck_icons_equal_the_catalogue(self):
+        import build
+        swift = (ROOT / "App" / "SwiftHFR" / "Settings" / "AppIconOption.swift").read_text(encoding="utf-8")
+        cat = build.icon_catalogue()
+        # independent read of the picker's rule (AppIconSettingsModel.sections): packs in AppIconPack order, in each the options of
+        # AppIconOption in case order whose `pack` is that pack
+        enum = lambda name: swift.split(f"enum {name}", 1)[1].split("\n}\n", 1)[0]
+        names = lambda body: re.findall(r"^    case (\w+)", body, re.M)
+        packs = names(enum("AppIconPack"))
+        options = names(enum("AppIconOption"))
+        pack_arm = enum("AppIconOption").split("var pack: AppIconPack", 1)[1].split("var window", 1)[0]
+        pack_of = {o: m.group(2) for m in re.finditer(r"((?:\.\w+,?\s*)+):\s*\.(\w+)", pack_arm) for o in re.findall(r"\.(\w+)", m.group(1))}
+        alt = enum("AppIconOption").split("var alternateIconName", 1)[1].split("var pack", 1)[0]
+        bundle = dict(re.findall(r'case \.(\w+): "(Icon-[\w-]+)"', alt))
+        primary = re.search(r'alternateIconName \?\? "(Icon-[\w-]+)"', swift).group(1)
+        self.assertEqual(set(pack_of), set(options))  # every option has a pack
+        expected = [[bundle.get(o, primary) for o in options if pack_of[o] == p] for p in packs]
+        self.assertEqual([[n for _, n in opts] for _, opts in cat], expected)
+        self.assertEqual(len(cat), len(packs))
+        self.assertEqual(len({n for _, opts in cat for _, n in opts}), len(options))
+        for _, opts in cat:
+            for _, n in opts:
+                self.assertTrue((ROOT / "App" / "SwiftHFR" / "Assets.xcassets" / "IconPreviews" / f"IconPreview-{n}.imageset" / "default.png").is_file(), n)
+
+    def test_catalogue_reader_tolerates_comments_and_multi_case_lines(self):
+        import build, tempfile
+        src = """enum AppIconPack: String {
+    case one // first
+    case two = "2", three
+    var id: String { rawValue }
+    var title: String { switch self { case .one: "Un" // x
+        case .two: "Deux"
+        case .three: "Trois" } }
+}
+enum AppIconOption: String {
+    case a, b // pair
+    case c = "cc"
+    var id: String { rawValue }
+    var title: String { switch self {
+        case .a: "A"
+        case .b: "B" // note
+        case .c: "C" } }
+    var alternateIconName: String? { switch self {
+        case .a: "Icon-A"
+        case .b: nil
+        case .c: "Icon-C" } }
+    var pack: AppIconPack { switch self {
+        case .a, .c: .two // two
+        case .b: .one } }
+    var window: Int? { nil }
+    var iconBundleName: String { alternateIconName ?? "Icon-B" }
+}
+"""
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.swift"
+            f.write_text(src, encoding="utf-8")
+            self.assertEqual(build.icon_catalogue(f), [("Un", [("B", "Icon-B")]), ("Deux", [("A", "Icon-A"), ("C", "Icon-C")])])
+
+    def test_slide_shows_each_icon_and_swift_in_both_variants(self):
+        import build, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            html = build.slide_looks({}, d)
+            self.assertFalse(isinstance(html, dict))
+            body = html if isinstance(html, str) else str(html)
+            for _, opts in build.icon_catalogue():
+                for _, n in opts:
+                    self.assertIn(f"assets/{n}.png", body)
+                    self.assertTrue((Path(d) / "slides" / "assets" / f"{n}.png").is_file(), n)
+            self.assertIn("Swift clair", body)
+            self.assertIn("Swift sombre", body)
 
 
 if __name__ == "__main__":
