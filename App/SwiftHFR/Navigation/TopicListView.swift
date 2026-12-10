@@ -107,8 +107,9 @@ struct TopicListView: View {
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
             // refreshes on a pull (`.pullToRefresh`, #1207), as the operator asked (#1206), on the Duo cover screen too (GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
-                // « Non lus / Tous » (#1058): a deliberate addition, only on the Favoris lists.
-                if let favorites = model.favorites { FavoritesUnreadFilterButton(options: favorites) }
+                // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
+                // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
+                if let favorites = model.favorites { FavoritesAllCategoriesButton(options: favorites) }
                 if let composer, let target = model.newTopicTarget {
                     Button { newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer) } label: {
                         Label("Nouveau sujet", systemImage: "plus")
