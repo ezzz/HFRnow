@@ -180,5 +180,6 @@ Registre des problèmes **présents dans l'app legacy** (HFR+ / HFRnow, branche 
 | 1821 | UX | Listes de sujets : une ligne ouverte (ou marquée « Lu ») s'affiche en poids normal jusqu'au prochain chargement, les autres restent en gras. | #1711 | `Favorites.swift:1091-1094`, `:1129`, `:1181-1188` @ `87fe0d1c` |
 | 1835 | UX | L'en-tête des messages du style « Moderne » n'a plus aucune teinte sous le thème Legacy (comme l'ancienne app) ; le thème Swift repasse à 3 %, les autres thèmes gardent 1 %. | #1829 | `style-liste-light.css:39` @ `87fe0d1c` |
 | 1837 | UX | Favoris : le bouton de la barre du haut affiche les catégories repliées et vides (comme l'app d'origine) ; le filtre « Non lus » passe dans le menu « Options » (« Non lus seulement »). | #1834 | `Favorites.swift:808-846` @ `87fe0d1c` |
+| 1860 | UX | Réglages: espacement de 14 pt entre les sections sous le thème Legacy (mode normal), comme l'app d'origine. | #1849 | `AppSettingsView.swift:597` @ `87fe0d1c`, `Common.swift:327-336` |
 
 Points « non corrigés volontairement » (comportement legacy gardé) : AQ appelé au lancement (D-071-3).
