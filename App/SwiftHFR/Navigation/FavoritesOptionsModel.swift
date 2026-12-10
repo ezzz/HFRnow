@@ -219,11 +219,6 @@ final class FavoritesOptionsModel {
         await setCollapsed(!collapsedSections.contains(section), section: section)
     }
 
-    /// Unfolds a section, as a tap on its header in the folded categories does (#1791): never folds one that is already open.
-    func expandSection(_ section: String) async {
-        await setCollapsed(false, section: section)
-    }
-
     /// Writes an explicit state, so "Tout replier" and "Tout déplier" never invert a section a tap just changed.
     private func setCollapsed(_ collapse: Bool, section: String) async {
         guard let stores, collapsedSections.contains(section) != collapse else { return }

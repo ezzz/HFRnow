@@ -32,6 +32,8 @@ struct SettingsView: View {
     @Environment(GeneralSettingsModel.self) private var general
     /// The Réglages › Expérimental switches (#903); nil hides the section (previews).
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The theme, to know whether Legacy's spacing applies; nil (previews, hosted tests) reads as a themed variant.
+    @Environment(ThemeSettingsModel.self) private var theme: ThemeSettingsModel?
     /// The reader display rows of "Sujets" (LOT-106); the open reader follows the store, not this model.
     @State private var topics: TopicsSettingsModel
     /// The favourites options (LOT-124); only the settings here, the folded sections and super-favourites belong to the Favoris tab.
@@ -48,6 +50,11 @@ struct SettingsView: View {
     /// "Maintenance" (LOT-120).
     @State private var maintenance = MaintenanceModel()
     @State private var titleVisibility = TitleVisibility()
+
+    private var sectionSpacing: ListSectionSpacing {
+        let density = ListDensity(compactMode: general.compactMode)
+        return density.settingsSectionSpacing(isLegacyTheme: theme?.theme.isLegacy ?? false).map { .custom($0) } ?? .default
+    }
 
     /// Whether the "Hors ligne" section and its saved topics are shown: never while offline save is disabled (#822).
     static var showsOfflineSection: Bool { OfflineSaveAvailability.isReachable }
@@ -146,8 +153,8 @@ struct SettingsView: View {
             }
             if let experimental { ExperimentalSettingsSection(settings: experimental) }
         }
-        // Legacy settings spacing in compact mode (`AppSettingsView.swift:597` at 21173e77).
-        .listSectionSpacing(general.compactMode ? .custom(8) : .default)
+        // Legacy's section spacing: 8 compact, 14 regular under the Legacy theme (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).
+        .listSectionSpacing(sectionSpacing)
         // The Favoris tab's menu writes the same settings: show them as they are now (the Plus tab stays alive under the tab bar).
         .onAppear { favorites.reloadSettings() }
         // One measure per appearance of the screen (legacy `AppSettingsView.swift:606-607`), not one per row of the section.
