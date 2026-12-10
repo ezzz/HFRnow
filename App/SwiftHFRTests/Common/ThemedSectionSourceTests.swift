@@ -13,7 +13,6 @@ struct ThemedSectionSourceTests {
     /// Sections that keep `themedSectionHeader()` by hand, with the reason.
     private static let exempt: [String: String] = [
         "Navigation/TopicListView.swift": "the topic list's own grouped header (a list of rows, not a Réglages or form section, #734)",
-        "Navigation/FoldedCategoriesSection.swift": "the topic list's folded-categories group, drawn with the list's band header (#1791)",
         "Root/RootSidebarView.swift": "sidebar list on `listLook()`, rows themed by `listLookRow(isSelected:)` (#572, #1627)"
     ]
 
@@ -58,7 +57,6 @@ struct ThemedSectionSourceTests {
         let exempt: [String: String] = [
             "Common/ThemedList.swift": "ThemedSection itself",
             "Navigation/TopicListView.swift": "topic list's own grouped header",
-            "Navigation/FoldedCategoriesSection.swift": "topic list's folded-categories group (#1791)",
             "Root/RootSidebarView.swift": "sidebar (#572)",
             "Settings/Seasons/NoelSnowPile.swift": "the snow caps are a decoration, not a themed header"
         ]

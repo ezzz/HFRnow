@@ -164,7 +164,8 @@ struct CaptureModeTests {
         let forums = try await environment.dataSource.forumList()
         #expect(forums.forums.count == 13)
         #expect(environment.searchSource is UnavailableForumSearch)
-        #expect(environment.composer == nil)
+        // The composer opens (#1878) but its writes never leave: `CaptureComposerTests`.
+        #expect(environment.composer?.poster is CapturePoster)
         #expect(environment.flagActions == nil)
         #expect(environment.memberAvatars == nil)
         #expect(environment.qualityAlertsSource == nil)

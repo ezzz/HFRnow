@@ -53,8 +53,14 @@ struct SmileyImageLoader: Sendable {
     /// the panel uploads to (captures `U01`/`U03`: the upload and the answer's image URLs share it), at every hop. Without a
     /// host (no rehost configuration in the build) nothing is requested.
     static func rehostThumbnails(host: String?, fetcher: ReaderImageFetcher = ReaderImageFetcher()) -> SmileyImageLoader {
+        SmileyImageLoader(fetcher: fetcher, allowsThirdParty: true, hostFilter: rehostHostFilter(host: host))
+    }
+
+    /// The filter of `rehostThumbnails`, shared with the image viewer of the history (#1869): `host` only, never another; refuses
+    /// everything without a host.
+    static func rehostHostFilter(host: String?) -> @Sendable (URL) -> Bool {
         let allowed = host?.lowercased()
-        return SmileyImageLoader(fetcher: fetcher, allowsThirdParty: true) { url in
+        return { url in
             guard let allowed, let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return false }
             return url.host(percentEncoded: false)?.lowercased() == allowed
         }

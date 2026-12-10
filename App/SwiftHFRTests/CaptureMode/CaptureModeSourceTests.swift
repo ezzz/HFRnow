@@ -11,7 +11,8 @@ struct CaptureModeSourceTests {
     private static let captureFolder = "CaptureMode/"
     /// What only exists in a Debug build.
     private static let symbols = [
-        "CaptureMode", "CaptureTransport", "CapturePages", "simulatesLogin", ".capture(", "makeCapture"
+        "CaptureMode", "CaptureTransport", "CapturePages", "CapturePoster", "CaptureUploader", "simulatesLogin", ".capture(",
+        "makeCapture"
     ]
 
     private static func sources() throws -> [(file: String, text: String)] {
@@ -79,7 +80,7 @@ struct CaptureModeSourceTests {
 
     @Test func theCaptureFilesExistAndAreDebugOnly() throws {
         let files = try Self.sources().filter { $0.file.hasPrefix(Self.captureFolder) }
-        #expect(files.count >= 4, "CaptureMode, CaptureTransport, CapturePages, AccountsModel+Capture")
+        #expect(files.count >= 5, "CaptureMode, CaptureTransport, CapturePages, AccountsModel+Capture, CaptureComposer")
         for source in files {
             #expect(Self.isWrappedInDebug(source.text), "\(source.file) is not wrapped in #if DEBUG as a whole")
         }

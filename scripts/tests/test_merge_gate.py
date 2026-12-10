@@ -259,5 +259,98 @@ class ThreadsWithoutGraphQLTests(unittest.TestCase):
         self.assertIn(f"gh api -X PUT repos/{REPO}/pulls/7/merge", out.getvalue())
 
 
+class LatestCheckRunTests(unittest.TestCase):
+    """Only the newest run of a check counts (#1879, 2026-12-10); a check is its app, its name and its workflow and event.
+
+    Review round 1 of #1883: a skipped run never supersedes, two workflows or events emitting one name stay apart, a run
+    with no `started_at` is ordered by id."""
+
+    def state(self, runs, workflow_runs=None):
+        routes = {f"/repos/{REPO}/commits/{X}/check-runs": lambda q: {"check_runs": [] if "page=2" in q else runs},
+                  f"/repos/{REPO}/commits/{X}/status": {"statuses": []}}
+        if workflow_runs is not None:
+            routes[f"/repos/{REPO}/actions/runs"] = lambda q: {"workflow_runs": [] if "page=2" in q else workflow_runs}
+        return gate.check_ci(FakeAPI(routes), REPO, X)
+
+    def check_run(self, ident, conclusion, started, status="completed", name="App build + tests", suite=None):
+        run = {"id": ident, "name": name, "status": status, "conclusion": conclusion, "app": {"id": 15368}}
+        if started is not None:
+            run["started_at"] = started
+        if suite is not None:
+            run["check_suite"] = {"id": suite}
+        return run
+
+    def test_a_newer_success_supersedes_an_older_failure(self):
+        state, detail = self.state([self.check_run(2, "success", "2026-12-10T10:00:00Z"),
+                                    self.check_run(1, "failure", "2026-12-10T09:00:00Z")])
+        self.assertEqual(state, gate.OK, detail)
+
+    def test_a_newer_failure_stays_red(self):
+        state, detail = self.state([self.check_run(1, "success", "2026-12-10T09:00:00Z"),
+                                    self.check_run(2, "failure", "2026-12-10T10:00:00Z")])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("App build + tests (failure)", detail)
+
+    def test_a_newer_run_in_progress_is_pending(self):
+        state, detail = self.state([self.check_run(1, "failure", "2026-12-10T09:00:00Z"),
+                                    self.check_run(2, None, "2026-12-10T10:00:00Z", status="in_progress")])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("not finished: App build + tests", detail)
+        self.assertNotIn("red:", detail)
+
+    def test_a_newer_skipped_run_does_not_hide_a_failure(self):
+        state, detail = self.state([self.check_run(1, "failure", "2026-12-10T09:00:00Z", name="Analyze (swift)"),
+                                    self.check_run(2, "skipped", "2026-12-10T10:00:00Z", name="Analyze (swift)")])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("Analyze (swift) (failure)", detail)
+
+    def test_a_check_skipped_every_time_passes(self):
+        state, detail = self.state([self.check_run(1, "skipped", "2026-12-10T09:00:00Z"),
+                                    self.check_run(2, "skipped", "2026-12-10T10:00:00Z")])
+        self.assertEqual(state, gate.OK, detail)
+
+    def test_two_workflows_or_events_with_one_name_stay_apart(self):
+        runs = [self.check_run(1, "failure", "2026-12-10T09:45:20Z", name="gitleaks", suite=101),
+                self.check_run(2, "success", "2026-12-10T09:45:25Z", name="gitleaks", suite=102)]
+        workflow_runs = [{"check_suite_id": 101, "workflow_id": 7, "event": "push"},
+                         {"check_suite_id": 102, "workflow_id": 7, "event": "pull_request"}]
+        state, detail = self.state(runs, workflow_runs)
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("gitleaks (failure)", detail)
+
+    def test_the_same_workflow_and_event_supersede_across_suites(self):
+        runs = [self.check_run(1, "failure", "2026-12-10T09:45:00Z", suite=201),
+                self.check_run(2, "success", "2026-12-10T10:30:00Z", suite=202)]
+        workflow_runs = [{"check_suite_id": 201, "workflow_id": 9, "event": "pull_request"},
+                         {"check_suite_id": 202, "workflow_id": 9, "event": "pull_request"}]
+        state, detail = self.state(runs, workflow_runs)
+        self.assertEqual(state, gate.OK, detail)
+
+    def test_an_unknown_suite_is_a_check_of_its_own(self):
+        state, detail = self.state([self.check_run(1, "failure", "2026-12-10T09:00:00Z", suite=301),
+                                    self.check_run(2, "success", "2026-12-10T10:00:00Z", suite=302)])
+        self.assertEqual(state, gate.MISSING)
+
+    def test_a_queued_run_without_a_start_time_is_the_newest_by_id(self):
+        state, detail = self.state([self.check_run(1, "success", "2026-12-10T09:00:00Z"),
+                                    self.check_run(2, None, None, status="queued")])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("not finished: App build + tests", detail)
+
+    def test_unreadable_workflow_runs_are_named_in_the_detail(self):
+        state, detail = self.state([self.check_run(1, "failure", "2026-12-10T09:00:00Z", suite=301),
+                                    self.check_run(2, "success", "2026-12-10T10:00:00Z", suite=302)])
+        self.assertEqual(state, gate.MISSING)
+        self.assertIn("workflow runs unreadable", detail)
+
+    def test_a_malformed_workflow_run_is_ignored(self):
+        runs = [self.check_run(1, "failure", "2026-12-10T09:00:00Z", suite=201),
+                self.check_run(2, "success", "2026-12-10T10:00:00Z", suite=202)]
+        workflow_runs = ["junk", {"check_suite_id": 201, "workflow_id": 9, "event": "pull_request"},
+                         {"check_suite_id": 202, "workflow_id": 9, "event": "pull_request"}]
+        state, detail = self.state(runs, workflow_runs)
+        self.assertEqual(state, gate.OK, detail)
+
+
 if __name__ == "__main__":
     unittest.main()
