@@ -40,8 +40,8 @@ struct LegacyBareThemeTests {
 
     @Test func underLegacyTheArrivalIsTheAlertAloneAndNothingIsSwitchedOn() {
         let clock = SeasonTestClock(10, 12, 2026)
-        var legacy = true
-        let model = clock.model(store: InMemorySettingsStore(), overlaysSuppressed: { legacy })
+        let legacy = LegacyFlag(true)
+        let model = clock.model(store: InMemorySettingsStore(), overlaysSuppressed: { legacy.isOn })
         #expect(model.sceneDidBecomeActive() == [.arrival(year: 2026, switchedOn: false, sleigh: false)])
         #expect(model.activeTheme == nil && !model.crossings.arrivalPending, "no automatic Noël soft, no sleigh")
         #expect(model.suppressesOverlays && !model.drawsNoelSnow)
@@ -49,7 +49,7 @@ struct LegacyBareThemeTests {
         let alert = model.alert(for: scene, screen: .init())
         #expect(alert == .noelArrival(year: 2026), "shown to Legacy too")
         #expect(alert.map(model.title(for:)) == "Thème de Noël disponible")
-        legacy = false
+        legacy.isOn = false
         #expect(!model.suppressesOverlays)
     }
 
@@ -89,12 +89,12 @@ struct LegacyBareThemeTests {
     @Test func legacyDropsWhatTheSchedulerSwitchedOnAndNeverAHandPick() {
         let clock = SeasonTestClock(2, 12, 2026)
         let store = InMemorySettingsStore()
-        var legacy = false
-        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        let legacy = LegacyFlag(false)
+        let model = clock.model(store: store, overlaysSuppressed: { legacy.isOn })
         model.sceneDidBecomeActive()
         #expect(model.activeTheme == .noelSoft)
         #expect(store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
-        legacy = true
+        legacy.isOn = true
         model.themeChanged()
         #expect(model.activeTheme == nil && model.drawnTheme == nil, "dropped when the theme becomes Legacy")
         #expect(!store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
@@ -110,11 +110,11 @@ struct LegacyBareThemeTests {
     @Test func pickingOverAnAutomaticSwitchMakesItAHandPick() {
         let clock = SeasonTestClock(2, 12, 2026)
         let store = InMemorySettingsStore()
-        var legacy = false
-        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        let legacy = LegacyFlag(false)
+        let model = clock.model(store: store, overlaysSuppressed: { legacy.isOn })
         model.sceneDidBecomeActive()
         model.select(.noelAbuse)
-        legacy = true
+        legacy.isOn = true
         model.themeChanged()
         #expect(model.activeTheme == .noelAbuse)
     }
@@ -127,11 +127,11 @@ struct LegacyBareThemeTests {
         clock.model(store: store).sceneDidBecomeActive()
         store.reset(SettingKey.seasonLegacyRestored)
         store.reset(SettingKey.seasonAutoSwitched(family: "noel", year: 2026))
-        var legacy = false
-        let model = clock.model(store: store, overlaysSuppressed: { legacy })
+        let legacy = LegacyFlag(false)
+        let model = clock.model(store: store, overlaysSuppressed: { legacy.isOn })
         #expect(model.sceneDidBecomeActive().isEmpty)
         #expect(store.value(for: SettingKey.seasonAutoSwitched(family: "noel", year: 2026)))
-        legacy = true
+        legacy.isOn = true
         model.themeChanged()
         #expect(model.activeTheme == nil && model.drawnTheme == nil)
     }
@@ -181,4 +181,12 @@ struct LegacyBareThemeTests {
         let seasons = try Self.source("Seasons/SeasonalThemesSection.swift")
         #expect(seasons.contains("accent rouge sur le thème Legacy choisi à la main"), "a hand-picked Noël soft is red over Legacy")
     }
+}
+
+/// The theme the seasonal model reads through its `@MainActor` closure: a reference, since a closure that captured a `var` and saw
+/// it change after would be refused (« mutated after capture by sendable closure »).
+@MainActor
+private final class LegacyFlag {
+    var isOn: Bool
+    init(_ isOn: Bool) { self.isOn = isOn }
 }
