@@ -153,7 +153,11 @@ final class NavigationModel {
     /// The reader of `topic`: the same model while the topic stays selected, a new one (a new load) for another topic.
     /// Nil when the row names no topic page. The default opening is the row's own link (a flag or a resume link).
     func reader(for topic: TopicSummary) -> TopicReaderModel? {
-        readerSlot.reader(id: topic.id, title: topic.title) { ReaderTarget(opening: topic).map { TopicOpening(target: $0) } }
+        readerSlot.reader(id: topic.id, title: topic.title, default: { Self.defaultOpening(of: topic) })
+    }
+
+    private static func defaultOpening(of topic: TopicSummary) -> TopicOpening? {
+        ReaderTarget(opening: topic).map { TopicOpening(target: $0) }
     }
 
     /// Whether the detail column shows a reader for the selected topic: one is chosen and its row names a topic page.
@@ -161,7 +165,7 @@ final class NavigationModel {
     /// `MessagePlaceholderView` (#1872).
     var selectedHasReader: Bool {
         guard let selectedTopic else { return false }
-        return readerSlot.model != nil || ReaderTarget(opening: selectedTopic) != nil
+        return readerSlot.hasReader(id: selectedTopic.id, default: { Self.defaultOpening(of: selectedTopic) })
     }
 
     /// Closes the readers the selected topic's links opened, keeping that topic's reader and its page: a fold or an unfold of the

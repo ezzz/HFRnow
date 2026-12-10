@@ -1,6 +1,7 @@
 import HFRModels
 @testable import SwiftHFR
 import SwiftUI
+import Foundation
 import Testing
 
 /// #1872: a detail placeholder is never shown alone, full width, with the list column hidden. The detail « has content » only when
@@ -118,5 +119,46 @@ struct SplitPlaceholderTests {
         #expect(DuoSplitColumns.visibility(
             .all, detailOnlyTopic: true, wasDetailOnlyTopic: true, hasTopic: true, destinationChanged: true
         ) == .detailOnly)
+    }
+
+    // MARK: The system's write of `.detailOnly` (Duo portrait, topic open, sidebar overlay, Messages tapped with no selection)
+
+    @Test func aSystemWriteOfDetailOnlyOverAnEmptyDetailBringsTheListBack() {
+        let model = root(initial: .tab(.messages))
+        let layout = DuoSplitColumns.Layout(model: model, detailOnlyTopic: true)
+        #expect(!layout.hasTopic)
+        // The overlay closing writes `.detailOnly` into the binding; no layout change follows, so the binding itself is read.
+        #expect(DuoSplitColumns.listEnsured(.detailOnly, hasTopic: layout.hasTopic) == .doubleColumn)
+        #expect(DuoSplitColumns.listEnsured(.detailOnly, hasTopic: true) == .detailOnly)
+        #expect(DuoSplitColumns.listEnsured(.all, hasTopic: false) == .all)
+        #expect(DuoSplitColumns.listEnsured(.doubleColumn, hasTopic: false) == .doubleColumn)
+    }
+
+    // MARK: `ReaderSlot.hasReader` is the one « has a reader » rule
+
+    @Test func theSlotKnowsWhetherAReaderCanBeBuiltWithoutBuildingOne() {
+        let slot = ReaderSlot<String>(topicPages: FakeTopicPages())
+        let opening = TopicOpening(target: ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 7))))
+        #expect(!slot.hasReader(id: "a", default: { nil }))
+        #expect(slot.hasReader(id: "a", default: { opening }))
+        #expect(slot.model == nil)
+        slot.open(id: "b", at: opening) // A row menu's page counts although the row's own link names none.
+        #expect(slot.hasReader(id: "b", default: { nil }))
+        _ = slot.reader(id: "c", title: "c", default: { opening })
+        #expect(slot.hasReader(id: "c", default: { nil }))
+    }
+
+    // MARK: Wiring that pure rules cannot see
+
+    @Test func theSplitRootReactsToTheVisibilityAndToTheDestination() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Root/RootSidebarView.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        #expect(source.contains(".onChange(of: visibility) { _, _ in ensureVisibleList() }"))
+        #expect(source.contains(".onChange(of: horizontalSizeClass)"))
+        #expect(source.contains(".onChange(of: verticalSizeClass)"))
+        #expect(source.contains(".onAppear { ensureVisibleList() }"))
+        #expect(source.contains("destinationChanged: old.destination != new.destination"))
     }
 }
