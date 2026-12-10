@@ -30,11 +30,11 @@ struct ComposerPlacementTests: ReaderWebTesting {
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         settings.set(.modernComposer, isOn: false)
-        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .cover : .sheet))
         settings.set(.modernComposer, isOn: true)
-        #expect(ComposerPlacement.reader(experimental: settings) == (isPhone ? .docked : .sheet))
+        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .docked : .sheet))
         // The default is legacy's (#855): the cover on an iPhone.
-        #expect(ComposerPlacement.reader(experimental: nil) == (isPhone ? .cover : .sheet))
+        #expect(ComposerPlacement.reader(experimental: nil, rootIdiom: nil) == (isPhone ? .cover : .sheet))
     }
 
     @Test func thePageSeesAComposerOnlyWhileItIsDockedAndOpenAtItsHeight() {
@@ -110,7 +110,7 @@ struct ComposerPlacementTests: ReaderWebTesting {
 
     /// A docked composer closes through its presenter: `onClose` once, the binding cleared, and the reader it sits in (a pushed
     /// screen of a `NavigationStack`) stays: a `dismiss()` there would pop it.
-    @Test(.enabled { await deviceIsAPhone() })
+    @Test(.enabled { await TestDevice.isPhone })
     func aDockedComposerClosesOnceAndLeavesTheReaderOnScreen() async throws {
         let composer = ComposerFixture.model(poster: ScriptedPoster([]))
         let state = PresentedComposer(composer)
@@ -132,7 +132,7 @@ struct ComposerPlacementTests: ReaderWebTesting {
 
     /// The docked bar is part of the reader's own screen: the page's safe area ends at the bar's top (the last lines are
     /// reachable), a touch above it goes to the page, one on it does not, and the bar stays when the keyboard goes.
-    @Test(.enabled { await deviceIsAPhone() })
+    @Test(.enabled { await TestDevice.isPhone })
     func aDockedComposerLeavesThePageAboveItLiveAndStaysWhenTheKeyboardGoes() async throws {
         let composer = ComposerFixture.model(poster: ScriptedPoster([]))
         let state = PresentedComposer(composer)
@@ -194,9 +194,6 @@ struct ComposerPlacementTests: ReaderWebTesting {
         return nil
     }
 }
-
-/// The idiom is read on the main actor, which `UIDevice` needs: a trait's own condition closure is `Sendable` and nonisolated (#1371).
-@MainActor private func deviceIsAPhone() -> Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
 @MainActor
 private final class SeenInsets {
@@ -305,7 +302,7 @@ private struct WebHost: View {
 extension ComposerPlacementTests {
     /// A composer opened at full height (an accessibility text size opens it full) covers the page from its first pass: the page's
     /// bottom inset never grows to the viewport, whatever order the bar's layout and its height report come in.
-    @Test(.enabled { await deviceIsAPhone() })
+    @Test(.enabled { await TestDevice.isPhone })
     func aComposerOpenedAtFullHeightNeverHandsThePageTheViewport() async throws {
         let state = PresentedComposer(nil)
         let seen = SeenInsets()
@@ -332,7 +329,7 @@ extension ComposerPlacementTests {
 
     /// A rotation moves the open composer between the bar and a sheet (Pro Max: compact to regular width and back): it stays
     /// open, nothing closes it, and one editor is left in the end.
-    @Test(.enabled { await deviceIsAPhone() })
+    @Test(.enabled { await TestDevice.isPhone })
     func aWidthChangeMovesTheComposerBetweenTheBarAndASheetWithoutClosingIt() async throws {
         let composer = ComposerFixture.model(poster: ScriptedPoster([]))
         let state = PresentedComposer(composer)

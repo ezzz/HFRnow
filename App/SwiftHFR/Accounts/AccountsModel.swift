@@ -62,6 +62,11 @@ final class AccountsModel {
     @ObservationIgnored private var confirmedLogins: [String: Set<String>] = [:]
     /// The account whose write-back this device is pushing to the sync copy right now (`pushOwnRefresh`), if any.
     @ObservationIgnored private var pushingRefresh: String?
+    /// How many reports of the account sync changed the store and were published (`adoptSyncReport`), so a caller knows the
+    /// book it holds may be older than the store.
+    @ObservationIgnored private var adoptedBySync = 0
+    /// Bumped before an off-main reconcile (`fenceWriteBacks`).
+    @ObservationIgnored private var writeBackFence = 0
     @ObservationIgnored private var restoreTask: Task<Void, Never>?
     @ObservationIgnored private var currentSessionID: ObjectIdentifier?
     /// When the last forum check of the sessions (launch or re-check) ended; nil until one has.
@@ -218,10 +223,12 @@ final class AccountsModel {
             let result = await checker.check(session)
             // Same session and status, and no login or adopted sync credentials meanwhile (the object stays the same then).
             guard sessions[id] === session, statuses[id] == before, loginSaves[id, default: 0] == saves else { continue }
+            var published: AccountBook?
             switch result {
             case .valid:
                 statuses[id] = .valid
-                await persistSession(of: id)
+                // The book the write-back returned is published as it is: no second read of the Keychain item (#1499).
+                published = await persistSession(of: id)
             case .expired:
                 statuses[id] = .expired
                 if session === currentSession { currentSessionChanges += 1 }
@@ -230,7 +237,7 @@ final class AccountsModel {
             case .failed(let error):
                 statuses[id] = .checkFailed(error)
             }
-            reloadRows()
+            if let published { publish(published) } else { reloadRows() }
         }
     }
 
@@ -326,35 +333,54 @@ final class AccountsModel {
         noteSyncChange(.removal(pseudo: removed.pseudo))
     }
 
+    /// « Déconnexion » of the account menu: removes the current account from the app, as legacy's `deleteCurrent()` (#430,
+    /// `Favorites.swift:898-904` @ 87fe0d1c; no server logout). Throws `unknownAccount` when there is none.
+    func logOutCurrent() throws(AccountActionError) {
+        guard let current else { throw .unknownAccount }
+        try remove(current.id)
+    }
+}
+
+// MARK: - Private
+
+extension AccountsModel {
     /// Writes an account's current cookies and token back to the store, after the forum refreshed them. Skipped
     /// when the session lost its identity: a logged-out jar never replaces stored cookies. A failed write keeps the
     /// previous cookies and is reported as a store problem (LESSONS 8); the session in memory keeps working.
-    func persistSession(of id: String) async {
-        guard let session = sessions[id] else { return }
+    ///
+    /// Returns the stored book as the write-back left it, to publish without reading it again (#1499); nil when nothing was
+    /// written back, or when the sync changed the store since (`adoptSyncReport` published that one).
+    @discardableResult
+    func persistSession(of id: String) async -> AccountBook? {
+        guard let session = sessions[id] else { return nil }
         let saves = loginSaves[id, default: 0]
-        guard await session.isLoggedIn() else { return }
+        let fence = writeBackFence
+        guard await session.isLoggedIn() else { return nil }
         let cookies = await session.cookies()
         let hashCheck = await session.hashCheck
         if let beforePersistWrite { await beforePersistWrite() }
         // Replaced (a new login of the same pseudo) or removed while the jar was read: its cookies must not overwrite
         // what the store holds now. Nor if a login was saved meanwhile: a re-login renews this same session, so the
         // jar may have been read before it, and the store already holds the login. No suspension point follows.
-        guard sessions[id] === session, loginSaves[id, default: 0] == saves else { return }
+        guard sessions[id] === session, loginSaves[id, default: 0] == saves, writeBackFence == fence else { return nil }
         // Written back only after a check or a login confirmed the session: a sync copy of this login is then not news.
         confirmedLogins[id] = Self.loginIdentity(of: cookies)
         do {
-            let refreshed = try store.update { book -> String? in
-                guard var account = book.account(matching: id) else { return nil }
+            let (refreshed, written) = try store.update { book -> (String?, AccountBook) in
+                guard var account = book.account(matching: id) else { return (nil, book) }
                 let before = account
                 account.cookies = cookies
                 account.hashCheck = hashCheck
                 // `add` refreshes in place and refuses cookies whose `md_user` names another pseudo.
                 let stored = try book.add(account, makeMain: false)
-                return stored == before ? nil : stored.pseudo
+                return (stored == before ? nil : stored.pseudo, book)
             }
             // Only a real change is shared (LOT-173): a check that confirms the same cookies must not make this device's
             // copy look newer than a re-login on another device.
-            if let refreshed { pushOwnRefresh(refreshed) }
+            guard let refreshed else { return written }
+            let adoptions = adoptedBySync
+            pushOwnRefresh(refreshed)
+            return adoptedBySync == adoptions ? written : nil
         } catch CredentialStoreError.pseudoMismatch, CredentialStoreError.invalidPseudo {
             // The jar names another pseudo than the account: nothing is written and the store is intact, so this is
             // not a store problem. The screens must not keep using a jar of another identity: the session is rebuilt
@@ -363,12 +389,8 @@ final class AccountsModel {
         } catch {
             storeProblem = StoreProblem(error)
         }
+        return nil
     }
-}
-
-// MARK: - Private
-
-extension AccountsModel {
 
     private func restoreStoredSession(of id: String) {
         do {
@@ -419,6 +441,7 @@ extension AccountsModel {
             return
         }
         let (installs, ids) = takeOver(report.replaced, from: book)
+        adoptedBySync += 1
         publish(book)
         guard !ids.isEmpty else { return }
         syncCheckTask = Task {
@@ -428,6 +451,12 @@ extension AccountsModel {
             }
             await self.checkSessions(ids) { $0 == .checking }
         }
+    }
+
+    /// Makes every `persistSession` that already read its jar skip its write. A counter of its own: `loginSaves` also
+    /// guards the results of checks, which a foreground reconcile must not discard.
+    func fenceWriteBacks() {
+        writeBackFence += 1
     }
 
     /// Installs the replaced accounts of `book`: a new session for an account this device had none for, the stored

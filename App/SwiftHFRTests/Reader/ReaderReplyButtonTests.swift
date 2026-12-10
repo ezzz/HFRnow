@@ -53,4 +53,26 @@ struct ReaderReplyButtonTests {
     @Test func aRefusedFormLinkIsNotAClosedTopic() {
         #expect(button(form: true, target: false) == nil)
     }
+
+    /// #1658, on the captured pages: « Sujet fermé » only on the locked topic a member reads (`R122a`, no `#repondre_form`),
+    /// never on the open topic whose form has a rewritten link (`R1658a`), which replies.
+    @MainActor @Test(arguments: [
+        ("R122a-topic-locked-logged-in.html",
+         "https://forum.hardware.fr/hfr/Discussions/Actualite/droits-auteurs-articles-sujet_100217_1.htm",
+         ReaderReplyButton.closed(symbol: "square.and.pencil")),
+        ("R1658a-topic-no-subcat-last-page-logged-in.html",
+         "https://forum.hardware.fr/hfr/apple/unique-forum-released-sujet_1711_513.htm",
+         ReaderReplyButton.active(symbol: "square.and.pencil"))
+    ])
+    func capturedPages(_ file: String, _ pageURL: String, _ expected: ReaderReplyButton) async throws {
+        let html = try #require(String(data: try LiveTopicPageSourceTests.capture(file), encoding: .utf8))
+        let served = try LiveTopicPageSource.parse(html, pageURL: url(pageURL), normalizer: LiveTopicPageSourceTests.MarkingNormalizer())
+        let topic = try #require(served.topicID)
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(topic)), title: "", source: FakeTopicPages { _ in served })
+        await reader.onAppear()
+        #expect(served.servedLoggedIn)
+        let page = ReaderReplyButton.Page(servedLoggedIn: served.servedLoggedIn, hasMessages: !served.messages.isEmpty,
+                                          hasAnswerForm: served.answerURL != nil, hasReplyTarget: reader.replyTarget != nil)
+        #expect(ReaderReplyButton.of(behavior: .forum, loggedIn: true, page: page) == expected)
+    }
 }

@@ -33,7 +33,7 @@ struct ThemedListOutlineTests {
         }
     }
 
-    /// A section of three rows and a one-row section (« Thème »), the way Réglages builds them, or the same rows with no position.
+    /// A section of three rows and a one-row section, the way Réglages builds them, or the same rows with no position.
     private struct Grouped: View {
         let appearance: ThemeAppearance
         var look = ListLook.classic

@@ -140,4 +140,13 @@ struct YouTubeLinkDetectorTests {
         let one = "<p><b>\(Self.link("https://youtu.be/aaa"))</b></p>"
         #expect(try Self.cards(one + one) == ["aaa", "aaa"])
     }
+
+    /// #1498: the cards are read in the page's load, on a background thread's stack: 10 000 nested tags must not overflow it.
+    @Test("Deep nesting is read on a background thread's stack")
+    func deepNesting() async throws {
+        let depth = 10_000
+        let nested = String(repeating: "<b>", count: depth) + Self.link("https://youtu.be/deep") + String(repeating: "</b>", count: depth)
+        let ids = try await Task.detached { try Self.cards(nested) }.value
+        #expect(ids == ["deep"])
+    }
 }

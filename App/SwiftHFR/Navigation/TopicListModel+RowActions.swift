@@ -2,10 +2,11 @@ import HFRModels
 
 // Port of HFRswift/Swift/Favorites.swift (markTopicAsRead, removeFavoriteFlag, `:841-886`) and HFRswift/Swift/MainWindow.swift
 // (markTopicAsRead, removeFlag, `:536-570`) @ 2440d79. Differences: GAP-029, GAP-034, GAP-035; "Lu" stays local as in legacy,
-// lasts until a load that starts after it, and is offered only on a row shown unread (flags and favourites rows have no read
-// mark, GAP-026); "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
+// lasts until a load that starts after it, and is offered only on a row shown unread (a forum row's marker, a flags or favourites
+// row's pages-behind capsule, #1685); "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
 /// The row actions of a topic list (LOT-125): the leading "Lu" and trailing "Supprimer" swipes, also in the row's menu and
-/// as VoiceOver actions. Legacy offers both on every favourites row and on a forum row that has a flag.
+/// as VoiceOver actions. Legacy offers « Supprimer » on every favourites row and on a forum row that has a flag, « Lu » on every
+/// favourites row; here « Lu » is offered where the row shows something to clear (`canMarkRead`).
 extension TopicListModel {
     /// The row has a flag the user can act on: every row of flags and favourites, a forum row with a flag colour or a flag
     /// link (legacy `topicHasFlag`, `MainWindow.swift:444-449` @ 2440d79), until its flag is removed.
@@ -20,10 +21,18 @@ extension TopicListModel {
     /// The row shows as read: HFR said so, or the user marked it "Lu" since the last load.
     func isRead(_ topic: TopicSummary) -> Bool { topic.readState != .unread || isMarkedRead(topic) }
 
-    /// "Lu" is offered on a flagged row the list shows unread. Legacy offered it on every flagged row because its rows were
-    /// bold until viewed; here only a forum row carries a read mark (`sujetCase1`, LOT-022), the flags and favourites rows
-    /// are `.unknown` (LOT-024) and show none, so "Lu" would change nothing there.
-    func canMarkRead(_ topic: TopicSummary) -> Bool { hasFlag(topic) && topic.readState == .unread }
+    /// "Lu" is offered on a flagged row the list shows unread, until the user marked it. A forum row is unread by its `sujetCase1`
+    /// marker (LOT-022). The flags and favourites rows are `.unknown` (LOT-024) and carry no marker: they show unread through the
+    /// pages-behind capsule (`FavoritesPresentation.isUnread`, the rule of « Non lus »), as legacy's Favoris rows did (`unreadCount`,
+    /// `Favorites.swift:1096-1100`; « Lu » on the row, `:1143-1150`, `:1189-1197` @ 87fe0d1c), so « Lu » clears that capsule (#1685).
+    func canMarkRead(_ topic: TopicSummary) -> Bool {
+        guard hasFlag(topic), !isMarkedRead(topic) else { return false }
+        switch topic.readState {
+        case .unread: return true
+        case .unknown: return source.isFavoritesList && FavoritesPresentation.isUnread(topic)
+        case .read: return false
+        }
+    }
 
     /// "Lu": the row shows as read until a later load. Nothing is sent to HFR (legacy `markTopicAsRead`, GAP-034).
     func markRead(_ topic: TopicSummary) {
@@ -44,9 +53,11 @@ extension TopicListModel {
     /// trailing swipe button keeps its disabled "Suppression…" state.
     func menuOffersRemove(_ topic: TopicSummary) -> Bool { canRemoveFlag(topic) && !isRemovingFlag(topic) }
 
-    /// The context menu lists "Filtrer les posts" on a Favoris row with a topic number, and only while no filter run is busy (#1162).
+    /// The context menu lists "Filtrer les posts" on a row of either Favoris mode (« Drapeaux & Favoris » and « Favoris uniquement »:
+    /// legacy `Favorites.swift:412-434` @ 87fe0d1c gives `onFilterPosts` to every row, #1709) with a topic number, and only while
+    /// no filter run is busy (#1162).
     func menuOffersFilter(_ topic: TopicSummary, filterIsBusy: Bool) -> Bool {
-        source == .favorites && topic.topicID != nil && !filterIsBusy
+        source.isFavoritesList && topic.topicID != nil && !filterIsBusy
     }
 
     /// "Supprimer": removes the row's flag (legacy `removeFavoriteFlag`, the favourites list POST). On HFR's confirmation the

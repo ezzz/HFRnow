@@ -13,6 +13,7 @@ committed snapshot is stale); `--state FILE` reuses a saved one, refused when ol
 """
 import html
 import json
+import math
 import os
 import re
 import subprocess
@@ -399,6 +400,8 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .kpi span u{text-decoration:none;color:var(--ink);font-weight:600}
 .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .fc{min-width:0}
+.fc .dn{position:absolute;top:22px;right:24px}
+.fc .t,.fc .n{padding-right:136px}
 .fc{display:flex;flex-direction:column;gap:12px}
 .fc .t{display:flex;align-items:center;gap:14px}
 .fc .t b{font-size:24px;font-weight:600;line-height:1.2}
@@ -481,6 +484,29 @@ def pct(a, b):
     return round(100 * a / b) if b else 0
 
 
+def donut(done, total, size=112, stroke=14):
+    """Completion ring of a bottom card of slide 1: the closed share of open + closed, its percentage in the centre.
+
+    The colour follows the printed percentage (done from 90 %, amber from 50 %, blocked below, the deck's own colours); an
+    empty card draws a neutral ring and a dash, and no arc is drawn at 0, so nothing reads as failing that has no work.
+    """
+    r = (size - stroke) / 2
+    c = 2 * math.pi * r
+    mid = size / 2
+    track = f'<circle cx="{mid}" cy="{mid}" r="{r:.1f}" fill="none" stroke="#eceef2" stroke-width="{stroke}"/>'
+    if not total:
+        return (f'<svg class="dn" viewBox="0 0 {size} {size}" width="{size}" height="{size}" role="img" aria-label="aucune issue">{track}'
+                f'<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="600" fill="#8a95a5">—</text></svg>')
+    p = pct(done, total)
+    colour = '#14b8a6' if p >= 90 else ('#f59e0b' if p >= 50 else '#dc5a4a')
+    arc = (f'<circle cx="{mid}" cy="{mid}" r="{r:.1f}" fill="none" stroke="{colour}" stroke-width="{stroke}" '
+           f'stroke-dasharray="{c * done / total:.1f} {c:.1f}" transform="rotate(-90 {mid} {mid})"/>') if done else ''
+    font = 22 if p == 100 else 26
+    return (f'<svg class="dn" viewBox="0 0 {size} {size}" width="{size}" height="{size}" role="img" aria-label="{p} % fermées">{track}{arc}'
+            f'<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="{font}" font-weight="600" fill="#0f1720">'
+            f'{p} %</text></svg>')
+
+
 def slide_overview(D):
     N = D['now']
     days = D['days']
@@ -508,7 +534,8 @@ def slide_overview(D):
     tri = [('bug', 'Feedback de test', Y['feedback'], 'retours de test sur appareil'),
            ('wrench', "Fixing de l'app courante", Y['current'], f"issues de l'app courante · {mp} PR ouverte{'s' if mp > 1 else ''} vers master"),
            ('merge', 'Backport dans Swift', Y['backport'], "évolutions de l'app courante à porter")]
-    th = ''.join(f'<div class="card fc"><div class="t">{icon(ic)}<b>{t}</b></div><div class="n"><b>{g["open"]}</b><span>ouvertes · {g["closed"]} fermées</span></div><p>{s}</p></div>'
+    th = ''.join(f'<div class="card fc">{donut(g["closed"], g["open"] + g["closed"])}<div class="t">{icon(ic)}<b>{t}</b></div>'
+                 f'<div class="n"><b>{g["open"]}</b><span>{accord(g["open"], "ouverte")} · {g["closed"]} {accord(g["closed"], "fermée")}</span></div><p>{s}</p></div>'
                  for ic, t, g, s in tri)
     note = (f'<div class="note" style="align-items:center"><span>Écarts recensés app courante / Swift : <b>{D["gap"]}</b></span>'
             f'<span>·</span><span>Problèmes de l\'app courante corrigés, au changelog : <b>{D["changelog"]}</b></span></div>')

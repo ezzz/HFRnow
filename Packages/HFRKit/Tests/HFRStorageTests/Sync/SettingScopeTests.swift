@@ -36,7 +36,9 @@ import Testing
         "experimental.modernComposer": .device, "experimental.searchTab": .device, "experimental.mpDarkTopic": .device,
         "experimental.denseRows": .device, "experimental.imageLoadingChoice": .device,
         // #1003: the first activation of « Chargement des images » happened on this device.
-        "experimental.imageLoadingChoice.started": .device,
+        "experimental.imageLoadingChoice.started": .device, "experimental.pageBubble": .device,
+        // #1754: « Uploader img3 v2 ».
+        "experimental.uploaderV2": .device,
         // LOT-140: the background check runs on this device.
         "mp_check_interval": .device,
         // #1060: notifications follow this device's iOS permission, like the badge.

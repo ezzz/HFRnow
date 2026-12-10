@@ -1,123 +1,391 @@
-# Conventions : commits, PR, commentaires, persistance
+# Conventions: commits, PRs, comments, persistence
 
-Sources : `AGENTS.md` §5, §8 de HFRnow (PR, merge, doublons, prises en charge, registre #620) ; pratique éprouvée
-sur d'autres projets (conventions de commit, version et Nouveautés, compatibilité des sauvegardes).
+Sources: `AGENTS.md` §5, §8 of HFRnow (PRs, merge, duplicates, claims, ledger #620); practice proven on other
+projects (commit conventions, version and What's New, save compatibility).
 
-## Langue
-Français partout : interface, code (commentaires, noms métier), commits, issues, PR, docs. Un projet peut décider
-autrement (projet ouvert à des contributeurs anglophones) : il l'écrit dans son `CLAUDE.md`, qui l'emporte.
+## Language
+Project language: write the interface, code comments and domain names, commits, issues, PRs and docs in the
+project's language (`.harness/config.json` › `language`, default English). The harness itself is in English. A
+project can decide otherwise: it writes it in its `CLAUDE.md`, which wins.
 
 ## Branches
-`<type>/<nom-court>` pour tout le monde, agent ou humain : `lot/` (un lot du plan, ex. `lot/082-reader-links`),
-`fix/`, `feat/`, `chore/`, `docs/` ; `hotfix/<sujet>` depuis la branche de production (modèle A). Les types se
-règlent dans `.harness/config.json` (`branch_types`). Le nom ne dit pas qui travaille : c'est la prise en charge
-(`/claim`) et la ligne `Claim:` de la PR qui le disent. Une branche part de la branche d'intégration **à jour**.
-Détail et promotions : [BRANCHING-RELEASE](BRANCHING-RELEASE.md).
+`<type>/<short-name>` for everyone, agent or human: `lot/` (a lot of the plan, e.g. `lot/082-reader-links`),
+`fix/`, `feat/`, `chore/`, `docs/`; `hotfix/<subject>` from the production branch (model A). The types are set in
+`.harness/config.json` (`branch_types`). The name does not say who is working: the claim (`/claim`) and the PR's
+`Claim:` line say it. A branch starts from the **up-to-date** integration branch.
+Detail and promotions: [BRANCHING-RELEASE](BRANCHING-RELEASE.md).
 
 ## Commits
-- Un commit **atomique par issue** (ou par étape logique d'une issue), message en français, au présent, dans le style
-  des commits existants (`git log`) : `Onglet : ce qui change (#n)` ou `Zone : ce qui change`. Dire **pourquoi** quand ce
-  n'est pas évident.
-- Attribution en fin de message selon la consigne de la session, par exemple :
+- One **atomic commit per issue** (or per logical step of an issue), message in the project's language, present
+  tense, in the style of the existing commits (`git log`): `Tab: what changes (#n)` or `Area: what changes`. Say
+  **why** when it is not obvious.
+- Attribution at the end of the message as the session instructs, for example:
   ```
-  Co-Authored-By: Claude <modèle> <noreply@anthropic.com>
+  Co-Authored-By: Claude <model> <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_…
   ```
-- Jamais d'artefact généré, de `DerivedData`, `.build`, ni de fichier ignoré par `.gitignore`.
-- Commits petits, **poussés souvent** sur la PR en brouillon (un plantage perd des minutes, pas des heures) ; rien de
-  coûteux ne tourne sur un brouillon ([CI-BUDGET](CI-BUDGET.md) §2). Une fois la PR prête : un commit par cycle de
-  revue.
+- Never a generated artefact, `DerivedData`, `.build`, or a file ignored by `.gitignore`.
+- Small commits, **pushed often** to the draft PR (a crash loses minutes, not hours); nothing costly runs on a
+  draft ([CI-BUDGET](CI-BUDGET.md) §2). Once the PR is ready: one commit per review round.
 
 ## Pull requests
-- Ouverte **en brouillon** dès le premier push (rien de coûteux ne tourne), passée « Ready for review » quand tout est
-  fini, relu, compilé.
-- **Titre** dans le style des PR précédentes : `Zone : résumé (#n)`, `Relecture 0.6.0 (3) : …`, `LOT-012 : …`.
-- **Corps**, court, dans cet ordre (gabarit `templates/.github/pull_request_template.md`) :
-  1. `LOT-XXX` pour une PR de lot ;
-  2. `Closes #n`, **une ligne par issue** (`Refs #n` pour un travail partiel, en disant ce qui reste ; `Direct-PR: <raison>`
-     pour un petit correctif sans issue, jamais pour un lot) ;
-  3. `Claim: <id>` sur sa propre ligne, égal à la prise en charge active de l'issue (§Commentaires) ;
-  4. le problème, la cause, ce qui change et pourquoi si large et pas plus ;
-  5. les tests : noms, ce qu'ils vérifient, montrés en échec sans le changement ; commandes lancées ; points de
-     vigilance / non testé (ex. app non compilée dans le conteneur Linux, à valider sur iPhone) ;
-  6. section **`### Ledger`** seulement si le projet tient un registre (§Registre) ; sinon rien ;
-  7. modèles auteur et relecteur ; la ligne de génération en dernier.
-- On ne merge pas soi-même sauf politique contraire du projet (selon le projet : le mainteneur merge, ou l'auteur
-  merge une PR prête et approuvée, sauf flux à risque).
-- Pas de nouvelle PR tant qu'une des siennes a un commentaire de revue sans réponse.
-- Avant d'ouvrir : chercher les doublons (issues et PR, ouvertes et fermées) et les PR qui touchent les mêmes fichiers.
+- Opened **as a draft** from the first push (nothing costly runs), moved to "Ready for review" when everything is
+  finished, reviewed, compiled.
+- **Title** in the style of the previous PRs: `Area: summary (#n)`, `Review 0.6.0 (3): …`, `LOT-012: …`.
+- **Body**, short, in this order (template `templates/.github/pull_request_template.md`):
+  1. `LOT-XXX` for a lot PR;
+  2. `Closes #n`, **one line per issue** (`Refs #n` for partial work, saying what is left; `Direct-PR: <reason>`
+     for a small fix without an issue, never for a lot);
+     the grammar every check reads (pr-hygiene.yml, the merge gate, the README progress, the status sweep), one
+     parser `.harness/scripts/pr-issue-line.py`: a closing keyword of GitHub (`Closes`, `Fixes`, `Resolves` and their forms)
+     or `Refs`, any case, an optional `:`, then `#n` of this repository, anywhere in a line (`- Closes #12`,
+     `**Closes #12**`, `LOT-012 · Closes #12` count), never inside an HTML comment; the PR's issue is the first
+     `Closes`, else the first `Refs`;
+  3. `Claim: <id>` on its own line, equal to the issue's active claim (§GitHub comments);
+  4. the problem, the cause, what changes and why this wide and no wider;
+  5. the tests: names, what they check, shown failing without the change; commands run; watch points / not tested
+     (e.g. app not compiled in the Linux container, to validate on iPhone);
+  6. the **doc impact**: a `Docs:` line naming the doc files the change makes untrue (updated in the PR, or by the
+     steward from the ledger), or `Docs: none (<reason>)`; in the **`### Ledger`** section if the project keeps a
+     ledger (§Ledger), otherwise in the body;
+  7. with `pr_kpis.enabled` only, one `kpis` block ([FINOPS](FINOPS.md#friction-kpis-per-pr-opt-in) §4: review
+     rounds, agent relaunches, tokens and cost when the tool reports them);
+  8. author and reviewer models; the generation line last.
+- Do not merge yourself unless the project's policy says otherwise (depending on the project: the maintainer merges,
+  or the author merges a ready and approved PR, except for risky flows).
+- **Merge procedure** (whoever merges): run the gate, `python3 .harness/scripts/merge-gate.py <pr>` (read-only; `ok`
+  / `missing` per line: draft, mergeable, CI green on the head, adversarial APPROVED naming the head, open threads,
+  `Open questions` of the report, `merge_gate` labels, body lines; with batches on, a slice needs no adversarial
+  verdict and a batch PR no open slice, §Batches). Merge only on "may merge", **with the head sha it
+  prints** as the expected head (`gh pr merge <pr> --match-head-commit <sha>`); "could not check" (exit 2) is never a
+  go. Then run the label reconcile, once the project has it (#62). A report (a PR comment carrying
+  `<!-- harness:report -->`, otherwise the PR body) keeps its `Open questions` section empty or `none`.
+- No new PR while one of your own has a review comment without a reply.
+- Before opening: search for duplicates (issues and PRs, open and closed) and for PRs that touch the same files.
 
-## Registre (« ledger ») : jamais de conflit sur un fichier partagé
-Brique facultative, pour les projets qui tiennent un fichier partagé de type journal (CHANGELOG, Nouveautés, rapport
-d'écarts, tableau de suivi) que beaucoup de PR voudraient modifier en même temps.
-- Une PR de travail **ne touche jamais** ces fichiers. Ses entrées vont dans une section `### Ledger` du **corps de la
-  PR**, en blocs délimités dont le type d'entrée est le langage (ex. ` ```changelog `, ` ```gap-new `), et la PR porte
-  le label `ledger`. Pas d'entrée : ni section, ni label.
-- Après les merges, un **steward** (rôle d'entretien, [STEWARDS](STEWARDS.md)) lance le script du projet qui lit les
-  PR mergées labellisées `ledger`, **replie** leurs entrées dans les fichiers et ouvre **une seule PR de docs**, qui
-  ne touche que ces fichiers ; puis il remplace `ledger` par `ledger: done` sur chaque PR repliée.
-- Cette PR se vérifie sans revue adversariale : **le script doit la reproduire** (sur sa base, la commande inscrite
-  dans sa description, puis `git diff --exit-code <tête>`, ne montre aucune différence) ; elle se merge sur CI verte.
-- Pas de verrou, pas de conflit, pas de push tardif pour rebaser un journal, pas de CI relancée pour une ligne.
-- Le relecteur adversarial relit la section `### Ledger` comme le code. Une entrée mal formée est signalée et sautée
-  par le steward (les autres se replient) : l'auteur corrige le corps de la PR, pas les fichiers.
+## Changelog fragments
+The harness's own `CHANGELOG.md` is never edited by a PR (#202): a PR adds **one file**,
+`changelog.d/<issue>-<slug>.md`, holding one bullet in the CHANGELOG style with its `**Action**` line
+([changelog.d/README.md](../changelog.d/README.md)). Parallel PRs add different files, so none conflicts on
+`## Unreleased`, which stays empty between releases. `scripts/changelog-release.py X.Y.Z` assembles them at release
+([BRANCHING-RELEASE](BRANCHING-RELEASE.md) §Versions and tags); `--check` validates them and runs with the unit tests.
+A project can take the same scheme: `pr-hygiene.yml` with `require-changelog: true` and
+`changelog-fragments: changelog.d` accepts a new fragment in place of the PR's "Changelog" section (default: section
+only). The ledger below is the other way to the same end, for files a script folds after each merge.
 
-Brancher la brique : le cadre fournit la convention et les contrôles de corps de PR (`pr-hygiene.yml`, entrée
-`ledger-label`) ; le projet fournit son script de repli (format des blocs, fichiers cibles, ordre, idempotence),
-déclaré dans `.harness/config.json` → `ledger` (`enabled`, `label`, `fold_command`), et un contrôle de CI qui refuse
-qu'une PR hors branche du steward touche les fichiers du registre. Les labels `ledger` et `ledger: done` vont dans
-`.github/labels.local.json`. Exemple complet (format des blocs, script, contrôle) : `tooling/docs/README.md` de HFRnow
-(branche `dev-swift`, #620). Sans registre (`ledger.enabled` absent ou faux),
-rien de tout cela ne s'applique.
+## Ledger: never a conflict on a shared file
+Optional building block, for projects that keep a shared log-like file (CHANGELOG, What's New, gap report, tracking
+table) that many PRs would want to modify at the same time.
+- A work PR **never touches** these files. Its entries go in a `### Ledger` section of the **PR body**, in fenced
+  blocks whose language is the entry type (e.g. ` ```changelog `, ` ```gap-new `). **The section is the entry,
+  labels are bookkeeping done by the steward**: the author sets no label (child and cloud sessions often cannot).
+  No entry: no block, or the line `None (<reason>)` (`None (tests only)`), the one spelling of an empty section.
+- `pr-hygiene.yml` (input `ledger-label`) fails a ready PR whose section is malformed (a block without a type, a
+  block not closed, `None` without a reason, `None (…)` next to blocks), quoting the entry and the expected format;
+  a PR that carries the label without entry blocks gets one notice (stale label), never a failure.
+- **Doc impact**: the section always has a `Docs:` line, outside the blocks, listing the doc files the PR makes
+  untrue (`Docs: README.md, docs/USAGE.md`), or `Docs: none (<reason>)` (`Docs: none (internal refactor)`). Docs
+  never drift further than one merge: the steward reads the line at merge time. `pr-hygiene.yml` warns, never
+  fails, when a ready PR changes code paths (input `docs-code-paths`, default every file but `.md`; empty switches it
+  off) and has no `Docs:` line, when `none` has no reason, or when a listed file does not exist on the PR head.
+  Without a ledger, the same line lives in the PR body; nothing else changes.
+- After each merge, a **steward** (upkeep role, [STEWARDS](STEWARDS.md) §2, `doc-steward.yml`) runs the project's
+  script that reads the `### Ledger` sections of the PRs merged since its last pass (the `ledger` label, if a project
+  still sets it, is only a hint) and **folds** their entries into the files, in **a single draft docs PR**; once
+  that PR is merged, the next pass marks each folded PR `ledger: done`, the only label the harness writes. The
+  script gets the pending PR numbers in `STEWARD_LEDGER_PRS`, **in merge order** (oldest first), and may write the
+  ones it folded to the file `$STEWARD_FOLDED` (otherwise all count as folded); the others stay in their PR, are
+  listed in the docs PR's "Unplaced entries" section and stay pending for the next pass.
+- **One folder at a time.** Only the steward folds, on **one fixed branch**: `doc-steward.yml`'s `branch` input
+  (default `docs/steward`); no session folds on a branch of its own. While a PR from that branch is open, a second
+  fold is **refused** with its link and nothing is pushed; merging it starts the next pass, which covers every merge
+  since. The harness enforces it in `doc-steward.yml` (before deciding and before pushing); a fold run by hand calls
+  the same guard first: `python3 .harness/scripts/doc-steward.py fold-guard --repo <owner/name> --branch docs/steward
+  --head-branch "$(git branch --show-current)"` (exit 0 free, 1 refused, 2 could not check: no fold either).
+- **Entry types.** The fence language is the type. Table types (one row or cell of a named table: ` ```changelog `,
+  ` ```gap-new `…) are the project's, defined by its fold script. The **`note`** type is the harness's, for text
+  outside the tables: first line `<file>` or `<file> § <heading>`, then the text, appended at the end of that
+  section (or of the file); already there, nothing changes. A note is folded at the next pass like any entry, never
+  held for an operator "yes". The fold script may call `doc-steward.py note --entry <file>` (exit 0 placed, 1
+  unplaced with the reason, which goes to the unplaced list).
+- **Contested place: the first merged wins.** Two entries of one pass that target the same place (a cell, a row)
+  with different texts: neither is dropped. The fold script applies the first merged, counts both PRs as folded,
+  and writes one JSON line per contested place to `$STEWARD_CONTESTED`
+  (`{"place": "docs/gaps.md: row Export, column Status", "first": 9, "first_text": "…", "second": 12, "second_text":
+  "…"}`). The docs PR lists them in a "Contested entries" section, as "contested: #9 vs #12" with both texts; a human
+  or the orchestrator settles each in that PR (a reviewed commit) before merging it.
+- The fold is that PR's **"Fold the ledger" commit**, verified without an adversarial review: **the script must
+  reproduce it** (on its base, the command written in the commit message, then `git diff --exit-code <commit>`, shows
+  no difference). The PR's other commits (docs named by the `Docs:` lines) are reviewed like any change.
+- No lock, no conflict, no late push to rebase a log, no CI rerun for one line.
+- The adversarial reviewer reviews the `### Ledger` section like code. A malformed entry is reported in the docs PR,
+  quoted with the expected format, and not folded (the others are): the author fixes the PR body, not the files.
 
-## Commentaires GitHub
-- **Prise en charge** : un commentaire dont la **première ligne** est `/claim <id>`, suivie du plan en 3 à 5 puces.
-  `<id>` est l'identifiant de l'agent ([ORCHESTRATION](ORCHESTRATION.md) §7), ou `human/<login>` pour un humain ; il
-  ne change pas jusqu'à la fin du travail. Les commentaires de l'issue se **rejouent dans l'ordre** : la première prise
-  gagne, une autre `/claim` est refusée tant que la première tient ; `/release` (ou `/release <id>`) la rend. Seuls
-  les commentaires des membres du dépôt (propriétaire, membres, collaborateurs) comptent : un contributeur sans droits
-  demande à un membre de prendre pour lui. Un projet peut automatiser le rejeu (workflow qui pose et retire le label
-  de statut, et répond à une prise refusée) ; sans automatisation, l'orchestrateur ou le mainteneur pose le label.
-- Fin : fait, lien de la PR, ce qui reste, décisions prises, à valider sur l'appareil.
-- Issue résolue sans `Closes` : « Résolu par #PR ». Merge sur une branche qui ne ferme pas les issues : « Fait dans
-  #PR (mergée en `<sha>`) », puis vérifier qu'elle est fermée.
-- Blocage : commentaire qui commence par `BLOQUÉ :` avec la question exacte ou la liste de ce qui manque.
-- Décision attendue de l'opérateur, en session autonome : une ligne finissant par « Décision attendue (opérateur) »,
-  puis passer au point suivant.
-- Ne jamais `@mentionner` une personne ou un bot sans raison (cela envoie des e-mails) ; depuis le cloud, les mentions
-  sont altérées (LESSONS L46).
-- **Tout commentaire écrit par un agent se termine par un pied d'attribution qui nomme l'agent.** Claude Code :
+Wiring the block in: the harness provides the convention, the PR body checks (`pr-hygiene.yml`, inputs
+`ledger-label` and `docs-code-paths`), the fold guard and the `note` helper; the project provides its fold script
+(block format, target files, order, idempotence, the contract above: `$STEWARD_FOLDED`, `$STEWARD_CONTESTED`), declared in
+`.harness/config.json` → `ledger` (`enabled`, `label`, `fold_command`), and a CI check that refuses a PR outside
+the steward's branch touching the ledger files (it must not require the label either). The label `ledger: done` goes
+in `.github/labels.local.json` (`ledger` too while older PRs carry it). Full example (block format, script, check): `tooling/docs/README.md` of HFRnow
+(branch `dev-swift`, #620). Without a ledger (`ledger.enabled` missing or false), none of this applies.
+
+## Lanes, drift brief, milestone gates (opt-in)
+For a project with more PRs than its maintainers can read one by one (#102, #206). **Off by default**: a project
+that does not turn it on ([ADOPTION](ADOPTION.md#optional-lanes-drift-brief-milestone-gates)) gets no new label,
+check or template.
+
+**Lanes.** Every ready PR names one lane in its body, on a line of its own:
+
+| Line | When |
+|---|---|
+| `Lane: roadmap <id>` | it serves a row of the roadmap document; `<id>` exists there **on the base branch** |
+| `Lane: improvement` | code health: tests, refactor, tooling, performance; no new capability |
+| `Lane: nice-to-have` | small and welcome, not planned |
+| `Lane: drift` | not on the roadmap: it carries a drift brief and waits on a human decision |
+
+The line lives in the body because a contributor without any right can write it and a script can read it. The
+`lane: …` labels (`.harness/lanes/labels.json`) are an optional view an admin adds: a label alone counts as the
+lane (except `roadmap`, whose id only the body carries); a label that disagrees with the line fails. `pr-hygiene.yml`
+with `lanes: true` fails a ready PR without a lane, with an unknown or doubled lane, with a roadmap id not found in
+`roadmap-file` (default `docs/ROADMAP.md`) on the base, or a drift PR without its complete brief. Drafts, promotion
+PRs and exempt authors are not checked, as for the other body lines.
+
+**Roadmap document.** Any Markdown file; an id is a word of letters, digits, `-`, `_` or `.` (`R-12`, `G9.b`)
+written in it, typically in the first column of a table; the check looks for it as a whole word. Example:
+`.harness/lanes/ROADMAP.md`. Read on the base, so a PR cannot add the row it claims: the roadmap is a human decision.
+
+**Drift brief.** A drift PR carries a `### Drift brief` section (`drift-heading`) with five fields, each filled in:
+`User story`, `Serves` (the intent, with a link), `Cost`, `Delays` (roadmap ids that wait), `If refused`. A drift
+issue (form `.harness/lanes/drift.yml`) asks the same fields and opens with `status: needs-decision`. Only a human
+moves it: `issue-reconcile.py` never moves `needs-decision` ([METHODOLOGY](METHODOLOGY.md) §4), and no agent decides
+it. A refused drift is closed with the reason; an accepted one gets a roadmap id or `Lane: nice-to-have`.
+
+**Milestone gates.** The roadmap document may cut its rows into stages; each stage states its **gate**, a measured
+number and how it is measured (`90 % of parity rows done, by <command>`). Issues of a later stage carry
+`status: on-hold` until the gate is met; the maintainer who reads the number lifts it (`on-hold` → `ready`) and
+writes the measure in a comment. No workflow measures the gate or lifts the hold.
+
+**Who can do what** (lowest role that suffices): a contributor writes the `Lane:` line and the brief; a maintainer
+decides a drift and lifts an `on-hold`; an admin turns the check on, adds the labels and the drift form.
+
+## Batches by intent (opt-in)
+For a project whose maintainers review and merge PR by PR and cannot keep up (#102, #209). One roadmap row (or one
+epic) is delivered as small PRs into **one batch branch**; the batch then gets **one intent review** against that
+row, **one full CI** and **one merge** into the integration branch. It replaces batches built by arrival (N
+unrelated PRs merged together, observed on a large agent-built project): a batch built by intent can be reviewed
+against one goal. **Off by default**: a project that does not turn it on
+([ADOPTION](ADOPTION.md#optional-batches-by-intent)) sees no new check, line or branch.
+
+**Names.** The batch branch is `batch/<key>` (prefix: `batch-prefix` of `pr-hygiene.yml`, `batches.prefix` of the
+merge gate), cut from the up-to-date integration branch. With lanes on, `<key>` **must** be a roadmap id
+(`batch/R-12`): the batch PR's `Lane: roadmap <key>` is checked against the roadmap, so an epic gets a roadmap row
+before it gets a batch. Without lanes, any stable key (`batch/i102` for epic #102). A **slice** is a PR into `batch/<key>`; the
+**batch PR** is the PR from `batch/<key>` into the integration branch.
+
+| | Slice (PR into `batch/<key>`) | Batch PR (`batch/<key>` → integration branch) |
+|---|---|---|
+| Size | one issue, small enough for a diff review in one sitting | the row's whole change |
+| Body | the usual lines (`Closes #n`, `Claim:`, `Docs:`, models: the reviewer is the code reviewer); with lanes, no `Lane:` line needed (it inherits `roadmap <key>`), another lane or id fails | `Lane: roadmap <key>` (with lanes), one `Closes #n` per slice issue (a merge into a non-default branch closes nothing), the list of slices, the radius |
+| Intent review | none of its own: the merge gate accepts a slice **with no verdict**; a verdict posted anyway still counts (CHANGES REQUESTED or stale blocks) | once, by the adversarial reviewer, given the roadmap row or epic and the whole diff `<integration>...batch/<key>` ([ORCHESTRATION](ORCHESTRATION.md) §3) |
+| Code review | yes, on each slice (diff only, [REVIEW-ROUNDS](REVIEW-ROUNDS.md) §The two reviews) | done per slice; a review service that runs on the batch PR anyway sends its findings to a fix slice |
+| CI | the cheap checks; a workflow filtered on `pull_request: branches: [<integration>]` already skips slices | the full CI, on the batch PR's head |
+| Merge | by a maintainer, merge gate as usual | once, merge gate: also **no open slice** into the branch (deleting the branch would retarget an open slice to the base, unreviewed) |
+
+**Procedure.**
+1. A maintainer cuts `batch/<key>` from the integration branch and opens the batch PR **as a draft** at once, so the
+   batch is visible and has a place for its list and its report. One batch per roadmap row; one batch open per row.
+2. Slices are opened into `batch/<key>` (a fork can target any branch of the upstream repository: a contributor needs
+   no right). Each is merged on its own merit, gate included.
+3. When the row's definition of done is met, the batch PR goes ready: intent review, full CI, merge gate, one merge.
+   The merge method is the project's: squash keeps one commit per intent on the base (one revert undoes the row); a
+   merge commit keeps each slice revertable on its own. Then the branch is deleted.
+
+**Order inside a batch.** What others build on first (interfaces, data formats, migrations), then what uses it, then
+docs and clean-up. Otherwise the first ready slice is merged first. Slices are merged **one at a time** by one
+person (the batch's maintainer, or the orchestrator when delegated), never two in parallel. A slice that needs
+another says `Depends on #n` and stays a draft until #n is merged. The batch branch takes the integration branch by
+a **merge** (never a rebase, never a force-push: the branch is shared), through a PR like any slice, when it
+conflicts or right before the batch PR goes ready.
+
+**Two green slices that break each other.** Each slice is tested against the batch branch as it was; after a merge,
+the next one can turn the branch red. The project runs its tests on pushes to `batch/**` (cheap or full, its choice;
+the batch PR is a draft until the end, and nothing costly runs on a draft, [CI-BUDGET](CI-BUDGET.md) §2), otherwise
+the break shows at the latest on the batch PR's full CI. The first red run after a green one names the commit that
+broke it (`git log --first-parent batch/<key>` gives the merge order). Then:
+1. **freeze**: no slice is merged into that batch until it is green again (the batch PR's check list shows it);
+2. **who fixes**: the author of the slice merged last, in a new slice (`fix/...` into `batch/<key>`) that names both
+   PRs; the other author reviews it;
+3. **when it takes longer** than the project's bound (default: one working session): a maintainer reverts the last
+   slice by a slice PR (`git revert -m 1 <merge>` or the squash commit), reopens its issue, and its author redoes it
+   on the green branch. Never on the integration branch: a break inside a batch never reaches it.
+
+**Size and age: guidance, not caps.** The scale a row needs varies (a decoder, a migration, a rename across the tree
+are large by nature): the harness sets no maximum number of slices or days. A batch ends when its row is done, not at
+N PRs. Signs that it should be cut or closed early, read by the maintainer: it is older than about two weeks without
+a green full CI on its head; merging the base in conflicts again and again; slices of another row keep arriving; the
+intent review no longer fits one sitting. Cut the row into two rows (two batches) rather than letting one grow.
+How a lot states its radius and when a size needs a justification: §Blast radius below.
+
+**What the checks do** (both off until turned on):
+- `pr-hygiene.yml` with `batch-prefix: "batch/"`, on a ready PR (a draft, the batch PR included until it goes ready,
+  only gets the flow check, as for every PR): one notice naming the batch on a slice or a batch PR; with `lanes`,
+  a slice without a `Lane:` line inherits `roadmap <key>`, and a slice or batch PR naming another lane or another
+  roadmap id fails (a batch carries one intent).
+- `merge-gate.py` with `.harness/config.json` › `batches.enabled`: a slice with no adversarial verdict passes that
+  line (`ok`, "the intent review is given once, on the batch PR"); the batch PR needs its own APPROVED verdict on its
+  head and the line "no open slice into `batch/<key>`".
+
+**Who can do what** (lowest role that suffices): a contributor opens slices and writes their lines; a maintainer cuts
+the batch branch, merges slices, freezes, reverts and owns the batch PR (or delegates it to the orchestrator); an
+admin turns the checks on and may add a ruleset on `batch/**` (PR required, no force-push, no deletion before merge).
+
+## Blast radius and module boundaries (opt-in)
+For a project where thousands of PRs touch one tree (#102, #210). **No maximum size**: a format decoder, a data
+migration or a rename across the tree are large by nature, and the harness refuses nothing for its size. It asks
+the lot to say how far it reaches, and the project to read the signs that a lot was too big. Everything here is
+guidance: no new label, check or required line; a project adopts what helps.
+
+**Module boundaries: the project's own tool.** The harness prescribes no architecture and ships no checker. Where
+the project has modules (crates, packages, layers), it declares the allowed dependencies in the form its stack
+already has and runs the check in its local gate and its CI (a layering check such as a
+`cargo xtask layers` command, `import-linter`, `dependency-cruiser`, Gradle or Bazel visibility, a CODEOWNERS entry per
+module). The project names that command in its `CLAUDE.md` or `AGENTS.md` so agents run it before opening a PR. A
+lot that must cross a boundary changes the declaration **in the same lot**, so the exception is reviewed with it.
+A project with no modules skips this.
+
+**Declared radius (optional field).** One short field in the PR body next to the intent (for a batch, in the batch
+PR, §Batches), written by the author, for a lot that goes beyond one module or is hard to undo:
+
+```
+Radius: modules <a, b> · public interfaces <changed or none> · data/formats <migration or none> · irreversible <what, or none>
+Size: <one sentence: why this cannot be cut smaller>   # only above the project's threshold, if it has one
+```
+
+- Not a rule for every PR: a small, local lot leaves it out.
+- **Thresholds are the project's** (files, lines, modules touched; or none): above one, the lot is **not refused**;
+  it adds the `Size:` sentence and takes the heavier path, below. The harness gives no default number.
+- **Heavier path** (the project's choice of which parts): the full CI instead of the cheap checks, an intent review
+  given the whole radius (a human or the adversarial reviewer, [ORCHESTRATION](ORCHESTRATION.md) §3), merged alone
+  (no other lot merged between its last green CI and its merge).
+
+**A large-by-nature change.** Cut it so that each step is green and reversible, in this order: (1) the seam that
+makes the change safe (an interface, a flag, a compatibility shim, a test that pins the old behaviour);
+(2) the change itself, module by module or format part by format part; (3) the removal of the old path. Where the
+steps are many, deliver them as slices of one batch (§Batches): small reviews per slice, one intent review and one
+merge for the whole. A mechanical change (tree-wide rename, formatter, codemod) is **one lot of its own**, containing
+only the mechanical edit and the command that produced it, so a reviewer checks the command and a sample, not
+every line. **One large lot at a time** on a given integration branch, with a full CI between two; small independent
+lots (disjoint modules) may go together. A migration states in `Radius:` what cannot be reverted and how a revert
+is done (down-migration, backup, forward fix).
+
+**When two green lots collide.** Each lot was tested against the base as it was, so two lots that touch the same
+module, interface or file can break each other once both are merged. To lower the chance: say the radius, check
+open PRs on the same modules before opening (§Pull requests), and merge one at a time with the next lot updated
+from the base (a merge, never a rebase of a shared branch). When it happens inside a batch, follow §Batches (freeze,
+the last-merged author fixes, revert past the bound). On the integration branch: the author of the lot merged last
+fixes forward, within the project's bound (default: one working session); past it, a maintainer reverts by a PR
+(`git revert -m 1 <merge>` or the squash commit) and reopens its issue. The other author reviews the fix. A red base is fixed before anything else is merged.
+
+**Signals, not limits.** A lot was too big when: it broke another green lot; its review took more rounds than the
+bound ([REVIEW-ROUNDS](REVIEW-ROUNDS.md#convergence-a-settled-finding-stays-settled)); its revert was not clean; CI runs or re-runs per merged PR grew
+([FINOPS](FINOPS.md#friction-kpis-per-pr-opt-in) §4 reports rounds, relaunches and re-runs per PR where the project
+records them; CI time is read from the CI provider's own metrics). The maintainer reads them and adjusts the project's threshold or the way the next lot is cut;
+nothing is refused for a past signal.
+
+**Who can do what** (lowest role that suffices): a contributor writes `Radius:` and `Size:` and runs the project's
+boundary check; a maintainer decides the heavier path, merges, and reverts; an admin adds the boundary check to the
+CI. Thresholds, if any, are written next to the boundary command in the project's `CLAUDE.md` or `AGENTS.md`.
+There is nothing to turn on: adopting this is reading this section.
+
+## GitHub comments
+- **Claim**: a comment whose **first line** is `/claim <id>`, with a `Context:` line (branch, worktree, session:
+  [ORCHESTRATION](ORCHESTRATION.md) §7) and the plan in 3 to 5 bullets. `<id>` is the
+  agent's id ([ORCHESTRATION](ORCHESTRATION.md) §7), or `human/<login>` for a human; it does not change until the
+  end of the work. The issue's comments are **replayed in order**: the first claim wins, another `/claim` is
+  refused while the first holds; `/release` (or `/release <id>`) hands it back. Only the comments of repository
+  members (owner, members, collaborators) count: a contributor without rights asks a member to claim for them. A
+  project can automate the replay (a workflow that sets and removes the status label, and replies to a refused
+  claim); without automation, the orchestrator or the maintainer sets the label.
+- End: done, PR link, what is left, decisions taken, to validate on the device.
+- Issue resolved without `Closes`: "Resolved by #PR". Merge into a branch that does not close issues: "Done in
+  #PR (merged as `<sha>`)", then check that it is closed.
+- Blocker: a comment that starts with `BLOCKED:` with the exact question or the list of what is missing.
+- Decision needed from the operator, in an autonomous session: a line ending with "Decision needed (operator)",
+  then move on to the next item.
+- Never `@mention` a person or a bot without a reason (it sends emails); from the cloud, mentions are
+  altered (LESSONS L46).
+- **Every comment written by an agent ends with an attribution footer that names the agent.** Claude Code:
   ```
   ---
   _Generated by [Claude Code](https://claude.ai/code)_
   ```
 
-## Persistance : compatibilité ascendante
-**Une sauvegarde écrite par une version publiée doit rester lisible par toutes les versions suivantes.**
-- Nouveau champ → optionnel ou avec une valeur par défaut, décodé de façon tolérante (`decodeIfPresent`).
-- Champ renommé ou supprimé → migration à la lecture (ancienne clé lue puis convertie, fonction dédiée du type
-  `migrate(legacy:)`), testée avec une sauvegarde réelle de l'ancienne version (fichier de test figé).
-- La version de format (`payloadVersion`) ne s'incrémente que pour un changement impossible à migrer, et cela demande
-  une décision produit (issue `à clarifier`).
-- Contrepartie acceptée : une version plus ancienne peut ne pas relire une sauvegarde plus récente (appareils non à jour
-  qui partagent iCloud).
-- SwiftData + CloudKit : jamais `@Attribute(.unique)`, propriétés optionnelles ou par défaut, relations optionnelles.
+## Persistence: backward compatibility
+**A save written by a published version must stay readable by every later version.**
+- New field → optional or with a default value, decoded tolerantly (`decodeIfPresent`).
+- Renamed or removed field → migration on read (old key read then converted, dedicated function such as
+  `migrate(legacy:)`), tested with a real save from the old version (frozen test file).
+- The format version (`payloadVersion`) is incremented only for a change that cannot be migrated, and that needs
+  a product decision (`status: needs-decision` issue).
+- Accepted trade-off: an older version may not be able to read a more recent save (devices not up to date that
+  share iCloud).
+- SwiftData + CloudKit: never `@Attribute(.unique)`, optional or defaulted properties, optional relationships.
 
-## Version et « Nouveautés »
-Les PR de lot ne touchent **ni** la version (`MARKETING_VERSION` ou équivalent) **ni** le fichier des Nouveautés : ils
-sont gérés à l'intégration (version posée sur la branche d'intégration par une PR dédiée, Nouveautés repliées depuis
-les sections `### Ledger` des PR par le steward, ou rédigées depuis leurs descriptions sans registre), puis tag
-`vX.Y.Z` après la promotion. Détail : [BRANCHING-RELEASE](BRANCHING-RELEASE.md).
+## Version and "What's New"
+Lot PRs touch **neither** the version (`MARKETING_VERSION` or equivalent) **nor** the What's New file: both are
+handled at integration (version set on the integration branch by a dedicated PR, What's New folded from the
+`### Ledger` sections of the PRs by the steward, or written from their descriptions without a ledger), then tag
+`vX.Y.Z` after the promotion. Detail: [BRANCHING-RELEASE](BRANCHING-RELEASE.md).
 
 ## Docs
-- Un fichier, un rôle ; `CLAUDE.md` (ou `AGENTS.md`) est l'entrée unique, tout le reste s'y rattache.
-- Les `.md` portent le contexte durable et renvoient aux issues `#n` ; un TODO vit dans une issue.
-- Les règles métier se sourcent (fichier de réglementation ou de protocole tenu à jour, faits datés).
-- Une décision structurante = un ADR (`docs/adr/NNNN-titre.md`, gabarit [adr/TEMPLATE.md](adr/TEMPLATE.md)). Un ADR
-  accepté ne se réécrit pas : il est remplacé par un autre.
-- Les instructions personnelles d'un opérateur vont dans un `CLAUDE.local.md` non versionné, pas dans le dépôt.
+- One file, one role; `CLAUDE.md` (or `AGENTS.md`) is the single entry point, everything else hangs off it.
+- The `.md` files carry the durable context and point to issues `#n`; a TODO lives in an issue.
+- Domain rules are sourced (regulation or protocol file kept up to date, dated facts).
+- A structuring decision = an ADR (`docs/adr/NNNN-title.md`, template [adr/TEMPLATE.md](adr/TEMPLATE.md)). An
+  accepted ADR is not rewritten: it is superseded by another.
+- An operator's personal instructions go in an unversioned `CLAUDE.local.md`, not in the repository.
+
+## Repository identity
+Every repository that follows the harness says what it is without anyone opening a file: a **description**,
+**topics**, a **banner** and a **social preview**.
+
+| Item | Where it lives | Rule |
+|---|---|---|
+| **Description** | `.github/repo-settings.json` → `repository.description` | one sentence: what the project does, for whom; not the template's text, not a feature list; kept true when the scope changes |
+| **Topics** | `.github/repo-settings.json` → `topics` | 5 to 15 keywords a visitor would search for: domain, technology, use; lowercase, digits and hyphens, 50 characters at most, 20 topics at most ([GitHub docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics)); prefer a topic already in wide use to an invented word |
+
+Both are changed by PR and applied at merge ([ADOPTION](ADOPTION.md) §Repository settings "as code");
+`repo-settings.py` warns if they are missing or malformed, and never sends the template's description.
+
+The **two images** state the intent at first glance (what the project does and for whom, not a decorative logo
+or a screenshot; a stylised mock-up that conveys the intent is fine):
+
+| Image | File | Format | Where it is used |
+|---|---|---|---|
+| **Banner** | `docs/assets/banner.svg` (or `.png`) | wide (about 3:1), readable at 800 px wide, clean background (light and dark themes), alt text that describes it | first image of `README.md`, under the title |
+| **Social preview** | `docs/assets/social-preview.png`, its source next to it (`.svg` or other) | PNG **1280×640**, under 1 MB, the essentials more than 40 px from the edges | preview of the repository link (social networks, messaging apps) |
+
+- Both share the same motif and the same project name. Text: one sentence of intent, **or** one sentence plus up to
+  three short capability chips (a few words each); no feature list beyond that. It is in **English** (a link preview
+  travels beyond the project's audience), unless the project's audience speaks only one other language. No secret,
+  no personal data.
+- **No third-party logo or brand mark.** Naming a product in text is allowed when the project integrates with it
+  (nominative use, e.g. "plug-in for <Platform>"); follow the owner's brand guidelines for wording, and never use its
+  logo, colours or look to suggest endorsement.
+- **Screenshot vs mock-up**: a screenshot of the real product is discouraged (it dates quickly and may expose data);
+  a stylised mock-up of the planned or actual UI that conveys the intent is allowed, with no real data.
+- **Legibility**: each image must stay readable as a small thumbnail (400×200 for the social preview). This is
+  the hard requirement; chips and mock-ups give way to it.
+- Anything beyond this (more text, a logo under licence) is a deviation, recorded in the project's "Harness
+  overrides".
+- The social preview **is uploaded by hand**: repository → Settings → General → Social preview
+  ([GitHub docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview),
+  which also gives the size and the weight). It is a repository setting: the agent prepares the file and reports
+  it, the operator uploads it (ESSENTIALS §Guardrails). `repo-settings.py` does not cover it.
+- They change when the project's intent changes, not at every version. The doc steward checks the four items
+  ([STEWARDS](STEWARDS.md) §2); missing or out of date → an issue.
 
 ## Secrets
-Aucun secret dans le dépôt. Secrets de CI dans les secrets GitHub ; en local, dans des fichiers de configuration
-ignorés par git ; clés d'API tierces injectées, jamais commitées. gitleaks et la protection au push bloquent : ne jamais
-les contourner. Une faille se signale en privé (SECURITY.md), jamais dans une issue publique.
+No secret in the repository. CI secrets in GitHub secrets; locally, in configuration files ignored by git;
+third-party API keys injected, never committed. gitleaks and push protection block: never bypass them. A
+vulnerability is reported privately (SECURITY.md), never in a public issue.

@@ -23,6 +23,13 @@ struct WindowShape: Equatable, Sendable {
     /// Only one side has a safe-area inset: the system's chrome is a column on that edge (the iPhone Duo's screens), not the
     /// sensor housing of an iPhone in landscape, which insets both sides.
     var hasOneSidedInset = false
+
+    /// The system's chrome is a vertical strip on a side edge in portrait: a side safe-area inset no other iPhone has in portrait.
+    /// It recognises the cover screen (`PhoneDisplayPolicy.displayKind`) only in portrait, where it holds whatever the sides:
+    /// `hasOneSidedInset` (what `barsInSideColumn` reads) is the same strip in any orientation, but it needs the *other* side to
+    /// be free, so the two differ in landscape (a one-sided inset is not « in portrait », and the sensor housing's two-sided one
+    /// is neither) and in a portrait window inset on both sides. #1549 keeps both, side by side, pinned by `PhoneDisplayPolicyTests`.
+    var hasSideChromeInPortrait: Bool { isPortrait && horizontalSafeAreaInset > 0 }
 }
 
 /// The pure rules behind the iPhone Duo cover-screen behaviour, kept out of the views so they can be tested.
@@ -55,13 +62,17 @@ enum PhoneDisplayPolicy {
     ) -> PhoneDisplayKind {
         guard isPhone else { return .other }
         if usesSidebarRoot { return .duoInner }
-        let hasSideChromeInPortrait = window.isPortrait && window.horizontalSafeAreaInset > 0
-        return isFoldableModel || hasSideChromeInPortrait || hasShownExpandedLayoutThisLaunch ? .duoCover : .other
+        return isFoldableModel || window.hasSideChromeInPortrait || hasShownExpandedLayoutThisLaunch ? .duoCover : .other
     }
 
     /// Whether the toolbar items are laid out for the cover screen's column on the right edge, where only the bottom is within
     /// thumb reach (beta feedback on #372). Legacy moves its lists' « Actualiser » and adds a « Retour » there; SwiftHFR has
     /// neither (#1206, #1239, #1558): today only `AccountMenuButton.placement(on:)` reads it.
+    ///
+    /// Cover-only, not `barsInSideColumn`, by the operator's decision of 2026-12-08 (option A on #1549, which replaces the
+    /// decision form's B of the same day). On the inner screen in landscape the account button stays at the top: the sidebar is
+    /// shown on the left there, so legacy's « Retour » has no use (it would only empty the right column). A window of another kind
+    /// with a one-sided inset stays as it is too, until a reproducible scenario exists.
     static func placesThumbActionsAtBottom(kind: PhoneDisplayKind) -> Bool {
         kind == .duoCover
     }

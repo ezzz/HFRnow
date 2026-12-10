@@ -19,7 +19,8 @@ final class NavigationModel {
     }
     /// Options of the favourites lists (LOT-124); nil on the Catégories tab.
     let favorites: FavoritesOptionsModel?
-    /// The account's super-favourites for every list's swipe and menu (#869), the Catégories tab included; `favorites` when nil.
+    /// The account's super-favourites for every list's menu and VoiceOver actions (#869, #1691), the Catégories tab included;
+    /// `favorites` when nil.
     let superFavorites: FavoritesOptionsModel?
     /// The Tous / Favoris / Suivis / Lus choice of the category lists; nil where the tab has none (Favoris).
     let topicFilter: TopicFilterModel?
@@ -92,10 +93,25 @@ final class NavigationModel {
         }
     }
 
-    /// Reloads the list the selection shows, as a re-selection of its tab does (#426).
-    func reloadSelectedTopicList() async {
-        guard let source = selectedSource else { return }
-        await topicList(for: source).refresh()
+    /// The session expired under a home page that already says logged out (a launch with an expired session, #1235): a list
+    /// whose load started before that page landed took the session's own cookie-based answer and says signed in, with the
+    /// filter offered and a login wall shown as a plain notice. Those lists reload (the ones on screen now, the others when shown
+    /// again); a list that already says logged out sends nothing.
+    func sessionDidExpireUnderLoggedOutHome() async {
+        // A list still loading has no page yet but took the session's answer: it lands signed in, so it counts too.
+        let signedIn = topicLists.filter { $0.value.isSignedIn || $0.value.isLoadingPage }
+        for list in signedIn.values { list.sessionDidChange() }
+        for source in Set([selectedSource, openedCategory].compactMap { $0 }) {
+            await signedIn[source]?.reloadAfterSessionChange()
+        }
+    }
+
+    /// Reloads the list the selection shows, as a re-selection of its tab does (#426); true when the list took a new page (#1790).
+    @discardableResult
+    func reloadSelectedTopicList() async -> Bool {
+        guard let source = selectedSource else { return false }
+        let list = topicList(for: source)
+        return await list.loader.didUpdate { await list.refresh() }
     }
 
     /// The model of `source`, created once so going back keeps rows, page and scroll position.

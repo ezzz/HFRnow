@@ -62,7 +62,8 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
     /// body, not the message text; the signature's children are one 0.85 step further than the message text's.
     private let elements: [ProbedElement] = [
         ProbedElement("content", ".content", 15 / 17.0),
-        ProbedElement("date", ".date", 0.85),
+        ProbedElement("date", ".date", 9 / 17.0),
+        ProbedElement("author", ".author", 13 / 17.0),
         ProbedElement("quote header", "table.oldcitation b.s1", 0.85 * 15 / 17),
         ProbedElement("badge", ".separator1::after", 0.7),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),

@@ -6,9 +6,11 @@ import HFRStorage
 enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     // Declared in the order of the page's sections (`ExperimentalTheme`): the page lists them by theme, and a test checks this order.
     case modernComposer
+    case uploaderV2
     case searchTab
     case denseRows
     case mpDarkTopic
+    case pageBubble
     case imageLoadingChoice
 
     var id: Self { self }
@@ -21,6 +23,8 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .mpDarkTopic: SettingKey.experimentalMPDarkTopic
         case .denseRows: SettingKey.experimentalDenseRows
         case .imageLoadingChoice: SettingKey.experimentalImageLoadingChoice
+        case .pageBubble: SettingKey.experimentalPageBubble
+        case .uploaderV2: SettingKey.experimentalUploaderV2
         }
     }
 
@@ -32,6 +36,8 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .mpDarkTopic: 1014
         case .denseRows: 905
         case .imageLoadingChoice: 902
+        case .pageBubble: 1690
+        case .uploaderV2: 1754
         }
     }
 
@@ -43,6 +49,8 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .mpDarkTopic: .messages
         case .denseRows: .lists
         case .imageLoadingChoice: .imageLoading
+        case .pageBubble: .reader
+        case .uploaderV2: .composer
         }
     }
 
@@ -54,6 +62,8 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .mpDarkTopic: MPDarkTopic.title
         case .denseRows: "Lignes denses"
         case .imageLoadingChoice: "Chargement des images"
+        case .pageBubble: PageBubbleOption.title
+        case .uploaderV2: UploaderV2.title
         }
     }
 
@@ -73,6 +83,8 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .imageLoadingChoice:
             "Ajoute un choix du moment où charger les images : Toujours, Wi-Fi uniquement ou Jamais (au toucher). Désactivé : "
                 + "les images se chargent toujours, comme l’app historique."
+        case .pageBubble: PageBubbleOption.explanation
+        case .uploaderV2: UploaderV2.explanation
         }
     }
 }
@@ -83,6 +95,7 @@ enum ExperimentalTheme: String, CaseIterable, Identifiable, Sendable {
     case navigation
     case lists
     case messages
+    case reader
     case imageLoading
 
     var id: Self { self }
@@ -94,6 +107,7 @@ enum ExperimentalTheme: String, CaseIterable, Identifiable, Sendable {
         case .navigation: "Barre d’onglets"
         case .lists: "Listes"
         case .messages: "Messages"
+        case .reader: "Lecteur"
         case .imageLoading: "Chargement des images"
         }
     }

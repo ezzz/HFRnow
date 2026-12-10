@@ -55,7 +55,7 @@ class CheckSecretsTests(unittest.TestCase):
 
 class WiringTests(unittest.TestCase):
     def test_opt_out_only_on_the_ci_xcodebuild_lines(self):
-        # Every place that spells the opt-out: the three CI xcodebuild commands and nothing else.
+        # Every place that spells the opt-out: the CI xcodebuild commands (ci.yml, compile-check.yml, ios26-smoke.yml) and nothing else.
         hits = []
         for path in [*ROOT.glob("scripts/**/*"), *ROOT.glob("App/**/*"), *WORKFLOWS.glob("*.yml"),
                      *ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")]:
@@ -67,10 +67,11 @@ class WiringTests(unittest.TestCase):
                 if "ALLOW_MISSING_SECRETS" in text:
                     hits.append(path.relative_to(ROOT).as_posix())
         self.assertEqual(sorted(hits), [".github/workflows/ci.yml", ".github/workflows/compile-check.yml",
-                                        "scripts/mac-ci.sh", "scripts/release-testflight.sh"])
+                                        ".github/workflows/ios26-smoke.yml", "scripts/mac-ci.sh", "scripts/release-testflight.sh"])
         ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
         compile_check = (WORKFLOWS / "compile-check.yml").read_text(encoding="utf-8")
-        for text, expected in ((ci, 2), (compile_check, 1)):
+        smoke = (WORKFLOWS / "ios26-smoke.yml").read_text(encoding="utf-8")
+        for text, expected in ((ci, 2), (compile_check, 1), (smoke, 1)):
             commands = re.findall(r"xcodebuild (?:build|build-for-testing)[^\n]*(?:\n\s+-[^\n]*)*", text)
             self.assertEqual(len([c for c in commands if "ALLOW_MISSING_SECRETS=YES" in c]), expected)
             self.assertEqual(text.count("ALLOW_MISSING_SECRETS"), expected)

@@ -190,8 +190,8 @@ struct ThemeEngineWindowTests {
     }
 
     /// Dark, light, dark under a themed stack and under a split column: the counted view is made once, and each flip is seen
-    /// (the window's style and the theme's background pixel). A change of theme may rebuild (the user's own change), a flip
-    /// may not (LOT-122's rule, kept by LOT-188).
+    /// (the window's style and the theme's background pixel). A flip never rebuilds (LOT-122's rule, kept by LOT-188), nor, since
+    /// #1673, a change of theme (`AppThemeTests.changingTheStyleOrTheThemeKeepsTheStateBelowTheModifier`).
     @Test(arguments: [false, true])
     func flippingTheAppearanceUnderAThemeRebuildsNothing(split: Bool) async throws {
         let model = try themedModel(dark: true)

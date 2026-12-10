@@ -54,6 +54,8 @@ struct ThemeEngineTests {
         #expect(standard.readerVariables.allSatisfy { !$0.name.hasPrefix("--app-theme-") })
         #expect(standard.readerScript.contains("removeAttribute('data-app-theme')"))
         #expect(!standard.readerScript.contains("setAttribute"))
+        // #1829: a live switch from a theme to Legacy takes its header tint back off the page.
+        #expect(standard.readerScript.contains("s.removeProperty('--header-tint');"))
     }
 
     // MARK: A theme's tokens
@@ -118,14 +120,14 @@ struct ThemeEngineTests {
     @Test func ogClairIsInTheBundledGallery() throws {
         let catalog = ThemeCatalog.bundled
         let clair = try #require(catalog.themes.first { $0.id == "og-clair" })
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_id": .string("og-gris")]), catalog: catalog)
         model.mode = .dark
         model.select(clair)
         #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)
     }
 
-    /// LOT-193: OG gris (the accessible light grey) shares the OG Web family with OG clair and also shows in the light
-    /// appearance whatever the picker says; both credits read « d'après … » with no « par ».
+    /// LOT-193: OG gris (the forum's mid grey since #1659, on a page that still reads as light) shares the OG Web family with
+    /// OG clair and also shows in the light appearance whatever the picker says; both credits read « d'après … » with no « par ».
     @Test func ogGrisIsInTheBundledGalleryAndShowsInLight() throws {
         let catalog = ThemeCatalog.bundled
         let gris = try #require(catalog.themes.first { $0.id == "og-gris" })

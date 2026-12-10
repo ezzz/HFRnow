@@ -150,7 +150,7 @@ struct AccountRowView: View {
                         if let status = AccountRowView.statusText(row.status, expiry: row.sessionExpiry) {
                             Text(status)
                                 .scaledFont(.footnote)
-                                .foregroundStyle(row.status == .expired ? AccessibleColors.errorText : Color.secondary)
+                                .foregroundStyle(row.status == .expired ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(Color.secondary))
                         }
                     }
                     Spacer(minLength: 0)

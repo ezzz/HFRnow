@@ -89,46 +89,14 @@ final class SeasonalThemeModel {
         didSet { if animationsEnabled != oldValue { store.set(animationsEnabled, for: SettingKey.seasonalAnimations) } }
     }
 
-    /// « Sapin et cadeau » (#1616): the snowy fir and its gift stand in the corner.
-    var firEnabled: Bool {
-        didSet { if firEnabled != oldValue { store.set(firEnabled, for: SettingKey.seasonalFir) } }
-    }
-
     /// Animations may play: the setting is on and Reduce Motion is off (THEMES.md §4 rules 1–2).
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
     /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
     var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
-    /// A Noël theme is drawn (Noël soft or Noël abusé): the snow, the drifts and the fir are its (#1617).
+    /// A Noël theme is drawn (Noël soft or Noël abusé): the snow and the drifts are its (#1617).
     var drawsNoelSnow: Bool { drawnTheme?.family == .noel }
     /// Snow falls: a Noël theme is drawn and animations are allowed (static snow stays otherwise).
     var snowFalls: Bool { drawsNoelSnow && animationsAllowed }
-    /// The fir and gift are drawn: a Noël theme is drawn and the switch is on; in Noël abusé in addition to the decorated tree of
-    /// its backdrop (operator, 2026-12-02, #1617). Static art: Reduce Motion and the animation setting do not matter (THEMES.md §4
-    /// rule 1).
-    var showsFir: Bool { drawsNoelSnow && firEnabled }
-
-    /// The composers open in the app, by view, each with a way to ask which scene it is in now (reply, new topic, private message,
-    /// edit, the moderator's alert; docked, sheet or cover): one source for « a composer is open », kept by `marksComposerOpen()`
-    /// as each one appears and goes. The scene is resolved when a scene disconnects, not when the composer appears: a sheet's
-    /// content appears before its window exists.
-    private(set) var openComposers: [UUID: @MainActor () -> String?] = [:]
-    /// A composer is open anywhere: the fir hides (THEMES.md §4 rule 5).
-    var hasOpenComposer: Bool { !openComposers.isEmpty }
-
-    /// A composer view appeared (`isOpen`) or went; idempotent, so a view that appears twice counts once. `scene` answers the
-    /// session identifier of the scene the view is in at the time of the question (nil: no window).
-    func composer(_ id: UUID, scene: @escaping @MainActor () -> String? = { nil }, isOpen: Bool) {
-        if isOpen { openComposers[id] = scene } else { openComposers[id] = nil }
-    }
-
-    /// A scene went away (a closed window): its composers are gone with it, whether or not their views saw it. A composer that
-    /// is in no window any more goes too.
-    func sceneDisconnected(_ scene: String) {
-        openComposers = openComposers.filter { entry in
-            let current = entry.value()
-            return current != nil && current != scene
-        }
-    }
 
     /// The arrival sleigh and the objects crossing Noël soft (PR 2).
     @ObservationIgnored let crossings: NoelCrossingModel
@@ -162,7 +130,6 @@ final class SeasonalThemeModel {
         self.reduceMotion = reduceMotion
         isAutomatic = store.value(for: SettingKey.seasonalThemesAutomatic)
         animationsEnabled = store.value(for: SettingKey.seasonalAnimations)
-        firEnabled = store.value(for: SettingKey.seasonalFir)
         refresh()
     }
 
@@ -187,28 +154,43 @@ final class SeasonalThemeModel {
             events.append(.restoredSilently(year: active))
         }
         let phase = family.phase(of: date, in: calendar)
-        // Elves still waiting for a clear screen when the packing days are over: the theme they would take down goes now.
-        if phase != .packing, packing.current?.theme.family == family, !packing.isPlaying { packing.finish() }
-        // An arrival nobody answered before its window closed is dropped.
-        if !phase.isSelectable { store.reset(family.arrivalPending(year: year)) }
+        // Elves still waiting when the packing days are over, an arrival nobody answered before its window closed: dropped.
+        dropOutOfSeason(family, phase: phase, year: year)
         if let event = event(for: phase, of: family, year: year) { events.append(event) }
         return events
     }
 
+    /// The families whose waiting overlays the layers drop out of season: Samain's only. Noël's own (the packing, the arrival
+    /// sleigh) is not dropped while a layer watches: the packing at the next activation (its window closes at midnight 02→03/01),
+    /// the sleigh not at all once its window has closed (midnight 26→27/12).
+    /// Aligning it changes what the user sees, so it is #1440's follow-up, for the operator to decide (#1600).
+    static let watchedFamilies: [SeasonFamily] = [.samain]
+
     /// Samain overlays still waiting for a clear screen when their window closes with the app in the foreground (midnight on 07/11
     /// behind the keyboard, or on 31/10 behind a sheet): the witch and the arrival are dropped, with the alert that would name
-    /// « Spooktober est là ! » a day late. The layers ask before they start one. Noël's own is #1440's follow-up, not changed here.
+    /// « Spooktober est là ! » a day late. The layers ask before they start one (`watchedFamilies`).
     func dropOverlaysOutOfSeason() {
-        let family = SeasonFamily.samain
         let date = now()
-        let phase = family.phase(of: date, in: calendar)
-        if phase != .packing, packing.current?.theme.family == family, !packing.isPlaying { packing.finish() }
-        guard !phase.isSelectable else { return }
-        let pending = family.arrivalPending(year: family.seasonYear(of: date, in: calendar))
-        guard store.value(for: pending) else { return }
+        for family in Self.watchedFamilies {
+            let phase = family.phase(of: date, in: calendar)
+            guard dropOutOfSeason(family, phase: phase, year: family.seasonYear(of: date, in: calendar)) else { continue }
+            crossings.dropArrival(ifItems: family.arrivalItems)
+            refresh()
+        }
+    }
+
+    /// The out-of-season rule of the seasonal overlays for `family`'s season `year` (#1600), shared by the activation (every
+    /// family) and the layers' watch (`watchedFamilies`): the packing still waiting once the packing days are over goes (the rule
+    /// of `OneShotOverlay.dropIfOutOfSeason`, as the Fête nationale's), and so does the arrival still pending once no window is
+    /// open. Returns whether a pending arrival was dropped, for the caller that also holds its sleigh.
+    @discardableResult
+    private func dropOutOfSeason(_ family: SeasonFamily, phase: NoelCalendar.Phase, year: Int) -> Bool {
+        if packing.current?.theme.family == family { packing.overlay.dropIfOutOfSeason(inSeason: phase == .packing) }
+        guard !phase.isSelectable else { return false }
+        let pending = family.arrivalPending(year: year)
+        guard store.value(for: pending) else { return false }
         store.reset(pending)
-        crossings.dropArrival(ifItems: family.arrivalItems)
-        refresh()
+        return true
     }
 
     /// What the first activation of `phase` does for `family`'s season `year`, if anything.
@@ -322,11 +304,11 @@ final class SeasonalThemeModel {
         if store.value(for: family.activeYear) == year { store.reset(family.activeYear) }
     }
 
-    /// Saves the current theme (LOT-188's stored `theme_id`, Legacy when none), names the seasonal theme now on and points at the
-    /// season, so any later activation can find and restore it. Restoring drops the saved id: the overlay never writes
+    /// Saves the current theme (LOT-188's stored `theme_id`, the default theme when none), names the seasonal theme now on and points at
+    /// the season, so any later activation can find and restore it. Restoring drops the saved id: the overlay never writes
     /// `theme_id`, so the user's theme is back as it was; a saved "legacy" from the first build reads the same.
     private func switchOn(_ family: SeasonFamily, year: Int, theme: SeasonalTheme) {
-        store.set(store.value(for: SettingKey.themeID) ?? ThemeDefinition.legacyID, for: family.previousThemeID(year: year))
+        store.set(store.value(for: SettingKey.themeID) ?? ThemeDefinition.defaultID, for: family.previousThemeID(year: year))
         store.set(theme.rawValue, for: family.themeID(year: year))
         store.set(year, for: family.activeYear)
     }

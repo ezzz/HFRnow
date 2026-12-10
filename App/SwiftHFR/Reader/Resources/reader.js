@@ -55,6 +55,11 @@
       const alt = img.getAttribute("alt") || "";
       if (alt === "" || alt === src || /^https?:/i.test(alt)) { img.setAttribute("alt", "Image"); }
     }
+    // A personal smiley of a message is a button for VoiceOver (its tap opens the smiley sheet, #1682); its `alt` is the code.
+    if (img.classList.contains("smileycustom") && img.closest(".content, .signature")) {
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-label", "Smiley " + (img.getAttribute("alt") || "") + ", ouvrir la fiche");
+    }
     // The viewer's list is the original `src` of the pictures this script loaded (the attribute itself is the proxied URL).
     img.dataset.viewerSrc = src;
     img.setAttribute("src", proxied(src));
@@ -134,7 +139,8 @@
         return;
       }
     }
-    // A loaded posted picture opens the viewer (LOT-109). Smileys and avatars have no `hfrplusimg` class; a picture that is
+    // A loaded posted picture opens the viewer (LOT-109). Smileys and avatars have no `hfrplusimg` class (a personal smiley opens its
+    // sheet, below, #1682); a picture that is
     // still a placeholder or became a link is no longer an `img`, so it is not in the list the app receives.
     const picture = target.closest("img.hfrplusimg");
     if (picture && picture.closest(".content, .signature")) {
@@ -150,6 +156,15 @@
         channel.postMessage({ type: "image", token, urls: pictures.map((img) => img.dataset.viewerSrc), index, link: anchor ? anchor.href : null });
         return;
       }
+    }
+    // A personal smiley opens its sheet (#1682; legacy: `LinkItem.m:100-124` @ 87fe0d1c, whose `onClick` is only on
+    // `images/perso/` smileys, the others are plain images). The class `smileycustom` is the parser's; the code is its `alt`. The
+    // original `src` is the one this script recorded when it loaded the picture. Both are claims: the app checks them again.
+    const smiley = target.closest("img.smileycustom");
+    if (smiley && smiley.closest(".content, .signature") && smiley.dataset.viewerSrc) {
+      event.preventDefault();
+      channel.postMessage({ type: "smiley", token, code: smiley.getAttribute("alt") || "", src: smiley.dataset.viewerSrc });
+      return;
     }
     const menu = target.closest("button[data-menu]");
     if (menu) {
@@ -260,8 +275,8 @@
   // WebKit resets a new document's scroll view to its top when it applies the document's first layer-tree commit, which
   // drops a scroll made in that same commit: a landing or a refresh's restore opened at the top now and then (issue #642).
   // A scroll the app asks for waits two animation frames, which puts it in a later commit. It runs once: a second scroll
-  // would undo a user's scroll that sends no event (VoiceOver, status-bar tap). Nothing native waits on the frames, which do
-  // not come while the page is hidden.
+  // would undo a user's scroll that sends no event (VoiceOver, status-bar tap). The frames do not come while the page is
+  // hidden: `ready` waits on them too (#1590), with a fallback timer.
   const afterFirstFrames = (scroll) => requestAnimationFrame(() => requestAnimationFrame(scroll));
   // WebKit's reset of a new document reaches the scroll view and the page at different times (#995): the scroll view at its
   // top while the page still holds the previous document's offset, or the page's own position pushed back after the scroll
@@ -422,10 +437,24 @@
     reportEdge();
   }, { passive: true });
 
+  // `ready` means presented, not parsed (#1590): the screen drops its spinner and shows the web view on it, and a text-only
+  // page changes nothing after this point, so a frame WebKit never presented stayed blank. Two animation frames pass only
+  // once WebKit has rendered the page; a web view that renders none (not in a window yet) is given a second, then reports.
+  let readyPosted = false;
+  const postReady = () => {
+    if (readyPosted) { return; }
+    readyPosted = true;
+    channel.postMessage({ type: "ready", token });
+  };
+  const announceReady = () => {
+    setTimeout(postReady, 1000);
+    afterFirstFrames(postReady);
+  };
+
   const images = Array.from(document.querySelectorAll("img[src]"));
   const sources = images.map((img) => img.getAttribute("src"));
   channel.postMessage({ type: "images", token, urls: sources })
     .then((decisions) => images.forEach((img, index) => apply(img, sources[index], decisions[index])))
     .catch(() => images.forEach((img, index) => apply(img, sources[index], "block")))
-    .finally(() => { channel.postMessage({ type: "ready", token }); reportEdge(); });
+    .finally(() => { announceReady(); reportEdge(); });
 })();

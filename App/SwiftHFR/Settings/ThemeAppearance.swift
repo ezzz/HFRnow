@@ -30,6 +30,8 @@ struct ThemeAppearance: Equatable, Sendable {
     var themeDecorations: String?
     /// The theme's list look (LOT-193): `ogTable` draws the web forum's table in the native lists; `.standard` for Legacy.
     var themeListStyle = ThemeDefinition.ListStyle.standard
+    /// The theme's header tint in percent (`readerHeaderTint`, #1829); Legacy has none (0 %, as legacy).
+    var themeHeaderTint = 1
 
     /// Legacy default accent hue, 190° (`AppSettingsView.swift:16`).
     static let defaultHue = 190.0 / 360.0
@@ -98,6 +100,22 @@ struct ThemeAppearance: Equatable, Sendable {
         themeVariants.map { Self.dynamic(light: $0.light[keyPath: token], dark: $0.dark[keyPath: token]) }
     }
 
+    /// The error text of a themed row (#842): the theme's `errorText` token, else the app's `AccessibleColors.errorText`, per
+    /// appearance (#1659); nil for Legacy.
+    var themeErrorText: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedErrorText(inLight: true), dark: $0.dark.resolvedErrorText(inLight: false))
+        }
+    }
+
+    /// The outlined unread capsule's text and outline: the theme's `badgeOutline` token, else the app's badge grey, per appearance
+    /// (#1659); nil for Legacy.
+    var themeBadgeOutline: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedBadgeOutline(inLight: true), dark: $0.dark.resolvedBadgeOutline(inLight: false))
+        }
+    }
+
     /// The appearance a single-variant theme imposes (« clair = sombre »: the system's text and chrome must match its one
     /// palette), or nil: Legacy and two-variant themes follow the "Thème" picker.
     var forcedColorScheme: ColorScheme? {
@@ -115,8 +133,8 @@ struct ThemeAppearance: Equatable, Sendable {
         }
     }
 
-    /// What paints behind every screen (`appScreenBackground()`). The case decides the view structure: only a change of theme
-    /// or of dark style changes it, never an appearance flip (LOT-122: one structure per appearance).
+    /// What paints behind every screen (`appScreenBackground()`). The case decides the container backgrounds, set from a clear
+    /// view behind the screen, never the screen's own structure: no change of theme, style or appearance rebuilds it (#1673).
     enum ScreenFill: Equatable {
         /// The system's, untouched: Legacy in the standard style.
         case system
@@ -224,15 +242,16 @@ struct ThemeAppearance: Equatable, Sendable {
             // « Blanc » takes Doux's variables back off the page (a live switch back); their fallbacks are today's light look.
             + (lightStyle == .blanc ? Self.lightVariableNames.map { "s.removeProperty('\($0)');" } : [])
         guard themeVariants != nil else {
-            let flag = "document.documentElement.removeAttribute('data-app-theme');"
+            let flag = "s.removeProperty('--header-tint'); document.documentElement.removeAttribute('data-app-theme');"
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
         }
         let font = readerFontFamily.map { "s.setProperty('--app-theme-font', '\($0)');" } ?? "s.removeProperty('--app-theme-font');"
         // The page is transparent over the screen's drawn backdrop (`readerShowsBackdrop`, #1617), its surface otherwise (a live
         // switch); read only under `data-app-theme`, so Legacy's page never sees it.
         let page = readerShowsBackdrop ? "s.setProperty('--app-theme-page', 'transparent');" : "s.removeProperty('--app-theme-page');"
+        let tint = "s.setProperty('--header-tint', '\(min(max(themeHeaderTint, 0), 100))%');"
         let flag = "document.documentElement.setAttribute('data-app-theme', '');"
-        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, flag, "})();"]).joined(separator: " ")
+        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, tint, flag, "})();"]).joined(separator: " ")
     }
 }
 

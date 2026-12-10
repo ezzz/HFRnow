@@ -41,7 +41,7 @@ struct TopicListRowsHostedTests {
         let navigation: NavigationModel
         let model: TopicListModel
 
-        func close() {
+        @MainActor func close() {
             window.isHidden = true
             window.rootViewController = nil
         }
@@ -249,5 +249,22 @@ struct TopicListRowsHostedTests {
         await model.refresh()
         await Self.settle()
         #expect(model.groupings - beforeReload == 1, "groupings on a reload: \(model.groupings - beforeReload)")
+    }
+
+    private static func collectionView(in view: UIView) -> UICollectionView? {
+        if let collection = view as? UICollectionView { return collection }
+        return view.subviews.lazy.compactMap { collectionView(in: $0) }.first
+    }
+
+    @Test("A one-line topic row is about 52 pt high at the default settings, as legacy, not 64 (#1677: the row's insets reach the list)")
+    func rowTakesTheDensityInsets() async throws {
+        let hosted = try await host()
+        defer { hosted.close() }
+        let root = try #require(hosted.window.rootViewController?.view)
+        let collection = try #require(Self.collectionView(in: root))
+        let heights = collection.visibleCells.map(\.frame.height).filter { $0 > 30 }
+        #expect(!heights.isEmpty)
+        // Legacy 52.0 (Mac measure, #1677); the system's default insets gave 64.3.
+        #expect(heights.allSatisfy { (48...56).contains($0) }, "\(heights)")
     }
 }

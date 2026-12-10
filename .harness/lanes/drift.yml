@@ -1,0 +1,44 @@
+name: Drift (not on the roadmap)
+description: An idea that is not on the roadmap. A human decides whether it goes in (CONVENTIONS.md §Lanes).
+labels: ["lane: drift", "status: needs-decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue waits on `status: needs-decision` until a maintainer decides. No agent and no workflow moves it.
+        A PR for it writes `Lane: drift` and copies the five fields below into a `### Drift brief` section.
+  - type: textarea
+    id: user-story
+    attributes:
+      label: User story
+      description: '"As a <who>, I want <X> to do <Y>, so that <benefit>".'
+    validations:
+      required: true
+  - type: textarea
+    id: serves
+    attributes:
+      label: Serves
+      description: The intent it serves (an issue, a roadmap row, a user need), with a link.
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: Cost
+      description: Size of the change, review time, upkeep afterwards.
+    validations:
+      required: true
+  - type: textarea
+    id: delays
+    attributes:
+      label: Delays
+      description: What on the roadmap waits while this is done (row ids), or "nothing" with the reason.
+    validations:
+      required: true
+  - type: textarea
+    id: if-refused
+    attributes:
+      label: If refused
+      description: What happens to users or the project if the answer is no.
+    validations:
+      required: true

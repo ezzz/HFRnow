@@ -15,6 +15,16 @@ struct TopicGroup: Identifiable, Hashable, Sendable {
     var isCollapsed = false
     /// Favourites: the category the heading opens (legacy `headerTitleView`); nil on a forum list and on "Super favoris".
     var opens: TopicSource?
+    /// Favourites: on the last group, the folded categories the options hide from their place, header only (#1791); empty elsewhere.
+    var foldedSections: [FoldedSection] = []
+}
+
+/// A folded category of the favourites, listed at the bottom as a header only (#1791); a tap unfolds it.
+struct FoldedSection: Identifiable, Hashable, Sendable {
+    let id: String
+    let title: String
+    /// Topics the category holds, as its header counts them when it is unfolded.
+    let topicCount: Int
 }
 
 /// Why a list has no row, so the screen says what to do instead of showing a blank page.
@@ -104,7 +114,7 @@ final class TopicListModel: PagedList {
 
     /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists.
     let favorites: FavoritesOptionsModel?
-    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the swipe and the menu
+    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the menu and VoiceOver
     /// entry but leave the row's look as legacy's (`isSuperFavorite` reads `favorites`).
     let superFavoriteOptions: FavoritesOptionsModel?
     /// The flag writes of the current account (LOT-125); nil when logged out, which hides "Supprimer".
@@ -152,6 +162,9 @@ final class TopicListModel: PagedList {
     // their only writer.
     /// The last `displayedGroups` and what they were computed from (#1510).
     @ObservationIgnored var groupsMemo: (key: TopicListGroupsKey, groups: [TopicGroup])?
+    /// The filter the load in flight was started for (#1393): a state change that moves `wantedFilter` while that load runs must
+    /// not start a second load for it.
+    @ObservationIgnored private var filterInFlight: TopicListFilter?
     #if DEBUG
     /// Test seam (#1510): how many times `displayedGroups` was computed rather than kept.
     @ObservationIgnored var groupings = 0
@@ -263,14 +276,15 @@ final class TopicListModel: PagedList {
     /// Favourites refresh on their own only with "Actualisation automatique" (`favorites_auto_refresh`, legacy default off):
     /// otherwise the list is refreshed by pull or by the refresh action.
     func onAppear() async {
-        // The super-favourites too on a forum list (#869): its swipe label reads them.
+        // The super-favourites too on a forum list (#869): its menu label reads them.
         await superFavoriteOptions?.reload()
         if loader.value == nil {
             await loadIfNeeded()
         } else if pageSessionChanges != sessionChanges {
             // Loaded before a re-login or an expiry in place: signed-in state, filter and notices are those of then (#1195).
             await load(page: 1)
-        } else if wantedFilter != loadedFilter {
+        } else if wantedFilter != loadedFilter, filterInFlight != wantedFilter {
+            // (Not while a load for it runs, #1393: a sub-forum's first load changes `wantedFilter` and asks for it itself.)
             // The choice changed here or in another list: HFR's page for it starts at 1 (legacy reloads on every change).
             await load(page: 1)
         } else if !source.isPaged, !loader.isLoading, favorites?.autoRefresh ?? true {
@@ -289,6 +303,8 @@ final class TopicListModel: PagedList {
 
     private func load(page: Int) async {
         requestedPage = page
+        // What this load asks for, so `onAppear` does not ask again for it (#1393).
+        filterInFlight = wantedFilter
         // Marks made from here on are newer than the page this load brings: they outlive it.
         let startedAfter = rowActionSerial
         let source = source
@@ -328,6 +344,8 @@ final class TopicListModel: PagedList {
                 return TopicListContent(favorites: try await dataSource.favorites(filter: .favorites), isLoggedIn: loggedIn)
             }
         }
+        // A superseding load is still running (`isLoading`) and keeps its own filter; a finished or failed one frees `onAppear`.
+        if !loader.isLoading { filterInFlight = nil }
         // Only the page this call put on screen reconciles: a superseded load (its page dropped) or a failed one changes nothing.
         guard applied else { return }
         pageSessionChanges = startedUnder

@@ -7,6 +7,9 @@ import Testing
 /// `MessageActionsParser` on its capture (`docs/lots/LOT-031-message-actions.md`, "Oracle coverage").
 @Suite("Message actions vs LOT-003 oracle")
 struct MessageActionsOracleTests {
+    /// Messages whose body holds a private-message link legacy took for the action (`R1739a` message 31, #1739), « case index ».
+    static let privateMessageLinkInBody: Set = ["R1739a 31"]
+
     @Test("Action URLs and multi-quote arguments equal the legacy actions dictionary", arguments: MessageBlockOracleTests.cases)
     func matchesOracle(caseID: String) throws {
         let map = try TopicOracle.loadMap()
@@ -23,7 +26,14 @@ struct MessageActionsOracleTests {
             #expect(parsed.editURL?.absoluteString == expected.editURL, "\(label): editURL")
             #expect(parsed.alertURL?.absoluteString == expected.alertURL, "\(label): alertURL")
             #expect(parsed.profileURL?.absoluteString == expected.profileURL, "\(label): profileURL")
-            #expect(parsed.privateMessageURL?.absoluteString == expected.privateMessageURL, "\(label): privateMessageURL")
+            if Self.privateMessageLinkInBody.contains("\(caseID) \(expected.index)") {
+                // LOT-031 intentional difference (AGENTS.md §11, 2026-10-27): legacy searched the whole message row, so a
+                // `message.php?…cat=prive…&dest=` link a member posted in the body became the action; the port reads the toolbar.
+                #expect(parsed.privateMessageURL == nil, "\(label): no toolbar link")
+                #expect(expected.privateMessageURL?.contains("cat=prive") == true, "\(label): legacy took the body link")
+            } else {
+                #expect(parsed.privateMessageURL?.absoluteString == expected.privateMessageURL, "\(label): privateMessageURL")
+            }
             #expect(parsed.favoriteURL?.absoluteString == expected.favoriteURL, "\(label): favoriteURL")
             #expect(parsed.quoteSelection.map(Self.cookieSelection) == expected.quoteJS.flatMap(Self.legacyCookieSelection),
                     "\(label): quoteJS")

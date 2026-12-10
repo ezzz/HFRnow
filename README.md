@@ -34,7 +34,7 @@
     <td align="right"><sub><b>STACK</b></sub></td>
     <td>
       <a href="Packages/HFRKit/Package.swift"><img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&amp;logoColor=white" alt="Swift 6.2"></a>
-      <a href="Packages/HFRKit/Package.swift"><img src="https://img.shields.io/badge/iOS-27%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 27+"></a>
+      <a href="Packages/HFRKit/Package.swift"><img src="https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 26+"></a>
       <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/UI-SwiftUI-0A84FF?logo=swift&amp;logoColor=white" alt="SwiftUI"></a>
       <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/Xcode-27-147EFB?logo=xcode&amp;logoColor=white" alt="Xcode 27"></a>
       <a href="Packages/HFRKit"><img src="https://img.shields.io/badge/SwiftPM-modular-F05138?logo=swift&amp;logoColor=white" alt="SwiftPM"></a>
@@ -73,7 +73,7 @@ SwiftHFR keeps the spirit and restarts on a clean foundation: **100 % Swift, mod
 
 | | |
 |---|---|
-| **Native** | Swift 6.2 and SwiftUI, iOS 27+, strict concurrency. No Objective-C, no legacy vendor libraries. |
+| **Native** | Swift 6.2 and SwiftUI, iOS 26+ (built with the iOS 27 SDK), strict concurrency. No Objective-C, no legacy vendor libraries. |
 | **Modular** | A UI-free engine, `HFRKit`, split into five modules with enforced boundaries. |
 | **Faithful** | Behavioural parity with the legacy app, proven by differential tests against its parsers. |
 | **Modern UI** | Built for today's devices, including column-based navigation: forums → topics → messages. |
@@ -189,6 +189,7 @@ flowchart LR
 | [docs/FEATURES.md](docs/FEATURES.md) | The app feature backlog (FEAT-XXX): proposals with credit, status; the operator's UX principles |
 | `docs/features/` | One spec per app feature (`FEAT-XXX.md`), created with the first feature |
 | [docs/THEMES.md](docs/THEMES.md) · [docs/ICONS.md](docs/ICONS.md) | How themes and app icons are built, and how to propose one by PR |
+| [docs/assets/appstore/README.md](docs/assets/appstore/README.md) | App Store screenshots: art direction, captions, Apple's sizes, how to capture and render them |
 | [docs/HFR-PROTOCOL.md](docs/HFR-PROTOCOL.md) | How forum.hardware.fr works, every fact with its source |
 | [docs/FIXTURES.md](docs/FIXTURES.md) | How pages are captured and anonymized |
 | [docs/adr/](docs/adr/) | Architecture decisions |
@@ -242,7 +243,7 @@ Read AGENTS.md and follow it. Repository ezzz/HFRnow: create a task branch from 
 never work on dev-swift itself, never touch master. Work only on issue #<N> (<LOT-XXX>), claimed first with /claim.
 Write the spec and the tests before the code.
 Stop and ask me when an HFR behaviour is not documented. Merge only under AGENTS.md §8 (merge policy): a PR that meets
-CONTRIBUTING.md §2 and has an adversarial APPROVE on its head; risky flows are left to the core.
+CONTRIBUTING.md §2 and has an adversarial APPROVED on its head (`merge-gate.py` says `may merge`); risky flows are left to the core.
 ```
 
 Found a security issue? Follow [SECURITY.md](SECURITY.md), never a public issue.

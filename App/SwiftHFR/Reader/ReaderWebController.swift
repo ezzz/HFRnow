@@ -81,6 +81,10 @@ final class ReaderWebController: NSObject {
     var stopped = false
     /// The document `stopLoading()` cut, and whether SwiftUI's last word was `onDisappear` (`ReaderWebController+Presence`).
     var stoppedDocument: ReaderDocument?, disappeared = false
+    /// The web view has been in a window once; a disappearance before that is deferred (`+Presence`, #1590).
+    var hasBeenInWindow = false
+    /// The deferred leave of a reader that disappeared before its web view reached a window, and how long it waits for it.
+    var pendingLeave: Task<Void, Never>?, leaveGrace: Duration = .milliseconds(400)
     /// The reading top (`ReaderScrollGeometry`, in the page's own points) a refresh restores;
     /// the insets may change before the next document is ready.
     private var savedReadingTop: CGFloat?
@@ -103,6 +107,8 @@ final class ReaderWebController: NSObject {
     private(set) var consented: Set<String> = []
     /// Image requests of the current document and whether the policy let them through (tests read it).
     private(set) var imageRequests: [(requested: URL, allowed: Bool)] = []
+    /// Main-frame loads this controller started (a reload after a failure or a process death counts): one open is one load (#1590).
+    private(set) var pageLoads = 0
 
     /// Creates the web view. `autoLoadsThirdPartyImages` is read for every page and every image request.
     init(imageFetcher: ReaderImageFetcher, autoLoadsThirdPartyImages: @escaping @Sendable () -> Bool) {
@@ -174,6 +180,7 @@ final class ReaderWebController: NSObject {
 
     /// Starts the main-frame navigation of `document`, remembered to tell its failures from those of another navigation.
     func loadPage(_ document: ReaderDocument) {
+        pageLoads += 1
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
     }
 
@@ -249,8 +256,8 @@ final class ReaderWebController: NSObject {
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
-        case .video, .videoLink:
-            openVideo(message, token: document.token)
+        case .video, .videoLink, .smiley:
+            openTapped(message, token: document.token)
             return nil
         case .menu(let post, let source, let anchor):
             // `getBoundingClientRect` counts from the bars' edge (`obscuredContentInsets`): the view starts above it.

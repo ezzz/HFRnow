@@ -22,6 +22,9 @@ final class RootModel {
     let messages: MessageListModel
     /// The favourites options the Favoris tab shares with its lists (LOT-124); nil in tests that do not need them.
     let favoriteOptions: FavoritesOptionsModel?
+    /// The post filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554), shared by the tab
+    /// bar and the sidebar; each root shows its banner and sheet.
+    let readerFiltering: FilteredPostsModel
     /// The forum search form and results (LOT-115), shared by the tab bar and the sidebar so a size-class change keeps them.
     let search: ForumSearchModel
     /// MPStorage sync of the current account (LOT-130), shared by the Messages list (flags) and Réglages; nil logged out.
@@ -122,9 +125,12 @@ final class RootModel {
         store: any SettingsStore, initial: SidebarDestination? = nil, favoriteOptions: FavoritesOptionsModel? = nil,
         mpStorage: MPStorageSyncModel? = nil, privateMessageCount: PrivateMessageCount = PrivateMessageCount(),
         blocklistSync: BlocklistSyncModel? = nil, clearsIconBadgeBeforeCount: Bool = false,
-        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live
+        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live,
+        readerFiltering: FilteredPostsModel = FilteredPostsModel()
     ) {
         self.haptics = haptics
+        self.readerFiltering = readerFiltering
+        readerFiltering.siblings = [categories.filtering, favorites.filtering]
         self.clearsIconBadgeBeforeCount = clearsIconBadgeBeforeCount
         self.mpStorage = mpStorage
         self.blocklistSync = blocklistSync
@@ -218,7 +224,7 @@ final class RootModel {
             favorites: navigation(startup: TopicSource(mode: options.mode), favorites: options, topicFilter: topicFilter),
             messages: Self.messageList(environment, store: store, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
-                source: LiveForumSearchSource(session: environment.session), topicPages: environment.topicPages,
+                source: environment.searchSource, topicPages: environment.topicPages,
                 renderOptions: environment.reader.settings.renderOptions, store: store,
                 flagActions: environment.flagActions, superFavorites: options
             ),
@@ -229,7 +235,8 @@ final class RootModel {
                 source: environment.qualityAlertsSource,
                 visibility: environment.visibility, isLoggedIn: environment.isLoggedIn, accountName: environment.accountName,
                 store: store, launchFeed: environment.qualityAlertsFeed ?? QualityAlertsLaunchFeed()
-            )
+            ),
+            readerFiltering: FilteredPostsModel(services: environment.filteredPosts)
         )
     }
 
@@ -321,15 +328,6 @@ final class RootModel {
         selectedDestination = .tab(.categories)
     }
 
-    /// The current session changed in place (a re-login, synced credentials, an expiry found by a check): the root is kept, so
-    /// the home page is read again, then the lists of both tabs, which take whether the account is signed in from it (#1195).
-    /// An expiry the home page already shows sends nothing.
-    func currentSessionChanged(expired: Bool) async {
-        guard await forums.sessionDidChange(expired: expired) else { return }
-        await categories.sessionDidChange()
-        await favorites.sessionDidChange()
-    }
-
     /// Reads the badge and minimize settings again, so a change made in Réglages shows without a relaunch. The app icon badge
     /// follows `appIconBadge` (LOT-140).
     func reloadSettings() {
@@ -347,21 +345,22 @@ final class RootModel {
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`
     /// from the tab bar (`MainWindow.swift:2444-2494` @ 87fe0d1c) and each list listens: Catégories' forum list (`:229-238`, haptic
     /// and load) and its topic list (`:893-900`), Favoris' list (`Favorites.swift:785-794`), Messages' (`MPListView.swift:658-667`).
-    /// Plus and Recherche have nothing to reload; the reader is not reloaded (GAP-008, UXD-02). Differences: one haptic, at the start
-    /// (legacy plays one at the start and one at the end of a refresh, `Common.swift:108-114`; the pull to refresh plays one, #1207).
+    /// Plus and Recherche have nothing to reload; the reader is not reloaded (GAP-008, UXD-02). The haptics are legacy's two (`AppHaptics.
+    /// refreshStarted` and `refreshCompleted`, `Common.swift:108-114`): a light impact at the start, another when a list took
+    /// its new page, none for a failure (#1790; `UserRefresh`).
     func reselect(_ tab: RootTab) async {
         switch tab {
         case .categories:
-            haptics.impact(.light)
-            async let forumList: Void = categories.forums.reload()
-            async let topicList: Void = categories.reloadSelectedTopicList()
-            _ = await (forumList, topicList)
+            await UserRefresh.run(haptics: haptics) {
+                async let forumList = categories.forums.reloadSucceeded()
+                async let topicList = categories.reloadSelectedTopicList()
+                let (forums, topics) = await (forumList, topicList)
+                return forums || topics
+            }
         case .favorites:
-            haptics.impact(.light)
-            await favorites.reloadSelectedTopicList()
+            await UserRefresh.run(haptics: haptics) { await favorites.reloadSelectedTopicList() }
         case .messages:
-            haptics.impact(.light)
-            await messages.refresh()
+            await UserRefresh.run(messages.loader, haptics: haptics) { await messages.refresh() }
         case .more, .search:
             break
         }
@@ -381,4 +380,20 @@ final class RootModel {
 
     /// Sources the Favoris tab can show, in legacy's order (`AppSettingsView.swift:129-132` @ 87fe0d1c).
     static let favoritesSources: [TopicSource] = [.flagged, .favorites]
+}
+
+extension RootModel {
+    /// The current session changed in place (a re-login, synced credentials, an expiry found by a check): the root is kept, so
+    /// the home page is read again, then the lists of both tabs, which take whether the account is signed in from it (#1195).
+    /// An expiry the home page already shows does not read it again, but a list that loaded as signed in meanwhile (on the
+    /// session's own answer, before that page landed) reloads (#1235).
+    func currentSessionChanged(expired: Bool) async {
+        guard await forums.sessionDidChange(expired: expired) else {
+            await categories.sessionDidExpireUnderLoggedOutHome()
+            await favorites.sessionDidExpireUnderLoggedOutHome()
+            return
+        }
+        await categories.sessionDidChange()
+        await favorites.sessionDidChange()
+    }
 }

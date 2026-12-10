@@ -3,11 +3,13 @@ import SwiftUI
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView, FavoriteSmileyDetailView) @ 2440d79. Differences: see the
 // doc comment and the specs LOT-104 (GAP-087) and LOT-105 (GAP-088) in docs/lots/.
 // LOT-185: the notice capsule is glass (GAP-221).
-// #600: the search is the system search field of the navigation bar (it was a bottom bar nobody saw), the forum favourites are a
-// section, and any smiley has a favourite action in its context menu.
+// #600: the forum favourites are a section, and any smiley has a favourite action in its context menu.
+// #1684, #1692 (operator, 2026-12-07; reverses #600's field in the navigation bar): the search field is back at the bottom, as
+// legacy (`AnswerView.swift:2180-2240` @ 87fe0d1c), a glass field in a `safeAreaBar` with « Tous les mots clés » under it, so the
+// switch sits between the field and the keyboard. The switch is on by default (legacy: off), `SmileySearchOptions`.
 /// The smiley panel of the reply sheet (legacy `CombinedSmileyPickerView`, `HFRswift/Swift/AnswerView.swift:1051` @ 2440d79).
 ///
-/// Differences: the search field, history and keywords are LOT-105 (the field is `.searchable` since #600);
+/// Differences: the search field, history and keywords are LOT-105 (the field is a glass bar at the bottom, #1692);
 /// section collapse states keep legacy's `@AppStorage` keys; the detail is pushed inside the panel instead of legacy's in-panel
 /// card (same actions; it was a third sheet over the composer until #1177, with a swipe as the only way out). "Mes smileys"
 /// (the member's own created smileys) is new (#414).
@@ -20,8 +22,15 @@ struct SmileyPickerView: View {
     @AppStorage("AnswerView.smileys.forumFavorites.expanded") private var forumExpanded = true
     @AppStorage("AnswerView.smileys.own.expanded") private var ownExpanded = true
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
-    @AppStorage("AnswerView.smileys.search.allKeywords") private var requireAll = false
-    @State private var searchPresented = false
+    @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
+    /// The field's focus, owned here so a history chip can drop the keyboard as legacy's `performSearch` does (#1684).
+    @FocusState private var searchFocused: Bool
+    @Environment(\.themeAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The cells' colours and edge under the current theme (#1683).
+    private var cellLook: SmileyCellLook { .resolve(appearance, scheme: scheme, contrast: contrast) }
 
     private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
@@ -44,18 +53,13 @@ struct SmileyPickerView: View {
                     .padding(.vertical, 10)
                 }
             }
-            .searchable(
-                text: searchText, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Rechercher un smiley…"
-            )
-            .onSubmit(of: .search) { if let search = model.search { startSearch(search) } }
-            .onChange(of: searchPresented) { _, presented in
-                // Cancelling the field (its "Annuler") goes back to the sections.
-                if !presented { model.search?.clear() }
-            }
+            // The field and its option stay on screen, as legacy's (#1692): the keyboard pushes the bar up.
             .safeAreaBar(edge: .bottom, spacing: 0) {
-                if model.search != nil, searchPresented || model.search?.isSearching == true { searchOptions }
+                if let search = model.search {
+                    SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) }
+                }
             }
+            .background { if cellLook.paintsPage { Color(uiColor: cellLook.page).ignoresSafeArea() } }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -139,22 +143,6 @@ struct SmileyPickerView: View {
         .padding(.top, 70)
     }
 
-    /// The field is the system one; this holds what goes with it: the "all keywords" switch and the too-short hint.
-    private var searchOptions: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let hint = model.search?.tooShortHint {
-                Text(hint).font(.footnote).foregroundStyle(.secondary)
-            }
-            Toggle("Tous les mots clés", isOn: $requireAll).font(.footnote).foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 8)
-    }
-
-    /// The system field writes into the search model; without one (no account) it is inert.
-    private var searchText: Binding<String> {
-        Binding(get: { model.search?.text ?? "" }, set: { model.search?.text = $0 })
-    }
-
     private func expanded(_ kind: PickerSectionKind) -> Binding<Bool> {
         switch kind {
         case .basic: $basicExpanded
@@ -210,6 +198,7 @@ struct SmileyPickerView: View {
             HStack(spacing: 8) {
                 ForEach(search.suggestions, id: \.text) { entry in
                     Button {
+                        searchFocused = false
                         search.submit(entry.text, requireAll: requireAll)
                     } label: {
                         Label(entry.text, systemImage: search.text.isEmpty ? "clock" : "magnifyingglass")
@@ -250,7 +239,7 @@ struct SmileyPickerView: View {
     ) -> some View {
         LazyVGrid(columns: columns, spacing: 4) {
             ForEach(smileys) { smiley in
-                Button { action(smiley) } label: { SmileyCell(smiley: smiley, compact: compact) }
+                Button { action(smiley) } label: { SmileyCell(smiley: smiley, compact: compact, look: cellLook) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(smiley.code)
                     .contextMenu {
@@ -264,10 +253,11 @@ struct SmileyPickerView: View {
     }
 }
 
-/// One grid cell (legacy `SmileyGridCell`, `AnswerView.swift:1634`).
+/// One grid cell (legacy `SmileyGridCell`, `AnswerView.swift:1634`), on the look's card colour, not on a grey `.quaternary` (#1683).
 private struct SmileyCell: View {
     let smiley: PickerSmiley
     let compact: Bool
+    let look: SmileyCellLook
 
     @State private var hasImage = false
 
@@ -277,7 +267,12 @@ private struct SmileyCell: View {
             .overlay { if !hasImage { Text(smiley.code).font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.5).lineLimit(1) } }
             .frame(width: compact ? 40 : 70, height: compact ? 32 : 50)
             .frame(maxWidth: .infinity, minHeight: compact ? 40 : 58)
-            .background(.quaternary, in: .rect(cornerRadius: compact ? 7 : 8))
+            .background(Color(uiColor: look.fill), in: .rect(cornerRadius: compact ? 7 : 8))
+            .overlay {
+                if let edge = look.edge {
+                    RoundedRectangle(cornerRadius: compact ? 7 : 8).strokeBorder(Color(uiColor: edge), lineWidth: 1)
+                }
+            }
             .contentShape(Rectangle())
     }
 }

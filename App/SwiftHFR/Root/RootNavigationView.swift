@@ -84,6 +84,7 @@ struct RootNavigationView: View {
         .onDisappear {
             model.categories.filtering.cancel()
             model.favorites.filtering.cancel()
+            model.readerFiltering.cancel()
         }
     }
 
@@ -148,8 +149,8 @@ struct RootNavigationView: View {
 extension EnvironmentValues {
     /// The idiom `TabSplitWidth` decides for; nil is the device's. Tests set it to check both rules on one simulator.
     @Entry var tabSplitIdiom: UIUserInterfaceIdiom?
-    /// The idiom `RootLayout` and `RootSidebarView` decide for; nil is the device's. Tests set it to check the iPhone Duo rules on
-    /// any simulator.
+    /// The idiom of the scene; nil is the device's. Tests set it to check the iPhone Duo rules on any simulator, and `RootLayout`
+    /// publishes the one it decided to everything below it, so the placements (the composer's, #1549) read it, not the device.
     @Entry var rootLayoutIdiom: UIUserInterfaceIdiom?
 }
 
@@ -199,6 +200,8 @@ struct RootLayout: View {
             }
         }
         .environment(\.rootHasTabBar, !usesSidebarRoot)
+        // The idiom this root decided on, for the placements below it (the composer's, #1549): not a second read of the device.
+        .environment(\.rootLayoutIdiom, idiom)
         .environment(\.phoneDisplayKind, displayKind)
         .environment(
             \.barsInSideColumn,
@@ -245,8 +248,11 @@ struct TabSplitWidth: ViewModifier {
 
     func body(content: Content) -> some View {
         let idiom = idiomOverride ?? UIDevice.current.userInterfaceIdiom
-        return content.environment(
-            \.horizontalSizeClass, RootNavigationView.tabSplitSizeClass(idiom: idiom, horizontal: horizontal, vertical: vertical)
-        )
+        let sizeClass = RootNavigationView.tabSplitSizeClass(idiom: idiom, horizontal: horizontal, vertical: vertical)
+        // A compact class is a collapsed split, a stack: a tapped row is on its way to the push (#1679). Decided here, once, for
+        // every column: a row inside a column reads its own traits, which an expanded split sets per column.
+        return content
+            .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.rowSelectionIsTransient, sizeClass == .compact)
     }
 }

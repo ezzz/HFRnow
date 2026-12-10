@@ -10,7 +10,8 @@ struct MessageBlockOracleTests {
     /// Every case of `Fixtures/LOT-003/oracle-map.json`; `coversEveryOracle` fails when the map gains one.
     static let cases = [
         "P03m", "R20", "R21", "R22a", "R22b", "R23", "R24", "R26", "R27", "R27b", "R28", "R31", "R32a", "R32b",
-        "RA1", "RA2", "RA3", "RA4", "RA5", "RU1", "RU2", "R96c", "R96d"
+        "RA1", "RA2", "RA3", "RA4", "RA5", "RU1", "RU2", "R96c", "R96d",
+        "R1739a"
     ]
 
     /// `cases` and the M2 topic captures; the other oracle suites keep reading `cases` (the LOT-003 map alone).
@@ -24,6 +25,9 @@ struct MessageBlockOracleTests {
         "R123b": "M2-writes", "R123d": "M2-writes", "R125": "M2-writes", "R129": "M2-writes", "R133": "M2-writes",
         "R134": "M2-writes", "R140": "M2-writes"
     ]
+
+    /// Blocks whose legacy `dicoHTML` has a serializer line break inside a `pre` (`R1739a` message 19, #1739), by « case index ».
+    static let serializerWhitespaceInPre: Set = ["R1739a 19"]
 
     /// Filtered search pages (`filter=1`): legacy's `dicoHTML` starts with the link back to the unfiltered topic (difference 8).
     static let filteredSearchCases: Set = ["R122c"]
@@ -86,8 +90,15 @@ struct MessageBlockOracleTests {
             } else {
                 #expect(!oracleHTML.hasPrefix("<a "), "\(label): no search link outside a filtered page")
             }
-            let expectedShape = try HTMLShape(insideOf: oracleHTML)
+            var expectedShape = try HTMLShape(insideOf: oracleHTML)
             let actualShape = try HTMLShape(fragment: block.contentHTML)
+            if Self.serializerWhitespaceInPre.contains("\(caseID) \(expected.index)") {
+                // libxml2 wrote a line break inside a `pre` of legacy's `dicoHTML` (before the closing `div` of a `[code=<lang>]`
+                // line), which the text keeps there: the same text but for that whitespace, then the elements compared as usual.
+                #expect(expectedShape.text != actualShape.text, "\(label): the serializer break is still there")
+                #expect(expectedShape.text.split(whereSeparator: \.isWhitespace) == actualShape.text.split(whereSeparator: \.isWhitespace))
+                expectedShape.text = actualShape.text
+            }
             #expect(actualShape == expectedShape, "\(label): content shape, \(actualShape.firstDifference(from: expectedShape))")
         }
         #expect(avatarRequests.isEmpty, "\(caseID): every avatar request is matched by a block")

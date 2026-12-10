@@ -42,6 +42,7 @@ final class AppIconSeasonModel {
         guard !hasReset else { return }
         hasReset = true
         await RemovedAppIcons.resetIfNeeded(store: store, switcher: switcher)
+        await PrimaryIconSwapMigration.runIfNeeded(store: store, switcher: switcher)
     }
 
     /// The launch check of the app, once: every window's content asks, and a window opened later must not clear the question
@@ -60,7 +61,7 @@ final class AppIconSeasonModel {
         guard let window = option.window, !window.contains(now(), calendar: calendar),
               store.value(for: SettingKey.appIconRevertAsked) != token(option, window) else { return }
         let previous = store.value(for: SettingKey.appIconPrevious).flatMap(AppIconOption.init(rawValue:))
-        question = Question(dated: option, previous: previous.flatMap { $0.window == nil ? $0 : nil } ?? .superblue)
+        question = Question(dated: option, previous: previous.flatMap { $0.window == nil ? $0 : nil } ?? .defaultOption)
     }
 
     /// "Garder": the icon stays and this window is not asked about again.

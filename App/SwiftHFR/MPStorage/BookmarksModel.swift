@@ -39,6 +39,14 @@ final class BookmarksModel {
         return mpStorage.isOn && mpStorage.isEnabled(.bookmarks) ? .syncing : .notSyncing
     }
 
+    /// The prompt logged out, as Favoris and Messages show it: no account adds one, a current account signs in again (#1553).
+    func signInPrompt(current: AccountRow?) -> SignInPrompt? {
+        guard state == .signedOut else { return nil }
+        return SignInPrompt.make(
+            current: current, title: "Connecte-toi pour voir tes bookmarks", systemImage: "bookmark", loading: "tes bookmarks"
+        )
+    }
+
     /// The list, newest first; empty unless the account syncs its bookmarks.
     var bookmarks: [MPStorageBookmark] { BookmarkList.bookmarks(in: mpStorage?.document(for: .bookmarks)) }
 
@@ -59,6 +67,15 @@ final class BookmarksModel {
     /// « Actualiser » and pull to refresh: reads the forum and writes the pending edits (only while the account syncs).
     func refresh() async {
         await mpStorage?.resync()
+    }
+
+    /// `refresh()`, and whether it read and wrote without a failure (the completion haptic of a refresh the user asked for,
+    /// #1790). Nothing happens, so nothing succeeds, while the account does not sync.
+    func refreshSucceeded() async -> Bool {
+        guard mpStorage?.isOn == true else { return false }
+        await refresh()
+        if case .failed = mpStorage?.status { return false }
+        return true
     }
 
     /// Records the row the user opened.

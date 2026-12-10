@@ -10,6 +10,7 @@ import SwiftUI
 struct ForumListView: View {
     @Bindable var navigation: NavigationModel
     @State private var titleVisibility = TitleVisibility()
+    @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
@@ -33,9 +34,9 @@ struct ForumListView: View {
             .listLookRows()
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
-        .listScreenHead(title: "Catégories", style: .largeThenPill, visibility: titleVisibility) { overlay(loader) }
+        .listScreenHead(title: "Catégories", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
         .listScreenFooter(loader: loader, retry: navigation.forums.reload)
-        .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reload() }
+        .pullToRefresh(isRefreshing: loader.isLoading) { await navigation.forums.reloadSucceeded() }
         // Loaded as the two other lists are: not while the window is away, a load in flight stopped and asked again on return (#1404).
         .sceneAwareListLoad(navigation.forums, id: 0)
     }
@@ -62,6 +63,11 @@ struct ForumListView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            Spacer(minLength: 0)
+            // Legacy's iPhone row is a `NavigationLink`, so the system's grey chevron; its iPad sidebar row is a plain `Button`
+            // with none (`MainWindow.swift:170-189` @ 87fe0d1c, #825). The row is selected here, not a link: drawn only where the tab's
+            // split collapsed to a stack (`rowSelectionIsTransient`, decided once by the host, never a size class read here).
+            if selectionIsTransient { MenuRowChevron() }
         }
         .contentShape(Rectangle())
     }

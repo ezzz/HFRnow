@@ -2,11 +2,13 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom bar :5639-5690, `shouldShowBottomRefreshButton` and
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
-// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the "N / M" page bubble of SwiftHFR is kept, but only at the
-// end of the page, with the bottom refresh (operator, #820, 2026-11-15); the top refresh stays and the bottom one is the same
-// button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times; "Page …" opens the page sheet (`ReaderPageSheet`); under a
-// visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's readers since #431 hid it in the others,
-// #649) the controls are a strip above it, as the lists' pager (#565); at the end of a page the bubble is its own pill between
+// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the "N / M" page bubble of SwiftHFR (#820, 2026-11-15) is off by
+// default since #1690 (operator, 2026-12-07) and comes back with Réglages › Expérimental › « Pastille de page »
+// (`Experimental/PageBubble/`): then only at the end of the page, with the bottom refresh; the top refresh stays and the bottom one
+// is the same button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times when it is on; "Page …" opens the page
+// sheet (`ReaderPageSheet`); under a visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's
+// readers since #431 hid it in the others, #649) the controls are a strip above it, as the lists' pager (#565); at the end of a
+// page the bubble is its own pill between
 // ‹ › and refresh + reply (operator, #961); where the iPhone Duo lays the bars in its side column (cover screen, inner screen in
 // landscape) the rail keeps ‹ › and reply only, the bubble is a pill at the bottom and the end adds no second refresh (operator,
 // #1419, #1418). GAP-060.
@@ -25,6 +27,8 @@ enum ReaderBottomBar {
         var showsReply = true
         /// Where the controls go; the one input, with the end of the page, of what each container holds (`bar`, `strip`).
         var placement: Placement = .bottomBar
+        /// Réglages › Expérimental › « Pastille de page » is on (#1690): the bubble can come, and the rail's strip keeps its height.
+        var offersPageBubble = false
 
         /// The three pills, left to right (#961): ‹ › on the left, the "N / M" bubble alone and centred, refresh and reply on
         /// the right. An empty pill is not drawn, and the bubble keeps its own pill with or without the others.
@@ -59,7 +63,8 @@ enum ReaderBottomBar {
         /// The strip keeps one height whatever it holds (#1419): beside a side column it holds only the bubble, which the end
         /// brings, and the page's end is measured above the strip, so a strip that came with the bubble moved the end it
         /// depends on. The other strip (#649) holds ‹ › at all times, one row high. The system bar has one height by itself.
-        var stripKeepsHeight: Bool { placement == .rail }
+        /// EXPERIMENTAL(pageBubble, #1690): only with the option; without the bubble the rail has no strip at all.
+        var stripKeepsHeight: Bool { placement == .rail && offersPageBubble }
     }
 
     /// The controls of one container, as its three pills.
@@ -76,17 +81,21 @@ enum ReaderBottomBar {
     /// One control of the bar.
     enum Control: Hashable { case previous, next, pageBubble, refresh, reply }
 
-    /// `atPageEnd`: the page's end is on screen (legacy `isWebContentAtBottom`). VoiceOver users get the bubble everywhere:
-    /// hiding it is visual only (#820).
+    /// `atPageEnd`: the page's end is on screen (legacy `isWebContentAtBottom`). With the bubble option on, VoiceOver users get
+    /// the bubble everywhere: hiding it is visual only (#820).
     /// In the side rail (`placement` `.rail`, #1418) no second « Actualiser » comes at the end: the top one is in the same column.
     /// The one place that decides what the end of the page adds, and to which container (`State.bar`, `State.strip`).
+    /// `pageBubble`: Réglages › Expérimental › « Pastille de page » (#1690), off by default.
     static func state(
-        currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true, placement: Placement = .bottomBar
+        currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true, placement: Placement = .bottomBar,
+        pageBubble: Bool = false
     ) -> State {
         return State(
-            showsPageBubble: atPageEnd || voiceOver, showsRefresh: atPageEnd && placement != .rail,
+            // EXPERIMENTAL(pageBubble, #1690): replaces « atPageEnd || voiceOver », which drew the bubble for everyone.
+            showsPageBubble: PageBubbleOption.shows(isOn: pageBubble, atPageEnd: atPageEnd, voiceOver: voiceOver),
+            showsRefresh: atPageEnd && placement != .rail,
             canGoPrevious: currentPage > 1, canGoNext: currentPage < maxPage,
-            showsReply: showsReply, placement: placement
+            showsReply: showsReply, placement: placement, offersPageBubble: pageBubble
         )
     }
 
@@ -106,6 +115,19 @@ enum ReaderBottomBar {
     }
 }
 
+extension ToolbarContent {
+    /// `visibilityPriority(.high)` where the system has it (iOS 27.0+, LOT-186); on iOS 26 the item keeps the default priority (#1688).
+    fileprivate func highVisibilityPriority() -> some ToolbarContent {
+        // Explicit returns (SE-0360), not a builder: ToolbarContentBuilder's `buildLimitedAvailability` only takes
+        // `CustomizableToolbarContent`, and the iOS 27 type must not leak into the iOS 26 signature.
+        // `#if IOS27_SDK` (Shared.xcconfig, #1740): the iOS 26 SDK does not declare `visibilityPriority`.
+        #if IOS27_SDK
+        if #available(iOS 27, *) { return visibilityPriority(.high) }
+        #endif
+        return self
+    }
+}
+
 /// The reader's bottom controls as system bottom-bar items (Liquid Glass over the page; in the system's side column on the
 /// iPhone Duo): draws `State.bar`, nothing of its own.
 struct ReaderPageControls: ToolbarContent {
@@ -117,15 +139,15 @@ struct ReaderPageControls: ToolbarContent {
             let bar = state.bar
             if state.separatesArrows {
                 ToolbarItem(placement: .bottomBar) { buttons.view(for: .previous, page: page, state: state) }
-                    .visibilityPriority(.high)
+                    .highVisibilityPriority()
                 ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) { buttons.view(for: .next, page: page, state: state) }
-                    .visibilityPriority(.high)
+                    .highVisibilityPriority()
             } else {
                 ToolbarItemGroup(placement: .bottomBar) {
                     ForEach(bar.leading, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
-                .visibilityPriority(.high)
+                .highVisibilityPriority()
             }
             // Flexible spacers split the glass into one pill per group (#961). The system bar centres the bubble between its two
             // neighbours, not on the screen, and at the end of a page the left side is two pills against one on the right: expect
@@ -142,22 +164,24 @@ struct ReaderPageControls: ToolbarContent {
                 ToolbarItemGroup(placement: .bottomBar) {
                     ForEach(bar.trailing, id: \.self) { buttons.view(for: $0, page: page, state: state) }
                 }
-                .visibilityPriority(.high)
+                .highVisibilityPriority()
             }
         }
     }
 }
 
-/// The glass strip under the page: draws `State.strip` (every pill above a visible tab bar, #649; the "N / M" bubble alone beside
-/// a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`. Under an open docked
-/// composer it is gone, kept height included, as the system bar is (#1569): it sat between the bar and the keyboard, a band of
-/// 52 pt on the iPhone Duo's cover screen.
+/// The glass strip under the page: draws `State.strip` (every pill above a visible tab bar, #649; the "N / M" bubble alone (with the
+/// option, #1690) beside a side column, #1419; nothing under the system bottom bar), at one height when `State.stripKeepsHeight`.
+/// Under an open docked composer it is gone, kept height included, as the system bar is (#1569): it sat between the bar and the
+/// keyboard, a band of 52 pt on the iPhone Duo's cover screen.
 struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
     /// The strip's height when it keeps one, whatever it shows: a glass pill of body text with its margin.
     @ScaledMetric(relativeTo: .body) private var keptHeight: CGFloat = 44
     /// Réglages › Expérimental (#903); nil keeps each option's default.
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
+    @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
     @Environment(\.themeAppearance) private var appearance
 
     /// What lies behind the strip (#1622): the reader's page colour for the theme, the one the web view's layer shows
@@ -169,7 +193,7 @@ struct ReaderPageStrip: View {
     var body: some View {
         // EXPERIMENTAL(modernComposer, #904): replaces the strip by the docked composer while it is open (#1569).
         if ReaderComposerGuard.hidesBottomBar(
-            placement: .reader(experimental: experimental), composerIsOpen: buttons.model.suspendsPageInteractions
+            placement: .reader(experimental: experimental, rootIdiom: rootIdiom), composerIsOpen: buttons.model.suspendsPageInteractions
         ) {
             EmptyView()
         } else if let page = buttons.model.page, buttons.state(page).stripKeepsHeight {
@@ -222,11 +246,13 @@ struct ReaderPageButtons {
     let refresh: @MainActor () async -> Void
     /// Where the controls go: in the side rail the end of the page adds no second refresh (#1418).
     var placement: ReaderBottomBar.Placement = .bottomBar
+    /// Réglages › Expérimental › « Pastille de page » is on (#1690).
+    var pageBubble = false
 
     func state(_ page: ReaderPage) -> ReaderBottomBar.State {
         ReaderBottomBar.state(
             currentPage: page.currentPage, maxPage: page.maxPage, atPageEnd: atPageEnd, voiceOver: voiceOver,
-            showsReply: replyButton != nil, placement: placement
+            showsReply: replyButton != nil, placement: placement, pageBubble: pageBubble
         )
     }
 
@@ -286,20 +312,6 @@ struct ReaderPageButtons {
             Button(button.title, systemImage: button.symbol) { Task { await model.requestReply() } }
                 .disabled(model.isLoadingQuote || model.suspendsPageInteractions)
         }
-    }
-
-    /// The "N / M" bubble and its page menu; nothing to choose on a single page.
-    func bubble(_ page: ReaderPage) -> some View {
-        Menu {
-            ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: askPage)
-        } label: {
-            // A page loading shows here, as the shipped page bar did.
-            if model.isLoading { ProgressView() } else { Text("\(page.currentPage) / \(page.maxPage)").monospacedDigit() }
-        }
-        // Under an open composer the page ignores its taps (#653): the menu stays shut.
-        .disabled(page.maxPage <= 1 || model.suspendsPageInteractions)
-        .accessibilityLabel("Page \(page.currentPage) sur \(page.maxPage)")
-        .accessibilityHint("Choisir une page")
     }
 }
 

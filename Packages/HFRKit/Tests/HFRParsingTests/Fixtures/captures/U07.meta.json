@@ -1,0 +1,22 @@
+{
+  "id": "U07",
+  "account": "anon",
+  "method": "POST",
+  "url_template": "https://img3.super-h.fr/api/1/upload",
+  "url": "https://img3.super-h.fr/api/1/upload",
+  "final_url": "https://img3.super-h.fr/api/1/upload",
+  "status": 200,
+  "content_type": "application/json; charset=UTF-8",
+  "date": "Tue, 08 Dec 2026 05:36:38 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "PHPSESSID"
+  ],
+  "request_fields": [
+    "source",
+    "expiration"
+  ],
+  "note": "Chevereto API upload, FEAT-022 W1: expiration=PT5M, key in the X-API-Key header, URL without trailing slash; header value redacted, 2026-12-08 (#1752); delete_hash, delete token and image id redacted",
+  "file": "U07-rehost-upload-header-pt5m.json",
+  "private": false
+}

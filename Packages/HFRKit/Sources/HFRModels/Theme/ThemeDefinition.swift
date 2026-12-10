@@ -4,6 +4,8 @@ import Foundation
 public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     /// The id of the Legacy theme: today's app (LOT-121/122). Its file carries no tokens and the engine overrides nothing.
     public static let legacyID = "legacy"
+    /// The theme of a device with nothing stored (#1663, operator 2026-12-04): « OG clair », the web forum's light skin.
+    public static let defaultID = "og-clair"
 
     /// The text style family the theme asks for.
     public enum FontDesign: String, Sendable, Hashable, Decodable {
@@ -51,6 +53,8 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public let credit: String?
     /// How the app's native lists are drawn under this theme (LOT-193).
     public let listStyle: ListStyle
+    /// The accent tint, in percent, of the reader's ordinary modern message header (#1829): 1 unless the theme file says otherwise.
+    public let readerHeaderTint: Int
     /// The text design of the whole app.
     public let fontDesign: FontDesign
     /// Decorations id (THEMES.md §4, LOT-166), or nil.
@@ -61,7 +65,8 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     /// Creates a theme; `variants` may be nil only for `legacyID`.
     public init(
         id: String, name: String, family: String, author: String?, credit: String? = nil, fontDesign: FontDesign = .default,
-        decorations: String? = nil, listStyle: ListStyle = .standard, variants: Variants?
+        decorations: String? = nil, listStyle: ListStyle = .standard,
+        readerHeaderTint: Int = 1, variants: Variants?
     ) {
         self.id = id
         self.name = name
@@ -69,6 +74,7 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
         self.author = author
         self.credit = credit
         self.listStyle = listStyle
+        self.readerHeaderTint = readerHeaderTint
         self.fontDesign = fontDesign
         self.decorations = decorations
         self.variants = variants
@@ -84,7 +90,17 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public var isLegacy: Bool { id == Self.legacyID }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, family, author, credit, fontDesign, decorations, listStyle, variants
+        case id, name, family, author, credit, fontDesign, decorations, listStyle, readerHeaderTint, variants
+    }
+
+    private static func decodeHeaderTint(_ container: KeyedDecodingContainer<CodingKeys>) throws -> Int {
+        let tint = try container.decodeIfPresent(Int.self, forKey: .readerHeaderTint) ?? 1
+        guard (0...100).contains(tint) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .readerHeaderTint, in: container, debugDescription: "readerHeaderTint is a percent: \(tint)"
+            )
+        }
+        return tint
     }
 
     private enum VariantKeys: String, CodingKey {
@@ -94,7 +110,9 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let names = try decoder.container(keyedBy: ThemeFileKey.self)
-        let keys: Set = ["id", "name", "family", "author", "credit", "fontDesign", "decorations", "listStyle", "variants"]
+        let keys: Set = [
+            "id", "name", "family", "author", "credit", "fontDesign", "decorations", "listStyle", "readerHeaderTint", "variants"
+        ]
         try ThemeFileKey.refuseUnknown(in: names, known: keys, what: "key")
         id = try container.decode(String.self, forKey: .id)
         guard id.range(of: #"^[a-z0-9]+(-[a-z0-9]+)*$"#, options: .regularExpression) != nil else {
@@ -105,6 +123,7 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
         author = try container.decodeIfPresent(String.self, forKey: .author)
         credit = try container.decodeIfPresent(String.self, forKey: .credit)
         listStyle = try container.decodeIfPresent(ListStyle.self, forKey: .listStyle) ?? .standard
+        readerHeaderTint = try Self.decodeHeaderTint(container)
         fontDesign = try container.decodeIfPresent(FontDesign.self, forKey: .fontDesign) ?? .default
         decorations = try container.decodeIfPresent(String.self, forKey: .decorations)
         guard container.contains(.variants), try !container.decodeNil(forKey: .variants) else {

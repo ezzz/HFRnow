@@ -120,7 +120,7 @@ enum TopicHTMLBuilder {
         html += " aria-label=\"\(label)\">\n"
         if visibility == .blocked { html += Self.blockedSummary(author: author, hidesAuthor: hidesAuthor) }
         html += header(of: message, author: author, date: date, options: options)
-        if message.isContinuation { html += "<p class=\"continuation-note\">Reprise du message précédent</p>\n" }
+        // No « Reprise du message précédent » line of ours (#1678): the copied block opens with HFR's own bold one, as in legacy.
         if message.isDeleted { html += "<p class=\"deleted-note\">Message supprimé</p>\n" }
         // Body markup context only (LOT-034 contract).
         let content = QuoteMarkup.annotate(message.content.html, quotes: message.quotes, policy: options.visibility)
@@ -235,7 +235,8 @@ enum TopicHTMLBuilder {
     /// one, byte for byte (the reader tells the card from its link by it; the app opens it over `https`); the thumbnail comes from the
     /// video id.
     private static func videoCards(of message: ReaderMessage) -> String {
-        guard let cards = try? YouTubeLinkDetector.cards(inNormalizedHTML: message.content.html), !cards.isEmpty else { return "" }
+        let cards = message.videoCards
+        guard !cards.isEmpty else { return "" }
         var html = "<div class=\"videolinks\">"
         for card in cards {
             let address = HTMLEscaping.text(card.postedAddress)

@@ -12,6 +12,13 @@ final class HostedHangWatchdog: @unchecked Sendable {
     private var beat = Date()
     private var stopped = false
 
+    /// What the watching thread reads under the lock.
+    private struct Snapshot {
+        let done: Bool
+        let step: String
+        let silence: TimeInterval
+    }
+
     init(tag: String) { self.tag = tag }
 
     func mark(_ name: String) {
@@ -34,10 +41,14 @@ final class HostedHangWatchdog: @unchecked Sendable {
         Thread.detachNewThread { [self] in
             while true {
                 Thread.sleep(forTimeInterval: 1)
-                let (done, step, silence) = lock.withLock { (stopped, step, Date().timeIntervalSince(beat)) }
-                if done { return }
-                if silence > limit {
-                    let message = "[\(tag)] HANG: main actor silent \(Int(silence)) s after '\(step)'"
+                // Named and typed, with no local called `step`: `let (done, step, silence) = lock.withLock { (stopped, step, …) }` reads
+                // its own new `step` in its initialiser, which Xcode 26's compiler cannot even diagnose (#1740).
+                let snapshot: Snapshot = lock.withLock {
+                    Snapshot(done: self.stopped, step: self.step, silence: Date().timeIntervalSince(self.beat))
+                }
+                if snapshot.done { return }
+                if snapshot.silence > limit {
+                    let message = "[\(tag)] HANG: main actor silent \(Int(snapshot.silence)) s after '\(snapshot.step)'"
                     FileHandle.standardError.write(Data((message + "\n").utf8))
                     fatalError(message)
                 }

@@ -3,6 +3,7 @@
 #
 #   scripts/mac-ci.sh 1608            # run, print the result line
 #   scripts/mac-ci.sh 1608 --post     # run App and engine jobs, post the result comment and the two commit statuses
+#   scripts/mac-ci.sh --ref dev-swift [--post]   # the same jobs on the origin/dev-swift tip as it is (#1755), no PR comment
 #
 # TEMPORARY WORKAROUND, NOT THE NORM (operator, 2026-12-02): used only when GitHub's hosted macOS runners fail on
 # infrastructure (« not acquired », lost or stalled runner) on an approved PR. No required check is skipped (#1632): with
@@ -13,6 +14,9 @@
 # What it does: refuses a fork PR, a closed PR or one not based on dev-swift; builds a clean detached worktree at the
 # PR's head with dev-swift merged in (as CI's merge ref has it); runs the CI App job's commands, flags included, on a
 # fresh simulator of its own (fixed device type, #1668), then the generic Release build; refuses to report when the PR's head moved during the run.
+# --ref dev-swift (#1755) validates the tip of dev-swift instead of a PR: no merge, no PR comment; with --post it posts the
+# two statuses on that sha (refused, exit 4, when the tip moved during the run) and re-runs the failed jobs of that sha's
+# push workflow run, so the gate jobs re-read the statuses and the README CI badge turns green.
 # With --post it also runs the CI engine job (swift test on HFRKit, the iOS Simulator build of HFRKit-Package), posts the
 # result comment, then one commit status per context on the validated sha (never on a moved head, re-read right before).
 # It builds without the keys file, exactly as CI does (operator, 2026-12-02, #1624): xcodebuild writes every build
@@ -54,6 +58,7 @@ refuse() { ko "$*"; exit 2; }
 usage() {
   cat <<'EOF'
 Usage: scripts/mac-ci.sh <PR number> [--post] [--keep] [--ignore-load]
+       scripts/mac-ci.sh --ref dev-swift [--post] [--keep] [--ignore-load]
 
 Runs the CI "App build + tests" job of a pull request on this Mac and prints one result line:
   Local App run: #PR head <sha> — <N> passed / <F> failed, Release build OK|FAILED, Xcode <version>, simulator <device> iOS <runtime>, <date>
@@ -65,6 +70,9 @@ Options:
   --post          also run the engine job (swift test on HFRKit + iOS Simulator build), post the result as a comment on
                   the PR, then post the commit statuses app-tests/mac and engine-tests/mac (state success|failure,
                   target = the comment) on the exact head sha validated; nothing is posted if the head moved
+  --ref dev-swift validate the current origin/dev-swift tip as it is (no merge) instead of a PR (#1755): same App and engine
+                  jobs; --post posts the two statuses on that sha (no PR comment), then re-runs the failed jobs of that
+                  sha's push workflow run (gh run rerun --failed); refused (exit 4) when the tip moved during the run
   --keep          keep the worktree and DerivedData (default: removed after the run; logs are kept)
   --ignore-load   run even if the 1-minute load is >= 8 or free memory < 30 %
   -h, --help      this help
@@ -74,24 +82,31 @@ MAC_CI_ENGINE_TIMEOUT_MIN (default 30),
 MAC_CI_DEVICE_TYPE (simulator device type, default com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro; the run uses it on the
 newest plain iOS-27-<minor> runtime, not CI's order-dependent pick).
 Exit status: 0 green, 1 tests or a build failed (wins over 3, the warning still prints), 2 refused (nothing reported),
-3 green but the comment or a status could not be posted.
+3 green but the comment, a status or the workflow re-run could not be posted,
+4 (--ref only) the dev-swift tip moved during the run: nothing posted, validate the new tip.
 EOF
 }
 
-PR=""; POST=0; KEEP=0; IGNORE_LOAD=0
+PR=""; REF_NAME=""; POST=0; KEEP=0; IGNORE_LOAD=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --post) POST=1; shift ;;
     --keep) KEEP=1; shift ;;
     --ignore-load) IGNORE_LOAD=1; shift ;;
+    --ref) [ $# -ge 2 ] || refuse "--ref needs a branch name."; REF_NAME="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     -*) usage >&2; refuse "Unknown option: $1" ;;
     *) [ -z "$PR" ] || refuse "One PR number only."; PR="$1"; shift ;;
   esac
 done
-case "$PR" in
-  ''|*[!0-9]*) usage >&2; refuse "Give a PR number." ;;
-esac
+if [ -n "$REF_NAME" ]; then
+  [ "$REF_NAME" = "dev-swift" ] || refuse "--ref takes dev-swift only."
+  [ -z "$PR" ] || refuse "Give a PR number or --ref dev-swift, not both."
+else
+  case "$PR" in
+    ''|*[!0-9]*) usage >&2; refuse "Give a PR number." ;;
+  esac
+fi
 
 for tool in git gh xcodebuild xcrun python3; do
   command -v "$tool" >/dev/null 2>&1 || refuse "$tool not found on PATH."
@@ -110,20 +125,30 @@ if [ "$IGNORE_LOAD" -eq 0 ]; then
 fi
 
 # ---------------------------------------------------------------- the pull request
-pr_field() { gh pr view "$PR" --repo "$REPO" --json "$1" --jq ".$1"; }
-info "Reading #$PR on $REPO"
-[ "$(pr_field isCrossRepository)" = "false" ] || refuse "#$PR comes from a fork: a local run never builds a fork's code."
-[ "$(pr_field state)" = "OPEN" ] || refuse "#$PR is not open."
-[ "$(pr_field baseRefName)" = "$BASE_BRANCH" ] || refuse "#$PR does not target $BASE_BRANCH."
-HEAD_SHA="$(pr_field headRefOid)"
+# The thing validated: a PR (default) or the dev-swift tip (--ref, #1755). TAG names it in the work folder, the simulator and refs.
+if [ -n "$REF_NAME" ]; then
+  TAG="devswift"; LABEL="$REF_NAME"
+  # The tip, read from GitHub (the local clone may be stale).
+  pr_field() { gh api "repos/$REPO/branches/$REF_NAME" --jq '.commit.sha'; }
+  info "Reading $REF_NAME on $REPO"
+  HEAD_SHA="$(pr_field)" || refuse "Cannot read the $REF_NAME tip (gh)."
+else
+  TAG="pr$PR"; LABEL="#$PR"
+  pr_field() { gh pr view "$PR" --repo "$REPO" --json "$1" --jq ".$1"; }
+  info "Reading #$PR on $REPO"
+  [ "$(pr_field isCrossRepository)" = "false" ] || refuse "#$PR comes from a fork: a local run never builds a fork's code."
+  [ "$(pr_field state)" = "OPEN" ] || refuse "#$PR is not open."
+  [ "$(pr_field baseRefName)" = "$BASE_BRANCH" ] || refuse "#$PR does not target $BASE_BRANCH."
+  HEAD_SHA="$(pr_field headRefOid)"
+fi
 case "$HEAD_SHA" in
-  *[!0-9a-f]*|'') refuse "Unexpected head sha for #$PR." ;;
+  *[!0-9a-f]*|'') refuse "Unexpected head sha for $LABEL." ;;
 esac
 SHORT="${HEAD_SHA:0:8}"
 
-WORK="${MAC_CI_DIR:-$ROOT/build/mac-ci}/pr$PR-$SHORT"
+WORK="${MAC_CI_DIR:-$ROOT/build/mac-ci}/$TAG-$SHORT"
 WT="$WORK/worktree"; DD="$WORK/DerivedData"; LOGS="$WORK/logs"; RESULT="$WORK/tests.xcresult"
-PR_REF="refs/mac-ci/pr$PR"
+PR_REF="refs/mac-ci/$TAG"
 [ ! -e "$WT" ] || refuse "$WT already exists: remove it (git worktree remove --force) or wait for the other run."
 mkdir -p "$LOGS"
 chmod 700 "$WORK"
@@ -153,14 +178,21 @@ trap cleanup EXIT
 trap 'ko "Interrupted."; exit 130' INT TERM
 
 info "Fetching the head and $BASE_BRANCH"
-git -C "$ROOT" fetch --quiet origin "+refs/pull/$PR/head:$PR_REF" "$BASE_BRANCH"
-[ "$(git -C "$ROOT" rev-parse "$PR_REF")" = "$HEAD_SHA" ] || refuse "#$PR's head moved while fetching: run again."
-BASE_SHA="$(git -C "$ROOT" rev-parse "origin/$BASE_BRANCH")"
-git -C "$ROOT" worktree add --quiet --detach "$WT" "$HEAD_SHA"
-# CI tests the PR merged into its base (refs/pull/N/merge): do the same, locally, without touching any branch.
-git -C "$WT" -c user.name=mac-ci -c user.email=mac-ci@invalid merge --quiet --no-edit --no-ff "$BASE_SHA" >"$LOGS/merge.log" 2>&1 \
-  || refuse "#$PR does not merge cleanly into $BASE_BRANCH ${BASE_SHA:0:8}: the author merges $BASE_BRANCH first."
-ok "Worktree at ${SHORT} + $BASE_BRANCH ${BASE_SHA:0:8}"
+if [ -n "$REF_NAME" ]; then
+  git -C "$ROOT" fetch --quiet origin "+refs/heads/$REF_NAME:$PR_REF"
+  [ "$(git -C "$ROOT" rev-parse "$PR_REF")" = "$HEAD_SHA" ] || refuse "$LABEL moved while fetching: run again."
+  git -C "$ROOT" worktree add --quiet --detach "$WT" "$HEAD_SHA"
+  ok "Worktree at $REF_NAME ${SHORT} (no merge)"
+else
+  git -C "$ROOT" fetch --quiet origin "+refs/pull/$PR/head:$PR_REF" "$BASE_BRANCH"
+  [ "$(git -C "$ROOT" rev-parse "$PR_REF")" = "$HEAD_SHA" ] || refuse "#$PR's head moved while fetching: run again."
+  BASE_SHA="$(git -C "$ROOT" rev-parse "origin/$BASE_BRANCH")"
+  git -C "$ROOT" worktree add --quiet --detach "$WT" "$HEAD_SHA"
+  # CI tests the PR merged into its base (refs/pull/N/merge): do the same, locally, without touching any branch.
+  git -C "$WT" -c user.name=mac-ci -c user.email=mac-ci@invalid merge --quiet --no-edit --no-ff "$BASE_SHA" >"$LOGS/merge.log" 2>&1 \
+    || refuse "#$PR does not merge cleanly into $BASE_BRANCH ${BASE_SHA:0:8}: the author merges $BASE_BRANCH first."
+  ok "Worktree at ${SHORT} + $BASE_BRANCH ${BASE_SHA:0:8}"
+fi
 
 # ---------------------------------------------------------------- simulator
 # A FIXED device type on the newest plain iOS 27 runtime (#1668). It no longer mirrors ci.yml's pick (« the first iPhone
@@ -192,9 +224,9 @@ if best is None:
 print(best[1])
 ')" || refuse "No available iOS 27 runtime (iOS-27-<minor>) on this Mac (xcrun simctl list runtimes)."
 RUNTIME_VER="$(printf '%s' "$RUNTIME_ID" | sed -E 's/.*\.iOS-([0-9]+)-([0-9]+).*/\1.\2/')"
-SIM_ID="$(xcrun simctl create "mac-ci-pr$PR" "$DEVICE_TYPE_ID" "$RUNTIME_ID")" \
+SIM_ID="$(xcrun simctl create "mac-ci-$TAG" "$DEVICE_TYPE_ID" "$RUNTIME_ID")" \
   || refuse "Cannot create a $DEVICE_NAME on $RUNTIME_ID."
-ok "Simulator mac-ci-pr$PR ($DEVICE_NAME, iOS $RUNTIME_VER)"
+ok "Simulator mac-ci-$TAG ($DEVICE_NAME, iOS $RUNTIME_VER)"
 
 # ---------------------------------------------------------------- build and test
 XCODE_VERSION="$(xcodebuild -version | awk 'NR==1 {v=$2} /Build version/ {b=$3} END {print v " (" b ")"}')"
@@ -202,9 +234,15 @@ XCODE_VERSION="$(xcodebuild -version | awk 'NR==1 {v=$2} /Build version/ {b=$3} 
 COMMON=(-project "$PROJECT" -scheme "$SCHEME" -derivedDataPath "$DD"
         -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES)
 
+# The quarantined tests (.github/flaky-tests.txt, #1571) are skipped, as in CI; the PR's own copy of the list, when it has one.
+SKIPS=()
+if [ -f "$WT/scripts/flaky_tests.py" ]; then
+  while IFS= read -r skip; do if [ -n "$skip" ]; then SKIPS+=("$skip"); fi; done < <(cd "$WT" && python3 scripts/flaky_tests.py skip)
+fi
+
 info "Build and test (CI command, up to $TEST_TIMEOUT_MIN min; log: $LOGS/test.log)"
 rm -rf "$RESULT"
-( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO \
+( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO ${SKIPS[@]+"${SKIPS[@]}"} \
     -resultBundlePath "$RESULT" ) >"$LOGS/test.log" 2>&1 &
 BUILD_PID=$!
 deadline=$(( $(date +%s) + TEST_TIMEOUT_MIN * 60 )); TIMED_OUT=0
@@ -282,16 +320,21 @@ read_head() {
   NOW_SHA=""
   local attempt
   for attempt in 1 2 3; do
-    NOW_SHA="$(pr_field headRefOid 2>/dev/null)" || NOW_SHA=""
+    if [ -n "$REF_NAME" ]; then NOW_SHA="$(pr_field 2>/dev/null)" || NOW_SHA=""
+    else NOW_SHA="$(pr_field headRefOid 2>/dev/null)" || NOW_SHA=""; fi
     [ -z "$NOW_SHA" ] || break
     [ "$attempt" -eq 3 ] || sleep "$RETRY_SEC"
   done
 }
 read_head
-[ -n "$NOW_SHA" ] || refuse "Could not read #$PR's head after the run (gh): check it, then post by hand or run again."
-[ "$NOW_SHA" = "$HEAD_SHA" ] || refuse "#$PR's head moved during the run (was $SHORT): nothing reported, run again."
+[ -n "$NOW_SHA" ] || refuse "Could not read $LABEL's head after the run (gh): check it, then post by hand or run again."
+if [ "$NOW_SHA" != "$HEAD_SHA" ]; then
+  # A moved dev-swift tip has its own exit code (4): the queue validates the new tip instead of reading a refusal.
+  [ -z "$REF_NAME" ] || { ko "$LABEL moved during the run (was $SHORT, now ${NOW_SHA:0:8}): nothing reported, validate the new tip."; exit 4; }
+  refuse "#$PR's head moved during the run (was $SHORT): nothing reported, run again."
+fi
 
-LINE="Local App run: #$PR head $SHORT — $PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator $DEVICE_NAME iOS $RUNTIME_VER, $(date -u +%Y-%m-%d)"
+LINE="Local App run: $LABEL head $SHORT — $PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator $DEVICE_NAME iOS $RUNTIME_VER, $(date -u +%Y-%m-%d)"
 if [ "$TIMED_OUT" -eq 1 ]; then LINE="$LINE. Test step stopped at $TEST_TIMEOUT_MIN min"
 elif [ "$PASSED" = "?" ]; then LINE="$LINE. Result bundle unreadable (test step exit $TEST_RC)"
 elif [ "$TEST_RC" -ne 0 ] && [ "$FAILED" = "0" ]; then LINE="$LINE. Test step failed (exit $TEST_RC) with no failed test: build or launch error"; fi
@@ -304,7 +347,7 @@ GREEN=0
 APP_GREEN="$GREEN"
 ENGINE_LINE=""
 if [ "$POST" -eq 1 ]; then
-  ENGINE_LINE="Local engine run: #$PR head $SHORT — swift test $ENGINE_TEST, iOS 27 simulator build $ENGINE_BUILD, Xcode $XCODE_VERSION"
+  ENGINE_LINE="Local engine run: $LABEL head $SHORT — swift test $ENGINE_TEST, iOS 27 simulator build $ENGINE_BUILD, Xcode $XCODE_VERSION"
   if [ "$ENGINE_GREEN" -eq 1 ]; then ok "$ENGINE_LINE"; else ko "$ENGINE_LINE"; GREEN=0; fi
 fi
 if [ "$APP_GREEN" -eq 1 ]; then ok "$LINE"; else ko "$LINE"; fi
@@ -315,10 +358,58 @@ post_status() {  # <sha> <context> <success|failure> <description> <target url>
   gh api -X POST "repos/$REPO/statuses/$1" -f "state=$3" -f "context=$2" -f "description=$desc" -f "target_url=$5" >/dev/null
 }
 
+# dev-swift mode: the push workflow run of the validated sha. Sets RUN_ID/RUN_URL ("" if none yet); a gh failure is an error.
+find_push_run() {
+  local line
+  line="$(gh run list --repo "$REPO" --workflow ci.yml --branch "$REF_NAME" --event push --commit "$HEAD_SHA" --limit 1 \
+    --json databaseId,url --jq '.[0] | "\(.databaseId) \(.url)"' 2>/dev/null)" || return 1
+  case "$line" in
+    [0-9]*" https://"*) RUN_ID="${line%% *}"; RUN_URL="${line#* }" ;;
+    *) RUN_ID=""; RUN_URL="" ;;
+  esac
+}
+
 POST_RC=0
-if [ "$POST" -eq 1 ]; then
+if [ "$POST" -eq 1 ] && [ -n "$REF_NAME" ]; then
+  # No PR comment: the statuses link to the push run (the commit page when it is not found).
+  RUN_ID=""; RUN_URL=""
+  find_push_run || warn "Could not list the $REF_NAME push runs of ${SHORT} (gh)."
+  TARGET_URL="${RUN_URL:-https://github.com/$REPO/commit/$HEAD_SHA}"
+  # Never a status on a moved tip: read it again right before posting.
+  read_head
+  if [ -z "$NOW_SHA" ]; then
+    warn "Could not read the $REF_NAME tip before posting the statuses (gh): no status posted. Run again."
+    POST_RC=3
+  elif [ "$NOW_SHA" != "$HEAD_SHA" ]; then
+    ko "$LABEL moved to ${NOW_SHA:0:8} (validated $SHORT): no status posted, validate the new tip."
+    exit 4
+  else
+    app_state=failure; [ "$APP_GREEN" -eq 1 ] && app_state=success
+    eng_state=failure; [ "$ENGINE_GREEN" -eq 1 ] && eng_state=success
+    app_desc="$PASSED passed / $FAILED failed, Release build $RELEASE, Xcode $XCODE_VERSION, simulator $DEVICE_NAME iOS $RUNTIME_VER"
+    [ "$TIMED_OUT" -eq 0 ] || app_desc="$app_desc, test step timed out"
+    eng_desc="swift test $ENGINE_TEST, iOS 27 simulator build $ENGINE_BUILD, Xcode $XCODE_VERSION"
+    if post_status "$HEAD_SHA" "$CTX_APP" "$app_state" "$app_desc" "$TARGET_URL" \
+       && post_status "$HEAD_SHA" "$CTX_ENGINE" "$eng_state" "$eng_desc" "$TARGET_URL"; then
+      ok "Statuses posted on ${SHORT}: $CTX_APP $app_state, $CTX_ENGINE $eng_state"
+      # The gate jobs of the push run read the statuses when they run: re-run the failed jobs so they read these ones.
+      if [ -z "$RUN_ID" ]; then
+        warn "No push workflow run of ${SHORT} on $REF_NAME yet: nothing to re-run (re-run its failed jobs by hand once it exists)."
+        POST_RC=3
+      elif gh run rerun "$RUN_ID" --repo "$REPO" --failed >/dev/null 2>&1; then
+        ok "Re-ran the failed jobs of the push run $RUN_URL"
+      else
+        warn "Could not re-run the failed jobs of $RUN_URL (still in progress, or gh failed): re-run them by hand."
+        POST_RC=3
+      fi
+    else
+      warn "Posting a commit status failed (gh): check ${SHORT}'s statuses, post by hand or run again."
+      POST_RC=3
+    fi
+  fi
+elif [ "$POST" -eq 1 ]; then
   body="$LINE"$'\n'"$ENGINE_LINE"$'\n\n'"Temporary workaround (\`scripts/mac-ci.sh\`, #1623, #1632): no required check is skipped; the Mac's commit statuses on this head satisfy the CI jobs only while the operator has switched the workaround on (.github/mac-ci-workaround)."
-  # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIEL); a human's does not.
+  # An agent's comment carries the Claude Code footer (AGENTS.md, harness ESSENTIALS); a human's does not.
   [ -z "${CLAUDECODE:-}" ] || body="$body$FOOTER_CLAUDE"
   if COMMENT_URL="$(gh pr comment "$PR" --repo "$REPO" --body "$body")" && COMMENT_URL="$(printf '%s\n' "$COMMENT_URL" | tail -n 1)"; then
     ok "Posted on #$PR"

@@ -7,7 +7,7 @@ import Testing
 /// The row actions of the lists (LOT-125): "Lu" stays local until the next load, "Supprimer" acts only on HFR's confirmation.
 @MainActor
 struct TopicRowActionsTests {
-    private func favoritesList(
+    func favoritesList(
         _ topics: [TopicSummary], writer: FakeFlagWriter? = FakeFlagWriter(), source: TopicSource = .flagged
     ) async -> (TopicListModel, FakeDataSource) {
         let data = FakeDataSource()
@@ -20,7 +20,7 @@ struct TopicRowActionsTests {
         return (model, data)
     }
 
-    private func forumList(
+    func forumList(
         _ topics: [TopicSummary], writer: FakeFlagWriter = FakeFlagWriter()
     ) async -> (TopicListModel, FakeDataSource) {
         let data = FakeDataSource()
@@ -33,7 +33,7 @@ struct TopicRowActionsTests {
         return (model, data)
     }
 
-    private func titles(_ model: TopicListModel) -> [String] { model.displayedGroups.flatMap(\.topics).map(\.title) }
+    func titles(_ model: TopicListModel) -> [String] { model.displayedGroups.flatMap(\.topics).map(\.title) }
 
     @Test func luShowsAnUnreadForumRowReadSendsNothingAndLastsUntilTheNextLoad() async {
         let writer = FakeFlagWriter()
@@ -45,16 +45,6 @@ struct TopicRowActionsTests {
         #expect(writer.removed.isEmpty && writer.added.isEmpty)
         await model.refresh()
         #expect(!model.isRead(topic))
-    }
-
-    /// The favourites parser gives every flags and favourites row `.unknown` (LOT-024): no read mark, so nothing for "Lu" to clear.
-    @Test func luIsNotOfferedOnAFavouritesRowWithoutReadMark() async {
-        let topic = flaggedTopic(1)
-        let (model, _) = await favoritesList([topic])
-        #expect(!model.canMarkRead(topic))
-        model.markRead(topic)
-        #expect(!model.isMarkedRead(topic))
-        #expect(model.canRemoveFlag(topic))
     }
 
     @Test func aFailedLoadKeepsTheLocalMarks() async {
@@ -235,7 +225,7 @@ struct TopicRowActionsTests {
     }
 
     /// #1162: the context menu hides "Supprimer" while the removal runs (the swipe button keeps its disabled state) and shows it
-    /// again after; "Filtrer les posts" is hidden while a filter run is busy and absent off Favoris.
+    /// again after; "Filtrer les posts" stays offered on the flags list and is hidden only while a filter run is busy.
     @Test(.timeLimit(.minutes(1))) func theContextMenuHidesWhatCannotRunInsteadOfDimmingIt() async {
         let writer = FakeFlagWriter()
         let gate = AsyncGate()
@@ -252,15 +242,23 @@ struct TopicRowActionsTests {
         #expect(!model.menuOffersRemove(topic), "the menu entry is gone while it runs")
         await gate.open()
         await removal.value
-        #expect(!model.menuOffersFilter(flaggedTopic(2), filterIsBusy: false), "absent off Favoris (this list is Drapeaux)")
+        #expect(model.menuOffersFilter(flaggedTopic(2), filterIsBusy: false), "offered on Drapeaux & Favoris too (#1709)")
     }
 
-    /// « Filtrer les posts » is offered on a Favoris row while no filter run is busy, and left out (not dimmed) while one is.
-    @Test func theFilterEntryIsOfferedOnFavorisWhileIdleAndHiddenWhileBusy() async {
+    /// « Filtrer les posts » is offered on a row of both Favoris modes (legacy `Favorites.swift:412-434` @ 87fe0d1c, whatever
+    /// `vos_sujets`, #1709) while no filter run is busy, and left out (not dimmed) while one is; a forum list does not offer it.
+    @Test(arguments: [TopicSource.flagged, .favorites])
+    func theFilterEntryIsOfferedInBothFavorisModesWhileIdleAndHiddenWhileBusy(source: TopicSource) async {
         let topic = flaggedTopic(2)
-        let (favorites, _) = await favoritesList([topic], source: .favorites)
+        let (favorites, _) = await favoritesList([topic], source: source)
         #expect(favorites.menuOffersFilter(topic, filterIsBusy: false))
         #expect(!favorites.menuOffersFilter(topic, filterIsBusy: true), "no dimmed « Filtrer les posts »")
+    }
+
+    @Test func theFilterEntryIsNotOfferedOnAForumList() async {
+        let topic = flaggedTopic(2)
+        let (forum, _) = await forumList([topic])
+        #expect(!forum.menuOffersFilter(topic, filterIsBusy: false), "legacy's forum rows have no filter entry")
     }
 
     @Test func theNextLoadShowsHFRsStateAgain() async {

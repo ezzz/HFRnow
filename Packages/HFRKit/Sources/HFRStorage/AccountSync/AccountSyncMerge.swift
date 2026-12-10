@@ -20,10 +20,11 @@ struct AccountSyncMerge {
     var dropped: Set<String>
 
     /// Merges `local` (with this device's `stamps` and `localRemoved`) and the copy's `remote` accounts and markers; `now` decides
-    /// which `md_id` is live (#1420).
+    /// which `md_id` is live (#1420). `confirmed` is the account key whose cookies the forum has just sent (a refresh): a
+    /// same-login copy never replaces them (#1416), however far its expiry is ahead.
     init(
         local: AccountBook, stamps localStamps: [String: AccountStamp], localRemoved: [String: Date],
-        remote: [SyncedAccount], remoteRemoved: [String: Date], now: Date = Date()
+        remote: [SyncedAccount], remoteRemoved: [String: Date], now: Date = Date(), confirmed: String? = nil
     ) {
         // The first entry of each account key.
         let remoteByKey = Dictionary(remote.map { (AccountKey.make($0.account.pseudo), $0) }) { first, _ in first }
@@ -53,7 +54,9 @@ struct AccountSyncMerge {
             let fromCopy = remoteEntry.map { remote in sameLogin || localEntry.map { $0.credentialsAt <= remote.credentialsAt } ?? true }
             copyMain[key] = fromCopy == true ? remoteEntry?.account.isMain : nil
             if sameLogin, let localEntry, let remoteEntry {
-                (kept.account, account) = Self.sameLoginAccounts(local: localEntry.account, copy: remoteEntry.account)
+                (kept.account, account) = Self.sameLoginAccounts(
+                    local: localEntry.account, copy: remoteEntry.account, deviceIsConfirmed: key == confirmed
+                )
             }
             // A live `md_id` one side holds for this login is never lost to the other (#1420): only a login sets it.
             Self.keepMemberID(&kept.account.cookies, &account.cookies, sides: [localEntry, remoteEntry], now: now)
@@ -150,9 +153,15 @@ struct AccountSyncMerge {
     /// The copy's and this device's account for one login held on both sides. Each keeps its own, unless its cookies lag
     /// more than `renewalMargin` behind the other's: it then takes the other's, or it would keep (or a device bootstrapping
     /// from the copy would import) cookies past their expiry. One write or adoption per account and period, not per check.
-    private static func sameLoginAccounts(local: Account, copy: Account) -> (copy: Account, device: Account) {
+    ///
+    /// `deviceIsConfirmed` (a refresh of this very account, #1416): the cookies the forum just sent stay on the device, so a
+    /// copy that outlasts them by more than the margin cannot turn each valid check into an adoption and a new check.
+    private static func sameLoginAccounts(
+        local: Account, copy: Account, deviceIsConfirmed: Bool
+    ) -> (copy: Account, device: Account) {
         let localExpiry = loginExpiry(of: local), copyExpiry = loginExpiry(of: copy)
         if localExpiry > copyExpiry.addingTimeInterval(renewalMargin) { return (local, local) }
+        if deviceIsConfirmed { return (copy, local) }
         if copyExpiry > localExpiry.addingTimeInterval(renewalMargin) {
             // The copy's cookies, without losing a token or avatar the copy lacks (as `AccountBook.add` keeps them).
             var adopted = copy
@@ -180,7 +189,7 @@ struct AccountSyncMerge {
         return one == other
     }
 
-    private static func loginIdentity(of account: Account) -> [String: [String]] {
+    static func loginIdentity(of account: Account) -> [String: [String]] {
         var identity: [String: [String]] = [:]
         for cookie in account.cookies where loginCookies.contains(cookie.name) {
             identity[cookie.name, default: []].append(cookie.value)

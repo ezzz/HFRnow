@@ -93,6 +93,32 @@ struct MPDarkTopicPositionTests {
         #expect(try #require(fixture.list.reader(for: thread)).requested.page == 12)
     }
 
+    /// #1727: legacy's flag needs MP storage and nothing else (`MPListView.swift:354-373`, `MessagesView.swift:3582-3606` @
+    /// 87fe0d1c): with « dark topic » off, a group row shows it, opens at it and the reader moves it; what stays the option's is
+    /// the app's own position and the unread mark.
+    @Test func withTheOptionOffTheStorageFlagStillShowsOpensAndMoves() async throws {
+        let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t240", page: 2)])
+        let fixture = try await Self.make(state: .on, text: text, darkTopic: false)
+        let thread = messageThread(31, group: true, pages: 12)
+        #expect(fixture.list.flagLabel(for: thread) == "⚑ 2 / 12")
+        let reader = try #require(fixture.list.reader(for: thread))
+        #expect(reader.requested.page == 2 && reader.requested.anchor == 240)
+        // No unread mark: legacy's flag never made a row unread.
+        #expect(!fixture.list.isNotFullyRead(thread) && !fixture.list.showsUnread(thread))
+        let savesBefore = await fixture.storage.remote.calls.filter { $0 == .save }.count
+        fixture.list.selected = thread
+        await fixture.list.reached(MPReachedMessage(page: 3, lastMessage: 340), in: thread)
+        #expect(fixture.list.flagLabel(for: thread) == "⚑ 3 / 12")
+        fixture.list.selected = nil
+        await fixture.list.darkTopic.flagSend?.value
+        // The flag went to the forum copy; the app's own position was not kept.
+        let written = try MPStorageCodec.decode(await fixture.storage.remote.text)
+        #expect(MPStorageSync.flag(forThread: 31, in: written)?.href == "t340")
+        #expect(await fixture.storage.remote.calls.filter { $0 == .save }.count == savesBefore + 1)
+        #expect(await fixture.positions.positions().isEmpty)
+        #expect(!fixture.list.isNotFullyRead(thread))
+    }
+
     @Test func aOneToOneConversationKeepsLegacysBehaviour() async throws {
         let fixture = try await Self.make(state: .on)
         let thread = messageThread(30, pages: 12)

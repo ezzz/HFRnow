@@ -46,8 +46,15 @@ struct ThemedTableColors {
 }
 
 extension ThemeAppearance {
-    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all).
+    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all). Built once
+    /// per theme (#1501): two reads of one appearance, or of two equal ones, return the same colour objects.
     var listColors: ThemedListColors? {
+        // Legacy has nothing to build: no lock, no key.
+        guard themeVariants != nil else { return nil }
+        return ThemedListColorsCache.shared.colors(for: self)
+    }
+
+    func buildListColors() -> ThemedListColors? {
         guard let screen = themeColor(\.background), let row = themeColor(\.surface), let selectedRow = themeColor(\.selection),
               let separator = themeColor(\.separator),
               let text = themeColor(\.textPrimary), let secondaryText = themeColor(\.textSecondary),
@@ -78,8 +85,10 @@ extension View {
     /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
     /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
     /// `GroupOutline.swift`); a row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed.
-    func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil) -> some View {
-        modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position))
+    /// `isPressed`: a tapped row of a stack (#1679) is the system's light fill, set here: an outer row background loses to this one.
+    func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil, isPressed: Bool = false)
+        -> some View {
+        modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position, isPressed: isPressed))
     }
 
     /// A row's text under the theme (#842): `textPrimary` as the primary style and `textSecondary` as the secondary one, so
@@ -96,9 +105,10 @@ extension View {
     /// Legacy: nothing.
     func themedSectionHeader() -> some View { modifier(ThemedListText(role: .sectionHeader)) }
 
-    /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes `AccessibleColors.errorText`
-    /// (the system red measures 3.75:1 on some themes' `surface`). The system still dims it when disabled, explicit style
-    /// included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity is added here. Never on a `.plain`
+    /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes the theme's error text
+    /// (`ThemeAppearance.themeErrorText`, #1659; the system red measures 3.75:1 on some themes' `surface`). The system still
+    /// dims it when disabled, explicit style included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity
+    /// is added here. Never on a `.plain`
     /// button (the role's red does not reach its glyph), an alert, a dialog, a swipe action or a toolbar. Legacy: nothing.
     func themedDestructive() -> some View { modifier(ThemedDestructive()) }
 
@@ -107,10 +117,12 @@ extension View {
     /// aligned with the card and its text inset; the dense look keeps the plain header. Legacy: nothing.
     func themedBandHeader() -> some View { modifier(ThemedBandHeader()) }
 
-    /// The info line of a row (the last poster and date) in the table look's `meta`; unchanged otherwise (#734).
+    /// The info line of a row (the last poster and date) in the table look's `meta` (classic rows only, #1659); unchanged
+    /// otherwise (#734).
     func themedMeta() -> some View { modifier(ThemedTableText(role: .meta)) }
 
-    /// The counters of a row (the page count) in the table look's `counter`; unchanged otherwise (#734).
+    /// The counters of a row (the page count) in the table look's `counter` (classic rows only, #1659); unchanged otherwise
+    /// (#734).
     func themedCounter() -> some View { modifier(ThemedTableText(role: .counter)) }
 
     /// A screen's large title under the theme (#842): `title`, which holds 4.5:1 on `background`. Legacy: nothing.
@@ -121,11 +133,13 @@ struct ThemedListRow: ViewModifier {
     let isSelected: Bool
     var isAlternate = false
     var position: GroupRowPosition?
+    var isPressed = false
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.listLook) private var look
+    @Environment(\.colorScheme) private var scheme
 
-    /// Legacy keeps `content` as is; only a change between Legacy and a theme changes the structure, which the user asked for
-    /// (as `appScreenBackground()`), never a flip of appearance (the colours are dynamic).
+    /// Legacy keeps `content` as is, but for the values « Doux » sets on a section's rows (#1221); only a change between Legacy and
+    /// a theme changes the structure, which the user asked for (as `appScreenBackground()`), never a flip of appearance.
     @ViewBuilder func body(content: Content) -> some View {
         if let colors = appearance.listColors {
             let separator = Color(uiColor: colors.separator)
@@ -133,6 +147,13 @@ struct ThemedListRow: ViewModifier {
                 .listRowBackground(rowBackground(colors))
                 .listRowSeparatorTint(separator)
                 .listSectionSeparatorTint(separator)
+        } else if position != nil {
+            // « Doux » (#1221): the rows of a section card (`ThemedRows`), warm under that style, the system's otherwise (nil values,
+            // the dense look's clear row). A row with no `position` (the iPad sidebar, no card) keeps its content. The structure
+            // depends on `position` alone, so a style change only changes values.
+            content
+                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+                .lightStyleSeparators()
         } else {
             content
         }
@@ -140,7 +161,7 @@ struct ThemedListRow: ViewModifier {
 
     /// The row's fill, with the group outline (#1456) in the classic look, where a card exists to be outlined.
     @ViewBuilder private func rowBackground(_ colors: ThemedListColors) -> some View {
-        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, look: look)
+        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, look: look, isPressed: isPressed)
         if look == .classic, let position, let outline = appearance.groupOutlineColor {
             GroupOutlineRowBackground(fill: fill, outline: Color(uiColor: outline), position: position)
         } else {
@@ -148,10 +169,11 @@ struct ThemedListRow: ViewModifier {
         }
     }
 
-    /// A themed row's background: `selection` when selected, else `surface` in the classic look (`alternateCell` on every other
-    /// row of a table theme) and none in the dense one.
-    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook) -> Color {
-        if isSelected { return Color(uiColor: colors.selectedRow) }
+    /// A themed row's background: the system's light fill when pressed (#1679), `selection` when selected, else `surface` in the classic
+    /// look (`alternateCell` on every other row of a table theme) and none in the dense one.
+    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook, isPressed: Bool = false)
+        -> Color {
+        if isPressed || isSelected { return isPressed ? ListLook.pressedRowBackground : Color(uiColor: colors.selectedRow) }
         if isAlternate, look == .classic, let table = colors.table { return Color(uiColor: table.alternateCell) }
         return look == .dense ? DenseListLook.rowBackground : Color(uiColor: colors.row)
     }
@@ -203,14 +225,17 @@ private struct ThemedBandHeader: ViewModifier {
     }
 }
 
-/// A row's `meta` or `counter` text in the table look; the content as is for every other theme and Legacy.
+/// A row's `meta` or `counter` text in the table look's classic rows; the content as is for every other theme, Legacy and the
+/// dense look, whose rows sit on the page, where only the row text tokens are checked (#1659: OG gris's `meta` and `counter`
+/// hold on its rows, not on its mid-grey page).
 private struct ThemedTableText: ViewModifier {
     enum Role { case meta, counter }
     let role: Role
     @Environment(\.themeAppearance) private var appearance
+    @Environment(\.listLook) private var look
 
     @ViewBuilder func body(content: Content) -> some View {
-        if let table = appearance.listColors?.table {
+        if let table = appearance.listColors?.table, look == .classic {
             content.foregroundStyle(Color(uiColor: role == .meta ? table.meta : table.counter))
         } else {
             content
@@ -222,8 +247,8 @@ private struct ThemedDestructive: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
     @ViewBuilder func body(content: Content) -> some View {
-        if appearance.listColors != nil {
-            content.foregroundStyle(AccessibleColors.errorText)
+        if appearance.listColors != nil, let error = appearance.themeErrorText {
+            content.foregroundStyle(Color(uiColor: error))
         } else {
             content
         }
@@ -233,14 +258,15 @@ private struct ThemedDestructive: ViewModifier {
 private struct ThemedListScreen: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if let colors = appearance.listColors {
-            content
-                .scrollContentBackground(.hidden)
-                .background { Color(uiColor: colors.screen).ignoresSafeArea() }
-        } else {
-            content
-        }
+    /// Values only, as `appScreenBackground()` (#1673): a change between Legacy and a theme (a season's included) keeps the sheet's
+    /// state. Legacy's `.automatic` and empty background are what no modifier gives.
+    func body(content: Content) -> some View {
+        let colors = appearance.listColors
+        content
+            .scrollContentBackground(colors == nil ? .automatic : .hidden)
+            .background {
+                if let colors { Color(uiColor: colors.screen).ignoresSafeArea() }
+            }
     }
 }
 
@@ -342,15 +368,33 @@ extension ThemedSection where Header == Text, Footer == EmptyView {
     }
 }
 
-/// Error text on a list row (#842): the system red for Legacy, as before; under a theme the app's `AccessibleColors.errorText`,
-/// which the theme's contrast test checks on `surface` (`errorText`): the system red is under 4.5:1 on some themes' rows.
+/// Error text on a list row (#842): the system red for Legacy, as before; under a theme its error text (`themeErrorText`: its
+/// `errorText` token, else the app's `AccessibleColors.errorText`, #1659), which the theme's contrast test checks on its rows: the
+/// system red is under 4.5:1 on some themes' rows.
 struct ThemedErrorStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        environment.themeAppearance.listColors == nil ? AnyShapeStyle(Color.red) : AnyShapeStyle(AccessibleColors.errorText)
+        guard environment.themeAppearance.listColors != nil, let error = environment.themeAppearance.themeErrorText else {
+            return AnyShapeStyle(Color.red)
+        }
+        return AnyShapeStyle(Color(uiColor: error))
+    }
+}
+
+/// Error text that is `AccessibleColors.errorText` under Legacy and the theme's error text under a theme (#1659): for a row
+/// that already used the accessible red under Legacy (the « Plus » destructive entry, an expired account, the bookmarks' error
+/// icon).
+struct AccessibleErrorStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.themeAppearance.themeErrorText.map { AnyShapeStyle(Color(uiColor: $0)) } ?? AnyShapeStyle(AccessibleColors.errorText)
     }
 }
 
 extension ShapeStyle where Self == ThemedErrorStyle {
     /// `ThemedErrorStyle`: `.red` for Legacy, the accessible error colour under a theme.
     static var themedError: ThemedErrorStyle { ThemedErrorStyle() }
+}
+
+extension ShapeStyle where Self == AccessibleErrorStyle {
+    /// `AccessibleErrorStyle`: the accessible error colour for Legacy, the theme's error text under a theme.
+    static var accessibleError: AccessibleErrorStyle { AccessibleErrorStyle() }
 }

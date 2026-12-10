@@ -18,7 +18,6 @@ struct LegacyTopicRowView: View {
     /// its load's time, so a row kept by SwiftUI and one drawn again agree (#1510).
     var now: Date?
     @Environment(\.listDensity) private var density
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isUnread: Bool { topic.readState == .unread && !markedRead }
 
@@ -30,51 +29,39 @@ struct LegacyTopicRowView: View {
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
+    /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
+    /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
+    /// marked read in the app is not, nor a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). It is the weight
+    /// only: « Non lu » still follows `isUnread`. A row opened from the list is not yet visited here (no local viewed state; GAP-026).
+    static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
+        let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
+        return topic.readState == .read || markedRead || noFlagLink ? .regular : .semibold
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: density.lineSpacing) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        // The shared title + info line row (#1551). The pin and lock stay before the title at every size (`stacksLead: false`), the
+        // title keeps its fixed two lines (`titleLines`: a density difference awaiting the operator, #1551).
+        TitledInfoRow(
+            title: topic.displayTitle, titleWeight: Self.titleWeight(for: topic, markedRead: markedRead), titleLines: 2,
+            info: RowInfo(
+                leading: TopicRowInfoLine.leading(topic, showsFlag: showsFlag),
+                leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag), leadingRole: .counter,
+                trailing: TopicRowInfoLine.trailing(topic, now: now ?? .now)
+            ),
+            stacksLead: false,
+            lead: {
                 if topic.isSticky { Image(systemName: "pin.fill").foregroundStyle(.red).accessibilityLabel("Post-it") }
                 if topic.isClosed { Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Fermé") }
-                Text(topic.displayTitle)
-                    .scaledFont(density.titleStyle)
-                    .fontWeight(isUnread ? .semibold : .regular)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                Spacer(minLength: 0)
-                if showsFlag, let pages = TopicRowCues.unreadPages(topic) {
+            },
+            badge: {
+                if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {
                     BadgeCapsule(text: "\(pages)", isBold: true).accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
                 }
             }
-            infoLine.scaledFont(.caption).foregroundStyle(.secondary)
-        }
+        )
         .accessibilityElement(children: .combine)
         .accessibilityValue(spokenState)
+        // Kept for a row hosted without the list's `densityRowInsets()`; the list's call site overrides it.
         .listRowInsets(density.rowInsets)
-    }
-
-    /// Legacy's footer, « ⚑ lue / total » on the left and « last poster - date » on the right. At accessibility sizes the two sides
-    /// are stacked and the date may wrap (#1439: side by side, the right side lost its date to the ellipsis and « 452 / 452 » wrapped).
-    @ViewBuilder private var infoLine: some View {
-        let leading = Text(TopicRowInfoLine.leading(topic, showsFlag: showsFlag))
-            .themedCounter()
-            .accessibilityLabel(TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag))
-        let trailing = TopicRowInfoLine.trailing(topic, now: now ?? .now)
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: density.lineSpacing) {
-                leading
-                if let trailing { Text(trailing).themedMeta() }
-            }
-            // At its ideal height (#1439): in a list cell, a side that needs exactly two lines was given one and lost the date (measured
-            // with a bare inset-grouped list as with the app's row chain: a 166 pt cell for 205 pt of row, posters of 7 to 18
-            // characters, 330 pt wide), while one or three lines fitted. `LegacyTopicRowView` alone sizes right: the list's
-            // measurement is what drops the line, so the row states its height. The Messages row's same stack measured whole at
-            // every length in the same list (`AccessibilitySizeListTests`), so it keeps none.
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            HStack(spacing: 6) {
-                leading
-                Spacer(minLength: 0)
-                if let trailing { Text(trailing).lineLimit(1).themedMeta() }
-            }
-        }
     }
 }

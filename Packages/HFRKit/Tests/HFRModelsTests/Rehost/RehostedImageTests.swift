@@ -23,6 +23,21 @@ import Testing
         #expect(try roundTrip(image()) == image())
     }
 
+    /// ADR 0013 Amendment 8: an upload without a limit is written exactly as before #1754 (no new key), older JSON still reads,
+    /// and a limit round-trips.
+    @Test func theLimitFieldsAreOptionalAndLeftOutWhenNil() throws {
+        let json = try text(of: JSONEncoder().encode(image()))
+        #expect(!json.contains("expiresAt") && !json.contains("expiration"))
+        let old = #"{"fullURL":"https://img3.super-h.fr/i/full.jpg","uploadedAt":800000000}"#
+        let decoded = try JSONDecoder().decode(RehostedImage.self, from: Data(old.utf8))
+        #expect(decoded.expiresAt == nil && decoded.expiration == nil && decoded.lifetime(at: date) == .unlimited)
+        var limited = image()
+        limited.expiresAt = date.addingTimeInterval(3_600)
+        limited.expiration = "PT1H"
+        #expect(try roundTrip(limited) == limited)
+        #expect(limited.id == image().id, "the limit is not part of the identity")
+    }
+
     @Test func snippetFormatsMatchTheLegacyBBCode() {
         let image = image()
         #expect(image.snippet(variant: .full, mode: .linkOnly) == full.absoluteString)

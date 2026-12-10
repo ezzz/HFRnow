@@ -14,7 +14,7 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct ReaderDuoKeyboardColumnsHostedTests: ReaderWebTesting {
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone), arguments: [true, false], DuoComposerHost.Tab.allCases)
+    @Test(.enabled { await TestDevice.isPhone }, arguments: [true, false], DuoComposerHost.Tab.allCases)
     func theColumnsStayAsTheyWereWhenTheKeyboardRises(portrait: Bool, tab: DuoComposerHost.Tab) async throws {
         let hosted = try await DuoComposerHost.open(layout: portrait ? .innerPortrait : .innerLandscape, tab: tab)
         let window = hosted.window

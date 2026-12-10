@@ -26,7 +26,7 @@ private struct HostedCategoriesTab {
 /// simulator (iOS 27.2): 466 × 678 pt, safe area right 84 pt, compact width; the sequence passes, also with the system large title
 /// put back on Catégories, so the legacy loop itself does not show in a hosted test there: the physical Duo stays the check.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .enabled(if: DuoSimulator.isSupported, DuoSimulator.skipReason))
 struct CategoriesCoverScreenPushHostedTests {
     /// The last category of the list: far enough down that the list must scroll to show it.
     nonisolated private static let lastCategory = 34
@@ -111,8 +111,8 @@ struct CategoriesCoverScreenPushHostedTests {
         log.heartbeat()
     }
 
-    /// Scrolls `scrollView` to its end in steps, as a finger would: the large title row leaves the screen on the way and the pill
-    /// takes over. The end is read again at each step, as the list sizes its rows as they come.
+    /// Scrolls `scrollView` to its end in steps, as a finger would: the large title row leaves the screen on the way and the bar title
+    /// shows. The end is read again at each step, as the list sizes its rows as they come.
     private func scrollToEnd(_ scrollView: UIScrollView, in window: UIWindow, _ log: HostedHangWatchdog) async throws {
         for _ in 0..<60 {
             let end = scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom

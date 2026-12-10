@@ -18,7 +18,7 @@ struct ComposerDockedBarRoomHostedTests {
     /// A page as tall as the window allows, under a navigation bar, that cannot shrink below `minimum` points (as the reader's
     /// pull icons make it): the bar's card stays within the safe area, its bottom on the safe area's bottom edge, and the
     /// buttons above it below the navigation bar.
-    @Test(.enabled(if: UIDevice.current.userInterfaceIdiom == .phone), arguments: [CGFloat(0), 135, 300])
+    @Test(.enabled { await TestDevice.isPhone }, arguments: [CGFloat(0), 135, 300])
     func theBarStaysAboveTheBottomEdgeWhateverThePageNeeds(minimum: CGFloat) async throws {
         let box = FramesBox()
         let model = ComposerFixture.model(poster: ScriptedPoster([]))
@@ -50,7 +50,8 @@ struct ComposerDockedBarRoomHostedTests {
         let bottom = window.bounds.maxY - host.view.safeAreaInsets.bottom
         let navigationBar = try #require(Self.navigationBar(in: window))
         let navigationBottom = navigationBar.maxY
-        // The room estimate's navigation bar is the one laid out (#1286: 54 pt on iOS 27.2, not the HIG's 44 pt).
+        // The room estimate's navigation bar is the one laid out (#1286: 54 pt on iOS 27.2, not the HIG's 44 pt;
+        // `navigationBarHeight` is one constant per system; 54 pt on iOS 26.5 too, #1688).
         #expect(
             abs(navigationBar.height - ComposerCardLayout.navigationBarHeight) < 0.5,
             "the navigation bar is \(navigationBar.height) pt, the room assumes \(ComposerCardLayout.navigationBarHeight)"
