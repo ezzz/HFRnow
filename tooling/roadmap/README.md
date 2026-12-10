@@ -80,11 +80,13 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
 
 9. **Fonctionnalités expérimentales**: one card per option of `ExperimentalFeature.swift` (`build.EXPERIMENTAL`, a test compares it with
    the enum; issue numbers are read from the enum), one French line each, and a capture from the Mac capture mode (#1826) read from
-   `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `modernComposer.png`; anonymized fixtures only). While a capture is missing
-   the card draws a labelled screen plan (« plan d'écran · capture à venir »), so the routine never breaks.
-10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (#1381: paper, ink, orange, mono kicker; original art): a phone home
-   screen with app icons read from `App/SwiftHFR/Icon-*.icon/Assets` (`ICON_SHOW`), and one mini phone per theme drawn from its
-   `*.theme.json` tokens (`THEME_SHOW`).
+   `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `modernComposer.png`; anonymized fixtures only;
+   a crop zoomed on the feature is fine, drawn whole and unframed). While a capture is missing the card draws a labelled screen plan (« plan d'écran · capture à venir »), so the routine never breaks.
+10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (#1381: paper, ink, orange, mono kicker; original art): every icon of
+   the app's picker, no phone frame, one grid per pack titled with the app's pack name, packs and icons in the picker's order, read by
+   `build.icon_catalogue()` from `App/SwiftHFR/Settings/AppIconOption.swift` (a new icon appears by itself; a test compares the deck's list
+   with the catalogue) with the app's own renders `App/SwiftHFR/Assets.xcassets/IconPreviews/IconPreview-<name>.imageset/default.png`; and one mini phone per theme drawn from its `*.theme.json`
+   tokens (`THEME_SHOW`), the Swift theme in both its light and dark variants (`THEME_BOTH`).
 
 Tiles are solid blue → violet gradients stacked like mah-jong tiles (`.tile`, `.pile`): a visible edge drawn by offset
 shadows, a slight overlap; the layout takes its feel from a keynote overview grid (large rounded tiles, one idea each, a
