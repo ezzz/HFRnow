@@ -278,6 +278,7 @@ def gather(since, issues, pulls_all):
                   for k, v in groups.items()},
         'master_prs': [(p['number'], C.clean_title(p['title'])) for p in sorted(master_prs, key=lambda x: -x['number'])],
         'gap': gap, 'gap_classes': gap_classes, 'changelog': chg,
+        'thumb_tap_done': any(i['number'] == 1869 and i['state'] == 'closed' for i in issues),
         'parity': parity_work(issues, pulls_all), 'feedback': feedback_data(issues, end),
         'ms': per_ms, 'days': dict(sorted(days.items())), 'progress': progress.data(pulls, issues),
         **gather_892(issues, end),
@@ -871,7 +872,7 @@ SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
 # `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
 EXPERIMENTAL = [
     ('modernComposer', 'Composer moderne', "Le composer s'ouvre en carte posée sur le clavier, le sujet reste visible au-dessus.", 'composer'),
-    ('uploaderV2', 'Uploader img3 v2', "Durée de conservation choisie à l'envoi, historique des images et suppression chez l'hébergeur.", 'uploader'),
+    ('uploaderV2', 'Uploader img3 v2', "Durée de chaque envoi, suppression chez l'hébergeur (si l'appareil a le lien), miniature à ouvrir en grand{soon}.", 'uploader'),
     ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
     ('denseRows', 'Lignes denses', "Sujets et MP sur des lignes serrées : point, drapeau, dernier posteur, une seule ligne d'infos.", 'dense'),
     ('mpDarkTopic', 'MP multiples comme un sujet', "La position de lecture est gardée et la liste montre la page en cours.", 'mp'),
@@ -946,6 +947,7 @@ def slide_experimental(D):
     issues = dict(experimental_cases())
     cards = ''
     for k, (key, title, line, kind) in enumerate(EXPERIMENTAL):
+        line = line.replace('{soon}', '' if D.get('thumb_tap_done') else ' : bientôt')  # the tap on a history thumbnail is #1869
         cap = D.get('captures', {}).get(key)
         inner = f'<img src="{cap}" alt="">' if cap else plan_shapes(kind)
         tag = 'capture' if cap else "plan d'écran · capture à venir"

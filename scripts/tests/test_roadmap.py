@@ -1060,6 +1060,9 @@ class WeeklyCounts(unittest.TestCase):
         out = build.slide_experimental({"captures": {"modernComposer": "assets/x.png"}})
         self.assertIn('src="assets/x.png"', out)
         self.assertIn("plan d'écran", out)
+        self.assertIn("bientôt", out)
+        self.assertNotIn("bientôt", build.slide_experimental({"captures": {}, "thumb_tap_done": True}))
+        self.assertNotIn("{soon}", out)
 
     def test_themes_slide_reads_the_theme_files(self):
         import build
