@@ -8,7 +8,7 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
     var showsCollapsedSections: Bool
     /// Categories without any topic stay listed.
     var showsEmptySections: Bool
-    /// « Non lus »: only the rows the list shows with unread pages (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
+    /// « Non lus »: only the rows the list shows unread, as `isUnread` says (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
     var unreadOnly = false
 }
 
@@ -45,7 +45,7 @@ enum FavoritesPresentation {
     static func groups(
         of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>, superFavorites: Set<TopicID>
     ) -> [TopicGroup] {
-        // « Non lus » (#1058) keeps the rows that carry the unread-pages badge; a section it empties follows the empty-sections rule.
+        // « Non lus » (#1058) keeps the unread rows (`isUnread`, the weight rule); a section it empties follows the empty-sections rule.
         func shown(_ topics: [TopicSummary]) -> [TopicSummary] { options.unreadOnly ? topics.filter(isUnread) : topics }
         guard options.groupedByCategory else {
             let topics = shown(page.topicsByLastPost)
