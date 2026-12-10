@@ -543,7 +543,7 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .xps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .xp{display:flex;gap:16px;padding:18px 20px;height:372px;overflow:hidden}
 .ph{position:relative;width:150px;height:300px;flex:none;border-radius:26px;border:3px solid #16130f;background:#f3eee4;overflow:hidden;align-self:center}
-.ph i{position:absolute;display:block}.ph.cap{background:#000}.ph img{width:100%;height:100%;object-fit:cover}
+.ph i{position:absolute;display:block}.ph.cap{background:transparent;border:0;border-radius:0;overflow:visible;width:170px}.ph img{width:100%;height:100%;object-fit:cover}.ph.cap img{object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))}
 .xt{display:flex;flex-direction:column;gap:8px;min-width:0}.xt b{font-size:22px;line-height:1.2}.xt p{font-size:20px;line-height:1.35;color:var(--mute)}
 .xt .pill{width:auto;display:block;border-radius:16px;white-space:normal;font-size:20px;line-height:1.25;padding:4px 12px}.xt u{text-decoration:none;color:var(--faint)}
 .lks{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
@@ -939,7 +939,8 @@ def plan_shapes(kind):
 
 
 def capture_of(key, outdir):
-    """The committed capture of an option, copied beside the slides, or None (then the screen plan is drawn)."""
+    """The committed capture of an option, copied beside the slides, or None (then the screen plan is drawn). A capture may be a crop
+    zoomed on the feature (operator, 2026-12-10): it is drawn whole (`contain`), unframed, never cropped to a phone shape."""
     for ext in ('png', 'jpg', 'jpeg'):
         f = ASSETS / f'{key}.{ext}'
         if f.is_file():
