@@ -165,7 +165,10 @@ struct ImageUploadView: View {
                     image: image, thumbnails: model.thumbnails, showsLifetime: model.uploaderV2.isOn,
                     onOpen: { target in
                         // The same cookie-less fetcher as the thumbnails: no network path of the panel's own.
-                        viewer = ImageViewerModel(images: [target], index: 0, services: .live(fetcher: ReaderImageFetcher()))
+                        viewer = ImageViewerModel(images: [target], index: 0, services: .live(
+                            fetcher: ReaderImageFetcher(),
+                            hostFilter: SmileyImageLoader.rehostHostFilter(host: model.services.thumbnailHost)
+                        ))
                     },
                     onInsert: { variant in onInsert(model.snippet(for: image, variant: variant)) }
                 )
@@ -236,7 +239,7 @@ private struct UploadedImageRow: View {
                     // EXPERIMENTAL(uploaderV2, #1754): replaces the plain thumbnail below (tap to open, placeholder when missing).
                     UploaderV2HistoryThumbnail(image: image, loader: thumbnails, onOpen: onOpen)
                 } else {
-                    RemoteThumbnail(url: UploaderV2.thumbnailURL(of: image), loader: thumbnails)
+                    RemoteThumbnail(url: image.url(for: .mini), loader: thumbnails)
                         .frame(width: 56, height: 56)
                         .clipShape(.rect(cornerRadius: 8))
                         .accessibilityHidden(true)

@@ -62,8 +62,12 @@ extension UploaderV2 {
         }
     }
 
-    /// The smallest rendition the host returned: what the row shows, and the viewer's fallback.
-    static func thumbnailURL(of image: RehostedImage) -> URL { image.miniURL ?? image.mediumURL ?? image.fullURL }
+    /// The viewer's caption: the size when the host gave it, and the full-size link, so the member checks what the history holds.
+    static func viewerCaption(for image: RehostedImage) -> String {
+        let link = image.fullURL.absoluteString
+        guard let width = image.width, let height = image.height else { return link }
+        return "\(width) × \(height) px · \(link)"
+    }
 
     /// The placeholder, nil when the thumbnail is showing or still loading. An expired image says so first: the host deleted it,
     /// whatever the load did.
@@ -73,10 +77,13 @@ extension UploaderV2 {
     }
 
     /// What a tap on the thumbnail opens: the full-size hosted image, nil once it expired (the host no longer has it). The
-    /// viewer asks through the app's image policy (cookie-less, host table), never a request of the row's own.
+    /// viewer asks through the app's image policy (cookie-less, host table) and, in the panel, only the upload host, never a request
+    /// of the row's own.
     static func viewerImage(for image: RehostedImage, at now: Date) -> GalleryImage? {
         guard image.lifetime(at: now) != .expired else { return nil }
-        return GalleryImage(shown: thumbnailURL(of: image), full: image.fullURL, allowsThirdParty: false)
+        return GalleryImage(
+            shown: image.url(for: .mini), full: image.fullURL, allowsThirdParty: true, caption: viewerCaption(for: image)
+        )
     }
 }
 

@@ -98,8 +98,8 @@ struct UploaderV2HistoryThumbnail: View {
         }
         .frame(width: 56, height: 56)
         .clipShape(.rect(cornerRadius: 8))
-        .task(id: UploaderV2.thumbnailURL(of: image)) {
-            let url = UploaderV2.thumbnailURL(of: image)
+        .task(id: image.url(for: .mini)) {
+            let url = image.url(for: .mini)
             thumbnail = SmileyImageLoader.cached(url)
             load = thumbnail == nil ? .loading : .loaded
             guard thumbnail == nil else { return }
