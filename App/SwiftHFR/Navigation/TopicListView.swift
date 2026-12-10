@@ -177,6 +177,7 @@ struct TopicListView: View {
                 .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
                 // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
                 .densityRowInsets()
+                .reselectOnTap(topic, in: $selection) // A re-tap of the open topic closes the Duo's list column (#1852).
                 .tag(topic)
         }
     }

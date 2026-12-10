@@ -32,4 +32,60 @@ struct DuoSelectionTests {
         messages.selected = messages.selected
         #expect(messages.selectionCount == before + 1)
     }
+
+    private func root(initial: SidebarDestination) -> RootModel {
+        let source = FakeDataSource()
+        let forums = ForumListModel(dataSource: source)
+        return RootModel(
+            forums: forums,
+            categories: NavigationModel(dataSource: source, forums: forums, startupSource: RootModel.categoriesStartupSource),
+            favorites: NavigationModel(dataSource: source, forums: forums, startupSource: TopicSource(mode: .flagsAndFavorites)),
+            messages: MessageListModel(source: FakePrivateMessages()),
+            store: InMemorySettingsStore(), initial: initial
+        )
+    }
+
+    @Test func aTapOnTheRowWritesTheSelectionAgain() {
+        let writes = WriteCounter()
+        let selection = Binding<Int?>(get: { 1 }, set: { _ in writes.count += 1 })
+        ReselectOnTap.apply(1, to: selection)
+        #expect(writes.count == 1)
+    }
+
+    @Test func theSelectionCountFollowsTheDestinationAndTheLayoutCarriesIt() {
+        let model = root(initial: .tab(.favorites))
+        let topic = topicSummary(1)
+        func layout() -> DuoSplitColumns.Layout { DuoSplitColumns.Layout(model: model, detailOnlyTopic: true) }
+        model.favorites.selectedTopic = topic
+        let first = layout()
+        model.favorites.selectedTopic = topic
+        #expect(model.splitSelectionCount == first.selections + 1)
+        #expect(layout() != first)
+        #expect(first.selections > 0)
+
+        model.selectedDestination = .tab(.categories)
+        let categories = model.splitSelectionCount
+        model.categories.selectedTopic = topic
+        #expect(model.splitSelectionCount == categories + 1)
+
+        model.selectedDestination = .tab(.messages)
+        let messages = model.splitSelectionCount
+        model.messages.selected = model.messages.selected
+        #expect(model.splitSelectionCount == messages + 1)
+    }
+
+    @Test func aPlusOpeningIsASelection() {
+        let model = root(initial: .plus(.bookmarks))
+        let target = ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 7)))
+        let reader = TopicReaderModel(target: target, title: "Bookmark", source: FakeTopicPages())
+        let before = model.splitSelectionCount
+        model.openInDetail(reader, for: .bookmarks)
+        model.openInDetail(reader, for: .bookmarks)
+        #expect(model.splitSelectionCount == before + 2)
+    }
+}
+
+/// Counts the writes of a `Binding`, whose closures are `@Sendable`.
+private final class WriteCounter: @unchecked Sendable {
+    var count = 0
 }
