@@ -5,7 +5,8 @@ import SwiftUI
 /// What the « Style des messages » preview shows (#1063): two sample messages, an odd and an even one, built by the reader's own
 /// `TopicHTMLBuilder` so the preview cannot drift from `reader.css`. Sample content only: neutral pseudos, no image, no link, so
 /// nothing is requested. The two styles differ by what `reader.css` says at `.style-modern` / `.style-classic`: the header tint
-/// (1 % accent against 15 %) and where the text starts (`--indent`, under the pseudo, against the left margin). Messages have no
+/// (none under Legacy, the theme's `readerHeaderTint` under a gallery theme, against 15 %) and where the text
+/// starts (`--indent`, under the pseudo, against the left margin). Messages have no
 /// alternating band any more (#1210), so the sample text does not mention one.
 enum StylePreviewContent {
     /// The page of the two sample messages.
