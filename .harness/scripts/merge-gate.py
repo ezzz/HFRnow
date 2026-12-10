@@ -224,11 +224,48 @@ def _labels(pull):
     return [lb["name"] if isinstance(lb, dict) else lb for lb in pull.get("labels", [])]
 
 
+def latest_check_runs(runs, suites=None):
+    """The newest check run of each check: a rerun or a newer workflow run of the same workflow and event on the same head
+    supersedes an older one (SwiftHFR, #1879: an old draft failure kept a head red after its ready run passed).
+
+    A check is its app, its name and, for Actions, the workflow and event of its suite (`suites`: check suite id ->
+    (workflow id, event)); a suite not in `suites` is a check of its own, so two workflows or two events that emit the same
+    job name (gitleaks on push and on pull_request) never hide each other. A `skipped` run supersedes nothing: CodeQL and
+    the iOS 26 smoke start on every `labeled` event and skip unless the label is theirs, so the newest run that is not
+    skipped counts, and a skipped one only when every run of that check is skipped. Runs are ordered by id (a later run
+    has a larger id, queued or not)."""
+    suites = suites or {}
+    groups = {}
+    for r in runs:
+        suite = (r.get("check_suite") or {}).get("id")
+        origin = suites.get(suite, ("suite", suite))
+        key = ((r.get("app") or {}).get("id"), r.get("name", "?"), origin)
+        groups.setdefault(key, []).append(r)
+    chosen = []
+    for group in groups.values():
+        group.sort(key=lambda r: r.get("id") or 0)
+        ran = [r for r in group if not (r.get("status") == "completed" and r.get("conclusion") == "skipped")]
+        chosen.append((ran or group)[-1])
+    return chosen
+
+
+def workflow_suites(http, repo, sha):
+    """Check suite id -> (workflow id, event) of the Actions runs on `sha`; {} when they cannot be read."""
+    try:
+        runs = paged(http, f"/repos/{repo}/actions/runs?head_sha={sha}&per_page={PER_PAGE}", key="workflow_runs")
+    except FetchError:
+        return {}
+    return {r.get("check_suite_id"): (r.get("workflow_id"), r.get("event"))
+            for r in runs if isinstance(r, dict) and r.get("check_suite_id")}
+
+
 def check_ci(http, repo, sha):
     """(state, detail) of CI on `sha`: check runs and commit statuses."""
-    red, pending, errors, seen = [], [], [], 0
+    red, pending, errors, seen, suites = [], [], [], 0, None
     try:
-        runs = paged(http, f"/repos/{repo}/commits/{sha}/check-runs?per_page={PER_PAGE}", key="check_runs")
+        suites = workflow_suites(http, repo, sha)
+        runs = latest_check_runs(paged(http, f"/repos/{repo}/commits/{sha}/check-runs?per_page={PER_PAGE}", key="check_runs"),
+                                 suites)
         seen += len(runs)
         for r in runs:
             if r.get("status") != "completed":
@@ -250,6 +287,8 @@ def check_ci(http, repo, sha):
         errors.append(str(e))
     if red or pending:
         parts = ([f"red: {', '.join(red)}"] if red else []) + ([f"not finished: {', '.join(pending)}"] if pending else [])
+        if suites == {}:
+            parts.append("workflow runs unreadable: each check suite counted apart, so an older failure may still show")
         return MISSING, "; ".join(parts)
     if errors:
         return UNCHECKED, "; ".join(errors)

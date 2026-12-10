@@ -6,10 +6,15 @@ import UIKit
 extension ImageViewerServices {
     /// The real services: downloads through `fetcher` with the host table's `Referer` rules (cookie-less, never the account
     /// session), saves with the add-only Photos permission (legacy `MessageImagePhotoLibrarySaver`), copies to the pasteboard.
-    static func live(fetcher: ReaderImageFetcher) -> ImageViewerServices {
+    ///
+    /// `hostFilter` (the upload history's viewer, #1869) restricts every request and redirect hop to one host and lets that host
+    /// through policy C's third-party rule: tapping one's own upload is the consent. Nil for the reader, unchanged.
+    static func live(fetcher: ReaderImageFetcher, hostFilter: (@Sendable (URL) -> Bool)? = nil) -> ImageViewerServices {
         ImageViewerServices(
             load: { url, allowsThirdParty in
-                let result = try await fetcher.image(at: url, allowsThirdParty: allowsThirdParty, hostTable: .standard)
+                let result = try await fetcher.image(
+                    at: url, allowsThirdParty: allowsThirdParty || hostFilter != nil, hostTable: .standard, hostFilter: hostFilter
+                )
                 // Decoded in the app, not in WebKit's process: refuse what cannot be shown or would blow the memory.
                 // The same bounded decode the viewer does, here and off the main actor: a truncated image never becomes `.loaded`.
                 guard ViewerImageCheck.isShowable(result.data), ViewerImageCheck.displayImage(result.data) != nil else {
