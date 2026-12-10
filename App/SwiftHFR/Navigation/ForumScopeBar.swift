@@ -26,6 +26,7 @@ struct ForumScopeBar: View {
             if let note = model.filterNote { noteRow(note).densityRowMargin() }
         }
         .themedListRow()
+        .legacyElevatedRow()
     }
 
     private func subforumRow(_ section: ForumSection) -> some View {

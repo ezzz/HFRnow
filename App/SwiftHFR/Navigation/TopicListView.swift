@@ -79,7 +79,7 @@ struct TopicListView: View {
             }
             .listLookRows()
         }
-        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
+        .listLook(legacyPalette: true) // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
             title: model.source.navigationTitle, style: titleStyle,

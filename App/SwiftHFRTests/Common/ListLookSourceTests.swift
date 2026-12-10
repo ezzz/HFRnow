@@ -40,7 +40,9 @@ struct ListLookSourceTests {
     }
 
     /// How many `.listLook()` the file calls, comments left out.
-    static func listLookCount(_ text: String) -> Int { codeLines(text).count { $0.contains(".listLook()") } }
+    static func listLookCount(_ text: String) -> Int {
+        codeLines(text).count { $0.contains(".listLook()") || $0.contains(".listLook(legacyPalette:") }
+    }
 
     static func buildsList(_ text: String) -> Bool { listCount(text) > 0 }
     /// Every list of the file takes the look: a file with two lists and one call fails.
@@ -54,6 +56,7 @@ struct ListLookSourceTests {
         #expect(Self.listLookCount("}\n.listLook()\n.navigationTitle(\"a\")") == 1)
         #expect(Self.listLookCount(".listLookRows()") == 0)
         #expect(Self.listLookCount("// .listLook() in a comment") == 0)
+        #expect(Self.listLookCount("}\n.listLook(legacyPalette: true)\n.navigationTitle(\"a\")") == 1) // #1846
         #expect(!Self.allListsCallListLook("List {\n}\n.listLook()\nList {\n}"))
         #expect(Self.allListsCallListLook("List {\n}\n.listLook()\nList {\n}\n.listLook()"))
     }
