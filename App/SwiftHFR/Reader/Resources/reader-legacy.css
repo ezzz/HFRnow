@@ -1,0 +1,128 @@
+/* The Legacy theme's reader sheet (#1832, operator 2026-12-09: under Legacy the reader takes legacy's stylesheet with legacy's preferences;
+   every other theme keeps `reader.css` alone). Loaded after `reader.css`, and every rule below is scoped to `:root:not([data-app-theme])`:
+   the app removes `data-app-theme` under Legacy and sets it under a gallery theme (`ThemeAppearance.readerScript`), so a live theme switch
+   adds or drops these rules with no reload. What `reader.css` keeps under Legacy, as recorded differences (GAP rows of the PR): Dynamic Type
+   and the text size (`--px`), the « Cité N× » pill, the seasonal overlays, the contrast floors; the « Nouveau » line and `--me-bar` are dropped under Legacy (below).
+
+   Legacy loads one sheet, `style-liste-light.css` (`Classes/ObjCTopicHTMLRenderer.m:28` @ 87fe0d1c; `style-liste-dark.css` is dead,
+   `OnlineMessagesTableViewController.m:1626-1630`, and is not ported). Classic and modern are 8 variables set over it by
+   `applyMessageStyleIfNeeded` (`HFRswift/Swift/MessagesView.swift:1822-1838`), and dark comes from `MessageWebLegacyThemeVariables`
+   (`:2830-2866`) on the same sheet. The names below are legacy's; the colours are SwiftHFR's own variables for the same colours
+   (`--action` is legacy's `--color-action`, `--love` its love colour, `--modo` its `--color-message-modo-background`). */
+
+/* Legacy's lengths are px at the default 17 px body; `--px` is one such px (`reader.css`), so `calc(6 * var(--px))` is legacy's 6px and
+   follows Dynamic Type and the text size. Modern (`isModernStyle`, `:1822-1838`). `--message-content-right-width` is legacy's text column, `calc(100% - 52px)`: its text sits
+   52 px from the edge. The reader draws the same position as `--indent` (42 px) on top of the article's 10 px `--edge`, in Dynamic
+   Type units (`reader.css`), so the width is kept for the record and the test and `--indent` is what draws it. */
+:root:not([data-app-theme]) body.style-modern {
+  --message-content-right-width: calc(100% - 52px);
+  --message-content-padding-top: 0px;
+  --message-header-left-margin-top: calc(6 * var(--px));
+  /* `var(--color-message-background)`: the page itself, so no fill (it keeps #1829's untinted header). */
+  --color-message-header-background: transparent;
+  /* `ThemeColors.rgba(tintColor, 0.03)`, `MessagesView.swift:2845`. */
+  --color-message-header-me-background: color-mix(in srgb, var(--action) 3%, transparent);
+  /* `ThemeColors.rgba(loveColor, 0.4)`, `:2847`. */
+  --color-message-header-love-background: color-mix(in srgb, var(--love) 40%, transparent);
+}
+
+/* `textColor2`, legacy's `--color-text2` (its message rule): rgb(224, 224, 224) in light, rgb(60, 60, 60) in dark (`ThemeColors.m:251-257`). */
+:root:not([data-app-theme]) body {
+  --color-text2: rgb(224, 224, 224);
+}
+
+/* Classic: the flat look, a neutral grey header (`messageClassicHeaderBackgroundCSS`, `Common.swift:875-884`: rgb(244, 244, 244) in
+   light, rgb(30, 31, 34) in dark), the own header at 15 % accent and the love header at the full love colour (`:2845, 2847`). */
+:root:not([data-app-theme]) body.style-classic {
+  --message-content-right-width: calc(100% - 10px);
+  --message-content-padding-top: calc(8 * var(--px));
+  --message-header-left-margin-top: calc(8 * var(--px));
+  --color-message-header-background: rgb(244, 244, 244);
+  --color-message-header-me-background: color-mix(in srgb, var(--action) 15%, transparent);
+  --color-message-header-love-background: var(--love);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* `adjustedSurfaceColor(rgb(30, 31, 34))` follows the dark brightness slider in legacy: the slider's adjustment is a recorded gap. */
+  :root:not([data-app-theme]) body.style-classic {
+    --color-message-header-background: rgb(30, 31, 34);
+  }
+  :root:not([data-app-theme]) body {
+    --color-text2: rgb(60, 60, 60);
+  }
+}
+
+/* `.ios7 .message .header` and its own, love and moderation variants (`style-liste-light.css:577-621`). */
+:root:not([data-app-theme]) .message .header {
+  background: var(--color-message-header-background);
+}
+:root:not([data-app-theme]) .message.mode .header {
+  background: var(--modo);
+}
+:root:not([data-app-theme]) .message.me .header {
+  background: var(--color-message-header-me-background);
+}
+:root:not([data-app-theme]) .message.whitelist .header {
+  background: var(--color-message-header-love-background);
+}
+
+/* The pseudo's top margin (`.message .header .left`, `:221`) and the content's top padding (`.message .content`, `:310-326`). */
+:root:not([data-app-theme]) .message .byline {
+  padding-top: var(--message-header-left-margin-top);
+}
+/* The content spans the message like the header (`.message .content`, `style-liste-light.css:308-326`: no side margin or padding of its
+   own), so its background and its own / love bar run edge to edge and line up with the header's bar. The text keeps its place: the
+   article's `--edge` and the style's inset (`--text-inset`, which counts a 2 px bar, taken off for an own or love post). */
+:root:not([data-app-theme]) .message .content {
+  margin: 0 calc(-1 * var(--edge));
+  padding-top: var(--message-content-padding-top);
+  padding-left: calc(var(--edge) + var(--text-inset));
+  padding-right: calc(var(--edge) + var(--text-right));
+}
+:root:not([data-app-theme]) .message.me .content,
+:root:not([data-app-theme]) .message.whitelist .content {
+  padding-left: calc(var(--edge) + var(--text-inset) - 2px);
+}
+/* In a blocklisted post the content sits in a block with no side padding: it keeps the article's side margin, as the header does. */
+:root:not([data-app-theme]) .message.blocked .content {
+  margin: 0 var(--edge);
+  padding-left: var(--text-inset);
+  padding-right: var(--text-right);
+}
+
+/* The new-message line (operator, 2026-12-09, #1832: GAP-807 / GAP-1681 do not apply under Legacy): legacy's own, `.separator1`,
+   `style-liste-light.css:134-136`, a 2 px solid line in both looks, no label and no margin (`--color-separator-new-message` is the pseudo
+   grey at 50 %, `ObjCTopicHTMLRenderer.m:60, 93`, here `--secondary`, as `reader.css` already does), and the next message's rule sits directly under it (`:153-161`). */
+:root:not([data-app-theme]) .separator1 {
+  margin: 0;
+  border-top: 2px solid var(--separator-new);
+}
+:root:not([data-app-theme]) .separator1::after {
+  content: none;
+}
+/* Legacy's rule is the header's own `border-top: 1px solid var(--color-text2)` (`.message .header`, `style-liste-light.css:153-160`;
+   `--color-text2` is `textColor2`, rgb(224, 224, 224) in light and rgb(60, 60, 60) in dark, `ThemeColors.m:251-257`). The body carries
+   the class `ios7` (`ObjCTopicHTMLRenderer.m:104`), so `.ios7 .message .header` (`:577-583`) wins: no margin, 5 px of padding above the
+   avatar, inside the (tinted) header, and the rule at the very top of the message, full width. `reader.css`'s rule below each message
+   (#568) is not legacy's and goes. */
+:root:not([data-app-theme]) .message {
+  border-bottom-width: 0;
+  padding-top: 0;
+}
+:root:not([data-app-theme]) .message .header {
+  margin: 0 calc(-1 * var(--edge));
+  padding: calc(5 * var(--px)) var(--edge) 0;
+  border-top: 1px solid var(--color-text2);
+}
+/* A blocklisted post's header sits in a block that has no side padding: it keeps the article's own side margin instead. */
+:root:not([data-app-theme]) .message.blocked .header {
+  margin: 0 var(--edge);
+  padding: calc(5 * var(--px)) 0 0;
+}
+
+/* An own post is marked as legacy marks it (#1466's toned-down `--me-bar` is dropped under Legacy): the header tint above and the 2 px
+   bar in the full accent, `--color-action`, on its header and content (`style-liste-light.css:318-322, 606-612`). */
+:root:not([data-app-theme]) .message.me .header,
+:root:not([data-app-theme]) .message.me .content {
+  border-left-color: var(--action);
+}
