@@ -24,7 +24,7 @@ struct DenseTopicRowView: View {
     /// 1 at the default Dynamic Type size; multiplies the spacing between the marks and the title.
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
-    private var isUnread: Bool { topic.readState == .unread && !markedRead }
+    private var isUnread: Bool { TopicRowCues.announcesUnread(topic, markedRead: markedRead) }
 
     var body: some View {
         HStack(alignment: .top, spacing: scale.scaled(dynamicType * 8)) {
