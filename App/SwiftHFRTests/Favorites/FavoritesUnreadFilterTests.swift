@@ -161,8 +161,7 @@ struct FavoritesUnreadFilterTests {
         await options.toggleCollapsed("cat:3")
         #expect(model.hasUnreadFavoriteRows)
         #expect(!model.showsNoUnreadFavorites)
-        #expect(model.displayedGroups.map(\.id) == ["folded-categories"], "the folded categories show, not the « nothing unread » screen")
-        #expect(!model.allSectionsHidden)
+        #expect(model.allSectionsHidden, "the folded-sections screen applies, not the « nothing unread » one")
     }
 
     @Test func removingTheLastUnreadFlagLeavesNothingUnread() async {
