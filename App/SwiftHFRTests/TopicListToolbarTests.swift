@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The top bar of a topic list (#1206): no refresh button (the list refreshes on a pull), « Non lus / Tous » only on Favoris.
+/// The top bar of a topic list (#1206): no refresh button (a pull refreshes), « Afficher les catégories » (#1834) on Favoris only.
 @MainActor
 @Suite(.serialized)
 struct TopicListToolbarTests {
@@ -69,14 +69,15 @@ struct TopicListToolbarTests {
         #expect(found.trailing == 0, "a category list shows no trailing button without an account to post: \(found.diagnostics)")
     }
 
-    /// Favoris: « Non lus / Tous » is the only trailing item (positive control: the bar did install its trailing group).
-    @Test func favorisHasOnlyTheUnreadFilterButtonInItsTrailingGroup() async throws {
+    /// Favoris: the « show all categories » button (#1834) is the only trailing item (positive control: the bar did install its trailing
+    /// group). Its tap is `FavoritesOptionsModelTests`' toggle; the tap on the real bar is a device check (#893).
+    @Test func favorisHasOnlyTheAllCategoriesButtonInItsTrailingGroup() async throws {
         let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
         let navigation = NavigationModel(dataSource: FakeDataSource(), startupSource: .favorites, favorites: options)
         let model = navigation.topicList(for: .favorites)
         let view = NavigationStack { TopicListView(model: model, selection: .constant(nil)) }
         let found = try await bar(of: view, ready: { $0.trailing > 0 })
         print("TopicListToolbarTests favoris: \(found.diagnostics)")
-        #expect(found.trailing == 1, "only the unread filter trails on Favoris: \(found.diagnostics)")
+        #expect(found.trailing == 1, "only the all-categories button trails on Favoris: \(found.diagnostics)")
     }
 }
