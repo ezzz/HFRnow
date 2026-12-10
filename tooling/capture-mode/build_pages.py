@@ -154,13 +154,23 @@ def topic_page():
     template = page[starts[0]:first_end]
     old_pseudo = re.findall(r'<b class="s2">(.*?)</b>', template)[0]
     old_number = re.findall(r'<div id="para(\d+)">', template)[0]
-    tail_start = page.rfind("</table>", 0, page.index("</body>")) + len("</table>")
-    tail = page[tail_start:page.index("</body>")] + "</body></html>"
-    # The tail is the page footer: the pager, "Aller à" and the quick-reply form; its own message table is gone.
+    # The tail is the page footer: the pager, "Aller à", the answer link (`#repondre_form`, which the reply button needs, #1878)
+    # and the quick-reply form, from the end of the last message's table; the related-topics table, which names real topics,
+    # is left out, then the copyright.
+    footer_start = page.index("</table>", starts[-1]) + len("</table>")
+    related_start = page.index('<table class="main" id="sujetrelatif"')
+    related_end = page.index("</table>", related_start) + len("</table>")
+    footer = page[footer_start:related_start] + page[related_end:page.index("</body>")]
+    footer = footer.replace("[Topic Unique] Super HFR+ l'app du forum pour iOS - 4.0.2 released",
+                            "[Topic unique] Notre setup de bureau, et le vôtre ?")
+    footer = footer.replace("unique-forum-released-sujet_1711", "notre-setup-bureau-sujet_9800101").replace("1711", "9800101")
     blocks = []
+    numbers = []
     for offset, (pseudo, text) in enumerate(MESSAGES):
-        blocks.append(rewrite_block(template, old_pseudo, pseudo, text, 9801000 + offset * 7, old_number))
-    return strip_scripts(head + "".join(blocks) + tail)
+        numbers.append(9801000 + offset * 7)
+        blocks.append(rewrite_block(template, old_pseudo, pseudo, text, numbers[-1], old_number))
+    footer = re.sub(r'name="numrep" value="\d+"', f'name="numrep" value="{numbers[-1]}"', footer)
+    return strip_scripts(head + "".join(blocks) + footer + "</body></html>")
 
 
 def private_thread():

@@ -106,8 +106,7 @@ struct AppEnvironment {
             privateMessages: LivePrivateMessageSource(
                 fetcher: fetcher, storagePost: LivePrivateMessageSource.locatedStoragePost(of: accountName)
             ),
-            // Capture mode: nothing that writes to the forum nor downloads smileys from it (#1826).
-            composer: transports.isCapture ? nil : .live(session: session, account: accountName),
+            composer: transports.composer(account: accountName),
             // The same lists as the reader's, refreshed at the start of each run (a run can start from a topic list, with no reader
             // load before it).
             filteredPosts: .live(
@@ -192,6 +191,15 @@ struct AppEnvironment {
                 session: session, fetcher: PageFetcher(session: session), pages: session, images: ReaderImageFetcher.sharedTransport,
                 isCapture: false
             )
+        }
+
+        /// The composer of the current account: in the capture mode (#1878) one that opens but sends nothing, uploads nothing and
+        /// downloads no smiley list; nil when logged out.
+        func composer(account: String?) -> ComposerServices? {
+            #if DEBUG
+            if isCapture { return account.map { ComposerServices.capture(account: $0) } }
+            #endif
+            return .live(session: session, account: account)
         }
 
         /// The avatar cache of a capture: it never downloads.
