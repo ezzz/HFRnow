@@ -31,6 +31,7 @@ extension ThemeAppearance {
         copy.themeVariants = theme.variants
         copy.themeFontDesign = theme.fontDesign
         copy.themeDecorations = theme.decorations
+        copy.themeHeaderTint = theme.readerHeaderTint
         return copy
     }
 
