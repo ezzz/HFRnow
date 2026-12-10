@@ -55,7 +55,8 @@ struct ReaderNouveauChipWebTests: ReaderWebTesting {
         let tint = hue / 360
         controller.theme = ThemeAppearance(
             dayAccent: ThemeAppearance.dayTint(hue: tint), nightAccent: ThemeAppearance.nightTint(hue: tint),
-            darkBrightness: ThemeAppearance.defaultDarkBrightness
+            darkBrightness: ThemeAppearance.defaultDarkBrightness,
+            themeVariants: ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" })?.variants // a gallery theme: #1832
         )
         controller.show(document(token: index + 1))
         guard await until({ recorder.ready == [index + 1] }) else { Issue.record("the reader did not answer"); return }

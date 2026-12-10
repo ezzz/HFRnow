@@ -28,6 +28,7 @@ struct ImageViewerView: View {
                 ToolbarItem(placement: .primaryAction) { actionsMenu }
             }
             .overlay(alignment: .bottom) { banner }
+            .safeAreaInset(edge: .bottom) { caption }
         }
         .preferredColorScheme(.dark)
         .onAppear { model.prefetch() }
@@ -68,6 +69,22 @@ struct ImageViewerView: View {
             .menuItemsInLabelColor()
         } label: {
             Image(systemName: "ellipsis").accessibilityLabel("Actions de l'image")
+        }
+    }
+
+    /// The size and link of an upload-history image (#1869); nothing in the reader.
+    @ViewBuilder
+    private var caption: some View {
+        if let text = model.currentCaption {
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .truncationMode(.middle)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(.black.opacity(0.6))
         }
     }
 

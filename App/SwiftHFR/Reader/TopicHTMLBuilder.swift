@@ -85,6 +85,7 @@ enum TopicHTMLBuilder {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
         <link rel="stylesheet" href="\(scheme)://resource/reader.css">
+        <link rel="stylesheet" href="\(scheme)://resource/reader-legacy.css">
         <title>\(HTMLEscaping.text(page.title))</title>
         </head>
         <body class="\(options.showsSignatures ? "signatures" : "nosig") \(options.style == .classic ? "style-classic" : "style-modern")">

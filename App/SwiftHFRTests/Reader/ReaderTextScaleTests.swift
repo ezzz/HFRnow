@@ -71,7 +71,7 @@ struct ReaderTextScaleTests: ReaderWebTesting {
                     button.getBoundingClientRect().width, button.getBoundingClientRect().height];
             """
         let normal = try #require(try await evaluate(measure, in: controller) as? [Double])
-        #expect(normal[1] == 1 && normal[0] < 40, "header at default: \(normal)")
+        #expect(normal[1] == 1 && normal[0] < 46, "header at default (44 under Legacy: 1 + 5 + 38, #1832): \(normal)")
         _ = try await evaluate("document.documentElement.style.setProperty('--text-scale', '3'); return true;", in: controller)
         let large = try #require(try await evaluate(measure, in: controller) as? [Double])
         #expect(large[1] <= 2, "author lines at 300 %: \(large)")

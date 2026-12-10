@@ -13,6 +13,8 @@ struct GalleryImage: Equatable, Sendable, Identifiable {
     let full: URL
     /// Whether a redirect of this image may reach a third party (it is one, or the setting loads third parties anyway).
     let allowsThirdParty: Bool
+    /// A line the viewer shows under the image (the upload history's size and link, #1869); nil for the reader's.
+    var caption: String?
 
     var id: URL { shown }
 }

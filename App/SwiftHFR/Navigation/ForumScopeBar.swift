@@ -22,8 +22,9 @@ struct ForumScopeBar: View {
         Group {
             if let section = scope.section(), section.subforumCount > 0 { subforumRow(section) }
             // Rows of the topic block, not a section of their own: legacy's picker and filter sit at the top of the same block (#803).
-            TopicFlagFilterPicker(filter: scope.filter, canFilter: model.offersFilter).densityRowMargin()
-            if let note = model.filterNote { noteRow(note).densityRowMargin() }
+            TopicFlagFilterPicker(filter: scope.filter, canFilter: model.offersFilter)
+                .legacyHeadRow(vertical: LegacyHeadRow.filterInset)
+            if let note = model.filterNote { noteRow(note).legacyHeadRow(vertical: LegacyHeadRow.noteInset) }
         }
         .themedListRow()
     }
@@ -35,7 +36,7 @@ struct ForumScopeBar: View {
         // `scope` also holds non-Sendable closures.
         let select = scope.select
         let selection = Binding(get: { model.source }, set: { newValue in MainActor.assumeIsolated { select(newValue) } })
-        return SubforumPickerRow(section: section, selection: selection).densityRowMargin()
+        return SubforumPickerRow(section: section, selection: selection).legacyHeadRow(vertical: LegacyHeadRow.subforumInset)
     }
 }
 
