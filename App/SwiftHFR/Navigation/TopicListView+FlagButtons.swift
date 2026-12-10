@@ -47,6 +47,8 @@ struct TopicFlagButtons {
         } label: {
             Label(removing ? "Suppression…" : state.removeTitle, systemImage: removing ? "hourglass" : icon)
         }
+        // Red icon as well as label, in the row menu (#897); the swipe is red already.
+        .destructiveMenuItem()
         .disabled(removing)
     }
 

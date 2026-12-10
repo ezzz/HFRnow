@@ -247,6 +247,7 @@ struct SmileyPickerView: View {
                             model.isFavorite(smiley) ? "Retirer des favoris" : "Ajouter aux favoris",
                             systemImage: model.isFavorite(smiley) ? "star.slash" : "star"
                         ) { Task { await model.toggleFavorite(smiley) } }
+                        .menuItemsInLabelColor()
                     }
             }
         }

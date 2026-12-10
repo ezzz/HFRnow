@@ -67,31 +67,35 @@ struct ReaderOverflowToolbar: ToolbarContent {
         if entries.contains(.search) {
             ToolbarItem(placement: .secondaryAction) {
                 Button(action: search) { Label("Rechercher dans le sujet", systemImage: "magnifyingglass") }
+                    .menuItemsInLabelColor()
             }
         }
         if entries.contains(.reply) {
             ToolbarItem(placement: .secondaryAction) {
                 Button(action: reply.action) { Label("Répondre", systemImage: "square.and.pencil") }
                     .disabled(reply.busy)
+                    .menuItemsInLabelColor()
             }
         }
         if entries.contains(.participants) {
             ToolbarItem(placement: .secondaryAction) {
                 Button(action: participants) { Label("Participants", systemImage: "person.2") }
+                    .menuItemsInLabelColor()
             }
         }
         if entries.contains(.offline) {
-            ToolbarItem(placement: .secondaryAction) { offline }
+            ToolbarItem(placement: .secondaryAction) { offline.menuItemsInLabelColor() }
         }
         if entries.contains(.filter) {
             ToolbarItem(placement: .secondaryAction) {
                 Button(action: filter) { Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease") }
                     .disabled(filterIsBusy)
+                    .menuItemsInLabelColor()
             }
         }
         if entries.contains(.pages) {
             // A Section, so the separator before the page items is explicit (legacy `Divider()`, :4718-4720 @ 2440d79).
-            ToolbarItemGroup(placement: .secondaryAction) { Section { pages } }
+            ToolbarItemGroup(placement: .secondaryAction) { Section { pages }.menuItemsInLabelColor() }
         }
     }
 }
