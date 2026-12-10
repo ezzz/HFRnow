@@ -41,9 +41,9 @@ struct SwiftHFRApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        let accounts = AccountsModel.live()
+        let accounts = Self.accountsModel()
         _accounts = State(initialValue: accounts)
-        _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: .live))
+        _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: Self.dataEraser()))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
         // A device that already holds a theme keeps it; one with nothing stored opens on « OG clair » (#1663).
@@ -55,16 +55,55 @@ struct SwiftHFRApp: App {
         let theme = ThemeSettingsModel(store: UserDefaultsSettingsStore())
         _theme = State(initialValue: theme)
         _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
-        let legacyImport = LegacyImportModel(importer: LegacyImportServices.liveImporter)
+        let legacyImport = Self.legacyImportModel()
         // Legacy draws no seasonal overlay (THEMES.md §3, #1842): the seasonal model asks the theme model.
         let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore(), overlaysSuppressed: { theme.theme.isLegacy })
-        let appLock = AppLockModel(store: UserDefaultsSettingsStore(), authenticator: LocalAuthenticationAuthenticator())
+        let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
         _seasonal = State(initialValue: seasonal)
         _appLock = State(initialValue: appLock)
-        _lifecycle = State(initialValue: AppLifecycle.live(
+        _lifecycle = State(initialValue: Self.lifecycle(
             accounts: accounts, legacyImport: legacyImport, appLock: appLock, seasonal: seasonal
         ))
+    }
+
+    // The composition of the launch: what the app runs with, or, in a Debug build started in capture mode, the in-memory one of
+    // the capture mode (#1826). A Release build has no such branch.
+    private static func accountsModel() -> AccountsModel {
+        #if DEBUG
+        if CaptureMode.isActive { return .capture() }
+        #endif
+        return .live()
+    }
+
+    private static func dataEraser() -> AccountDataEraser {
+        #if DEBUG
+        if CaptureMode.isActive { return .inMemory() }
+        #endif
+        return .live
+    }
+
+    private static func legacyImportModel() -> LegacyImportModel {
+        #if DEBUG
+        if CaptureMode.isActive { return .preview() }
+        #endif
+        return LegacyImportModel(importer: LegacyImportServices.liveImporter)
+    }
+
+    private static func appLockModel() -> AppLockModel {
+        #if DEBUG
+        if CaptureMode.isActive { return .preview() }
+        #endif
+        return AppLockModel(store: UserDefaultsSettingsStore(), authenticator: LocalAuthenticationAuthenticator())
+    }
+
+    private static func lifecycle(
+        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel, seasonal: SeasonalThemeModel
+    ) -> AppLifecycle {
+        #if DEBUG
+        if CaptureMode.isActive { return .capture(accounts: accounts) }
+        #endif
+        return .live(accounts: accounts, legacyImport: legacyImport, appLock: appLock, seasonal: seasonal)
     }
 
     var body: some Scene {
@@ -114,6 +153,10 @@ struct SwiftHFRApp: App {
         }
         // The background MP check (LOT-140): the next one is scheduled first, as legacy (`MPBackgroundService.swift:71`).
         .backgroundTask(.appRefresh(MPBackgroundScheduler.taskIdentifier)) {
+            #if DEBUG
+            // Capture mode (#1826): a refresh scheduled by an earlier run must not read the Keychain nor send anything.
+            if CaptureMode.isActive { return }
+            #endif
             await MPBackgroundScheduler.schedule()
             await MPBackgroundCheck.live.run()
         }

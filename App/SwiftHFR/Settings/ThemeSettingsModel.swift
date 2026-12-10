@@ -156,7 +156,7 @@ final class ThemeSettingsModel {
             dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, darkStyle: darkStyle,
             lightStyle: .blanc,
             themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations,
-            themeListStyle: selected.listStyle
+            themeListStyle: selected.listStyle, themeHeaderTint: selected.readerHeaderTint
         )
     }
 

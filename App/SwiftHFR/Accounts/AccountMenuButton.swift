@@ -40,32 +40,36 @@ struct AccountMenuButton: View {
                 }
             } else {
                 Menu {
-                    ForEach(accounts.rows) { row in
-                        Button {
-                            select(row)
-                        } label: {
-                            if row.isMain {
-                                Label(row.displayName, systemImage: "checkmark")
-                            } else {
-                                Text(row.displayName)
+                    Group {
+                        ForEach(accounts.rows) { row in
+                            Button {
+                                select(row)
+                            } label: {
+                                if row.isMain {
+                                    Label(row.displayName, systemImage: "checkmark")
+                                } else {
+                                    Text(row.displayName)
+                                }
+                            }
+                            .accessibilityValue(row.status == .expired ? "Session expirée" : "")
+                            .accessibilityAddTraits(row.isMain ? .isSelected : [])
+                        }
+                        Divider()
+                        if let current = accounts.current, current.offersRelogin {
+                            Button("Se reconnecter", systemImage: "arrow.clockwise") {
+                                loginTarget = .existing(id: current.id, displayName: current.displayName)
                             }
                         }
-                        .accessibilityValue(row.status == .expired ? "Session expirée" : "")
-                        .accessibilityAddTraits(row.isMain ? .isSelected : [])
-                    }
-                    Divider()
-                    if let current = accounts.current, current.offersRelogin {
-                        Button("Se reconnecter", systemImage: "arrow.clockwise") {
-                            loginTarget = .existing(id: current.id, displayName: current.displayName)
+                        Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
+                        Button("Gérer les comptes…", systemImage: "person.2") { showsAccounts = true }
+                        Divider()
+                        Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                            confirmLogOut = true
                         }
+                        .destructiveMenuItem()
+                        .disabled(!AccountMenuLogout.isAvailable(hasCurrentAccount: accounts.current != nil))
                     }
-                    Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
-                    Button("Gérer les comptes…", systemImage: "person.2") { showsAccounts = true }
-                    Divider()
-                    Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                        confirmLogOut = true
-                    }
-                    .disabled(!AccountMenuLogout.isAvailable(hasCurrentAccount: accounts.current != nil))
+                    .menuItemsInLabelColor()
                 } label: {
                     menuLabel
                 }

@@ -27,7 +27,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
     var titleWeight = Font.Weight.regular
     /// The title's colour; nil inherits the row's.
     var titleStyle: AnyShapeStyle?
-    /// The title's text style; nil is `ListDensity.titleStyle`.
+    /// The title's text style; nil is the density's title size (`ListDensity.titleBaseSize`, legacy's 14.3 pt, #1677).
     var titleTextStyle: Font.TextStyle?
     /// Most title lines outside accessibility sizes; nil is `ListDensity.titleLineLimit`. The legacy topic row passes 2 (a fixed
     /// two lines the density never had; operator decision pending on #1551).
@@ -84,7 +84,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
 
     @ViewBuilder private var titleText: some View {
         let text = Text(title)
-            .scaledFont(titleTextStyle ?? density.titleStyle)
+            .modifier(RowTitleFont(style: titleTextStyle))
             .fontWeight(titleWeight)
             .lineLimit(isAccessibilitySize ? nil : (titleLines ?? density.titleLineLimit))
         if let titleStyle { text.foregroundStyle(titleStyle) } else { text }
@@ -99,7 +99,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
                 Text(dense).scaledFont(.caption).foregroundStyle(.secondary).denseInfoLine(isAccessibilitySize: isAccessibilitySize)
             }
         } else if info.leading != nil || info.trailing != nil {
-            twoSided.scaledFont(.caption).foregroundStyle(.secondary)
+            twoSided.scaledFont(density.infoStyle).foregroundStyle(.secondary)
         }
     }
 
@@ -129,6 +129,20 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
     }
 
     private func trailingText(_ text: String) -> some View { Text(text).themedMeta() }
+}
+
+/// A row title's font: `style` when a caller gives one, else the density's (#1677).
+private struct RowTitleFont: ViewModifier {
+    let style: Font.TextStyle?
+    @Environment(\.listDensity) private var density
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let style {
+            content.scaledFont(style)
+        } else {
+            content.scaledFont(base: density.titleBaseSize, relativeTo: density.titleSizeStyle)
+        }
+    }
 }
 
 extension TitledInfoRow where Lead == EmptyView, Badge == EmptyView {

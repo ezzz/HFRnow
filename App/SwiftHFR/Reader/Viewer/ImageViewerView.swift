@@ -52,17 +52,20 @@ struct ImageViewerView: View {
 
     private var actionsMenu: some View {
         Menu {
-            if let image = model.currentImage {
-                // The downloaded bytes, never the address: the system would fetch an address itself (previews, redirects)
-                // outside policy C.
-                ShareLink(item: SharedImage(image), preview: SharePreview("Image")) {
-                    Label("Partager", systemImage: "square.and.arrow.up")
+            Group {
+                if let image = model.currentImage {
+                    // The downloaded bytes, never the address: the system would fetch an address itself (previews, redirects)
+                    // outside policy C.
+                    ShareLink(item: SharedImage(image), preview: SharePreview("Image")) {
+                        Label("Partager", systemImage: "square.and.arrow.up")
+                    }
+                    Button { Task { await model.saveToPhotos() } } label: {
+                        Label("Enregistrer dans Photos", systemImage: "square.and.arrow.down")
+                    }
                 }
-                Button { Task { await model.saveToPhotos() } } label: {
-                    Label("Enregistrer dans Photos", systemImage: "square.and.arrow.down")
-                }
+                Button { model.copyLink() } label: { Label("Copier le lien", systemImage: "doc.on.doc") }
             }
-            Button { model.copyLink() } label: { Label("Copier le lien", systemImage: "doc.on.doc") }
+            .menuItemsInLabelColor()
         } label: {
             Image(systemName: "ellipsis").accessibilityLabel("Actions de l'image")
         }

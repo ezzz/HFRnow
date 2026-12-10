@@ -19,7 +19,7 @@ struct FoldedCategoriesSection: View {
                         Text(folded.title)
                         Spacer()
                         Text("\(folded.topicCount)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        SectionFoldChevron(isCollapsed: true).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
