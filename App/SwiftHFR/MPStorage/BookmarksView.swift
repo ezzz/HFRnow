@@ -10,6 +10,8 @@ import SwiftUI
 struct BookmarksView: View {
     @State private var model: BookmarksModel
     let environment: AppEnvironment
+    /// The row « Page numéro… » asks about (#1710; legacy opens the picker on 1…1 for a bookmark).
+    @State private var pagePrompt: TopicSummary?
     @Environment(\.listDensity) private var density
     @Environment(\.openTopicInDetail) private var openInDetail
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
@@ -40,6 +42,7 @@ struct BookmarksView: View {
         }
         .listLook()
         .overlay { placeholder }
+        .modifier(TopicPagePrompt(topic: $pagePrompt, open: openPromptedPage))
         .navigationTitle("Bookmarks")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -77,6 +80,8 @@ struct BookmarksView: View {
             ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
                     .buttonStyle(.plain)
+                    // The quick actions of every topic row (#1710, legacy `.generic`, `TopicQuickActions.menu`).
+                    .contextMenu { rowMenu(bookmark) }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
                     // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint),
@@ -95,6 +100,24 @@ struct BookmarksView: View {
                 }
             }
         }
+    }
+
+    /// The shared quick-action menu; the entries that open a page need the detail column (hidden without it, #1162).
+    private func rowMenu(_ bookmark: MPStorageBookmark) -> some View {
+        let open: ((TopicSummary, TopicOpening) -> Void)? = openInDetail.map { opener in
+            { _, opening in
+                model.didOpen(bookmark)
+                opener(opening.target, title: BookmarkList.title(of: bookmark))
+            }
+        }
+        return TopicRowMenu(topic: BookmarkList.summary(of: bookmark), context: .plusList, open: open, askPage: { pagePrompt = $0 })
+    }
+
+    /// Opens the page the page prompt named, as the entry's reader: the row is found again by its link.
+    private func openPromptedPage(_ topic: TopicSummary, _ opening: TopicOpening) {
+        guard let bookmark = model.bookmarks.first(where: { BookmarkList.summary(of: $0).path == topic.path }) else { return }
+        model.didOpen(bookmark)
+        openInDetail?(opening.target, title: BookmarkList.title(of: bookmark))
     }
 
     /// Selected only while it shows beside the list.
