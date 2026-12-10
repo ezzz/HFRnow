@@ -32,6 +32,39 @@ def gap_total(text):
     return int(m.group(1))
 
 
+GAP_CLASSES_FR = [('same', 'identique'), ('ported with changes', 'porté avec changements'), ('UX change', "changement d'UX"),
+                  ('new', 'nouveau'), ('dropped', 'abandonné'), ('not planned', 'non planifié')]
+
+
+def gap_classes(text):
+    """Rows by class of the `## Counts` table, as (French label, rows) in table order; « ported with changes (engine only) »
+    joins « ported with changes », a class the table adds later keeps its own name; the Total row is left out."""
+    sec = re.search(r'^## Counts\s*\n(.*?)(?=^## |\Z)', text, re.S | re.M)
+    fr = dict(GAP_CLASSES_FR)
+    out = {}
+    for name, n in re.findall(r'^\|\s*([^|*]+?)\s*\|\s*(\d+)\s*\|', sec.group(1) if sec else '', re.M):
+        key = re.sub(r'\s*\(engine only\)$', '', name)
+        out[fr.get(key, key)] = out.get(fr.get(key, key), 0) + int(n)
+    return list(out.items())
+
+
+# Reasons of a set-aside issue, read from its closing comments (newest first): first rule that matches wins. The
+# fallback is the operator's decision, which every set-aside issue carries one way or another (AGENTS.md section 7).
+def closing_reason(bodies):
+    for body in reversed(bodies):
+        t = body or ''
+        m = re.search(r'(?:superseded|replaced) by #(\d+)', t, re.I)
+        if m:
+            return f'remplacé par #{m.group(1)}'
+        if re.search(r'not (?:a )?regression', t, re.I):
+            return 'pas une régression'
+        if re.search(r'not reproduc|cannot reproduce|could not reproduce|no longer reproduc', t, re.I):
+            return 'non reproduit'
+        if re.search(r'\bSDK\b|offers no|system limit|platform limit', t, re.I):
+            return 'limite du système'
+    return "décision de l'opérateur"
+
+
 def changelog_rows(text):
     """Entries of CHANGELOG-LEGACY.md: the table rows whose first cell is a number (header and separator excluded)."""
     return len(re.findall(r'^\|\s*\d+\s*\|', text, re.M))

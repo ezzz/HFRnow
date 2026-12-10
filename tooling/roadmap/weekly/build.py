@@ -6,7 +6,8 @@
 Slides (#892): 1 où en est SwiftHFR · 2 indicateurs (KPIs, progress model) · 3 aujourd'hui (M1 to M5 and the work
 outside every milestone against the baseline date, organisation) · 4 M1 · M2 · M3 (one tile per main feature) · 5 M4 en
 détail (lots, test feedback and its radar, end-of-M4 review tiles) · 6 M5 en détail (tiles and radar by category, band of
-the open issues outside every milestone). The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
+the open issues outside every milestone) · 7 écarts app courante / Swift (orientation by theme stylesheet, the gap register,
+the parity work in flight) · 8 feedback de test (status, trend, the set-aside ones with their reason). The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
 
 The tracker state is fetched first and written to OUTDIR/state.json (never to tooling/roadmap/state.json, whose
 committed snapshot is stale); `--state FILE` reuses a saved one, refused when older than 6 h.
@@ -33,7 +34,7 @@ from sync_state import REPO, gh_pages  # noqa: E402
 DROPPED = set()  # issue numbers closed not planned or duplicate (set by gather): their lots leave every count
 G = progress = None  # loaded by load_engine() once the fresh state is in place (generate reads it at import time)
 
-TOTAL = 6
+TOTAL = 8
 START = '2026-10-24'  # first commit of SwiftHFR (Phase 0 done that day, ROADMAP)
 MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 MS = ['M1', 'M2', 'M3', 'M4', 'M5']
@@ -257,6 +258,7 @@ def gather(since, issues, pulls_all):
     root = ROOT
     gap = C.gap_total((root / 'docs/migration/GAP-LEGACY-VS-SWIFT.md').read_text(encoding='utf-8'))
     chg = C.changelog_rows((root / 'docs/CHANGELOG-LEGACY.md').read_text(encoding='utf-8'))
+    gap_classes = C.gap_classes((root / 'docs/migration/GAP-LEGACY-VS-SWIFT.md').read_text(encoding='utf-8'))
     ver = C.marketing_version((root / 'App/SwiftHFR.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
     week = (now_dt - timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%SZ')
     day = (now_dt - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -274,10 +276,57 @@ def gather(since, issues, pulls_all):
                       'items': [(i['number'], C.clean_title(i['title'])) for i in sorted(v, key=lambda x: -x['number']) if i['state'] == 'open']}
                   for k, v in groups.items()},
         'master_prs': [(p['number'], C.clean_title(p['title'])) for p in sorted(master_prs, key=lambda x: -x['number'])],
-        'gap': gap, 'changelog': chg,
+        'gap': gap, 'gap_classes': gap_classes, 'changelog': chg,
+        'parity': parity_work(issues, pulls_all), 'feedback': feedback_data(issues, end),
         'ms': per_ms, 'days': dict(sorted(days.items())), 'progress': progress.data(pulls, issues),
         **gather_892(issues, end),
     }
+
+
+PARITY_ISSUES = (1832, 1829, 1833, 1842, 1843, 1846, 1847, 1848, 1849)  # per-theme stylesheet work (#1866, operator 2026-12-09)
+
+
+def parity_work(issues, pulls_all):
+    """Live status of the parity issues in flight: the issue (open, claimed, closed) and its newest PR, if any."""
+    byn = {i['number']: i for i in issues}
+    out = []
+    for n in PARITY_ISSUES:
+        i = byn.get(n)
+        if not i:
+            continue
+        prs = [p for p in pulls_all if re.search(rf'\b(?:closes|refs|fixes) #{n}\b', p.get('body') or '', re.I)]
+        pr = max(prs, key=lambda p: p['number'], default=None)
+        pst = None if not pr else ('fusionnée' if pr.get('merged_at') else 'ouverte' if pr['state'] == 'open' else 'fermée')
+        out.append({'n': n, 'title': C.clean_title(i['title'], 60), 'status': C.issue_status(i), 'pr': (pr['number'], pst) if pr else None})
+    return out
+
+
+def fetch_closing_comments(n):
+    """Bodies of the comments of issue n, oldest first (REST; empty when the fetch fails: the reason then falls back)."""
+    try:
+        return [c.get('body') or '' for c in gh_pages(f'repos/{REPO}/issues/{n}/comments')]
+    except (SystemExit, OSError, ValueError):
+        return []
+
+
+def feedback_data(issues, end, comments=fetch_closing_comments):
+    """Slide 8: `beta-test finding` issues by status now and at the baseline, the set-aside ones with a short French
+    reason read from their closing comments, and the open ones."""
+    fb = C.feedback(issues)
+    byn = {i['number']: i for i in issues}
+    now = Counter(C.issue_status(i) for i in fb)
+    then = Counter()
+    for i in fb:
+        if i['created_at'] > end:
+            continue
+        if i['state'] == 'closed' and (i.get('closed_at') or '') <= end:
+            then['fait' if i.get('state_reason') in (None, 'completed') else 'écarté'] += 1
+        else:
+            then['ouvert'] += 1
+    aside = sorted((i for i in fb if C.issue_status(i) == 'écarté'), key=lambda i: -i['number'])
+    return {'now': dict(now), 'then': dict(then), 'total': len(fb), 'total_then': sum(then.values()),
+            'aside': [(i['number'], C.clean_title(i['title'], 74), C.closing_reason(comments(i['number']))) for i in aside],
+            'open': [(i['number'], C.clean_title(i['title'], 74), C.issue_status(i)) for i in sorted(fb, key=lambda i: -i['number']) if i['state'] == 'open']}
 
 
 def day_label(d):
@@ -464,6 +513,20 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .band .k{color:var(--mute);font-size:20px;line-height:1.4}.band .k b{color:var(--ink)}
 .band ul{list-style:none;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}
 .band li{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.band li u{text-decoration:none;color:var(--faint);margin-right:10px}
+.cells4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:20px;align-items:stretch}
+.ori{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:6px}
+.ori li{display:flex;gap:16px;align-items:flex-start}.ori b{font-size:24px;font-weight:600;line-height:1.2}
+.ori p{font-size:20px;line-height:1.4;color:var(--mute);margin-top:4px}
+.n2{display:flex;align-items:baseline;gap:14px}.n2 b{font-size:64px;font-weight:300;letter-spacing:-.03em;line-height:1}.n2 span{color:var(--mute)}
+.gr{display:grid;grid-template-columns:230px 1fr 48px;gap:14px;align-items:center;margin-top:8px;font-size:20px}.gr b{text-align:right;font-weight:600}
+.gn{color:var(--mute);margin-top:12px;font-size:20px}
+.pw{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:6px 36px;margin-top:6px}
+.gp + .card .pw{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pw li{display:flex;gap:12px;align-items:baseline;font-size:20px;line-height:1.3;white-space:nowrap;min-width:0}
+.pw li u{text-decoration:none;color:var(--faint);min-width:52px}.pw li span{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.pw li i{font-style:normal;font-weight:600;border-radius:999px;padding:0 10px;flex:none}
+.fb2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 .k2{display:grid;grid-template-columns:520px 1fr 1fr;gap:20px}
 .k2 .kg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px}
 .k2 .kpi{padding:16px 20px}.k2 .kpi b{font-size:44px}.k2 .kpi span{margin-top:6px}
@@ -717,8 +780,60 @@ def slide_today(D):
     return page(3, "<b>Aujourd'hui</b>", f"Ce qui a changé depuis le {day_label(D['since'])} (barre claire : l'état de départ) et comment le chantier est mené.", inner)
 
 
+ORIENTATION = [
+    ('palette', "Une feuille de style par thème", "Chaque thème a sa propre feuille de style, jusque dans le lecteur."),
+    ('home', "Le thème Legacy colle à l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
+    ('shield', "Ce qui peut encore différer", "Un écart de parité, l'accessibilité du système, la règle de contraste des liens, ou une décision de l'opérateur avec sa ligne au registre."),
+    ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre look. Aucune animation de saison sous Legacy."),
+]
+
+
+def slide_gaps(D):
+    """Slide 7: the orientation in words (docs/THEMES.md section 3), the gap register in numbers, the parity work in flight."""
+    ori = ''.join(f'<li>{icon(ic)}<div><b>{t}</b><p>{p}</p></div></li>' for ic, t, p in ORIENTATION)
+    mx = max([v for _, v in D['gap_classes']] + [1])
+    cls = ''.join(f'<div class="gr"><span>{esc(k)}</span><div class="bar"><i style="width:{100 * v / mx:.1f}%"></i></div><b>{v}</b></div>' for k, v in D['gap_classes'])
+    reg = (f'<div class="card"><div class="ch">Le registre des écarts</div><div class="n2"><b class="g">{D["gap"]}</b><span>écarts recensés</span></div>{cls}'
+           f'<p class="gn">{D["changelog"]} correctifs de l\'app courante au changelog.</p></div>')
+    rows = ''
+    for r in D['parity']:
+        pill = f'PR #{r["pr"][0]} {r["pr"][1]}' if r['pr'] and r['status'] != 'fait' else r['status']
+        rows += f'<li><u>#{r["n"]}</u><span>{esc(r["title"])}</span><i class="s-{r["status"]}">{pill}</i></li>'
+    live = (f'<div class="card"><div class="ch">Le chantier de parité · état du tracker</div><ul class="pw">{rows}</ul></div>')
+    inner = f'<div class="gp"><div class="card"><div class="ch">La nouvelle orientation (décision de l\'opérateur, 9 déc.)</div><ul class="ori">{ori}</ul></div>{reg}</div>{live}'
+    return page(7, "Écarts <b>app courante / Swift</b>", "Où passe la frontière entre la parité avec l'app courante et le choix de Swift.", inner)
+
+
+def slide_feedback(D):
+    """Slide 8: test feedback by status and trend, the set-aside ones with the reason, the open ones."""
+    F = D['feedback']
+    now, then = F['now'], F['then']
+    names = [('ouvert', 'ouverts', 'ouvert'), ('fait', 'fermés, faits', 'fait'), ('écarté', 'fermés, écartés', 'écarté')]
+    cells = ''
+    for k, label, key in names:
+        a = now.get(key, 0) + (now.get('réclamé', 0) if key == 'ouvert' else 0)
+        b = then.get(key, 0)
+        d = a - b
+        cells += (f'<div class="card cell"><b>{a}<em>{"+" if d >= 0 else "−"}{abs(d)}</em></b><span>{label}</span>'
+                  f'<s>le {day_label(D["since"])} : {b}</s></div>')
+    cells += (f'<div class="card cell"><b>{F["total"]}<em>+{F["total"] - F["total_then"]}</em></b><span>retours de test</span>'
+              f'<s>le {day_label(D["since"])} : {F["total_then"]}</s></div>')
+    aside = ''.join(f'<li><u>#{n}</u><span>{esc(t)}</span><i class="s-écarté">{esc(r)}</i></li>' for n, t, r in F['aside'])
+    aside = aside or '<li><span style="color:var(--faint)">Aucun retour écarté.</span></li>'
+    ops = F['open']
+    cap = 9
+    ol = ''.join(f'<li><u>#{n}</u><span>{esc(t)}</span></li>' for n, t, _ in ops[:cap])
+    if len(ops) > cap:
+        ol += f'<li><span style="color:var(--faint)">+ {len(ops) - cap} autres</span></li>'
+    ol = ol or '<li><span style="color:var(--faint)">Aucun retour ouvert.</span></li>'
+    inner = (f'<div class="cells4">{cells}</div><div class="fb2"><div class="card"><div class="ch">Les retours écartés · {len(F["aside"])}</div><ul class="pw">{aside}</ul></div>'
+             f'<div class="card"><div class="ch">Les retours ouverts · {len(ops)}</div><ul class="fl">{ol}</ul></div></div>')
+    return page(8, "Le <b>feedback de test</b>", "Ce que les essais sur appareil ont remonté, et pourquoi certains retours ont été écartés.", inner)
+
+
 def slides(D):
-    return {1: slide_overview(D), 2: slide_kpis(D), 3: slide_today(D), 4: slide_done(D), 5: slide_m4(D), 6: slide_m5(D)}
+    return {1: slide_overview(D), 2: slide_kpis(D), 3: slide_today(D), 4: slide_done(D), 5: slide_m4(D), 6: slide_m5(D),
+            7: slide_gaps(D), 8: slide_feedback(D)}
 
 
 if __name__ == '__main__':

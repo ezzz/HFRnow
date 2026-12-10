@@ -1040,9 +1040,22 @@ class WeeklyCounts(unittest.TestCase):
         self.assertIn("Issues hors jalon", out)
         self.assertIn("#907", out)
 
-    def test_the_deck_has_the_six_slides_of_892(self):
+    def test_closing_reason_maps_comments_to_short_french_categories(self):
+        r = counts.closing_reason
+        self.assertEqual(r(["Not planned: superseded by #1834 (operator decision)"]), "remplacé par #1834")
+        self.assertEqual(r(["Not a regression. The snow falls only"]), "pas une régression")
+        self.assertEqual(r(["Closed as not reproduced"]), "non reproduit")
+        self.assertEqual(r(["SDK investigation: Apple offers no API"]), "limite du système")
+        self.assertEqual(r(["Operator decision: keep"]), "décision de l'opérateur")
+        self.assertEqual(r([]), "décision de l'opérateur")
+
+    def test_gap_classes_merge_the_engine_only_row_and_skip_the_total(self):
+        txt = "## Counts\n\n| Gap | Rows |\n|---|---|\n| same | 2 |\n| ported with changes | 3 |\n| ported with changes (engine only) | 1 |\n| **Total** | **6** |\n"
+        self.assertEqual(counts.gap_classes(txt), [("identique", 2), ("porté avec changements", 4)])
+
+    def test_the_deck_has_the_eight_slides_of_1866(self):
         import build
-        self.assertEqual(build.TOTAL, 6)
+        self.assertEqual(build.TOTAL, 8)
         self.assertEqual(set(build.FEATURES), {"M1", "M2", "M3"})
         self.assertEqual(tuple(r[0] for r in build.REVIEWS), counts.REVIEW_ISSUES)
 
