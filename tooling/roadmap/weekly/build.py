@@ -556,7 +556,7 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .igroups{display:flex;flex-wrap:wrap;gap:26px 40px;align-content:flex-start}.ig{display:flex;flex-direction:column;gap:8px}.ig b{font-size:20px;font-weight:600;color:#b8480b}
 .irow{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}
 .ico{display:block;width:56px;height:56px;border-radius:22.4%;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.tps{display:grid;grid-template-columns:repeat(3,auto);gap:14px 12px;align-self:stretch;justify-content:space-between}.tp{display:flex;flex-direction:column;align-items:center;gap:4px}.tp .ph{zoom:.62}
+.tps{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;align-self:stretch;margin:auto 0}.tp{display:flex;flex-direction:column;align-items:center;gap:4px}.tp .ph{zoom:.62}.looks.ink .lk{flex:none}
 .tp .ph{border-color:#f3eee4}.tp span{font-size:22px;font-weight:600}
 .k2{display:grid;grid-template-columns:520px 1fr 1fr;gap:20px}
 .k2 .kg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px}
@@ -965,7 +965,7 @@ def slide_experimental(D):
 
 
 ICON_SWIFT = SWIFT_DIR / 'Settings' / 'AppIconOption.swift'
-# Themes of the slide: (theme id, variants drawn). Swift is drawn in both its variants; the others as before, both where they have two.
+# Themes of the slide. Swift (THEME_BOTH) is drawn in both its light and dark variants; the others show their first variant only.
 THEME_SHOW = ['swift', 'retro-5250', 'og-clair', 'og-gris']
 THEME_BOTH = {'swift'}
 
@@ -975,20 +975,25 @@ PACK_FR = {'Legacy': 'App courante'}  # the picker's « Legacy » pack: the deck
 
 def icon_catalogue(src=None):
     """The app's icon picker as data, read from AppIconOption.swift: [(pack title, [(option title, `.icon` bundle name)])], packs in the
-    picker's order (`AppIconPack` cases), icons in the order of the `AppIconOption` cases, seasonal windows ignored (all are shown)."""
-    t = (src or ICON_SWIFT).read_text(encoding='utf-8')
+    picker's order (`AppIconPack` cases), icons in the order of the `AppIconOption` cases (the rule of `AppIconSettingsModel.sections`),
+    seasonal windows ignored (all are shown). `//` comments, raw values and `case a, b` lines are tolerated."""
+    t = re.sub(r'//[^\n]*', '', (src or ICON_SWIFT).read_text(encoding='utf-8'))
 
     def section(start, end):
         return t.split(start, 1)[1].split(end, 1)[0]
 
-    packs = re.findall(r'case (\w+)\n', section('enum AppIconPack', 'var id'))
-    ptitle = dict(re.findall(r'case \.(\w+): "([^"]+)"', section('enum AppIconPack', '\n}')))
-    options = re.findall(r'^    case (\w+)(?: = "[^"]*")?$', section('enum AppIconOption', 'var id'), re.M)
-    title = dict(re.findall(r'case \.(\w+): "([^"]+)"', section('var title: String', 'var alternateIconName')))
-    bundle = dict(re.findall(r'case \.(\w+): (?:"([^"]+)"|nil)', section('var alternateIconName', 'var pack')))
+    def cases(body):
+        """Names of the `case x, y = "raw"` lines of an enum body, in order."""
+        return [n for line in re.findall(r'^\s*case\s+([^\n]+)$', body, re.M) for n in re.findall(r'(\w+)\s*(?:=\s*"[^"]*")?\s*(?:,|$)', line)]
+
+    packs = cases(section('enum AppIconPack', 'var id'))
+    ptitle = dict(re.findall(r'case \.(\w+):\s*"([^"]+)"', section('enum AppIconPack', '\n}')))
+    options = cases(section('enum AppIconOption', 'var id'))
+    title = dict(re.findall(r'case \.(\w+):\s*"([^"]+)"', section('var title: String', 'var alternateIconName')))
+    bundle = dict(re.findall(r'case \.(\w+):\s*(?:"([^"]+)"|nil)', section('var alternateIconName', 'var pack')))
     primary = re.search(r'iconBundleName: String \{ alternateIconName \?\? "([^"]+)"', t).group(1)
     pack_of = {}
-    for body, name in re.findall(r'case ([^:\n]+(?:\n[^:\n]+)*?):\s*\.(\w+)\n', section('var pack: AppIconPack', 'var window')):
+    for body, name in re.findall(r'((?:case\s+)?(?:\.\w+\s*,\s*)*\.\w+)\s*:\s*\.(\w+)', section('var pack: AppIconPack', 'var window')):
         for o in re.findall(r'\.(\w+)', body):
             pack_of[o] = name
     out = {p: [] for p in packs}
@@ -1021,7 +1026,12 @@ def mini_phone(t):
 def slide_looks(D, outdir=None):
     dst = Path(outdir or '.') / 'slides' / 'assets'
     groups, total = '', 0
-    for pack, opts in icon_catalogue():
+    try:
+        catalogue = icon_catalogue()
+    except (OSError, KeyError, IndexError, AttributeError, ValueError) as e:  # a catalogue the reader cannot parse leaves the grid empty, never stops the deck
+        print(f'slide 10: icon catalogue unreadable ({type(e).__name__}: {e}); no icons drawn', file=sys.stderr)
+        catalogue = []
+    for pack, opts in catalogue:
         cells = ''
         for ttl, name in opts:
             src = SWIFT_DIR / 'Assets.xcassets' / 'IconPreviews' / f'IconPreview-{name}.imageset' / 'default.png'  # the app's own render of the .icon

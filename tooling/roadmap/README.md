@@ -85,7 +85,7 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
 10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (#1381: paper, ink, orange, mono kicker; original art): every icon of
    the app's picker, no phone frame, one grid per pack titled with the app's pack name, packs and icons in the picker's order, read by
    `build.icon_catalogue()` from `App/SwiftHFR/Settings/AppIconOption.swift` (a new icon appears by itself; a test compares the deck's list
-   with the catalogue) with the art of `App/SwiftHFR/Icon-*.icon/Assets`; and one mini phone per theme drawn from its `*.theme.json`
+   with the catalogue) with the app's own renders `App/SwiftHFR/Assets.xcassets/IconPreviews/IconPreview-<name>.imageset/default.png`; and one mini phone per theme drawn from its `*.theme.json`
    tokens (`THEME_SHOW`), the Swift theme in both its light and dark variants (`THEME_BOTH`).
 
 Tiles are solid blue → violet gradients stacked like mah-jong tiles (`.tile`, `.pile`): a visible edge drawn by offset

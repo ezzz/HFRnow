@@ -1283,15 +1283,59 @@ class IconsSlide1874(unittest.TestCase):
         import build
         swift = (ROOT / "App" / "SwiftHFR" / "Settings" / "AppIconOption.swift").read_text(encoding="utf-8")
         cat = build.icon_catalogue()
-        listed = [n for _, opts in cat for _, n in opts]
-        # independent read: the alternate names of the picker, plus the primary icon (nil) the picker also lists
-        alt = re.findall(r'case \.\w+: "(Icon-[\w-]+)"', swift.split("var alternateIconName", 1)[1].split("var pack", 1)[0])
+        # independent read of the picker's rule (AppIconSettingsModel.sections): packs in AppIconPack order, in each the options of
+        # AppIconOption in case order whose `pack` is that pack
+        enum = lambda name: swift.split(f"enum {name}", 1)[1].split("\n}\n", 1)[0]
+        names = lambda body: re.findall(r"^    case (\w+)", body, re.M)
+        packs = names(enum("AppIconPack"))
+        options = names(enum("AppIconOption"))
+        pack_arm = enum("AppIconOption").split("var pack: AppIconPack", 1)[1].split("var window", 1)[0]
+        pack_of = {o: m.group(2) for m in re.finditer(r"((?:\.\w+,?\s*)+):\s*\.(\w+)", pack_arm) for o in re.findall(r"\.(\w+)", m.group(1))}
+        alt = enum("AppIconOption").split("var alternateIconName", 1)[1].split("var pack", 1)[0]
+        bundle = dict(re.findall(r'case \.(\w+): "(Icon-[\w-]+)"', alt))
         primary = re.search(r'alternateIconName \?\? "(Icon-[\w-]+)"', swift).group(1)
-        self.assertEqual(sorted(listed), sorted(alt + [primary]))
-        self.assertEqual(len(listed), len(set(listed)))
-        self.assertEqual([p for p, _ in cat], ["Legacy", "Beta", "X-face", "Saisons", "Liquid Glass"])  # pack titles and order of the picker
-        for n in listed:
-            self.assertTrue((ROOT / "App" / "SwiftHFR" / "Assets.xcassets" / "IconPreviews" / f"IconPreview-{n}.imageset" / "default.png").is_file(), n)
+        self.assertEqual(set(pack_of), set(options))  # every option has a pack
+        expected = [[bundle.get(o, primary) for o in options if pack_of[o] == p] for p in packs]
+        self.assertEqual([[n for _, n in opts] for _, opts in cat], expected)
+        self.assertEqual(len(cat), len(packs))
+        self.assertEqual(len({n for _, opts in cat for _, n in opts}), len(options))
+        for _, opts in cat:
+            for _, n in opts:
+                self.assertTrue((ROOT / "App" / "SwiftHFR" / "Assets.xcassets" / "IconPreviews" / f"IconPreview-{n}.imageset" / "default.png").is_file(), n)
+
+    def test_catalogue_reader_tolerates_comments_and_multi_case_lines(self):
+        import build, tempfile
+        src = """enum AppIconPack: String {
+    case one // first
+    case two = "2", three
+    var id: String { rawValue }
+    var title: String { switch self { case .one: "Un" // x
+        case .two: "Deux"
+        case .three: "Trois" } }
+}
+enum AppIconOption: String {
+    case a, b // pair
+    case c = "cc"
+    var id: String { rawValue }
+    var title: String { switch self {
+        case .a: "A"
+        case .b: "B" // note
+        case .c: "C" } }
+    var alternateIconName: String? { switch self {
+        case .a: "Icon-A"
+        case .b: nil
+        case .c: "Icon-C" } }
+    var pack: AppIconPack { switch self {
+        case .a, .c: .two // two
+        case .b: .one } }
+    var window: Int? { nil }
+    var iconBundleName: String { alternateIconName ?? "Icon-B" }
+}
+"""
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.swift"
+            f.write_text(src, encoding="utf-8")
+            self.assertEqual(build.icon_catalogue(f), [("Un", [("B", "Icon-B")]), ("Deux", [("A", "Icon-A"), ("C", "Icon-C")])])
 
     def test_slide_shows_each_icon_and_swift_in_both_variants(self):
         import build, tempfile
