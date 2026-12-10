@@ -55,7 +55,8 @@ reuses a saved state, refused when its `generated_at` is older than 6 h. Never c
 The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides, in order:
 
 1. **Où en est SwiftHFR**: KPI strip (lots planned and done, merged PRs, commits, tests, issues), commits per day, three cards
-   (feedback de test, fixing de l'app courante, backport dans Swift: open and closed), the gap count and the changelog entries.
+   (feedback de test, fixing de l'app courante, backport dans Swift: open and closed, and a completion ring of the closed share,
+   closed / (open + closed), coloured from the printed percentage: done ≥ 90 %, amber ≥ 50 %, blocked below; a dash when empty), the gap count and the changelog entries.
 2. **Indicateurs**: version, days since 2026-10-24, merged PRs over 7 days and 24 h, CI runs over 7 days with failures and
    cancellations; cumulative commits, merged PRs per day by step, one donut per step.
 3. **Aujourd'hui**: difference with the `--since` date; the M1 to M5 bars against it, plus a **Hors jalon** bar (SwiftHFR

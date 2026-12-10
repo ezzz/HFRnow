@@ -1138,6 +1138,21 @@ class WeeklyCounts(unittest.TestCase):
 class ReportDeck892(unittest.TestCase):
     """Slides 3, 5 and 6 of the report deck (#892): radar axes, milestone of an issue, feedback status."""
 
+    def test_the_completion_ring_follows_the_printed_percentage(self):
+        import build
+        self.assertIn("#14b8a6", build.donut(179, 200))   # 89.5 % prints 90 %: done colour
+        self.assertIn("90 %", build.donut(179, 200))
+        self.assertIn("#f59e0b", build.donut(499, 1000))  # 49.9 % prints 50 %: amber
+        self.assertIn("#dc5a4a", build.donut(1, 9))
+        self.assertIn('font-size="22"', build.donut(5, 5))
+
+    def test_the_completion_ring_draws_no_arc_for_nothing_done_or_nothing_to_do(self):
+        import build
+        self.assertEqual(build.donut(0, 9).count("<circle"), 1)
+        self.assertIn("—", build.donut(0, 0))
+        self.assertEqual(build.donut(0, 0).count("<circle"), 1)
+        self.assertEqual(build.donut(3, 4).count("<circle"), 2)
+
     def test_feedback_titles_map_to_their_radar_axis(self):
         cases = {
             "[SwiftHFR] Reader: signatures do not show when « Afficher les signatures » is on": "lecteur",
