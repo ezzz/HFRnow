@@ -224,7 +224,7 @@ final class RootModel {
             favorites: navigation(startup: TopicSource(mode: options.mode), favorites: options, topicFilter: topicFilter),
             messages: Self.messageList(environment, store: store, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
-                source: LiveForumSearchSource(session: environment.session), topicPages: environment.topicPages,
+                source: environment.searchSource, topicPages: environment.topicPages,
                 renderOptions: environment.reader.settings.renderOptions, store: store,
                 flagActions: environment.flagActions, superFavorites: options
             ),
