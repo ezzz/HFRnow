@@ -21,8 +21,6 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
 enum FavoritesPresentation {
     /// Identity of the super-favourites section.
     static let superFavoritesSectionID = "super-favorites"
-    /// Identity of the last group, the folded categories (#1791).
-    static let foldedSectionsGroupID = "folded-categories"
 
     /// The layout to draw: with the flat sort, the on-demand view groups by category and shows every folded section, as legacy's
     /// `usesCategorizedFavoritesList` and `showsAllFavoriteSections` (`Favorites.swift:488-494` @ 87fe0d1c). In the grouped sort it
@@ -40,8 +38,7 @@ enum FavoritesPresentation {
     }
 
     /// The groups to show. Grouped: super-favourites first (each topic only there, so a row never appears twice), then the
-    /// categories in page order, a collapsed one keeping its header (« sections repliées » on), else listed in a last group of
-    /// headers only (#1791). Flat: every topic by last post, one headless group.
+    /// categories in page order, a collapsed one keeping its header. Flat: every topic by last post, one headless group.
     static func groups(
         of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>, superFavorites: Set<TopicID>
     ) -> [TopicGroup] {
@@ -52,7 +49,6 @@ enum FavoritesPresentation {
             return topics.isEmpty ? [] : [TopicGroup(id: "topics", title: nil, topics: topics)]
         }
         var result: [TopicGroup] = []
-        var folded: [FoldedSection] = []
         let supers = shown(page.sections.flatMap(\.topics).filter { isSuper($0, in: superFavorites) })
         if !supers.isEmpty {
             result.append(TopicGroup(id: superFavoritesSectionID, title: "Super favoris", topics: supers))
@@ -60,19 +56,11 @@ enum FavoritesPresentation {
         for section in page.sections {
             let topics = shown(section.topics.filter { !isSuper($0, in: superFavorites) })
             let isCollapsed = collapsed.contains(section.id) && !topics.isEmpty
-            if collapsed.contains(section.id), !options.showsCollapsedSections {
-                if !topics.isEmpty { folded.append(FoldedSection(id: section.id, title: section.forum.title, topicCount: topics.count)) }
-                continue
-            }
+            if collapsed.contains(section.id), !options.showsCollapsedSections { continue }
             guard !topics.isEmpty || options.showsEmptySections else { continue }
             result.append(TopicGroup(
                 id: section.id, title: section.forum.title, topics: topics, isCollapsible: !topics.isEmpty, isCollapsed: isCollapsed,
                 opens: section.source
-            ))
-        }
-        if !folded.isEmpty {
-            result.append(TopicGroup(
-                id: foldedSectionsGroupID, title: "Catégories repliées (\(folded.count))", topics: [], foldedSections: folded
             ))
         }
         return result

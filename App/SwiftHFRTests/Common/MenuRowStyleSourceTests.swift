@@ -32,9 +32,9 @@ struct MenuRowStyleSourceTests {
         #expect(offenders.isEmpty)
     }
 
-    /// The fold indicator of a category is one component too: the folded-categories rows (#1791) drew their own chevron.
+    /// The fold indicator of a category is one component too: a header never draws its own chevron (#1853).
     @Test func categoryFoldsUseTheSharedFoldChevron() throws {
-        for file in ["Navigation/TopicListView.swift", "Navigation/FoldedCategoriesSection.swift"] {
+        for file in ["Navigation/TopicListView.swift"] {
             let text = try Self.text(file)
             #expect(text.contains("SectionFoldChevron(isCollapsed: "), "\(file)")
             #expect(!text.contains("\"chevron.right\""), "\(file)")
