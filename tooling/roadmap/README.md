@@ -74,7 +74,7 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
 7. **Écarts app courante / Swift**: the orientation in words (`docs/THEMES.md` §3: one stylesheet per theme, the Legacy theme as
    close to 1:1 as possible, the other themes free), the gap register by class (`counts.gap_classes`, the `## Counts` table) with the
    changelog count, and the live status (issue and newest PR) of `PARITY_ISSUES` (#1829, #1832, #1833, #1842, #1843, #1846–#1849).
-8. **Feedback de test**: `beta-test finding` issues only, open / done / set aside (closed `not_planned`) now and at the `--since`
+8. **Feedback de test**: `beta-test finding` issues only, open / done / set aside (closed `not_planned` only; a `duplicate` is left out of every count of the slide) now and at the `--since`
    date; a table of the set-aside ones with a short French reason read from the closing comments (`counts.closing_reason`: remplacé
    par #N, pas une régression, non reproduit, limite du système, fallback « décision de l'opérateur »), and the open ones.
 
@@ -105,7 +105,7 @@ Format rules (operator, 2026-11-10):
   footer. Rounded cards (24 px) with a very light shadow or a light grey background, one inline SVG icon per card, and the
   mah-jong tiles of slides 4 to 6.
 - French; the legacy app is « l'app courante » on every slide, never « legacy » (`shot.js` fails a slide that shows the word,
-  `counts.clean_title` rewrites tracker titles). No member pseudo; nothing names or ranks a person.
+  `counts.clean_title` rewrites tracker titles). No member pseudo; nothing names or ranks a person. One exception, in the operator's own wording (2026-12-10): « Le thème d'ezzz » on slide 7 names the current app's credited author (CREDITS.md).
 - No text under 20 px at the 1920 base, no overflow, no overlapping blocks: `shot.js` checks all three.
 - Counts: « feedback de test » = issues labelled `beta-test finding` (never the credit label `moust4ki aka bybifok finding`,
   which credits planned lots); « l'app courante » = issues whose title starts with `[Legacy`, plus open PRs with base

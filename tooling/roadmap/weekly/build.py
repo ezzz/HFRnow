@@ -314,11 +314,18 @@ def fetch_closing_comments(n):
         return []
 
 
+def safe_reason(comments, n):
+    try:
+        return C.closing_reason(comments(n))
+    except Exception:  # noqa: BLE001  a failing comment fetch degrades to the safe fallback, never breaks the deck
+        return C.closing_reason([])
+
+
 def feedback_data(issues, end, comments=fetch_closing_comments):
     """Slide 8: `beta-test finding` issues by status now and at the baseline, the set-aside ones with a short French
     reason read from their closing comments, and the open ones."""
-    fb = C.feedback(issues)
-    byn = {i['number']: i for i in issues}
+    # set aside = closed `not_planned` only (README); a duplicate is not feedback and is left out of every count here
+    fb = [i for i in C.feedback(issues) if not (i['state'] == 'closed' and i.get('state_reason') not in (None, 'completed', 'not_planned'))]
     now = Counter(C.issue_status(i) for i in fb)
     then = Counter()
     for i in fb:
@@ -330,7 +337,7 @@ def feedback_data(issues, end, comments=fetch_closing_comments):
             then['ouvert'] += 1
     aside = sorted((i for i in fb if C.issue_status(i) == 'écarté'), key=lambda i: -i['number'])
     return {'now': dict(now), 'then': dict(then), 'total': len(fb), 'total_then': sum(then.values()),
-            'aside': [(i['number'], C.clean_title(i['title'], 74), C.closing_reason(comments(i['number']))) for i in aside],
+            'aside': [(i['number'], C.clean_title(i['title'], 74), safe_reason(comments, i['number'])) for i in aside],
             'open': [(i['number'], C.clean_title(i['title'], 74), C.issue_status(i)) for i in sorted(fb, key=lambda i: -i['number']) if i['state'] == 'open']}
 
 
@@ -953,7 +960,7 @@ def slide_experimental(D):
         tag = 'capture' if cap else "plan d'écran · capture à venir"
         cards += (f'<div class="card xp"><div class="ph{" cap" if cap else ""}">{inner}</div>'
                   f'<div class="xt"><b>{esc(title)}</b><p>{esc(line)}</p><span class="pill {"ok" if cap else "todo"}">{tag}</span><u>#{issues.get(key, "")}</u></div></div>')
-    return page(9, "Les fonctionnalités <b>expérimentales</b>", "Réglages › Expérimental : désactivées par défaut, le comportement de l'app courante reste celui du départ.",
+    return page(9, "Les fonctionnalités <b>expérimentales</b>", "Réglages › Expérimental : désactivées par défaut : SwiftHFR garde alors le comportement de l'app courante.",
                 f'<div class="xps">{cards}</div>')
 
 

@@ -1049,6 +1049,43 @@ class WeeklyCounts(unittest.TestCase):
         self.assertEqual(r(["Operator decision: keep"]), "décision de l'opérateur")
         self.assertEqual(r([]), "décision de l'opérateur")
 
+    def test_closing_reason_reads_the_follow_up_of_a_reversed_cancellation(self):
+        last = "**Operator decision, 2026-12-09:** the 2026-12-07 cancellation is reversed. Follow-up: #1830."
+        self.assertEqual(counts.closing_reason(["older", last]), "remplacé par #1830")
+        self.assertEqual(counts.closing_reason(["Reopened as #12"]), "remplacé par #12")
+        self.assertEqual(counts.closing_reason(["Moved to #7"]), "remplacé par #7")
+
+    def test_feedback_data_baseline_arithmetic_set_aside_rule_and_failing_comments(self):
+        import build
+        mk = lambda n, created, state="open", reason=None, closed=None: {
+            "number": n, "title": f"[SwiftHFR] Thing {n}", "state": state, "state_reason": reason, "created_at": created,
+            "closed_at": closed, "labels": [{"name": "beta-test finding"}]}
+        end = "2026-12-07T23:59:59Z"
+        iss = [mk(1, "2026-12-01T00:00:00Z"),                                                          # open then and now
+               mk(2, "2026-12-01T00:00:00Z", "closed", "completed", "2026-12-09T00:00:00Z"),           # open then, done now
+               mk(3, "2026-12-01T00:00:00Z", "closed", "not_planned", "2026-12-08T00:00:00Z"),         # open then, set aside now
+               mk(4, "2026-12-01T00:00:00Z", "closed", "not_planned", "2026-12-02T00:00:00Z"),         # set aside before the baseline
+               mk(5, "2026-12-09T00:00:00Z"),                                                          # created since
+               mk(6, "2026-12-01T00:00:00Z", "closed", "duplicate", "2026-12-02T00:00:00Z")]           # not feedback, not set aside
+        def boom(n):
+            raise RuntimeError("network")
+        d = build.feedback_data(iss, end, comments=boom)
+        self.assertEqual(d["now"], {"ouvert": 2, "fait": 1, "écarté": 2})
+        self.assertEqual(d["then"], {"ouvert": 3, "écarté": 1})
+        self.assertEqual((d["total"], d["total_then"]), (5, 4))
+        self.assertEqual([a[0] for a in d["aside"]], [4, 3])
+        self.assertTrue(all(a[2] == "décision de l'opérateur" for a in d["aside"]))
+        self.assertEqual([o[0] for o in d["open"]], [5, 1])
+
+    def test_parity_work_takes_the_newest_pr_of_an_issue(self):
+        import build
+        issues = [{"number": 1832, "title": "[SwiftHFR] Reader CSS", "state": "open", "labels": [{"name": "status: claimed"}]}]
+        prs = [{"number": 10, "body": "Refs #1832", "state": "closed", "merged_at": "2026-12-01T00:00:00Z"},
+               {"number": 20, "body": "Closes #1832", "state": "open", "merged_at": None},
+               {"number": 30, "body": "mentions #18320 only", "state": "open", "merged_at": None}]
+        r = build.parity_work(issues, prs)
+        self.assertEqual((r[0]["n"], r[0]["status"], r[0]["pr"]), (1832, "réclamé", (20, "ouverte")))
+
     def test_gap_classes_merge_the_engine_only_row_and_skip_the_total(self):
         txt = "## Counts\n\n| Gap | Rows |\n|---|---|\n| same | 2 |\n| ported with changes | 3 |\n| ported with changes (engine only) | 1 |\n| **Total** | **6** |\n"
         self.assertEqual(counts.gap_classes(txt), [("identique", 2), ("porté avec changements", 4)])

@@ -53,9 +53,9 @@ def gap_classes(text):
 def closing_reason(bodies):
     for body in reversed(bodies):
         t = body or ''
-        m = re.search(r'(?:superseded|replaced) by #(\d+)', t, re.I)
+        m = re.search(r'(?:superseded|replaced) by #(\d+)|follow-?up:? #(\d+)|re-?opened as #(\d+)|moved to #(\d+)', t, re.I)
         if m:
-            return f'remplacé par #{m.group(1)}'
+            return f'remplacé par #{next(g for g in m.groups() if g)}'
         if re.search(r'not (?:a )?regression', t, re.I):
             return 'pas une régression'
         if re.search(r'not reproduc|cannot reproduce|could not reproduce|no longer reproduc', t, re.I):
