@@ -54,6 +54,8 @@ struct ThemeEngineTests {
         #expect(standard.readerVariables.allSatisfy { !$0.name.hasPrefix("--app-theme-") })
         #expect(standard.readerScript.contains("removeAttribute('data-app-theme')"))
         #expect(!standard.readerScript.contains("setAttribute"))
+        // #1829: a live switch from a theme to Legacy takes its header tint back off the page.
+        #expect(standard.readerScript.contains("s.removeProperty('--header-tint');"))
     }
 
     // MARK: A theme's tokens

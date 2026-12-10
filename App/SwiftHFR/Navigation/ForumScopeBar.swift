@@ -57,7 +57,7 @@ struct SubforumPickerRow: View {
                     // The menu says « Sous-forum » to VoiceOver itself: the visible label is not read twice.
                     Text("Sous-forum").accessibilityHidden(true)
                     Menu {
-                        options.pickerStyle(.inline)
+                        options.pickerStyle(.inline).menuItemsInLabelColor()
                     } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(selectedTitle).multilineTextAlignment(.leading)
