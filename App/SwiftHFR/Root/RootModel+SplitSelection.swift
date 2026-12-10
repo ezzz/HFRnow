@@ -1,13 +1,15 @@
 import Foundation
 
 extension RootModel {
-    /// What the split root's detail column shows for the sidebar destination: one id per topic or conversation, nil when it
-    /// shows none (legacy `activeTopicTarget`, `MainWindow.swift:2093-2108` @ 87fe0d1c).
+    /// What the split root's detail column shows a reader for, by destination: one id per topic or conversation, nil when it
+    /// shows a placeholder instead, a selection whose row names no page included (#1872: the column's "has content" is what its
+    /// view shows, so the list column is never hidden beside a placeholder; legacy `activeTopicTarget`,
+    /// `MainWindow.swift:2093-2108` @ 87fe0d1c).
     var splitDetailTopic: String? {
         switch sidebarDestination {
-        case .tab(.categories): categories.selectedTopic?.id
-        case .tab(.favorites): favorites.selectedTopic?.id
-        case .tab(.messages): messages.selected?.id
+        case .tab(.categories): categories.selectedHasReader ? categories.selectedTopic?.id : nil
+        case .tab(.favorites): favorites.selectedHasReader ? favorites.selectedTopic?.id : nil
+        case .tab(.messages): messages.selectedHasReader ? messages.selected?.id : nil
         case .plus(let entry): detailReaders[entry].map { "\(entry):\($0.requested.source)" }
         case .tab(.more), .tab(.search): nil
         }

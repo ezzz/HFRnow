@@ -41,7 +41,8 @@ struct RootSidebarView: View {
             .filteredPosts(model.readerFiltering, reader: environment.reader)
             .onChange(of: detailLayout) { old, new in
                 visibility = DuoSplitColumns.visibility(
-                    visibility, detailOnlyTopic: new.detailOnlyTopic, wasDetailOnlyTopic: old.detailOnlyTopic, hasTopic: new.hasTopic
+                    visibility, detailOnlyTopic: new.detailOnlyTopic, wasDetailOnlyTopic: old.detailOnlyTopic, hasTopic: new.hasTopic,
+                    destinationChanged: old.destination != new.destination
                 )
             }
     }
@@ -306,12 +307,15 @@ enum DuoSplitColumns {
     /// change of destination, under the Duo portrait rule: the topic alone (`selectTopic`, `:2215-2217`; `onChange(of:
     /// prefersDetailOnlyTopic)`, `:1755-1762`; `setIPadSidebarDestination`, `:2128-2135`). The topic alone with no topic left, or
     /// after the rule stopped applying (landscape): list and topic (`ensureVisibleIPadListIfNeeded`, `:2281-2290`). Anything
-    /// else keeps the user's choice.
+    /// else keeps the user's choice, except that a change of destination brings the list back over a hide-all the user made
+    /// (#1872: the new destination's list is what they come to see). `hasTopic` means the detail shows a reader, never a
+    /// placeholder (`RootModel.splitDetailTopic`).
     static func visibility(
-        _ current: NavigationSplitViewVisibility, detailOnlyTopic: Bool, wasDetailOnlyTopic: Bool, hasTopic: Bool
+        _ current: NavigationSplitViewVisibility, detailOnlyTopic: Bool, wasDetailOnlyTopic: Bool, hasTopic: Bool,
+        destinationChanged: Bool = false
     ) -> NavigationSplitViewVisibility {
         if detailOnlyTopic && hasTopic { return .detailOnly }
         guard current == .detailOnly else { return current }
-        return !hasTopic || (wasDetailOnlyTopic && !detailOnlyTopic) ? .doubleColumn : current
+        return !hasTopic || destinationChanged || (wasDetailOnlyTopic && !detailOnlyTopic) ? .doubleColumn : current
     }
 }

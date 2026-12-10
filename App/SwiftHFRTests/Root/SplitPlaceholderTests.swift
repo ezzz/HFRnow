@@ -1,0 +1,122 @@
+import HFRModels
+@testable import SwiftHFR
+import SwiftUI
+import Testing
+
+/// #1872: a detail placeholder is never shown alone, full width, with the list column hidden. The detail « has content » only when
+/// its view shows a reader (`RootModel.splitDetailTopic`), and `DuoSplitColumns.visibility` brings the list back otherwise
+/// (legacy `ensureVisibleIPadListIfNeeded`, `MainWindow.swift:2281-2290`;
+/// `onChange(of: activeTopicTarget?.id)`, `:1750-1754` @ 87fe0d1c).
+@MainActor
+struct SplitPlaceholderTests {
+    private func root(initial: SidebarDestination) -> RootModel {
+        let source = FakeDataSource()
+        let forums = ForumListModel(dataSource: source)
+        return RootModel(
+            forums: forums,
+            categories: NavigationModel(dataSource: source, forums: forums, startupSource: RootModel.categoriesStartupSource),
+            favorites: NavigationModel(dataSource: source, forums: forums, startupSource: TopicSource(mode: .flagsAndFavorites)),
+            messages: MessageListModel(source: FakePrivateMessages()),
+            store: InMemorySettingsStore(), initial: initial
+        )
+    }
+
+    /// A row whose link names no page: what a conversation or topic row with an unrecognised path is.
+    private func unopenable() -> TopicSummary { TopicSummary(topicID: nil, title: "No page", path: "/not-a-topic-page") }
+
+    private func conversation(_ summary: TopicSummary) -> PrivateMessageThread {
+        PrivateMessageThread(summary: summary, interlocutors: ["user1"], isGroup: false)
+    }
+
+    /// What the Duo portrait split does with the topic alone on screen, after `layout` became the model's.
+    private func portraitVisibility(_ layout: DuoSplitColumns.Layout) -> NavigationSplitViewVisibility {
+        DuoSplitColumns.visibility(.detailOnly, detailOnlyTopic: true, wasDetailOnlyTopic: true, hasTopic: layout.hasTopic)
+    }
+
+    // MARK: The state of the screenshot: a conversation selected whose row names no page
+
+    @Test func aSelectedConversationWithNoPageIsNotAnOpenDetail() {
+        let model = root(initial: .tab(.messages))
+        model.messages.selected = conversation(unopenable())
+        #expect(model.messages.selected != nil) // What `splitDetailTopic` used to read: a selection, with a placeholder on screen.
+        #expect(model.splitDetailTopic == nil)
+        // So the Duo portrait rule shows the list, never the placeholder alone.
+        let layout = DuoSplitColumns.Layout(model: model, detailOnlyTopic: true)
+        #expect(portraitVisibility(layout) == .doubleColumn)
+    }
+
+    @Test func aSelectedConversationWithAPageIsAnOpenDetail() {
+        let model = root(initial: .tab(.messages))
+        let summary = TopicSummary(topicID: TopicID(category: .privateMessages, topic: 3_207_033), title: "subject", path: "/p")
+        model.messages.selected = conversation(summary)
+        #expect(model.splitDetailTopic != nil)
+    }
+
+    // MARK: Every destination
+
+    @Test func aTopicWithNoPageIsNotAnOpenDetailOfTheTopicTabs() {
+        let model = root(initial: .tab(.categories))
+        model.categories.selectedTopic = unopenable()
+        #expect(model.splitDetailTopic == nil)
+        model.selectedDestination = .tab(.favorites)
+        model.favorites.selectedTopic = unopenable()
+        #expect(model.splitDetailTopic == nil)
+    }
+
+    @Test func aTopicWithAPageIsAnOpenDetailOfTheTopicTabs() {
+        let model = root(initial: .tab(.categories))
+        model.categories.selectedTopic = topicSummary(1)
+        #expect(model.splitDetailTopic != nil)
+        model.selectedDestination = .tab(.favorites)
+        #expect(model.splitDetailTopic == nil) // Nothing selected on that tab: its placeholder, so its list.
+        model.favorites.selectedTopic = topicSummary(2)
+        #expect(model.splitDetailTopic != nil)
+    }
+
+    @Test func aPlusEntryShowsAPlaceholderUntilItsRowOpensAReader() {
+        let model = root(initial: .plus(.bookmarks))
+        #expect(model.splitDetailTopic == nil)
+        let target = ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 7)))
+        model.openInDetail(TopicReaderModel(target: target, title: "Bookmark", source: FakeTopicPages()), for: .bookmarks)
+        #expect(model.splitDetailTopic != nil)
+        model.closeDetail(for: .bookmarks)
+        #expect(model.splitDetailTopic == nil)
+    }
+
+    @Test func noSelectionIsNoDetailOnAnyDestination() {
+        let all: [SidebarDestination] = [.tab(.categories), .tab(.favorites), .tab(.messages), .plus(.bookmarks), .plus(.qualityAlerts)]
+        for destination in all {
+            let model = root(initial: destination)
+            #expect(model.splitDetailTopic == nil, "\(destination)")
+            let layout = DuoSplitColumns.Layout(model: model, detailOnlyTopic: true)
+            #expect(portraitVisibility(layout) == .doubleColumn)
+        }
+    }
+
+    // MARK: Emptied detail, destination change
+
+    @Test func aSelectionDroppedBringsTheListBack() {
+        let model = root(initial: .tab(.messages))
+        let summary = TopicSummary(topicID: TopicID(category: .privateMessages, topic: 1), title: "subject", path: "/p")
+        model.messages.selected = conversation(summary)
+        #expect(model.splitDetailTopic != nil)
+        model.messages.selected = nil // A deleted conversation, an account change, a signed-out list.
+        let layout = DuoSplitColumns.Layout(model: model, detailOnlyTopic: true)
+        #expect(portraitVisibility(layout) == .doubleColumn)
+    }
+
+    @Test func aDestinationChangeBringsTheListBackOverAHideAll() {
+        // The user hid every column over a topic (landscape, no Duo portrait rule); a destination change shows the new list.
+        #expect(DuoSplitColumns.visibility(
+            .detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true, destinationChanged: true
+        ) == .doubleColumn)
+        // Without a change of destination the hide-all stays the user's choice.
+        #expect(DuoSplitColumns.visibility(
+            .detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true, destinationChanged: false
+        ) == .detailOnly)
+        // A destination change never hides what the Duo portrait rule shows alone.
+        #expect(DuoSplitColumns.visibility(
+            .all, detailOnlyTopic: true, wasDetailOnlyTopic: true, hasTopic: true, destinationChanged: true
+        ) == .detailOnly)
+    }
+}

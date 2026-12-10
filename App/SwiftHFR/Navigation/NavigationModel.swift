@@ -156,6 +156,14 @@ final class NavigationModel {
         readerSlot.reader(id: topic.id, title: topic.title) { ReaderTarget(opening: topic).map { TopicOpening(target: $0) } }
     }
 
+    /// Whether the detail column shows a reader for the selected topic: one is chosen and its row names a topic page.
+    /// `selectedTopic` alone is not that, as `reader(for:)` is nil for a row with no usable link, where the column shows
+    /// `MessagePlaceholderView` (#1872).
+    var selectedHasReader: Bool {
+        guard let selectedTopic else { return false }
+        return readerSlot.model != nil || ReaderTarget(opening: selectedTopic) != nil
+    }
+
     /// Closes the readers the selected topic's links opened, keeping that topic's reader and its page: a fold or an unfold of the
     /// iPhone Duo carries the root reader only (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
