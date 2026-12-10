@@ -10,7 +10,8 @@ from unittest import mock
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-ROADMAP = Path(__file__).resolve().parents[2] / "tooling" / "roadmap"
+ROOT = Path(__file__).resolve().parents[2]
+ROADMAP = ROOT / "tooling" / "roadmap"
 sys.path.insert(0, str(ROADMAP))
 sys.path.insert(0, str(ROADMAP / "weekly"))
 
@@ -1104,8 +1105,9 @@ class WeeklyCounts(unittest.TestCase):
     def test_themes_slide_reads_the_theme_files(self):
         import build
         for tid in build.THEME_SHOW:
-            name, tok = build.theme_tokens(tid)
-            self.assertTrue(name and tok["background"].startswith("#"))
+            name, variants = build.theme_tokens(tid)
+            self.assertEqual(len(variants), 2 if tid in build.THEME_BOTH else 1)
+            self.assertTrue(name and all(tok["background"].startswith("#") for _, tok in variants))
 
     def test_the_deck_has_the_ten_slides_of_1866(self):
         import build
@@ -1272,6 +1274,37 @@ class ReportDeck892(unittest.TestCase):
         self.assertEqual(counts.issue_status(mk(9, state="closed", state_reason="duplicate")), "écarté")
         fb = counts.feedback([mk(10, labels=("beta-test finding",)), mk(11, labels=("moust4ki aka bybifok finding",))])
         self.assertEqual([i["number"] for i in fb], [10])
+
+
+class IconsSlide1874(unittest.TestCase):
+    """Slide 10 draws every icon of the app's picker, grouped and ordered as the picker (#1874)."""
+
+    def test_deck_icons_equal_the_catalogue(self):
+        import build
+        swift = (ROOT / "App" / "SwiftHFR" / "Settings" / "AppIconOption.swift").read_text(encoding="utf-8")
+        cat = build.icon_catalogue()
+        listed = [n for _, opts in cat for _, n in opts]
+        # independent read: the alternate names of the picker, plus the primary icon (nil) the picker also lists
+        alt = re.findall(r'case \.\w+: "(Icon-[\w-]+)"', swift.split("var alternateIconName", 1)[1].split("var pack", 1)[0])
+        primary = re.search(r'alternateIconName \?\? "(Icon-[\w-]+)"', swift).group(1)
+        self.assertEqual(sorted(listed), sorted(alt + [primary]))
+        self.assertEqual(len(listed), len(set(listed)))
+        self.assertEqual([p for p, _ in cat], ["Legacy", "Beta", "X-face", "Saisons", "Liquid Glass"])  # pack titles and order of the picker
+        for n in listed:
+            self.assertTrue((ROOT / "App" / "SwiftHFR" / "Assets.xcassets" / "IconPreviews" / f"IconPreview-{n}.imageset" / "default.png").is_file(), n)
+
+    def test_slide_shows_each_icon_and_swift_in_both_variants(self):
+        import build, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            html = build.slide_looks({}, d)
+            self.assertFalse(isinstance(html, dict))
+            body = html if isinstance(html, str) else str(html)
+            for _, opts in build.icon_catalogue():
+                for _, n in opts:
+                    self.assertIn(f"assets/{n}.png", body)
+                    self.assertTrue((Path(d) / "slides" / "assets" / f"{n}.png").is_file(), n)
+            self.assertIn("Swift clair", body)
+            self.assertIn("Swift sombre", body)
 
 
 if __name__ == "__main__":
