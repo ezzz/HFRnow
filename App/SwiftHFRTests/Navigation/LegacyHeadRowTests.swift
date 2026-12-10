@@ -16,7 +16,7 @@ struct LegacyHeadRowTests {
         try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
     }
 
-    /// Legacy's vertical insets (`MainWindow.swift:679, 697, 708` @ 87fe0d1c): 8 pt picker, 10 pt filter, 6 pt note.
+    /// Legacy's vertical insets (`MainWindow.swift:679, 696, 707` @ 87fe0d1c): 8 pt picker, 10 pt filter, 6 pt note.
     @Test func legacyInsetsAreLegacys() {
         #expect(LegacyHeadRow.subforumInset == 8)
         #expect(LegacyHeadRow.filterInset == 10)
@@ -31,6 +31,16 @@ struct LegacyHeadRowTests {
         var appearance = ThemeAppearance.standard
         appearance.themeVariants = theme.variants
         #expect(appearance.legacyHeadBackground == nil)
+    }
+
+    /// The classic look only: the dense look has no cards, so its head rows keep the plain list's clear rows.
+    @Test func theElevatedBackgroundIsForTheClassicLookOnly() throws {
+        #expect(LegacyHeadRow.usesElevatedBackground(look: .classic, appearance: .standard))
+        #expect(!LegacyHeadRow.usesElevatedBackground(look: .dense, appearance: .standard))
+        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        var appearance = ThemeAppearance.standard
+        appearance.themeVariants = theme.variants
+        #expect(!LegacyHeadRow.usesElevatedBackground(look: .classic, appearance: appearance))
     }
 
     /// The three head rows go through `legacyHeadRow`, not the density margin alone, and the system's elevated colour is the source.

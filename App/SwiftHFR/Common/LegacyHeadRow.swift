@@ -17,8 +17,13 @@ struct LegacyHeadRow: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.listLook) private var look
 
+    /// The rule apart from the view: the elevated background shows under Legacy in the classic look only.
+    static func usesElevatedBackground(look: ListLook, appearance: ThemeAppearance) -> Bool {
+        look == .classic && appearance.legacyHeadBackground != nil
+    }
+
     @ViewBuilder func body(content: Content) -> some View {
-        if look == .classic, let fill = appearance.legacyHeadBackground {
+        if Self.usesElevatedBackground(look: look, appearance: appearance), let fill = appearance.legacyHeadBackground {
             content
                 .listRowInsets(EdgeInsets(top: vertical, leading: Self.sideInset, bottom: vertical, trailing: Self.sideInset))
                 .listRowBackground(fill)
