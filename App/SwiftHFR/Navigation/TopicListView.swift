@@ -207,8 +207,7 @@ struct TopicListView: View {
                 Button {
                     Task { await favorites.toggleCollapsed(group.id) }
                 } label: {
-                    Image(systemName: group.isCollapsed ? "chevron.right" : "chevron.down")
-                        .font(.caption.weight(.semibold))
+                    SectionFoldChevron(isCollapsed: group.isCollapsed)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }

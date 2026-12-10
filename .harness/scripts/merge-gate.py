@@ -3,7 +3,7 @@
 
 Read-only: it never merges. One line per check, `ok`, `missing` or `unchecked` (could not be read):
   PR open · not a draft · mergeable · CI green on the head sha (check runs and commit statuses)
-  adversarial review APPROVED naming the head sha (an APPROVED on another sha is a "stale approval")
+  adversarial review APPROVED naming the head sha, or a sha followed only by base-branch merges (SwiftHFR, below)
   no open review thread (a security thread: the operator decides) · no open question in the report
   required labels present · no security label (blocks until the operator decides) · PR body lines
 A requirement the project does not have is left out, not failed: no required label, no report with an
@@ -33,7 +33,14 @@ API (REST, 2022-11-28): GET /repos/{o}/{r}/pulls/{n} (docs.github.com/en/rest/pu
 (rest/commits/statuses#get-the-combined-status-for-a-specific-reference), with batches on
 /pulls?state=open&base={branch} (rest/pulls/pulls#list-pull-requests). Review threads: the REST review comments
 carry no resolution state, so they are read through GraphQL, POST /graphql, `PullRequest.reviewThreads.isResolved`
-(docs.github.com/en/graphql/reference/pulls); if that query fails, the line is `unchecked`. Standard library only.
+(docs.github.com/en/graphql/reference/pulls); if that query fails, they are read from REST (`rest_threads`).
+Standard library only.
+
+SwiftHFR project copy (AGENTS.md §12, operator 2026-12-09, #1813), excluded from the harness sync; departures:
+`rest_threads` (GraphQL refused, e.g. a cloud session: REST /pulls/{n}/comments, a thread answered by the PR author
+counts as answered, never `unchecked` for want of GraphQL), `base_only_since` (an APPROVED on X holds on head H when
+X..H holds only merges of the base branch, REST /compare/{base}...{head}), `adversarial_verdicts` (also reads a
+heading `**Adversarial review (…)**` with a final line `APPROVED — head <sha>`). Tests: scripts/tests/test_merge_gate.py.
 """
 import argparse
 import importlib.util
@@ -67,6 +74,12 @@ DOCS_RE = re.compile(r"^Docs:[ \t]*(\S.*)$", re.M)
 DOCS_NONE_RE = re.compile(r"^none\b(?!\s*\(\s*[^)\s])", re.I)
 LEDGER_RE = re.compile(r"^###[ \t]+Ledger\b", re.M)
 SECURITY_RE = re.compile(r"\bsecurity\b", re.I)
+REFUSED_HTTP = (401, 403, 404, 405, 407)
+FENCE_RE = re.compile(r"^(```|~~~)")
+# SwiftHFR verdict form (AGENTS.md §12): a heading line, then a final line with the verdict and the full head sha
+HEADING_RE = re.compile(r"^\*\*Adversarial review \([^)\n]*\)\*\*$")
+UNREADABLE = "UNREADABLE (a verdict heading with no `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>` line)"
+FINAL_RE = re.compile(r"^(APPROVED|CHANGES REQUESTED) — head `?([0-9a-fA-F]{7,40})`?$")
 
 THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -105,7 +118,13 @@ issue_line = _load_issue_line()
 
 
 class FetchError(Exception):
-    """The API could not be read (network, HTTP error, invalid JSON)."""
+    """The API could not be read (network, HTTP error, invalid JSON). `refused`: the endpoint itself is denied to this
+    session (HTTP 401, 403, 404, 405 or 407, or a connection that fails other than by a timeout), as GraphQL is in
+    a cloud session; a timeout, a 429, a 5xx or a GraphQL `errors` answer is transient, never a refusal."""
+
+    def __init__(self, message, refused=False):
+        super().__init__(message)
+        self.refused = refused
 
 
 def github(token):
@@ -119,8 +138,12 @@ def github(token):
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read() or b"null")
         except urllib.error.HTTPError as e:
-            raise FetchError(f"{path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}") from None
-        except (urllib.error.URLError, OSError, ValueError) as e:
+            raise FetchError(f"{path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}",
+                             refused=e.code in REFUSED_HTTP) from None
+        except (urllib.error.URLError, OSError) as e:
+            reason = getattr(e, "reason", e)
+            raise FetchError(f"{path}: {e}", refused=not isinstance(reason, TimeoutError)) from None
+        except ValueError as e:
             raise FetchError(f"{path}: {e}") from None
     return http
 
@@ -161,6 +184,42 @@ def review_threads(http, repo, number):
     return threads
 
 
+def rest_threads(http, repo, number, author, graphql_error):
+    """(state, detail) of the review threads read from REST, when GraphQL is refused (a cloud session).
+
+    SwiftHFR departure (AGENTS.md §12, operator 2026-12-09: cloud sessions merge, the gate never blocks itself).
+    REST review comments (GET /repos/{o}/{r}/pulls/{n}/comments, docs.github.com/en/rest/pulls/comments) carry no
+    resolution state, so a thread counts as answered when the PR author opened it or replied in it: a reply is what a
+    cloud session can always add (resolving needs GraphQL too), and the "last word" rule would never settle, since
+    CodeRabbit answers the author's reply. A pushback after that reply is not seen here: the adversarial verdict
+    on the head, required anyway, covers it. Threads that mention security are named in the detail."""
+    reason = f"GraphQL unavailable ({str(graphql_error)[:80]}): threads read from REST, resolution not readable"
+    try:
+        comments = paged(http, f"/repos/{repo}/pulls/{number}/comments?per_page={PER_PAGE}")
+    except FetchError as e:
+        return UNCHECKED, f"{reason}; REST failed too: {e}"
+    threads = {}
+    for c in comments:
+        if isinstance(c, dict) and c.get("id") is not None:
+            threads.setdefault(c.get("in_reply_to_id") or c["id"], []).append(c)
+    unanswered, security = [], []
+    for root, items in threads.items():
+        items.sort(key=lambda c: (c.get("created_at") or "", c.get("id")))
+        first = next((c for c in items if c.get("id") == root), items[0])
+        logins = [(c.get("user") or {}).get("login") for c in items]
+        url = f"{first.get('path', '?')} {first.get('html_url', '')}".strip()
+        if author is None or author not in logins:
+            unanswered.append(url)
+        elif SECURITY_RE.search(first.get("body") or ""):
+            security.append(url)
+    if unanswered:
+        return MISSING, (f"{reason}; {len(unanswered)} with no reply from the PR author: {'; '.join(unanswered)} "
+                         "(reply in each thread)")
+    return OK, (f"{reason}; {len(threads)} thread(s), each answered by the PR author"
+                + (f"; security thread(s), the operator's decision must be on them: {'; '.join(security)}"
+                   if security else ""))
+
+
 def _labels(pull):
     return [lb["name"] if isinstance(lb, dict) else lb for lb in pull.get("labels", [])]
 
@@ -199,14 +258,96 @@ def check_ci(http, repo, sha):
     return OK, f"{seen} check(s)"
 
 
-def check_approval(items, sha):
-    """Latest adversarial verdict: APPROVED and naming the head `sha`."""
-    verdicts = []
-    for body, at in items:
-        for m in flow.verdict_matches(body):
+def adversarial_verdicts(body):
+    """[(verdict, head sha or None)] of a comment, in order: the one-line form flow-metrics.py reads, and (SwiftHFR,
+    AGENTS.md §12, operator 2026-12-09) a heading `**Adversarial review (…)**` with a later line
+    `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>`. Quoted (`>`) and fenced lines never count. A heading
+    with no such line before the next heading or the end is UNREADABLE: a mistyped negative verdict must never let an
+    earlier APPROVED stand."""
+    found, heading, fence = [], False, None
+    for line in body.splitlines():
+        text = line.strip()
+        if (opening := FENCE_RE.match(text)) and (fence is None or text.startswith(fence)):
+            fence = opening.group(1) if fence is None else None
+            continue
+        if fence:
+            continue
+        for m in flow.verdict_matches(line):
             if m.group(1) == "Adversarial":
                 head = flow.HEAD_RE.search(m.string[m.end():])
-                verdicts.append((at, m.group(2), head.group(1).lower() if head else None))
+                found.append((m.group(2), head.group(1).lower() if head else None))
+        if HEADING_RE.match(text):
+            if heading:
+                found.append((UNREADABLE, None))
+            heading = True
+        elif heading and (final := FINAL_RE.match(text)):
+            found.append((final.group(1), final.group(2).lower()))
+            heading = False
+    if heading:
+        found.append((UNREADABLE, None))
+    return found
+
+
+def compare(http, repo, base, head):
+    """(status, {sha: commit}) of GET /repos/{o}/{r}/compare/{base}...{head}: `status` is `ahead`, `behind`,
+    `identical` or `diverged`; the commits are those reachable from `head` and not from the merge base."""
+    path = f"/repos/{repo}/compare/{urllib.parse.quote(base, safe='/')}...{urllib.parse.quote(head, safe='/')}"
+    status, total, commits = None, 0, {}
+    for page in range(1, MAX_PAGES + 1):
+        answer = http(f"{path}?per_page={PER_PAGE}&page={page}")
+        if not isinstance(answer, dict) or not isinstance(answer.get("commits"), list):
+            raise FetchError(f"{path}: not a comparison")
+        if status is None:
+            status, total = answer.get("status"), answer.get("total_commits") or 0
+        commits.update({c["sha"]: c for c in answer["commits"] if isinstance(c, dict) and c.get("sha")})
+        if len(commits) >= total or len(answer["commits"]) < PER_PAGE:
+            break
+    if len(commits) < total:
+        raise FetchError(f"{path}: {len(commits)} of {total} commits read")
+    return status, commits
+
+
+def base_only_since(http, repo, base, approved, head):
+    """(holds, detail): True when every commit after `approved` up to `head` is a merge of `base` into the branch.
+
+    SwiftHFR rule (AGENTS.md §8 and §12, operator 2026-12-09, #1813): an APPROVED survives merges of the base branch,
+    conflict resolutions included. From `head`, walk the commits of approved...head: each one must have two parents
+    or more, one of them reachable from `base` (compare base...parent is `behind` or `identical`); the walk goes on
+    through the other parents. A commit with one parent (a fix, a cherry-pick) or a merge of another branch makes the
+    approval stale, and so does a head that does not descend from the approved sha (a rebase). Raises FetchError."""
+    status, after = compare(http, repo, approved, head)
+    if status != "ahead":
+        return False, f"the head does not descend from {approved[:7]} (compare: {status})"
+    reachable = {}
+
+    def from_base(sha):
+        if sha not in reachable:
+            reachable[sha] = compare(http, repo, base, sha)[0] in ("behind", "identical")
+        return reachable[sha]
+
+    stack, seen, merges = [head], set(), 0
+    while stack:
+        sha = stack.pop()
+        if sha in seen or sha not in after:
+            continue
+        seen.add(sha)
+        parents = [p.get("sha") for p in after[sha].get("parents") or [] if isinstance(p, dict)]
+        if len(parents) < 2:
+            return False, f"{sha[:7]} is not a merge"
+        branch_side = [p for p in parents if not from_base(p)]
+        if len(branch_side) == len(parents):
+            return False, f"{sha[:7]} merges no {base} commit"
+        merges += 1
+        stack += branch_side
+    return True, f"approval of {approved[:7]} holds: only {base} merges since ({merges} merge commit(s))"
+
+
+def check_approval(items, sha, holds=None):
+    """Latest adversarial verdict: APPROVED and naming the head `sha`, or a sha from which only base merges lead to
+    `sha` (`holds(approved, sha) -> (bool, detail)`, may raise FetchError; None: the exact head only)."""
+    verdicts = []
+    for body, at in items:
+        verdicts += [(at, verdict, head) for verdict, head in adversarial_verdicts(body)]
     if not verdicts:
         return MISSING, NO_VERDICT
     _, verdict, head = sorted(verdicts, key=lambda v: v[0])[-1]
@@ -215,7 +356,15 @@ def check_approval(items, sha):
     if not head:
         return MISSING, "the APPROVED verdict names no head sha"
     if not sha.lower().startswith(head):
-        return MISSING, f"stale approval: given on {head[:7]}, the head is {sha[:7]}"
+        if holds is None:
+            return MISSING, f"stale approval: given on {head[:7]}, the head is {sha[:7]}"
+        try:
+            kept, detail = holds(head, sha)
+        except FetchError as e:
+            return UNCHECKED, f"approval given on {head[:7]}, the head is {sha[:7]}: {e}"
+        if not kept:
+            return MISSING, f"stale approval: given on {head[:7]}, the head is {sha[:7]}; {detail}"
+        return OK, detail
     return OK, f"head {sha[:7]}"
 
 
@@ -363,7 +512,9 @@ def evaluate(http, repo, number, gate, ledger):
     else:
         items = [(r.get("body") or "", r["submitted_at"]) for r in reviews if r.get("submitted_at")]
         items += [(c.get("body") or "", c.get("created_at") or "") for c in comments]
-        approval = check_approval(items, sha)
+        base = (pull.get("base") or {}).get("ref")
+        approval = check_approval(items, sha, holds=(lambda approved, head: base_only_since(
+            http, repo, base, approved, head)) if base else None)
         slice_of = batch_key((pull.get("base") or {}).get("ref"), gate.get("batch_prefix"))
         if slice_of and approval[0] == MISSING and approval[1] == NO_VERDICT:
             approval = (OK, f"slice of batch {slice_of}: the intent review is given once, on the batch PR")
@@ -373,7 +524,8 @@ def evaluate(http, repo, number, gate, ledger):
     try:
         threads = [t for t in review_threads(http, repo, number) if not t.get("isResolved")]
     except FetchError as e:
-        add("no open review thread", (UNCHECKED, f"{e} (GraphQL is the only source of thread resolution)"))
+        add("no open review thread", (UNCHECKED, f"{e} (GraphQL failed without refusing: run again)") if not e.refused
+            else rest_threads(http, repo, number, (pull.get("user") or {}).get("login"), e))
     else:
         detail = []
         for t in threads:
@@ -441,8 +593,8 @@ def run(argv=None, http=None, env=None, out=sys.stdout):
     if unchecked:
         say(f"⚠ could not check: {unchecked} line(s) unchecked. Never merge on this answer.")
         return EXIT_COULD_NOT_CHECK
-    say(f"✔ may merge: expected head {sha} (gh pr merge {a.pr} --match-head-commit {sha}, or `sha` in the "
-        "REST merge call)")
+    say(f"✔ may merge: expected head {sha} (gh pr merge {a.pr} --squash --match-head-commit {sha}; without GraphQL, "
+        f"the REST merge: gh api -X PUT repos/{a.repo}/pulls/{a.pr}/merge -f merge_method=squash -f sha={sha})")
     return EXIT_MAY_MERGE
 
 
