@@ -26,7 +26,7 @@ struct ReaderNewLineWebTests: ReaderWebTesting {
     /// [bottom rule of the flag message, top rule of the line, top rule of the message after it, bottom rule of that message,
     ///  gap between the flag message's box and the line's box], all in px.
     private func measure(style: ThemeStyle, system: UIUserInterfaceStyle, bodySize: Int, token: Int) async -> [Double] {
-        let (controller, recorder) = makeController(transport: imageTransport())
+        let (controller, recorder) = makeController(transport: imageTransport(), gallery: true)
         recorder.window?.overrideUserInterfaceStyle = system
         controller.show(document(token: token, style: style))
         guard await until({ recorder.ready == [token] }) else { return [] }

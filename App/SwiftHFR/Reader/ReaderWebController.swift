@@ -363,9 +363,16 @@ extension ReaderWebController {
         URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
     }
 
-    private static let stylesheet: Data? = {
-        guard let url = Bundle.main.url(forResource: "reader", withExtension: "css") else { return nil }
-        return try? Data(contentsOf: url)
+    /// The two sheets of the page: `reader.css`, and the Legacy theme's layer over it (`reader-legacy.css`, #1832), whose rules all
+    /// sit under `:root:not([data-app-theme])`, so a gallery theme draws `reader.css` alone.
+    private static let stylesheets: [String: Data] = {
+        var sheets: [String: Data] = [:]
+        for name in ["reader", "reader-legacy"] {
+            if let url = Bundle.main.url(forResource: name, withExtension: "css"), let data = try? Data(contentsOf: url) {
+                sheets["/\(name).css"] = data
+            }
+        }
+        return sheets
     }()
 
     func start(_ task: any WKURLSchemeTask) {
@@ -378,7 +385,7 @@ extension ReaderWebController {
                 "Cache-Control": "no-store"
             ])
         case "resource":
-            guard url.path() == "/reader.css", let stylesheet = Self.stylesheet else { return fail(task) }
+            guard let stylesheet = Self.stylesheets[url.path()] else { return fail(task) }
             respond(task, url: url, data: stylesheet, mimeType: "text/css")
         case "image":
             startImage(task, url: url)

@@ -10,7 +10,7 @@ The proposal also asked for a **server-side delete**: not evidenced (HFR-PROTOCO
 ## Screens and states
 - Section "Images envoyées" of the image panel (LOT-102): newest first, thumbnail, size, address, one button per rendition, reinsertion at the caret in the chosen BBCode mode.
 - Empty: "Aucune image envoyée."
-- Removal: swipe "Retirer" asks "Retirer de l'historique ?" with the text "Seule l'entrée de cet historique est effacée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable." (**Retirer de l'historique** / **Annuler**). After the removal a line says "Entrée retirée de l'historique. L'image reste en ligne chez l'hébergeur."
+- Removal: swipe "Retirer de la liste" (#1869) asks "Retirer de la liste ?" with the text "Seule l'entrée de la liste est retirée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable." (**Retirer de la liste** / **Annuler**). After the removal a line says "Image retirée de la liste. Elle reste en ligne chez l'hébergeur." Under Expérimental › Uploader v2 a second swipe "Supprimer de l'hébergeur" deletes the image there, and a tap on the thumbnail opens it full size with its size and link.
 - Unreadable or unwritable history: the panel warns (LOT-102); nothing is overwritten.
 - Light/dark and Dynamic Type XL: system text and list rows.
 
