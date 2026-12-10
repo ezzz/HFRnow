@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 @testable import SwiftHFR
 import SwiftUI
 import Testing
