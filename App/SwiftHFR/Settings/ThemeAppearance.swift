@@ -114,6 +114,14 @@ struct ThemeAppearance: Equatable, Sendable {
         }
     }
 
+    /// The pinned-topic icon (#1848): the theme's `pin` token, else its fixed colour per appearance; nil for Legacy, which draws
+    /// legacy's own (`LegacyRowCues`).
+    var themePin: UIColor? {
+        themeVariants.map {
+            Self.dynamic(light: $0.light.resolvedPin(inLight: true), dark: $0.dark.resolvedPin(inLight: false))
+        }
+    }
+
     /// The appearance a single-variant theme imposes (« clair = sombre »: the system's text and chrome must match its one
     /// palette), or nil: Legacy and two-variant themes follow the "Thème" picker.
     var forcedColorScheme: ColorScheme? {
