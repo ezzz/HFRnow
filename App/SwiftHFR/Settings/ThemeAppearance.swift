@@ -30,6 +30,8 @@ struct ThemeAppearance: Equatable, Sendable {
     var themeDecorations: String?
     /// The theme's list look (LOT-193): `ogTable` draws the web forum's table in the native lists; `.standard` for Legacy.
     var themeListStyle = ThemeDefinition.ListStyle.standard
+    /// The theme's header tint in percent (`readerHeaderTint`, #1829); Legacy has none (0 %, as legacy).
+    var themeHeaderTint = 1
 
     /// Legacy default accent hue, 190° (`AppSettingsView.swift:16`).
     static let defaultHue = 190.0 / 360.0
@@ -248,15 +250,16 @@ struct ThemeAppearance: Equatable, Sendable {
             // « Blanc » takes Doux's variables back off the page (a live switch back); their fallbacks are today's light look.
             + (lightStyle == .blanc ? Self.lightVariableNames.map { "s.removeProperty('\($0)');" } : [])
         guard themeVariants != nil else {
-            let flag = "document.documentElement.removeAttribute('data-app-theme');"
+            let flag = "s.removeProperty('--header-tint'); document.documentElement.removeAttribute('data-app-theme');"
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
         }
         let font = readerFontFamily.map { "s.setProperty('--app-theme-font', '\($0)');" } ?? "s.removeProperty('--app-theme-font');"
         // The page is transparent over the screen's drawn backdrop (`readerShowsBackdrop`, #1617), its surface otherwise (a live
         // switch); read only under `data-app-theme`, so Legacy's page never sees it.
         let page = readerShowsBackdrop ? "s.setProperty('--app-theme-page', 'transparent');" : "s.removeProperty('--app-theme-page');"
+        let tint = "s.setProperty('--header-tint', '\(min(max(themeHeaderTint, 0), 100))%');"
         let flag = "document.documentElement.setAttribute('data-app-theme', '');"
-        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, flag, "})();"]).joined(separator: " ")
+        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, tint, flag, "})();"]).joined(separator: " ")
     }
 }
 

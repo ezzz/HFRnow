@@ -7,7 +7,7 @@ import Testing
 /// « Lu » on the flags and favourites rows (#1685), apart from `TopicRowActionsTests` so that file stays under its length limits.
 extension TopicRowActionsTests {
     /// A flags or favourites row as the parser gives it (`.unknown`, LOT-024) whose flag is `behind` pages before the end of the
-    /// topic: the pages-behind capsule is its unread mark (`FavoritesPresentation.isUnread`).
+    /// topic: it is bold (its flag link) and, when behind, draws the pages-behind capsule.
     private func favouriteRow(_ number: Int, behind: Int) -> TopicSummary {
         var topic = flaggedTopic(number, pages: 5)
         topic.flagPath = "/user/delflag.php?topic=\(number)"
@@ -17,12 +17,14 @@ extension TopicRowActionsTests {
 
     /// #1685: « Lu » was never offered in Favoris, whose rows carry no `sujetCase1` marker.
     @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
-    func luIsOfferedOnAFavouritesRowWithUnreadPagesOnly(source: TopicSource) async {
+    func luIsOfferedOnEveryFlaggedFavouritesRowShownBold(source: TopicSource) async {
         let unread = favouriteRow(1, behind: 2)
         let caughtUp = favouriteRow(2, behind: 0)
         let (model, _) = await favoritesList([unread, caughtUp], source: source)
         #expect(model.canMarkRead(unread))
-        #expect(!model.canMarkRead(caughtUp))
+        #expect(model.canMarkRead(caughtUp), "a caught-up row is bold too (#1711): « Lu » must clear it")
+        model.markRead(caughtUp)
+        #expect(!LegacyTopicRowView.isBold(caughtUp, markedRead: model.isMarkedRead(caughtUp)))
         #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
     }
 
@@ -63,5 +65,55 @@ extension TopicRowActionsTests {
         let (model, _) = await forumList([marked, behind, unknown])
         #expect(model.canMarkRead(marked))
         #expect(!model.canMarkRead(behind) && !model.canMarkRead(unknown))
+    }
+
+    // MARK: Opened rows read as visited (#1711)
+
+    /// Legacy `isVisited` (`Favorites.swift:1091-1094` @ 87fe0d1c): a favourites row is bold while it has pages behind its flag and
+    /// regular without a flag link (`Favorite.m:163-172`), marked « Lu » or opened.
+    @Test func aFavouritesRowIsBoldWhileItHasItsFlagLinkUntilMarked() {
+        let unread = favouriteRow(1, behind: 2)
+        #expect(LegacyTopicRowView.isBold(unread, markedRead: false))
+        #expect(!LegacyTopicRowView.isBold(unread, markedRead: true))
+        #expect(LegacyTopicRowView.isBold(favouriteRow(2, behind: 0), markedRead: false), "caught up, still bold as legacy")
+        var noLink = favouriteRow(5, behind: 2)
+        noLink.flagPath = nil
+        #expect(!LegacyTopicRowView.isBold(noLink, markedRead: false))
+        #expect(!LegacyTopicRowView.isBold(flaggedTopic(3, read: .read), markedRead: false))
+        #expect(LegacyTopicRowView.isBold(flaggedTopic(4, read: .unread), markedRead: false))
+        #expect(!LegacyTopicRowView.isBold(flaggedTopic(4, read: .unread), markedRead: true))
+    }
+
+    @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
+    func openingAnUnreadRowMarksItLikeLuUntilTheNextLoad(source: TopicSource) async {
+        let writer = FakeFlagWriter()
+        let opened = favouriteRow(1, behind: 2)
+        let other = favouriteRow(2, behind: 3)
+        let (model, _) = await favoritesList([opened, other], writer: writer, source: source)
+        model.markOpened(opened)
+        #expect(model.isMarkedRead(opened) && !model.isMarkedRead(other))
+        #expect(!LegacyTopicRowView.isBold(opened, markedRead: model.isMarkedRead(opened)))
+        #expect(LegacyTopicRowView.isBold(other, markedRead: model.isMarkedRead(other)), "another row stays bold, selected or not")
+        #expect(writer.removed.isEmpty && writer.added.isEmpty, "opening sends nothing to HFR")
+        await model.refresh()
+        #expect(!model.isMarkedRead(opened))
+    }
+
+    @Test func openingARowWithNothingToClearMarksNothing() async {
+        var plain = favouriteRow(1, behind: 0)
+        plain.flagPath = nil
+        let (model, _) = await favoritesList([plain])
+        model.markOpened(plain)
+        #expect(!model.isMarkedRead(plain))
+    }
+
+    /// #1711 round 3: a caught-up favourite is bold (flag link) but does not say « Non lu », as « Non lus » (pages behind) hides it.
+    @Test func aCaughtUpFavouriteIsBoldButNotAnnouncedUnread() {
+        let caughtUp = favouriteRow(1, behind: 0)
+        let behind = favouriteRow(2, behind: 2)
+        #expect(LegacyTopicRowView.isBold(caughtUp, markedRead: false) && !TopicRowCues.announcesUnread(caughtUp, markedRead: false))
+        #expect(TopicRowCues.announcesUnread(behind, markedRead: false) && !TopicRowCues.announcesUnread(behind, markedRead: true))
+        #expect(TopicRowCues.announcesUnread(flaggedTopic(3, read: .unread), markedRead: false))
+        #expect(!TopicRowCues.announcesUnread(flaggedTopic(4, read: .read), markedRead: false))
     }
 }

@@ -51,8 +51,8 @@ function audit(minPx) {
   // blocks of the slide body never overlap each other (a grid that grew past its row lands on the next block)
   const blocks = [...document.querySelectorAll('.body > *')].filter(e => e.tagName !== 'STYLE').map(e => e.getBoundingClientRect());
   for (let i = 1; i < blocks.length; i++) if (blocks[i].top < blocks[i - 1].bottom - 1) issues.push(`block ${i + 1} overlaps block ${i} by ${Math.round(blocks[i - 1].bottom - blocks[i].top)}px`);
-  // an icon never covers text of its card
-  for (const ic of document.querySelectorAll('.ic')) {
+  // an icon (or a completion ring) never covers text of its card
+  for (const ic of document.querySelectorAll('.ic, svg.dn')) {
     const card = ic.closest('.card,.hero,.tile');
     if (!card) continue;
     const a = ic.getBoundingClientRect();
