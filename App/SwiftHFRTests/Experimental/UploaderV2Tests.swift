@@ -175,11 +175,11 @@ struct UploaderV2ModelTests {
         let links = InMemoryUploadDeleteLinks()
         let history = RemovingHistory([entry])
         let model = model(RetentionUploader([]), history: history, links: links)
-        await model.load()
+        await model.open()
         model.uploaderV2.retention = .minutes5
         try links.save(try #require(deleteLink("gone")), for: "removed-meanwhile")
         try await history.remove(id: "removed-meanwhile")
-        await model.load()
+        await model.open()
         #expect(model.uploaderV2.retention == .unlimited)
         #expect(!links.storedIDs.contains("removed-meanwhile"))
     }
@@ -210,6 +210,44 @@ struct UploaderV2ModelTests {
         await model.confirmDeletion(entry)
         #expect(links.storedIDs == [entry.id] && model.history == [entry])
         #expect(model.uploaderV2.notice == UploaderV2.unconfirmedMessage)
+    }
+
+    /// #1786: « Repartir de zéro » reloads the history of an open panel; it is not an opening, so the retention the member
+    /// chose stays (it used to go back to « Sans limite » with the reload, the next upload then lasting for ever).
+    @Test func startingFromScratchOnAnOpenPanelKeepsTheRetention() async {
+        let model = model(RetentionUploader([]), history: RemovingHistory([image("a")]), links: InMemoryUploadDeleteLinks())
+        await model.open()
+        model.uploaderV2.retention = .minutes5
+        await model.discardUnreadableHistory()
+        #expect(model.uploaderV2.retention == .minutes5)
+        // Reopening the panel still starts at « Sans limite ».
+        await model.open()
+        #expect(model.uploaderV2.retention == .unlimited)
+    }
+
+    /// #1786: a build without key (no uploader) or without a host name offers no delete, and says the link is not available
+    /// (`confirmDeletion` asked anyway, say by a stale dialog): nothing is requested, nothing is dropped.
+    @Test(arguments: [false, true])
+    func aBuildWithoutKeyOrHostOffersNoDeleteAndSaysTheLinkIsNotAvailable(hasUploader: Bool) async throws {
+        let entry = image("a", expiresIn: 86_400 * 365 * 10)
+        let links = InMemoryUploadDeleteLinks()
+        try links.save(try #require(deleteLink("a")), for: entry.id)
+        let history = RemovingHistory([entry])
+        let uploader = RetentionUploader([], deletion: .deleted)
+        let services = ImageUploadServices(
+            uploader: hasUploader ? uploader : nil, hostName: hasUploader ? nil : "img.example", preparer: SamePreparer(),
+            history: history, settings: InMemorySettingsStore(), deleteLinks: links
+        )
+        let model = ImageUploadModel(services: services)
+        model.uploaderV2.isOn = true
+        await model.load()
+        #expect(model.uploaderV2.idsWithLinks == [entry.id], "the link is on this device")
+        #expect(!model.canDelete(entry, at: start))
+        await model.confirmDeletion(entry)
+        #expect(model.uploaderV2.notice == UploaderV2.noLinkMessage)
+        #expect(uploader.deletedImages.isEmpty)
+        #expect(links.storedIDs == [entry.id] && history.images == [entry] && model.history == [entry])
+        #expect(!model.uploaderV2.isDeleting)
     }
 
     @Test func noDeleteIsOfferedOffWithoutALinkOrOnceExpired() async throws {

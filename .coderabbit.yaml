@@ -12,6 +12,11 @@ reviews:
     # CodeRabbit only auto-reviews PRs into the default branch unless the base is listed here.
     base_branches:
       - "^dev-swift$"
+  # The vendored Belayline harness is reviewed upstream, not here (harness 0.7.0 action, #1814).
+  path_filters:
+    - "!.harness/**"
+    - "!.claude/skills/**"
+    - "!.claude/agents/**"
   path_instructions:
     - path: "Packages/HFRKit/Sources/**"
       instructions: >-

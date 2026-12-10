@@ -1,0 +1,6 @@
+[
+  { "name": "lane: roadmap", "color": "0e8a16", "axis": "lane", "description": "Serves a row of the roadmap document (Lane: roadmap <id> in the body)" },
+  { "name": "lane: improvement", "color": "1d76db", "axis": "lane", "description": "Code health: tests, refactor, tooling, performance; no new capability" },
+  { "name": "lane: nice-to-have", "color": "c5def5", "axis": "lane", "description": "Small, welcome, not planned; reviewed when there is room" },
+  { "name": "lane: drift", "color": "d93f0b", "axis": "lane", "description": "Not on the roadmap: carries a drift brief and waits on a human decision" }
+]

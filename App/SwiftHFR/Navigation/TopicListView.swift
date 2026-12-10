@@ -62,7 +62,9 @@ struct TopicListView: View {
                 if let scope { ForumScopeBar(model: model, scope: scope) }
                 if loader.value != nil {
                     ForEach(groups) { group in
-                        if let title = group.title {
+                        if !group.foldedSections.isEmpty, let favorites = model.favorites {
+                            FoldedCategoriesSection(group: group, options: favorites)
+                        } else if let title = group.title {
                             Section {
                                 if !group.isCollapsed { rows(group.topics, states: states, actions: actions) }
                             } header: {
@@ -205,8 +207,7 @@ struct TopicListView: View {
                 Button {
                     Task { await favorites.toggleCollapsed(group.id) }
                 } label: {
-                    Image(systemName: group.isCollapsed ? "chevron.right" : "chevron.down")
-                        .font(.caption.weight(.semibold))
+                    SectionFoldChevron(isCollapsed: group.isCollapsed)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
