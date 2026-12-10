@@ -61,15 +61,15 @@ struct UploadHistoryActionsTests {
         #expect(UploaderV2.viewerCaption(for: image()) == "https://img.example/images/a.jpg", "no size: the link alone")
     }
 
-    private func pngBytes() throws -> Data {
+    private func pngBytes() -> Data {
         let square = CGRect(x: 0, y: 0, width: 4, height: 4)
-        return try #require(UIGraphicsImageRenderer(bounds: square).pngData { $0.fill(square) })
+        return UIGraphicsImageRenderer(bounds: square).pngData { $0.fill(square) }
     }
 
     /// The reviewer's case: a stub transport serves the image on the upload host, and the viewer ends `.loaded` (the host is a
     /// third party for policy C, which the first version refused).
     @Test func theViewerLoadsAnImageFromTheUploadHost() async throws {
-        let body = try pngBytes()
+        let body = pngBytes()
         let transport = MockTransport { request throws(NetworkError) in
             HTTPResponse(statusCode: 200, headers: ["Content-Type": "image/png"], url: request.url, body: body)
         }
@@ -85,7 +85,7 @@ struct UploadHistoryActionsTests {
     }
 
     @Test func theViewerRefusesAnyOtherHost() async throws {
-        let body = try pngBytes()
+        let body = pngBytes()
         let transport = MockTransport { request throws(NetworkError) in
             HTTPResponse(statusCode: 200, headers: ["Content-Type": "image/png"], url: request.url, body: body)
         }
