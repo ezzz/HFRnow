@@ -40,11 +40,16 @@ struct ReaderLegacySheetSourceTests {
         return result
     }
 
-    /// The declarations of the first rule whose selector is exactly `selector`.
+    /// The declarations of every rule whose selector is exactly `selector`, joined (a selector can have several rules).
     private static func body(of selector: String, in css: String) -> String? {
-        guard let start = css.range(of: selector + " {") ?? css.range(of: selector + "{"),
-              let end = css[start.upperBound...].firstIndex(of: "}") else { return nil }
-        return String(css[start.upperBound..<end])
+        var bodies: [String] = []
+        var rest = css[...]
+        while let start = rest.range(of: selector + " {") ?? rest.range(of: selector + "{"),
+              let end = rest[start.upperBound...].firstIndex(of: "}") {
+            bodies.append(String(rest[start.upperBound..<end]))
+            rest = rest[end...]
+        }
+        return bodies.isEmpty ? nil : bodies.joined(separator: "\n")
     }
 
     @Test func everyRuleOfTheSheetIsScopedToTheLegacyTheme() throws {
@@ -54,7 +59,8 @@ struct ReaderLegacySheetSourceTests {
         // Legacy removes `data-app-theme` (THEMES.md §3): no other theme sees one of these rules.
         for selector in selectors {
             for part in selector.split(separator: ",") {
-                #expect(part.trimmingCharacters(in: .whitespaces).hasPrefix(":root:not([data-app-theme])"), "not scoped: \(part)")
+                let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines)
+                #expect(trimmed.hasPrefix(":root:not([data-app-theme])"), "not scoped: \(part)")
             }
         }
     }
@@ -114,9 +120,13 @@ struct ReaderLegacySheetSourceTests {
         // The paddings and the pseudo's top margin are the variables' (`:221`, `:310`).
         let content = try #require(Self.body(of: ":root:not([data-app-theme]) .message .content", in: sheet))
         #expect(content.contains("padding-top: var(--message-content-padding-top)"))
-        // The content spans the message like the header (`style-liste-light.css:180-192`): same negative margin, text kept in place.
+        // The content spans the message like the header (`style-liste-light.css:308-326`): same negative margin, text kept in place.
         #expect(content.contains("margin: 0 calc(-1 * var(--edge))"))
         #expect(content.contains("padding-left: calc(var(--edge) + var(--text-inset))"))
+        // The 2 px bar of an own or love post is inside `--text-inset`: taken off, or the text moves 2 px right.
+        let scope = ":root:not([data-app-theme])"
+        let own = try #require(Self.body(of: "\(scope) .message.me .content,\n\(scope) .message.whitelist .content", in: sheet))
+        #expect(own.contains("padding-left: calc(var(--edge) + var(--text-inset) - 2px)"))
         let byline = try #require(Self.body(of: ":root:not([data-app-theme]) .message .byline", in: sheet))
         #expect(byline.contains("padding-top: var(--message-header-left-margin-top)"))
     }

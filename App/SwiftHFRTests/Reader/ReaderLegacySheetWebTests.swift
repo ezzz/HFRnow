@@ -69,7 +69,7 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
 
     /// Legacy's rule is the header's 1 px top border in `textColor2`, none below the message (`style-liste-light.css:153-160`,
     /// `ThemeColors.m:251-257`); an own post keeps legacy's 2 px bar in the full accent (`:606-612`), not
-    /// `--me-bar`, one straight line: the header and the content span the same width (`:153-160, 180-192`).
+    /// `--me-bar`, one straight line: the header and the content span the same width (`:153-160, 308-326`).
     @Test(arguments: [(UIUserInterfaceStyle.light, "rgb(224, 224, 224)"), (.dark, "rgb(60, 60, 60)")])
     func theRuleIsLegacysGreyAtTheTopAndAnOwnPostHasTheAccentBar(system: UIUserInterfaceStyle, grey: String) async {
         let (controller, recorder) = makeController(transport: imageTransport())

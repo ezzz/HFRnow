@@ -70,7 +70,7 @@
 :root:not([data-app-theme]) .message .byline {
   padding-top: var(--message-header-left-margin-top);
 }
-/* The content spans the message like the header (`.message .content`, `style-liste-light.css:180-192`: no side margin or padding of its
+/* The content spans the message like the header (`.message .content`, `style-liste-light.css:308-326`: no side margin or padding of its
    own), so its background and its own / love bar run edge to edge and line up with the header's bar. The text keeps its place: the
    article's `--edge` and the style's inset (`--text-inset`, which counts a 2 px bar, taken off for an own or love post). */
 :root:not([data-app-theme]) .message .content {
