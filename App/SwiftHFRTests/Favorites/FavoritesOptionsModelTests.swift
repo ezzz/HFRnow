@@ -66,6 +66,32 @@ struct FavoritesOptionsModelTests {
         #expect(!options.layout.groupedByCategory)
     }
 
+    @Test func theToolbarButtonFlipsTheFoldedSectionsSettingUnderTheGroupedSort() {
+        let store = InMemorySettingsStore()
+        let options = FavoritesOptionsModel(settings: store)
+        options.groupedByCategory = true
+        options.showsCollapsedSections = false
+        #expect(!options.showsAllSections)
+        options.toggleShowsAllSections()
+        #expect(options.showsAllSections && options.showsCollapsedSections)
+        #expect(store.rawValue(forKey: "FavoritesShowCollapsedSections") == .bool(true), "persisted as legacy's setting")
+        #expect(!options.showsCategoriesOnDemand)
+        options.toggleShowsAllSections()
+        #expect(!options.showsAllSections)
+    }
+
+    @Test func theToolbarButtonFlipsTheOnDemandCategoriesUnderTheFlatSort() {
+        let store = InMemorySettingsStore()
+        let options = FavoritesOptionsModel(settings: store)
+        options.groupedByCategory = false
+        let before = options.showsCollapsedSections
+        options.toggleShowsAllSections()
+        #expect(options.showsAllSections && options.showsCategoriesOnDemand)
+        #expect(options.showsCollapsedSections == before, "the persisted setting is untouched")
+        options.toggleShowsAllSections()
+        #expect(!options.showsAllSections)
+    }
+
     @Test func aNewModelStartsWithoutTheOnDemandView() {
         #expect(!FavoritesOptionsModel(settings: InMemorySettingsStore()).showsCategoriesOnDemand)
     }
