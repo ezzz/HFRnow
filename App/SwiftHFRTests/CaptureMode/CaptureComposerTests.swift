@@ -17,8 +17,8 @@ struct CaptureComposerTests {
     private final class Tripwire: URLProtocol {
         static let hits = Mutex(0)
 
-        override class func canInit(with request: URLRequest) -> Bool { true }
-        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override static func canInit(with request: URLRequest) -> Bool { true }
+        override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
         override func startLoading() {
             Self.hits.withLock { $0 += 1 }
@@ -148,6 +148,28 @@ struct CaptureComposerTests {
         let stored = await upload.history.load()
         #expect(stored.images.isEmpty && !stored.isUnreadable)
         #expect(upload.deleteLinks is InMemoryUploadDeleteLinks)
+    }
+
+    /// Accepting notice N1, choosing a link mode or a maximum dimension in a capture leaves the device's defaults as they were, so a
+    /// later normal launch still asks N1 and keeps the member's choices (review of #1879).
+    @Test func theImagePanelSettingsAreNotTheDevices() throws {
+        let device = UserDefaultsSettingsStore()
+        let keys = [ImageUploadModel.noticeKey, "rehost_use_link", "rehost_resize_before_upload"]
+        let before = keys.map { device.rawValue(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, before) {
+                if let value { device.setRawValue(value, forKey: key) } else { device.removeValue(forKey: key) }
+            }
+        }
+        let composer = try Self.composer()
+        let model = ImageUploadModel(services: composer.imageUpload)
+        model.linkMode = model.linkMode == .linkOnly ? .imageNoLink : .linkOnly
+        model.maxDimension = model.maxDimension == .px400 ? .px600 : .px400
+        // The write `acceptNotice()` makes once the member accepts N1.
+        composer.imageUpload.settings.setRawValue(.bool(true), forKey: ImageUploadModel.noticeKey)
+        #expect(keys.map { device.rawValue(forKey: $0) } == before)
+        #expect(!(composer.imageUpload.settings is UserDefaultsSettingsStore))
+        #expect(!(composer.gif.settings is UserDefaultsSettingsStore))
     }
 }
 #endif

@@ -163,7 +163,8 @@ def topic_page():
     footer = page[footer_start:related_start] + page[related_end:page.index("</body>")]
     footer = footer.replace("[Topic Unique] Super HFR+ l'app du forum pour iOS - 4.0.2 released",
                             "[Topic unique] Notre setup de bureau, et le vôtre ?")
-    footer = footer.replace("unique-forum-released-sujet_1711", "notre-setup-bureau-sujet_9800101").replace("1711", "9800101")
+    footer = footer.replace("unique-forum-released-sujet_1711", "notre-setup-bureau-sujet_9800101")
+    footer = footer.replace("/repondre-1711-", "/repondre-9800101-").replace('name="post" value="1711"', 'name="post" value="9800101"')
     blocks = []
     numbers = []
     for offset, (pseudo, text) in enumerate(MESSAGES):
