@@ -16,7 +16,7 @@ extension AccountsModel {
 }
 
 /// Fails every login as offline, so a preview never contacts the forum.
-private struct OfflineLogin: AccountLoggingIn {
+struct OfflineLogin: AccountLoggingIn {
     func logIn(
         pseudo: String, password: String, into session: HFRSession, expectedUserKey: String?
     ) async throws(LoginError) -> LoginResult {
@@ -30,7 +30,7 @@ private struct NoSessionCheck: SessionChecking {
 }
 
 /// Never downloads anything.
-private struct NoAvatars: AvatarLoading {
+struct NoAvatars: AvatarLoading {
     func avatarData(at url: URL) async -> Data? { nil }
 }
 

@@ -123,7 +123,22 @@ final class FavoritesOptionsModel {
         )
     }
 
-    /// The toolbar button in the flat sort: shows the categories for the moment, or goes back to the flat list.
+    /// What the toolbar's « show all categories » button currently shows (legacy `showsAllFavoriteSections`, `Favorites.swift:488-494`
+    /// @ 87fe0d1c): the folded (and empty) sections under the grouped sort, the on-demand categories under the flat one.
+    var showsAllSections: Bool { groupedByCategory ? showsCollapsedSections : showsCategoriesOnDemand }
+
+    /// The toolbar button's tap (legacy `Favorites.swift:808-817`): grouped sort flips the persisted « sections repliées » setting,
+    /// flat sort the on-demand categories.
+    func toggleShowsAllSections() {
+        if groupedByCategory {
+            haptics.impact(.light)
+            showsCollapsedSections.toggle()
+        } else {
+            toggleCategoriesOnDemand()
+        }
+    }
+
+    /// The flat sort's on-demand view: shows the categories for the moment, or goes back to the flat list.
     func toggleCategoriesOnDemand() {
         haptics.impact(.light)
         showsCategoriesOnDemand.toggle()
@@ -150,7 +165,7 @@ final class FavoritesOptionsModel {
         FavoritesPresentation.collapsibleSectionIDs(of: page, superFavorites: superFavorites, unreadOnly: unreadOnly)
     }
 
-    /// The Favoris button: « Tous » becomes « Non lus » and back.
+    /// The Options menu's « Non lus seulement » toggle (#1834): « Tous » becomes « Non lus » and back.
     func toggleUnreadOnly() { unreadOnly.toggle() }
 
     /// Reads the settings again (Réglages may have changed them).

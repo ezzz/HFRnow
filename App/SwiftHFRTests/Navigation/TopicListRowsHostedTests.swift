@@ -250,4 +250,35 @@ struct TopicListRowsHostedTests {
         await Self.settle()
         #expect(model.groupings - beforeReload == 1, "groupings on a reload: \(model.groupings - beforeReload)")
     }
+
+    /// #1711: selecting a row (any layout shares `navigation.selectedTopic`) marks it visited; the mark stays when another is selected.
+    @Test("An opened row reads as visited and keeps it when another is selected (#1711)")
+    func openedRowReadsAsVisited() async throws {
+        let hosted = try await host()
+        defer { hosted.close() }
+        let model = hosted.model
+        hosted.navigation.selectedTopic = Self.topics[2]
+        await Self.settle()
+        #expect(model.isMarkedRead(Self.topics[2]) && !model.isMarkedRead(Self.topics[3]))
+        hosted.navigation.selectedTopic = Self.topics[3]
+        await Self.settle()
+        #expect(model.isMarkedRead(Self.topics[2]) && model.isMarkedRead(Self.topics[3]))
+    }
+
+    private static func collectionView(in view: UIView) -> UICollectionView? {
+        if let collection = view as? UICollectionView { return collection }
+        return view.subviews.lazy.compactMap { collectionView(in: $0) }.first
+    }
+
+    @Test("A one-line topic row is about 52 pt high at the default settings, as legacy, not 64 (#1677: the row's insets reach the list)")
+    func rowTakesTheDensityInsets() async throws {
+        let hosted = try await host()
+        defer { hosted.close() }
+        let root = try #require(hosted.window.rootViewController?.view)
+        let collection = try #require(Self.collectionView(in: root))
+        let heights = collection.visibleCells.map(\.frame.height).filter { $0 > 30 }
+        #expect(!heights.isEmpty)
+        // Legacy 52.0 (Mac measure, #1677); the system's default insets gave 64.3.
+        #expect(heights.allSatisfy { (48...56).contains($0) }, "\(heights)")
+    }
 }

@@ -155,10 +155,17 @@ final class ComposerFormattingModel {
         return true
     }
 
+    /// The caret (no selection, as legacy's edit-menu item, `AnswerView.swift:3343-3362` @ 87fe0d1c) is strictly inside a quote's
+    /// content: « Fractionner la citation » is offered (#1707).
+    var canSplitQuote: Bool {
+        composer.canEdit && selectedRange.length == 0
+            && ReplyTextInsertionEngine.splitQuote(in: composer.text, atUTF16Offset: selectedRange.location) != nil
+    }
+
     /// Splits the quote around the caret; false when the caret is not inside one.
     @discardableResult
     func splitQuoteAtCaret() -> Bool {
-        guard composer.canEdit,
+        guard composer.canEdit, selectedRange.length == 0,
               let result = ReplyTextInsertionEngine.splitQuote(in: composer.text, atUTF16Offset: selectedRange.location)
         else { return false }
         commit(result)

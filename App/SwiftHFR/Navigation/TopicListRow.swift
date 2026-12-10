@@ -93,7 +93,9 @@ struct TopicListRow: View {
             if state.canMarkRead { Button("Lu") { model.markRead(topic) } }
             TopicFlagButtons(model: model).voiceOver(topic, state.flags)
         }
-        .contextMenu { TopicListRowMenu(topic: topic, model: model, filtering: filtering, actions: actions) }
+        .contextMenu {
+            TopicListRowMenu(topic: topic, model: model, filtering: filtering, actions: actions).menuItemsInLabelColor()
+        }
     }
 }
 
