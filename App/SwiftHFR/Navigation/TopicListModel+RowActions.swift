@@ -3,7 +3,8 @@ import HFRModels
 // Port of HFRswift/Swift/Favorites.swift (markTopicAsRead, removeFavoriteFlag, `:841-886`) and HFRswift/Swift/MainWindow.swift
 // (markTopicAsRead, removeFlag, `:536-570`) @ 2440d79. Differences: GAP-029, GAP-034, GAP-035; "Lu" stays local as in legacy,
 // lasts until a load that starts after it, and is offered only on a row drawn bold (a forum row's marker, a flags or favourites
-// row's flag link, `LegacyTopicRowView.isBold`, #1685, #1711); opening a row marks it too; "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
+// row's flag link, `LegacyTopicRowView.isBold`, #1685, #1711); opening a row marks it too;
+// "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
 /// The row actions of a topic list (LOT-125): the leading "Lu" and trailing "Supprimer" swipes, also in the row's menu and
 /// as VoiceOver actions. Legacy offers « Supprimer » on every favourites row and on a forum row that has a flag, « Lu » on every
 /// favourites row; here « Lu » is offered where the row shows something to clear (`canMarkRead`).
