@@ -9,23 +9,64 @@ import SwiftUI
 /// (one swatch and « clair = sombre » for a single-variant theme), its name, « par <auteur> » and a check mark on the active
 /// one. Its own view so that LOT-180 (#420) can move it into a « Thème » sub-menu with previews instead of building another.
 struct ThemeGallery: View {
+    /// Which part of the gallery a call draws (#1833): Legacy's rows go inside the « Legacy » section of the screen, with its own
+    /// options; the other groups (Swift on its own, Rétro, OG Web…) are sections of their own.
+    enum Scope {
+        case legacy, others
+    }
+
+    /// One group of the gallery: Legacy alone, Swift alone, then a section per other family (#1833, operator 2026-12-09).
+    struct GalleryGroup: Equatable {
+        let title: String
+        let themes: [ThemeDefinition]
+    }
+
+    let scope: Scope
     @Environment(ThemeSettingsModel.self) private var theme
 
+    /// The groups of `families`: the « Classiques » family is split so that each of its themes (Legacy, Swift) stands on its own,
+    /// like the Rétro and OG Web groups; the other families stay whole.
+    static func groups(of families: [(family: String, themes: [ThemeDefinition])]) -> [GalleryGroup] {
+        families.flatMap { family -> [GalleryGroup] in
+            family.family == "Classiques"
+                ? family.themes.map { GalleryGroup(title: $0.name, themes: [$0]) }
+                : [GalleryGroup(title: family.family, themes: family.themes)]
+        }
+    }
+
+    private var groups: [GalleryGroup] { Self.groups(of: theme.catalog.galleryFamilies) }
+
     var body: some View {
-        let families = theme.catalog.galleryFamilies
-        ForEach(Array(families.enumerated()), id: \.element.family) { index, group in
-            ThemedSection {
-                ForEach(group.themes) { item in
-                    ThemeGalleryRow(theme: item, legacy: theme.appearance, isSelected: item.id == theme.theme.id) {
-                        theme.select(item)
+        switch scope {
+        case .legacy:
+            if let legacy = groups.first(where: { $0.themes.first?.id == ThemeDefinition.legacyID }) {
+                rows(of: legacy)
+            }
+        case .others:
+            let others = groups.filter { $0.themes.first?.id != ThemeDefinition.legacyID }
+            ForEach(Array(others.enumerated()), id: \.element.title) { index, group in
+                ThemedSection {
+                    rows(of: group)
+                    if index == others.count - 1 { ThemeProposalRow() }
+                } header: { Text(group.title) } footer: {
+                    Group {
+                        if index == others.count - 1 {
+                            Text(Self.proposalNote)
+                        }
                     }
                 }
-            } header: { Text(group.family) } footer: {
-                Group {
-                    if index == families.count - 1 {
-                        Text("Envie de proposer un thème ? Les règles sont dans le dépôt : docs/THEMES.md (voir le README).")
-                    }
-                }
+            }
+        }
+    }
+
+    /// The note under the last group: where the files and rules to propose a theme are (docs/THEMES.md, by PR).
+    static let proposalNote = "Envie de proposer un thème ? Les fichiers et les règles sont dans le dépôt : docs/THEMES.md "
+        + "(proposition par pull request)."
+
+    private func rows(of group: GalleryGroup) -> some View {
+        ForEach(group.themes) { item in
+            ThemeGalleryRow(theme: item, legacy: theme.appearance, isSelected: item.id == theme.theme.id) {
+                theme.select(item)
             }
         }
     }
@@ -136,5 +177,21 @@ struct ThemeSwatch: View {
             }
             .overlay { RoundedRectangle(cornerRadius: size / 5).strokeBorder(.separator, lineWidth: 1) }
             .frame(width: size, height: size)
+    }
+}
+
+/// « Proposer un thème »: opens docs/THEMES.md through the app's browser rule (#1833).
+struct ThemeProposalRow: View {
+    @Environment(GeneralSettingsModel.self) private var general
+    @Environment(\.openURL) private var openURL
+    @State private var external: ExternalLink?
+
+    static let url = URL(string: "https://github.com/ezzz/HFRnow/blob/dev-swift/docs/THEMES.md")!
+
+    var body: some View {
+        Button("Proposer un thème (docs/THEMES.md)") {
+            WebLinkAction(url: Self.url, defaultBrowser: general.opensLinksInDefaultBrowser).open(in: $external, openURL: openURL)
+        }
+        .webLinkOpener($external)
     }
 }

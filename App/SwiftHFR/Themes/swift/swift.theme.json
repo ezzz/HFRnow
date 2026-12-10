@@ -4,6 +4,7 @@
   "family": "Classiques",
   "fontDesign": "default",
   "decorations": null,
+  "readerHeaderTint": 3,
   "variants": {
     "light": {
       "background": "#F2F3F9",
