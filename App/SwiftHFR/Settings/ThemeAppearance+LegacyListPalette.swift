@@ -7,7 +7,7 @@ import SwiftUI
 // applies it: Catégories (`MainWindow.swift:163-194`), the category lists (`:680-790`) and Favoris (`Favorites.swift:430-745`).
 // Differences: only the standard dark style (« Plus sombre » and OLED are the user's own choice of surface, no legacy counterpart);
 // at 100 % the background and the card set nothing, so the system keeps them (legacy's multiplier 1 returns the same colour); the head
-// rows always carry their fill, the one owner of that surface (`MainWindow.swift:680, 697, 708` @ 87fe0d1c).
+// rows (`LegacyHeadRow`) always carry their fill (`MainWindow.swift:680, 697, 708` @ 87fe0d1c).
 extension ThemeAppearance {
     /// The three surfaces of legacy's list palette: the list's background, a row's card, and the head rows above the topics.
     enum LegacyListSurface: CaseIterable, Sendable {
@@ -61,26 +61,4 @@ extension ThemeAppearance {
 extension EnvironmentValues {
     /// The enclosing list takes legacy's palette (`listLook(legacyPalette: true)`): Catégories, Favoris and the category lists.
     @Entry var listUsesLegacyPalette = false
-}
-
-extension View {
-    /// A head row of a legacy list (the sub-forum menu, the filter): legacy's elevated surface in dark, the system's elsewhere.
-    func legacyElevatedRow() -> some View { modifier(LegacyListRowFill(surface: .elevatedRow)) }
-}
-
-private struct LegacyListRowFill: ViewModifier {
-    let surface: ThemeAppearance.LegacyListSurface
-    @Environment(\.listUsesLegacyPalette) private var usesPalette
-    @Environment(\.listLook) private var look
-    @Environment(\.themeAppearance) private var appearance
-    @Environment(\.colorScheme) private var scheme
-
-    @ViewBuilder func body(content: Content) -> some View {
-        // Nothing is set without a fill, not a nil `listRowBackground`: the row keeps what the list look gave it (dense, « Doux »).
-        if usesPalette, look == .classic, let fill = appearance.legacyListFill(surface, scheme: scheme) {
-            content.listRowBackground(fill)
-        } else {
-            content
-        }
-    }
 }

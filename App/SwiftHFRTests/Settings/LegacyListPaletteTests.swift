@@ -86,13 +86,15 @@ struct LegacyListPaletteSourceTests {
     @Test func categoryAndTopicListsTakeThePalette() throws {
         #expect(try Self.text("Navigation/ForumListView.swift").contains(".listLook(legacyPalette: true)"))
         #expect(try Self.text("Navigation/TopicListView.swift").contains(".listLook(legacyPalette: true)"))
-        #expect(try Self.text("Navigation/ForumScopeBar.swift").contains(".legacyElevatedRow()"))
+        #expect(try Self.text("Common/LegacyHeadRow.swift").contains("legacyListFill(.elevatedRow"), "one owner of the head rows' fill")
     }
 
     /// Plus, Messages, search, Signets, quality alerts and the rest have no palette in legacy: no file but the two lists names it.
     @Test func otherScreensStayOnTheSystem() throws {
-        let allowed: Set = ["Navigation/ForumListView.swift", "Navigation/TopicListView.swift", "Navigation/ForumScopeBar.swift",
-                            "Common/ListLook.swift", "Settings/ThemeAppearance+LegacyListPalette.swift"]
+        let allowed: Set = [
+            "Navigation/ForumListView.swift", "Navigation/TopicListView.swift", "Common/ListLook.swift",
+            "Settings/ThemeAppearance+LegacyListPalette.swift"
+        ]
         let enumerator = try #require(FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil))
         let root = Self.sources.standardizedFileURL.path
         var offenders: [String] = []
@@ -100,7 +102,7 @@ struct LegacyListPaletteSourceTests {
             let file = String(url.standardizedFileURL.path.dropFirst(root.count + 1))
             guard !allowed.contains(file) else { continue }
             let text = try String(contentsOf: url, encoding: .utf8)
-            if text.contains("legacyPalette: true") || text.contains(".legacyElevatedRow()") { offenders.append(file) }
+            if text.contains("legacyPalette: true") { offenders.append(file) }
         }
         #expect(offenders.isEmpty, "a legacy palette outside Catégories and the topic lists: \(offenders.joined(separator: ", "))")
     }
