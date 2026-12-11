@@ -26,6 +26,8 @@ concurrency:
 jobs:
   changes:
     name: Detect Swift changes
+    # ezzz/HFRnow only: the mirror copies these workflows; private, it would pay for them and has no code scanning.
+    if: github.repository == 'ezzz/HFRnow'
     runs-on: ubuntu-latest
     outputs:
       swift: ${{ steps.diff.outputs.swift }}
@@ -53,6 +55,8 @@ jobs:
 
   analyze-actions:
     name: Analyze (actions)
+    # ezzz/HFRnow only: the mirror copies these workflows; private, it would pay for them and has no code scanning.
+    if: github.repository == 'ezzz/HFRnow'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,6 +85,7 @@ jobs:
     # detection still runs it.
     if: >-
       ${{ !cancelled()
+      && github.repository == 'ezzz/HFRnow'
       && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'codeql'))
       && (github.event.action != 'labeled' || github.event.label.name == 'codeql')
       && (needs.changes.result != 'success' || needs.changes.outputs.swift == 'true') }}

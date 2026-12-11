@@ -3,7 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView, :3608-3650) and MainWindow.swift (footerLeft/footerRight, :455-504) @ 87fe0d1c.
 // Differences: the date is formatted from the parsed `Date` (`TopicRowInfoLine`), the tint is drawn by `rowPill` around this view
-// (GAP-026, 027; #817, #857); the pin and lock are not coloured per theme yet; the footer's two sides are stacked at accessibility
+// (GAP-026, 027; #817, #857); the pin, lock and unread-pages capsule are legacy's own under Legacy (`LegacyRowCues`, #1848), a
+// theme's tokens otherwise; the footer's two sides are stacked at accessibility
 // sizes (#1439; legacy keeps them side by side at every size).
 /// The default topic row, as legacy draws it: no flag or star before the title, no reply count, no starter.
 struct LegacyTopicRowView: View {
@@ -30,14 +31,15 @@ struct LegacyTopicRowView: View {
     /// Bold means never visited, as legacy (`isVisited`, `Favorites.swift:1091-1094`, `titleWeight: isVisited ? .regular : .semibold`
     /// @ 87fe0d1c; operator, #1677): an unread row and a row whose read state the page does not give are bold, a read one or one
     /// marked read in the app is not, nor a favourite with no flag link (`Favorite.m:166-172`: `isViewed = YES`). It is the weight
-    /// only: « Non lu » follows `TopicRowCues.announcesUnread`. An opened row is marked read (`markOpened`, #1711).
-    static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
+    /// only: « Non lu » follows `TopicRowCues.announcesUnread`, which follows this rule too (#1827). An opened row is marked read
+    /// (`markOpened`, #1711).
+    nonisolated static func titleWeight(for topic: TopicSummary, markedRead: Bool) -> Font.Weight {
         let noFlagLink = topic.readState == .unknown && topic.flagPath == nil
         return topic.readState == .read || markedRead || noFlagLink ? .regular : .semibold
     }
 
     /// The row is drawn bold: what « Lu » and opening the row clear (#1711).
-    static func isBold(_ topic: TopicSummary, markedRead: Bool) -> Bool {
+    nonisolated static func isBold(_ topic: TopicSummary, markedRead: Bool) -> Bool {
         titleWeight(for: topic, markedRead: markedRead) == .semibold
     }
 
@@ -53,12 +55,15 @@ struct LegacyTopicRowView: View {
             ),
             stacksLead: false,
             lead: {
-                if topic.isSticky { Image(systemName: "pin.fill").foregroundStyle(.red).accessibilityLabel("Post-it") }
-                if topic.isClosed { Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Fermé") }
+                if topic.isSticky { PinnedTopicIcon() }
+                if topic.isClosed {
+                    Image(systemName: "lock.fill").legacyMarkFont().foregroundStyle(.secondary).accessibilityLabel("Fermé")
+                }
             },
             badge: {
                 if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {
-                    BadgeCapsule(text: "\(pages)", isBold: true).accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
+                    UnreadPagesCapsule(text: "\(pages)", isVisited: Self.titleWeight(for: topic, markedRead: markedRead) == .regular)
+                        .accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
                 }
             }
         )

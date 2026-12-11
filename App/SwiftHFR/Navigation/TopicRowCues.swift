@@ -37,8 +37,7 @@ enum TopicRowCues {
     }
 
     /// Whether the row says « Non lu » (VoiceOver, the dense row's dot): a forum row by its marker, a flags or favourites row by its
-    /// pages-behind capsule, the rule of « Non lus » (`FavoritesPresentation.isUnread`); `markedRead` clears it. Apart
-    /// from the title weight (`LegacyTopicRowView.titleWeight`), which follows the flag link as legacy; #1827 decides the filter.
+    /// flag link, the rule of « Non lus » and of the title weight (`FavoritesPresentation.isUnread`, #1827); `markedRead` clears it.
     static func announcesUnread(_ topic: TopicSummary, markedRead: Bool) -> Bool {
         guard !markedRead else { return false }
         switch topic.readState {

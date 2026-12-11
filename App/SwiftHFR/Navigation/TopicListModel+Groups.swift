@@ -54,7 +54,7 @@ extension TopicListModel {
         return displayedGroups.isEmpty
     }
 
-    /// A row of the favourites page shows unread pages and still has its flag (#1058): « Non lus » can have something to show.
+    /// A row of the favourites page is unread (`isUnread`) and still has its flag (#1058): « Non lus » can have something to show.
     var hasUnreadFavoriteRows: Bool {
         guard let page = loader.value?.favoritesPage else { return false }
         return page.sections.contains { section in

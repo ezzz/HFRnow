@@ -37,7 +37,7 @@ struct FavoritesAllCategoriesButton: View {
     }
 }
 
-/// « Non lus » is on and no favourite has unread pages (#1058): say so, and offer « Tous ».
+/// « Non lus » is on and no favourite is unread (#1058): say so, and offer « Tous ».
 struct NoUnreadTopicsView: View {
     let options: FavoritesOptionsModel
 

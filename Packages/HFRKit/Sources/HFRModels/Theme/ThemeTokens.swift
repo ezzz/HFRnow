@@ -69,6 +69,9 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     /// Optional: the outlined unread capsule's text and outline (#1659), for a palette the app's badge grey fails on; that grey of
     /// the appearance when absent.
     public let badgeOutline: ThemeRGB?
+    /// Optional: the pinned-topic icon of a topic row (#1848), for a palette the fixed per-appearance colour fails 3:1 on; that
+    /// colour of the appearance when absent.
+    public let pin: ThemeRGB?
 
     /// Decodes every token; a name that is not a token (a typo of an optional one would otherwise be ignored) is an error.
     public init(from decoder: any Decoder) throws {
@@ -112,6 +115,7 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         groupOutline = try optional("groupOutline")
         errorText = try optional("errorText")
         badgeOutline = try optional("badgeOutline")
+        pin = try optional("pin")
     }
 
     /// The names of the required tokens, in the order of THEMES.md §3.
@@ -124,7 +128,7 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     /// The names of the optional tokens.
     public static let optionalNames = [
         "headerBand", "alternateCell", "meta", "pageBar", "counter", "onHeaderBand", "onPageBar", "groupOutline",
-        "errorText", "badgeOutline"
+        "errorText", "badgeOutline", "pin"
     ]
 
     /// `headerBand`, or its fallback.
@@ -149,6 +153,10 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     /// `badgeOutline`, or the app's badge grey of the appearance the variant shows in (`inLight`).
     public func resolvedBadgeOutline(inLight: Bool) -> ThemeRGB { badgeOutline ?? (inLight ? Self.lightBadge : Self.darkBadge) }
 
+    /// `pin`, or the fixed pin colour of the appearance the variant shows in (`inLight`), a 3:1 colour on every bundled row
+    /// background but OG gris's (#1848).
+    public func resolvedPin(inLight: Bool) -> ThemeRGB { pin ?? (inLight ? Self.lightPin : Self.darkPin) }
+
     /// The contrast of `surface` against `background` under which a grouped section's card does not stand out from the page
     /// (#1456): below it the list draws `resolvedGroupOutline` around the group. Measured: Rétro 1.0:1, OG clair
     /// (#F7F7F7 on #FFFFFF) 1.07:1, Swift 1.11:1, Noël 1.16:1. The value is a choice (operator 2026-11-28, #1456),
@@ -168,6 +176,10 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
     /// The app's `AccessibleColors` badge fill in light and dark (#646): the outlined capsule on a themed row (#842).
     private static let lightBadge = ThemeRGB(red: 90, green: 90, blue: 96)
     private static let darkBadge = ThemeRGB(red: 209, green: 209, blue: 214)
+    /// The pin's colour when a theme gives none: legacy's dark sticky orange (`Common.swift:894-896` @ `87fe0d1c`) and a deeper
+    /// red than legacy's light one, which is 2.4 to 3.8:1 on the rows (#1848).
+    private static let lightPin = ThemeRGB(red: 179, green: 38, blue: 30)
+    private static let darkPin = ThemeRGB(red: 242, green: 125, blue: 64)
 
     /// Whether the variant reads as light: black text contrasts more with its background than white does. A single-variant
     /// theme shows in this appearance whatever the "Thème" picker says, so the system's own text and chrome match it.
@@ -181,12 +193,13 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         public let foreground: String
         /// The token it is drawn on.
         public let background: String
-        /// The WCAG ratio it must reach.
+        /// The WCAG ratio it must reach: 4.5 for text, 3 for a graphical object.
         public let minimum: Double
     }
 
-    /// Every rule a variant must meet (WCAG 2.x, 4.5:1, no large-text exception): THEMES.md §3, then every other pair the app
-    /// draws (LOT-188 spec, #842). Five names are not plain tokens: `systemText` (the system label of the appearance the
+    /// Every rule a variant must meet (WCAG 2.x, 4.5:1 for text with no large-text exception, 3:1 for the pin): THEMES.md §3,
+    /// then every other pair the app draws (LOT-188 spec, #842). Six names are not plain tokens: `pin` (the theme's `pin` token,
+    /// else the fixed colour of that appearance, `resolvedPin`), `systemText` (the system label of the appearance the
     /// variant shows in, black in light, white in dark: native text outside a themed row's own content keeps it, on `surface`
     /// since #842), `systemCard` (the system's list card in that appearance, #FFFFFF or #1C1C1E, where views no themed list
     /// covers still draw the tint), `errorText` (the theme's `errorText` token, else the app's `AccessibleColors.errorText` of that
@@ -227,7 +240,12 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         // A flagged or super-favourite topic row carries a tint pill (`RowTint`, #1659): the table look's info line and counters
         // on it, when the theme defines them (`tintedRowRuleApplies`).
         ("meta", "tintedRow"), ("counter", "tintedRow")
-    ].map { ContrastRule(foreground: $0.0, background: $0.1, minimum: 4.5) }
+    ].map { ContrastRule(foreground: $0.0, background: $0.1, minimum: 4.5) } + pinRules
+
+    /// The pin is a state icon read with the row's title: a graphical object (WCAG 1.4.11, 3:1), on every row background it sits on.
+    private static let pinRules = ["surface", "alternateCell", "selection"].map {
+        ContrastRule(foreground: "pin", background: $0, minimum: 3.0)
+    }
 
     /// A rule the variant breaks, or a token of a rule that is not opaque.
     public struct Violation: Sendable, Hashable, CustomStringConvertible {
@@ -263,6 +281,7 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         case "systemCard": inLight ? Self.white : ThemeRGB(red: 0x1C, green: 0x1C, blue: 0x1E)
         case "errorText": resolvedErrorText(inLight: inLight)
         case "badgeOutline": resolvedBadgeOutline(inLight: inLight)
+        case "pin": resolvedPin(inLight: inLight)
         case "readerAlternate": surface.mixed(with: textPrimary, amount: inLight ? 0.07 : 0.16)
         default: Self.tokensByName[name].map { self[keyPath: $0] }
         }

@@ -1,0 +1,28 @@
+import Foundation
+
+extension RootModel {
+    /// What the split root's detail column shows for the sidebar destination: one id per topic or conversation, nil when it
+    /// shows none (legacy `activeTopicTarget`, `MainWindow.swift:2093-2108` @ 87fe0d1c).
+    var splitDetailTopic: String? {
+        switch sidebarDestination {
+        case .tab(.categories): categories.selectedTopic?.id
+        case .tab(.favorites): favorites.selectedTopic?.id
+        case .tab(.messages): messages.selected?.id
+        case .plus(let entry): detailReaders[entry].map { "\(entry):\($0.requested.source)" }
+        case .tab(.more), .tab(.search): nil
+        }
+    }
+
+    /// How many topic selections the destination's list made, the topic already open included: what lets the Duo's portrait split
+    /// close its list column on a re-tap, which `splitDetailTopic` does not see change (legacy `selectTopic`,
+    /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
+    var splitSelectionCount: Int {
+        switch sidebarDestination {
+        case .tab(.categories): categories.selectionCount
+        case .tab(.favorites): favorites.selectionCount
+        case .tab(.messages): messages.selectionCount
+        case .plus: plusOpenings
+        case .tab(.more), .tab(.search): 0
+        }
+    }
+}
