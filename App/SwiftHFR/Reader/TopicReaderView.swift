@@ -65,6 +65,7 @@ struct TopicReaderView: View {
     @Environment(\.isSelectedRootTab) private var isSelectedTab
     @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.barsInSideColumn) private var barsInSideColumn
+    @Environment(\.phoneDisplayKind) private var displayKind
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
@@ -110,8 +111,9 @@ struct TopicReaderView: View {
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
         .offlineSave(model: model, saver: saver)
         .toolbar {
-            // `depth` is constant for a reader's life: a depth 0 reader keeps the system title, the bar's items never change identity.
-            if model.depth > 0 { ReaderDepthTitleToolbar(depth: model.depth, title: model.title) }
+            ReaderTitleToolbar(
+                depth: model.depth, title: model.title, page: model.page,
+                canChoosePage: !model.suspendsPageInteractions && !model.isLoading, askPage: { askingPage = true })
             ReaderPageControls(buttons: pageButtons)
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
@@ -316,7 +318,9 @@ extension TopicReaderView {
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replyButton: replyButton,
-            refresh: refresh, placement: bottomPlacement, pageBubble: PageBubbleOption.isOn(experimental) // EXPERIMENTAL(pageBubble, #1690)
+            refresh: refresh, placement: bottomPlacement,
+            // EXPERIMENTAL(pageBubble, #1690, #1831): on by default on the iPhone Duo
+            pageBubble: PageBubbleOption.isOn(experimental, on: displayKind)
         )
     }
 

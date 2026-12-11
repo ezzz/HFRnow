@@ -28,6 +28,17 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Whether the option is on while the user has not chosen, on this kind of display. Off everywhere but one case: the page bubble
+    /// is on by default on the iPhone Duo (operator, 2026-12-09, #1831), where the title that carries the page choice is far from
+    /// the thumb. It departs from « off by default » by that decision; the user's own choice, either way, always wins.
+    func defaultValue(on kind: PhoneDisplayKind) -> Bool {
+        switch self {
+        // EXPERIMENTAL(pageBubble, #1690, #1831): on by default on the Duo (cover and inner screens), off elsewhere.
+        case .pageBubble: kind != .other
+        default: setting.defaultValue
+        }
+    }
+
     /// The issue that owns the option.
     var issue: Int {
         switch self {

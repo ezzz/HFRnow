@@ -120,20 +120,37 @@ private struct BarTitleSlot: View {
 }
 
 /// The title in the bar: plain text in the system's title style, one line cut with « … », and under it the page line of a paged list.
-/// Not a control: no glass, no gesture; VoiceOver reads a header.
+/// Not a control by default: no glass, no gesture; VoiceOver reads a header. A reader gives it an `action` (#1831): the title is then
+/// a plain-looking button (no capsule) that opens the page sheet, read as a header and a button with its hint.
 struct BarTitle: View {
     let title: String
     var subtitle: String?
+    /// The stack depth of a reader a followed link pushed (`ReaderStackDepthCapsule`, from 1); 0 draws no capsule.
+    var depth = 0
+    /// What a tap does; nil keeps the title a plain label (#1693: no title control without an action).
+    var action: (@MainActor () -> Void)?
+    /// VoiceOver's hint of `action`.
+    var actionHint = ""
 
     /// VoiceOver traits of the title: a header, never a button (#1693).
     static let traits: AccessibilityTraits = .isHeader
+    /// VoiceOver traits of a title that has an action (#1831): the header it is, and a button.
+    static let actionTraits: AccessibilityTraits = [.isHeader, .isButton]
 
     var body: some View {
+        if let action {
+            Button(action: action) { label }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(Self.actionTraits)
+                .accessibilityHint(actionHint)
+        } else {
+            label.allowsHitTesting(false).accessibilityAddTraits(Self.traits)
+        }
+    }
+
+    private var label: some View {
         VStack(spacing: 2) {
-            Text(title)
-                .scaledFont(.headline)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            ReaderTitleWithDepth(depth: depth, title: title)
             if let subtitle {
                 Text(subtitle)
                     .scaledFont(.caption)
@@ -144,9 +161,8 @@ struct BarTitle: View {
         .multilineTextAlignment(.center)
         // Capped so two lines are less likely to outgrow the bar; unmeasured at XL and on the Duo cover (device check on #893).
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .allowsHitTesting(false)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(Self.traits)
     }
 }
 

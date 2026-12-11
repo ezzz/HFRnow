@@ -10,19 +10,19 @@ struct PageBubbleTests {
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         #expect(ExperimentalFeature.pageBubble.theme == .reader)
         #expect(ExperimentalFeature.pageBubble.issue == 1690)
-        #expect(!PageBubbleOption.isOn(settings))
-        #expect(!PageBubbleOption.isOn(nil), "previews and hosted tests without the environment get the default: no bubble")
+        #expect(!PageBubbleOption.isOn(settings, on: .other))
+        #expect(!PageBubbleOption.isOn(nil, on: .other), "previews and hosted tests without the environment get the default: no bubble")
     }
 
     @Test func switchingItOnBringsTheBubbleBackAndKeepsItsKey() {
         let store = InMemorySettingsStore()
         let settings = ExperimentalSettings(store: store)
         settings.set(.pageBubble, isOn: true)
-        #expect(PageBubbleOption.isOn(settings))
+        #expect(PageBubbleOption.isOn(settings, on: .other))
         #expect(store.rawValue(forKey: "experimental.pageBubble") == .bool(true))
-        #expect(PageBubbleOption.isOn(ExperimentalSettings(store: store)))
+        #expect(PageBubbleOption.isOn(ExperimentalSettings(store: store), on: .other))
         settings.set(.pageBubble, isOn: false)
-        #expect(!PageBubbleOption.isOn(settings))
+        #expect(!PageBubbleOption.isOn(settings, on: .other))
     }
 
     /// The option reaches the bar's state through the one factory: off, no bubble anywhere; on, today's bubble at the end of the page.
@@ -30,7 +30,7 @@ struct PageBubbleTests {
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         func end() -> ReaderBottomBar.State {
             ReaderBottomBar.state(
-                currentPage: 2, maxPage: 5, atPageEnd: true, voiceOver: false, pageBubble: PageBubbleOption.isOn(settings)
+                currentPage: 2, maxPage: 5, atPageEnd: true, voiceOver: false, pageBubble: PageBubbleOption.isOn(settings, on: .other)
             )
         }
         #expect(end().centre.isEmpty)

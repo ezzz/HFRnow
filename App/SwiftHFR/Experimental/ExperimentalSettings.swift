@@ -9,17 +9,20 @@ import Observation
 final class ExperimentalSettings {
     /// The store the switches live in, for the pickers of options that have one (`ImageLoadingChoice`).
     let store: any SettingsStore
+    /// What the user chose; a feature with no entry follows its default (`ExperimentalFeature.defaultValue(on:)`).
     private var stored: [ExperimentalFeature: Bool]
 
     /// Reads every switch from `store`.
     init(store: any SettingsStore) {
         self.store = store
-        stored = Dictionary(uniqueKeysWithValues: ExperimentalFeature.allCases.map { ($0, store.value(for: $0.setting)) })
+        stored = Dictionary(uniqueKeysWithValues: ExperimentalFeature.allCases.compactMap { feature in
+            store.rawValue(forKey: feature.setting.key) == nil ? nil : (feature, store.value(for: feature.setting))
+        })
     }
 
-    /// Whether `feature` is on: its stored value, its default when nothing is stored.
-    func isOn(_ feature: ExperimentalFeature) -> Bool {
-        stored[feature] ?? feature.setting.defaultValue
+    /// Whether `feature` is on: its stored value, its default on `kind` of device when nothing is stored.
+    func isOn(_ feature: ExperimentalFeature, on kind: PhoneDisplayKind = .other) -> Bool {
+        stored[feature] ?? feature.defaultValue(on: kind)
     }
 
     /// Turns `feature` on or off.
@@ -33,7 +36,7 @@ final class ExperimentalSettings {
     }
 
     /// `feature` in `settings`, or its default where none is in the environment (previews, hosted tests).
-    static func isOn(_ feature: ExperimentalFeature, in settings: ExperimentalSettings?) -> Bool {
-        settings?.isOn(feature) ?? feature.setting.defaultValue
+    static func isOn(_ feature: ExperimentalFeature, in settings: ExperimentalSettings?, on kind: PhoneDisplayKind = .other) -> Bool {
+        settings?.isOn(feature, on: kind) ?? feature.defaultValue(on: kind)
     }
 }
