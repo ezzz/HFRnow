@@ -176,10 +176,10 @@ final class ImageUploadModel {
     /// The removal confirmation (LOT-103, FEAT-019): only the local entry goes, the image stays public on the host. No server-side
     /// delete is evidenced (HFR-PROTOCOL §7b B12), so the app never claims one.
     static let removalMessage =
-        "Seule l'entrée de cet historique est effacée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable."
+        "Seule l'entrée de la liste est retirée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable."
 
     /// Notice shown after a removal.
-    static let removedNotice = "Entrée retirée de l'historique. L'image reste en ligne chez l'hébergeur."
+    static let removedNotice = "Image retirée de la liste. Elle reste en ligne chez l'hébergeur."
 
     /// The user swiped an entry: asks for confirmation, nothing is removed yet.
     func requestRemoval(_ image: RehostedImage) {

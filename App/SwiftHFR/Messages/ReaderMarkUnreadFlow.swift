@@ -58,6 +58,7 @@ struct ReaderMarkUnreadFlow: ViewModifier {
                             Label("Marquer comme non lu", systemImage: "envelope.badge")
                         }
                         .disabled(model.markUnreadState == .sending)
+                        .menuItemsInLabelColor()
                     }
                 }
             }

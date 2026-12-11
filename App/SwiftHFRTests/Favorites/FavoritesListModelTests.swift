@@ -25,24 +25,19 @@ struct FavoritesListModelTests {
         #expect(model.displayedGroups[0].topics.map(\.title) == ["Sujet 2", "Sujet 1"])
     }
 
-    /// #1791: with every section folded the list is not blank: the folded categories are its bottom group, and a tap on one
-    /// (`expandSection`) puts it back in its place.
-    @Test func foldingEverySectionLeavesTheFoldedCategoriesAtTheBottomAndATapUnfoldsOne() async {
+    /// #1859 (#1801 reverted): a folded category leaves the list, no bottom group stands in for it; with every section folded the
+    /// screen says so (legacy `Favorites.swift:617-633` @ 87fe0d1c) until « Afficher les sections repliées » or « Tout déplier ».
+    @Test func foldingEverySectionSaysSoInsteadOfShowingABlankList() async {
         let options = favoritesOptions()
         let model = TopicListModel(source: .favorites, dataSource: source(), favorites: options)
         await model.loadIfNeeded()
         #expect(!model.allSectionsHidden)
         await options.toggleCollapsed("cat:1")
         await options.toggleCollapsed("cat:2")
-        #expect(model.displayedGroups.map(\.id) == ["folded-categories"])
-        #expect(model.displayedGroups.first?.foldedSections.map(\.id) == ["cat:1", "cat:2"])
-        #expect(!model.allSectionsHidden, "the bottom group is the cue, not the blank-list screen")
-        await options.expandSection("cat:1")
-        #expect(model.displayedGroups.map(\.id) == ["cat:1", "folded-categories"])
-        #expect(model.displayedGroups.first?.isCollapsed == false)
-        await options.expandSection("cat:1")
-        #expect(model.displayedGroups.map(\.id) == ["cat:1", "folded-categories"], "unfolding an open one changes nothing")
+        #expect(model.allSectionsHidden)
+        #expect(model.displayedGroups.isEmpty, "no group stands in for the folded categories")
         options.showsCollapsedSections = true
+        #expect(!model.allSectionsHidden)
         #expect(model.displayedGroups.map(\.id) == ["cat:1", "cat:2"])
     }
 

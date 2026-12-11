@@ -32,13 +32,14 @@ final class SeasonTestClock {
     }
 
     /// A model on `store` reading this clock, as the app builds it at each launch.
-    func model(store: any SettingsStore) -> SeasonalThemeModel {
+    func model(store: any SettingsStore, overlaysSuppressed: @escaping @MainActor () -> Bool = { false }) -> SeasonalThemeModel {
         // Crossings on this clock, with silent haptics and reproducible paths.
         let crossings = NoelCrossingModel(
             now: { self.now }, random: SeededRandom(1), haptics: HapticFeedback(store: InMemorySettingsStore()) { _ in }
         )
         return SeasonalThemeModel(
-            store: store, now: { self.now }, timeZone: { self.timeZone }, reduceMotion: { self.reduceMotion }, crossings: crossings
+            store: store, now: { self.now }, timeZone: { self.timeZone }, reduceMotion: { self.reduceMotion },
+            overlaysSuppressed: overlaysSuppressed, crossings: crossings
         )
     }
 }

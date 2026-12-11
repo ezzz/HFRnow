@@ -300,6 +300,7 @@ enum DuoSplitColumns {
         var hasTopic: Bool { topic != nil }
 
         /// What the split root reads from `model` for its column visibility.
+        @MainActor
         init(model: RootModel, detailOnlyTopic: Bool) {
             self.init(
                 detailOnlyTopic: detailOnlyTopic, topic: model.splitDetailTopic, destination: model.sidebarDestination,

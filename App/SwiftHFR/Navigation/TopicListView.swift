@@ -63,9 +63,7 @@ struct TopicListView: View {
                 if let scope { ForumScopeBar(model: model, scope: scope) }
                 if loader.value != nil {
                     ForEach(groups) { group in
-                        if !group.foldedSections.isEmpty, let favorites = model.favorites {
-                            FoldedCategoriesSection(group: group, options: favorites)
-                        } else if let title = group.title {
+                        if let title = group.title {
                             Section {
                                 if !group.isCollapsed { rows(group.topics, states: states, actions: actions) }
                             } header: {
@@ -79,6 +77,8 @@ struct TopicListView: View {
             }
             .listLookRows()
         }
+        // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
+        .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
@@ -131,7 +131,10 @@ struct TopicListView: View {
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))
-        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in open?(topic, opening) })
+        .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
+            model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
+            open?(topic, opening)
+        })
     }
 
     /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
@@ -185,7 +188,8 @@ struct TopicListView: View {
     /// Hands the rows' menus what this build of the list does (the owner's `open`, this list's page prompt). Not observed: the
     /// menus read it when they open.
     private func updatedRowActions() -> TopicListRowActions {
-        rowActions.open = open
+        // A topic opened from a row's menu reads as visited too (#1711); the row itself is marked by the selection (the `.onChange` above).
+        rowActions.open = open.map { open in { [model] topic, opening in model.markOpened(topic); open(topic, opening) } }
         rowActions.askPage = { [pagePrompt = $pagePrompt] in pagePrompt.wrappedValue = $0 }
         return rowActions
     }

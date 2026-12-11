@@ -75,7 +75,8 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
     }
 
     private func read(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async -> Seen? {
-        let (controller, recorder) = makeController(transport: imageTransport())
+        let (controller, recorder) = makeController(transport: imageTransport(), gallery: style == .dark)
+        if style == .light { useSwiftTheme(controller) } // a real light variant: `.noelAbuse` has none (#1832)
         recorder.window?.overrideUserInterfaceStyle = style
         controller.show(twoMessages(token: token, style: theme))
         guard await until({ recorder.ready == [token] }) else { return nil }
@@ -88,7 +89,7 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
         return seen
     }
 
-    private func check(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int, rule: [Double], quiet: [Double]) async {
+    private func check(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async {
         guard let seen = await read(style: style, theme: theme, token: token) else {
             Issue.record("the reader did not answer")
             return
@@ -96,15 +97,14 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
         #expect(seen.alphas == [0, 0, 0], "no message has a background of its own: \(seen.alphas)")
         #expect(seen.altDefined == 0, "--surface-alt no longer exists")
         #expect(seen.width == 1, "the message rule is still there: \(seen.width)")
-        // RGB channels may differ by 1 (engines round a colour mix differently).
-        #expect(zip(seen.rule, rule).allSatisfy { abs($0 - $1) <= 1 }, "rule: \(seen.rule)")
-        #expect(zip(seen.quiet, quiet).allSatisfy { abs($0 - $1) <= 1 }, "quiet separator: \(seen.quiet)")
+        // Drawn under the Swift theme (#1832), whose palette is its own: only the relation holds, the rule is darker than the quiet one.
+        #expect(zip(seen.rule, seen.quiet).allSatisfy { $0 < $1 }, "the rule is darker than the separator: \(seen.rule) / \(seen.quiet)")
         #expect(seen.rule != seen.quiet, "the message rule is stronger than the quiet separator")
     }
 
-    // Rule at 25 % of 0x1C1C1E over white: 198,198,199, against the quiet separator #d1d1d6.
+    // Under Legacy the rule is the header's own top border (`ReaderLegacySheetWebTests`); here `reader.css`'s rule below a message.
     @Test func inLightNoMessageHasATintAndTheRuleIsStrongerThanTheQuietSeparator() async {
-        await check(style: .light, theme: .modern, token: 1, rule: [198, 198, 199], quiet: [209, 209, 214])
+        await check(style: .light, theme: .modern, token: 1)
     }
 
     // Rule at 35 % of 0xF2F2F7 over the legacy grey #2E2F33 (#1210): the page is no longer black, so the rule is lighter than the
@@ -123,7 +123,7 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
     }
 
     @Test func inClassicLightNoMessageHasATint() async {
-        await check(style: .light, theme: .classic, token: 3, rule: [198, 198, 199], quiet: [209, 209, 214])
+        await check(style: .light, theme: .classic, token: 3)
     }
 
     @Test func inClassicDarkNoMessageHasATint() async {

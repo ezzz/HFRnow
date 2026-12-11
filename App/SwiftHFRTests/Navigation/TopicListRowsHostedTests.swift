@@ -251,6 +251,20 @@ struct TopicListRowsHostedTests {
         #expect(model.groupings - beforeReload == 1, "groupings on a reload: \(model.groupings - beforeReload)")
     }
 
+    /// #1711: selecting a row (any layout shares `navigation.selectedTopic`) marks it visited; the mark stays when another is selected.
+    @Test("An opened row reads as visited and keeps it when another is selected (#1711)")
+    func openedRowReadsAsVisited() async throws {
+        let hosted = try await host()
+        defer { hosted.close() }
+        let model = hosted.model
+        hosted.navigation.selectedTopic = Self.topics[2]
+        await Self.settle()
+        #expect(model.isMarkedRead(Self.topics[2]) && !model.isMarkedRead(Self.topics[3]))
+        hosted.navigation.selectedTopic = Self.topics[3]
+        await Self.settle()
+        #expect(model.isMarkedRead(Self.topics[2]) && model.isMarkedRead(Self.topics[3]))
+    }
+
     private static func collectionView(in view: UIView) -> UICollectionView? {
         if let collection = view as? UICollectionView { return collection }
         return view.subviews.lazy.compactMap { collectionView(in: $0) }.first
