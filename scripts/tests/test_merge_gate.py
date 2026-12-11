@@ -354,3 +354,99 @@ class LatestCheckRunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PRKindTests(unittest.TestCase):
+    """#1894: the PR kinds AGENTS.md §8 exempts get `may merge` from the gate itself; each exemption has its negative."""
+
+    LEDGER = ["docs/migration/GAP-LEGACY-VS-SWIFT.md", "docs/CHANGELOG-LEGACY.md"]
+
+    def rows(self, body, ref="chore/x", login=AUTHOR, files=None, comments=(), drop_files=False):
+        routes = pull_routes(X, comments=list(comments))
+        pull = routes[f"/repos/{REPO}/pulls/7"]
+        pull.update(body=body, head={"sha": X, "ref": ref}, user={"login": login})
+        if not drop_files:
+            routes[f"/repos/{REPO}/pulls/7/files"] = first_page([{"filename": f} for f in (files or [])])
+        _, rows = gate.evaluate(FakeAPI(routes), REPO, 7, {"body_lines": ["issue", "claim"], "security_labels": []},
+                                False)
+        return {label: (state, detail) for state, label, detail in rows}
+
+    def missing(self, rows):
+        return {label for label, (state, _) in rows.items() if state != gate.OK}
+
+    LEDGER_BODY = "Direct-PR: steward ledger fold (docs only)\n\nReproduce on base abc: python3 tooling/docs/ledger.py fold"
+
+    def test_ledger_pr_needs_no_verdict_nor_claim(self):
+        rows = self.rows(self.LEDGER_BODY, ref="docs/ledger-2026-12-11-2", files=self.LEDGER)
+        self.assertEqual(self.missing(rows), set(), rows)
+        self.assertIn("does not check that the script reproduces it",
+                      rows["adversarial review APPROVED on the head"][1])
+
+    def test_ledger_pr_without_direct_pr_line_needs_no_claim_either(self):
+        rows = self.rows("Refs #1894", ref="docs/ledger-2026-12-11", files=self.LEDGER)
+        self.assertEqual(self.missing(rows), set(), rows)
+
+    def test_ledger_pr_negative_verdict_still_blocks(self):
+        rows = self.rows(self.LEDGER_BODY, ref="docs/ledger-2026-12-11", files=self.LEDGER,
+                         comments=[{"body": verdict(X, "CHANGES REQUESTED"), "created_at": "t"}])
+        self.assertEqual(self.missing(rows), {"adversarial review APPROVED on the head"})
+
+    def test_ledger_branch_with_another_file_keeps_every_rule(self):
+        rows = self.rows("Refs #1894", ref="docs/ledger-2026-12-11", files=self.LEDGER + ["AGENTS.md"])
+        self.assertEqual(self.missing(rows), {"ledger PR touches only the ledger paths",
+                                              "adversarial review APPROVED on the head", "PR body lines"})
+        self.assertIn("AGENTS.md", rows["ledger PR touches only the ledger paths"][1])
+
+    def test_fragment_folders_are_ledger_paths(self):
+        rows = self.rows("Refs #1894", ref="docs/ledger-2026-12-11",
+                         files=["docs/migration/gap.d/x.md", "docs/changelog-legacy.d/y.md"])
+        self.assertEqual(self.missing(rows), set(), rows)
+
+    def test_notes_branch_is_reviewed(self):
+        rows = self.rows("Refs #1894", ref="docs/ledger-notes-2026-12-11", files=self.LEDGER)
+        self.assertNotIn("ledger PR touches only the ledger paths", rows)
+        self.assertEqual(self.missing(rows), {"adversarial review APPROVED on the head", "PR body lines"})
+
+    def test_unreadable_files_are_unchecked(self):
+        rows = self.rows(self.LEDGER_BODY, ref="docs/ledger-2026-12-11", drop_files=True)
+        self.assertEqual(rows["ledger PR touches only the ledger paths"][0], gate.UNCHECKED)
+        self.assertEqual(rows["adversarial review APPROVED on the head"][0], gate.MISSING)
+
+    def test_other_branch_reads_no_file_list(self):
+        api = FakeAPI(pull_routes(X, comments=[{"body": verdict(X), "created_at": "t"}]))
+        gate.evaluate(api, REPO, 7, {"body_lines": ["issue", "claim"], "security_labels": []}, False)
+        self.assertFalse(any("/files" in c for c in api.calls))
+
+    def test_direct_pr_needs_no_claim(self):
+        rows = self.rows("Direct-PR: fix the CI badge", comments=[{"body": verdict(X), "created_at": "t"}])
+        self.assertEqual(self.missing(rows), set(), rows)
+
+    def test_direct_pr_one_word_reason_still_needs_claim(self):
+        rows = self.rows("Direct-PR: badge", comments=[{"body": verdict(X), "created_at": "t"}])
+        self.assertEqual(self.missing(rows), {"PR body lines"})
+        self.assertIn("Claim:", rows["PR body lines"][1])
+
+    def test_direct_pr_in_a_comment_does_not_count(self):
+        rows = self.rows("Refs #1894\n<!-- Direct-PR: fix the CI badge -->",
+                         comments=[{"body": verdict(X), "created_at": "t"}])
+        self.assertEqual(self.missing(rows), {"PR body lines"})
+
+    def test_direct_pr_still_needs_its_verdict(self):
+        self.assertEqual(self.missing(self.rows("Direct-PR: fix the CI badge")),
+                         {"adversarial review APPROVED on the head"})
+
+    def test_dependabot_needs_no_body_line(self):
+        rows = self.rows("Bumps x from 1 to 2.", login="dependabot[bot]",
+                         comments=[{"body": verdict(X), "created_at": "t"}])
+        self.assertEqual(self.missing(rows), set(), rows)
+
+    def test_other_author_without_body_lines_is_missing(self):
+        rows = self.rows("Bumps x from 1 to 2.", comments=[{"body": verdict(X), "created_at": "t"}])
+        self.assertEqual(self.missing(rows), {"PR body lines"})
+
+    def test_ledger_paths_match_ledger_py(self):
+        source = (ROOT / "tooling" / "docs" / "ledger.py").read_text(encoding="utf-8")
+        for name in ("LEDGER_FILES", "LEDGER_DIRS"):
+            value = getattr(gate, name)
+            self.assertIn(f"{name} = {tuple(value)!r}".replace('"', "'"), source)
+        self.assertIn(f"BRANCH_PREFIX = '{gate.LEDGER_BRANCH}'", source)

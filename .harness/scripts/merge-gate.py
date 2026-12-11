@@ -40,7 +40,11 @@ SwiftHFR project copy (AGENTS.md §12, operator 2026-12-09, #1813), excluded fro
 `rest_threads` (GraphQL refused, e.g. a cloud session: REST /pulls/{n}/comments, a thread answered by the PR author
 counts as answered, never `unchecked` for want of GraphQL), `base_only_since` (an APPROVED on X holds on head H when
 X..H holds only merges of the base branch, REST /compare/{base}...{head}), `adversarial_verdicts` (also reads a
-heading `**Adversarial review (…)**` with a final line `APPROVED — head <sha>`). Tests: scripts/tests/test_merge_gate.py.
+heading `**Adversarial review (…)**` with a final line `APPROVED — head <sha>`), `pr_kind` (the kinds AGENTS.md §8
+exempts, #1894: a ledger PR, head `docs/ledger-*` but not `docs/ledger-notes-*` and every changed file a ledger path of
+tooling/docs/ledger.py, REST /pulls/{n}/files, needs no adversarial verdict and no `Claim:`; a `Direct-PR: <reason>`
+PR, a reason of two words or more as scripts/issue_claims.py reads it, needs no `Claim:`; a Dependabot PR needs no
+body lines). Tests: scripts/tests/test_merge_gate.py.
 """
 import argparse
 import importlib.util
@@ -77,6 +81,14 @@ SECURITY_RE = re.compile(r"\bsecurity\b", re.I)
 REFUSED_HTTP = (401, 403, 404, 405, 407)
 FENCE_RE = re.compile(r"^(```|~~~)")
 # SwiftHFR verdict form (AGENTS.md §12): a heading line, then a final line with the verdict and the full head sha
+# PR kinds AGENTS.md §8 exempts (#1894); the ledger paths are those of tooling/docs/ledger.py (a source test holds it)
+DEPENDABOT = "dependabot[bot]"
+LEDGER_BRANCH, NOTES_BRANCH = "docs/ledger-", "docs/ledger-notes-"
+LEDGER_FILES = ("docs/CHANGELOG-LEGACY.md", "docs/migration/GAP-LEGACY-VS-SWIFT.md")
+LEDGER_DIRS = ("docs/changelog-legacy.d/", "docs/migration/gap.d/")
+DIRECT_PR_REASON_RE = re.compile(r"^Direct-PR:[ \t]*(.*?)[ \t]*$", re.M | re.I)
+LEDGER_NO_VERDICT = ("ledger PR: no adversarial review (AGENTS.md §8); the gate does not check that the script "
+                     "reproduces it: run the command of its description on its base")
 HEADING_RE = re.compile(r"^\*\*Adversarial review \([^)\n]*\)\*\*$")
 UNREADABLE = "UNREADABLE (a verdict heading with no `APPROVED — head <sha>` or `CHANGES REQUESTED — head <sha>` line)"
 FINAL_RE = re.compile(r"^(APPROVED|CHANGES REQUESTED) — head `?([0-9a-fA-F]{7,40})`?$")
@@ -463,16 +475,41 @@ def check_questions(body, comments):
     return MISSING, f"{len(found)} unanswered in the {where}: {found[0][:80]}"
 
 
-def check_body(body, lines, ledger):
-    """(state, detail) of the lines the project requires in the PR body, or None if it requires none."""
+def direct_pr_reason(text):
+    """True when a `Direct-PR:` line gives a reason of two words or more (scripts/issue_claims.py's break-glass rule)."""
+    return any(len(m.group(1).split()) >= 2 for m in DIRECT_PR_REASON_RE.finditer(COMMENT_RE.sub("", text or "")))
+
+
+def ledger_pr(http, repo, number, head_ref):
+    """(state, detail) of the ledger-PR rule, or None when the head is not a ledger branch (a notes branch is reviewed,
+    so it is not one). OK: every changed file is a ledger path; a read failure is UNCHECKED."""
+    if not (head_ref or "").startswith(LEDGER_BRANCH) or head_ref.startswith(NOTES_BRANCH):
+        return None
+    try:
+        files = [f.get("filename") or "" for f in paged(http, f"/repos/{repo}/pulls/{number}/files?per_page={PER_PAGE}")]
+    except FetchError as e:
+        return UNCHECKED, str(e)
+    outside = [f for f in files if f not in LEDGER_FILES and not f.startswith(LEDGER_DIRS)]
+    if not files or outside:
+        return MISSING, ("no changed file" if not files else
+                         f"{len(outside)} file(s) outside the ledger paths, so the PR is reviewed as any other: "
+                         + ", ".join(outside[:5]))
+    return OK, f"{len(files)} ledger file(s): no adversarial verdict nor Claim: needed (AGENTS.md §8)"
+
+
+def check_body(body, lines, ledger, kind=None):
+    """(state, detail) of the lines the project requires in the PR body, or None if it requires none.
+    `kind`: "dependabot" needs no body line, "ledger" no `Claim:` (AGENTS.md §8, #1894)."""
     if not lines and not ledger:
         return None
+    if kind == "dependabot":
+        return OK, "Dependabot: no body line needed (AGENTS.md §8)"
     text = COMMENT_RE.sub("", body)
     gaps = []
     if "issue" in lines and not (issue_line.linked(text) or issue_line.direct_pr(text)):
         gaps.append("Closes/Refs #n (or Direct-PR:)")
-    if "claim" in lines and not CLAIM_RE.search(text):
-        gaps.append("Claim:")
+    if "claim" in lines and not CLAIM_RE.search(text) and kind != "ledger" and not direct_pr_reason(text):
+        gaps.append("Claim: (or a Direct-PR: reason of two words or more)")
     if "models" in lines:
         m = MODELS_RE.search(text)
         names = [re.sub(r"\s+", " ", re.sub(r"\(.*?\)", "", g)).strip().lower() for g in m.groups()] if m else []
@@ -541,6 +578,11 @@ def evaluate(http, repo, number, gate, ledger):
         (UNCHECKED, "GitHub is still computing it; run again in a few seconds") if mergeable is None else
         (MISSING, f"mergeable_state: {pull.get('mergeable_state')}"))
     add(f"CI green on head {sha[:7]}", check_ci(http, repo, sha))
+    head_ref = (pull.get("head") or {}).get("ref")
+    ledger_rule = ledger_pr(http, repo, number, head_ref)
+    add("ledger PR touches only the ledger paths", ledger_rule)
+    kind = ("dependabot" if (pull.get("user") or {}).get("login") == DEPENDABOT else
+            "ledger" if ledger_rule and ledger_rule[0] == OK else None)
 
     try:
         reviews = paged(http, f"/repos/{repo}/pulls/{number}/reviews?per_page={PER_PAGE}")
@@ -557,6 +599,8 @@ def evaluate(http, repo, number, gate, ledger):
         slice_of = batch_key((pull.get("base") or {}).get("ref"), gate.get("batch_prefix"))
         if slice_of and approval[0] == MISSING and approval[1] == NO_VERDICT:
             approval = (OK, f"slice of batch {slice_of}: the intent review is given once, on the batch PR")
+        if kind == "ledger" and approval[0] == MISSING and approval[1] == NO_VERDICT:
+            approval = (OK, LEDGER_NO_VERDICT)
         add("adversarial review APPROVED on the head", approval)
         add("no open question in the report", check_questions(pull.get("body") or "", comments))
 
@@ -576,7 +620,6 @@ def evaluate(http, repo, number, gate, ledger):
             (MISSING, f"{len(threads)} open: {'; '.join(detail)}"
              + ("; a security thread: the operator decides" if security else "")))
 
-    head_ref = (pull.get("head") or {}).get("ref")
     if batch_key(head_ref, gate.get("batch_prefix")) and not batch_key((pull.get("base") or {}).get("ref"),
                                                                        gate.get("batch_prefix")):
         add(f"no open slice into {head_ref}", check_slices(http, repo, head_ref))
@@ -589,7 +632,7 @@ def evaluate(http, repo, number, gate, ledger):
         found = [lb for lb in labels if lb in gate["security_labels"]]
         add("no security label", (MISSING, f"{', '.join(found)}: blocks until the operator decides")
             if found else (OK, ""))
-    add("PR body lines", check_body(pull.get("body") or "", gate.get("body_lines") or [], ledger))
+    add("PR body lines", check_body(pull.get("body") or "", gate.get("body_lines") or [], ledger, kind))
     return sha, rows
 
 
