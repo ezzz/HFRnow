@@ -228,9 +228,19 @@ final class MessageListModel: PagedList {
     /// The reader of `thread`: the same model while it stays selected, a new one (a new load) for another conversation.
     /// Nil when the row names no thread page.
     func reader(for thread: PrivateMessageThread) -> TopicReaderModel? {
-        readerSlot.reader(id: thread.id, title: thread.summary.title) {
-            openingTarget(of: thread).map { TopicOpening(target: $0.target, atLastMessage: $0.fromLatestMessage) }
-        }
+        readerSlot.reader(id: thread.id, title: thread.summary.title, default: { defaultOpening(of: thread) })
+    }
+
+    private func defaultOpening(of thread: PrivateMessageThread) -> TopicOpening? {
+        openingTarget(of: thread).map { TopicOpening(target: $0.target, atLastMessage: $0.fromLatestMessage) }
+    }
+
+    /// Whether the detail column shows a reader for the selected conversation: one is chosen and its row names a thread page.
+    /// `selected` alone is not that, as `reader(for:)` is nil for a row with no usable link, where the column shows
+    /// `ReaderUnavailableView` (#1872).
+    var selectedHasReader: Bool {
+        guard let selected else { return false }
+        return readerSlot.hasReader(id: selected.id, default: { defaultOpening(of: selected) })
     }
 
     /// Opens `thread` at `opening` (a row menu's "Première page", "Dernière page", "Page numéro…", #1311): a new reader, even

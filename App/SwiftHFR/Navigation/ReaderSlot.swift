@@ -52,6 +52,12 @@ final class ReaderSlot<ID: Hashable> {
         return model
     }
 
+    /// Whether `reader(id:title:default:)` would give a reader for `id`: one is on screen, a row menu asked for a page, or the
+    /// default names one. Builds nothing, so a model's layout rule can ask it (#1872: the split's detail « has content »).
+    func hasReader(id: ID, default makeOpening: () -> TopicOpening?) -> Bool {
+        current?.id == id || requested?.id == id || makeOpening() != nil
+    }
+
     /// Opens `id` at `opening` (a row menu's "Première page", "Dernière page"…): a new reader, even for the id on screen. The
     /// caller then selects the row. Dropping here matters when the selection stays the same: only the stack's identity changes
     /// then, which leaves a link's reader on top (#1089).
