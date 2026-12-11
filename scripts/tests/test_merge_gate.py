@@ -352,21 +352,21 @@ class LatestCheckRunTests(unittest.TestCase):
         self.assertEqual(state, gate.OK, detail)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PRKindTests(unittest.TestCase):
     """#1894: the PR kinds AGENTS.md §8 exempts get `may merge` from the gate itself; each exemption has its negative."""
 
     LEDGER = ["docs/migration/GAP-LEGACY-VS-SWIFT.md", "docs/CHANGELOG-LEGACY.md"]
 
-    def rows(self, body, ref="chore/x", login=AUTHOR, files=None, comments=(), drop_files=False):
+    def rows(self, body, ref="chore/x", login=AUTHOR, files=None, comments=(), drop_files=False, entries=None,
+             changed=None):
         routes = pull_routes(X, comments=list(comments))
         pull = routes[f"/repos/{REPO}/pulls/7"]
         pull.update(body=body, head={"sha": X, "ref": ref}, user={"login": login})
+        if entries is None:
+            entries = [{"filename": f} for f in (files or [])]
+        pull["changed_files"] = len(entries) if changed is None else changed
         if not drop_files:
-            routes[f"/repos/{REPO}/pulls/7/files"] = first_page([{"filename": f} for f in (files or [])])
+            routes[f"/repos/{REPO}/pulls/7/files"] = first_page(entries)
         _, rows = gate.evaluate(FakeAPI(routes), REPO, 7, {"body_lines": ["issue", "claim"], "security_labels": []},
                                 False)
         return {label: (state, detail) for state, label, detail in rows}
@@ -401,6 +401,24 @@ class PRKindTests(unittest.TestCase):
         rows = self.rows("Refs #1894", ref="docs/ledger-2026-12-11",
                          files=["docs/migration/gap.d/x.md", "docs/changelog-legacy.d/y.md"])
         self.assertEqual(self.missing(rows), set(), rows)
+
+    def test_rename_from_outside_the_ledger_paths_keeps_every_rule(self):
+        rows = self.rows(self.LEDGER_BODY, ref="docs/ledger-x", entries=[
+            {"status": "renamed", "filename": "docs/changelog-legacy.d/Session.swift",
+             "previous_filename": "Packages/HFRKit/Sources/HFRNetwork/Session.swift"}])
+        self.assertEqual(rows["ledger PR touches only the ledger paths"][0], gate.MISSING)
+        self.assertIn("Session.swift", rows["ledger PR touches only the ledger paths"][1])
+        self.assertIn("adversarial review APPROVED on the head", self.missing(rows))
+
+    def test_rename_inside_the_ledger_paths_passes(self):
+        rows = self.rows(self.LEDGER_BODY, ref="docs/ledger-x", entries=[
+            {"status": "renamed", "filename": "docs/migration/gap.d/b.md", "previous_filename": "docs/migration/gap.d/a.md"}])
+        self.assertEqual(self.missing(rows), set(), rows)
+
+    def test_incomplete_file_list_is_unchecked(self):
+        rows = self.rows(self.LEDGER_BODY, ref="docs/ledger-x", files=self.LEDGER, changed=3001)
+        self.assertEqual(rows["ledger PR touches only the ledger paths"][0], gate.UNCHECKED)
+        self.assertIn("adversarial review APPROVED on the head", self.missing(rows))
 
     def test_notes_branch_is_reviewed(self):
         rows = self.rows("Refs #1894", ref="docs/ledger-notes-2026-12-11", files=self.LEDGER)
@@ -450,3 +468,6 @@ class PRKindTests(unittest.TestCase):
             value = getattr(gate, name)
             self.assertIn(f"{name} = {tuple(value)!r}".replace('"', "'"), source)
         self.assertIn(f"BRANCH_PREFIX = '{gate.LEDGER_BRANCH}'", source)
+
+if __name__ == "__main__":
+    unittest.main()

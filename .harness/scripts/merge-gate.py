@@ -480,21 +480,25 @@ def direct_pr_reason(text):
     return any(len(m.group(1).split()) >= 2 for m in DIRECT_PR_REASON_RE.finditer(COMMENT_RE.sub("", text or "")))
 
 
-def ledger_pr(http, repo, number, head_ref):
+def ledger_pr(http, repo, number, head_ref, changed_files=None):
     """(state, detail) of the ledger-PR rule, or None when the head is not a ledger branch (a notes branch is reviewed,
-    so it is not one). OK: every changed file is a ledger path; a read failure is UNCHECKED."""
+    so it is not one). OK: every changed path is a ledger path, the old path of a rename too (ledger.py's guard reads
+    `--no-renames`), and the list holds the pull's `changed_files` (REST lists at most 3000); otherwise UNCHECKED."""
     if not (head_ref or "").startswith(LEDGER_BRANCH) or head_ref.startswith(NOTES_BRANCH):
         return None
     try:
-        files = [f.get("filename") or "" for f in paged(http, f"/repos/{repo}/pulls/{number}/files?per_page={PER_PAGE}")]
+        entries = paged(http, f"/repos/{repo}/pulls/{number}/files?per_page={PER_PAGE}")
     except FetchError as e:
         return UNCHECKED, str(e)
-    outside = [f for f in files if f not in LEDGER_FILES and not f.startswith(LEDGER_DIRS)]
-    if not files or outside:
-        return MISSING, ("no changed file" if not files else
-                         f"{len(outside)} file(s) outside the ledger paths, so the PR is reviewed as any other: "
-                         + ", ".join(outside[:5]))
-    return OK, f"{len(files)} ledger file(s): no adversarial verdict nor Claim: needed (AGENTS.md §8)"
+    if changed_files is not None and len(entries) != changed_files:
+        return UNCHECKED, f"{len(entries)} file(s) listed for {changed_files} changed: the list is incomplete"
+    paths = [p for f in entries for p in (f.get("filename") or "", f.get("previous_filename")) if p is not None]
+    outside = [p for p in paths if p not in LEDGER_FILES and not p.startswith(LEDGER_DIRS)]
+    if not entries or outside:
+        return MISSING, ("no changed file" if not entries else
+                         f"{len(outside)} path(s) outside the ledger paths: " + ", ".join(outside[:5])
+                         + "; a ledger branch holds ledger paths only, move the rest to a branch of its own")
+    return OK, f"{len(entries)} ledger file(s): no adversarial verdict nor Claim: needed (AGENTS.md §8)"
 
 
 def check_body(body, lines, ledger, kind=None):
@@ -579,7 +583,7 @@ def evaluate(http, repo, number, gate, ledger):
         (MISSING, f"mergeable_state: {pull.get('mergeable_state')}"))
     add(f"CI green on head {sha[:7]}", check_ci(http, repo, sha))
     head_ref = (pull.get("head") or {}).get("ref")
-    ledger_rule = ledger_pr(http, repo, number, head_ref)
+    ledger_rule = ledger_pr(http, repo, number, head_ref, pull.get("changed_files"))
     add("ledger PR touches only the ledger paths", ledger_rule)
     kind = ("dependabot" if (pull.get("user") or {}).get("login") == DEPENDABOT else
             "ledger" if ledger_rule and ledger_rule[0] == OK else None)
