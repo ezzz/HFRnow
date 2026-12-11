@@ -86,6 +86,24 @@ import Testing
         #expect(!SettingKey.syncedKeys.contains(key.key))
     }
 
+    /// #1842: the one-time return to Legacy is done once per device.
+    @Test func theLegacyRestoreKeyStaysOnTheDevice() {
+        let key = SettingKey.seasonLegacyRestored
+        #expect(key.key == "season.legacyRestored")
+        #expect(key.scope == .device)
+        #expect(!SettingKey.syncedKeys.contains(key.key))
+    }
+
+    /// #1842: whether a seasonal theme was switched on automatically stays on the device.
+    @Test func theAutoSwitchedKeysStayOnTheDevice() {
+        for (family, year) in [("noel", 2026), ("samain", 2027)] {
+            let key = SettingKey.seasonAutoSwitched(family: family, year: year)
+            #expect(key.key == "season.\(family).\(year).autoSwitched")
+            #expect(key.scope == .device)
+            #expect(!SettingKey.syncedKeys.contains(key.key))
+        }
+    }
+
     @Test func theSevenThemeKeysSyncUnchanged() {
         let theme = [
             "theme_day_color_action", "theme_night_color_action", "theme_day_color_love", "theme_night_color_love",

@@ -26,7 +26,7 @@ final class SeasonalThemeModel {
 
     /// The alert to show once nothing covers the screen.
     enum Alert: Hashable, Identifiable {
-        /// « Thème de Noël activé » (or « Thème de Noël » when nothing was switched on) [OK] [Désactiver].
+        /// « Thème de Noël disponible » [OK] [Désactiver].
         case noelArrival(year: Int)
         /// « Spooktober est là ! » [OK] [Désactiver] (LOT-191).
         case samainArrival(year: Int)
@@ -93,6 +93,11 @@ final class SeasonalThemeModel {
     var animationsAllowed: Bool { animationsEnabled && !reduceMotion() }
     /// The seasonal theme drawn: the active one, or the one the elves are still packing (PR 3), already restored in the store.
     var drawnTheme: SeasonalTheme? { activeTheme ?? packing.current?.theme }
+    /// Nothing seasonal is drawn: the user's theme is Legacy (legacy's look to the letter, THEMES.md §3, #1842) and no seasonal
+    /// theme is on. A seasonal theme picked by hand replaces Legacy while it is picked, with its animations; none is switched on
+    /// under Legacy, and one the scheduler switched on is dropped when Legacy becomes the theme. The sleigh, the packing and the
+    /// 14 July overlay are not drawn then; the arrival alert still shows.
+    var suppressesOverlays: Bool { overlaysSuppressed() && drawnTheme == nil }
     /// A Noël theme is drawn (Noël soft or Noël abusé): the snow and the drifts are its (#1617).
     var drawsNoelSnow: Bool { drawnTheme?.family == .noel }
     /// Snow falls: a Noël theme is drawn and animations are allowed (static snow stays otherwise).
@@ -108,6 +113,7 @@ final class SeasonalThemeModel {
     @ObservationIgnored private let now: @MainActor () -> Date
     @ObservationIgnored private let timeZone: @MainActor () -> TimeZone
     @ObservationIgnored private let reduceMotion: @MainActor () -> Bool
+    @ObservationIgnored private let overlaysSuppressed: @MainActor () -> Bool
     /// The scene showing the arrival alert: with two windows (iPad) only one presents it.
     @ObservationIgnored private var alertScene: UUID?
 
@@ -117,6 +123,7 @@ final class SeasonalThemeModel {
         now: @escaping @MainActor () -> Date = { Date() },
         timeZone: @escaping @MainActor () -> TimeZone = { .autoupdatingCurrent },
         reduceMotion: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled },
+        overlaysSuppressed: @escaping @MainActor () -> Bool = { false },
         crossings: NoelCrossingModel? = nil,
         packing: NoelPackingModel? = nil,
         fete: FeteNationaleModel? = nil
@@ -128,6 +135,7 @@ final class SeasonalThemeModel {
         self.now = now
         self.timeZone = timeZone
         self.reduceMotion = reduceMotion
+        self.overlaysSuppressed = overlaysSuppressed
         isAutomatic = store.value(for: SettingKey.seasonalThemesAutomatic)
         animationsEnabled = store.value(for: SettingKey.seasonalAnimations)
         refresh()
@@ -137,7 +145,9 @@ final class SeasonalThemeModel {
     @discardableResult
     func sceneDidBecomeActive() -> [Event] {
         let date = now()
-        let events = SeasonFamily.allCases.flatMap { activate($0, on: date) }
+        var events = restoreLegacyOnce(on: date)
+        events += dropAutomaticOverLegacy(on: date)
+        events += SeasonFamily.allCases.flatMap { activate($0, on: date) }
         fete.sceneDidBecomeActive(animationsAllowed: animationsAllowed)
         refresh()
         return events
@@ -221,18 +231,20 @@ final class SeasonalThemeModel {
         guard !store.value(for: family.arrivalShown(year: year)) else { return nil }
         store.set(true, for: family.arrivalShown(year: year))
         store.set(true, for: family.arrivalPending(year: year))
-        let switched = switching && isAutomatic && !store.value(for: family.optedOut(year: year)) && !isOn(family, year: year)
-        if switched { switchOn(family, year: year, theme: family.defaultTheme) }
-        if animationsAllowed { crossings.queueArrival(items: family.arrivalItems) }
-        return .arrival(year: year, switchedOn: switched, sleigh: animationsAllowed)
+        // Under Legacy the alert alone: nothing is switched on, no sleigh crosses, nothing is drawn (#1842, operator 2026-12-09).
+        let bare = suppressesOverlays
+        let switched = !bare && switching && isAutomatic && !store.value(for: family.optedOut(year: year)) && !isOn(family, year: year)
+        if switched { switchOn(family, year: year, theme: family.defaultTheme, automatically: true) }
+        let sleigh = animationsAllowed && !bare
+        if sleigh { crossings.queueArrival(items: family.arrivalItems) }
+        return .arrival(year: year, switchedOn: switched, sleigh: sleigh)
     }
 
-    /// The alert's title: it names the situation (HIG › Alerts, #1174), so « activé » only when a Noël theme really is on (not on
-    /// 25–26/12, with automatic themes off, or after the user picked another theme before the alert came). Spooktober's is the
-    /// operator's sentence, true whether or not a theme was switched on.
+    /// The alert's title: it says what is true whether or not a theme was switched on (« disponible », #1842: the alert is shown
+    /// under Legacy too, where nothing is switched on; it was « activé » or bare, #1174). Spooktober's is the operator's sentence.
     func title(for alert: Alert) -> String {
         switch alert {
-        case .noelArrival: activeTheme != nil ? "Thème de Noël activé" : "Thème de Noël"
+        case .noelArrival: "Thème de Noël disponible"
         case .samainArrival: "Spooktober est là !"
         }
     }
@@ -282,8 +294,9 @@ final class SeasonalThemeModel {
         guard family.phase(of: date, in: calendar).isSelectable else { return }
         if isOn(family, year: year) {
             store.set(theme.rawValue, for: family.themeID(year: year))
+            store.reset(family.autoSwitched(year: year)) // a pick is the user's, whatever switched the family on
         } else {
-            switchOn(family, year: year, theme: theme)
+            switchOn(family, year: year, theme: theme, automatically: false)
         }
         refresh()
     }
@@ -301,13 +314,15 @@ final class SeasonalThemeModel {
     private func restore(_ family: SeasonFamily, year: Int) {
         store.reset(family.previousThemeID(year: year))
         store.reset(family.themeID(year: year))
+        store.reset(family.autoSwitched(year: year))
         if store.value(for: family.activeYear) == year { store.reset(family.activeYear) }
     }
 
     /// Saves the current theme (LOT-188's stored `theme_id`, the default theme when none), names the seasonal theme now on and points at
     /// the season, so any later activation can find and restore it. Restoring drops the saved id: the overlay never writes
     /// `theme_id`, so the user's theme is back as it was; a saved "legacy" from the first build reads the same.
-    private func switchOn(_ family: SeasonFamily, year: Int, theme: SeasonalTheme) {
+    private func switchOn(_ family: SeasonFamily, year: Int, theme: SeasonalTheme, automatically: Bool) {
+        store.set(automatically, for: family.autoSwitched(year: year))
         store.set(store.value(for: SettingKey.themeID) ?? ThemeDefinition.defaultID, for: family.previousThemeID(year: year))
         store.set(theme.rawValue, for: family.themeID(year: year))
         store.set(year, for: family.activeYear)
@@ -338,5 +353,47 @@ final class SeasonalThemeModel {
         selectableFamily = selectable
         pendingAlert = alert
         activeTheme = theme
+    }
+}
+
+/// The Legacy rules of #1842: what goes back to the user's theme when it is Legacy (in the file, so it reads the model's own state).
+extension SeasonalThemeModel {
+    /// The first activation after the update of #1842, whatever the theme: a Legacy user whose seasonal theme an earlier build
+    /// switched on by itself goes back to Legacy once (they can pick it again); the flag is set for everyone, so a later pick sticks.
+    private func restoreLegacyOnce(on date: Date) -> [Event] {
+        guard !store.value(for: SettingKey.seasonLegacyRestored) else { return [] }
+        store.set(true, for: SettingKey.seasonLegacyRestored)
+        let legacy = overlaysSuppressed()
+        return SeasonFamily.allCases.compactMap { family in
+            let year = family.seasonYear(of: date, in: calendar)
+            // A pick before the update cannot be told from an automatic switch, except Noël abusé: the scheduler only ever switched
+            // on the family's soft theme, so only that one goes.
+            guard isOn(family, year: year), onTheme(family, year: year) == family.defaultTheme else { return nil }
+            // Over another theme it is recorded as automatic, so a later switch to Legacy drops it (`dropAutomaticOverLegacy`).
+            guard legacy else {
+                store.set(true, for: family.autoSwitched(year: year))
+                return nil
+            }
+            restore(family, year: year)
+            return .restoredSilently(year: year)
+        }
+    }
+
+    /// Under Legacy, a seasonal theme the scheduler switched on goes back; a hand pick is never touched (#1842). Runs at every
+    /// activation and when the user's theme changes (`themeChanged()`), so switching to Legacy mid-season drops it at once.
+    private func dropAutomaticOverLegacy(on date: Date) -> [Event] {
+        guard overlaysSuppressed() else { return [] }
+        return SeasonFamily.allCases.compactMap { family in
+            let year = family.seasonYear(of: date, in: calendar)
+            guard isOn(family, year: year), store.value(for: family.autoSwitched(year: year)) else { return nil }
+            restore(family, year: year)
+            return .restoredSilently(year: year)
+        }
+    }
+
+    /// The user's theme changed: Legacy drops what the scheduler switched on.
+    func themeChanged() {
+        _ = dropAutomaticOverLegacy(on: now())
+        refresh()
     }
 }

@@ -80,30 +80,30 @@ struct SeasonalArrivalTests {
 /// that is off.
 @MainActor
 struct SeasonalArrivalAlertTextTests {
-    @Test func theTitleSaysActivatedWhenNoelSoftWasSwitchedOn() {
+    @Test func theTitleSaysAvailableWhenNoelSoftWasSwitchedOn() {
         let model = SeasonTestClock(1, 12, 2026).model(store: InMemorySettingsStore())
         model.sceneDidBecomeActive()
         let alert = model.pendingAlert
         #expect(alert == .noelArrival(year: 2026))
         #expect(model.activeTheme == .noelSoft)
-        #expect(alert.map(model.title(for:)) == "Thème de Noël activé")
+        #expect(alert.map(model.title(for:)) == "Thème de Noël disponible")
         #expect(alert?.message == "Thème disponible dans les réglages")
     }
 
     @Test(arguments: [25, 26])
-    func theTitleClaimsNothingOnTheDaysNothingIsSwitchedOn(day: Int) {
+    func theTitleSaysAvailableOnTheDaysNothingIsSwitchedOn(day: Int) {
         let model = SeasonTestClock(day, 12, 2026).model(store: InMemorySettingsStore())
         model.sceneDidBecomeActive()
         #expect(model.activeTheme == nil)
-        #expect(model.pendingAlert.map(model.title(for:)) == "Thème de Noël")
+        #expect(model.pendingAlert.map(model.title(for:)) == "Thème de Noël disponible")
     }
 
-    @Test func theTitleClaimsNothingWithAutomaticThemesOff() {
+    @Test func theTitleSaysAvailableWithAutomaticThemesOff() {
         let model = SeasonTestClock(1, 12, 2026).model(store: InMemorySettingsStore())
         model.isAutomatic = false
         model.sceneDidBecomeActive()
         #expect(model.activeTheme == nil)
-        #expect(model.pendingAlert.map(model.title(for:)) == "Thème de Noël")
+        #expect(model.pendingAlert.map(model.title(for:)) == "Thème de Noël disponible")
     }
 
     @Test func noTitleGreetsInsteadOfNamingTheSituation() {
