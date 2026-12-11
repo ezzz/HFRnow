@@ -79,7 +79,7 @@ struct TopicListView: View {
         }
         // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
         .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
-        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
+        .listLook(legacyPalette: true) // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
             title: model.source.navigationTitle, style: titleStyle,
