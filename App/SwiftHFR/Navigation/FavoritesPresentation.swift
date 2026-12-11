@@ -8,7 +8,7 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
     var showsCollapsedSections: Bool
     /// Categories without any topic stay listed.
     var showsEmptySections: Bool
-    /// « Non lus »: only the rows the list shows with unread pages (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
+    /// « Non lus »: only the rows the list shows unread, as `isUnread` says (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
     var unreadOnly = false
 }
 
@@ -21,8 +21,6 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
 enum FavoritesPresentation {
     /// Identity of the super-favourites section.
     static let superFavoritesSectionID = "super-favorites"
-    /// Identity of the last group, the folded categories (#1791).
-    static let foldedSectionsGroupID = "folded-categories"
 
     /// The layout to draw: with the flat sort, the on-demand view groups by category and shows every folded section, as legacy's
     /// `usesCategorizedFavoritesList` and `showsAllFavoriteSections` (`Favorites.swift:488-494` @ 87fe0d1c). In the grouped sort it
@@ -40,19 +38,17 @@ enum FavoritesPresentation {
     }
 
     /// The groups to show. Grouped: super-favourites first (each topic only there, so a row never appears twice), then the
-    /// categories in page order, a collapsed one keeping its header (« sections repliées » on), else listed in a last group of
-    /// headers only (#1791). Flat: every topic by last post, one headless group.
+    /// categories in page order, a collapsed one keeping its header. Flat: every topic by last post, one headless group.
     static func groups(
         of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>, superFavorites: Set<TopicID>
     ) -> [TopicGroup] {
-        // « Non lus » (#1058) keeps the rows that carry the unread-pages badge; a section it empties follows the empty-sections rule.
+        // « Non lus » (#1058) keeps the unread rows (`isUnread`, the weight rule); a section it empties follows the empty-sections rule.
         func shown(_ topics: [TopicSummary]) -> [TopicSummary] { options.unreadOnly ? topics.filter(isUnread) : topics }
         guard options.groupedByCategory else {
             let topics = shown(page.topicsByLastPost)
             return topics.isEmpty ? [] : [TopicGroup(id: "topics", title: nil, topics: topics)]
         }
         var result: [TopicGroup] = []
-        var folded: [FoldedSection] = []
         let supers = shown(page.sections.flatMap(\.topics).filter { isSuper($0, in: superFavorites) })
         if !supers.isEmpty {
             result.append(TopicGroup(id: superFavoritesSectionID, title: "Super favoris", topics: supers))
@@ -60,19 +56,11 @@ enum FavoritesPresentation {
         for section in page.sections {
             let topics = shown(section.topics.filter { !isSuper($0, in: superFavorites) })
             let isCollapsed = collapsed.contains(section.id) && !topics.isEmpty
-            if collapsed.contains(section.id), !options.showsCollapsedSections {
-                if !topics.isEmpty { folded.append(FoldedSection(id: section.id, title: section.forum.title, topicCount: topics.count)) }
-                continue
-            }
+            if collapsed.contains(section.id), !options.showsCollapsedSections { continue }
             guard !topics.isEmpty || options.showsEmptySections else { continue }
             result.append(TopicGroup(
                 id: section.id, title: section.forum.title, topics: topics, isCollapsible: !topics.isEmpty, isCollapsed: isCollapsed,
                 opens: section.source
-            ))
-        }
-        if !folded.isEmpty {
-            result.append(TopicGroup(
-                id: foldedSectionsGroupID, title: "Catégories repliées (\(folded.count))", topics: [], foldedSections: folded
             ))
         }
         return result
@@ -88,11 +76,12 @@ enum FavoritesPresentation {
         }.map(\.id))
     }
 
-    /// Whether a favourites row shows as unread: its flag is pages behind the end of the topic, which is the badge the row draws
-    /// (`TopicRowCues.unreadPages`, legacy `unreadCount` = `maxTopicPage - curTopicPage`, `Favorites.swift:1096-1100` @ 87fe0d1c, badge
-    /// only above 0, `:1130-1131`). Favourites rows carry no `sujetCase1` marker (`readState` is `.unknown`), so that is the state to use.
+    /// Whether a favourites row shows as unread: drawn bold, which is the flag link (`LegacyTopicRowView.isBold`, legacy
+    /// `Favorite.m:163-172` @ 87fe0d1c), even flagged on its last page (no pages behind, no capsule); a row without a flag link is not
+    /// (operator, #1827; GAP-1058). The one rule of « Non lus », `showsNoUnreadFavorites`, « Non lu » (`TopicRowCues.announcesUnread`) and
+    /// the weight, so a bold row is never hidden by « Non lus ». « Lu » in the app does not count here: the row stays until the next load.
     static func isUnread(_ topic: TopicSummary) -> Bool {
-        TopicRowCues.unreadPages(topic) != nil
+        LegacyTopicRowView.isBold(topic, markedRead: false)
     }
 
     /// Whether `topic` is a super-favourite; a row without a topic identity never is.

@@ -100,6 +100,14 @@ enum SeasonFamily: CaseIterable, Sendable {
         }
     }
 
+    /// The seasonal theme on was switched on by the scheduler, not by hand (#1842).
+    func autoSwitched(year: Int) -> Setting<Bool> {
+        switch self {
+        case .noel: SettingKey.seasonAutoSwitched(family: "noel", year: year)
+        case .samain: SettingKey.seasonAutoSwitched(family: "samain", year: year)
+        }
+    }
+
     func themeID(year: Int) -> Setting<String?> {
         switch self {
         case .noel: SettingKey.noelThemeID(year: year)

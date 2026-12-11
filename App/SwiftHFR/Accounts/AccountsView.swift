@@ -31,8 +31,12 @@ struct AccountsView: View {
                                         Button("Retirer", role: .destructive) { pendingRemoval = row }
                                     }
                                     .contextMenu {
-                                        Button("Se reconnecter", systemImage: "arrow.clockwise") { relogin(row) }
-                                        Button("Retirer", systemImage: "trash", role: .destructive) { pendingRemoval = row }
+                                        Group {
+                                            Button("Se reconnecter", systemImage: "arrow.clockwise") { relogin(row) }
+                                            Button("Retirer", systemImage: "trash", role: .destructive) { pendingRemoval = row }
+                                                .destructiveMenuItem()
+                                        }
+                                        .menuItemsInLabelColor()
                                     }
                             }
                         }

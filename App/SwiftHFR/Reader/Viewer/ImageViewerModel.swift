@@ -91,6 +91,9 @@ final class ImageViewerModel: Identifiable {
         return image
     }
 
+    /// The selected image's caption, when its source gave one.
+    var currentCaption: String? { images.indices.contains(index) ? images[index].caption : nil }
+
     /// The address copied by "Copier le lien": the one that answered (the full-size URL, or the thumbnail when only that worked).
     var currentLink: URL? {
         guard images.indices.contains(index) else { return nil }

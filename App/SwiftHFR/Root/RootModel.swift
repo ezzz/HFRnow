@@ -43,6 +43,8 @@ final class RootModel {
     /// `bookmarksTopicTarget`, `qualityAlertsTopicTarget`, `selectTopic(_:for:)`, `MainWindow.swift:2195-2213` @ 87fe0d1c, #685).
     /// One reader for both roots, so a fold or an unfold keeps it as the tabs' topics (legacy `handleRootSwap`, `:2157-2172`).
     private(set) var detailReaders: [PlusEntry: TopicReaderModel] = [:]
+    /// How many times a Plus list opened a topic in its detail column, a reader of the same source included (#1852).
+    private(set) var plusOpenings = 0
     /// The bookmark open in the Bookmarks detail column (LOT-132): kept here, as the reader is, so the list finds it again.
     let bookmarkSelection = BookmarkSelection()
     /// The one selection both layouts read, so a size-class change (Slide Over, Split View) keeps what the user was on.
@@ -282,6 +284,7 @@ final class RootModel {
         guard entry.usesTopicList else { return }
         detailReaders[entry]?.closeLinkedReaders()
         detailReaders[entry] = reader
+        plusOpenings += 1
     }
 
     /// Empties `entry`'s detail column (legacy's placeholder shows again: a deleted bookmark, `MainWindow.swift:2266-2271`) and pops
@@ -292,18 +295,6 @@ final class RootModel {
         detailReaders[entry]?.closeLinkedReaders()
         detailReaders[entry] = nil
         if entry == .bookmarks { bookmarkSelection.id = nil }
-    }
-
-    /// What the split root's detail column shows for the sidebar destination: one id per topic or conversation, nil when it
-    /// shows none (legacy `activeTopicTarget`, `MainWindow.swift:2093-2108` @ 87fe0d1c).
-    var splitDetailTopic: String? {
-        switch sidebarDestination {
-        case .tab(.categories): categories.selectedTopic?.id
-        case .tab(.favorites): favorites.selectedTopic?.id
-        case .tab(.messages): messages.selected?.id
-        case .plus(let entry): detailReaders[entry].map { "\(entry):\($0.requested.source)" }
-        case .tab(.more), .tab(.search): nil
-        }
     }
 
     /// A fold or an unfold of the iPhone Duo (or an iPad window crossing regular width) swapped the tab bar root and the split

@@ -16,11 +16,14 @@ import Observation
 @Observable
 final class MessageListModel: PagedList {
     let loader = ContentLoader<MessageListContent>()
+    /// How many times a conversation was chosen, the open one included (`NavigationModel.selectionCount`, #1852).
+    private(set) var selectionCount = 0
     /// Conversation chosen in the list, shown by the reader.
     var selected: PrivateMessageThread? {
         // Another conversation, or none, drops the reader and the ones its links pushed, so opening it again fetches the current
         // messages and never opens under a page a link had pushed (#1533).
         didSet {
+            selectionCount += 1
             readerSlot.selectionChanged(to: selected?.id)
             conversationChanged(from: oldValue, to: selected) // Sends the flags reading moved (#858, #1727).
         }

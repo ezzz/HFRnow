@@ -31,9 +31,14 @@ final class NavigationModel {
     /// the topic reopens fresh, not under a page its links had pushed (#512, #1089).
     var selectedTopic: TopicSummary? {
         didSet {
+            selectionCount += 1
             readerSlot.selectionChanged(to: selectedTopic?.id)
         }
     }
+    /// How many times a topic was chosen, the one already open included: `didSet` runs on a write of an equal value, which
+    /// `selectedTopic` itself cannot tell. The Duo's portrait split closes its list column on each (legacy `selectTopic`,
+    /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
+    private(set) var selectionCount = 0
     /// The post filter (LOT-114), started from a favourite or the reader menu; one per navigation, so a run survives a
     /// change of column.
     let filtering: FilteredPostsModel

@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   mirror:
-    if: github.repository == 'francoisgn/ios-app_SwiftHFR'
+    # The mirror before and after its rename (operator, 2026-12-10): it moves to ios-app_HFRNow_Cloned and goes private.
+    if: github.repository == 'francoisgn/ios-app_SwiftHFR' || github.repository == 'francoisgn/ios-app_HFRNow_Cloned'
     runs-on: ubuntu-latest
     steps:
       # A deploy key, not GITHUB_TOKEN: the token cannot push commits that touch .github/workflows.

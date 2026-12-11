@@ -49,6 +49,16 @@ enum ListDensity: Sendable {
     /// `groupSpacing` as the list's section spacing: set on the topic lists only, so Réglages keeps the system's.
     var topicSectionSpacing: ListSectionSpacing { .custom(groupSpacing) }
 
+    /// Space between the sections of Réglages, in points; nil keeps the system's. Compact mode is 8 for every theme; regular is
+    /// legacy's 14 under the Legacy theme only (`AppSettingsView.swift:597` @ 87fe0d1c: `compactListSectionSpacing(…, spacing: 8,
+    /// regularSpacing: 14)`, `Common.swift:327-336`; #1849). A themed variant keeps the system's in regular rows (THEMES §3).
+    func settingsSectionSpacing(isLegacyTheme: Bool) -> CGFloat? {
+        switch self {
+        case .compact: 8
+        case .regular: isLegacyTheme ? 14 : nil
+        }
+    }
+
     /// A section header's extra padding above and below its text (legacy `sectionHeaderTopPadding` / `…BottomPadding`, and the
     /// `collapsed…` pair of a folded section, `Favorites.swift:188-215`): negative, it takes back part of the system's.
     func headerPadding(isCollapsed: Bool) -> VerticalPadding {

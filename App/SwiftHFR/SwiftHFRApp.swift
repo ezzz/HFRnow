@@ -52,10 +52,12 @@ struct SwiftHFRApp: App {
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }
         ))
-        _theme = State(initialValue: ThemeSettingsModel(store: UserDefaultsSettingsStore()))
+        let theme = ThemeSettingsModel(store: UserDefaultsSettingsStore())
+        _theme = State(initialValue: theme)
         _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
         let legacyImport = Self.legacyImportModel()
-        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore())
+        // Legacy draws no seasonal overlay (THEMES.md §3, #1842): the seasonal model asks the theme model.
+        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore(), overlaysSuppressed: { theme.theme.isLegacy })
         let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
         _seasonal = State(initialValue: seasonal)
@@ -120,6 +122,8 @@ struct SwiftHFRApp: App {
                 // One type scale and one list density for every screen, live (LOT-169).
                 .appTypography(general.textScale, density: general.listDensity)
                 .appTheme(theme, seasonal: seasonal.drawnTheme)
+                // Legacy drops a seasonal theme the scheduler switched on (THEMES.md §5, #1842).
+                .onChange(of: theme.theme.isLegacy) { seasonal.themeChanged() }
                 // Snow over the screens, under the lock; the arrival alert waits until nothing covers them (LOT-166).
                 .seasonalDecorations(seasonal, isCovered: { appLock.isCovered })
                 // Over everything the scene shows, sheets included, while locked or in the app switcher (LOT-173).

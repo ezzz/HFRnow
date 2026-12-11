@@ -52,7 +52,9 @@ struct MessageListView: View {
                         // selection highlight was lost on a later layout pass (#1572).
                         // The density's insets too, for the same reason (#1677).
                         row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate)
-                            .densityRowInsets().tag(row.thread)
+                            .densityRowInsets()
+                            .reselectOnTap(row.thread, in: Binding(get: { model.selected }, set: { model.selected = $0 }))
+                            .tag(row.thread)
                     }
                 }
             }
@@ -146,6 +148,7 @@ struct MessageListRow: View {
                 TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in
                     model.open(thread, at: opening)
                 }, askPage: { [actions] topic in actions.askPage(topic) })
+                .menuItemsInLabelColor()
             }
     }
 }

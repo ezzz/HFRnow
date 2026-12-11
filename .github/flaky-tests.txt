@@ -13,3 +13,4 @@ SwiftHFRTests/AccessibilitySizeRowTests/aMessageRowIsSpokenInTheSameOrderAtEvery
 SwiftHFRTests/ConfirmationAutoDismissTests/aConfirmedReplyClearsItselfOnceTheDelayHasPassed()  #1629
 SwiftHFRTests/ConfirmationAutoDismissTests/aNewConfirmationIsNotClearedByTheOldTimer()  #1629
 SwiftHFRTests/ThemeSwitchNavigationTests/aThemeChangeKeepsTheThemeScreenOpen(change:layout:)  #1629
+SwiftHFRTests/NoelTitleArtTests/theRenderedTitleIsRedWithSnowUnderItsGarland()  #1885
