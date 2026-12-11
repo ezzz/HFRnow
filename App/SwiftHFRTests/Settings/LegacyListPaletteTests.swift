@@ -71,6 +71,21 @@ struct LegacyListPaletteTests {
             #expect(gallery.legacyListFill(surface, scheme: .dark) == nil)
         }
     }
+
+    /// The head rows' fill (`LegacyHeadRow`) is the scaled elevated surface in dark, at 100 % too, the system's in light, and none
+    /// under a gallery theme. Without the wiring (the system's colour in dark) the first two expectations fail.
+    @Test func headRowsTakeTheScaledElevatedFill() throws {
+        let dimmed = appearance(brightness: 0.5)
+        let scaled = try #require(dimmed.legacyListFill(.elevatedRow, scheme: .dark))
+        #expect(dimmed.legacyHeadFill(.dark) == scaled)
+        #expect(dimmed.legacyHeadFill(.dark) != dimmed.legacyHeadBackground, "dark must not stay the system's colour")
+        #expect(appearance(brightness: 1).legacyHeadFill(.dark) == appearance(brightness: 1).legacyListFill(.elevatedRow, scheme: .dark))
+        #expect(dimmed.legacyHeadFill(.light) == dimmed.legacyHeadBackground)
+        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        var gallery = dimmed
+        gallery.themeVariants = theme.variants
+        #expect(gallery.legacyHeadFill(.dark) == nil)
+    }
 }
 
 /// #1846: the palette is wired where legacy sets it (`MainWindow.swift`, `Favorites.swift` @ 87fe0d1c) and nowhere else.
@@ -82,11 +97,10 @@ struct LegacyListPaletteSourceTests {
         try String(contentsOf: sources.appending(path: file), encoding: .utf8)
     }
 
-    /// Catégories and the topic lists (category lists and Favoris) take the palette and the head rows their elevated fill.
+    /// Catégories and the topic lists (category lists and Favoris) take the palette.
     @Test func categoryAndTopicListsTakeThePalette() throws {
         #expect(try Self.text("Navigation/ForumListView.swift").contains(".listLook(legacyPalette: true)"))
         #expect(try Self.text("Navigation/TopicListView.swift").contains(".listLook(legacyPalette: true)"))
-        #expect(try Self.text("Common/LegacyHeadRow.swift").contains("legacyListFill(.elevatedRow"), "one owner of the head rows' fill")
     }
 
     /// Plus, Messages, search, Signets, quality alerts and the rest have no palette in legacy: no file but the two lists names it.
