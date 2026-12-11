@@ -2,7 +2,10 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom bar :5639-5690, `shouldShowBottomRefreshButton` and
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
-// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the "N / M" page bubble of SwiftHFR (#820, 2026-11-15) is off by
+// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the page's end are ported (#1830)
+// as an opaque capsule labelled black or white by
+// contrast (legacy: `.glassProminent`, white label, :7372-7386), see `ReaderProminentStyle`;
+// the "N / M" page bubble of SwiftHFR (#820, 2026-11-15) is off by
 // default since #1690 (operator, 2026-12-07) and comes back with Réglages › Expérimental › « Pastille de page »
 // (`Experimental/PageBubble/`): then only at the end of the page, with the bottom refresh; the top refresh stays and the bottom one
 // is the same button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times when it is on; "Page …" opens the page
@@ -13,8 +16,10 @@ import SwiftUI
 // landscape) the rail keeps ‹ › and reply only, the bubble is a pill at the bottom and the end adds no second refresh (operator,
 // #1419, #1418). GAP-060.
 /// The reader's bottom bar, topic and private conversation alike (#836): ‹ ›, then at the end of the page the page bubble and
-/// the refresh, and the reply button; three pills (#961): ‹ ›, the bubble alone, refresh + reply. Legacy fills › (and the refresh)
-/// with the accent; here no pill is filled, and an arrow is accent only when its move exists, grey and disabled otherwise (#965).
+/// the refresh, and the reply button; three pills (#961): ‹ ›, the bubble alone, refresh + reply. As legacy, the one primary action
+/// at the end of a page is filled with the accent: › when a next page exists, « Actualiser » at the end of the last page
+/// (`State.prominent`, #1830, operator 2026-12-09; it reverses #965's « no pill is filled »). Elsewhere an arrow is accent only when
+/// its move exists, grey and disabled otherwise (#965).
 enum ReaderBottomBar {
     /// What the bar shows for one scroll position.
     struct State: Equatable {
@@ -29,12 +34,17 @@ enum ReaderBottomBar {
         var placement: Placement = .bottomBar
         /// Réglages › Expérimental › « Pastille de page » is on (#1690): the bubble can come, and the rail's strip keeps its height.
         var offersPageBubble = false
+        /// The one control filled with the accent (#1830, legacy `shouldPromoteBottomNextPageButton` /
+        /// `shouldShowBottomRefreshButton`): › at the end of a page that has a next one, refresh at the end of the last page,
+        /// nil mid-page (and in the side rail at the end of the last page, which has no second refresh, #1418).
+        var prominent: Control?
 
         /// The three pills, left to right (#961): ‹ › on the left, the "N / M" bubble alone and centred, refresh and reply on
         /// the right. An empty pill is not drawn, and the bubble keeps its own pill with or without the others.
         var leading: [Control] { [.previous, .next] }
         var centre: [Control] { showsPageBubble ? [.pageBubble] : [] }
-        /// ‹ and › are two pills at the end of the page and one shared pill mid-page (#965).
+        /// ‹ and › are two pills at the end of the page and one shared pill mid-page (#965); the side rail keeps one layout all along
+        /// (#1418), so there a filled › stays in the shared pill, as legacy (`MessagesView.swift:5641-5648` @ 87fe0d1c).
         var separatesArrows: Bool { showsRefresh }
         var previousTint: ArrowTint { canGoPrevious ? .accent : .grey }
         var nextTint: ArrowTint { canGoNext ? .accent : .grey }
@@ -75,7 +85,7 @@ enum ReaderBottomBar {
         var isEmpty: Bool { leading.isEmpty && centre.isEmpty && trailing.isEmpty }
     }
 
-    /// The colour of an arrow (#965): the accent only when its move is possible, grey otherwise. No pill is filled with the accent.
+    /// The colour of an arrow (#965): the accent only when its move is possible, grey otherwise. The filled one is `State.prominent`.
     enum ArrowTint: Equatable { case accent, grey }
 
     /// One control of the bar.
@@ -95,8 +105,17 @@ enum ReaderBottomBar {
             showsPageBubble: PageBubbleOption.shows(isOn: pageBubble, atPageEnd: atPageEnd, voiceOver: voiceOver),
             showsRefresh: atPageEnd && placement != .rail,
             canGoPrevious: currentPage > 1, canGoNext: currentPage < maxPage,
-            showsReply: showsReply, placement: placement, offersPageBubble: pageBubble
+            showsReply: showsReply, placement: placement, offersPageBubble: pageBubble,
+            prominent: prominent(currentPage: currentPage, maxPage: maxPage, atPageEnd: atPageEnd, placement: placement)
         )
+    }
+
+    /// The control filled with the accent: nothing mid-page; at the end, › while a next page exists, else « Actualiser » when the
+    /// bar draws one (not in the side rail, #1418).
+    static func prominent(currentPage: Int, maxPage: Int, atPageEnd: Bool, placement: Placement) -> Control? {
+        guard atPageEnd else { return nil }
+        if currentPage < maxPage { return .next }
+        return placement == .rail ? nil : .refresh
     }
 
     /// Where the controls go (#649): the system bottom bar of a reader beside a visible tab bar lands in the floating tab bar's
@@ -263,7 +282,7 @@ struct ReaderPageButtons {
         case .previous: previous(page, state: state)
         case .next: next(page, state: state)
         case .pageBubble: bubble(page)
-        case .refresh: refreshButton()
+        case .refresh: refreshButton(isProminent: state.prominent == .refresh)
         case .reply: reply()
         }
     }
@@ -278,16 +297,21 @@ struct ReaderPageButtons {
         .disabled(!state.canGoPrevious || blocked)
     }
 
-    /// Greyed and disabled on the last page (#965).
+    /// Greyed and disabled on the last page (#965). The filled one (#1830) has no foreground style of its own: its pill draws the label.
+    @ViewBuilder
     func next(_ page: ReaderPage, state: ReaderBottomBar.State) -> some View {
-        Button("Page suivante", systemImage: "chevron.forward") {
+        let button = Button("Page suivante", systemImage: "chevron.forward") {
             Task { await model.goToPage(page.currentPage + 1) }
         }
-        .foregroundStyle(Self.color(state.nextTint, enabled: !blocked))
-        .disabled(!state.canGoNext || blocked)
+        if state.prominent == .next {
+            button.readerProminent(true).disabled(!state.canGoNext || blocked)
+        } else {
+            button.foregroundStyle(Self.color(state.nextTint, enabled: !blocked)).disabled(!state.canGoNext || blocked)
+        }
     }
 
-    /// No solid accent fill on any pill (#965): only an arrow carries the accent.
+    /// The arrow's colour (#965): accent when its move exists. A filled pill (`.readerProminent`) draws its own label colour, so a
+    /// foreground style here would override it: none on the prominent one.
     private static func color(_ tint: ReaderBottomBar.ArrowTint, enabled: Bool) -> Color {
         tint == .accent && enabled ? .accentColor : .secondary
     }
@@ -295,8 +319,8 @@ struct ReaderPageButtons {
     /// A page loading, or an open composer: the arrows are disabled, so they are grey too.
     private var blocked: Bool { model.isLoading || model.suspendsPageInteractions }
 
-    func refreshButton() -> some View {
-        ReaderRefreshButton(model: model, refresh: refresh)
+    func refreshButton(isProminent: Bool = false) -> some View {
+        ReaderRefreshButton(model: model, refresh: refresh, isProminent: isProminent)
     }
 
     /// On a page without an answer form (#1650) the same symbol, greyed and disabled, titled « Sujet fermé »: the bars are icon
@@ -319,70 +343,12 @@ struct ReaderPageButtons {
 struct ReaderRefreshButton: View {
     let model: TopicReaderModel
     let refresh: @MainActor () async -> Void
+    /// Filled with the accent: the bar's primary action at the end of the last page (#1830).
+    var isProminent = false
 
     var body: some View {
         Button { Task { await refresh() } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
+            .readerProminent(isProminent)
             .disabled(model.isLoading || model.suspendsPageInteractions)
-    }
-}
-
-/// The page items shared by the bottom "N / M" menu and the top "…" overflow (#582): one list, so the two cannot drift.
-struct ReaderPageMenuItems: View {
-    let model: TopicReaderModel
-    let maxPage: Int
-    /// Opens the "Page numéro" sheet.
-    let askPage: () -> Void
-
-    var body: some View {
-        ForEach(ReaderPageMenu.items(maxPage: maxPage), id: \.self) { item in
-            Button(item.title) {
-                if let destination = ReaderPageMenu.destination(of: item, maxPage: maxPage) {
-                    Task { await model.goToPage(destination.page, atLastMessage: destination.atLastMessage) }
-                } else {
-                    askPage()
-                }
-            }
-            .disabled(model.isLoading)
-        }
-    }
-}
-
-/// The page choices of the page menus.
-enum ReaderPageMenu {
-    /// One entry of the menu.
-    enum Item: Hashable {
-        case page(Int), ask, lastPost
-
-        /// Legacy's labels (`pageChoiceMenuItems`, :5029-5046 @ 87fe0d1c): numbers, not "Première page" / "Dernière page",
-        /// so each entry says where it leads (#821).
-        var title: String {
-            switch self {
-            case .page(let number): "Page \(number)"
-            case .ask: "Page …"
-            case .lastPost: "Dernier post"
-            }
-        }
-    }
-
-    /// Where an item goes; nil for the prompt. "Page N" opens the top of the page, "Dernier post" the last page's last message.
-    static func destination(of item: Item, maxPage: Int) -> (page: Int, atLastMessage: Bool)? {
-        switch item {
-        case .page(let number): (number, false)
-        case .ask: nil
-        case .lastPost: (maxPage, true)
-        }
-    }
-
-    /// Legacy order: page 1, the prompt, the last three pages after page 1, the last post; none on a single page.
-    static func items(maxPage: Int) -> [Item] {
-        guard maxPage > 1 else { return [] }
-        return [.page(1), .ask] + finalTargets(maxPage: maxPage).map(Item.page) + [.lastPost]
-    }
-
-    /// The last three pages after page 1, without repeats (legacy `pageChoiceMenuFinalTargets`, `MessagesView.swift:5019-5026`
-    /// @ 87fe0d1c): `[3, 4, 5]` for 5 pages, `[2]` for 2, none for a single page.
-    static func finalTargets(maxPage: Int) -> [Int] {
-        guard maxPage > 1 else { return [] }
-        return Array(max(2, maxPage - 2)...maxPage)
     }
 }
