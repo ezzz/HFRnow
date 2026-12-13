@@ -53,3 +53,7 @@
 - { name: "m4-review: external-audit", color: "bfd4f2", description: "Found by the end-of-M4 audit of outside contributors' lots (#326)" }
 - { name: "m4-review: hig-wwdc",       color: "bfd4f2", description: "Found by the end-of-M4 UI/UX review against the HIG and WWDC24-26 (#866)" }
 - { name: "experimental",             color: "d4c5f9", description: "Option behind Réglages › Expérimental, off by default once ready; foundation in #903" }
+- { name: "parity-reset",             color: "5319e7", description: "Parity reset of dev-swift: back to strict 1:1 with legacy (#1911)" }
+- { name: "parity-reset: removal",    color: "b60205", description: "Removes a UI/UX gap from dev-swift; the parity guard keeps it out (#1897)" }
+- { name: "parity-reset: rollback",   color: "d93f0b", description: "Brings a behaviour back to legacy's (#1911)" }
+- { name: "closed: out-of-parity",    color: "cccccc", description: "Closed: no longer part of 1:1 parity (#1911)" }
