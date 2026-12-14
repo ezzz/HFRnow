@@ -25,8 +25,8 @@ final class AppLifecycle {
         var scheduleBackgroundCheck: @MainActor () async -> Void
         /// The offline pages' budget (LOT-139).
         var evictOffline: @MainActor () async -> Void
-        /// The app lock and the seasons follow the phase (LOT-173, LOT-166).
-        var lockAndSeasons: @MainActor (ScenePhase) -> Void
+        /// The app lock follows the phase (LOT-173).
+        var lock: @MainActor (ScenePhase) -> Void
         /// An account became current: the notification prompt, in context rather than at launch (#1172).
         var askNotificationPermission: @MainActor (String?) async -> Void
     }
@@ -76,18 +76,18 @@ final class AppLifecycle {
         }
     }
 
-    /// The lock and the seasons follow the phase, with the phase a window starts on; a window opened while the app is active sees
-    /// the active phase again, which is not a new activation.
-    func lockAndSeasonsFollow(_ phase: ScenePhase) {
-        guard events.isNew(phase, for: "lockAndSeasons") else { return }
-        steps.lockAndSeasons(phase)
+    /// The lock follows the phase, with the phase a window starts on; a window opened while the app is active sees the active
+    /// phase again, which is not a new activation.
+    func lockFollows(_ phase: ScenePhase) {
+        guard events.isNew(phase, for: "lock") else { return }
+        steps.lock(phase)
     }
 }
 
 extension AppLifecycle {
     /// The app's steps over its shared models.
     static func live(
-        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel, seasonal: SeasonalThemeModel
+        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel
     ) -> AppLifecycle {
         AppLifecycle(steps: Steps(
             importLegacy: { await legacyImport.runAtLaunch() },
@@ -103,10 +103,8 @@ extension AppLifecycle {
             },
             scheduleBackgroundCheck: { await MPBackgroundScheduler.schedule() },
             evictOffline: { await LiveOfflineStore().evict() },
-            lockAndSeasons: { phase in
+            lock: { phase in
                 if appLock.scenePhaseChanged(to: phase) { Task { await appLock.unlock() } }
-                // "First launch" of a season is the first activation on or after its date (THEMES.md §5).
-                if phase == .active { seasonal.sceneDidBecomeActive() }
             },
             askNotificationPermission: { account in await MPNotificationPrompt.live.accountBecameCurrent(account) }
         ))

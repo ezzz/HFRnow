@@ -26,7 +26,6 @@ struct MPNotificationChecksHostedTests {
                 .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
                 .environment(ExperimentalSettings(store: InMemorySettingsStore()))
                 .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
-                .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
                 .environment(AccountsModel.preview())
                 .environment(AppLockModel.preview())
                 .environment(\.scenePhase, phase.value)
@@ -56,7 +55,6 @@ struct MPNotificationChecksHostedTests {
             .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
             .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
-            .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
             .environment(AppLockModel.preview())
         }

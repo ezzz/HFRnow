@@ -84,7 +84,7 @@ struct MultiWindowTests {
         for _ in 0..<2 { await lifecycle.scenePhaseChanged(to: .background) }
         await lifecycle.scenePhaseChanged(to: .active)
         for _ in 0..<2 { await lifecycle.evictOfflineOnce() }
-        for _ in 0..<2 { lifecycle.lockAndSeasonsFollow(.active) }
+        for _ in 0..<2 { lifecycle.lockFollows(.active) }
         #expect(log.entries.filter { $0 == "importForAccount" }.count == 1)
         // The notification prompt follows the account change, once for it (#1172), never the launch.
         #expect(log.entries.filter { $0.hasPrefix("ask:") } == ["ask:a"])
@@ -232,7 +232,7 @@ private final class Log {
             recheckSessions: { self.add("recheck") },
             scheduleBackgroundCheck: { self.add("schedule") },
             evictOffline: { self.add("evict") },
-            lockAndSeasons: { _ in self.add("lock") },
+            lock: { _ in self.add("lock") },
             askNotificationPermission: { account in self.add("ask:\(account ?? "nil")") }
         )
     }

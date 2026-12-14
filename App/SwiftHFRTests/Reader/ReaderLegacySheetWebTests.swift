@@ -24,7 +24,7 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
     /// [header background, content padding top / px, pseudo padding top / px], read once the page is ready.
     private func measure(style: ThemeStyle, system: UIUserInterfaceStyle, gallery: Bool, token: Int) async -> [String] {
         let (controller, recorder) = makeController(transport: imageTransport())
-        if gallery { controller.theme = ThemeAppearance.standard.applying(.noelAbuse) }
+        if gallery { useGalleryTheme(controller) }
         recorder.window?.overrideUserInterfaceStyle = system
         controller.show(page(token: token, style: style))
         guard await until({ recorder.ready == [token] }) else { return [] }

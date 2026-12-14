@@ -23,13 +23,12 @@ private struct CaptureSessionCheck: SessionChecking {
 
 extension AppLifecycle {
     /// The launch of the capture mode (#1826): the stored (simulated) account only. No legacy import, no iCloud reconcile, no
-    /// notification prompt, no background check, no offline eviction, and no seasonal arrival, so the screens are the same at every
-    /// capture.
+    /// notification prompt, no background check and no offline eviction, so the screens are the same at every capture.
     static func capture(accounts: AccountsModel) -> AppLifecycle {
         AppLifecycle(steps: Steps(
             importLegacy: {}, reconcileAccounts: {}, restoreAccounts: { await accounts.restore() },
             importForAccount: { _ in }, recheckSessions: {}, scheduleBackgroundCheck: {}, evictOffline: {},
-            lockAndSeasons: { _ in }, askNotificationPermission: { _ in }
+            lock: { _ in }, askNotificationPermission: { _ in }
         ))
     }
 }

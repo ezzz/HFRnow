@@ -48,8 +48,8 @@ extension EnvironmentValues {
     @Entry var sharedPrivateMessageCounts: SharedPrivateMessageCounts?
 }
 
-/// Which window presents what a shared model raises (the dated-icon question, the import summary): one window each, as the
-/// seasonal arrival alert does (`SeasonalThemeModel.alert(for:)`). Without it every window would show the same alert.
+/// Which window presents what a shared model raises (the dated-icon question, the import summary): one window each. Without it
+/// every window would show the same alert.
 @MainActor
 @Observable
 final class SceneClaims {
@@ -67,8 +67,7 @@ final class SceneClaims {
     }
 
     /// The window's own scene phase changed: only a window on screen presents. A window going to the background gives up what it
-    /// presented, so the next one on screen takes it (as the seasonal alerts wait for an active scene); an active window claims
-    /// `key` when nobody holds it.
+    /// presented, so the next one on screen takes it; an active window claims `key` when nobody holds it.
     func phaseChanged(_ phase: ScenePhase, scene: UUID, key: String) {
         switch phase {
         case .active: claim(key, scene: scene)

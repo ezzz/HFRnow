@@ -15,7 +15,6 @@ import UIKit
 /// the composer's full-screen cover (`ReaderComposerPresenter.swift:55`), has no container to clear (measured, « cover »).
 struct ScreenFillCarrier: View {
     let fill: ThemeAppearance.ScreenFill
-    let decorations: String?
     let scheme: ColorScheme
     /// The screen showed a container background (any fill but the system's).
     @State private var showedContainerBackground = false
@@ -32,10 +31,9 @@ struct ScreenFillCarrier: View {
         switch fill {
         case let .theme(light, dark):
             let fill = Color(uiColor: ThemeAppearance.dynamic(light: light, dark: dark))
-            // A theme's art sits on its background, behind the content (LOT-166: Noël abusé); each column draws its own.
             Color.clear
-                .containerBackground(for: .navigation) { ThemeScreenBackdrop(fill: fill, decorations: decorations) }
-                .containerBackground(for: .navigationSplitView) { ThemeScreenBackdrop(fill: fill, decorations: decorations) }
+                .containerBackground(for: .navigation) { fill }
+                .containerBackground(for: .navigationSplitView) { fill }
         case let .softLight(light, dark):
             // Doux (#1213): one dynamic colour in both appearances, like a theme's, so a flip changes a value, not the structure. This
             // also hides the list and split-view backgrounds in dark, where « Blanc » leaves them to the system (the iPad sidebar

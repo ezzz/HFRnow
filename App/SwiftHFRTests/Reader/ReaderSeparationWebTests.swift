@@ -76,7 +76,7 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
 
     private func read(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async -> Seen? {
         let (controller, recorder) = makeController(transport: imageTransport(), gallery: style == .dark)
-        if style == .light { useSwiftTheme(controller) } // a real light variant: `.noelAbuse` has none (#1832)
+        if style == .light { useSwiftTheme(controller) } // a real light variant: the gallery theme has none (#1832)
         recorder.window?.overrideUserInterfaceStyle = style
         controller.show(twoMessages(token: token, style: theme))
         guard await until({ recorder.ready == [token] }) else { return nil }

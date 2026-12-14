@@ -138,24 +138,13 @@ final class ThemeSettingsModel {
         case .dark: .dark
         }
     }
-    /// The appearance the app root draws: the user's, with `seasonal` (LOT-166) drawn over it from this model's catalog.
-    func appearance(drawing seasonal: SeasonalTheme?) -> ThemeAppearance {
-        appearance.applying(seasonal, catalog: catalog)
-    }
-
-    /// The scheme the window takes while `appearance` is drawn: the one a single-variant theme imposes (the gallery's, or a
-    /// seasonal one such as Noël abusé drawn over it, LOT-166), else `preferredColorScheme`.
-    func colorScheme(drawing appearance: ThemeAppearance) -> ColorScheme? {
-        appearance.forcedColorScheme ?? preferredColorScheme
-    }
-
     /// The colours every screen and the reader use.
     var appearance: ThemeAppearance {
         let selected = self.theme
         return ThemeAppearance(
             dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, darkStyle: darkStyle,
             lightStyle: .blanc,
-            themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations,
+            themeVariants: selected.variants, themeFontDesign: selected.fontDesign,
             themeListStyle: selected.listStyle, themeHeaderTint: selected.readerHeaderTint
         )
     }
@@ -194,11 +183,9 @@ extension View {
     /// One appearance and one accent for every screen, sheets and the reader included (LOT-121). The scheme is set on the
     /// window, as legacy did (`HFRplusAppDelegate.m:392`), so presented sheets and the reader's `WKWebView`
     /// (`prefers-color-scheme`) read the same trait, and nil hands it back to iOS at once. The app root applies it once.
-    /// A `seasonal` theme (LOT-166) is drawn over the user's colours without changing them; Noël abusé, a single-variant theme
-    /// of the engine, imposes its appearance like a gallery one.
-    func appTheme(_ theme: ThemeSettingsModel, seasonal: SeasonalTheme? = nil) -> some View {
-        let appearance = theme.appearance(drawing: seasonal)
-        let scheme = theme.colorScheme(drawing: appearance)
+    func appTheme(_ theme: ThemeSettingsModel) -> some View {
+        let appearance = theme.appearance
+        let scheme = theme.preferredColorScheme
         return environment(theme)
             .environment(\.themeAppearance, appearance)
             .tint(appearance.accentColor)
@@ -271,8 +258,7 @@ private struct AppScreenBackground: ViewModifier {
     /// Standard sets no container background at all: an empty `containerBackground` is not "no modifier", it clears the stack's
     /// own opaque fill (measured). In light a darker or OLED user gets the system's background on stacks; a split column and a
     /// sheet lose their own fill (the iPad sidebar's material, the sheet's shade) there, which no empty or fallback form avoids.
-    /// A theme (LOT-188) paints its `background` in both appearances with one dynamic colour; Noël abusé (LOT-166) drawn over
-    /// Legacy is a theme too.
+    /// A theme (LOT-188) paints its `background` in both appearances with one dynamic colour.
     func body(content: Content) -> some View {
         let fill = appearance.screenFill
         let paints = Self.paintsLists(fill, scheme: scheme)
@@ -280,7 +266,7 @@ private struct AppScreenBackground: ViewModifier {
             // `.automatic` and `false` are what no modifier gives: the system's, as Legacy in the standard style keeps.
             .scrollContentBackground(paints ? .hidden : .automatic)
             .environment(\.screenPaintsLists, paints)
-            .background { ScreenFillCarrier(fill: fill, decorations: appearance.themeDecorations, scheme: scheme) }
+            .background { ScreenFillCarrier(fill: fill, scheme: scheme) }
             // #1120 (operator, 2026-11-18): every screen's top bar sits on Apple's soft scroll-edge effect, set once here because
             // every screen root carries this modifier. Measured: the automatic style draws a hard-edged frosted band 116 pt tall;
             // the soft one fades the content out toward the bar. No custom blur or material (#1070).
