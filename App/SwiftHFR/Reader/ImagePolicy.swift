@@ -128,8 +128,8 @@ enum ImagePolicy {
     }
 }
 
-/// When third-party images load by themselves: policy C, point 2. Always, unless Réglages › Expérimental › « Chargement des
-/// images » (#902) asks for another mode (`ImageLoadingChoice`).
+/// When third-party images load by themselves: policy C, point 2. The reader always uses `always`
+/// (`ReaderSettings.autoLoad`, as legacy `Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c).
 enum ImageAutoLoad: Equatable, Sendable {
     /// Third-party images wait for a tap.
     case onTap

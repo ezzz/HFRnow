@@ -52,7 +52,6 @@ struct ThemeSwitchNavigationTests {
             }
             .appTheme(theme)
             .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
             .environment(AppLockModel.preview())
         }

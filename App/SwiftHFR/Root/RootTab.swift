@@ -2,25 +2,19 @@ import HFRModels
 
 // Port of HFRswift/Swift/Common.swift (RootTabIdentifier) and HFRswift/Swift/PlusTab.swift (PlusHomeView rows) @ 2440d79. Differences:
 // none in the order; `init(startup:)` and the start-screen setting come from master (GAP-002).
-/// The root tabs of the iPhone tab bar: legacy's four, in legacy order (`RootTabIdentifier`, `Common.swift:25-30`), and the
-/// experimental Recherche.
+/// The root tabs of the iPhone tab bar: legacy's four, in legacy order (`RootTabIdentifier`, `Common.swift:25-30`).
 enum RootTab: Int, CaseIterable, Hashable, Sendable {
     case categories
     case favorites
     case messages
     case more
-    // EXPERIMENTAL(searchTab, #896): the fifth tab, in the bar only while the option is on; the sidebar shows Plus › Rechercher.
-    case search
 
-    /// The tabs of the iPhone tab bar from the left, as `RootTabsView` lists them: Recherche, when on, sits before Plus.
-    static func barOrder(hasSearch: Bool) -> [RootTab] {
-        hasSearch ? [.categories, .favorites, .messages, .search, .more] : [.categories, .favorites, .messages, .more]
-    }
+    /// The tabs of the iPhone tab bar from the left, as `RootTabsView` lists them.
+    static let barOrder: [RootTab] = [.categories, .favorites, .messages, .more]
 
     /// The tab at `index` of the bar, nil for an index the bar does not have.
-    static func atBarIndex(_ index: Int, hasSearch: Bool) -> RootTab? {
-        let order = barOrder(hasSearch: hasSearch)
-        return order.indices.contains(index) ? order[index] : nil
+    static func atBarIndex(_ index: Int) -> RootTab? {
+        barOrder.indices.contains(index) ? barOrder[index] : nil
     }
 
     /// Tab title (legacy `MainWindow.swift:1698-1725`).
@@ -30,7 +24,6 @@ enum RootTab: Int, CaseIterable, Hashable, Sendable {
         case .favorites: "Favoris"
         case .messages: "Messages"
         case .more: "Plus"
-        case .search: "Recherche"
         }
     }
 
@@ -41,7 +34,6 @@ enum RootTab: Int, CaseIterable, Hashable, Sendable {
         case .favorites: "star.fill"
         case .messages: "envelope"
         case .more: "ellipsis"
-        case .search: "magnifyingglass"
         }
     }
 

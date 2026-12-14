@@ -11,7 +11,7 @@ extension RootModel {
         case .tab(.favorites): favorites.selectedHasReader ? favorites.selectedTopic?.id : nil
         case .tab(.messages): messages.selectedHasReader ? messages.selected?.id : nil
         case .plus(let entry): detailReaders[entry].map { "\(entry):\($0.requested.source)" }
-        case .tab(.more), .tab(.search): nil
+        case .tab(.more): nil
         }
     }
 
@@ -24,7 +24,7 @@ extension RootModel {
         case .tab(.favorites): favorites.selectionCount
         case .tab(.messages): messages.selectionCount
         case .plus: plusOpenings
-        case .tab(.more), .tab(.search): 0
+        case .tab(.more): 0
         }
     }
 }

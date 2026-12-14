@@ -13,12 +13,10 @@ private struct HostedRoot {
     let window: UIWindow
     let model: RootModel
     let data: FakeDataSource
-    let experimental: ExperimentalSettings
 }
 
-/// #1107: one look drives every list. Classic (« Lignes denses » off): the Favoris card, rows on a card inset from the screen
-/// edge. Dense (on): no card, the rows from one side to the other on the screen's background. Measured on the real iPhone root:
-/// Catégories, a category's topics, Favoris and Messages.
+/// #1107: one look drives every list: the Favoris card, rows on a card inset from the screen edge. Measured on the real iPhone
+/// root: Catégories, a category's topics, Favoris and Messages.
 @MainActor
 @Suite(.serialized)
 struct ListLookHostedTests {
@@ -27,7 +25,7 @@ struct ListLookHostedTests {
         TopicSummary(topicID: TopicID(category: .forum(23), topic: 2), title: "Sujet deux", path: "/t2", readState: .read)
     ]
 
-    private func host(dense: Bool, dark: Bool = false) async throws -> HostedRoot {
+    private func host(dark: Bool = false) async throws -> HostedRoot {
         let data = FakeDataSource()
         data.forumHandler = {
             ForumListPage(forums: [
@@ -56,12 +54,8 @@ struct ListLookHostedTests {
             ),
             messages: MessageListModel(source: messages, isLoggedIn: { true }), store: store, initial: .tab(.categories)
         )
-        let experimentalStore = InMemorySettingsStore()
-        experimentalStore.set(dense, for: SettingKey.experimentalDenseRows)
-        let experimental = ExperimentalSettings(store: experimentalStore)
         let root = RootTabsView(model: model, environment: AppEnvironment.make(session: HFRSession(), accountName: nil))
             .environment(makeModel(store: InMemoryCredentialStore()))
-            .environment(experimental)
             .appTypography(.standard, density: .regular)
         let host = UIHostingController(rootView: root)
         host.overrideUserInterfaceStyle = dark ? .dark : .light
@@ -70,7 +64,7 @@ struct ListLookHostedTests {
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         window.rootViewController = host
         window.isHidden = false
-        return HostedRoot(window: window, model: model, data: data, experimental: experimental)
+        return HostedRoot(window: window, model: model, data: data)
     }
 
     private static func lists(_ view: UIView) -> [UICollectionView] {
@@ -142,8 +136,8 @@ struct ListLookHostedTests {
         return drawn ? Array(pixel.prefix(3)) : []
     }
 
-    /// One list's row as measured: its frame, the colour inside it near its right end, and (classic only) the colour just left
-    /// of it, the screen's background.
+    /// One list's row as measured: its frame, the colour inside it near its right end, and the colour just left of it, the
+    /// screen's background.
     private struct Measure {
         let frame: CGRect
         let inside: [UInt8]
@@ -176,8 +170,8 @@ struct ListLookHostedTests {
     }
 
     /// The lists of the root, each by a plain (untinted) row: Catégories, a category's topics, Favoris, Messages, Plus.
-    private func measureEveryList(dense: Bool, dark: Bool = false) async throws -> [String: Measure] {
-        let hosted = try await host(dense: dense, dark: dark)
+    private func measureEveryList(dark: Bool = false) async throws -> [String: Measure] {
+        let hosted = try await host(dark: dark)
         defer { hosted.window.isHidden = true }
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
@@ -195,9 +189,9 @@ struct ListLookHostedTests {
         return found
     }
 
-    @Test("Classic: every list draws its rows on a card inset from the screen edge, the Favoris look")
-    func classicIsTheCardEverywhere() async throws {
-        let found = try await measureEveryList(dense: false)
+    @Test("Every list draws its rows on a card inset from the screen edge, the Favoris look")
+    func theCardIsEverywhere() async throws {
+        let found = try await measureEveryList()
         let favoris = try #require(found["Favoris"])
         for (list, row) in found where list != "title" {
             #expect(row.frame.minX >= 16, "\(list): the card starts at \(row.frame.minX)")
@@ -206,30 +200,10 @@ struct ListLookHostedTests {
         }
     }
 
-    /// The plain list's background, the system background: white in light (the grouped list's is grey), black in dark (the
-    /// card's is dark grey).
-    nonisolated private static func plainBackground(dark: Bool) -> [UInt8] { dark ? [0, 0, 0] : [255, 255, 255] }
-
-    /// Light tells the plain background from the grouped grey; dark tells a row with no card from a card (white in light).
-    @Test(
-        "Dense: every list draws its rows, its large title included, side to side on the plain background, with no card",
-        arguments: [false, true]
-    )
-    func denseHasNoCard(dark: Bool) async throws {
-        let dense = try await measureEveryList(dense: true, dark: dark)
-        for (list, row) in dense {
-            #expect(row.frame.minX == 0 && row.frame.width == 402, "\(list): \(row.frame)")
-            #expect(row.inside == Self.plainBackground(dark: dark), "\(list), dark \(dark): the row is drawn on \(row.inside)")
-        }
-    }
-
     /// Comptes: the account rows and the « Ajouter un compte » section, a row that is not a `ForEach` row.
-    private func accountsAddRow(dense: Bool, dark: Bool) async throws -> Measure {
-        let store = InMemorySettingsStore()
-        store.set(dense, for: SettingKey.experimentalDenseRows)
+    private func accountsAddRow(dark: Bool) async throws -> Measure {
         let host = UIHostingController(rootView: AccountsView()
-            .environment(makeModel(store: InMemoryCredentialStore()))
-            .environment(ExperimentalSettings(store: store)))
+            .environment(makeModel(store: InMemoryCredentialStore())))
         host.overrideUserInterfaceStyle = dark ? .dark : .light
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -242,41 +216,10 @@ struct ListLookHostedTests {
         return try await measure("Ajouter un compte", in: window)
     }
 
-    @Test("Dense: a row outside the list's ForEach (Comptes › « Ajouter un compte ») loses its card too", arguments: [false, true])
-    func denseCoversEveryRowOfAList(dark: Bool) async throws {
-        let classic = try await accountsAddRow(dense: false, dark: dark)
-        let dense = try await accountsAddRow(dense: true, dark: dark)
-        #expect(classic.frame.minX >= 16 && classic.beside != classic.inside, "classic \(classic)")
-        #expect(dense.frame.minX == 0 && dense.inside == Self.plainBackground(dark: dark), "dense, dark \(dark): \(dense)")
-    }
-
-    @Test("Dense: a category row is shorter than in the classic look, its icon kept")
-    func denseCategoriesAreShorter() async throws {
-        let classic = try await measureEveryList(dense: false)
-        let dense = try await measureEveryList(dense: true)
-        let classicHeight = try #require(classic["Catégories"]?.frame.height)
-        let denseHeight = try #require(dense["Catégories"]?.frame.height)
-        #expect(denseHeight <= classicHeight - 8, "classic \(classicHeight), dense \(denseHeight)")
-    }
-
-    @Test("Switching « Lignes denses » redraws Favoris in the other look without reloading it")
-    func switchingKeepsTheList() async throws {
-        let hosted = try await host(dense: false)
-        defer { hosted.window.isHidden = true }
-        HostedAccessibility.beginAutomation()
-        defer { HostedAccessibility.endAutomation() }
-        hosted.model.selectedDestination = .tab(.favorites)
-        let classic = try await measure("Sujet deux", in: hosted.window)
-        try await Task.sleep(for: .milliseconds(500))
-        let requests = hosted.data.requests.count
-        hosted.experimental.set(.denseRows, isOn: true)
-        var dense = classic
-        let deadline = ContinuousClock.now + .seconds(60)
-        while dense.frame.minX != 0, ContinuousClock.now < deadline {
-            dense = try await measure("Sujet deux", in: hosted.window)
-        }
-        #expect(classic.frame.minX >= 16 && dense.frame.minX == 0, "classic \(classic.frame), dense \(dense.frame)")
-        #expect(hosted.data.requests.count == requests, "the switch reloaded: \(hosted.data.requests)")
+    @Test("A row outside the list's ForEach (Comptes › « Ajouter un compte ») sits on the card too", arguments: [false, true])
+    func theCardCoversEveryRowOfAList(dark: Bool) async throws {
+        let row = try await accountsAddRow(dark: dark)
+        #expect(row.frame.minX >= 16 && row.beside != row.inside, "dark \(dark): \(row)")
     }
 }
 

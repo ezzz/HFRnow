@@ -85,7 +85,7 @@ struct BookmarksView: View {
                     .contextMenu { rowMenu(bookmark).menuItemsInLabelColor() }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
-                    // #842 (a theme's `surface` or `selection`), #1107 (the dense look's clear row), #1073 (the light selection tint),
+                    // #842 (a theme's `surface` or `selection`), #1073 (the light selection tint),
                     // the table theme's alternate rows as the other lists.
                     .listLookRow(isSelected: isSelected(bookmark), isAlternate: index.isMultiple(of: 2) == false)
                     .accessibilityAddTraits(isSelected(bookmark) ? .isSelected : [])

@@ -2,19 +2,16 @@ import HFRModels
 import HFRStorage
 
 // The group rows' MPStorage flag (`flagLabel`, the opening at it, the flag moved by the reader) shows and moves whenever MP
-// storage is on, as legacy (#1727); out of Experimental/ since #1806. The option « MP multiples → dark topic » only adds its own
-// position and the unread mark (`MessageListModel+DarkTopic.swift`).
+// storage is on, as legacy (#1727, #1806).
 // Port of HFRswift/Swift/MPListView.swift (topicsDecoratedWithMPStorageFlags, :354-373; interlocutorLabel, :775-786),
 // HFRswift/Swift/Common.swift (TopicOpenPolicy `.privateMessages`, :2738-2742) and HFRswift/Swift/MessagesView.swift
 // (updateMPStorageFlagIfNeeded, :3582-3606) @ 87fe0d1c. Difference: the flag is sent once per visit, not at every page load.
 extension MessageListModel {
-    /// Where the member stopped in `thread`: the MPStorage flag (MP storage on, as legacy), or the further of it and the app's
-    /// own position when the option is on; nil for a one-to-one conversation or when neither is known.
+    /// Where the member stopped in `thread`: the MPStorage flag (MP storage on, as legacy); nil for a one-to-one conversation
+    /// or when none is known.
     func position(for thread: PrivateMessageThread) -> MPConversationPosition? {
-        guard thread.isGroup, let topic = thread.summary.topicID else { return nil }
-        // EXPERIMENTAL(mpDarkTopic, #858): the app's own position, with the option on.
-        let local = darkTopicIsOn ? darkTopic.positions[topic] : nil
-        return MPConversationPosition.furthest(local: local, flag: mpStorage?.flag(for: thread))
+        guard thread.isGroup, thread.summary.topicID != nil else { return nil }
+        return MPConversationPosition.of(flag: mpStorage?.flag(for: thread))
     }
 
     /// The group row's position as legacy wrote its flag, `⚑ <page> / <max>` (`MPListView.swift:775-786` @ 87fe0d1c), max being
@@ -29,9 +26,7 @@ extension MessageListModel {
     /// device copy (sent when the conversation is left), whenever MP storage is on, as legacy (#1727). Nothing for a one-to-one
     /// conversation.
     func reached(_ reached: MPReachedMessage, in thread: PrivateMessageThread) async {
-        guard thread.isGroup, let topic = thread.summary.topicID else { return }
-        // EXPERIMENTAL(mpDarkTopic, #858): the app's own position, with the option on, before the flag.
-        if darkTopicIsOn { await keepPosition(reached, of: topic) }
+        guard thread.isGroup, thread.summary.topicID != nil else { return }
         await mpStorage?.moveFlag(of: thread, to: reached)
     }
 

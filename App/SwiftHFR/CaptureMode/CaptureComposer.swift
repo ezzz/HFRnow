@@ -23,14 +23,14 @@ extension ComposerServices {
 }
 
 extension ImageUploadServices {
-    /// The image panel of the capture mode (#1878): an uploader that refuses at once, an empty history in memory, the delete
-    /// links in memory (never the Keychain), its settings in memory (notice N1, link mode and dimension never reach the device's
-    /// defaults), and no host, so no thumbnail is ever asked for (`thumbnailHost` is nil).
+    /// The image panel of the capture mode (#1878): an uploader that refuses at once, an empty history in memory, its settings in
+    /// memory (notice N1, link mode and dimension never reach the device's defaults), and no host, so no thumbnail is ever asked
+    /// for (`thumbnailHost` is nil).
     static func capture() -> ImageUploadServices {
         ImageUploadServices(
             uploader: CaptureUploader(), hostName: nil, preparer: ImageIOPreparer(),
             history: LiveImageUploadHistory(store: RehostUploadHistoryStore(persistence: InMemorySmallStorePersistence())),
-            settings: InMemorySettingsStore(), configuredHost: nil, deleteLinks: InMemoryUploadDeleteLinks()
+            settings: InMemorySettingsStore(), configuredHost: nil
         )
     }
 }
@@ -66,9 +66,5 @@ struct CapturePoster: ReplyPosting {
 /// The uploader of the capture mode (#1878): it refuses as a build without a key does, before anything is sent.
 struct CaptureUploader: ImageUploading {
     func upload(jpeg: Data) async throws(RehostError) -> RehostedImage { throw .notConfigured }
-
-    func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload { throw .notConfigured }
-
-    func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion { .refused }
 }
 #endif

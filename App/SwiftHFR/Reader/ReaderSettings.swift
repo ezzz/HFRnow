@@ -2,8 +2,8 @@ import Foundation
 import HFRModels
 import HFRStorage
 
-/// The settings the reader reads, each time it needs them (the image mode is always « always » unless the experimental
-/// choice of #902 is on; the layout, signatures and swipe by `TopicsSettingsModel`, LOT-106; a value
+/// The settings the reader reads, each time it needs them (the image mode is always « always », as legacy forces `display_images = yes` at
+/// launch, `Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c; the layout, signatures and swipe by `TopicsSettingsModel`, LOT-106; a value
 /// stored there, or migrated from legacy, is honoured).
 struct ReaderSettings: Sendable {
     /// Whether third-party images load without a tap right now.
@@ -49,8 +49,9 @@ struct ReaderSettings: Sendable {
         )
     }
 
-    /// The image mode: always, unless the experimental choice is on (#902, `ImageLoadingChoice`).
+    /// The image mode: always. Legacy forces `display_images = yes` at every launch with no setting
+    /// (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c), so a value stored by an earlier build is ignored (#1898).
     static func autoLoad(store: any SettingsStore) -> ImageAutoLoad {
-        ImageLoadingChoice.autoLoad(store: store)
+        .always
     }
 }

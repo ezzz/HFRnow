@@ -8,7 +8,7 @@ import SwiftUI
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP-221.
 // #869, #1691: the super favourite of a result is in its menu (`ForumSearchModel.rowFlags`); no swipe on a result, as legacy (#1904).
-// #1107: the list look of every list (`listLook`): the Favoris card, or the dense look behind « Lignes denses ».
+// #1107: the list look of every list (`listLook`): the Favoris card.
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
 struct ForumSearchView: View {

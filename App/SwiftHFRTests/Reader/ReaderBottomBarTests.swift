@@ -12,15 +12,14 @@ struct ReaderBottomBarTests {
     private typealias State = ReaderBottomBar.State
 
     @Test func midPageTheBarShowsOnlyTheArrows() {
-        let mid = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, voiceOver: false)
-        #expect(mid == State(showsPageBubble: false, showsRefresh: false, canGoPrevious: true, canGoNext: true))
-        #expect(mid.centre.isEmpty && mid.trailing == [.reply])
+        let mid = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false)
+        #expect(mid == State(showsRefresh: false, canGoPrevious: true, canGoNext: true))
+        #expect(mid.trailing == [.reply])
     }
 
-    @Test func atTheEndOfAPageTheBubbleAndTheRefreshAppear() {
-        #expect(ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false, pageBubble: true)
-            == State(showsPageBubble: true, showsRefresh: true, canGoPrevious: true, canGoNext: true, offersPageBubble: true,
-                prominent: .next))
+    @Test func atTheEndOfAPageTheRefreshAppears() {
+        #expect(ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true)
+            == State(showsRefresh: true, canGoPrevious: true, canGoNext: true, prominent: .next))
     }
 
     /// Issue #965: ‹ is greyed and disabled on the first page, › on the last, mid-page and at the end of the page alike; elsewhere
@@ -28,7 +27,7 @@ struct ReaderBottomBarTests {
     @Test(arguments: [false, true])
     func theArrowsAreGreyedAtTheFirstAndLastPage(atPageEnd: Bool) {
         func state(_ page: Int, of max: Int) -> State {
-            ReaderBottomBar.state(currentPage: page, maxPage: max, atPageEnd: atPageEnd, voiceOver: false)
+            ReaderBottomBar.state(currentPage: page, maxPage: max, atPageEnd: atPageEnd)
         }
         let first = state(1, of: 5)
         #expect(!first.canGoPrevious && first.canGoNext)
@@ -44,28 +43,16 @@ struct ReaderBottomBarTests {
         #expect(only.previousTint == .grey && only.nextTint == .grey)
     }
 
-    /// Hiding the bubble is visual only: with the option on, VoiceOver keeps the page menu anywhere on the page.
-    @Test func voiceOverKeepsThePageBubbleMidPage() {
-        let state = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, voiceOver: true, pageBubble: true)
-        #expect(state.showsPageBubble)
-        #expect(!state.showsRefresh)
-    }
-
-    /// Issue #961: the "N / M" bubble is its own pill between ‹ › (left) and refresh + reply (right).
-    @Test func thePageBubbleIsItsOwnCentredPill() {
-        let end = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false, pageBubble: true)
+    /// Legacy's bar has no « N / M » bubble (`MessagesView.swift:5639-5690` @ 87fe0d1c, #1898): ‹ › on the left, refresh and reply
+    /// on the right, the arrows two pills at the end of the page (#965).
+    @Test func theBarIsTheArrowsThenRefreshAndReply() {
+        let end = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true)
         #expect(end.leading == [.previous, .next] && end.separatesArrows, "‹ and › are two pills at the end of the page (#965)")
-        #expect(!ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, voiceOver: true, pageBubble: true).separatesArrows)
-        #expect(end.centre == [.pageBubble])
+        #expect(!ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false).separatesArrows)
         #expect(end.trailing == [.refresh, .reply])
-        #expect(!end.trailing.contains(.pageBubble) && !end.leading.contains(.pageBubble))
-        // VoiceOver mid-page: the same layout, the bubble still apart, with the reply alone on the right.
-        let voiceOver = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, voiceOver: true, pageBubble: true)
-        #expect(voiceOver.centre == [.pageBubble])
-        #expect(voiceOver.trailing == [.reply])
-        // Mid-page without VoiceOver and without a reply button: arrows only.
-        let mid = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, voiceOver: false, showsReply: false)
-        #expect(mid.centre.isEmpty && mid.trailing.isEmpty)
+        // Mid-page without a reply button: arrows only.
+        let mid = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false, showsReply: false)
+        #expect(mid.trailing.isEmpty)
     }
 
     /// Issue #649: a Pro Max in landscape is regular width with the tab bar shown: the system bottom bar would sit under it.

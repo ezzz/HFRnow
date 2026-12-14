@@ -25,9 +25,6 @@ struct SwiftHFRApp: App {
     @State private var theme: ThemeSettingsModel
     /// The optional Face ID / code lock, one for every scene (LOT-173).
     @State private var appLock: AppLockModel
-    /// The Réglages › Expérimental switches (#903), read by the screens whose modern path they gate. Created in `init`, after the
-    /// launch migration: a property initialiser would read `experimental.mpDarkTopic` before the migration writes it (#1014).
-    @State private var experimental: ExperimentalSettings
     /// What runs once for the whole app, not once per window (LOT-146).
     @State private var lifecycle: AppLifecycle
     /// Which window presents what the shared models raise (the import summary), one window each (LOT-146).
@@ -50,7 +47,6 @@ struct SwiftHFRApp: App {
         ))
         let theme = ThemeSettingsModel(store: UserDefaultsSettingsStore())
         _theme = State(initialValue: theme)
-        _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
         let legacyImport = Self.legacyImportModel()
         let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
@@ -107,7 +103,6 @@ struct SwiftHFRApp: App {
                 .environment(legacyImport)
                 .environment(general)
                 .environment(appLock)
-                .environment(experimental)
                 .environment(\.avatarRefresh, avatarRefresh)
                 .environment(\.sharedPrivateMessageCounts, messageCounts)
                 .environment(\.sceneClaims, sceneClaims)

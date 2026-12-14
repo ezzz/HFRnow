@@ -139,8 +139,8 @@ struct AccountMenuPlacementTests {
         #expect(!noButton.isOnTheLeft, "no button read as left: \(noButton.diagnostics)")
     }
 
-    /// The real roots as `RootTabsView` builds them: removing the modifier from one of them fails here. Not covered: Recherche
-    /// (experimental tab) and the iPad sidebar, left to the device check of #893.
+    /// The real roots as `RootTabsView` builds them: removing the modifier from one of them fails here. Not covered: the iPad
+    /// sidebar, left to the device check of #893.
     @Test(arguments: ["categories", "favorites", "messages", "plus"])
     func eachMainRootHasTheAccountButtonOnTheLeft(root: String) async throws {
         let reader = services()

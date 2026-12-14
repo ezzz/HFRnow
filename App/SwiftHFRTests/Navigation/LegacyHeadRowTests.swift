@@ -34,14 +34,13 @@ struct LegacyHeadRowTests {
         #expect(appearance.legacyHeadBackground == nil)
     }
 
-    /// The classic look only: the dense look has no cards, so its head rows keep the plain list's clear rows.
-    @Test func theElevatedBackgroundIsForTheClassicLookOnly() throws {
-        #expect(LegacyHeadRow.usesElevatedBackground(look: .classic, appearance: .standard))
-        #expect(!LegacyHeadRow.usesElevatedBackground(look: .dense, appearance: .standard))
+    /// Legacy only: a gallery theme has its own tokens.
+    @Test func theElevatedBackgroundIsForLegacyOnly() throws {
+        #expect(LegacyHeadRow.usesElevatedBackground(appearance: .standard))
         let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
         var appearance = ThemeAppearance.standard
         appearance.themeVariants = theme.variants
-        #expect(!LegacyHeadRow.usesElevatedBackground(look: .classic, appearance: appearance))
+        #expect(!LegacyHeadRow.usesElevatedBackground(appearance: appearance))
     }
 
     /// The three head rows go through `legacyHeadRow`, not the density margin alone, and the system's elevated colour is the source.

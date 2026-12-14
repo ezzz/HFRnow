@@ -92,19 +92,17 @@ struct ComposerTouchTargetTests {
     /// The control row's and the formatting toolbar's cells: legacy's bar clamps the hit region too (compact density and the
     /// 70 % text size gave 40 and 28 pt).
     @Test(arguments: [(ListDensity.compact, 100), (.regular, 70), (.compact, 70), (.regular, 100)])
-    func theControlRowCellIsAtLeast44PointsInBothChromes(density: ListDensity, percent: Int) {
+    func theControlRowCellIsAtLeast44Points(density: ListDensity, percent: Int) {
         let metrics = ComposerBarMetrics(density: density, scale: TextScale(percent: percent))
-        for inCard in [true, false] {
-            let cell = ComposerControlRow.hitCell(ComposerControlRow.cellSize(metrics.cellSize, inCard: inCard))
-            #expect(cell >= Self.minimum, "\(density) \(percent) % inCard \(inCard): \(cell)")
-        }
+        let cell = ComposerControlRow.hitCell(metrics.cellSize)
+        #expect(cell >= Self.minimum, "\(density) \(percent) %: \(cell)")
     }
 
-    /// The look stays: outside the card the header's circles (close, drafts, send) are still drawn at legacy's cell.
+    /// The look stays: the header's circles (close, drafts, send) are still drawn at legacy's cell.
     @Test(arguments: [(ListDensity.compact, 100), (.regular, 70), (.compact, 70)])
-    func theHeaderCirclesOutsideTheCardKeepLegacysSize(density: ListDensity, percent: Int) {
+    func theHeaderCirclesKeepLegacysSize(density: ListDensity, percent: Int) {
         let metrics = ComposerBarMetrics(density: density, scale: TextScale(percent: percent))
-        let size = ComposerToolSize(metrics: metrics, inCard: false)
+        let size = ComposerToolSize(metrics: metrics)
         #expect(size.diameter == metrics.cellSize)
         #expect(size.cell == metrics.cellSize)
     }

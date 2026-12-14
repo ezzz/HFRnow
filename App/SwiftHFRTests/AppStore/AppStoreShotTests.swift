@@ -54,15 +54,4 @@ struct AppStoreShotTests {
         try await rig.scroll(toRow: "Legacy", top: 360, in: window)
         try AppStoreRig.shoot(window, name: "iphone-05", scale: 3)
     }
-
-    /// iphone-06: Réglages › Expérimental.
-    @Test func iphone06Experimental() async throws {
-        let rig = try AppStoreRig(initial: .tab(.more))
-        let window = try rig.window(.phone)
-        defer { window.isHidden = true }
-        rig.root.plusEntry = .settings
-        try await rig.tapRow("Expérimental", in: window)
-        try await rig.waitForTitle("Expérimental", in: window)
-        try AppStoreRig.shoot(window, name: "iphone-06", scale: 3)
-    }
 }

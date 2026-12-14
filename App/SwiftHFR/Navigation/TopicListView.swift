@@ -15,7 +15,7 @@ import SwiftUI
 // (`Favorites.swift:666`, `MainWindow.swift:663` @ 87fe0d1c) and paints its palette behind the list (`.scrollContentBackground(.hidden)`,
 // `Favorites.swift:744-745`, `MainWindow.swift:789-790`); its iPad look is not measured (87fe0d1c does not build). Here the automatic
 // style was a plain list in an iPad column (measured), unlike Catégories and Messages; the iPad choice waits on #648 (GAP-1073).
-// #1107: that style is the classic look of `listLook`; « Lignes denses » draws the rows without the card (`DenseListLook`).
+// #1107: that style is the look of `listLook`.
 /// The middle column: the topics of the selected source, with pagination for forums.
 struct TopicListView: View {
     let model: TopicListModel
@@ -35,7 +35,6 @@ struct TopicListView: View {
     var titleStyle: ScreenTitleStyle = .inline
     /// The account button after the back button of a pushed list (`MainWindow.swift:803-818` @ 87fe0d1c, #425); off on the Favoris root.
     var showsAccountMenu = false
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @Environment(\.listDensity) private var density
     @State private var titleVisibility = TitleVisibility()
@@ -119,9 +118,6 @@ struct TopicListView: View {
                 }
             }
         }
-        // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over a pushed list, its back and its toolbar
-        // (#1568); outside the toolbar, so its items are disabled too.
-        .dockedComposerShieldsPushedScreen()
         .sheet(item: $newTopic) { composer in
             ReplyComposerView(model: composer) { reason in
                 Task { await model.newTopicDidClose(reason) }
@@ -177,8 +173,8 @@ struct TopicListView: View {
             let state = states[topic.id] ?? TopicListRowState()
             TopicListRow(topic: topic, state: state, model: model, filtering: filtering, actions: actions)
                 .equatable()
-                // The row background outside the equatable row, beside the tag: set inside it, the dense look's selection
-                // highlight was lost on a later layout pass (#1572, `denseLookKeepsTheSelectedTopicHighlighted`).
+                // The row background outside the equatable row, beside the tag: set inside it, the selection highlight was
+                // lost on a later layout pass (#1572).
                 .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
                 // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
                 .densityRowInsets()
@@ -196,9 +192,6 @@ struct TopicListView: View {
         return rowActions
     }
 
-    /// EXPERIMENTAL(denseRows, #905 F): bold section titles in the dense view; nil keeps the default weight.
-    private var titleWeight: Font.Weight? { DenseRowFormat.titleWeight(experimental) }
-
     /// The fold chevron's hit area: legacy's 38 × 28 (`Favorites.swift:1088` @ 87fe0d1c). It is an overlay, so it adds nothing to the
     /// header's height (a 44 pt frame in the row made the header 64 pt high against legacy's 36, #1677).
     static let chevronHitSize = CGSize(width: 38, height: 28)
@@ -211,13 +204,13 @@ struct TopicListView: View {
         return counting(.header(group.id), HStack(spacing: 10) {
             if let source = group.opens, let openCategory {
                 let speech = TopicRowCues.sectionTitleSpeech(title)
-                Button { openCategory(source) } label: { Text(title).foregroundStyle(.primary).sectionTitleWeight(titleWeight) }
+                Button { openCategory(source) } label: { Text(title).foregroundStyle(.primary) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(speech.label)
                     .accessibilityHint(speech.hint)
                     .accessibilityAddTraits(.isButton)
             } else {
-                Text(title).sectionTitleWeight(titleWeight)
+                Text(title)
             }
             Spacer(minLength: 8)
             Text("\(group.topics.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)

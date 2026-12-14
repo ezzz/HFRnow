@@ -12,7 +12,7 @@ import UIKit
 /// SwiftUI, it is drawn whenever the screen is, covered ones included, with no UIKit write to time. A collapsed split view is a stack
 /// (the iPhone's Catégories, Favoris, Messages: measured, its fill went too). An expanded split view's column and a presented stack
 /// (sheet, cover) keep no such background: their fills came back on their own (measured). A screen with no stack,
-/// the composer's full-screen cover (`ReaderComposerPresenter.swift:55`), has no container to clear (measured, « cover »).
+/// the composer's full-screen cover (`ReaderComposerPresenter.swift:20`), has no container to clear (measured, « cover »).
 struct ScreenFillCarrier: View {
     let fill: ThemeAppearance.ScreenFill
     let scheme: ColorScheme
@@ -80,8 +80,8 @@ private struct StackPlacementProbe: UIViewRepresentable {
             evaluate()
         }
 
-        /// The navigation controller may not be in the responder chain yet when the view enters the window
-        /// (`DockedComposerLeaveGuard`), and a split view collapses or expands with the width: read again on each layout pass.
+        /// The navigation controller may not be in the responder chain yet when the view enters the window, and a split view
+        /// collapses or expands with the width: read again on each layout pass.
         override func layoutSubviews() {
             super.layoutSubviews()
             evaluate()

@@ -91,21 +91,7 @@ final class RootModel {
     var sidebarDestination: SidebarDestination {
         switch selectedDestination {
         case .tab(.more): .plus(.settings)
-        // EXPERIMENTAL(searchTab, #896): the sidebar has no fifth tab; its search entry is the Plus one.
-        case .tab(.search): .plus(.search)
         default: selectedDestination
-        }
-    }
-
-    /// EXPERIMENTAL(searchTab, #896): keeps the selection coherent with the tab bar. With the Recherche tab, the Plus search entry
-    /// is that tab (one live search screen on the shared model, not two); without it, a selected Recherche tab is Plus.
-    func settleSearchTab(isOn: Bool) {
-        if isOn, selectedDestination == .plus(.search) {
-            // Forget the entry too: Plus would otherwise reopen it and be sent back to Recherche, never showing its menu.
-            lastPlusEntry = nil
-            selectedDestination = .tab(.search)
-        } else if !isOn, selectedDestination == .tab(.search) {
-            selectedDestination = .tab(.more)
         }
     }
 
@@ -170,8 +156,6 @@ final class RootModel {
             source: environment.privateMessages, isLoggedIn: environment.isLoggedIn, topicPages: environment.topicPages,
             renderOptions: environment.reader.settings.renderOptions, settings: store,
             account: environment.currentAccountName, mpStorage: mpStorage,
-            // EXPERIMENTAL(mpDarkTopic, #858): the store the reader already records positions in, under the same account.
-            readingPositions: environment.currentAccountName.map { MPReadingPositions(account: $0) },
             privateMessageCount: count,
             // What the list shows is not notified by the next background check (LOT-140).
             ledgerSeen: environment.currentAccountName.map { account in
@@ -352,7 +336,7 @@ final class RootModel {
             await UserRefresh.run(haptics: haptics) { await favorites.reloadSelectedTopicList() }
         case .messages:
             await UserRefresh.run(messages.loader, haptics: haptics) { await messages.refresh() }
-        case .more, .search:
+        case .more:
             break
         }
     }

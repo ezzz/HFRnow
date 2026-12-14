@@ -8,11 +8,11 @@ struct ListLookSelectionTests {
     private static let schemes: [ColorScheme] = [.light, .dark]
     private static let contrasts: [ColorSchemeContrast] = [.standard, .increased]
 
-    @Test func classicSelectedRowDrawsTheLightTint() {
+    @Test func aSelectedRowDrawsTheLightTint() {
         for scheme in Self.schemes {
             for contrast in Self.contrasts {
                 let strength = ListLook.selectedStrength(scheme: scheme, contrast: contrast)
-                #expect(ListLook.classic.rowBackground(isSelected: true, scheme: scheme, contrast: contrast)
+                #expect(ListLook.rowBackground(isSelected: true, scheme: scheme, contrast: contrast)
                     == Color.accentColor.opacity(strength))
                 #expect(strength <= ListLook.maxSelectedStrength)
             }
@@ -36,14 +36,11 @@ struct ListLookSelectionTests {
     }
 
     @Test func unselectedRowsKeepTheirBackground() {
-        #expect(ListLook.classic.rowBackground(isSelected: false, scheme: .light, contrast: .standard) == nil)
-        // « Doux » (#1221): the classic card takes its warm fill; the dense row stays clear and a selected row keeps its tint.
+        #expect(ListLook.rowBackground(isSelected: false, scheme: .light, contrast: .standard) == nil)
+        // « Doux » (#1221): the card takes its warm fill.
         let warm = Color(red: 0.98, green: 0.98, blue: 0.97)
-        let classic = ListLook.classic.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm)
-        #expect(classic == warm)
-        let dense = ListLook.dense.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm)
-        #expect(dense == DenseListLook.rowBackground)
-        #expect(ListLook.dense.rowBackground(isSelected: false, scheme: .dark, contrast: .increased) == DenseListLook.rowBackground)
+        let card = ListLook.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm)
+        #expect(card == warm)
     }
 
     @Test func aSelectedRowKeepsItsStatePill() {

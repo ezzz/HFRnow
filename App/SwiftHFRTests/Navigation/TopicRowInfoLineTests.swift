@@ -67,7 +67,6 @@ struct TopicRowInfoLineTests {
         #expect(!line.contains("réponse"))
         #expect(!line.contains("40"))
         #expect(!line.contains("starter"))
-        #expect(TopicRowStyle.current(nil) == .legacy)
     }
 }
 
@@ -84,7 +83,7 @@ struct TopicSourceTitleTests {
 }
 
 struct TopicFlagSpeechTests {
-    @Test("A flag shown only as a tint is spoken: the dense row's icon labels")
+    @Test("A flag shown only as a tint is spoken")
     func flagLabels() {
         #expect(TopicRowCues.flagLabel(.yellow) == "Favori")
         #expect(TopicRowCues.flagLabel(.blue) == "Drapeau")

@@ -35,11 +35,6 @@ import Testing
             "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "mp_list_display", "reply_button_behavior",
             "theme_dark_style", "theme_light_style", "theme_id", "app_lock_enabled", "app_lock_grace_seconds",
             "HFRswiftGlobalTopicListFlag",
-            // #903: the Réglages › Expérimental switches, new.
-            "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
-            "experimental.denseRows", "experimental.imageLoadingChoice",
-            // #1003: the first activation of « Chargement des images », new.
-            "experimental.imageLoadingChoice.started", "experimental.pageBubble", "experimental.uploaderV2",
             // LOT-140: the background MP check interval, new.
             "mp_check_interval",
             // #1060: the « Notifications » switch of Réglages › Notifications MP, new.
@@ -88,15 +83,6 @@ import Testing
         #expect(store.value(for: SettingKey.searchCategory) == .forum(13))
         #expect(store.value(for: SettingKey.rehostLinkMode) == .imageWithLink)
         #expect(store.value(for: SettingKey.rehostMaxDimension) == .px1200)
-        // #903: every experimental switch is off; the modern composer too since #855 delivered legacy's.
-        #expect(!store.value(for: SettingKey.experimentalModernComposer))
-        #expect(!store.value(for: SettingKey.experimentalSearchTab))
-        #expect(!store.value(for: SettingKey.experimentalMPDarkTopic))
-        #expect(!store.value(for: SettingKey.experimentalDenseRows))
-        #expect(!store.value(for: SettingKey.experimentalImageLoadingChoice))
-        #expect(!store.value(for: SettingKey.experimentalImageLoadingChoiceStarted), "#1003: no activation yet")
-        #expect(!store.value(for: SettingKey.experimentalPageBubble), "#1690: the page bubble is off by default")
-        #expect(!store.value(for: SettingKey.experimentalUploaderV2), "#1754: the default uploader stays")
     }
 
     /// #1899: the seasonal themes are gone, and so are their keys. A store an earlier build wrote still holds them: nothing reads
@@ -110,6 +96,25 @@ import Testing
         #expect(!SettingKey.allKeys.contains { $0.hasPrefix("season.") || $0.hasPrefix("event.") })
         #expect(store.value(for: SettingKey.themeID) == nil, "a seasonal theme's saved previous theme is not restored")
         #expect(store.value(for: SettingKey.autoTheme) == .system)
+    }
+
+    /// #1898: Réglages › Expérimental is gone, and so are its keys. A store an earlier build wrote still holds them: nothing reads
+    /// them, the catalogue lists none, the launch clean-up leaves them alone, and the store keeps answering for the settings that
+    /// remain (`display_images` included, which the image-loading option used to write).
+    @Test func theRemovedExperimentalKeysAreIgnored() {
+        let removed = [
+            "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic", "experimental.denseRows",
+            "experimental.imageLoadingChoice", "experimental.imageLoadingChoice.started", "experimental.pageBubble",
+            "experimental.uploaderV2", "experimental.mpStorageSwitches"
+        ]
+        let store = InMemorySettingsStore()
+        for key in removed { store.setRawValue(.bool(true), forKey: key) }
+        store.setRawValue(.string("no"), forKey: "display_images")
+        #expect(!SettingKey.allKeys.contains { $0.hasPrefix("experimental.") })
+        LegacySettingsNormalizer.run(on: store)
+        #expect(store.value(for: SettingKey.displayImages) == .never)
+        #expect(store.value(for: SettingKey.autoTheme) == .system)
+        #expect(store.value(for: SettingKey.haptics))
     }
 
     @Test(arguments: [

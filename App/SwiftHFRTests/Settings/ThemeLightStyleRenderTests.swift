@@ -92,13 +92,13 @@ struct ThemeLightStyleRenderTests {
     }
 
     private func render(
-        _ root: some View, appearance: ThemeAppearance, look: ListLook = .classic, style: UIUserInterfaceStyle = .light
+        _ root: some View, appearance: ThemeAppearance, style: UIUserInterfaceStyle = .light
     ) async throws -> Frame {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 500)
         window.overrideUserInterfaceStyle = style
-        let list = root.environment(\.listLook, look).environment(\.themeAppearance, appearance)
+        let list = root.environment(\.themeAppearance, appearance)
         window.rootViewController = UIHostingController(rootView: list)
         window.isHidden = false
         defer { window.isHidden = true }
@@ -146,14 +146,6 @@ struct ThemeLightStyleRenderTests {
             #expect(!frame.contains(Self.douxRow) && !frame.contains(Self.douxSeparator))
             // The system's dark card, not an explicit grouped-secondary fill (#2C2C2E would be the elevated level).
             #expect(frame.contains(Rgb(red: 0x1C, green: 0x1C, blue: 0x1E)), "system dark card")
-        }
-    }
-
-    /// The dense look keeps its clear rows and the system's separators.
-    @Test func theDenseLookStaysClear() async throws {
-        for root in [AnyView(Sections()), AnyView(LookRows())] {
-            let frame = try await render(root, appearance: doux, look: .dense)
-            #expect(!frame.contains(Self.douxRow) && !frame.contains(Self.douxSeparator))
         }
     }
 

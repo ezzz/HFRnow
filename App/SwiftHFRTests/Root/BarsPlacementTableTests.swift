@@ -5,8 +5,8 @@ import SwiftUI
 import Testing
 
 /// #1549: every placement that depends on « where are the bars » in one table, per display and orientation: the reader's controls
-/// (`ReaderBottomBar.placement`), a list's pager (`PagerPlacement`), the thumb actions and the account button, and what a docked
-/// composer does to the reader's bars. It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests`
+/// (`ReaderBottomBar.placement`), a list's pager (`PagerPlacement`), the thumb actions, the account button and the reader's
+/// composer. It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests`
 /// stay): it is the one place where the placements are read side by side, so two of them disagreeing is a line to read, not a
 /// finding for the next device check. The rows marked `DISAGREE` stay as they are, by the operator's decision (2026-12-08, #1549).
 @MainActor
@@ -78,24 +78,11 @@ struct BarsPlacementTableTests {
         }
     }
 
-    /// A docked composer takes the reader's bar and its strip away on every iPhone display, whatever the column does (#1569).
-    @Test func aDockedComposerMakesWayForTheReaderBarsEverywhere() {
-        let placement = ComposerPlacement.reader(isPhone: true, modernComposer: true)
-        #expect(placement == .docked)
-        #expect(ReaderComposerGuard.hidesBottomBar(placement: placement, composerIsOpen: true))
-        #expect(!ReaderComposerGuard.hidesBottomBar(placement: placement, composerIsOpen: false))
-    }
-
-    /// The composer's placement per idiom the root decided and switch (#1549: the root's idiom, not the device's): the last column of
-    /// the table, the same on every row of it, whatever the display kind.
-    @Test(arguments: [
-        (UIUserInterfaceIdiom.phone, true, ComposerPlacement.docked), (.phone, false, .cover),
-        (.pad, true, .sheet), (.pad, false, .sheet)
-    ])
-    func theComposerPlacementFollowsTheRootsIdiomAndTheSwitch(idiom: UIUserInterfaceIdiom, modern: Bool, expected: ComposerPlacement) {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: modern)
-        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: idiom) == expected)
+    /// The composer's placement per idiom the root decided (#1549: the root's idiom, not the device's): the last column of the
+    /// table, the same on every row of it, whatever the display kind.
+    @Test(arguments: [(UIUserInterfaceIdiom.phone, ComposerPlacement.cover), (.pad, .sheet)])
+    func theComposerPlacementFollowsTheRootsIdiom(idiom: UIUserInterfaceIdiom, expected: ComposerPlacement) {
+        #expect(ComposerPlacement.reader(rootIdiom: idiom) == expected)
     }
 
     /// The whole grid of the bars' rule against literal answers written before #1549 (the rule itself is untouched by it): a

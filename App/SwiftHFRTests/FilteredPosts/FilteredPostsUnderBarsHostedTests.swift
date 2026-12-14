@@ -12,8 +12,8 @@ import WebKit
 
 /// #1534 (the #641 / #852 class): the filtered-posts page hosts the reader's web view through `ReaderUnderBars`, so the banner
 /// of the top and the « Résultats suivants » bar of the bottom are counted in the page's insets. The real view, in a navigation
-/// stack as its sheet builds it: the page runs under the bars and its insets end at them, as `ReaderDockedComposerInsetsHostedTests`
-/// pins the reader's. Without the hosting the web view sits between the bars with no inset: it does not run under them and the bar's
+/// stack as its sheet builds it: the page runs under the bars and its insets end at them, as the reader's do.
+/// Without the hosting the web view sits between the bars with no inset: it does not run under them and the bar's
 /// height is not counted.
 @MainActor
 @Suite(.serialized)

@@ -180,25 +180,17 @@ struct ReaderImageFetcherTests {
         #expect(await transport.requests.map(\.url.absoluteString) == ["https://www.hostingpics.net/a.png"])
     }
 
-    /// Images always load (#902), cellular included, whatever an earlier build stored; only the experimental choice reads it.
-    @Test func theImageModeIsAlwaysUnlessTheExperimentalChoiceIsOn() {
-        let store = InMemorySettingsStore()
-        #expect(ReaderSettings.autoLoad(store: store) == .always)
-        store.set(.never, for: SettingKey.displayImages)
+    /// Images always load, cellular included, whatever an earlier build stored, as legacy forces `display_images = yes`
+    /// (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c); a stored `experimental.imageLoadingChoice` is ignored (#1898).
+    @Test func theImageModeIsAlwaysWhateverIsStored() {
+        let store = InMemorySettingsStore(["experimental.imageLoadingChoice": .bool(true)])
         #expect(ReaderSettings.autoLoad(store: store) == .always)
         let settings = ReaderSettings.live(store: store, isOnWiFi: { false })
-        #expect(settings.autoLoadsThirdPartyImages())
-        store.set(true, for: SettingKey.experimentalImageLoadingChoice)
-        #expect(ReaderSettings.autoLoad(store: store) == .onTap)
-        #expect(!settings.autoLoadsThirdPartyImages())
-        store.set(.wifiOnly, for: SettingKey.displayImages)
-        #expect(!settings.autoLoadsThirdPartyImages())
-        #expect(ReaderSettings.live(store: store, isOnWiFi: { true }).autoLoadsThirdPartyImages())
-        store.set(.always, for: SettingKey.displayImages)
-        #expect(settings.autoLoadsThirdPartyImages())
-        store.set(false, for: SettingKey.experimentalImageLoadingChoice)
-        store.set(.never, for: SettingKey.displayImages)
-        #expect(settings.autoLoadsThirdPartyImages())
+        for mode in ImageDisplayMode.allCases {
+            store.set(mode, for: SettingKey.displayImages)
+            #expect(ReaderSettings.autoLoad(store: store) == .always)
+            #expect(settings.autoLoadsThirdPartyImages())
+        }
         #expect(!settings.renderOptions().showsSignatures)
         store.set(true, for: SettingKey.displaySignatures)
         #expect(settings.renderOptions().showsSignatures)

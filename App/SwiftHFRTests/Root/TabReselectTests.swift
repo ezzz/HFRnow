@@ -106,10 +106,9 @@ struct TabReselectTests {
         #expect(rig.recorder.played == [.impact(.light)])
     }
 
-    @Test func plusAndRechercheDoNothing() async {
+    @Test func plusDoesNothing() async {
         let rig = rig()
         await rig.root.reselect(.more)
-        await rig.root.reselect(.search)
         #expect(rig.lists.requests.isEmpty)
         #expect(rig.messages.requests.isEmpty)
         #expect(rig.recorder.played.isEmpty)
@@ -123,8 +122,9 @@ struct TabReselectTests {
     }
 
     @Test func theTabBarIndexNamesTheTab() {
-        #expect(RootTab.barOrder(hasSearch: false) == [.categories, .favorites, .messages, .more])
-        #expect(RootTab.barOrder(hasSearch: true) == [.categories, .favorites, .messages, .search, .more])
+        #expect(RootTab.barOrder == [.categories, .favorites, .messages, .more])
+        #expect(RootTab.atBarIndex(3) == .more)
+        #expect(RootTab.atBarIndex(4) == nil)
     }
 
     @Test func tappingTheSelectedSidebarRowReselectsIt() async throws {

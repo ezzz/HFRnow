@@ -5,7 +5,7 @@ import SwiftUI
 // `AppThemePalette.listElevatedBackgroundColor` (`Common.swift:841-843`), scaled by the dark brightness slider with legacy's floor 20
 // (`legacyListFill(.elevatedRow)`, #1846: the one owner of this surface). Differences: the pager is the bottom bar here, not a row (#1847).
 /// Legacy's head rows (#1847, THEMES.md §3): the rows above a topic list's cards sit on the elevated background and take legacy's insets.
-/// Only the Legacy theme and the classic look: a gallery theme has its tokens, the dense look no cards.
+/// Only the Legacy theme: a gallery theme has its tokens.
 struct LegacyHeadRow: ViewModifier {
     /// Legacy's vertical insets, in points (`MainWindow.swift:679, 696, 707` @ 87fe0d1c).
     static let subforumInset: CGFloat = 8
@@ -15,16 +15,15 @@ struct LegacyHeadRow: ViewModifier {
 
     let vertical: CGFloat
     @Environment(\.themeAppearance) private var appearance
-    @Environment(\.listLook) private var look
     @Environment(\.colorScheme) private var scheme
 
-    /// The rule apart from the view: the elevated background shows under Legacy in the classic look only.
-    static func usesElevatedBackground(look: ListLook, appearance: ThemeAppearance) -> Bool {
-        look == .classic && appearance.legacyHeadBackground != nil
+    /// The rule apart from the view: the elevated background shows under Legacy only.
+    static func usesElevatedBackground(appearance: ThemeAppearance) -> Bool {
+        appearance.legacyHeadBackground != nil
     }
 
     @ViewBuilder func body(content: Content) -> some View {
-        if Self.usesElevatedBackground(look: look, appearance: appearance), let fill = appearance.legacyHeadFill(scheme) {
+        if Self.usesElevatedBackground(appearance: appearance), let fill = appearance.legacyHeadFill(scheme) {
             content
                 .listRowInsets(EdgeInsets(top: vertical, leading: Self.sideInset, bottom: vertical, trailing: Self.sideInset))
                 .listRowBackground(fill)

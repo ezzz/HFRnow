@@ -17,7 +17,6 @@ final class AppStoreRig {
     }
 
     let theme: ThemeSettingsModel
-    let experimental = ExperimentalSettings(store: InMemorySettingsStore())
     let general = GeneralSettingsModel(store: InMemorySettingsStore(), rotationChanged: {})
     let accounts = AccountsModel.preview()
     let appLock = AppLockModel.preview()
@@ -91,7 +90,6 @@ final class AppStoreRig {
             .environment(accounts)
             .environment(general)
             .environment(appLock)
-            .environment(experimental)
             .appTypography(general.textScale, density: general.listDensity)
             .appTheme(theme)
     }
@@ -115,9 +113,9 @@ final class AppStoreRig {
         }
     }
 
-    /// A window showing the app's own `RootLayout` for `screen`, as `DuoComposerHost.hostedWindow` and `ReaderCoverRailHostedTests`
-    /// build theirs: the layout decides the root, `rootHasTabBar`, the display kind and the side column. The simulator is an iPhone
-    /// whose window stays compact whatever its frame, so the iPad and the Duo get their idiom and size classes by override.
+    /// A window showing the app's own `RootLayout` for `screen`, as `ReaderCoverRailHostedTests` builds its: the layout decides
+    /// the root, `rootHasTabBar`, the display kind and the side column. The simulator is an iPhone whose window stays compact
+    /// whatever its frame, so the iPad and the Duo get their idiom and size classes by override.
     func window(_ screen: Screen) throws -> UIWindow {
         let layout = RootLayout(model: root, environment: environment)
         switch screen {

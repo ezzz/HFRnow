@@ -12,9 +12,6 @@ struct RowInfo: Equatable {
     var leadingRole = LeadingRole.meta
     /// The right side (« last poster - date »); nil draws none.
     var trailing: String?
-    /// EXPERIMENTAL(denseRows, #905): when set, one dense line replaces the two sides: `dense` is its text, nil draws no line.
-    var isDense = false
-    var dense: String?
 }
 
 /// The one « title + two-sided info line » row of the lists (#1551, #836 family L3): topics, conversations, bookmarks, quality
@@ -93,12 +90,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
     /// Legacy's footer: the left side and the right side, stacked at accessibility sizes (#1439: side by side, the right side lost
     /// its date to the ellipsis and « 452 / 452 » wrapped).
     @ViewBuilder private var infoLine: some View {
-        if info.isDense {
-            // EXPERIMENTAL(denseRows, #905, #973): one dense line replaces the two sides.
-            if let dense = info.dense {
-                Text(dense).scaledFont(.caption).foregroundStyle(.secondary).denseInfoLine(isAccessibilitySize: isAccessibilitySize)
-            }
-        } else if info.leading != nil || info.trailing != nil {
+        if info.leading != nil || info.trailing != nil {
             twoSided.scaledFont(density.infoStyle).foregroundStyle(.secondary)
         }
     }

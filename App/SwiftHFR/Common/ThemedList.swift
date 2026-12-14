@@ -75,17 +75,15 @@ extension ThemeAppearance {
 }
 
 extension View {
-    /// A native list row (or every row of a `Section`, `ForEach` or `Group` it wraps) under the theme (#842): background and
-    /// separators. Its text is `themedRowText()`'s, applied where the row's content is drawn, so a `Button` row keeps its tint (the
-    /// accent, `accentText`): a foreground style set on the row would replace it. The background follows the list look (#1107):
-    /// `surface` in the classic look, none in the dense one (the rows on the theme's background), and `selection` for a selected
-    /// row in both, since a row background replaces the system's own selection fill. A row's own `listRowBackground` set inside
-    /// it wins (`listLookRows()`). `listLookRows()` and `listLookRow(isSelected:)` hand their rows to it under a theme. Legacy:
-    /// nothing.
-    /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
-    /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
-    /// `GroupOutline.swift`); a row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed.
-    /// `isPressed`: a tapped row of a stack (#1679) is the system's light fill, set here: an outer row background loses to this one.
+    /// A native list row (or every row of a `Section`, `ForEach` or `Group` it wraps) under the theme (#842): background and separators.
+    /// Its text is `themedRowText()`'s, applied where the row's content is drawn, so a `Button` row keeps its tint (the accent,
+    /// `accentText`): a foreground style set on the row would replace it. The background follows the list look (#1107): `surface`, and
+    /// `selection` for a selected row, since a row background replaces the system's own selection fill. A row's own `listRowBackground` set
+    /// inside it wins (`listLookRows()`). `listLookRows()` and `listLookRow(isSelected:)` hand their rows to it under a theme. Legacy:
+    /// nothing. `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
+    /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456, `GroupOutline.swift`); a
+    /// row with none draws no outline, so a list whose card is the list's own (the iPad sidebar) is never boxed. `isPressed`: a tapped row
+    /// of a stack (#1679) is the system's light fill, set here: an outer row background loses to this one.
     func themedListRow(isSelected: Bool = false, isAlternate: Bool = false, position: GroupRowPosition? = nil, isPressed: Bool = false)
         -> some View {
         modifier(ThemedListRow(isSelected: isSelected, isAlternate: isAlternate, position: position, isPressed: isPressed))
@@ -113,11 +111,11 @@ extension View {
     func themedDestructive() -> some View { modifier(ThemedDestructive()) }
 
     /// A section **header** (never a footer) of a list under the theme: `themedSectionHeader()`, and in the table look
-    /// (`listStyle: ogTable`, classic look) the forum's band, `headerBand` behind its text in `onHeaderBand` (#734). The band is
-    /// aligned with the card and its text inset; the dense look keeps the plain header. Legacy: nothing.
+    /// (`listStyle: ogTable`) the forum's band, `headerBand` behind its text in `onHeaderBand` (#734). The band is
+    /// aligned with the card and its text inset. Legacy: nothing.
     func themedBandHeader() -> some View { modifier(ThemedBandHeader()) }
 
-    /// The info line of a row (the last poster and date) in the table look's `meta` (classic rows only, #1659); unchanged
+    /// The info line of a row (the last poster and date) in the table look's `meta` (#1659); unchanged
     /// otherwise (#734).
     func themedMeta() -> some View { modifier(ThemedTableText(role: .meta)) }
 
@@ -135,7 +133,6 @@ struct ThemedListRow: ViewModifier {
     var position: GroupRowPosition?
     var isPressed = false
     @Environment(\.themeAppearance) private var appearance
-    @Environment(\.listLook) private var look
     @Environment(\.colorScheme) private var scheme
 
     /// Legacy keeps `content` as is, but for the values « Doux » sets on a section's rows (#1221); only a change between Legacy and
@@ -148,34 +145,33 @@ struct ThemedListRow: ViewModifier {
                 .listRowSeparatorTint(separator)
                 .listSectionSeparatorTint(separator)
         } else if position != nil {
-            // « Doux » (#1221): the rows of a section card (`ThemedRows`), warm under that style, the system's otherwise (nil values,
-            // the dense look's clear row). A row with no `position` (the iPad sidebar, no card) keeps its content. The structure
+            // « Doux » (#1221): the rows of a section card (`ThemedRows`), warm under that style, the system's otherwise (nil values).
+            // A row with no `position` (the iPad sidebar, no card) keeps its content. The structure
             // depends on `position` alone, so a style change only changes values.
             content
-                .listRowBackground(look == .dense ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+                .listRowBackground(appearance.lightCardFill(scheme))
                 .lightStyleSeparators()
         } else {
             content
         }
     }
 
-    /// The row's fill, with the group outline (#1456) in the classic look, where a card exists to be outlined.
+    /// The row's fill, with the group outline (#1456) around the card.
     @ViewBuilder private func rowBackground(_ colors: ThemedListColors) -> some View {
-        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, look: look, isPressed: isPressed)
-        if look == .classic, let position, let outline = appearance.groupOutlineColor {
+        let fill = Self.background(colors, isSelected: isSelected, isAlternate: isAlternate, isPressed: isPressed)
+        if let position, let outline = appearance.groupOutlineColor {
             GroupOutlineRowBackground(fill: fill, outline: Color(uiColor: outline), position: position)
         } else {
             fill
         }
     }
 
-    /// A themed row's background: the system's light fill when pressed (#1679), `selection` when selected, else `surface` in the classic
-    /// look (`alternateCell` on every other row of a table theme) and none in the dense one.
-    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, look: ListLook, isPressed: Bool = false)
-        -> Color {
+    /// A themed row's background: the system's light fill when pressed (#1679), `selection` when selected, else `surface`
+    /// (`alternateCell` on every other row of a table theme).
+    static func background(_ colors: ThemedListColors, isSelected: Bool, isAlternate: Bool = false, isPressed: Bool = false) -> Color {
         if isPressed || isSelected { return isPressed ? ListLook.pressedRowBackground : Color(uiColor: colors.selectedRow) }
-        if isAlternate, look == .classic, let table = colors.table { return Color(uiColor: table.alternateCell) }
-        return look == .dense ? DenseListLook.rowBackground : Color(uiColor: colors.row)
+        if isAlternate, let table = colors.table { return Color(uiColor: table.alternateCell) }
+        return Color(uiColor: colors.row)
     }
 }
 
@@ -207,10 +203,9 @@ private struct ThemedListText: ViewModifier {
 /// The header band of the table look (`themedBandHeader()`).
 private struct ThemedBandHeader: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
-    @Environment(\.listLook) private var look
 
     @ViewBuilder func body(content: Content) -> some View {
-        if let table = appearance.listColors?.table, look == .classic {
+        if let table = appearance.listColors?.table {
             content
                 .foregroundStyle(Color(uiColor: table.onHeaderBand))
                 .padding(.horizontal, 12)
@@ -225,17 +220,15 @@ private struct ThemedBandHeader: ViewModifier {
     }
 }
 
-/// A row's `meta` or `counter` text in the table look's classic rows; the content as is for every other theme, Legacy and the
-/// dense look, whose rows sit on the page, where only the row text tokens are checked (#1659: OG gris's `meta` and `counter`
-/// hold on its rows, not on its mid-grey page).
+/// A row's `meta` or `counter` text in the table look's rows; the content as is for every other theme and Legacy (#1659: OG gris's
+/// `meta` and `counter` hold on its rows, not on its mid-grey page).
 private struct ThemedTableText: ViewModifier {
     enum Role { case meta, counter }
     let role: Role
     @Environment(\.themeAppearance) private var appearance
-    @Environment(\.listLook) private var look
 
     @ViewBuilder func body(content: Content) -> some View {
-        if let table = appearance.listColors?.table, look == .classic {
+        if let table = appearance.listColors?.table {
             content.foregroundStyle(Color(uiColor: role == .meta ? table.meta : table.counter))
         } else {
             content

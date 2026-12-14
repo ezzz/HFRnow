@@ -36,7 +36,6 @@ struct ThemedListOutlineTests {
     /// A section of three rows and a one-row section, the way Réglages builds them, or the same rows with no position.
     private struct Grouped: View {
         let appearance: ThemeAppearance
-        var look = ListLook.classic
         var sectioned = true
         var rowHeight: CGFloat = 80
         var body: some View {
@@ -49,7 +48,6 @@ struct ThemedListOutlineTests {
                 }
             }
             .listStyle(.insetGrouped)
-            .environment(\.listLook, look)
             .environment(\.themeAppearance, appearance)
         }
     }
@@ -164,10 +162,9 @@ struct ThemedListOutlineTests {
         #expect(try await render(Grouped(appearance: raised)).runs(atX: 150).isEmpty)
     }
 
-    /// Legacy, the dense look and rows outside a `ThemedSection` (the iPad sidebar has no card) draw none, even under a flat theme.
-    @Test func legacyTheDenseLookAndRowsWithNoPositionDrawNoOutline() async throws {
+    /// Legacy and rows outside a `ThemedSection` (the iPad sidebar has no card) draw none, even under a flat theme.
+    @Test func legacyAndRowsWithNoPositionDrawNoOutline() async throws {
         #expect(try await render(Grouped(appearance: .standard)).runs(atX: 150).isEmpty)
-        #expect(try await render(Grouped(appearance: try flat(outlined: true), look: .dense)).runs(atX: 150).isEmpty)
         let bare = try await render(Grouped(appearance: try flat(outlined: true), sectioned: false))
         #expect(bare.runs(atX: 150).isEmpty && bare.sides(atY: 100) == nil)
     }

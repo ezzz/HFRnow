@@ -53,30 +53,28 @@ struct ThemedTableListTests {
         #expect(ThemeAppearance.standard.themeErrorText == nil && ThemeAppearance.standard.themeBadgeOutline == nil)
     }
 
-    /// The row background: the alternate cell only in the table look, on an unselected classic row; a selected row keeps `selection`.
+    /// The row background: the alternate cell only in the table look, on an unselected row; a selected row keeps `selection`.
     @Test func anAlternateRowIsTheAlternateCellOnlyInTheTableLook() throws {
         let gris = try #require(try model("og-gris").appearance.listColors)
         let swift = try #require(try model("swift").appearance.listColors)
-        #expect(rgb(ThemedListRow.background(gris, isSelected: false, isAlternate: true, look: .classic)
+        #expect(rgb(ThemedListRow.background(gris, isSelected: false, isAlternate: true)
             .uiColor) == hex(0xBBBBBB))
-        #expect(rgb(ThemedListRow.background(gris, isSelected: false, isAlternate: false, look: .classic).uiColor) == hex(0xAAAAAA))
-        #expect(rgb(ThemedListRow.background(gris, isSelected: true, isAlternate: true, look: .classic).uiColor) == rgb(gris.selectedRow))
-        #expect(ThemedListRow.background(swift, isSelected: false, isAlternate: true, look: .classic)
-            == ThemedListRow.background(swift, isSelected: false, isAlternate: false, look: .classic))
+        #expect(rgb(ThemedListRow.background(gris, isSelected: false, isAlternate: false).uiColor) == hex(0xAAAAAA))
+        #expect(rgb(ThemedListRow.background(gris, isSelected: true, isAlternate: true).uiColor) == rgb(gris.selectedRow))
+        #expect(ThemedListRow.background(swift, isSelected: false, isAlternate: true)
+            == ThemedListRow.background(swift, isSelected: false, isAlternate: false))
     }
 
-    /// #1679: a pressed row (the tap of a stack) is the system's light fill under every theme, in both looks, over the selection and
-    /// the alternate cell; the row's own `listRowBackground` is this one (an outer one would lose to it).
+    /// #1679: a pressed row (the tap of a stack) is the system's light fill under every theme, over the selection and the
+    /// alternate cell; the row's own `listRowBackground` is this one (an outer one would lose to it).
     @Test func aPressedRowIsTheSystemFillUnderATheme() throws {
         for name in ["og-gris", "swift"] {
             let colors = try #require(try model(name).appearance.listColors)
-            for look in [ListLook.classic, .dense] {
-                for selected in [true, false] {
-                    #expect(ThemedListRow.background(colors, isSelected: selected, isAlternate: true, look: look, isPressed: true)
-                        == ListLook.pressedRowBackground, "\(name), \(look), selected \(selected)")
-                }
+            for selected in [true, false] {
+                #expect(ThemedListRow.background(colors, isSelected: selected, isAlternate: true, isPressed: true)
+                    == ListLook.pressedRowBackground, "\(name), selected \(selected)")
             }
-            #expect(ThemedListRow.background(colors, isSelected: true, look: .classic) != ListLook.pressedRowBackground)
+            #expect(ThemedListRow.background(colors, isSelected: true) != ListLook.pressedRowBackground)
         }
     }
 
@@ -86,7 +84,6 @@ struct ThemedTableListTests {
         let model: ThemeSettingsModel
         /// The text sits in a header (`themedBandHeader`) or in a footer (`themedSectionHeader`, as the app's footers).
         var footer = false
-        var look = ListLook.classic
         var body: some View {
             List {
                 Section {
@@ -100,7 +97,6 @@ struct ThemedTableListTests {
                 }
             }
             .listStyle(.insetGrouped)
-            .environment(\.listLook, look)
             .appTheme(model)
         }
     }
@@ -189,30 +185,26 @@ struct ThemedTableListTests {
         #expect(abs(CGFloat(bandLeft - cardLeft)) / shot.scale <= 2, "band \(bandLeft), card \(cardLeft)")
     }
 
-    /// A footer is not a header: under the table theme it keeps the plain text, with no band; so does a header in the dense look.
-    @Test func aFooterAndADenseHeaderGetNoBand() async throws {
-        for (label, root) in [("footer", TableList(model: try model("og-gris"), footer: true)),
-                              ("dense", TableList(model: try model("og-gris"), look: .dense))] {
-            let window = try show(root)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(700))
-            #expect(!column(of: window, x: 150).contains { near($0, hex(0x202530)) }, "\(label)")
-        }
+    /// A footer is not a header: under the table theme it keeps the plain text, with no band.
+    @Test func aFooterGetsNoBand() async throws {
+        let window = try show(TableList(model: try model("og-gris"), footer: true))
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(!column(of: window, x: 150).contains { near($0, hex(0x202530)) })
     }
 
     /// A topic row in the table look draws its page count in `counter` (#0000C0), its last post in `meta` (#34373D, #1659: the
-    /// forum's #0000FF and #4F5258 darkened to hold on a flagged #AAAAAA row); the dense look (rows on the #767676 page) and
-    /// another theme draw neither colour (Swift's text colours differ).
+    /// forum's #0000FF and #4F5258 darkened to hold on a flagged #AAAAAA row); another theme draws neither colour (Swift's text
+    /// colours differ).
     @Test func aTopicRowDrawsItsCounterAndMetaInTheTableLook() async throws {
         var topic = TopicSummary(
             topicID: TopicID(category: .forum(13), topic: 1), title: "Sujet d'exemple", path: "/t1",
             starterOrInterlocutors: "user1", readState: .read
         )
         topic.lastPost = LastPost(author: "user1", path: "/t1#bas", date: Date(timeIntervalSince1970: 1_700_000_000))
-        func list(_ id: String, look: ListLook = .classic) throws -> some View {
+        func list(_ id: String) throws -> some View {
             let theme = try model(id)
-            return List { TopicRowView(topic: topic).themedRowText().themedListRow() }.listStyle(.insetGrouped)
-                .environment(\.listLook, look).appTheme(theme)
+            return List { TopicRowView(topic: topic).themedRowText().themedListRow() }.listStyle(.insetGrouped).appTheme(theme)
         }
         func has(_ window: UIWindow, _ color: Int) -> Bool {
             let shot = shot(of: window)
@@ -223,10 +215,6 @@ struct ThemedTableListTests {
         try await Task.sleep(for: .milliseconds(800))
         #expect(has(gris, 0x0000C0), "counter")
         #expect(has(gris, 0x34373D), "meta")
-        let dense = try show(list("og-gris", look: .dense))
-        defer { dense.isHidden = true }
-        try await Task.sleep(for: .milliseconds(800))
-        #expect(!has(dense, 0x0000C0) && !has(dense, 0x34373D), "dense")
         let swift = try show(list("swift"))
         defer { swift.isHidden = true }
         try await Task.sleep(for: .milliseconds(800))

@@ -78,7 +78,7 @@ struct ReaderSideColumnSourceTests {
 
     @Test func theFillPaintsThroughEveryContainerSafeAreaWithThePagesToken() throws {
         let source = try Self.text("Reader/ReaderSideColumnBackground.swift")
-        #expect(source.contains("ReaderPageStrip.backdrop(for: appearance).ignoresSafeArea(.container)"))
+        #expect(source.contains("ReaderSideColumn.backdrop(for: appearance).ignoresSafeArea(.container)"))
         #expect(!source.contains("edges: .horizontal"), "horizontal only left dark corners beside the top inset and the strip")
     }
 }

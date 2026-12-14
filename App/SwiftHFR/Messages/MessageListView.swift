@@ -33,9 +33,8 @@ struct MessageListView: View {
         let actions = updatedRowActions()
         let now = max(loader.loadedAt, labelsNow)
         let rows = loader.value == nil ? [] : model.visibleThreads.enumerated().map { index, thread in
-            // EXPERIMENTAL(mpDarkTopic, #858): `showsUnread` replaces `isUnread` (a group left before its last page).
             MessageListRow(
-                thread: thread, isUnread: model.showsUnread(thread), flagLabel: model.flagLabel(for: thread),
+                thread: thread, isUnread: model.isUnread(thread), flagLabel: model.flagLabel(for: thread),
                 isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false, now: now, model: model,
                 actions: actions
             )
@@ -48,8 +47,8 @@ struct MessageListView: View {
                 if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
                 if loader.value != nil {
                     ForEach(rows, id: \.thread.id) { row in
-                        // The row background outside the equatable row, beside the tag: set inside it, the dense look's
-                        // selection highlight was lost on a later layout pass (#1572).
+                        // The row background outside the equatable row, beside the tag: set inside it, the selection
+                        // highlight was lost on a later layout pass (#1572).
                         // The density's insets too, for the same reason (#1677).
                         row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate)
                             .densityRowInsets()

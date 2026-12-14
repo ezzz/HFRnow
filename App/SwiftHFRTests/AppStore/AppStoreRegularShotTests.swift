@@ -48,14 +48,4 @@ struct AppStoreRegularShotTests {
         try await rig.waitForReader(rig.root.categories.reader(for: topic), in: window)
         try AppStoreRig.shoot(window, name: "ipad-02", scale: 2)
     }
-
-    /// ipad-03: Réglages › Expérimental.
-    @Test func ipad03Experimental() async throws {
-        let rig = try AppStoreRig(initial: .plus(.settings))
-        let window = try rig.window(.pad)
-        defer { window.isHidden = true }
-        try await rig.tapRow("Expérimental", in: window)
-        try await rig.waitForTitle("Expérimental", in: window)
-        try AppStoreRig.shoot(window, name: "ipad-03", scale: 2)
-    }
 }

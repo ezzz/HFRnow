@@ -3,7 +3,7 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 2440d79. Differences: each section comes with its lot; only "Général"
-// for now; "Expérimental" at the end (#903, no legacy counterpart).
+// for now.
 /// What a settings row leads to. Later lots add their cases here (theme: LOT-121) and replace their
 /// case's placeholder in `SettingsDestinationView`, so the shell does not change again.
 enum SettingsDestination: Hashable {
@@ -27,8 +27,6 @@ enum SettingsDestination: Hashable {
 struct SettingsView: View {
     /// The app's one settings model: a change here re-renders every screen at once (LOT-169).
     @Environment(GeneralSettingsModel.self) private var general
-    /// The Réglages › Expérimental switches (#903); nil hides the section (previews).
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     /// The theme, to know whether Legacy's spacing applies; nil (previews, hosted tests) reads as a themed variant.
     @Environment(ThemeSettingsModel.self) private var theme: ThemeSettingsModel?
     /// The reader display rows of "Sujets" (LOT-106); the open reader follows the store, not this model.
@@ -146,7 +144,6 @@ struct SettingsView: View {
             ThemedSection("À propos") {
                 VersionRow()
             }
-            if let experimental { ExperimentalSettingsSection(settings: experimental) }
         }
         // Legacy's section spacing: 8 compact, 14 regular under the Legacy theme (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).
         .listSectionSpacing(sectionSpacing)
@@ -178,7 +175,6 @@ struct SettingsDestinationView: View {
 #Preview("Réglages") {
     ThemedNavigationStack { SettingsView() }
         .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
-        .environment(ExperimentalSettings(store: InMemorySettingsStore()))
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(AccountsModel.preview())
         .environment(AppLockModel.preview())
