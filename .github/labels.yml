@@ -57,3 +57,4 @@
 - { name: "parity-reset: removal",    color: "b60205", description: "Removes a UI/UX gap from dev-swift; the parity guard keeps it out (#1897)" }
 - { name: "parity-reset: rollback",   color: "d93f0b", description: "Brings a behaviour back to legacy's (#1911)" }
 - { name: "closed: out-of-parity",    color: "cccccc", description: "Closed: no longer part of 1:1 parity (#1911)" }
+- { name: "parity-reset: critical-path", color: "e4e669", description: "Parity reset work done first, in the order of the critical path on #1911" }

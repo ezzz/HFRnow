@@ -53,7 +53,8 @@ struct QualityAlertsView: View {
         }
         .appScreenBackground()
         .modifier(TopicPagePrompt(topic: $pagePrompt, open: { topic, opening in openPage?(topic, opening) }))
-        .pullToRefresh(isRefreshing: model.isLoading) { await model.loader.didUpdate { await model.load() } }
+        // Legacy's system pull, top only (`AQPlusView.swift:442` @ 87fe0d1c), with its completion haptic (`:316`).
+        .refreshable { await UserRefresh.run(model.loader, startsWithHaptic: false) { await model.load() } }
         .sceneAwareListLoad(visit, id: 0)
     }
 

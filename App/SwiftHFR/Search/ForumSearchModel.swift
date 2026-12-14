@@ -77,7 +77,7 @@ final class ForumSearchModel {
     /// The banned word the last submit was refused for; cleared by the next accepted search.
     private(set) var bannedWord: String?
     let loader = ContentLoader<SearchContent>()
-    /// The flag state of the results (#869): the swipes go through the topic lists' own mechanism. This model is never loaded.
+    /// The flag state of the results (#869): the menu and VoiceOver actions go through the topic lists' own mechanism. Never loaded.
     /// The search runs without cookies (`GlobalSearchFlow`, `AnonymousTransport`), so no result says whether it is already a
     /// favourite: adding one could move an existing favourite to the last message. Until the operator decides, results offer
     /// only the super favourite (`offersFavoriteWrites`); what a row action confirmed is kept across searches once they do.

@@ -6,8 +6,8 @@ import SwiftUI
 // (« y+ » while HFR's pager gives a lower bound, no « last » then; GAP-024, #980); the sub-forum menu and the filter are `ForumScopeBar`
 // (GAP-022, 023). LOT-185: the pager is the system bottom bar (`PagerToolbar`), the store-problem strip a `safeAreaBar`; GAP row pending
 // #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842` @ 87fe0d1c); the pull
-// plays a light impact when it fires (#1207; legacy's played on completion, `refreshCompleted`, `:99-100`, pull `:791-792`).
-// #1206: no refresh button in the top bar (legacy `:835-846`), the pull refreshes.
+// is the system's `.refreshable`, top only, with legacy's completion haptic (`refreshCompleted`, `:99-100`, pull `:791-792`; #1904).
+// #1206: no refresh button in the top bar (legacy `:835-846`); the pull refreshes.
 // List look (#803): one rounded block per section, flat rows, highlights as pills (`RowTint`), as legacy (`Favorites.swift:429, 738`,
 // `MainWindow.swift:738-740`, `Common.swift:3677-3684` @ 87fe0d1c). Differences: Favoris and Drapeaux (legacy's one
 // Favoris view, `vos_sujets` 0 or 1) pill only super favourites, as legacy; the category lists pill every flagged row, as legacy's
@@ -107,7 +107,7 @@ struct TopicListView: View {
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
-            // refreshes on a pull (`.pullToRefresh`, #1207), as the operator asked (#1206), on the Duo cover screen too (GAP-713).
+            // refreshes on a pull (`.refreshable`), on the Duo cover screen too (GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
                 // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
                 // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
@@ -127,7 +127,9 @@ struct TopicListView: View {
                 Task { await model.newTopicDidClose(reason) }
             }
         }
-        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.loader.didUpdate { await model.refresh() } }
+        // Legacy's system pull, top only (`MainWindow.swift:791`, `Favorites.swift:747` @ 87fe0d1c), with its completion haptic
+        // (`MainWindow.swift:40, 100`, `Favorites.swift:276`).
+        .refreshable { await UserRefresh.run(model.loader, startsWithHaptic: false) { await model.refresh() } }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         .modifier(RowActionFailureAlert(model: model))

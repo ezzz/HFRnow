@@ -27,7 +27,7 @@ struct UserRefreshTests {
         #expect(recorder.played == [.impact(.light)])
     }
 
-    @Test func thePullPlaysItsOwnStartHapticSoOnlyTheCompletionComesFromHere() async {
+    @Test func aPullPlaysTheCompletionHapticOnly() async {
         let recorder = Recorder()
         await UserRefresh.run(haptics: make(recorder), startsWithHaptic: false) { true }
         #expect(recorder.played == [.impact(.light)])

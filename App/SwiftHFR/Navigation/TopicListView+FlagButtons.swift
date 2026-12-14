@@ -1,7 +1,7 @@
 import HFRModels
 import SwiftUI
 
-/// What a row's flag swipes and VoiceOver actions show, read from the list's model when the list builds its rows (#1510): a row
+/// What a row's flag swipe and VoiceOver actions show, read from the list's model when the list builds its rows (#1510): a row
 /// holds values, not the model's sets, so a change to another row (a « Lu », an addition in flight) leaves its body alone.
 struct TopicRowFlagState: Equatable {
     var canAdd = false
@@ -19,7 +19,7 @@ struct TopicRowFlagState: Equatable {
 }
 
 extension TopicListModel {
-    /// The flag state of `topic`'s swipes and VoiceOver actions.
+    /// The flag state of `topic`'s swipe and VoiceOver actions.
     func flagState(_ topic: TopicSummary) -> TopicRowFlagState {
         TopicRowFlagState(
             canAdd: canAddFavorite(topic), isAdding: isAddingFavorite(topic), canRemove: canRemoveFlag(topic),
@@ -30,71 +30,46 @@ extension TopicListModel {
 }
 
 /// The flag buttons of a row (#869): its trailing swipe, VoiceOver actions and menu entries, shared by the topic lists and the
-/// search results (`ForumSearchModel.rowFlags`); apart so the views stay under their length limit. The swipe and VoiceOver
+/// search results (`ForumSearchModel.rowFlags`; no swipe there); apart so the views stay under their length limit. The swipe and VoiceOver
 /// buttons draw from a `TopicRowFlagState`; every action goes to the model.
 @MainActor
 struct TopicFlagButtons {
     let model: TopicListModel
 
-    /// "Supprimer", « Retirer des favoris » on a favourite (legacy trailing swipe and menu entry, #869): "Suppression…" and
-    /// disabled while the removal is in flight.
+    /// The row menu's removal: "Supprimer", « Retirer des favoris » on a favourite (#869): "Suppression…" and disabled while the
+    /// removal is in flight.
     func remove(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
         let removing = state.isRemoving
         // Not the super favourite's `star.circle`: this one is an HFR write the list cannot undo (#869 review).
         let icon = state.isFavorite ? "star.slash" : "trash"
-        return Button(role: SwipeEntry.remove.role) {
+        return Button(role: .destructive) {
             Task { await model.removeFlag(topic) }
         } label: {
             Label(removing ? "Suppression…" : state.removeTitle, systemImage: removing ? "hourglass" : icon)
         }
-        // Red icon as well as label, in the row menu (#897); the swipe is red already.
+        // Red icon as well as label, in the row menu (#897).
         .destructiveMenuItem()
         .disabled(removing)
     }
 
-    /// « Ajouter aux favoris » (#869, option A): « Ajout… » and disabled while it is in flight.
-    func add(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
-        let adding = state.isAdding
-        return Button {
-            Task { await model.addFavorite(topic) }
-        } label: {
-            Label(adding ? "Ajout…" : "Ajouter aux favoris", systemImage: adding ? "hourglass" : "star")
-        }
-        .tint(.yellow)
-        .disabled(adding)
-    }
+    /// The trailing swipe's one button, legacy's: « Supprimer », « Suppression... » and disabled while it runs, shown only when the
+    /// row has a flag to remove (`MainWindow.swift:761-770`, `Favorites.swift:1198-1211` @ 87fe0d1c). No « Ajouter aux favoris », no
+    /// super favourite: legacy has neither in a swipe (the super favourite is in the Favoris row menu, `Favorites.swift:1150-1158`).
+    nonisolated static func swipeTitle(_ state: TopicRowFlagState) -> String { state.isRemoving ? "Suppression..." : "Supprimer" }
 
-    /// A button of the trailing swipe. The super favourite is not one: it stays in the menu and the VoiceOver actions (legacy had
-    /// it in the Favoris row menu only, `Favorites.swift:1150-1158` @ 87fe0d1c; operator, 2026-12-06, #1691).
-    enum SwipeEntry: Hashable {
-        case add, remove
-
-        /// The removal is red: it is an HFR write the list cannot undo.
-        var role: ButtonRole? { self == .remove ? .destructive : nil }
-    }
-
-    /// The trailing swipe's buttons, edge first: « Ajouter aux favoris » or the removal (« Retirer des favoris » on a favourite,
-    /// legacy « Supprimer » on another flag), and a followed or read row that is no favourite keeps « Supprimer » last.
-    nonisolated static func swipeEntries(_ state: TopicRowFlagState) -> [SwipeEntry] {
-        var entries: [SwipeEntry] = []
-        if state.canAdd { entries.append(.add) } else if state.canRemove { entries.append(.remove) }
-        if state.canAdd, state.canRemove { entries.append(.remove) }
-        return entries
-    }
-
-    /// The trailing swipe: `swipeEntries`, drawn.
+    /// The trailing swipe: the removal button when the row can be removed, nothing else.
     @ViewBuilder
     func swipe(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
-        ForEach(Self.swipeEntries(state), id: \.self) { entry in
-            switch entry {
-            case .add: add(topic, state)
-            case .remove: remove(topic, state)
+        if state.canRemove {
+            Button(role: .destructive) {
+                Task { await model.removeFlag(topic) }
+            } label: {
+                Label(Self.swipeTitle(state), systemImage: state.isRemoving ? "hourglass" : "trash")
             }
+            .destructiveMenuItem()
+            .disabled(state.isRemoving)
         }
     }
-
-    /// The trailing swipe, its state read from the model now (the search results).
-    func swipe(_ topic: TopicSummary) -> some View { swipe(topic, model.flagState(topic)) }
 
     /// The swipes for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
     @ViewBuilder

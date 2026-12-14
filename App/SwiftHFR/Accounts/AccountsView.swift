@@ -27,9 +27,6 @@ struct AccountsView: View {
                         ThemedSection("Comptes") {
                             ForEach(accounts.rows) { row in
                                 AccountRowView(row: row, onSelect: { select(row) }, onRelogin: { relogin(row) })
-                                    .swipeActions {
-                                        Button("Retirer", role: .destructive) { pendingRemoval = row }
-                                    }
                                     .contextMenu {
                                         Group {
                                             Button("Se reconnecter", systemImage: "arrow.clockwise") { relogin(row) }

@@ -57,7 +57,8 @@ struct BookmarksView: View {
                 }
             }
         }
-        .pullToRefresh(isRefreshing: model.isRefreshing) { await model.refreshSucceeded() }
+        // Legacy's system pull, top only (`BookmarksPlusView.swift:233` @ 87fe0d1c), with its completion haptic (`:106`).
+        .refreshable { await UserRefresh.run(startsWithHaptic: false) { await model.refreshSucceeded() } }
         .task { await model.load() }
     }
 
