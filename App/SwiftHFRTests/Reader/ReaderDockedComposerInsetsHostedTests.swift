@@ -9,8 +9,6 @@ import WebKit
 
 /// #1285, #1286 (review of #1377): the real reader under its docked reply composer at its cap. The page is exactly the space between
 /// the navigation bar and the bar: the web view's top inset ends at the navigation bar's bottom, its bottom one at the bar's top.
-/// The reader's bottom pull icon (#1207) once gave the page a minimum height of about 135 pt: with a capped card above the
-/// keyboard, the page overflowed under both bars (40 pt each on the iPhone 18 Pro simulator, iOS 27.2) and the bar with it.
 @MainActor
 @Suite(.serialized)
 struct ReaderDockedComposerInsetsHostedTests {
@@ -40,33 +38,6 @@ struct ReaderDockedComposerInsetsHostedTests {
         // The menu's confirmation sits on the page, above the bar (#853), not under it.
         let banner = try await Self.feedbackFrame("Lien copié", of: reader, in: window)
         #expect(banner.maxY <= barTop + 0.5 && banner.minY >= navigationBottom - 0.5, "banner \(banner), bar's top \(barTop)")
-    }
-
-    /// #1207's pull icons over a page on screen, once the review of #1377 moved them to overlays: a pull at either end draws its
-    /// icon, at the top under the navigation bar and at the bottom (an overlay of a view that builds nothing draws nothing).
-    @Test(.enabled { await TestDevice.isPhone })
-    func bothPullIconsShowOverAShownPage() async throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let hosted = try await Self.host(frame: scene.effectiveGeometry.coordinateSpace.bounds)
-        defer { hosted.window.isHidden = true }
-        let (reader, window) = (hosted.reader, hosted.window)
-        let navigationBottom = try #require(Self.find(UINavigationBar.self, in: window)).windowFrame(window).maxY
-        try await Task.sleep(for: .seconds(1))
-        let rest = try #require(PixelSnapshot(window))
-        reader.pullTop = 1
-        reader.pullBottom = 1
-        var changed: [CGFloat] = []
-        await until(every: .milliseconds(50)) {
-            changed = PixelSnapshot(window).map { rest.changedRows(in: $0, aroundX: window.bounds.midX) } ?? []
-            return changed.contains { $0 < window.bounds.midY } && changed.contains { $0 > window.bounds.midY }
-        }
-        let top = changed.filter { $0 < window.bounds.midY }
-        let bottom = changed.filter { $0 > window.bounds.midY }
-        #expect(!top.isEmpty && !bottom.isEmpty, "rows drawn by the pulls: \(changed.min() ?? -1)…\(changed.max() ?? -1)")
-        // The top icon just under the navigation bar, where it was before #1377: its first drawn row 20 pt under the bar on the
-        // iPhone 18 Pro simulator, iOS 27.2, both ways (the bar's glass may pick it up above: only the page's rows count).
-        let topEdge = top.filter { $0 >= navigationBottom }.min() ?? .infinity
-        #expect(topEdge <= navigationBottom + 24, "the top icon starts at \(topEdge), the navigation bar ends at \(navigationBottom)")
     }
 }
 
@@ -136,48 +107,6 @@ extension ReaderDockedComposerInsetsHostedTests {
 
 extension UIView {
     fileprivate func windowFrame(_ window: UIWindow) -> CGRect { convert(bounds, to: window) }
-}
-
-/// A window drawn at one pixel per point, as RGBA bytes: what a pull icon changes on screen (it is hidden from accessibility).
-@MainActor
-private struct PixelSnapshot {
-    let width: Int
-    let height: Int
-    let bytes: [UInt8]
-
-    init?(_ window: UIWindow) {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-        guard let cgImage = image.cgImage else { return nil }
-        let (columns, rows) = (cgImage.width, cgImage.height)
-        var pixels = [UInt8](repeating: 0, count: columns * rows * 4)
-        let drawn = pixels.withUnsafeMutableBytes { buffer in
-            CGContext(
-                data: buffer.baseAddress, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ).map { $0.draw(cgImage, in: CGRect(x: 0, y: 0, width: columns, height: rows)); return true } ?? false
-        }
-        guard drawn else { return nil }
-        width = columns
-        height = rows
-        bytes = pixels
-    }
-
-    /// The rows (points from the top) where `other` differs from this snapshot within 30 pt of `x`.
-    func changedRows(in other: PixelSnapshot, aroundX x: CGFloat) -> [CGFloat] {
-        guard other.width == width, other.height == height else { return [] }
-        let columns = max(0, Int(x) - 30)..<min(width, Int(x) + 30)
-        return (0..<height).filter { row in
-            columns.contains { column in
-                let index = (row * width + column) * 4
-                return (0..<3).contains { abs(Int(bytes[index + $0]) - Int(other.bytes[index + $0])) > 24 }
-            }
-        }
-        .map { CGFloat($0) }
-    }
 }
 
 @MainActor

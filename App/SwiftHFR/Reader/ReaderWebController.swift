@@ -29,8 +29,8 @@ final class ReaderWebController: NSObject {
     static let maximumConcurrentImages = 6
 
     let webView: QuoteMenuWebView
-    /// The message menu, a callout at the tapped "+" (#594), and the pull past the page's end (#820).
-    let messageMenu = ReaderMessageEditMenu(), pullWatcher = ReaderPullWatcher()
+    /// The message menu, a callout at the tapped "+" (#594).
+    let messageMenu = ReaderMessageEditMenu()
     var events = Events()
     /// The last touch started inside a block that scrolls sideways (#672): the page swipe ignores its drag. Reset by the next
     /// touch (legacy) and by a new document, so the first swipe after a page change works.
@@ -143,8 +143,6 @@ final class ReaderWebController: NSObject {
         trackUnderPageBackground()
         configureScrollEdges()
         messageMenu.attach(to: webView)
-        pullWatcher.track(webView.scrollView, progress: { [weak self] in self?.pullProgressChanged(top: $0, bottom: $1) },
-                          pulled: { [weak self] in self?.pulledPastEnd($0) })
     }
 
     /// Shows `document` unless it is already the one shown. Nothing happens for nil (the screen shows its own state). A document
