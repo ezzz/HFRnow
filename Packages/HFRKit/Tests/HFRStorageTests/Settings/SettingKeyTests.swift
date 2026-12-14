@@ -22,7 +22,7 @@ import Testing
     @Test func keysAreUniqueAndKeepTheirLegacyNames() {
         #expect(Set(SettingKey.allKeys).count == SettingKey.allKeys.count)
         // Legacy names, plus the keys added by the port (`mp_list_display`, LOT-171, `theme_id`, LOT-188, the two app-lock
-        // keys, LOT-173, and `icon_previous` / `icon_revert_asked`, LOT-189, have no legacy counterpart).
+        // keys, LOT-173 have no legacy counterpart).
         let legacy: Set = [
             "vos_sujets", "sujets_avec_cat", "favorites_auto_refresh", "compact_mode", "tabbar_minimize_on_scroll",
             "text_size_scale", "haptics", "landscape_mode", "icon", "auto_theme", "theme", "theme_style",
@@ -35,7 +35,6 @@ import Testing
             "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "mp_list_display", "reply_button_behavior",
             "theme_dark_style", "theme_light_style", "theme_id", "app_lock_enabled", "app_lock_grace_seconds",
             "HFRswiftGlobalTopicListFlag",
-            "icon_previous", "icon_revert_asked",
             // #903: the Réglages › Expérimental switches, new.
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
             "experimental.denseRows", "experimental.imageLoadingChoice",
@@ -65,9 +64,7 @@ import Testing
         #expect(store.value(for: SettingKey.textSizeScale) == .percent100)
         #expect(store.value(for: SettingKey.haptics))
         #expect(store.value(for: SettingKey.landscapeMode) == .galerieMessage)
-        #expect(store.value(for: SettingKey.appIconName) == "glass-h")
-        #expect(store.value(for: SettingKey.appIconPrevious) == nil)
-        #expect(store.value(for: SettingKey.appIconRevertAsked) == nil)
+        #expect(store.value(for: SettingKey.appIconName) == "superblue")
         #expect(store.value(for: SettingKey.privateMessageBadge))
         // #1060: absent for every member who ran an earlier version, so notifications stay on.
         #expect(store.value(for: SettingKey.mpNotificationsEnabled))

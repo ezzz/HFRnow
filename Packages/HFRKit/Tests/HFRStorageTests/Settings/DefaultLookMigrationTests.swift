@@ -2,14 +2,14 @@ import HFRModels
 import Testing
 @testable import HFRStorage
 
-/// #1663: a device with nothing stored gets « H plein cadre » and « OG clair »; one that already holds a look keeps it.
+/// #1663: a device with nothing stored gets « OG clair »; one that already holds a look keeps it.
 @Suite struct DefaultLookMigrationTests {
     @Test func aFreshStoreWritesOnlyTheMarkAndKeepsTheNewDefaults() {
         let store = InMemorySettingsStore()
         #expect(DefaultLookMigration.run(on: store))
         #expect(store.rawValue(forKey: SettingKey.themeID.key) == nil)
         #expect(store.rawValue(forKey: SettingKey.appIconName.key) == nil)
-        #expect(store.value(for: SettingKey.appIconName) == "glass-h")
+        #expect(store.value(for: SettingKey.appIconName) == "superblue")
     }
 
     @Test(arguments: DefaultLookMigration.lookKeys)
@@ -26,7 +26,7 @@ import Testing
     }
 
     @Test func aStoredIconIsNeverTouched() {
-        for raw in ["superblue", "classic", "glass-h"] {
+        for raw in ["superblue", "classic", "from-the-future"] {
             let store = InMemorySettingsStore(["icon": .string(raw), "auto_theme": .int(3)])
             DefaultLookMigration.run(on: store)
             #expect(store.value(for: SettingKey.appIconName) == raw)

@@ -25,14 +25,12 @@ struct SwiftHFRApp: App {
     @State private var theme: ThemeSettingsModel
     /// The optional Face ID / code lock, one for every scene (LOT-173).
     @State private var appLock: AppLockModel
-    /// The "Revenir à l'icône précédente ?" question once a seasonal icon's dates are over (#730).
-    @State private var iconSeason = AppIconSeasonModel(store: UserDefaultsSettingsStore())
     /// The Réglages › Expérimental switches (#903), read by the screens whose modern path they gate. Created in `init`, after the
     /// launch migration: a property initialiser would read `experimental.mpDarkTopic` before the migration writes it (#1014).
     @State private var experimental: ExperimentalSettings
     /// What runs once for the whole app, not once per window (LOT-146).
     @State private var lifecycle: AppLifecycle
-    /// Which window presents what the shared models raise (the icon question, the import summary), one window each (LOT-146).
+    /// Which window presents what the shared models raise (the import summary), one window each (LOT-146).
     @State private var sceneClaims = SceneClaims()
     /// The Messages badge count of the current session, one for every window (LOT-146).
     @State private var messageCounts = SharedPrivateMessageCounts()
@@ -118,7 +116,6 @@ struct SwiftHFRApp: App {
                 .appTheme(theme)
                 // Over everything the scene shows, sheets included, while locked or in the app switcher (LOT-173).
                 .appLockCover(appLock)
-                .appIconSeasonAlert(iconSeason)
                 // The legacy import first (LOT-158), so the accounts it takes over are in the store; then what iCloud Keychain
                 // brought (LOT-173: a new device imports its accounts there); then the stored accounts and their sessions, once
                 // per launch (LOT-081): every window asks, the sequence runs once and all of them wait for it (`AppLifecycle`).

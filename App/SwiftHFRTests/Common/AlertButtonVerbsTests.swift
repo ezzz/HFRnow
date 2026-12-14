@@ -5,8 +5,7 @@ import Testing
 struct AlertButtonVerbsTests {
     @Test func noConfirmationButtonIsAPlainYesOrNo() {
         let titles = [
-            AlertVerbs.deleteMessage, AlertVerbs.prepareModeratorMail, AlertVerbs.revertSeasonalIcon, AlertVerbs.skipMPStorage,
-            AlertVerbs.cancel, AlertVerbs.keepIcon, AlertVerbs.logOut
+            AlertVerbs.deleteMessage, AlertVerbs.prepareModeratorMail, AlertVerbs.skipMPStorage, AlertVerbs.cancel, AlertVerbs.logOut
         ]
         #expect(!titles.contains { ["Oui", "Non", "Confirmer", "OK"].contains($0) })
     }
@@ -14,8 +13,6 @@ struct AlertButtonVerbsTests {
     @Test func eachAlertNamesItsAction() {
         #expect(AlertVerbs.deleteMessage == "Supprimer")
         #expect(AlertVerbs.prepareModeratorMail == "Préparer l’email")
-        #expect(AlertVerbs.revertSeasonalIcon == "Revenir")
-        #expect(AlertVerbs.keepIcon == "Garder")
         #expect(AlertVerbs.skipMPStorage == "Ne pas créer")
         #expect(AlertVerbs.cancel == "Annuler")
     }

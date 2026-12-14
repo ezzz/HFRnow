@@ -5,8 +5,8 @@ import HFRModels
 /// look the member (or the legacy app) set keeps Legacy, written as `theme_id` so no later default changes it; a store with none
 /// takes the new default and writes nothing but the mark.
 ///
-/// The icon needs no step here: an `icon` key that is absent reads as « H plein cadre » (`SettingKey.appIconName`), a stored one
-/// keeps its raw value (`PrimaryIconSwapMigration` in the app puts a stored « Défaut » back on the Home Screen).
+/// The icon needs no step here: an `icon` key that is absent reads as « Défaut » (`SettingKey.appIconName`), a stored one keeps its
+/// raw value.
 public enum DefaultLookMigration {
     /// The settings that carry a theme choice: the keys of Réglages › Thème and the ones the legacy app wrote for its own theme.
     static let lookKeys = [

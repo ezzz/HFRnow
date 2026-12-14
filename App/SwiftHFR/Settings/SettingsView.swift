@@ -4,24 +4,21 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 2440d79. Differences: each section comes with its lot; only "Général"
 // for now; "Expérimental" at the end (#903, no legacy counterpart).
-/// What a settings row leads to. Later lots add their cases here (theme: LOT-121, icon: LOT-123) and replace their
+/// What a settings row leads to. Later lots add their cases here (theme: LOT-121) and replace their
 /// case's placeholder in `SettingsDestinationView`, so the shell does not change again.
 enum SettingsDestination: Hashable {
     case theme
-    case icon
 
     /// Row label.
     var title: String {
         switch self {
         case .theme: "Thème"
-        case .icon: "Icône"
         }
     }
 
     var symbol: String {
         switch self {
         case .theme: "paintpalette"
-        case .icon: "app.dashed"
         }
     }
 }
@@ -41,7 +38,7 @@ struct SettingsView: View {
 
     /// The reader services, for the offline list (LOT-139); nil hides its row (previews).
     private let reader: ReaderServices?
-    /// Where the icon screen reads and writes the choice (`icon`).
+    /// Where the « Icône » row reads and writes the choice (`icon`).
     private let store: any SettingsStore
     /// The current account's MPStorage sync (LOT-130); nil when logged out.
     private let mpStorage: MPStorageSyncModel?
@@ -106,9 +103,7 @@ struct SettingsView: View {
                 TextSizeRow(general: general)
                 Toggle("Mode compact", isOn: $general.compactMode)
                 Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
-                NavigationLink { SettingsDestinationView(destination: .icon, store: store) } label: {
-                    Text(SettingsDestination.icon.title)
-                }
+                AppIconPickerRow(store: store)
             }
             ThemedSection("Filtrer les posts") {
                 FilterMinimumQuotesRow(general: general)
@@ -168,9 +163,6 @@ struct SettingsView: View {
 /// the Plus stack's `navigationDestination(item:)`, and a value pushed from such a screen never resolves.
 struct SettingsDestinationView: View {
     let destination: SettingsDestination
-    /// The store of the settings the destination edits.
-    var store: any SettingsStore = UserDefaultsSettingsStore()
-
     var body: some View {
         destinationContent.appScreenBackground()
     }
@@ -179,8 +171,6 @@ struct SettingsDestinationView: View {
         switch destination {
         case .theme:
             ThemeSettingsView()
-        case .icon:
-            AppIconSettingsView(store: store)
         }
     }
 }
