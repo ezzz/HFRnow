@@ -1,6 +1,7 @@
 import HFRModels
 
-// Legacy's flag write, added to the flags LOT-130 only read (#858); moved whenever MP storage is on, as legacy (#1727).
+// Legacy's flag write, added to the flags LOT-130 only read (#858); moved whenever MP storage is on, as legacy (#1727); out of
+// Experimental/ since #1806.
 // Port of HFRswift/Swift/MessagesView.swift (updateMPStorageFlagIfNeeded, :3582-3606) and Classes/MPStorage.m
 // (updateMPFlagAsynchronous:, :403-417) @ 87fe0d1c. Differences: legacy read and wrote the forum at every page load; the flag
 // moves in the device copy and goes with one sync when the conversation is left.

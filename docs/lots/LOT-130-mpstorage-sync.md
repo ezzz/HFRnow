@@ -86,7 +86,7 @@ While the record is `on`, a group row (`PrivateMessageThread.isGroup`) whose thr
 - Account removed: its record and copy stay (ADR 0013: nothing deleted); logging in again finds them.
 
 ## Out of scope (follow-ups)
-- **Writing MP flags from the reader and opening a group row at its flag** (`MessagesView.swift:3582-3606`, `OnlineMessagesTableViewController.m:1797-1811`, `HFRMPViewController.m:228-251`, link `MPStorage.m:539` @ `87fe0d1c`: after a group MP page loads, the flag moves forward to the page's last message; a tap opens the flag). Shipped together in #858, behind « MP multiples → dark topic » (#1014), and since #1727 whenever MP storage is on, as legacy (the option keeps only the app's own position and the unread mark): the flag moves in the device copy at each page and is sent once when the conversation is left (`MPStorageSyncModel+DarkTopic.swift`).
+- **Writing MP flags from the reader and opening a group row at its flag** (`MessagesView.swift:3582-3606`, `OnlineMessagesTableViewController.m:1797-1811`, `HFRMPViewController.m:228-251`, link `MPStorage.m:539` @ `87fe0d1c`: after a group MP page loads, the flag moves forward to the page's last message; a tap opens the flag). Shipped together in #858, behind « MP multiples → dark topic » (#1014), and since #1727 whenever MP storage is on, as legacy (the option keeps only the app's own position and the unread mark): the flag moves in the device copy at each page and is sent once when the conversation is left (`MPStorageSyncModel+Flags.swift`, out of `Experimental/` since #1806).
 - LOT-131 and LOT-132: the blacklist and bookmark edits, with the consent question in their screens.
 - #447: `SyncedSettingsStore` in the app and `syncKeys` for the records; LOT-067 wiring: `applyLegacySwitch`.
 
