@@ -10,8 +10,8 @@ enum AlertTitles {
     static let pseudoRemoveFailed = "Suppression impossible"
     /// The unreadable lists could not be set aside (« Repartir de zéro »).
     static let listResetFailed = "Réinitialisation impossible"
-    /// The app icon did not change.
-    static let iconChangeFailed = "Changement d’icône impossible"
+    /// The app icon did not change: legacy's alert title (`AppSettingsView.swift:632`).
+    static let iconChangeFailed = "Erreur"
     /// The account selected did not become the current one.
     static let accountSwitchFailed = "Changement de compte impossible"
     /// The account could not be removed from the app.

@@ -34,7 +34,7 @@ final class AppIconSettingsModel {
     /// leaves the store wrong), else the stored value, else the default. A stored value that is no option (an icon a former build
     /// offered) reads as the default and is left in the store. The store is left untouched until a choice succeeds.
     private(set) var selection: AppIconOption
-    /// The French message of the last failed switch, nil otherwise.
+    /// The system's message of the last failed switch (legacy's alert shows it, `AppSettingsView.swift:226-228`), nil otherwise.
     var errorMessage: String?
     /// True while the system applies an icon; further choices are ignored (a second call could be refused and show a false error).
     private(set) var isSwitching = false
@@ -62,7 +62,7 @@ final class AppIconSettingsModel {
             selection = option
             store.set(option.rawValue, for: SettingKey.appIconName)
         } catch {
-            errorMessage = "Impossible de changer l’icône : \(error.localizedDescription)"
+            errorMessage = error.localizedDescription
         }
     }
 }

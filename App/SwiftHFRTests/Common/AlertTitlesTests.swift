@@ -1,11 +1,12 @@
 @testable import SwiftHFR
 import Testing
 
-/// #1175 (HIG › Alerts: a title says what failed or what is asked): the error and question alerts of the app.
+/// #1175 (HIG › Alerts: a title says what failed or what is asked): the error and question alerts of the app. The icon alert keeps
+/// legacy's « Erreur » (`AppSettingsView.swift:632`, #1901) and is not in the list.
 struct AlertTitlesTests {
     private let all = [
         AlertTitles.pseudoAddFailed, AlertTitles.pseudoAlreadyListed, AlertTitles.pseudoRemoveFailed, AlertTitles.listResetFailed,
-        AlertTitles.iconChangeFailed, AlertTitles.accountSwitchFailed, AlertTitles.accountRemoveFailed,
+        AlertTitles.accountSwitchFailed, AlertTitles.accountRemoveFailed,
         AlertTitles.logOut,
         AlertTitles.markUnreadFailed, AlertTitles.flagRemoveFailed, AlertTitles.blocklistSyncQuestion, AlertTitles.mpStorageQuestion,
         AlertTitles.imageHostQuestion, AlertTitles.gifServiceQuestion, AlertTitles.qualityNoticeQuestion,
@@ -38,7 +39,7 @@ struct AlertTitlesTests {
     @Test func eachTitleNamesItsSituation() {
         #expect(AlertTitles.pseudoAddFailed == "Ajout impossible")
         #expect(AlertTitles.pseudoRemoveFailed == "Suppression impossible")
-        #expect(AlertTitles.iconChangeFailed == "Changement d’icône impossible")
+        #expect(AlertTitles.iconChangeFailed == "Erreur")
         #expect(AlertTitles.accountSwitchFailed == "Changement de compte impossible")
         #expect(AlertTitles.blocklistSyncQuestion == "Synchroniser la liste noire ?")
         #expect(AlertTitles.mpStorageQuestion == "Activer le stockage MP ?")

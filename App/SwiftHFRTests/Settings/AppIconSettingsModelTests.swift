@@ -73,7 +73,7 @@ struct AppIconSettingsModelTests {
         #expect(store.rawValue(forKey: "icon") == .string("superblue"))
     }
 
-    @Test func aRefusalKeepsTheSelectionAndTheStoreAndReportsInFrench() async {
+    @Test func aRefusalKeepsTheSelectionAndTheStoreAndReportsTheSystemMessage() async {
         let store = InMemorySettingsStore()
         let switcher = FakeSwitcher()
         switcher.fails = true
@@ -81,7 +81,7 @@ struct AppIconSettingsModelTests {
         await model.select(.redface)
         #expect(model.selection == .superblue)
         #expect(store.rawValue(forKey: "icon") == nil)
-        #expect(model.errorMessage?.hasPrefix("Impossible de changer l’icône") == true)
+        #expect(model.errorMessage?.isEmpty == false)
     }
 
     @Test func nothingHappensWhereAlternateIconsAreUnsupported() async {

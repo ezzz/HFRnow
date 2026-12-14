@@ -73,12 +73,6 @@ public enum SettingKey {
     /// `icon`: the `AppIconOption` raw value (`superblue`, `classic`, …), default `superblue` (`AppSettingsView.swift:99` @ 87fe0d1c).
     /// A value that is no option reads as the default (`AppIconOption.current`).
     public static let appIconName = Setting.string("icon", default: "superblue")
-    /// `icon_previous` (LOT-189, new key): the `icon` value an app-chosen dated icon replaced, for the "Revenir à l'icône
-    /// précédente ?" question. Nothing stored when no dated icon is active. A property of the device: never synced.
-    public static let appIconPrevious = Setting.optionalString("icon_previous")
-    /// `icon_revert_asked` (LOT-189, new key): `<icon>:<year>` of the dated-icon window whose end the question was already
-    /// asked for, so it is asked once per season. A property of the device: never synced.
-    public static let appIconRevertAsked = Setting.optionalString("icon_revert_asked")
     /// `mp_badge_enabled`.
     public static let privateMessageBadge = Setting.bool("mp_badge_enabled", default: true)
     /// `mp_check_interval` (LOT-140, new key): the minimum delay between two background MP checks, in minutes, `0` for none.
@@ -277,7 +271,6 @@ public enum SettingKey {
         favoritesSource, favoritesGroupedByCategory, favoritesAutoRefresh, favoritesShowsCollapsedSections, favoritesUnreadOnly,
         topicListFlag, compactMode,
         tabBarMinimizesOnScroll, textSizeScale, textSizePercent, haptics, landscapeMode, appIconName,
-        appIconPrevious, appIconRevertAsked,
         privateMessageBadge, mpCheckInterval, mpNotificationsEnabled, startupScreen, mpListDisplay, replyButtonBehavior,
         opensLinksInDefaultBrowser, topicPageSwipe,
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,

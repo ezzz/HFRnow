@@ -3,8 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (icon Picker, lines 411-416: a text menu of the eight options, disabled where alternate
 // icons are not supported; `applyIconSelection`, 221-231) @ 87fe0d1c. Differences: the checked row follows the system's current icon,
-// and the key is written once the system accepted the icon (legacy writes it first).
-/// The « Icône » row of Réglages › Général: a menu picker of legacy's icons, by title.
+// the alert is legacy's (« Erreur », `:632-636`), and the key is written once the system accepted the icon (legacy writes it first).
+/// The « Icône » row of Réglages: a menu picker of legacy's icons, by title.
 struct AppIconPickerRow: View {
     @State private var model: AppIconSettingsModel
 
