@@ -51,8 +51,12 @@ final class MessageListModel: PagedList {
     /// MPStorage sync of the current account (LOT-130), for the group rows' flags; nil when logged out.
     let mpStorage: MPStorageSyncModel?
     // EXPERIMENTAL(mpDarkTopic, #858): the app's own positions of the group conversations (`MessageListModel+DarkTopic.swift`).
-    /// What « MP multiples → dark topic » keeps for the list: the positions and the send of the flags.
+    /// What « MP multiples → dark topic » keeps for the list: the app's own positions.
     let darkTopic: MPDarkTopicPositions
+    /// The send of the flags moved in the conversation just left (tests await it); `MessageListModel+MPFlag.swift`.
+    @ObservationIgnored var flagSend: Task<Void, Never>?
+    /// The last page shown being recorded (`noteReached(_:in:)`); the next one and the send wait for it.
+    @ObservationIgnored var reaching: Task<Void, Never>?
     /// The Messages badge's count, moved by one when a conversation is read or marked unread here (#762); nil in tests that
     /// do not need it.
     let privateMessageCount: PrivateMessageCount?
