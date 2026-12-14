@@ -129,6 +129,24 @@ struct AppIconSettingsModelTests {
         #expect(switcher.applied == [nil])
     }
 
+    /// The system still shows an icon that is no option (one that no longer ships): the picker reads « Défaut », and choosing it
+    /// applies the primary icon rather than being taken for a no-op.
+    @Test func choosingTheDefaultWhileTheSystemShowsAnUnknownIconAppliesThePrimaryIcon() async {
+        let switcher = FakeSwitcher(current: "Icon-FORMER")
+        let model = AppIconSettingsModel(store: InMemorySettingsStore(), switcher: switcher)
+        #expect(model.selection == .superblue)
+        await model.select(.superblue)
+        #expect(switcher.applied == [nil])
+        #expect(switcher.alternateIconName == nil)
+    }
+
+    @Test func choosingTheIconTheSystemAlreadyShowsAppliesNothing() async {
+        let switcher = FakeSwitcher(current: "Icon-BLUE")
+        let model = AppIconSettingsModel(store: InMemorySettingsStore(), switcher: switcher)
+        await model.select(.blue)
+        #expect(switcher.applied.isEmpty)
+    }
+
     @Test func aSystemIconNameNoOptionKnowsFallsBackToTheStore() {
         let store = InMemorySettingsStore(["icon": .string("beta")])
         #expect(AppIconSettingsModel(store: store, switcher: FakeSwitcher(current: "Icon-Other")).selection == .beta)

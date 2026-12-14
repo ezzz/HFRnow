@@ -51,9 +51,11 @@ final class AppIconSettingsModel {
         selection = AppIconOption.current(store: store, switcher: switcher)
     }
 
-    /// Applies `option`; on a refusal the selection and the store keep their previous value and `errorMessage` is set.
+    /// Applies `option` unless the system already shows it: the check is against the system's icon name, not `selection`, so
+    /// choosing « Défaut » while the system still shows an icon that is no option (a removed one) applies the primary icon. On a
+    /// refusal the selection and the store keep their previous value and `errorMessage` is set.
     func select(_ option: AppIconOption) async {
-        guard option != selection, isAvailable, !isSwitching else { return }
+        guard option.alternateIconName != switcher.alternateIconName, isAvailable, !isSwitching else { return }
         isSwitching = true
         defer { isSwitching = false }
         errorMessage = nil

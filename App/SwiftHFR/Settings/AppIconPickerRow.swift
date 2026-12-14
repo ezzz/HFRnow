@@ -19,7 +19,7 @@ struct AppIconPickerRow: View {
                 Text(option.title).tag(option)
             }
         }
-        .disabled(!model.isAvailable || model.isSwitching)
+        .disabled(!model.isAvailable)
         .alert(
             AlertTitles.iconChangeFailed,
             isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
