@@ -17,7 +17,6 @@ struct MPStorageFlagMovesTests {
     private struct Fixture {
         let list: MessageListModel
         let storage: MPStorageSyncModelTests.Fixture
-        let positions: MPReadingPositions
     }
 
     /// A list over an MP storage model in `state`, the option off unless `darkTopic`.
@@ -28,11 +27,8 @@ struct MPStorageFlagMovesTests {
             thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text), text: text, darkTopic: darkTopic
         )
         await storage.model.start()
-        let positions = MPReadingPositions(
-            account: Base.account, store: ReadingPositionStore(persistence: InMemoryReadingPositionPersistence())
-        )
-        let list = MessageListModel(source: FakePrivateMessages(), mpStorage: storage.model, readingPositions: positions)
-        return Fixture(list: list, storage: storage, positions: positions)
+        let list = MessageListModel(source: FakePrivateMessages(), mpStorage: storage.model)
+        return Fixture(list: list, storage: storage)
     }
 
     private static let conversation = TopicID(category: .privateMessages, topic: 31)
@@ -47,20 +43,26 @@ struct MPStorageFlagMovesTests {
         #expect(fixture.list.flagLabel(for: thread) == "⚑ 2 / 12")
         let reader = try #require(fixture.list.reader(for: thread))
         #expect(reader.requested.page == 2 && reader.requested.anchor == 240)
-        // No unread mark: legacy's flag never made a row unread.
-        #expect(!fixture.list.isNotFullyRead(thread) && !fixture.list.showsUnread(thread))
         let savesBefore = await fixture.storage.remote.calls.filter { $0 == .save }.count
         fixture.list.selected = thread
         await fixture.list.reached(MPReachedMessage(page: 3, lastMessage: 340), in: thread)
         #expect(fixture.list.flagLabel(for: thread) == "⚑ 3 / 12")
         fixture.list.selected = nil
         await fixture.list.flagSend?.value
-        // The flag went to the forum copy; the app's own position was not kept.
+        // The flag went to the forum copy.
         let written = try MPStorageCodec.decode(await fixture.storage.remote.text)
         #expect(MPStorageSync.flag(forThread: 31, in: written)?.href == "t340")
         #expect(await fixture.storage.remote.calls.filter { $0 == .save }.count == savesBefore + 1)
-        #expect(await fixture.positions.positions().isEmpty)
-        #expect(!fixture.list.isNotFullyRead(thread))
+    }
+
+    /// A one-to-one conversation moves no flag (`MessagesView.swift:3586` @ 87fe0d1c: group conversations only).
+    @Test func aOneToOneConversationKeepsLegacysBehaviour() async throws {
+        let fixture = try await Self.make(state: .on)
+        let thread = messageThread(30, pages: 12)
+        await fixture.list.reached(MPReachedMessage(page: 3, lastMessage: 340), in: thread)
+        #expect(fixture.storage.model.document.flatMap { MPStorageSync.flag(forThread: 30, in: $0) } == nil)
+        #expect(fixture.list.flagLabel(for: thread) == nil)
+        #expect(try #require(fixture.list.reader(for: thread)).requested.page == 12)
     }
 
     @Test func withTheStorageOnTheFlagMovesLocallyAndIsSentOnceWhenTheConversationIsLeft() async throws {

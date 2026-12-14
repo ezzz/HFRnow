@@ -93,13 +93,24 @@ struct MPDarkTopicPositionTests {
         #expect(try #require(fixture.list.reader(for: thread)).requested.page == 12)
     }
 
-    @Test func aOneToOneConversationKeepsLegacysBehaviour() async throws {
+    /// With the option off and the storage on, the flag moves but the app keeps no position and marks nothing unread (#1727); the
+    /// flag's own behaviour is `MPStorageFlagMovesTests`.
+    @Test func withTheOptionOffTheFlagLeavesNoAppPositionNorUnreadMark() async throws {
+        let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t240", page: 2)])
+        let fixture = try await Self.make(state: .on, text: text, darkTopic: false)
+        let thread = messageThread(31, group: true, pages: 12)
+        #expect(!fixture.list.isNotFullyRead(thread) && !fixture.list.showsUnread(thread))
+        await fixture.list.reached(MPReachedMessage(page: 3, lastMessage: 340), in: thread)
+        #expect(await fixture.positions.positions().isEmpty)
+        #expect(!fixture.list.isNotFullyRead(thread))
+    }
+
+    /// A one-to-one conversation keeps no position either, option on (its flag side: `MPStorageFlagMovesTests`).
+    @Test func aOneToOneConversationKeepsNoPositionWithTheOptionOn() async throws {
         let fixture = try await Self.make(state: .on)
         let thread = messageThread(30, pages: 12)
         await fixture.list.reached(MPReachedMessage(page: 3, lastMessage: 340), in: thread)
         #expect(await fixture.positions.positions().isEmpty)
-        #expect(fixture.storage.model.document.flatMap { MPStorageSync.flag(forThread: 30, in: $0) } == nil)
-        #expect(fixture.list.flagLabel(for: thread) == nil && !fixture.list.showsUnread(thread))
-        #expect(try #require(fixture.list.reader(for: thread)).requested.page == 12)
+        #expect(!fixture.list.showsUnread(thread))
     }
 }
