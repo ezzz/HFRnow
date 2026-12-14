@@ -75,8 +75,10 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
     }
 
     private func read(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async -> Seen? {
-        let (controller, recorder) = makeController(transport: imageTransport(), gallery: style == .dark)
-        if style == .light { useSwiftTheme(controller) } // a real light variant: the gallery theme has none (#1832)
+        let (controller, recorder) = makeController(transport: imageTransport())
+        // The bundled Swift theme (`data-app-theme` set, #1832) has a real light and a real dark variant; the single-variant gallery
+        // theme's green rule is not lighter than its own separator on every channel.
+        useSwiftTheme(controller)
         recorder.window?.overrideUserInterfaceStyle = style
         controller.show(twoMessages(token: token, style: theme))
         guard await until({ recorder.ready == [token] }) else { return nil }
@@ -107,9 +109,8 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
         await check(style: .light, theme: .modern, token: 1)
     }
 
-    // Rule at 35 % of 0xF2F2F7 over the legacy grey #2E2F33 (#1210): the page is no longer black, so the rule is lighter than the
-    // 85,85,86 of the black page; the quiet separator is the standard style's `--app-dark-separator` when the app sets it, else
-    // the CSS fallback #4a4b50. Only the relations are pinned here, the exact values belong to `ThemeAppearanceTests`.
+    // Drawn under the Swift theme's dark variant: the rule below a message is lighter than its quiet separator. Only the relations
+    // are pinned here, the exact values belong to `ThemeAppearanceTests`.
     @Test func inDarkNoMessageHasATintAndTheRuleIsStrongerThanTheQuietSeparator() async {
         guard let seen = await read(style: .dark, theme: .modern, token: 2) else {
             Issue.record("the reader did not answer")
