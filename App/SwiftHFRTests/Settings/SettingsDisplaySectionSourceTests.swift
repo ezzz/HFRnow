@@ -25,18 +25,18 @@ struct SettingsDisplaySectionSourceTests {
         let display = try Self.section("Affichage", in: text)
         for row in [
             "TextSizeRow(general: general)", "\"Mode compact\"",
-            "\"Réduire la tab bar au scroll\"", "SettingsDestination.icon.title"
+            "\"Réduire la tab bar au scroll\"", "AppIconPickerRow(store: store)"
         ] {
             #expect(display.contains(row), "« Affichage » lacks \(row)")
         }
         // The order the issue names: Taille du texte, Mode compact, Réduire la tab bar, Icône.
-        let positions = try ["TextSizeRow", "\"Mode compact\"", "\"Réduire la tab bar au scroll\"", "SettingsDestination.icon.title"]
+        let positions = try ["TextSizeRow", "\"Mode compact\"", "\"Réduire la tab bar au scroll\"", "AppIconPickerRow"]
             .map { try #require(display.range(of: $0)).lowerBound }
         #expect(positions == positions.sorted(), "the rows of « Affichage » are in the issue's order")
         let general = try Self.section("Général", in: text)
         #expect(general.contains("DefaultBrowserRow"), "the other rows of « Général » stay")
         let moved = [
-            "\"Mode compact\"", "TextSizeRow", "\"Réduire la tab bar au scroll\"", "SettingsDestination.icon", "ThemeSettingsSection"
+            "\"Mode compact\"", "TextSizeRow", "\"Réduire la tab bar au scroll\"", "AppIconPickerRow", "ThemeSettingsSection"
         ]
         for row in moved {
             #expect(!general.contains(row), "« Général » still holds \(row)")

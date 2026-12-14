@@ -48,8 +48,8 @@ extension EnvironmentValues {
     @Entry var sharedPrivateMessageCounts: SharedPrivateMessageCounts?
 }
 
-/// Which window presents what a shared model raises (the dated-icon question, the import summary): one window each. Without it
-/// every window would show the same alert.
+/// Which window presents what a shared model raises (the import summary): one window each. Without it every window would
+/// show the same alert.
 @MainActor
 @Observable
 final class SceneClaims {

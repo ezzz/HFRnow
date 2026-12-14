@@ -156,6 +156,89 @@
       ]
     },
     {
+      "issue": 1901,
+      "reason": "App icons legacy @ 87fe0d1c does not have, and its picker: the picker is legacy's text menu of eight icons (`HFRswift/Swift/AppSettingsView.swift:33-86, 411-416`) with the primary icon `Icon-RedFace3D`; the additional icons (REDFACE 3D Big, Classique Blue, Orange, Beta rouge, the X-face, season and Liquid Glass packs), their previews, masters and tooling, the pack grid, the dated windows and the « Revenir à l'icône précédente ? » question go (ezzz, 2026-12-13, #1911).",
+      "paths": [
+        "App/SwiftHFR/Icon-RedFace3DBig.icon/*",
+        "App/SwiftHFR/Icon-NOEL-REDFACE.icon/*",
+        "App/SwiftHFR/Icon-NOEL-HFR.icon/*",
+        "App/SwiftHFR/Icon-HALLOWEEN-JACK.icon/*",
+        "App/SwiftHFR/Icon-HALLOWEEN-HFR.icon/*",
+        "App/SwiftHFR/Icon-ORANGE.icon/*",
+        "App/SwiftHFR/Icon-SPRING.icon/*",
+        "App/SwiftHFR/Icon-SUMMER.icon/*",
+        "App/SwiftHFR/Icon-WINTER.icon/*",
+        "App/SwiftHFR/Icon-XFACE.icon/*",
+        "App/SwiftHFR/Icon-GLASS-H.icon/*",
+        "App/SwiftHFR/Icon-GLASS-FACE-RING.icon/*",
+        "App/SwiftHFR/Icon-GLASS-FACE-DISC.icon/*",
+        "App/SwiftHFR/Icon-GLASS-DEFAULT.icon/*",
+        "App/SwiftHFR/Icon-GLASS-REDFACE-BLUE.icon/*",
+        "App/SwiftHFR/Icon-BETA-RED.icon/*",
+        "App/SwiftHFR/Icon-CLASSIC-BLUE.icon/*",
+        "App/SwiftHFR/Icon-XFACE-*.icon/*",
+        "App/SwiftHFR/Assets.xcassets/IconPreviews/*",
+        "docs/assets/themes/icons/*",
+        "docs/assets/themes/boards/icons-*",
+        "docs/assets/themes/boards/selectors.jpg",
+        "tooling/icons/*",
+        "scripts/icon-previews.sh",
+        "tooling/illustrations/icons.py",
+        "tooling/illustrations/orange.swift",
+        "App/SwiftHFR/Settings/AppIconSeasonModel.swift",
+        "App/SwiftHFR/Settings/AppIconSettingsView.swift",
+        "App/SwiftHFRTests/Settings/AppIconSeasonModelTests.swift",
+        "App/SwiftHFRTests/Settings/AppIconPackTests.swift",
+        "App/SwiftHFRTests/Settings/AppIconCalendarTests.swift",
+        "App/SwiftHFRTests/Settings/AppIconRemovedResetTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "Icon-(RedFace3DBig|NOEL|HALLOWEEN|ORANGE|SPRING|SUMMER|WINTER|XFACE|GLASS|BETA-RED|CLASSIC-BLUE)",
+          "files": [
+            "App/*.swift",
+            "App/*.pbxproj",
+            "Packages/*.swift",
+            "tooling/*.py",
+            "tooling/*.swift",
+            "scripts/*.sh",
+            "scripts/*.py",
+            "docs/ICONS.md",
+            "CREDITS.md",
+            "README.md",
+            "AGENTS.md",
+            "CONTRIBUTING.md"
+          ]
+        },
+        {
+          "regex": "AppIconPack|IconWindow|RemovedAppIcons|PrimaryIconSwap|AppIconSeason|appIconSeasonAlert|AppIconSettingsView|AppIconGridLayout|AppIconSection|IconPreview|previewImageName|iconBundleName|isOffered\\(on:|revertSeasonalIcon|keepIcon",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift",
+            "scripts/*.sh",
+            "docs/ICONS.md"
+          ]
+        },
+        {
+          "regex": "\"(redface3dbig|classic-blue|orange|beta-red|noel-redface|noel-hfr|halloween-jack|halloween-hfr|spring|summer|winter|xface[a-z0-9-]*|glass-[a-z-]+)\"",
+          "files": [
+            "App/SwiftHFR/Settings/AppIcon*.swift",
+            "App/SwiftHFRTests/Settings/AppIcon*.swift",
+            "Packages/HFRKit/Sources/HFRStorage/Settings/SettingKey.swift"
+          ]
+        },
+        {
+          "regex": "Classique Blue|Beta rouge|REDFACE 3D Big|Noël (REDFACE|HFR)|Halloween (HFR|citrouille)|Défaut Liquid Glass|REDFACE Blue Liquid Glass|H plein cadre|Terminal 5250|Coucher de soleil|Dégradé (clair|sombre)|Fierté",
+          "files": [
+            "App/SwiftHFR/Settings/*.swift",
+            "App/SwiftHFRTests/Settings/*.swift",
+            "docs/ICONS.md",
+            "CREDITS.md"
+          ]
+        }
+      ]
+    },
+    {
       "issue": 1900,
       "reason": "The theme gallery and every theme but legacy's (Swift, Rétro 5250, OG clair, OG gris: token files, engine, gallery screen, appearance tiles, the « OG clair » default and its migration), « Style du thème sombre » and « Style du thème clair » (parity reset: legacy @ 87fe0d1c has one theme, light or dark, Constants.h:52-54, and its « Thème » section is inline in Réglages, AppSettingsView.swift:421-466); their keys theme_id, theme_dark_style, theme_light_style and defaults.look.v1 are no longer read",
       "paths": [

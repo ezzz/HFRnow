@@ -11,7 +11,7 @@ Code and knowledge from these projects are reused with gratitude.
 | HFRnow | <https://github.com/ezzz/HFRnow> | Continuation; introduced the SwiftUI layer reused here |
 | SwiftHFR | this repository | Full Swift rewrite |
 
-**App icon.** The « Défaut » icon art (`App/SwiftHFR/Icon-RedFace3D.icon`, the primary icon until #1663) comes unchanged from the legacy HFR+ app (ezzz/HFRnow `master` @ `2440d79`, `SuperHFRplus/Assets/`): credit to FLKone and the HFR+ contributors, and to ezzz and the HFRnow contributors. The alternate icons are credited under [AlternativeIcons](#alternativeicons).
+**App icon.** The « Défaut » icon art (`App/SwiftHFR/Icon-RedFace3D.icon`, the primary icon) comes unchanged from the legacy HFR+ app (ezzz/HFRnow `master` @ `2440d79`, `SuperHFRplus/Assets/`): credit to FLKone and the HFR+ contributors, and to ezzz and the HFRnow contributors. The alternate icons are credited under [AlternativeIcons](#alternativeicons).
 
 > Maintainers: complete this table with every fork in the chain and the names of their main contributors.
 
@@ -21,14 +21,8 @@ Alternate app icons, `App/SwiftHFR/Icon-*.icon`. The legacy art lives in `SuperH
 
 | Icon | Source | Credit |
 |---|---|---|
-| `Icon-RedFace3DBig` | Legacy art, unchanged | FLKone and the HFR+ contributors, ezzz and the HFRnow contributors |
 | `Icon-BLUE`, `Icon-WHITE` | Legacy 1024 px image, unchanged, in a one-layer `.icon` | FLKone and the HFR+ contributors, ezzz and the HFRnow contributors |
 | `Icon-CLASSIC`, `Icon-CLASSIC-RED`, `Icon-REDFACE`, `Icon-REDFACEBLUE`, `Icon-BETA` | Legacy designs redrawn as SVG for SwiftHFR (the legacy images stop at 180 px), under this repository's licence | Designs by FLKone (`Icon-CLASSIC`, `Icon-REDFACE`, `Icon-BETA`, 2017) and by Bruno / ezzz (`Icon-CLASSIC-RED`, `Icon-REDFACEBLUE`, 2025), in the legacy history |
-| `Icon-CLASSIC-BLUE` | Legacy 1024 px image, unchanged (`HFRswift/Swift/Assets.xcassets/Classic-Blue.appiconset`, ezzz/HFRnow `legacy/duo-inner-cover` @ `87fe0d1c`), in a one-layer `.icon` | FLKone and the HFR+ contributors, ezzz and the HFRnow contributors |
-| `Icon-ORANGE`, `Icon-BETA-RED`, `Icon-XFACE`, `Icon-XFACE-*` (11 variations), `Icon-HALLOWEEN-JACK`, `Icon-HALLOWEEN-HFR`, `Icon-SPRING`, `Icon-SUMMER`, `Icon-WINTER` | Original art (#731, drawings validated by the operator 2026-11-10): the redface of `Icon-REDFACE` and the legacy Beta drawing (`Icon-BETA`) recoloured, the HFR letters on `orange-hfr`, generic Pride flag and season items; style 1 « digital sketching » ([THEMES.md](docs/THEMES.md) §6); masters in `docs/assets/themes/icons/`, under this repository's licence | The redface and Beta designs are credited on the rows above (FLKone, 2017); the new drawings by Claude Code for the operator |
-| `Icon-NOEL-REDFACE`, `Icon-NOEL-HFR` | Original seasonal art (#730, drawing validated by the operator 2026-11-10): the redface of `Icon-REDFACE` (the legacy design above) with a Santa hat, fir tree and gifts; the HFR letters on `orange-hfr` with snow, garland, snowman and gift. Style 1 « digital sketching » ([THEMES.md](docs/THEMES.md) §6), masters in `docs/assets/themes/icons/`, under this repository's licence | The redface design is credited on the row above (FLKone, 2017); the seasonal drawing by Claude Code for the operator |
-| `Icon-GLASS-H`, `Icon-GLASS-FACE-RING`, `Icon-GLASS-FACE-DISC` | Icon Composer glass versions (#1409, direction validated by the operator 2026-11-27): the H of `Icon-CLASSIC` and the face of `Icon-REDFACE` (same geometry, split into layers), under this repository's licence | The H and face designs are credited on the rows above (FLKone, 2017); the glass layering by Claude Code for the operator |
-| `Icon-GLASS-DEFAULT`, `Icon-GLASS-REDFACE-BLUE` | Icon Composer glass versions (#1618, pack v2 decided by the operator 2026-11-28): the layers of `Icon-RedFace3D` unchanged, the face of `Icon-REDFACEBLUE`, split into layers (the Beta and X-face variants of the same pack were dropped by #1651), under this repository's licence | The source art is credited above: `Icon-RedFace3D` under App icon (FLKone and the HFR+ contributors, ezzz and the HFRnow contributors), and `Icon-REDFACEBLUE` (Bruno / ezzz, 2025) on the SVG row; the glass layering by Claude Code for the operator |
 
 **Category icons.** The icons of the Catégories list (`App/SwiftHFR/Assets.xcassets/CategoryIcons/`) are the legacy HFR+ images, unchanged (ezzz/HFRnow `legacy/duo-inner-cover` @ `87fe0d1c`, `SuperHFRplus/Assets/UI/`, `*Filled-40`, `Debian-40`, `cat-apple`): credit to FLKone and the HFR+ contributors, ezzz and the HFRnow contributors; the legacy README and credits page thank [icons8](https://icons8.com/) for its icons.
 

@@ -27,8 +27,6 @@ import Testing
         "size_smileys": .device, "mpstorage_active": .device, "mpstorage_last_rw": .device,
         // LOT-173: the app lock is a property of the device (ADR 0013 §6, appendix E's device-capability rule).
         "app_lock_enabled": .device, "app_lock_grace_seconds": .device,
-        // LOT-189: the dated-icon bookkeeping follows the icon the device shows.
-        "icon_previous": .device, "icon_revert_asked": .device,
         // #903: the Expérimental switches try a presentation on this device.
         "experimental.modernComposer": .device, "experimental.searchTab": .device, "experimental.mpDarkTopic": .device,
         "experimental.denseRows": .device, "experimental.imageLoadingChoice": .device,

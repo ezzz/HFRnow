@@ -4,24 +4,6 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 2440d79. Differences: each section comes with its lot; only "Général"
 // for now; "Expérimental" at the end (#903, no legacy counterpart).
-/// What a settings row leads to (icon: LOT-123); « Thème » is a section of the form, as legacy's (#1900).
-enum SettingsDestination: Hashable {
-    case icon
-
-    /// Row label.
-    var title: String {
-        switch self {
-        case .icon: "Icône"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .icon: "app.dashed"
-        }
-    }
-}
-
 /// The settings screen (LOT-119): the "Général" section and the entry points of the sections other lots fill in.
 struct SettingsView: View {
     /// The app's one settings model: a change here re-renders every screen at once (LOT-169).
@@ -35,7 +17,7 @@ struct SettingsView: View {
 
     /// The reader services, for the offline list (LOT-139); nil hides its row (previews).
     private let reader: ReaderServices?
-    /// Where the icon screen reads and writes the choice (`icon`).
+    /// Where the « Icône » row reads and writes the choice (`icon`).
     private let store: any SettingsStore
     /// The current account's MPStorage sync (LOT-130); nil when logged out.
     private let mpStorage: MPStorageSyncModel?
@@ -96,9 +78,7 @@ struct SettingsView: View {
                 TextSizeRow(general: general)
                 Toggle("Mode compact", isOn: $general.compactMode)
                 Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
-                NavigationLink { SettingsDestinationView(destination: .icon, store: store) } label: {
-                    Text(SettingsDestination.icon.title)
-                }
+                AppIconPickerRow(store: store)
             }
             // Legacy's « Thème » section, after its « Général » rows (`AppSettingsView.swift:421-466, 587-589` @ 87fe0d1c, #1900).
             ThemeSettingsSection()
@@ -153,25 +133,6 @@ struct SettingsView: View {
         .task { await maintenance.refreshCacheStorage() }
         .mpNotificationPermissionChecks(notifications)
         .screenTitle("Réglages", style: .largeThenInline, visibility: titleVisibility)
-    }
-}
-
-/// The screen behind a settings row. Rows link to it directly, not by value: on iPhone the settings screen is presented by
-/// the Plus stack's `navigationDestination(item:)`, and a value pushed from such a screen never resolves.
-struct SettingsDestinationView: View {
-    let destination: SettingsDestination
-    /// The store of the settings the destination edits.
-    var store: any SettingsStore = UserDefaultsSettingsStore()
-
-    var body: some View {
-        destinationContent.appScreenBackground()
-    }
-
-    @ViewBuilder private var destinationContent: some View {
-        switch destination {
-        case .icon:
-            AppIconSettingsView(store: store)
-        }
     }
 }
 

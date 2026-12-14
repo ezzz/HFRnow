@@ -1,4 +1,4 @@
-"""Blender-rendered illustrations (src/blender/out/*.png) placed in SVG boards and icons.
+"""Blender-rendered illustrations (src/blender/out/*.png) placed in SVG boards.
 img("noel_tree", x, y, w=120) returns a <use> of a shared <image id="png-noel_tree">; png_defs(text) returns
 the matching <image> definitions embedded as data URIs, so every exported file is self-contained."""
 import base64, os, re, struct

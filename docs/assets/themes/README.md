@@ -1,11 +1,10 @@
-# Theme and icon reference visuals
+# Theme reference visuals
 
-Validated by the operator as the latest version (2026-11-10), made on 2026-10-28 from his requests ([THEMES.md](../../THEMES.md), [ICONS.md](../../ICONS.md)). Original work for SwiftHFR: the drawings are procedural Blender renders (scripts kept out of this repository for licence reasons, see [`tooling/illustrations/`](../../../tooling/illustrations/README.md)), no downloaded mesh, texture or image.
+Validated by the operator as the latest version (2026-11-10), made on 2026-10-28 from his requests ([THEMES.md](../../THEMES.md)). Original work for SwiftHFR: the drawings are procedural Blender renders (scripts kept out of this repository for licence reasons, see [`tooling/illustrations/`](../../../tooling/illustrations/README.md)), no downloaded mesh, texture or image.
 
 | Folder | Content |
 |---|---|
-| `boards/` | mock-up boards (JPEG): `theme-legacy`, `theme-swift`, `theme-retro`, `selectors` (Réglages › Thème, Réglages › Icône de l'app), `style-charter`, `da-styles` and `da-closeup` (art-direction candidates; style 1 chosen), `blender-closeup` (Marianne, the realism reference), `icons-legacy`, `icons-beta`, `icons-xface`, `icons-season`. The seasonal themes' boards (`theme-noel`, `theme-samain`, `events`) and the renders only they used went with the seasonal themes (#1899); the renders the seasonal icons' masters use stay with the icons. `theme-swift`, `theme-retro` and the theme half of `selectors` record the theme gallery #1900 removed (the app has legacy's theme only); they stay as the boards' and `tooling/illustrations/`' record |
-| `icons/` | each new icon at 1024 px: JPEG render and SVG master (`noel-redface.svg` is left out: over the repository's 2 MB file limit; regenerate it with `tooling/illustrations/icons.py`) |
+| `boards/` | mock-up boards (JPEG): `theme-legacy`, `theme-swift`, `theme-retro`, `style-charter`, `da-styles` and `da-closeup` (art-direction candidates; style 1 chosen), `blender-closeup` (Marianne, the realism reference). `theme-swift` and `theme-retro` record the theme gallery #1900 removed (the app has legacy's theme only); they stay as the boards' and `tooling/illustrations/`' record |
 | `renders/` | the Blender renders of every subject (transparent PNG), as placed on the boards |
 | `tokens/themes.json` | the token draft of the themes on the boards (colours per variant, accent presets, families); LOT-188 turns it into the engine's format |
 
