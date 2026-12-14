@@ -16,7 +16,7 @@ struct ReaderSideColumnTests {
         return [red, green, blue, alpha]
     }
 
-    /// Every theme of the gallery, selected the way the settings do (Legacy and the seasonal themes included).
+    /// Every theme of the gallery, selected the way the settings do (Legacy included).
     private static func appearances() -> [(id: String, appearance: ThemeAppearance)] {
         ThemeCatalog.bundled.themes.map { theme in
             let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: .bundled)
@@ -26,7 +26,7 @@ struct ReaderSideColumnTests {
     }
 
     @Test func theBundledThemesAreFound() {
-        #expect(Self.appearances().count >= 8, "Legacy, Swift, Rétro, the OG themes, Noël abusé and Spooktober")
+        #expect(Self.appearances().count >= 5, "Legacy, Swift, Rétro and the OG themes")
     }
 
     @Test func theSideColumnIsTheReaderPageBackgroundForEveryBundledTheme() {
@@ -50,13 +50,6 @@ struct ReaderSideColumnTests {
             #expect(fill != nil)
             #expect(fill.map { Self.components($0, dark: true) } == Self.components(appearance.readerBackground, dark: true))
         }
-    }
-
-    /// Over Noël abusé's drawn backdrop the page is transparent and so is the column: the art continues behind the controls.
-    @Test func overADrawnBackdropTheColumnIsTransparentToo() throws {
-        let appearance = ThemeAppearance.standard.applying(.noelAbuse)
-        let fill = try #require(ReaderSideColumn.fill(appearance, barsInSideColumn: true))
-        #expect(Self.components(fill, dark: true)[3] == 0)
     }
 
     /// No change in compact width or with the bars at the bottom: nothing is painted.

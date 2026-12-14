@@ -23,8 +23,6 @@ struct SwiftHFRApp: App {
     @State private var general: GeneralSettingsModel
     /// The "Thème" settings: appearance and colours of every screen and of the reader (LOT-121).
     @State private var theme: ThemeSettingsModel
-    /// The seasonal themes (LOT-166): Noël soft over the "Thème" settings, its window and its arrival.
-    @State private var seasonal: SeasonalThemeModel
     /// The optional Face ID / code lock, one for every scene (LOT-173).
     @State private var appLock: AppLockModel
     /// The Réglages › Expérimental switches (#903), read by the screens whose modern path they gate. Created in `init`, after the
@@ -54,14 +52,11 @@ struct SwiftHFRApp: App {
         _theme = State(initialValue: theme)
         _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
         let legacyImport = Self.legacyImportModel()
-        // Legacy draws no seasonal overlay (THEMES.md §3, #1842): the seasonal model asks the theme model.
-        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore(), overlaysSuppressed: { theme.theme.isLegacy })
         let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
-        _seasonal = State(initialValue: seasonal)
         _appLock = State(initialValue: appLock)
         _lifecycle = State(initialValue: Self.lifecycle(
-            accounts: accounts, legacyImport: legacyImport, appLock: appLock, seasonal: seasonal
+            accounts: accounts, legacyImport: legacyImport, appLock: appLock
         ))
     }
 
@@ -96,12 +91,12 @@ struct SwiftHFRApp: App {
     }
 
     private static func lifecycle(
-        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel, seasonal: SeasonalThemeModel
+        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel
     ) -> AppLifecycle {
         #if DEBUG
         if CaptureMode.isActive { return .capture(accounts: accounts) }
         #endif
-        return .live(accounts: accounts, legacyImport: legacyImport, appLock: appLock, seasonal: seasonal)
+        return .live(accounts: accounts, legacyImport: legacyImport, appLock: appLock)
     }
 
     var body: some Scene {
@@ -112,18 +107,13 @@ struct SwiftHFRApp: App {
                 .environment(legacyImport)
                 .environment(general)
                 .environment(appLock)
-                .environment(seasonal)
                 .environment(experimental)
                 .environment(\.avatarRefresh, avatarRefresh)
                 .environment(\.sharedPrivateMessageCounts, messageCounts)
                 .environment(\.sceneClaims, sceneClaims)
                 // One type scale and one list density for every screen, live (LOT-169).
                 .appTypography(general.textScale, density: general.listDensity)
-                .appTheme(theme, seasonal: seasonal.drawnTheme)
-                // Legacy drops a seasonal theme the scheduler switched on (THEMES.md §5, #1842).
-                .onChange(of: theme.theme.isLegacy) { seasonal.themeChanged() }
-                // Snow over the screens, under the lock; the arrival alert waits until nothing covers them (LOT-166).
-                .seasonalDecorations(seasonal, isCovered: { appLock.isCovered })
+                .appTheme(theme)
                 // Over everything the scene shows, sheets included, while locked or in the app switcher (LOT-173).
                 .appLockCover(appLock)
                 // The legacy import first (LOT-158), so the accounts it takes over are in the store; then what iCloud Keychain
@@ -146,7 +136,7 @@ struct SwiftHFRApp: App {
                 // The `mp` category at launch; the permission prompt waits for a current account (`MPNotificationPrompt`, #1172).
                 .task { MPNotificationCenter.registerCategory() }
                 // The app lock follows the app's phase; it asks by itself once per lock (LOT-173).
-                .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.lockAndSeasonsFollow(phase) }
+                .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.lockFollows(phase) }
         }
         // The background MP check (LOT-140): the next one is scheduled first, as legacy (`MPBackgroundService.swift:71`).
         .backgroundTask(.appRefresh(MPBackgroundScheduler.taskIdentifier)) {

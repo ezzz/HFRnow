@@ -211,25 +211,6 @@ public enum SettingKey {
     /// `rehost_resize_before_upload`.
     public static let rehostMaxDimension = Setting.integerEnum("rehost_resize_before_upload", default: RehostMaxDimension.px1200).synced
 
-    // MARK: Seasons (LOT-166)
-
-    /// `season.automatic` (new): a seasonal theme is switched on at its first launch (THEMES.md §5). Device-only, like the dark style.
-    public static let seasonalThemesAutomatic = Setting.bool("season.automatic", default: true)
-    /// `season.animations` (new): seasonal animations play (THEMES.md §4); off counts as Reduce Motion. Device-only.
-    public static let seasonalAnimations = Setting.bool("season.animations", default: true)
-    /// `season.fir` (#1616): « Sapin et cadeau ». The fir was removed (operator, 2026-12-04, #1652): the key is no longer shown nor
-    /// read by the app, and stays here so a store written by a build that had it still decodes. Device-only.
-    public static let seasonalFir = Setting.bool("season.fir", default: true)
-    /// `season.noel.activeYear` (new): the season whose Noël theme is on, so a theme left on any number of years ago is restored.
-    public static let noelActiveYear = Setting<Int?>(
-        key: "season.noel.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
-    )
-    /// `season.samain.activeYear` (LOT-191, new): the season whose Spooktober theme is on, so a theme left on any number of years
-    /// ago is restored. Device-only.
-    public static let samainActiveYear = Setting<Int?>(
-        key: "season.samain.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
-    )
-
     // MARK: Experimental (#903)
 
     /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Off by default
@@ -277,8 +258,7 @@ public enum SettingKey {
         nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
         mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
-        seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
-        experimentalSearchTab,
+        experimentalModernComposer, experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
         experimentalPageBubble, experimentalUploaderV2
     ]

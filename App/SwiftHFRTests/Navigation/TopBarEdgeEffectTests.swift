@@ -119,7 +119,6 @@ struct TopBarEdgeEffectTests {
             .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
             .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
-            .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
             .environment(AppLockModel.preview())
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)

@@ -179,11 +179,7 @@ struct ScreenLargeTitle: View {
             Text(title)
                 .scaledFont(.largeTitle)
                 .fontWeight(.bold)
-                // Noël abusé: red, snow on the letters, a garland in the row above them (#1617); inside the theme's colour.
-                .noelTitleArt()
                 .themedTitle()
-                // Spooktober soft: the candelabra and the bat after the title, where they fit on its line (#1469).
-                .samainTitleArt()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .onScrollVisibilityChange { visibility.report($0) }

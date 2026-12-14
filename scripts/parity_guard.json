@@ -1,6 +1,76 @@
 {
   "entries": [
     {
+      "issue": 1899,
+      "reason": "seasonal themes, overlays, animations, their settings and art (parity reset: legacy @ 87fe0d1c shows nothing seasonal)",
+      "paths": [
+        "App/SwiftHFR/Settings/Seasons/*",
+        "App/SwiftHFRTests/Settings/Seasons/*",
+        "App/SwiftHFRTests/Reader/ReaderNoelBackdropTests.swift",
+        "App/SwiftHFR/Assets.xcassets/Noel/*",
+        "App/SwiftHFR/Assets.xcassets/Samain/*",
+        "App/SwiftHFR/Assets.xcassets/Fete/*",
+        "App/SwiftHFR/Themes/noel-*",
+        "App/SwiftHFR/Themes/spooktober-*",
+        "Packages/HFRKit/Sources/HFRStorage/Settings/SettingKey+Seasons.swift",
+        "tooling/art/noel-crossings/*",
+        "tooling/art/fete-nationale/*",
+        "docs/assets/themes/boards/theme-noel.jpg",
+        "docs/assets/themes/boards/theme-samain.jpg",
+        "docs/assets/themes/boards/events.jpg",
+        "docs/assets/themes/renders/fete_*",
+        "docs/assets/themes/renders/marianne-*",
+        "docs/assets/themes/renders/noel_candy_cane.png",
+        "docs/assets/themes/renders/noel_elf.png",
+        "docs/assets/themes/renders/noel_holly.png",
+        "docs/assets/themes/renders/noel_ornament.png",
+        "docs/assets/themes/renders/noel_sleigh.png",
+        "docs/assets/themes/renders/noel_star.png",
+        "docs/assets/themes/renders/samain_candelabra.png",
+        "docs/assets/themes/renders/samain_ghost.png",
+        "docs/assets/themes/renders/samain_lightning.png",
+        "docs/assets/themes/renders/samain_pumpkin*",
+        "docs/assets/themes/renders/samain_vampire.png",
+        "docs/assets/themes/renders/samain_witch_sweep.png"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(SeasonalThemeModel|SeasonalTheme|SeasonFamily|SceneScreen|SceneScreenWatch|sceneScreenWatch|OneShotOverlay|OneShotPayload|SeasonalThemesSection|SeasonalSnowCapSection|SeasonalArrivalAlert|SeasonalDecorations|seasonalDecorations|ThemeScreenBackdrop|NoelCalendar|SamainCalendar|FeteNationale\\w*|NoelCrossing\\w*|NoelPacking\\w*|NoelTitleArt|noelTitleArt|SamainTitleArt|samainTitleArt|SamainBackdrop|SamainSweep|SnowEmitter\\w*|SnowEmission|SnowPileLayout|readerShowsBackdrop|readerOpaqueBackground|themeDecorations|seasonalFamilies|lockAndSeasons)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "\\\"(season\\.|event\\.fete-nationale)",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        },
+        {
+          "regex": "\\\"decorations\\\"|\\\"family\\\": \\\"(Noël|Samain)\\\"",
+          "files": [
+            "App/*.theme.json",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "--app-theme-page",
+          "files": [
+            "App/*.css",
+            "App/*.swift"
+          ]
+        },
+        {
+          "regex": "Thèmes de saison|Animations de saison",
+          "files": [
+            "App/*.swift"
+          ]
+        }
+      ]
+    },
+    {
       "issue": 1904,
       "reason": "Gestures legacy @ 87fe0d1c does not have: the custom top-and-bottom pull to refresh (legacy pulls from the top with the system `.refreshable`), the reader's pull (legacy refreshes from its bottom button), the pull on Catégories (legacy has none), the swipes of the search results and of the Comptes list (legacy has none) and the trailing swipe's « Ajouter aux favoris » (legacy: « Supprimer » only).",
       "paths": [

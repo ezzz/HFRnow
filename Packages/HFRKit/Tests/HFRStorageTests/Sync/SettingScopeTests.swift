@@ -27,9 +27,6 @@ import Testing
         "size_smileys": .device, "mpstorage_active": .device, "mpstorage_last_rw": .device,
         // LOT-173: the app lock is a property of the device (ADR 0013 §6, appendix E's device-capability rule).
         "app_lock_enabled": .device, "app_lock_grace_seconds": .device,
-        // LOT-166: seasonal themes are a presentation of this device, like the dark style (THEMES.md §5).
-        "season.automatic": .device, "season.animations": .device, "season.fir": .device, "season.noel.activeYear": .device,
-        "season.samain.activeYear": .device,
         // #903: the Expérimental switches try a presentation on this device.
         "experimental.modernComposer": .device, "experimental.searchTab": .device, "experimental.mpDarkTopic": .device,
         "experimental.denseRows": .device, "experimental.imageLoadingChoice": .device,
@@ -51,55 +48,6 @@ import Testing
             #expect(setting.scope == Self.matrix[setting.key], "\(setting.key)")
         }
         #expect(SettingKey.syncedKeys == Set(Self.matrix.filter { $0.value == .synced }.keys))
-    }
-
-    /// LOT-166: the per-season Noël keys are outside the static catalogue (one set per year) and never sync (THEMES.md §5).
-    @Test func theNoelSeasonKeysStayOnTheDevice() {
-        let keys = SettingKey.noelSeason(year: 2026)
-        #expect(keys.map(\.key) == [
-            "season.noel.2026.arrivalShown", "season.noel.2026.arrivalPending", "season.noel.2026.optedOut",
-            "season.noel.2026.previousThemeID", "season.noel.2026.packingShown", "season.noel.2026.themeID"
-        ])
-        #expect(keys.allSatisfy { $0.scope == .device })
-        #expect(SettingKey.syncedKeys.isDisjoint(with: keys.map(\.key)))
-    }
-
-    /// LOT-191: the Samain keys follow the same rule, and name the season by the year of its October.
-    @Test func theSamainSeasonKeysStayOnTheDevice() {
-        let keys = SettingKey.samainSeason(year: 2027)
-        #expect(keys.map(\.key) == [
-            "season.samain.2027.arrivalShown", "season.samain.2027.arrivalPending", "season.samain.2027.optedOut",
-            "season.samain.2027.previousThemeID", "season.samain.2027.packingShown", "season.samain.2027.themeID"
-        ])
-        #expect(keys.allSatisfy { $0.scope == .device })
-        #expect(SettingKey.syncedKeys.isDisjoint(with: keys.map(\.key)))
-        #expect(SettingKey.samainActiveYear.key == "season.samain.activeYear")
-    }
-
-    /// LOT-194: the 14 July overlay's per-year key never syncs (each device plays it once).
-    @Test func theFeteNationaleKeyStaysOnTheDevice() {
-        let key = SettingKey.feteNationaleShown(year: 2027)
-        #expect(key.key == "event.fete-nationale.2027")
-        #expect(key.scope == .device)
-        #expect(!SettingKey.syncedKeys.contains(key.key))
-    }
-
-    /// #1842: the one-time return to Legacy is done once per device.
-    @Test func theLegacyRestoreKeyStaysOnTheDevice() {
-        let key = SettingKey.seasonLegacyRestored
-        #expect(key.key == "season.legacyRestored")
-        #expect(key.scope == .device)
-        #expect(!SettingKey.syncedKeys.contains(key.key))
-    }
-
-    /// #1842: whether a seasonal theme was switched on automatically stays on the device.
-    @Test func theAutoSwitchedKeysStayOnTheDevice() {
-        for (family, year) in [("noel", 2026), ("samain", 2027)] {
-            let key = SettingKey.seasonAutoSwitched(family: family, year: year)
-            #expect(key.key == "season.\(family).\(year).autoSwitched")
-            #expect(key.scope == .device)
-            #expect(!SettingKey.syncedKeys.contains(key.key))
-        }
     }
 
     @Test func theSevenThemeKeysSyncUnchanged() {

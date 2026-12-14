@@ -19,7 +19,6 @@ final class AppStoreRig {
     let theme: ThemeSettingsModel
     let experimental = ExperimentalSettings(store: InMemorySettingsStore())
     let general = GeneralSettingsModel(store: InMemorySettingsStore(), rotationChanged: {})
-    let seasonal = SeasonalThemeModel(store: InMemorySettingsStore())
     let accounts = AccountsModel.preview()
     let appLock = AppLockModel.preview()
     let pages: FakeTopicPages
@@ -92,10 +91,9 @@ final class AppStoreRig {
             .environment(accounts)
             .environment(general)
             .environment(appLock)
-            .environment(seasonal)
             .environment(experimental)
             .appTypography(general.textScale, density: general.listDensity)
-            .appTheme(theme, seasonal: nil)
+            .appTheme(theme)
     }
 
     /// The screens the store shows, each with the root and the idiom the shipped app decides for it.

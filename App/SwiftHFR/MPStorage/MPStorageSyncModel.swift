@@ -78,7 +78,7 @@ final class MPStorageSyncModel {
     @ObservationIgnored private let isLoggedIn: @Sendable () async -> Bool
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var started = false
-    /// A flag was moved in the device copy and not sent yet (#858, `MPStorageSyncModel+DarkTopic.swift`).
+    /// A flag was moved in the device copy and not sent yet (#858, `MPStorageSyncModel+Flags.swift`).
     @ObservationIgnored var flagsMoved = false
     /// Whether the last failure was the network's: only then does `start()` run again at the next appearance.
     @ObservationIgnored private var lastFailureWasNetwork = false

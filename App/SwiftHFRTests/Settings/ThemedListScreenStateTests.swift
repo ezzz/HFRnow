@@ -38,7 +38,7 @@ private struct CountedSheet: View {
 @MainActor
 @Suite(.serialized)
 struct ThemedListScreenStateTests {
-    /// A sheet's screen keeps its state when the theme changes from or to Legacy (a season's packing included); on 5e378ff2
+    /// A sheet's screen keeps its state when the theme changes from or to Legacy; on 5e378ff2
     /// `themedListScreen` gave it a new identity at each change.
     @Test func aListScreenKeepsItsStateAcrossLegacyAndATheme() async throws {
         var themed = ThemeAppearance.standard

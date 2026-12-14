@@ -2,7 +2,7 @@
    every other theme keeps `reader.css` alone). Loaded after `reader.css`, and every rule below is scoped to `:root:not([data-app-theme])`:
    the app removes `data-app-theme` under Legacy and sets it under a gallery theme (`ThemeAppearance.readerScript`), so a live theme switch
    adds or drops these rules with no reload. What `reader.css` keeps under Legacy, as recorded differences (GAP rows of the PR): Dynamic Type
-   and the text size (`--px`), the « Cité N× » pill, the seasonal overlays, the contrast floors; the « Nouveau » line and `--me-bar` are dropped under Legacy (below).
+   and the text size (`--px`), the « Cité N× » pill, the contrast floors; the « Nouveau » line and `--me-bar` are dropped under Legacy (below).
 
    Legacy loads one sheet, `style-liste-light.css` (`Classes/ObjCTopicHTMLRenderer.m:28` @ 87fe0d1c; `style-liste-dark.css` is dead,
    `OnlineMessagesTableViewController.m:1626-1630`, and is not ported). Classic and modern are 8 variables set over it by

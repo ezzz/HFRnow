@@ -148,7 +148,7 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
         let modern = [0.0, 0.01, 0.03][["legacy", "gallery", "swift"].firstIndex(of: theme) ?? 0]
         for (look, token, want) in [(ThemeStyle.modern, 11, [modern, 0.03]), (.classic, 12, [theme == "legacy" ? 1 : 0.15, 0.15])] {
             let (controller, recorder) = makeController(transport: imageTransport())
-            if theme == "gallery" { controller.theme = ThemeAppearance.standard.applying(.noelAbuse) }
+            if theme == "gallery" { useGalleryTheme(controller) }
             if theme == "swift", let swift = ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" }) {
                 controller.theme = ThemeAppearance(
                     dayAccent: ThemeAppearance.dayTint(hue: ThemeAppearance.defaultHue),

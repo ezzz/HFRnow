@@ -50,14 +50,12 @@ public struct ThemeCatalog: Sendable, Equatable {
         id.flatMap { id in themes.first { $0.id == id } } ?? themes[0]
     }
 
-    /// The themes the gallery lists, grouped by family in `ThemeDefinition.familyOrder` (Legacy's family first); seasonal
-    /// families are left out (their window is LOT-166's).
+    /// The themes the gallery lists, grouped by family in `ThemeDefinition.familyOrder` (Legacy's family first).
     public var galleryFamilies: [(family: String, themes: [ThemeDefinition])] {
-        let shown = themes.filter { !ThemeDefinition.seasonalFamilies.contains($0.family) }
         var families: [String] = []
-        for theme in shown where !families.contains(theme.family) { families.append(theme.family) }
+        for theme in themes where !families.contains(theme.family) { families.append(theme.family) }
         return families.sorted { Self.familyRank($0) < Self.familyRank($1) }
-            .map { family in (family, shown.filter { $0.family == family }) }
+            .map { family in (family, themes.filter { $0.family == family }) }
     }
 
     public static func == (lhs: ThemeCatalog, rhs: ThemeCatalog) -> Bool {
