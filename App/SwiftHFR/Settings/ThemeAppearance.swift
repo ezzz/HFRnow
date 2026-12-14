@@ -53,8 +53,8 @@ struct ThemeAppearance: Equatable, Sendable {
     /// The reader's dark surfaces at brightness 100 %, legacy's grey (#1210): the page is
     /// `rgba(46, 47, 51)` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c) and the quote surface another legacy dark surface,
     /// `rgba(38, 40, 47)` (`#actualiserbtn` `:330`, `#toolbarpage` `:602`); the placeholder (secondary text keeps 4.5:1 on it) and the
-    /// quiet separator are lifted to stay apart from that grey. These feed `reader.css`'s tokens: its message rule derives from the
-    /// text colour and `--app-dark-background`, so there is no second separator spec here. `--app-dark-quote-background`
+    /// quiet separator are lifted to stay apart from that grey. These feed `reader.css`'s tokens: its message rule is legacy's
+    /// `--color-text2` (#1832, one sheet since #1902), so there is no second separator spec here. `--app-dark-quote-background`
     /// is still sent but not read by the reader (a border-only quote, #819: legacy `style-liste.css:329-334`); it is kept for the
     /// settings tests.
     static var readerDarkSurfaces: [(variable: String, color: ThemeColor)] {
