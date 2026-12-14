@@ -2,14 +2,10 @@ import SwiftUI
 
 /// What a row's info line says: `leading` on the left, `trailing` on the right (#1551).
 struct RowInfo: Equatable {
-    /// The theme colour of the left side: the table look's `counter` (a page count) or its `meta` (a name).
-    enum LeadingRole { case counter, meta }
-
     /// The left side; nil draws none.
     var leading: String?
     /// What VoiceOver says for `leading`, when it is not the text itself.
     var leadingSpoken: String?
-    var leadingRole = LeadingRole.meta
     /// The right side (« last poster - date »); nil draws none.
     var trailing: String?
     /// EXPERIMENTAL(denseRows, #905): when set, one dense line replaces the two sides: `dense` is its text, nil draws no line.
@@ -120,11 +116,8 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
         }
     }
 
-    @ViewBuilder private func leadingText(_ text: String) -> some View {
-        switch info.leadingRole {
-        case .counter: Text(text).accessibilityLabel(info.leadingSpoken ?? text)
-        case .meta: Text(text).accessibilityLabel(info.leadingSpoken ?? text)
-        }
+    private func leadingText(_ text: String) -> some View {
+        Text(text).accessibilityLabel(info.leadingSpoken ?? text)
     }
 
     private func trailingText(_ text: String) -> some View { Text(text) }

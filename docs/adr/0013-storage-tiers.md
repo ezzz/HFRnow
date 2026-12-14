@@ -100,7 +100,7 @@ Blacklist and bookmarks stay in MPStorage. The legacy app-wide boolean `mpstorag
 
 | Change | Legacy keys | Replacement |
 |---|---|---|
-| One appearance picker | `auto_theme` + `theme` | one `appearance` value (`system`, `light`, `dark`), still stored under the two legacy keys for import and `@AppStorage` compatibility |
+| One appearance picker | `auto_theme` + `theme` | one `appearance` value (`system`, `light`, `dark`), still stored under the two legacy keys for import and `@AppStorage` compatibility. **Removed** by #1900 (2026-12-14): legacy's two pickers « Changement de thème » and « Thème » are back (`AppSettingsView.swift:423-435` @ 87fe0d1c), see the `auto_theme` row of the appendix |
 | Theme parity, no merge (operator 2026-10-29) | `theme_day_color_action`, `theme_night_color_action`, `theme_day_color_love`, `theme_night_color_love`, `theme_day_color_superfavori`, `theme_night_color_superfavori`, `theme_night_brightness` | the 7 keys unchanged, each synced (LOT-121 "Theme parity"): every colour already decided is kept, they are only accents and ship together; FEAT-010's single accent colour is out of scope |
 | One text size | `size_text`, `size_text_topics`, `size_text_reply`, `text_size_scale` | `text_size_percent` (LOT-119, LOT-169), device-only |
 | Dropped, no reader | `shake_to_refresh`, `theme_noel_*`, `noel_first_time_2022`, `version`, `default_tab` (superseded by `HFRswiftStartupScreen`), `adv_ssl`, `mpstorage_reset`, `EmptyCacheButton`, `theme_*_adjust`, `theme_*_tintcolor`, `force_manual_theme`, `auto_theme_*_time`, `arrayCategoriesVisibleOrder`, `arrayCategoriesHiddenOrder`, `forumsCache.plist`, `HFRswiftOpenMessagesFromNotificationPending` | — |

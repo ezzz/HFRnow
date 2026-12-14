@@ -243,6 +243,7 @@
       "reason": "The theme gallery and every theme but legacy's (Swift, Rétro 5250, OG clair, OG gris: token files, engine, gallery screen, appearance tiles, the « OG clair » default and its migration), « Style du thème sombre » and « Style du thème clair » (parity reset: legacy @ 87fe0d1c has one theme, light or dark, Constants.h:52-54, and its « Thème » section is inline in Réglages, AppSettingsView.swift:421-466); their keys theme_id, theme_dark_style, theme_light_style and defaults.look.v1 are no longer read",
       "paths": [
         "App/SwiftHFR/Themes/*",
+        "App/*.theme.json",
         "Packages/HFRKit/Sources/HFRModels/Theme/*",
         "Packages/HFRKit/Tests/HFRModelsTests/Theme/*",
         "App/SwiftHFRTests/Settings/ThemeFixtures/*",
@@ -281,11 +282,13 @@
         "Packages/HFRKit/Sources/HFRModels/Settings/DarkStyle.swift",
         "Packages/HFRKit/Sources/HFRModels/Settings/LightStyle.swift",
         "Packages/HFRKit/Sources/HFRStorage/Settings/DefaultLookMigration.swift",
-        "Packages/HFRKit/Tests/HFRStorageTests/Settings/DefaultLookMigrationTests.swift"
+        "Packages/HFRKit/Tests/HFRStorageTests/Settings/DefaultLookMigrationTests.swift",
+        "docs/assets/themes/boards/theme-swift.jpg",
+        "docs/assets/themes/boards/theme-retro.jpg"
       ],
       "patterns": [
         {
-          "regex": "\\b(ThemeDefinition|ThemeCatalog|ThemeTokens|ThemeRGB|ThemeGallery|ThemeModeTiles|ThemeSettingsView|DarkStyle|LightStyle|DefaultLookMigration|ScreenFillCarrier|ScreenFill|ThemedListColors|ThemedListColorsCache|GroupOutline|themeVariants|listColors|themedBandHeader|themedSectionHeader|themedRowText|themedListScreen|themedDestructive|themedMeta|themedCounter|themedTitle|themedError|accessibleError|appProminentButtonStyle|ThemedProminentButtonStyle|readerHeaderTint|themeHeaderTint)\\b",
+          "regex": "\\b(ThemeDefinition|ThemeCatalog|ThemeTokens|ThemeRGB|ThemeGallery|ThemeModeTiles|ThemeSettingsView|DarkStyle|LightStyle|DefaultLookMigration|ScreenFillCarrier|ScreenFill|ThemedListColors|ThemedListColorsCache|GroupOutline|themeVariants|listColors|themedBandHeader|themedSectionHeader|themedRowText|themedListScreen|themedDestructive|themedMeta|themedCounter|themedTitle|themedError|accessibleError|appProminentButtonStyle|ThemedProminentButtonStyle|readerHeaderTint|themeHeaderTint|isAlternate|SettingsDestination)\\b",
           "files": [
             "App/*.swift",
             "Packages/*.swift"

@@ -46,8 +46,8 @@ struct SettingsDisplaySectionSourceTests {
         let filterStart = try #require(text.range(of: "ThemedSection(\"Filtrer les posts\")")).lowerBound
         let themeStart = try #require(text.range(of: "ThemeSettingsSection()")).lowerBound
         #expect(generalStart < displayStart && displayStart < filterStart, "« Affichage » comes right after « Général »")
-        // #1900: legacy's « Thème » section, inline (`AppSettingsView.swift:421-466, 587-589` @ 87fe0d1c), no longer a screen.
+        // #1900: legacy's « Thème » section, inline (`AppSettingsView.swift:421-466, 587-589` @ 87fe0d1c), no longer a screen
+        // (the screen's destination type is banned by scripts/parity_guard.json).
         #expect(displayStart < themeStart && themeStart < filterStart, "« Thème » comes after « Affichage »")
-        #expect(!text.contains("SettingsDestination.theme"), "the « Thème » screen is gone")
     }
 }
