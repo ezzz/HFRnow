@@ -25,7 +25,7 @@ One theme, legacy's (« par Ezzz »): LOT-121's colours, the hue slider and the 
 
 ## 3. Legacy's look, to the letter
 
-The rule (operator, 2026-12-09, #1829, #1832): the app looks like ezzz's app at the parity reference (`87fe0d1c`), with that app's preferences. Its reader is legacy's single stylesheet, `SuperHFRplus/Assets/HTML/style-liste-light.css` (the only sheet legacy loads: `Classes/ObjCTopicHTMLRenderer.m:28`, `HFRswift/Swift/MessagesView.swift:1877-1880`), dark mode being legacy's variables on that sheet (`MessageWebLegacyThemeVariables`, `MessagesView.swift:2830-2866`), and the classic / modern switch legacy's own variables (`applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838`), ported as `reader-legacy.css` over `reader.css` (#1832; folding the two sheets is #1902). The Legacy reader sticks as close as possible to that original CSS: SwiftHFR adds nothing of its own to the look except a parity gap, a system accessibility requirement (Dynamic Type, the text size setting), and an operator-decided difference with its GAP row (today the « Cité N× » pill, GAP-1039, and the link contrast rule, which keeps the reader's links at 4.5:1, GAP-1374). A new difference needs the operator's decision and its GAP row.
+The rule (operator, 2026-12-09, #1829, #1832): the app looks like ezzz's app at the parity reference (`87fe0d1c`), with that app's preferences. Its reader is legacy's single stylesheet, `SuperHFRplus/Assets/HTML/style-liste-light.css` (the only sheet legacy loads: `Classes/ObjCTopicHTMLRenderer.m:28`, `HFRswift/Swift/MessagesView.swift:1877-1880`), dark mode being legacy's variables on that sheet (`MessageWebLegacyThemeVariables`, `MessagesView.swift:2830-2866`), and the classic / modern switch legacy's own variables (`applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838`), ported as the reader's one stylesheet, `reader.css` (#1832; one sheet since #1902, with legacy's variable names). The Legacy reader sticks as close as possible to that original CSS: SwiftHFR adds nothing of its own to the look except a parity gap, a system accessibility requirement (Dynamic Type, the text size setting), and an operator-decided difference with its GAP row (today the « Cité N× » pill, GAP-1039, and the link contrast rule, which keeps the reader's links at 4.5:1, GAP-1374). A new difference needs the operator's decision and its GAP row.
 
 - The topic rows' pin and unread-pages capsule take legacy's own colours and metrics even where less readable (pin `Common.swift:894-899`, `:3612-3616`; capsule `:3629-3638`, its colours `:906-915` @ `87fe0d1c`; operator, 2026-12-09, #1848, with the GAP-1848 row for the capsule's departure from #646's 4.5:1). Legacy's white pin and capsule on a selected row (`:3371-3384`) are not ported: legacy draws them over a solid dark fill, SwiftHFR's selected row is a 20 to 30 % accent tint (`ListLook.rowBackground`, #1347, #1679) where white cannot be read, so the selected row keeps the unselected colours (GAP-1848).
 - The new-message line is legacy's plain 2 px line (`.separator1`, `style-liste-light.css:134-136`), with no « Nouveau » chip (GAP-807 / GAP-1681); an own post has legacy's own 2 px accent bar (`border-left: 2px solid var(--color-action)`, `:318`, `:611`); the ordinary modern header has no tint (#1829).
@@ -45,19 +45,10 @@ None: the seasonal themes, their scheduler, alerts, « Thèmes de saison » sect
 
 ## 6. Illustration style
 
-One family for every drawing (the app icons, the import worker and whatever comes next), so that a new one matches:
-
-1. Style 1, « digital sketching » (operator's choice, 2026-10-28): flat colour areas, little worked shading (« aplats de couleurs sans ombrage vraiment travaillé », his references: statues); contours as on the boards (`style-charter.jpg`, `blender-closeup.jpg`); the same level of realism for every subject (the Marianne bust is the reference) *(details to confirm with the operator's latest artwork)*.
-2. Each family has a small palette, written in its spec; a new family adds its own.
-3. Readable at 64 pt; silhouettes still clear on both variants.
-4. **Original work only**: no copyrighted character, mascot, font or logo, no downloaded model or texture; generic public symbols only (never the French government's Marianne logo). Say in the PR how the art was made; scripts that make it are committed with it.
+The import worker (#754) is drawn in style 1, « digital sketching » (operator's choice, 2026-10-28): flat colour areas, little worked shading (« aplats de couleurs sans ombrage vraiment travaillé »), contours as on the boards (`style-charter.jpg`, `blender-closeup.jpg`). The app icons are legacy's ([ICONS.md](ICONS.md)).
 
 **Menus.** The accent never recolours a menu (#897): the icons of every context menu, `Menu` and « ⋯ » item take the label colour (white in dark), whatever the accent, and only a destructive entry is red, icon and label (`menuItemsInLabelColor()`, `destructiveMenuItem()`, `Common/MenuStyle.swift`).
 
 ## 7. Layouts to check
 
 A change of the look: iPhone (standard and Pro Max, portrait and landscape), iPad (split view, every column, Stage Manager resize), iPhone Duo inner and outer screens, Dynamic Type XL and AX5, light and dark.
-
-## 8. Submitting a theme
-
-Not open: the theme gallery and the theme files were removed by #1900 (parity reset, #1911). A theme comes back only as an evolution discussed after the beta.

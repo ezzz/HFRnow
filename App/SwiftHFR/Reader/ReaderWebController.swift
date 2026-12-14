@@ -361,13 +361,11 @@ extension ReaderWebController {
         URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
     }
 
-    /// The two sheets of the page: `reader.css`, and legacy's layer over it (`reader-legacy.css`, #1832).
+    /// The page's one sheet, `reader.css`: legacy's (#1832, #1902).
     private static let stylesheets: [String: Data] = {
         var sheets: [String: Data] = [:]
-        for name in ["reader", "reader-legacy"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: "css"), let data = try? Data(contentsOf: url) {
-                sheets["/\(name).css"] = data
-            }
+        if let url = Bundle.main.url(forResource: "reader", withExtension: "css"), let data = try? Data(contentsOf: url) {
+            sheets["/reader.css"] = data
         }
         return sheets
     }()
