@@ -138,6 +138,7 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
         #expect(controller.linkMenuEntries(for: url("https://example.com/page")).isEmpty)
         #expect(controller.linkMenuConfiguration(for: url("https://example.com/page")) != nil, "ours, never WebKit's")
         controller.show(shown)
+        controller.ignoresPageTaps = false
         _ = controller.handle(.menu(post: 7, source: .message, anchor: nil), in: shown)
         controller.route(link: url("https://example.com/page"))
         #expect(menus == [7])
