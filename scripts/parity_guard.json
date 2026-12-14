@@ -1,3 +1,34 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "issue": 1905,
+      "reason": "README header and publication images go (ezzz, 2026-12-13, #1911): the hero and social preview, the App Store screenshots and creative, the weekly report image and their render sources; the README is the legacy format plus three sections (2026-12-14)",
+      "paths": [
+        "docs/assets/hero.jpg",
+        "docs/assets/social-preview.png",
+        "docs/assets/weekly/*",
+        "docs/assets/appstore/*",
+        "docs/assets/source/hero.html",
+        "docs/assets/source/social.html",
+        "docs/assets/source/app-screen.html",
+        "docs/assets/source/hfr.webp",
+        "docs/assets/source/render.js",
+        "docs/assets/source/fonts.css"
+      ],
+      "patterns": [
+        {
+          "regex": "docs/assets/(hero\\.jpg|social-preview\\.png|appstore/|weekly/)|assets/(hero\\.jpg|social-preview\\.png)",
+          "files": [
+            "README.md",
+            "CONTRIBUTING.md",
+            "docs/*.md",
+            "docs/migration/*",
+            "docs/ux/*",
+            "docs/agents/*",
+            "docs/assets/*.md"
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -39,6 +39,7 @@ License: [PolyForm Noncommercial 1.0.0](LICENSE) — no commercial use, credit t
 | `Packages/HFRKit/` | UI-free engine (Swift package): `HFRModels`, `HFRParsing`, `HFRNetwork`, `HFRStorage`, `HFRClient` |
 | `App/` | iOS app target (SwiftUI), `App/SwiftHFR.xcodeproj` — see [App/README](App/README.md) and [ADR 0012](docs/adr/0012-app-project-file-strategy.md) |
 | `docs/ARCHITECTURE.md` | Modules, dependency rules, design principles |
+| `docs/UI-PARITY.md` | The UI is the legacy app 1:1: the reference, why part of it is rewritten in SwiftUI, how each screen stays faithful |
 | `docs/ROADMAP.md` | Phases and their exit criteria |
 | `docs/LOTS.md` | The migration plan: lots with scope, dependencies, model routing, each linked to its issue. Owners and status live on the [issues](https://github.com/ezzz/HFRnow/issues) |
 | `docs/agents/` | [ORCHESTRATION](docs/agents/ORCHESTRATION.md) (parallel sessions), [REVIEW-ROUNDS](docs/agents/REVIEW-ROUNDS.md) (bots & reviews), [LESSONS](docs/agents/LESSONS.md) (self-review table), [EXTERNAL-AGENTS](docs/agents/EXTERNAL-AGENTS.md) (brief for contributors' agents: queues, claims, reviews, model matrix), [MAC-SESSIONS](docs/agents/MAC-SESSIONS.md) (ready-to-paste prompts for the unattended Mac sessions: captures, hand checks) |
@@ -53,7 +54,7 @@ License: [PolyForm Noncommercial 1.0.0](LICENSE) — no commercial use, credit t
 | `scripts/configure-repo.sh` | Repository settings as code (protection, security features). Run by the maintainer |
 | `.harness/`, `.claude/` | The vendored Belayline harness (docs, scripts such as `merge-gate.py`, hooks, `config.json`, `lock`) and its Claude Code skills, agents and hooks; updated only by `harness-sync.sh` of the framework repository, never by hand. Departures: [§12](#12-harness-overrides) |
 
-**Documentation rules.** This file is the only entry point: every other document is reached from here. One file, one role (the [README map](README.md#documentation) lists them). A task works from **one** spec file — `docs/lots/LOT-XXX-*.md` for an engine lot, `docs/features/FEAT-XXX.md` for an app feature — plus the guardrails of this file. Do not create a new document when an existing one has that role; a one-off file (runbook, report) is deleted once its outcome is recorded in an ADR or in the file that owns the topic.
+**Documentation rules.** This file is the only entry point: every other document is reached from here. One file, one role. A task works from **one** spec file — `docs/lots/LOT-XXX-*.md` for an engine lot, `docs/features/FEAT-XXX.md` for an app feature — plus the guardrails of this file. Do not create a new document when an existing one has that role; a one-off file (runbook, report) is deleted once its outcome is recorded in an ADR or in the file that owns the topic.
 
 **Hosting** ([ADR 0010](docs/adr/0010-hosting-on-ezzz-hfrnow-dev-swift.md)): SwiftHFR lives on the `dev-swift` branch of [ezzz/HFRnow](https://github.com/ezzz/HFRnow).
 The default branch `master` of that repository **is the legacy app**: never branch from it, never target it, never let a session's `CLAUDE.md` from `master` drive work on SwiftHFR.
