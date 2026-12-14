@@ -258,7 +258,7 @@ private struct ThemedDestructive: ViewModifier {
 private struct ThemedListScreen: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
-    /// Values only, as `appScreenBackground()` (#1673): a change between Legacy and a theme (a season's included) keeps the sheet's
+    /// Values only, as `appScreenBackground()` (#1673): a change between Legacy and a theme keeps the sheet's
     /// state. Legacy's `.automatic` and empty background are what no modifier gives.
     func body(content: Content) -> some View {
         let colors = appearance.listColors

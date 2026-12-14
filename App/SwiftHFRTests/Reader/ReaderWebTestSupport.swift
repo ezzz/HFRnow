@@ -45,19 +45,26 @@ protocol ReaderWebTesting {}
 
 extension ReaderWebTesting {
     /// A gallery theme (`data-app-theme` set): `reader-legacy.css` applies to the Legacy theme only (#1832), so a test of
-    /// `reader.css`'s own rules (the « Nouveau » line, the own-post bar, the rule below a message) draws under this one.
+    /// `reader.css`'s own rules (the « Nouveau » line, the own-post bar, the rule below a message) draws under this one: the bundled
+    /// Rétro 5250, a single dark variant.
     func useGalleryTheme(_ controller: ReaderWebController) {
-        controller.theme = ThemeAppearance.standard.applying(.noelAbuse)
+        if let retro = Self.bundledAppearance("retro-5250") { controller.theme = retro }
     }
 
-    /// The bundled Swift theme: a gallery theme with a real light variant (`.noelAbuse` is single-variant, so its « light » tokens are
-    /// dark), for a test that needs a light page under `data-app-theme` (#1832).
+    /// The bundled Swift theme: a gallery theme with a real light variant (Rétro 5250 is single-variant, so its « light » tokens
+    /// are dark), for a test that needs a light page under `data-app-theme` (#1832).
     func useSwiftTheme(_ controller: ReaderWebController) {
-        guard let swift = ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" }) else { return }
-        controller.theme = ThemeAppearance(
+        if let swift = Self.bundledAppearance("swift") { controller.theme = swift }
+    }
+
+    /// The colours and header tint of the bundled theme `id` over the default Legacy colours (the system font: text metrics stay
+    /// those of the default design); nil without its file.
+    static func bundledAppearance(_ id: String) -> ThemeAppearance? {
+        guard let theme = ThemeCatalog.bundled.themes.first(where: { $0.id == id }) else { return nil }
+        return ThemeAppearance(
             dayAccent: ThemeAppearance.dayTint(hue: ThemeAppearance.defaultHue),
             nightAccent: ThemeAppearance.nightTint(hue: ThemeAppearance.defaultHue),
-            darkBrightness: ThemeAppearance.defaultDarkBrightness, themeVariants: swift.variants, themeHeaderTint: swift.readerHeaderTint
+            darkBrightness: ThemeAppearance.defaultDarkBrightness, themeVariants: theme.variants, themeHeaderTint: theme.readerHeaderTint
         )
     }
 

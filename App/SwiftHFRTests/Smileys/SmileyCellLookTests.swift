@@ -59,7 +59,7 @@ struct SmileyCellLookTests {
     @Test func everyBundledThemeIsCovered() {
         let ids = appearances.map(\.name)
         #expect(ThemeCatalog.bundled.rejections.isEmpty)
-        #expect(ids.contains("retro-5250") && ids.contains("swift") && ids.contains("noel-abuse"), "\(ids)")
+        #expect(ids.contains("retro-5250") && ids.contains("swift") && ids.contains("og-gris"), "\(ids)")
         let themed = ThemeCatalog.bundled.themes.filter { $0.variants != nil }.count
         #expect(ids.count == LightStyle.allCases.count * DarkStyle.allCases.count + themed)
     }

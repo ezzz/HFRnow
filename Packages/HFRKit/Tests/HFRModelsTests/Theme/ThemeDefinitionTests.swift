@@ -290,15 +290,14 @@ import Testing
         }
         let files = [
             try theme("og-clair", "OG clair", "OG Web"), try theme("retro-5250", "Rétro 5250", "Rétro"),
-            try theme("swift", "Swift", "Classiques"), try theme("noel-soft", "Noël soft", "Noël"),
-            try theme("zz", "Zed", "Autre"), ("bad.theme.json", Data("{".utf8)), try theme("swift", "Swift bis", "Classiques")
+            try theme("swift", "Swift", "Classiques"), try theme("zz", "Zed", "Autre"),
+            ("bad.theme.json", Data("{".utf8)), try theme("swift", "Swift bis", "Classiques")
         ]
         let catalog = ThemeCatalog(files: files)
         // No Legacy file: the built-in Legacy still comes first.
-        #expect(catalog.themes.map(\.id) == ["legacy", "swift", "retro-5250", "og-clair", "zz", "noel-soft"])
+        #expect(catalog.themes.map(\.id) == ["legacy", "swift", "retro-5250", "og-clair", "zz"])
         #expect(catalog.rejections.map(\.source).sorted() == ["bad.theme.json", "swift.theme.json"])
         #expect(catalog.theme(id: nil).isLegacy && catalog.theme(id: "gone").isLegacy && catalog.theme(id: "swift").name == "Swift")
-        // The gallery hides seasonal families (LOT-166 owns their window).
         #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro", "OG Web", "Autre"])
         #expect(catalog.galleryFamilies[0].themes.map(\.id) == ["legacy", "swift"])
     }

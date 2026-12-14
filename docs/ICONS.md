@@ -44,7 +44,7 @@ The picker groups icons by pack ([LOT-189](LOTS.md)). *Shipped* = in `dev-swift`
 | | REDFACE Blue Liquid Glass | `glass-redface-blue` | `Icon-REDFACEBLUE` split as Face anneau (ring; eyes and mouth, its `#e5e5e5`), over its blue gradient | all year | shipped (#1618) |
 | | *(dropped, #1651)* Beta, Fierté, Dégradé clair, Dégradé sombre, Or sur noir in glass | `glass-beta`, `glass-xface-pride`, `glass-xface-gradient-light`, `glass-xface-gradient-dark`, `glass-xface-gold-on-black` | operator, 2026-12-03: « On ne fait pas tout en liquid glass »; a stored raw value falls back to the default and the system icon is reset once (`RemovedAppIcons`) | | removed |
 
-**Dated icons** are listed only inside their window. The window's dates are Gregorian, in the device's time zone, whatever the device calendar (Islamic, Hebrew, Persian, Buddhist, Japanese: #1199), as the seasonal theme's are (`NoelCalendar`). At the end of the window the icon stays (a switch must be the user's): on the first launch after the window the app asks once « Revenir à l'icône précédente ? » (decision Q4, 2026-10-28); the buttons are [Revenir] [Garder] (#1151).
+**Dated icons** are listed only inside their window. The window's dates are Gregorian, in the device's time zone, whatever the device calendar (Islamic, Hebrew, Persian, Buddhist, Japanese: #1199; `IconWindow`). At the end of the window the icon stays (a switch must be the user's): on the first launch after the window the app asks once « Revenir à l'icône précédente ? » (decision Q4, 2026-10-28); the buttons are [Revenir] [Garder] (#1151).
 
 ## 3. `orange-hfr`
 

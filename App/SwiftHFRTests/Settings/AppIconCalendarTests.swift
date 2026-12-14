@@ -3,7 +3,7 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// The icon windows are Gregorian whatever the device calendar, as the seasonal theme's are (#1199, `NoelCalendar`).
+/// The icon windows are Gregorian whatever the device calendar (#1199, `IconWindow`).
 @MainActor
 struct AppIconCalendarTests {
     private static let noel = IconWindow(startMonth: 12, startDay: 1, endMonth: 12, endDay: 26)

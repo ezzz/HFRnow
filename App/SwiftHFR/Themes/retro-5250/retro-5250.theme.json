@@ -3,7 +3,6 @@
   "name": "Rétro 5250",
   "family": "Rétro",
   "fontDesign": "monospaced",
-  "decorations": null,
   "variants": {
     "any": {
       "background": "#000000",

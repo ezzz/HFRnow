@@ -5,9 +5,8 @@ import UIKit
 /// What fills the strip the system lays its bar items in at the side of the window (`\.barsInSideColumn`, #1419), behind the
 /// reader. Without it the strip showed the screen's `background`, darker than the page (`surface`) it sits beside.
 enum ReaderSideColumn {
-    /// The reader page's own background (`ThemeAppearance.readerBackground`: the theme's `surface`, Legacy's page colour,
-    /// nothing over a drawn backdrop), only when the bars are in a side column; nil elsewhere, which changes nothing in compact
-    /// width or at the bottom (#1808).
+    /// The reader page's own background (`ThemeAppearance.readerBackground`: the theme's `surface`, Legacy's page colour), only
+    /// when the bars are in a side column; nil elsewhere, which changes nothing in compact width or at the bottom (#1808).
     static func fill(_ appearance: ThemeAppearance, barsInSideColumn: Bool) -> UIColor? {
         barsInSideColumn ? appearance.readerBackground : nil
     }

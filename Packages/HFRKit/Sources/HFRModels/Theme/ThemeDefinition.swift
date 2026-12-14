@@ -45,7 +45,7 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public let id: String
     /// Name shown in the gallery.
     public let name: String
-    /// Gallery family (« Classiques », « Rétro », « OG Web », or a seasonal one).
+    /// Gallery family (« Classiques », « Rétro », « OG Web »).
     public let family: String
     /// Author shown as « par <auteur> » (`creditLine`), or nil.
     public let author: String?
@@ -57,15 +57,13 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public let readerHeaderTint: Int
     /// The text design of the whole app.
     public let fontDesign: FontDesign
-    /// Decorations id (THEMES.md §4, LOT-166), or nil.
-    public let decorations: String?
     /// The colours; nil only for the Legacy theme, which keeps the app's own (LOT-121/122).
     public let variants: Variants?
 
     /// Creates a theme; `variants` may be nil only for `legacyID`.
     public init(
         id: String, name: String, family: String, author: String?, credit: String? = nil, fontDesign: FontDesign = .default,
-        decorations: String? = nil, listStyle: ListStyle = .standard,
+        listStyle: ListStyle = .standard,
         readerHeaderTint: Int = 1, variants: Variants?
     ) {
         self.id = id
@@ -76,7 +74,6 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
         self.listStyle = listStyle
         self.readerHeaderTint = readerHeaderTint
         self.fontDesign = fontDesign
-        self.decorations = decorations
         self.variants = variants
     }
 
@@ -90,7 +87,7 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public var isLegacy: Bool { id == Self.legacyID }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, family, author, credit, fontDesign, decorations, listStyle, readerHeaderTint, variants
+        case id, name, family, author, credit, fontDesign, listStyle, readerHeaderTint, variants
     }
 
     private static func decodeHeaderTint(_ container: KeyedDecodingContainer<CodingKeys>) throws -> Int {
@@ -111,7 +108,7 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let names = try decoder.container(keyedBy: ThemeFileKey.self)
         let keys: Set = [
-            "id", "name", "family", "author", "credit", "fontDesign", "decorations", "listStyle", "readerHeaderTint", "variants"
+            "id", "name", "family", "author", "credit", "fontDesign", "listStyle", "readerHeaderTint", "variants"
         ]
         try ThemeFileKey.refuseUnknown(in: names, known: keys, what: "key")
         id = try container.decode(String.self, forKey: .id)
@@ -125,7 +122,6 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
         listStyle = try container.decodeIfPresent(ListStyle.self, forKey: .listStyle) ?? .standard
         readerHeaderTint = try Self.decodeHeaderTint(container)
         fontDesign = try container.decodeIfPresent(FontDesign.self, forKey: .fontDesign) ?? .default
-        decorations = try container.decodeIfPresent(String.self, forKey: .decorations)
         guard container.contains(.variants), try !container.decodeNil(forKey: .variants) else {
             guard id == Self.legacyID else {
                 throw DecodingError.keyNotFound(
@@ -168,7 +164,4 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
 
     /// The gallery's families in their order (THEMES.md §1); a family not listed here comes after them, by name.
     public static let familyOrder = ["Classiques", "Rétro", "OG Web"]
-
-    /// The seasonal families (THEMES.md §5): shown only inside their window, which LOT-166 owns; hidden until then.
-    public static let seasonalFamilies: Set = ["Noël", "Samain"]
 }

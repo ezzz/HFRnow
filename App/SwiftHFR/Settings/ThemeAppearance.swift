@@ -25,9 +25,6 @@ struct ThemeAppearance: Equatable, Sendable {
     var themeVariants: ThemeDefinition.Variants?
     /// The theme's text design (LOT-188); `.default` for Legacy.
     var themeFontDesign = ThemeDefinition.FontDesign.default
-    /// The theme's decorations id (`decorations` of its file), drawn behind every screen; nil for none. Only Noël abusé's
-    /// `noel-full` is drawn (LOT-166 PR 4).
-    var themeDecorations: String?
     /// The theme's list look (LOT-193): `ogTable` draws the web forum's table in the native lists; `.standard` for Legacy.
     var themeListStyle = ThemeDefinition.ListStyle.standard
     /// The theme's header tint in percent (`readerHeaderTint`, #1829); Legacy has none (0 %, as legacy).
@@ -215,10 +212,8 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The reader page's background, for the web view's own layer (what shows while the page bounces past its ends): the system's
-    /// in light, the page's `--app-dark-background` in dark; nothing when the screen's drawn backdrop shows through the page
-    /// (`readerShowsBackdrop`, Noël abusé).
+    /// in light, the page's `--app-dark-background` in dark.
     var readerBackground: UIColor {
-        if readerShowsBackdrop { return .clear }
         if let surface = themeColor(\.surface) { return surface }
         let dark = readerSurfaces.first { $0.variable == "--app-dark-background" }?.color.uiColor ?? .black
         let light = lightScreenBackground?.uiColor
@@ -254,12 +249,9 @@ struct ThemeAppearance: Equatable, Sendable {
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
         }
         let font = readerFontFamily.map { "s.setProperty('--app-theme-font', '\($0)');" } ?? "s.removeProperty('--app-theme-font');"
-        // The page is transparent over the screen's drawn backdrop (`readerShowsBackdrop`, #1617), its surface otherwise (a live
-        // switch); read only under `data-app-theme`, so Legacy's page never sees it.
-        let page = readerShowsBackdrop ? "s.setProperty('--app-theme-page', 'transparent');" : "s.removeProperty('--app-theme-page');"
         let tint = "s.setProperty('--header-tint', '\(min(max(themeHeaderTint, 0), 100))%');"
         let flag = "document.documentElement.setAttribute('data-app-theme', '');"
-        return (["(() => { const s = document.documentElement.style;"] + lines + [font, page, tint, flag, "})();"]).joined(separator: " ")
+        return (["(() => { const s = document.documentElement.style;"] + lines + [font, tint, flag, "})();"]).joined(separator: " ")
     }
 }
 
