@@ -320,7 +320,7 @@ final class RootModel {
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`
     /// from the tab bar (`MainWindow.swift:2444-2494` @ 87fe0d1c) and each list listens: Catégories' forum list (`:229-238`, haptic
     /// and load) and its topic list (`:893-900`), Favoris' list (`Favorites.swift:785-794`), Messages' (`MPListView.swift:658-667`).
-    /// Plus and Recherche have nothing to reload; the reader is not reloaded (GAP-008, UXD-02). The haptics are legacy's two (`AppHaptics.
+    /// Plus has nothing to reload; the reader is not reloaded (GAP-008, UXD-02). The haptics are legacy's two (`AppHaptics.
     /// refreshStarted` and `refreshCompleted`, `Common.swift:108-114`): a light impact at the start, another when a list took
     /// its new page, none for a failure (#1790; `UserRefresh`).
     func reselect(_ tab: RootTab) async {

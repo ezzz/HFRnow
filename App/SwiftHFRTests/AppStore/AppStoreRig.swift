@@ -55,7 +55,7 @@ final class AppStoreRig {
         )
         let services = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
-            settings: .live(store: InMemorySettingsStore(), isOnWiFi: { true }),
+            settings: .live(store: InMemorySettingsStore()),
             profiles: FakeUserProfiles([])
         )
         environment = AppEnvironment(

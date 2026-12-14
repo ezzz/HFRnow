@@ -84,7 +84,6 @@ struct AppEnvironment {
         let transports = Transports(session: session, isCapture: isCapture)
         let fetcher = transports.fetcher
         let source = LiveForumDataSource(fetcher: fetcher, transport: transports.pages)
-        NetworkMonitor.start()
         let lists = PseudoListsSnapshot(store: PseudoListsSnapshot.liveStore, account: accountName)
         // One held list per account for every window (LOT-146), one stream per window.
         let blocklistChanges = accountName.map { BlocklistChangeLog(held: .shared(for: $0)) }
@@ -134,7 +133,7 @@ struct AppEnvironment {
         var reader = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: transports.images),
             settings: .live(
-                store: UserDefaultsSettingsStore(), isOnWiFi: { NetworkMonitor.shared.isOnWiFi }, pseudo: accountName,
+                store: UserDefaultsSettingsStore(), pseudo: accountName,
                 pseudoLists: { lists.current }
             ),
             // HFR serves profiles to a logged-in session only (#1363, `R1363a`); without a login no request leaves.

@@ -112,7 +112,7 @@ struct RootSidebarView: View {
                 PlusEntryView(entry: entry, model: model, environment: environment)
             }
         case .tab(.more):
-            // Unreachable: `sidebarDestination` maps Plus to Réglages and Recherche to its Plus entry (#896).
+            // Unreachable: `sidebarDestination` maps Plus to Réglages.
             EmptyView()
         }
     }

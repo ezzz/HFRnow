@@ -104,7 +104,7 @@ struct GeneralSettingsModelTests {
         let model = GeneralSettingsModel(store: store)
         model.compactMode.toggle()
         #expect(store.rawValue(forKey: "display_images") == .string("no"))
-        #expect(ReaderSettings.autoLoad(store: store) == .always)
+        #expect(ReaderSettings.live(store: store).autoLoadsThirdPartyImages())
     }
 
     @Test func privateHostsStayBlockedWhateverTheSetting() throws {
@@ -112,7 +112,7 @@ struct GeneralSettingsModelTests {
         let store = InMemorySettingsStore()
         for mode in ImageDisplayMode.allCases {
             store.set(mode, for: SettingKey.displayImages)
-            let auto = ReaderSettings.live(store: store, isOnWiFi: { true }).autoLoadsThirdPartyImages()
+            let auto = ReaderSettings.live(store: store).autoLoadsThirdPartyImages()
             #expect(ImageDecision(origin: ImagePolicy.classify(url), autoLoadsThirdParty: auto, tapped: true) == .block)
         }
     }

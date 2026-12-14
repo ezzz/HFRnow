@@ -2,9 +2,9 @@ import Foundation
 import HFRModels
 import HFRStorage
 
-/// The settings the reader reads, each time it needs them (the image mode is always « always », as legacy forces `display_images = yes` at
-/// launch, `Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c; the layout, signatures and swipe by `TopicsSettingsModel`, LOT-106; a value
-/// stored there, or migrated from legacy, is honoured).
+/// The settings the reader reads, each time it needs them (third-party images always load, as legacy forces `display_images = yes`
+/// at launch, `Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c; the layout, signatures and swipe by `TopicsSettingsModel`,
+/// LOT-106; a value stored there, or migrated from legacy, is honoured).
 struct ReaderSettings: Sendable {
     /// Whether third-party images load without a tap right now.
     let autoLoadsThirdPartyImages: @Sendable () -> Bool
@@ -17,16 +17,15 @@ struct ReaderSettings: Sendable {
     /// What the reply ("+") button does (`reply_button_behavior`, default `forum` since #1016, LOT-086).
     var replyButton: @Sendable () -> ReplyButtonBehavior = { .forum }
 
-    /// Settings read from `store`, with `isOnWiFi` for the Wi-Fi only mode. `pseudo` is the current account's (nil logged out),
+    /// Settings read from `store`. `pseudo` is the current account's (nil logged out),
     /// `pseudoLists` the lists the visibility policy reads each time a document is built (LOT-117; LOT-118 owns the lists).
     static func live(
-        store: any SettingsStore, isOnWiFi: @escaping @Sendable () -> Bool, pseudo: String? = nil,
+        store: any SettingsStore, pseudo: String? = nil,
         pseudoLists: @escaping @Sendable () -> PseudoLists = { PseudoLists() }
     ) -> ReaderSettings {
         ReaderSettings(
-            autoLoadsThirdPartyImages: {
-                autoLoad(store: store).loadsThirdPartyImages(onWiFi: isOnWiFi())
-            },
+            // Always, cellular included: a stored `display_images` is ignored, as legacy overwrites it at launch (#1898).
+            autoLoadsThirdPartyImages: { true },
             renderOptions: {
                 ReaderRenderOptions(
                     showsSignatures: store.value(for: SettingKey.displaySignatures),
@@ -47,11 +46,5 @@ struct ReaderSettings: Sendable {
             ownPseudo: pseudo, blocklist: lists.blocklist, allowlist: lists.allowlist,
             hidesBlockedPseudo: store.value(for: SettingKey.hideBlocklistedPosts)
         )
-    }
-
-    /// The image mode: always. Legacy forces `display_images = yes` at every launch with no setting
-    /// (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c), so a value stored by an earlier build is ignored (#1898).
-    static func autoLoad(store: any SettingsStore) -> ImageAutoLoad {
-        .always
     }
 }

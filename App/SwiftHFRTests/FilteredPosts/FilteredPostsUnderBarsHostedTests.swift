@@ -35,7 +35,7 @@ struct FilteredPostsUnderBarsHostedTests {
         #expect(model.result != nil)
         let services = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
-            settings: .live(store: InMemorySettingsStore(), isOnWiFi: { true }, pseudo: nil, pseudoLists: { PseudoLists() }),
+            settings: .live(store: InMemorySettingsStore(), pseudo: nil, pseudoLists: { PseudoLists() }),
             profiles: FakeUserProfiles([])
         )
         let host = UIHostingController(rootView: ThemedNavigationStack { FilteredPostsView(model: model, services: services) })

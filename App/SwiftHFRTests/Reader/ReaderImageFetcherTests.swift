@@ -184,11 +184,10 @@ struct ReaderImageFetcherTests {
     /// (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c); a stored `experimental.imageLoadingChoice` is ignored (#1898).
     @Test func theImageModeIsAlwaysWhateverIsStored() {
         let store = InMemorySettingsStore(["experimental.imageLoadingChoice": .bool(true)])
-        #expect(ReaderSettings.autoLoad(store: store) == .always)
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { false })
+        let settings = ReaderSettings.live(store: store)
+        #expect(settings.autoLoadsThirdPartyImages())
         for mode in ImageDisplayMode.allCases {
             store.set(mode, for: SettingKey.displayImages)
-            #expect(ReaderSettings.autoLoad(store: store) == .always)
             #expect(settings.autoLoadsThirdPartyImages())
         }
         #expect(!settings.renderOptions().showsSignatures)
@@ -199,7 +198,7 @@ struct ReaderImageFetcherTests {
     /// LOT-137 applies "Navigateur par défaut" (LOT-119): read at each tap, off by default (in-app browser).
     @Test func theBrowserChoiceIsTheStoredSetting() {
         let store = InMemorySettingsStore()
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: store)
         #expect(!settings.opensLinksInDefaultBrowser())
         store.set(true, for: SettingKey.opensLinksInDefaultBrowser)
         #expect(settings.opensLinksInDefaultBrowser())

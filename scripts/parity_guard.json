@@ -344,7 +344,7 @@
           ]
         },
         {
-          "regex": "\\b(ExperimentalSettings\\w*|ExperimentalFeature|ModernComposer\\w*|ComposerChrome|ComposerHeight|ComposerScreen|DockedComposer\\w*|FloatingComposerButtons|FloatingButtonPalette|SearchRootTab|DenseListLook|DenseRowFormat|DenseRowMarkers|DenseTopicRowView|PageBubble\\w*|ImageLoadingChoice\\w*|MPDarkTopic\\w*|MPReadingPositions|UploaderV2\\w*|UploadDeleteLinks|UploadHistoryEraser|TopicRowStyle|SettingKey\\.experimental\\w*)\\b",
+          "regex": "\\b(SearchTabOption|settleSearchTab|ComposerCardLayout|ComposerChip|ComposerRoomUpdates|[dD]ockedComposer\\w*|KeychainUploadDeleteLinks|UploadDeleteLinkItem|UploadHistoryEraseButton|showsPageBubble|offersPageBubble|isDense|ExperimentalSettings\\w*|ExperimentalFeature|ModernComposer\\w*|ComposerChrome|ComposerHeight|ComposerScreen|FloatingComposerButtons|FloatingButtonPalette|SearchRootTab|DenseListLook|DenseRowFormat|DenseRowMarkers|DenseTopicRowView|PageBubble\\w*|ImageLoadingChoice\\w*|MPDarkTopic\\w*|MPReadingPositions|UploaderV2\\w*|UploadDeleteLinks|UploadHistoryEraser|TopicRowStyle|SettingKey\\.experimental\\w*)\\b",
           "files": [
             "App/*.swift",
             "Packages/*.swift"

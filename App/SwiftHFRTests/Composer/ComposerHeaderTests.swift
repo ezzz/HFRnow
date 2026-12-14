@@ -4,7 +4,7 @@ import Testing
 /// The composer's bar: send, close and drafts.
 /// On the main actor: `ComposerHeader` is a view, its rules are main-actor isolated.
 @MainActor
-struct ComposerChromeTests {
+struct ComposerHeaderTests {
     @Test func sendIsGreyedWithNothingToSendProminentWithTextAndASpinnerWhileSending() {
         let empty = ComposerHeader.SendState(isSending: false, canSend: false)
         #expect(!empty.isEnabled)

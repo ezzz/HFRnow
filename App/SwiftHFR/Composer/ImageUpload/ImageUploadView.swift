@@ -138,13 +138,7 @@ struct ImageUploadView: View {
             ForEach(model.history) { image in
                 UploadedImageRow(
                     image: image, thumbnails: model.thumbnails,
-                    onOpen: { target in
-                        // The same cookie-less fetcher as the thumbnails: no network path of the panel's own.
-                        viewer = ImageViewerModel(images: [target], index: 0, services: .live(
-                            fetcher: ReaderImageFetcher(),
-                            hostFilter: SmileyImageLoader.rehostHostFilter(host: model.services.thumbnailHost)
-                        ))
-                    },
+                    onOpen: { viewer = UploadedImageViewer.model(for: image, host: model.services.thumbnailHost) },
                     onInsert: { variant in onInsert(model.snippet(for: image, variant: variant)) }
                 )
                     .swipeActions(allowsFullSwipe: false) {
@@ -192,16 +186,14 @@ extension View {
 private struct UploadedImageRow: View {
     let image: RehostedImage
     let thumbnails: SmileyImageLoader
-    /// Shows the image full size.
-    let onOpen: (GalleryImage) -> Void
+    /// Shows the image full size (`UploadedImageViewer`).
+    let onOpen: () -> Void
     let onInsert: (RehostImageVariant) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Button {
-                    onOpen(GalleryImage(shown: image.url(for: .mini), full: image.fullURL, allowsThirdParty: true))
-                } label: {
+                Button(action: onOpen) {
                     RemoteThumbnail(url: image.url(for: .mini), loader: thumbnails)
                         .frame(width: 56, height: 56)
                         .clipShape(.rect(cornerRadius: 8))

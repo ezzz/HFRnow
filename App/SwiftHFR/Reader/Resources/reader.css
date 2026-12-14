@@ -112,8 +112,8 @@
 /* -apple-system-body follows the user's Dynamic Type size inside WKWebView; --text-scale is the in-app text size (LOT-169),
    set on <html> by the app (ReaderWebController.textScale), live. Everything below sizes in em, so it all follows. */
 html { font: -apple-system-body; -webkit-text-size-adjust: 100%; }
-/* The page ends `FloatingSpacing.gap` above the floating bottom bar (operator, #820, 2026-11-16: one gap with the composer's,
-   #895), set on <html> by the builder. */
+/* The page ends `FloatingSpacing.gap` above the floating bottom bar (operator, #820, 2026-11-16), set on <html> by the
+   builder. */
 body {
   font-size: var(--fs-body);
   margin: 0; padding: 0 0 var(--floating-gap, 8px); color: var(--text); background: var(--background); overflow-wrap: anywhere;
