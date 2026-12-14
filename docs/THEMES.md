@@ -10,8 +10,8 @@ Source: the operator's requests of 2026-10-28 and the decisions taken that day, 
 
 - « Changement de thème »: « Automatique (iOS) » (the default) or « Manuel » (`auto_theme`, 3 or 0, `:140-143`);
 - « Luminosité du thème »: « Clair » (the default) or « Sombre » (`theme`, 0 or 1, `:145-148`), shown only when « Manuel »;
-- « Teinte d'accent »: the hue slider, 0 to 1, its value with two decimals (`:436-445`; default 190/360, `:16`), writing both accents;
-- « Luminosité du thème sombre »: 0 to 150 %, shown as a percent (`theme_night_brightness`, default 1.0, `:17-18`, `:447-463`).
+- « Teinte d'accent »: the hue slider, 0 to 1, its value with two decimals (`:437-446`; default 190/360, `:16`), writing both accents;
+- « Luminosité du thème sombre »: 0 to 150 %, shown as a percent (`theme_night_brightness`, default 1.0, `:17-18`, `:448-464`).
 
 Legacy puts the section right after « Général » (`body`, `:587-589`); SwiftHFR puts it after « Affichage », the display rows #1686 moved out of « Général ». The sliders apply on release (#1211).
 
