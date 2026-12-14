@@ -6,7 +6,7 @@ Source du schéma : [ui-parity.excalidraw](diagrams/ui-parity.excalidraw).
 
 ## Le principe
 
-La première bêta est l'app legacy à l'identique (décision de ezzz, 2026-12-13, [#1911](https://github.com/ezzz/HFRnow/issues/1911)) : mêmes écrans, mêmes polices, mêmes marges, mêmes menus, mêmes gestes, mêmes réglages, un seul rendu. Tout écart d'interface a été retiré par PR, et `scripts/parity_guard.json` fait échouer la CI si un élément retiré revient ([AGENTS.md](../AGENTS.md) §3, règle 10).
+Objectif de la première bêta : l'app legacy à l'identique (décision de ezzz, 2026-12-13, [#1911](https://github.com/ezzz/HFRnow/issues/1911)), avec les mêmes écrans, polices, marges, menus, gestes et réglages, et un seul rendu. Tout écart d'interface est retiré par PR, et `scripts/parity_guard.json` fait échouer la CI si un élément retiré revient ([AGENTS.md](../AGENTS.md) §3, règle 10).
 
 ## La référence
 
