@@ -98,9 +98,7 @@ def person_icon(c):
     return f'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="{c}" stroke-width="2"/><circle cx="15" cy="12" r="4.5" fill="none" stroke="{c}" stroke-width="2"/><path d="M7.5,24 q7.5,-9 15,0" fill="none" stroke="{c}" stroke-width="2"/></svg>'
 
 
-def chevron(c, retro=False):
-    if retro:
-        return f'<span style="color:{c}">&gt;</span>'
+def chevron(c):
     return f'<svg width="12" height="18" viewBox="0 0 12 18"><path d="M3,3 L9,9 L3,15" fill="none" stroke="{c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 
@@ -134,8 +132,6 @@ def deco(kind, tok, variant, behind=True):
         f = img("samain_web", W - 110, 0, 110, opacity=0.8)
         f += img("samain_candelabra", 100, 92, 46)
         f += img("samain_bat", 150, 104, 52, rot=10)
-    elif kind == "retro-cursor":
-        pass
     return b, f, defs
 
 
@@ -148,43 +144,26 @@ def phone(theme_id, variant, accent=None, overlay="", label="", note="", screen=
     if accent is not None:
         fill, txt, on = legacy_accent(accent, variant == "dark")
         tok["accent"], tok["accentText"], tok["onAccent"], tok["link"] = fill, txt, on, txt
-    if t.get("listStyle") == "ogTable" and not screen:
-        screen = og_home
-    retro = theme_id == "retro"
     font = FONTS[t.get("fontDesign", "default")]
     ext = t.get("extras", {})
-    radius = 0 if retro else ext.get("cardRadius", 22)
+    radius = ext.get("cardRadius", 22)
     behind, front, defs = deco(t.get("decorations") or "", tok, variant)
     bg = tok["background"]
-    halo = ""
-    if theme_id == "swift":
-        hs = ext[variant]["halos"]
-        halo = (f'<div class="layer" style="background: radial-gradient(circle at 0% 0%, {hs[0]["color"]} 0, transparent {hs[0]["radius"]*0.75}px),'
-                f' radial-gradient(circle at 100% 100%, {hs[1]["color"]} 0, transparent {hs[1]["radius"]*0.75}px)"></div>')
     card_style = f"background:{tok['surface']};border-radius:{radius}px;"
-    if theme_id == "swift":
-        sc = ext[variant]
-        card_style += f"border:1px solid {sc['cardStroke']};" + (f"box-shadow:0 4px 14px {sc['cardShadow']['color']};" if sc["cardShadow"] else "")
-    if retro:
-        card_style += f"border:1px dashed {tok['separator']};"
     status_c = tok["title"]
-    title = "HFR" + (f'<span class="cursor" style="background:{tok["textPrimary"]}"></span>' if retro else "")
+    title = "HFR"
     rows = ""
     if screen:
-        content = screen(tok, font, radius, retro)
+        content = screen(tok, font, radius)
     else:
-        sel = f"background:{tok['selection']};color:{tok['background']};" if retro else ""
         pill = f'<span class="pill" style="background:{tok["unread"]};color:{tok["onUnread"]}">12</span>'
-        sep = f'<div class="sep" style="background:{tok["separator"]}"></div>' if not retro else f'<div class="sep" style="border-top:1px dashed {tok["separator"]}"></div>'
-        c1 = tok["background"] if retro else tok["accentText"]
+        sep = f'<div class="sep" style="background:{tok["separator"]}"></div>'
         card = (f'<div class="card" style="{card_style}">'
-                f'<div class="row" style="{sel}">{flag_icon(c1)}<span style="color:{tok["background"] if retro else tok["textPrimary"]}">{"DRAPEAUX" if retro else "Drapeaux"}</span>{pill}</div>{sep}'
-                f'<div class="row">{star_icon(tok["accentText"])}<span style="color:{tok["textPrimary"]}">{"FAVORIS" if retro else "Favoris"}</span></div></div>')
-        for i, c in enumerate(CATS):
-            name = c.upper() if retro else c
-            pre = f'<span style="color:{tok["textSecondary"]}">{i+1:02d}. </span>' if retro else ""
-            rows += (f'<div class="cat" style="color:{tok["sectionHeader"]}">{pre}<span>{esc(name)}</span>'
-                     f'{chevron(tok["textPrimary"] if not retro else tok["accentText"], retro)}</div>')
+                f'<div class="row">{flag_icon(tok["accentText"])}<span style="color:{tok["textPrimary"]}">Drapeaux</span>{pill}</div>{sep}'
+                f'<div class="row">{star_icon(tok["accentText"])}<span style="color:{tok["textPrimary"]}">Favoris</span></div></div>')
+        for c in CATS:
+            rows += (f'<div class="cat" style="color:{tok["sectionHeader"]}"><span>{esc(c)}</span>'
+                     f'{chevron(tok["textPrimary"])}</div>')
         content = card + f'<div class="cats">{rows}</div>'
         if t.get("listStyle") == "legacyCards":
             ic = tok["textPrimary"]
@@ -196,13 +175,11 @@ def phone(theme_id, variant, accent=None, overlay="", label="", note="", screen=
                           f'<div><div style="font-size:16px;color:{tok["textPrimary"]}">{esc(c)}</div><div style="font-size:13px;color:{tok["textSecondary"]}">{CAT_SUB[c]} sous-forums</div></div>'
                           f'{chevron(tok["textSecondary"])}</div></div>')
             content = card + f'<div class="card" style="{card_style};margin-top:18px">{lrows}</div>'
-        if retro:
-            content += f'<div class="fkeys" style="color:{tok["textPrimary"]};border-top:1px dashed {tok["separator"]}">F3=Quitter&nbsp; F5=Actualiser&nbsp; F12=Annuler</div>'
     nav = (f'<div class="status" style="color:{status_c}"><b>9:41</b><span class="sb">▮▮▮▮ ◠ ▭</span></div>'
-           f'<div class="navtop">{person_icon(tok["accentText"] if not retro else tok["textPrimary"])}</div>'
+           f'<div class="navtop">{person_icon(tok["accentText"])}</div>'
            f'<div class="title" style="color:{tok["title"]}">{title}</div>') if not screen else \
           f'<div class="status" style="color:{status_c}"><b>9:41</b><span class="sb">▮▮▮▮ ◠ ▭</span></div>'
-    return (f'<div class="pwrap"><div class="phone" style="background:{bg};font-family:{font}">{halo}'
+    return (f'<div class="pwrap"><div class="phone" style="background:{bg};font-family:{font}">'
             f'{svg_layer(behind, defs)}<div class="content">{nav}{content}</div>{svg_layer(front)}{overlay}'
             f'<div class="home" style="background:{tok["title"]}"></div></div>'
             f'<div class="plabel"><b>{esc(label)}</b><br><span>{note}</span></div></div>')
@@ -222,7 +199,6 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.3px}
 .status .sb{font-size:11px;letter-spacing:1px}
 .navtop{display:flex;justify-content:flex-end;padding:20px 6px 0}
 .title{font-size:34px;font-weight:700;padding:12px 4px 10px;display:flex;align-items:center}
-.cursor{display:inline-block;width:16px;height:30px;margin-left:6px}
 .card{overflow:hidden}
 .row{display:flex;align-items:center;gap:16px;padding:0 16px;height:52px;font-size:17px}
 .row .pill{margin-left:auto;font-size:13px;font-weight:600;padding:2px 9px;border-radius:12px}
@@ -230,7 +206,6 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.3px}
 .cats{padding:6px 0}
 .cat{display:flex;justify-content:space-between;align-items:center;height:51px;padding:0 20px 0 22px;font-size:17px;font-weight:600}
 .cat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
-.fkeys{position:absolute;bottom:40px;left:16px;right:16px;font-size:12.5px;padding-top:8px}
 .home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;border-radius:3px;transform:translateX(-50%);opacity:.85}
 .plabel{margin-top:22px;font-size:15px;line-height:1.35}
 .plabel span{color:#555;font-size:13px}
@@ -257,35 +232,6 @@ def page(title, sub, body, width):
 
 
 # ---------------- boards ----------------
-def b_swift():
-    ex = THEMES["swift"]["extras"]
-    panel = ('<div class="panel" style="width:430px"><h3>Langage « dashboard dégradé »</h3>'
-             '<ul style="margin:8px 0 0 18px">'
-             f'<li>Cartes opaques, rayon {ex["cardRadius"]}, contour 1 pt, ombre douce en clair seulement</li>'
-             '<li>Deux halos radiaux diffus (violet en haut à gauche, rose en bas à droite)</li>'
-             '<li>Accent indigo <code>#5B4BE0</code> (clair) / orchidée <code>#C26BF2</code> (sombre)</li>'
-             '<li>Dégradé aurora réservé aux petites surfaces (pastille non-lu, aperçu du sélecteur)</li>'
-             '<li>Chiffres en arrondi léger, Dynamic Type partout</li></ul>'
-             '<div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;height:34px;border-radius:17px;background:linear-gradient(90deg,#5B4BFF,#B45CF0,#D9437F)"></div>'
-             '<div style="flex:1;height:34px;border-radius:17px;background:linear-gradient(90deg,#5B4BFF,#B45CF0,#F0649A)"></div></div>'
-             '<p style="font-size:12px;color:#666;margin-top:4px">aurora clair · aurora sombre</p></div>')
-    body = '<div class="grid">' + phone("swift", "light", label="Swift — clair") + phone("swift", "dark", label="Swift — sombre") + panel + '</div>'
-    return page("Thème Swift ", "Fond bleu nuit, cartes douces, halos, accent violet.", body, 1340)
-
-
-def b_retro():
-    t = THEMES["retro"]["variants"]["any"]
-    spec = ('<div class="panel" style="width:520px;background:#000;color:#33FF33;font-family:\'SF Mono\',Menlo,monospace">'
-            '<h3 style="color:#fff">RÉTRO 5250 — TERMINAL À ÉCRAN VERT</h3>'
-            '<p>VERT PHOSPHORE #33FF33 SUR NOIR · BLANC = EN-TÊTES · JAUNE #FFFF55 = NON-LU / CODE · TURQUOISE #40E0D0 = LIENS</p>'
-            '<p style="margin-top:10px">SÉLECTION EN VIDÉO INVERSE · COINS CARRÉS · SÉPARATEURS EN TIRETS · POLICE MONOSPACE (SF MONO) À TOUTES LES TAILLES DYNAMIC TYPE</p>'
-            '<p style="margin-top:10px">CURSEUR BLOC CLIGNOTANT APRÈS LE TITRE (FIXE SI « RÉDUIRE LES ANIMATIONS »)</p>'
-            '<p style="margin-top:10px">IDENTIQUE EN CLAIR ET EN SOMBRE.</p>'
-            '<p style="margin-top:14px;color:#1FB81F">===&gt; _</p></div>')
-    body = '<div class="grid">' + phone("retro", "any", label="Rétro 5250 — unique", note="même rendu en clair et en sombre") + spec + '</div>'
-    return page("Thème Rétro 5250 ", "Inspiré des terminaux à écran vert IBM 5250 : monospace vert sur noir.", body, 1040)
-
-
 def crossing(kind, y, x, width, color, flip=False, label="objet qui traverse", angle=0):
     """A crossing object in silhouette (soft themes): enters by one edge, leaves by the opposite one, facing its direction of travel."""
     name = {"sleigh": "noel_sleigh", "witch": "samain_witch", "ghost": "samain_ghost", "bat": "samain_bat"}[kind]
@@ -350,53 +296,6 @@ def b_events():
     return page("Événements saisonniers (overlays)", "Overlays ≤ 5 s, touchables pour fermer, jamais sur une saisie, muets pour VoiceOver ; remplacés par un simple fondu ou supprimés avec « Réduire les animations ». Désactivables via Réglages › Thème › Animations de saison.", body, 1780)
 
 
-def swatch(theme_id, variant, w=46, h=64):
-    tok = THEMES[theme_id]["variants"][variant]
-    return (f'<div style="width:{w}px;height:{h}px;border-radius:9px;background:{tok["background"]};border:1px solid rgba(0,0,0,.15);padding:6px 5px;flex:none">'
-            f'<div style="height:5px;width:20px;border-radius:2px;background:{tok["title"]};margin-bottom:5px"></div>'
-            f'<div style="height:18px;border-radius:4px;background:{tok["surface"]};padding:4px"><div style="width:7px;height:7px;border-radius:4px;background:{tok["accent"]}"></div></div>'
-            f'<div style="height:3px;width:28px;background:{tok["sectionHeader"]};margin-top:6px;border-radius:2px"></div>'
-            f'<div style="height:3px;width:22px;background:{tok["sectionHeader"]};margin-top:5px;border-radius:2px"></div></div>')
-
-
-def settings_screen_theme(tok, font, radius, retro):
-    def sec(title, rows, foot=""):
-        return (f'<div style="font-size:13px;color:{tok["sectionHeader"]};padding:16px 16px 6px;text-transform:uppercase">{title}</div>'
-                f'<div class="card" style="background:{tok["surface"]};border-radius:{radius}px">{rows}</div>'
-                + (f'<div style="font-size:12.5px;color:{tok["textSecondary"]};padding:6px 16px 0;line-height:1.35">{foot}</div>' if foot else ""))
-    def trow(tid, sel=False, last=False):
-        t = THEMES[tid]
-        v = "light" if "light" in t["variants"] else "any"
-        both = "" if "light" in t["variants"] else ' · <i>clair = sombre</i>'
-        pair = swatch(tid, v) + (swatch(tid, "dark") if "dark" in t["variants"] else "")
-        check = f'<span style="margin-left:auto;color:{tok["accentText"]};font-size:20px;font-weight:600">✓</span>' if sel else ""
-        sep = "" if last else f'<div style="height:1px;background:{tok["separator"]};margin-left:124px"></div>'
-        return (f'<div style="display:flex;align-items:center;gap:8px;padding:9px 16px">{pair}<div style="margin-left:8px">'
-                f'<div style="font-size:16px;color:{tok["textPrimary"]}">{esc(t["name"])}</div><div style="font-size:12.5px;color:{tok["textSecondary"]}">{("par " + esc(t["author"]) + both) if t.get("author") else both.removeprefix(" · ")}</div></div>{check}</div>{sep}')
-    seg = (f'<div style="display:flex;margin:10px 12px;background:{tok["background"]};border-radius:9px;padding:2px">'
-           + "".join(f'<div style="flex:1;text-align:center;padding:6px 0;font-size:14px;border-radius:7px;{("background:" + ("#fff" if tok["background"] > "#8" else "#5A5B60") + ";box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600") if i == 0 else ""};color:{tok["textPrimary"]}">{n}</div>' for i, n in enumerate(["Système", "Clair", "Sombre"])) + '</div>')
-    accents = hue_slider(0.528, tok, 250)
-    tog = f'<span style="margin-left:auto;width:51px;height:31px;border-radius:16px;background:#34C759;position:relative"><span style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff"></span></span>'
-    body = (f'<div style="display:flex;align-items:center;padding:14px 4px 0;color:{tok["accentText"]};font-size:17px">‹ Réglages</div>'
-            f'<div class="title" style="color:{tok["title"]};padding-top:4px">Thème</div>'
-            + sec("Apparence", seg, "Réglage général. Par défaut : Système (recommandé par Apple). Certains thèmes sont identiques en clair et en sombre.")
-            + sec("Classiques", trow("legacy", True) + f'<div style="padding:4px 14px 10px 26px">{accents}</div><div style="height:1px;background:{tok["separator"]};margin-left:124px"></div>' + trow("swift", last=True))
-            + sec("Rétro", trow("retro", last=True))
-            + sec("Samain · jusqu'au 31 octobre", trow("spooktober-abuse") + trow("spooktober-soft", last=True))
-            + sec("Animations", f'<div class="row" style="color:{tok["textPrimary"]}">Animations de saison{tog}</div>',
-                  "Neige, objets qui traversent l'écran, surprises (Noël, Samain, 14 juillet). Coupées si « Réduire les animations » est actif.")
-            + f'<div style="font-size:12.5px;color:{tok["textSecondary"]};padding:14px 16px;line-height:1.35">Envie de proposer un thème ? Les règles sont dans le dépôt : <span style="color:{tok["link"]}">docs/THEMES.md</span> (voir le README).</div>')
-    return f'<div style="height:{H-60}px;overflow:hidden">{body}</div>'
-
-
-def b_selector():
-    body = '<div class="grid">' \
-        + phone("legacy", "light", 0.528, screen=settings_screen_theme, label="Réglages › Thème", note="familles, aperçu clair/sombre, auteur, accent si Legacy ; état au 28/10 (Samain visible, Noël caché)") \
-        + phone("legacy", "dark", 0.528, screen=settings_screen_theme, label="Réglages › Thème — sombre") \
-        + '</div>'
-    return page("Sélecteur de thème", "Page dédiée ouverte depuis Réglages. Clair/Sombre/Système est un réglage général, séparé du thème.", body, 1360)
-
-
 def b_charter():
     lib = [("noel_tree", "sapin"), ("noel_gift", "cadeau"), ("noel_ornament", "boule"), ("noel_candy_cane", "sucre d'orge"), ("noel_snowman", "bonhomme de neige"),
            ("noel_holly", "houx"), ("noel_star", "étoile"), ("noel_snowflake", "flocon"), ("noel_elf", "lutin"), ("acc_santa_hat", "bonnet"),
@@ -446,7 +345,7 @@ def hue_slider(h, tok, width=300, presets=True):
 
 
 def legacy_settings(h):
-    def scr(tok, font, radius, retro):
+    def scr(tok, font, radius):
         fill, txt, on = legacy_accent(h, tok["background"] == "#000000")
         blue = "#0A84FF" if tok["background"] == "#000000" else "#007AFF"
         def row(lbl, val, last=False):
@@ -469,96 +368,11 @@ def legacy_settings(h):
     return scr
 
 
-def og_band(tok, left, right=""):
-    return (f'<div style="background:{tok["headerBand"]};color:{tok["onHeaderBand"]};display:flex;align-items:center;justify-content:space-between;'
-            f'padding:10px 14px;font-weight:700;font-size:15px;border-bottom:1px solid {tok["separator"]}">{left}<span>{right}</span></div>')
-
-
-def og_wordmark(tok):
-    return (f'<div style="background:{tok["headerBand"]};padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between">'
-            f'<div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:{tok["accent"]};display:inline-block;transform:skewX(-12deg)"></span>'
-            f'<span style="font:900 26px/1 \'Avenir Next\',Helvetica,sans-serif;color:#fff;letter-spacing:-.5px">HFR<span style="color:{tok["accent"]}">.</span></span></div>'
-            f'{person_icon("#FFFFFF")}</div>'
-            f'<div style="background:{tok["headerBand"]};border-top:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px;padding:6px 16px 8px">Forum&nbsp; | &nbsp;Drapeaux&nbsp; | &nbsp;Favoris&nbsp; | &nbsp;Messages</div>')
-
-
-def bulb(c="#F4D03F"):
-    return (f'<svg width="16" height="20" viewBox="0 0 16 20"><circle cx="8" cy="7" r="6" fill="{c}" stroke="#7A6A00" stroke-width="1"/>'
-            f'<rect x="5" y="13" width="6" height="4" rx="1" fill="#B0B0B0" stroke="#666" stroke-width=".8"/></svg>')
-
-
-def og_cell(tok, inner, alt=False, w=None, extra=""):
-    st = f"background:{tok['rowAlt'] if alt else tok['surface']};border-right:1px solid {tok['separator']};padding:8px 8px;"
-    st += f"width:{w}px;flex:none;" if w else "flex:1;min-width:0;"
-    return f'<div style="{st}{extra}">{inner}</div>'
-
-
-def og_home(tok, font, radius, retro):
-    rows = ""
-    for i, c in enumerate(CATS[:10]):
-        rows += (f'<div style="display:flex;border-bottom:1px solid {tok["separator"]};">'
-                 + og_cell(tok, bulb(), True, 30, "display:flex;align-items:center;justify-content:center;padding:0")
-                 + og_cell(tok, f'<div style="font-weight:700;font-size:16px;color:{tok["link"]}">{esc(c)}</div>'
-                                f'<div style="font-size:12px;font-weight:700;color:{tok["meta"]}">{CAT_SUB[c]} sous-forums</div>')
-                 + og_cell(tok, f'<div style="font-size:11px;font-weight:700;color:{tok.get("counter", tok["textPrimary"])};text-align:center">›</div>', True, 30,
-                           "display:flex;align-items:center;justify-content:center") + '</div>')
-    mine = (f'<div style="display:flex;border-bottom:1px solid {tok["separator"]};border-left:1px solid {tok["separator"]}">'
-            + og_cell(tok, flag_icon("#CC0000").replace('width="26" height="26"', 'width="18" height="18"'), True, 30, "display:flex;align-items:center;justify-content:center;padding:0")
-            + og_cell(tok, f'<span style="font-weight:700;color:{tok["link"]}">Drapeaux</span>')
-            + og_cell(tok, f'<span style="display:inline-block;background:{tok["unread"]};color:{tok["onUnread"]};font-size:11px;font-weight:700;padding:1px 6px">12</span>', True, 48, "text-align:center") + '</div>'
-            + f'<div style="display:flex;border-bottom:1px solid {tok["separator"]};border-left:1px solid {tok["separator"]}">'
-            + og_cell(tok, star_icon("#C9A400").replace('width="26" height="26"', 'width="18" height="18"'), True, 30, "display:flex;align-items:center;justify-content:center;padding:0")
-            + og_cell(tok, f'<span style="font-weight:700;color:{tok["link"]}">Favoris</span>') + og_cell(tok, "", True, 48) + '</div>')
-    body = og_wordmark(tok) + '<div style="height:10px"></div>' + og_band(tok, "Mes sujets") + mine + '<div style="height:10px"></div>' + og_band(tok, "Catégories", "Sous-forums") + rows
-    return f'<div style="height:{H-60}px;overflow:hidden;margin:0 -16px">{body}</div>'
-
-
 R04_TOPICS = [  # anonymized capture R04 (Discussions, page 1)
     ("Message important : user9 nous a quittés", 84, "user3", 3350, "24-10-2026 à 12:44", True),
     ("user110 - kimousses en hommage à user9", 6, "user5", 219, "29-09-2026 à 17:56", True),
     ("Liste des user100 topics - A lire avant de poster", 19, "user7", 722, "14-09-2026 à 19:49", True),
 ]
-
-
-def og_topics(tok, font, radius, retro):
-    import re as _re
-    h = open(os.path.join(ROOT, "legacy-ref", "R04-titles.txt"), encoding="utf-8").read().splitlines() if os.path.exists(os.path.join(ROOT, "legacy-ref", "R04-titles.txt")) else []
-    topics = list(R04_TOPICS)
-    for line in h:
-        t, pg, au, rep, dt = line.split("\t")
-        topics.append((t, int(pg or 0), au, int(rep), dt, False))
-    rows = ""
-    for i, (title, pages, author, rep, date, sticky) in enumerate(topics[:12]):
-        flagc = "#CC0000" if i % 3 == 0 else ("#2E6BD6" if i % 3 == 1 else None)
-        fl = flag_icon(flagc).replace('width="26" height="26"', 'width="16" height="16"') if flagc else ""
-        ttl = (f'<span style="color:{tok["unread"]}">» </span>' if sticky else "") + esc(title)
-        rows += (f'<div style="display:flex;border-bottom:1px solid {tok["separator"]};">'
-                 + og_cell(tok, fl, True, 26, "display:flex;align-items:center;justify-content:center;padding:0")
-                 + og_cell(tok, f'<div style="font-size:14.5px;{"font-weight:700;" if sticky else ""}color:{tok["textPrimary"]};line-height:1.25">{ttl}</div>'
-                                f'<div style="font-size:11px;font-weight:700;color:{tok["meta"]};margin-top:3px">{author} · {date}</div>')
-                 + og_cell(tok, f'<div style="font-size:12px;font-weight:700;color:{tok.get("counter", tok["link"])};text-align:right">{rep}</div>'
-                                f'<div style="font-size:10.5px;color:{tok["meta"]};text-align:right">{pages or ""} p.</div>', True, 62) + '</div>')
-    pagebar = (f'<div style="position:absolute;left:0;right:0;bottom:0;background:{tok["pageBar"]};color:{tok["onPageBar"]};font-weight:700;font-size:15px;'
-               f'padding:10px 16px 30px;border-top:1px solid {tok["separator"]}">Page : <b>1</b> 2 3 4 5 … 500 <span style="float:right">›</span></div>')
-    nav = (f'<div style="background:{tok["headerBand"]};color:#fff;padding:12px 16px;display:flex;justify-content:space-between;font-weight:700">'
-           f'<span>‹ Forum</span><span>Discussions</span><span>✎</span></div>')
-    body = nav + og_band(tok, "Sujet", "Rép.") + rows
-    return f'<div style="height:{H-60}px;overflow:hidden;margin:0 -16px">{body}</div>' + pagebar
-
-
-def b_og():
-    note = ("<b>OG gris sert-il de variante sombre ?</b> Non par défaut : c'est un thème gris moyen (texte noir sur #AAAAAA), pas un mode sombre. "
-            "Décision (opérateur, 28/10) : deux thèmes séparés à variante unique (clair = sombre), OG clair et OG gris.")
-    fixes = "".join(f"<li>{esc(x)}</li>" for t in ("og-clair", "og-gris") for x in THEMES[t].get("wcagFixes", []))
-    panel = (f'<div class="panel" style="width:1680px"><h3>Source et corrections</h3><p>Couleurs : feuilles de style du forum récupérées le 28/10 (<code>the_style1.php</code> pour les deux peaux + <code>the_style.css</code>, <code>og-css/findings.md</code>) : sélecteur → couleur → rôle. Code : fond #FFFFFF bordé de noir ; pas de règle a:visited ; aucun orange dans le CSS : accent = <code>orange-hfr</code> échantillonné sur le logo. Alternance du web = par colonnes '
-             f'(cBackCouleurTab1/2), reprise ici par la cellule de fin de ligne <code>rowAlt</code>. Pas de bitmap du logo : mot-symbole générique.</p>'
-             f'<p style="margin-top:8px"><b>Écarts WCAG corrigés :</b></p><ul style="margin-left:18px">{fixes}</ul><p style="margin-top:8px">{note}</p></div>')
-    body = ('<div class="grid">' + phone("og-clair", "any", label="OG clair — accueil", note="bandeaux marine #001932, lignes #F7F7F7, colonnes #DEDFDF, liens marine gras")
-            + phone("og-clair", "any", screen=og_topics, label="OG clair — liste de sujets", note="Discussions, capture R04 anonymisée")
-            + phone("og-gris", "any", label="OG gris — accueil", note="lignes #AAAAAA, colonnes #BBBBBB, fond #666666")
-            + phone("og-gris", "any", screen=og_topics, label="OG gris — liste de sujets", note="compteurs bleus assombris #0000B0")
-            + panel + '</div>')
-    return page("Famille OG Web", "Le look HTML du forum transposé sur la mise en page SwiftUI de SwiftHFR : bandeau d'en-tête, lignes denses, séparateurs de colonnes, méta en petit gras.", body, 1780)
 
 
 def b_legacy():
@@ -661,8 +475,8 @@ def b_blender_closeup():
 
 
 BOARDS = {
-    "theme-legacy": b_legacy, "theme-og": b_og, "da-styles": b_da2, "da-closeup": b_da2_closeup, "blender-closeup": b_blender_closeup, "theme-swift": b_swift, "theme-retro": b_retro, "theme-noel": b_noel,
-    "theme-samain": b_samain, "events": b_events, "selectors": b_selector, "style-charter": b_charter,
+    "theme-legacy": b_legacy, "da-styles": b_da2, "da-closeup": b_da2_closeup, "blender-closeup": b_blender_closeup, "theme-noel": b_noel,
+    "theme-samain": b_samain, "events": b_events, "style-charter": b_charter,
 }
 
 
@@ -672,7 +486,7 @@ def render(name, htmlstr, width):
     open(hp, "w").write(htmlstr)
     png = os.path.join(SRC, name + ".png")
     # tall window, then crop to content height measured by a second pass is overkill: use fixed heights per board
-    height = {"style-charter": 1480, "blender-closeup": 1280, "da-styles": 3050, "da-closeup": 1180, "theme-legacy": 2140, "theme-og": 1420, "events": 2140, "selectors": 1100, "theme-retro": 1100}.get(name, 1100)
+    height = {"style-charter": 1480, "blender-closeup": 1280, "da-styles": 3050, "da-closeup": 1180, "theme-legacy": 2140, "events": 2140}.get(name, 1100)
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     f"--window-size={width + 80},{height}", f"--screenshot={png}", "file://" + hp],
                    check=True, capture_output=True)

@@ -25,12 +25,10 @@ struct SmileyPickerView: View {
     @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
     /// The field's focus, owned here so a history chip can drop the keyboard as legacy's `performSearch` does (#1684).
     @FocusState private var searchFocused: Bool
-    @Environment(\.themeAppearance) private var appearance
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
-    /// The cells' colours and edge under the current theme (#1683).
-    private var cellLook: SmileyCellLook { .resolve(appearance, scheme: scheme, contrast: contrast) }
+    /// The cells' colours and edge (#1683).
+    private var cellLook: SmileyCellLook { .resolve(contrast: contrast) }
 
     private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
@@ -59,7 +57,7 @@ struct SmileyPickerView: View {
                     SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) }
                 }
             }
-            .background { if cellLook.paintsPage { Color(uiColor: cellLook.page).ignoresSafeArea() } }
+            .background { Color(uiColor: cellLook.page).ignoresSafeArea() }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -292,7 +290,7 @@ private struct SmileyDetailView: View {
                 .accessibilityHidden(true)
             Text(smiley.code).font(.title3.monospaced()).textSelection(.enabled)
             Button("Insérer", systemImage: "text.insert") { model.insertPresented() }
-                .appProminentButtonStyle()
+                .buttonStyle(.borderedProminent)
             Button(model.isFavorite(smiley) ? "Retirer des favoris" : "Ajouter aux favoris",
                    systemImage: model.isFavorite(smiley) ? "star.slash" : "star") {
                 Task { await model.setFavorite(smiley, !model.isFavorite(smiley)) }

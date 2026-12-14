@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1606: the iPhone App Store screenshots, rendered from the real root of the app over fake data, theme « Swift », dark.
+/// #1606: the iPhone App Store screenshots, rendered from the real root of the app over fake data, dark appearance.
 /// Skipped unless `APPSTORE_SHOT_DIR` names a folder (`TEST_RUNNER_APPSTORE_SHOT_DIR` for `xcodebuild test`), so CI pays nothing.
 /// The data is invented (`userN` pseudos); see `AppStoreFixtures`.
 @MainActor
@@ -42,16 +42,15 @@ struct AppStoreShotTests {
         try AppStoreRig.shoot(window, name: "iphone-04", scale: 3)
     }
 
-    /// iphone-05: Réglages › Thème, reached as a user does: Plus, Réglages, Thème.
+    /// iphone-05: Réglages, scrolled to its « Thème » section (inline since #1900, as legacy's `AppSettingsView.swift:421-466`),
+    /// reached as a user does: Plus, Réglages.
     @Test func iphone05Theme() async throws {
         let rig = try AppStoreRig(initial: .tab(.more))
         let window = try rig.window(.phone)
         defer { window.isHidden = true }
         rig.root.plusEntry = .settings
-        try await rig.tapRow("Thème", in: window)
-        try await rig.waitForTitle("Thème", in: window)
-        // The gallery under the mode tiles: the list scrolls until its first row sits near the top.
-        try await rig.scroll(toRow: "Legacy", top: 360, in: window)
+        try await rig.waitForTitle("Réglages", in: window)
+        try await rig.scroll(toRow: "Changement de thème", top: 120, in: window)
         try AppStoreRig.shoot(window, name: "iphone-05", scale: 3)
     }
 

@@ -2,14 +2,10 @@ import SwiftUI
 
 /// What a row's info line says: `leading` on the left, `trailing` on the right (#1551).
 struct RowInfo: Equatable {
-    /// The theme colour of the left side: the table look's `counter` (a page count) or its `meta` (a name).
-    enum LeadingRole { case counter, meta }
-
     /// The left side; nil draws none.
     var leading: String?
     /// What VoiceOver says for `leading`, when it is not the text itself.
     var leadingSpoken: String?
-    var leadingRole = LeadingRole.meta
     /// The right side (« last poster - date »); nil draws none.
     var trailing: String?
     /// EXPERIMENTAL(denseRows, #905): when set, one dense line replaces the two sides: `dense` is its text, nil draws no line.
@@ -19,9 +15,9 @@ struct RowInfo: Equatable {
 
 /// The one « title + two-sided info line » row of the lists (#1551, #836 family L3): topics, conversations, bookmarks, quality
 /// alerts. It owns what they used to copy by hand: the title's text style and line limit from `ListDensity`, the info line's font
-/// and `themedMeta` / `themedCounter` colours, the stacking of the two sides at accessibility sizes (#1439, HIG: content laid out
-/// side by side is stacked), and the row's text under a gallery theme (`themedRowText()`). A caller keeps what is its own: the
-/// marks around the title, the tint, the avatar, the date format, `listRowInsets` and the accessibility value.
+/// and colours, the stacking of the two sides at accessibility sizes (#1439, HIG: content laid out side by side is stacked). A
+/// caller keeps what is its own: the marks around the title, the tint, the avatar, the date format, `listRowInsets` and the
+/// accessibility value.
 struct TitledInfoRow<Lead: View, Badge: View>: View {
     let title: String
     var titleWeight = Font.Weight.regular
@@ -63,7 +59,6 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
             titleLine
             infoLine
         }
-        .themedRowText()
     }
 
     private var isAccessibilitySize: Bool { dynamicTypeSize.isAccessibilitySize }
@@ -121,14 +116,11 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
         }
     }
 
-    @ViewBuilder private func leadingText(_ text: String) -> some View {
-        switch info.leadingRole {
-        case .counter: Text(text).themedCounter().accessibilityLabel(info.leadingSpoken ?? text)
-        case .meta: Text(text).themedMeta().accessibilityLabel(info.leadingSpoken ?? text)
-        }
+    private func leadingText(_ text: String) -> some View {
+        Text(text).accessibilityLabel(info.leadingSpoken ?? text)
     }
 
-    private func trailingText(_ text: String) -> some View { Text(text).themedMeta() }
+    private func trailingText(_ text: String) -> some View { Text(text) }
 }
 
 /// A row title's font: `style` when a caller gives one, else the density's (#1677).

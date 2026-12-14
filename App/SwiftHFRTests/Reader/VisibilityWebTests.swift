@@ -29,9 +29,9 @@ struct VisibilityWebTests: ReaderWebTesting {
     }
 
     private func show(
-        _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false, gallery: Bool = false
+        _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false
     ) async -> (ReaderWebController, ReaderWebRecorder) {
-        let (controller, recorder) = makeController(transport: imageTransport(), gallery: gallery)
+        let (controller, recorder) = makeController(transport: imageTransport())
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
         let options = ReaderRenderOptions(showsSignatures: showsSignatures, visibility: policy)
         controller.show(ReaderDocument(
@@ -214,50 +214,6 @@ struct VisibilityWebTests: ReaderWebTesting {
         _ = try await evaluate("document.querySelector('article.blocked summary').click(); return true;", controller)
         #expect(try await evaluate(hidden, controller) as? Bool == true)
         #expect((try await evaluate("return document.querySelectorAll('details').length;", controller) as? NSNumber)?.intValue == 1)
-    }
-
-    @Test func ownAndAllowlistedMessagesAreTintedBarredAndRingedWithTheirColours() async throws {
-        let policy = VisibilityPolicy(ownPseudo: "moi", allowlist: ["Ami"])
-        let (controller, _) = await show(
-            [plain("moi", 2, avatar: true), plain("Ami", 3, avatar: true), plain("Inconnu", 4)], policy: policy, gallery: true
-        )
-        #expect(await settled(controller))
-        let tints = try await evaluate(
-            """
-            const probe = (value) => { const span = document.createElement('span'); span.style.color = value;
-              document.body.append(span); return getComputedStyle(span).color; };
-            const mixed = (name, percent) => { const span = document.createElement('span');
-              span.style.backgroundColor = `color-mix(in srgb, var(${name}) ${percent}%, transparent)`;
-              document.body.append(span); return getComputedStyle(span).backgroundColor; };
-            const style = (selector, part) => getComputedStyle(document.querySelector('article' + selector + ' ' + part));
-            return {
-              actionColor: probe('var(--action)'), meBar: probe('var(--me-bar)'), loveBorder: probe('var(--love-border)'),
-              meContent: [style('.me', '.content').backgroundColor === mixed('--action', 3), style('.me', '.content').borderLeftColor],
-              meHeader: [style('.me', '.header').borderLeftWidth, style('.me', '.header').borderLeftColor],
-              meAvatar: [style('.me', '.avatar').borderLeftWidth, style('.me', '.avatar').borderLeftColor],
-              loveAvatar: [style('.whitelist', '.avatar').borderLeftWidth, style('.whitelist', '.avatar').borderLeftColor],
-              loveContent: [style('.whitelist', '.content').backgroundColor === mixed('--love', 40),
-                style('.whitelist', '.content').borderLeftColor],
-              loveHeader: [style('.whitelist', '.header').backgroundColor === mixed('--love', 40),
-                style('.whitelist', '.header').borderLeftColor],
-              meHeaderTint: style('.me', '.header').backgroundColor === mixed('--action', 3),
-              plainContent: style(':not(.me):not(.whitelist):not(.blocked)', '.content').borderLeftWidth
-            };
-            """, controller
-        ) as? [String: Any]
-        let (action, meBar) = (tints?["actionColor"] as? String, tints?["meBar"] as? String)
-        let love = tints?["loveBorder"] as? String
-        #expect((tints?["meContent"] as? [Any])?.first as? Bool == true)
-        #expect((tints?["meContent"] as? [Any])?.last as? String == meBar)
-        #expect(tints?["meHeaderTint"] as? Bool == true)
-        #expect((tints?["meHeader"] as? [String]) == ["2px", meBar ?? ""])
-        #expect((tints?["loveContent"] as? [Any])?.first as? Bool == true)
-        #expect((tints?["loveContent"] as? [Any])?.last as? String == love)
-        #expect((tints?["loveHeader"] as? [Any])?.first as? Bool == true)
-        #expect((tints?["loveHeader"] as? [Any])?.last as? String == love)
-        #expect((tints?["meAvatar"] as? [String]) == ["2px", action ?? ""])
-        #expect((tints?["loveAvatar"] as? [String]) == ["2px", love ?? ""])
-        #expect(tints?["plainContent"] as? String == "0px")
     }
 
     @Test func anOpenedBlockedMessageKeepsItsMarginsAndItsBottomPadding() async throws {

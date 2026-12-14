@@ -32,7 +32,7 @@ enum ListLook: Sendable, Equatable {
     /// unselected classic row keeps the card's own background; the dense look's clear row stays clear. Legacy's split-view
     /// topic row is a solid `actionTintColor` rounded rectangle with white text (`Common.swift:3669-3676`, `:3372-3392` @ 87fe0d1c),
     /// so the light tint is the operator's decision, not a port.
-    /// `cardFill` is the classic card's colour where the light style tints it (« Doux », #1221); nil keeps the system's.
+    /// `cardFill` is the classic card's colour where legacy's palette sets one (`legacyListFill`); nil keeps the system's.
     func rowBackground(isSelected: Bool, scheme: ColorScheme, contrast: ColorSchemeContrast, cardFill: Color? = nil) -> Color? {
         if isSelected { return Color.accentColor.opacity(Self.selectedStrength(scheme: scheme, contrast: contrast)) }
         return self == .dense ? DenseListLook.rowBackground : cardFill
@@ -44,8 +44,8 @@ enum ListLook: Sendable, Equatable {
         min(RowTint.strength(scheme: scheme, contrast: contrast) * 2, maxSelectedStrength)
     }
 
-    /// The light fill of a row being tapped in a stack (#1679): the system's own fill colour, in every look and theme, so a custom
-    /// row background (dense, gallery themes, « Doux ») does not hide the tap's feedback.
+    /// The light fill of a row being tapped in a stack (#1679): the system's own fill colour, in every look, so a custom row
+    /// background (dense, legacy's palette) does not hide the tap's feedback.
     static let pressedRowBackground = Color(uiColor: .systemFill)
 
     /// The most opaque a selection tint gets: 30 %, dark mode and Increase Contrast included.
@@ -69,7 +69,6 @@ extension EnvironmentValues {
 /// for the system's), so switching the look keeps the list's identity: no reload, no lost scroll position (#1107).
 private struct ListLookModifier: ViewModifier {
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
-    @Environment(\.screenPaintsLists) private var painted
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
     /// Legacy's palette on this list (Catégories, Favoris, category lists; the other lists have none in legacy).
@@ -79,41 +78,31 @@ private struct ListLookModifier: ViewModifier {
         let look = ListLook.current(experimental)
         // Legacy's list background at the brightness slider (`Common.swift:833-843` @ 87fe0d1c); nil leaves the system's.
         let legacyBackground = legacyPalette && look == .classic ? appearance.legacyListFill(.background, scheme: scheme) : nil
-        // EXPERIMENTAL(denseRows, #1107): the dense look replaces the grouped background by the plain list's, unless a theme or
-        // a dark style already paints the screen behind the list. The classic value is the one `AppScreenBackground` set (hidden
-        // where it paints, the system's elsewhere), so the classic look is unchanged.
-        let hidesBackground = painted || look == .dense || legacyBackground != nil
+        // EXPERIMENTAL(denseRows, #1107): the dense look replaces the grouped background by the plain list's. The classic look
+        // keeps the system's.
+        let hidesBackground = look == .dense || legacyBackground != nil
         content
             .listStyle(.insetGrouped)
             .scrollContentBackground(hidesBackground ? .hidden : .automatic)
-            .background(look == .dense && !painted ? DenseListLook.plainBackground : (legacyBackground ?? Color.clear))
+            .background(look == .dense ? DenseListLook.plainBackground : (legacyBackground ?? Color.clear))
             .densityListMargins()
             .environment(\.listLook, look)
             .environment(\.listUsesLegacyPalette, legacyPalette)
     }
 }
 
-/// The background of the rows: the card's in the classic look (the system's, or « Doux »'s warm one in light, #1221).
+/// The background of the rows: the card's in the classic look (the system's, or legacy's palette, #1846).
 private struct ListLookRows: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
     @Environment(\.listUsesLegacyPalette) private var legacyPalette
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if appearance.listColors != nil {
-            // #842: a gallery theme's rows, in this look (`themedListRow`).
-            content.themedListRow()
-        } else {
-            // EXPERIMENTAL(denseRows, #1107): the dense look's clear row replaces the card's background.
-            content
-                .listRowBackground(
-                    look == .dense
-                        ? DenseListLook.rowBackground
-                        : appearance.lightCardFill(scheme) ?? (legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
-                )
-                .lightStyleSeparators()
-        }
+    func body(content: Content) -> some View {
+        // EXPERIMENTAL(denseRows, #1107): the dense look's clear row replaces the card's background.
+        content.listRowBackground(
+            look == .dense ? DenseListLook.rowBackground : (legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
+        )
     }
 }
 
@@ -121,7 +110,6 @@ private struct ListLookRows: ViewModifier {
 /// row would hide the list's selection, and the classic look's system fill is solid.
 struct ListLookRow: ViewModifier {
     let isSelected: Bool
-    var isAlternate = false
     @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
@@ -142,36 +130,24 @@ struct ListLookRow: ViewModifier {
         static func of(isSelected: Bool, transient: Bool) -> Selection {
             isSelected ? (transient ? .pressed : .tint) : .none
         }
-
-        /// What `themedListRow(isSelected:isPressed:)` is given for this selection: the tint is `isSelected`, the press fill `isPressed`.
-        var themedFlags: (isSelected: Bool, isPressed: Bool) { (self == .tint, self == .pressed) }
     }
 
-    @ViewBuilder func body(content: Content) -> some View {
+    func body(content: Content) -> some View {
         let selection = Selection.of(isSelected: isSelected, transient: selectionIsTransient)
-        if appearance.listColors != nil {
-            // #842: a gallery theme's row and selection, in this look (`themedListRow`).
-            content.themedListRow(
-                isSelected: selection.themedFlags.isSelected, isAlternate: isAlternate, isPressed: selection.themedFlags.isPressed
+        // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
+        // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
+        // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
+        // that is for its solid fill. On the light tint, and on the press fill, the text keeps its normal colours.
+        content
+            .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
+            .listRowBackground(
+                selection == .pressed
+                    ? ListLook.pressedRowBackground
+                    : look.rowBackground(
+                        isSelected: isSelected, scheme: scheme, contrast: contrast,
+                        cardFill: legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil
+                    )
             )
-        } else {
-            // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
-            // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
-            // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
-            // that is for its solid fill. On the light tint, and on the press fill, the text keeps its normal colours.
-            content
-                .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
-                .listRowBackground(
-                    selection == .pressed
-                        ? ListLook.pressedRowBackground
-                        : look.rowBackground(
-                            isSelected: isSelected, scheme: scheme, contrast: contrast,
-                            cardFill: appearance.lightCardFill(scheme)
-                                ?? (legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
-                        )
-                )
-                .lightStyleSeparators()
-        }
     }
 }
 
@@ -188,8 +164,8 @@ extension View {
     func listLookRows() -> some View { modifier(ListLookRows()) }
 
     /// The background of a row of a list with a selection (Catégories, the topic lists, Messages): the selected row keeps a
-    /// highlight in the dense look (#1107, iPad columns). `isAlternate` marks every other row for the table look (LOT-193).
-    func listLookRow(isSelected: Bool, isAlternate: Bool = false) -> some View {
-        modifier(ListLookRow(isSelected: isSelected, isAlternate: isAlternate))
+    /// highlight in the dense look (#1107, iPad columns).
+    func listLookRow(isSelected: Bool) -> some View {
+        modifier(ListLookRow(isSelected: isSelected))
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// EXPERIMENTAL(denseRows, #1107): the dense look of every list (`ListLook.dense`), the edge-to-edge look of a plain list: no card,
-/// the rows on the plain list's background (or the theme's) from one side to the other, a highlighted row a pill 4 pt from the
+/// the rows on the plain list's background from one side to the other, a highlighted row a pill 4 pt from the
 /// edge (`RowTint.edgeGap`). The rows keep the density's insets (`ListDensity.rowInsets`).
 enum DenseListLook {
     /// Outer side margin of the list: none, the rows reach the safe-area edge.
@@ -26,18 +26,12 @@ enum DenseListLook {
 }
 
 /// EXPERIMENTAL(denseRows, #1107): the large-title row in the dense look: no band behind it, the title on the list's background.
-/// The classic look keeps the system's card behind the title, or « Doux »'s warm one in light (#1221). Under a gallery theme the row is
-/// clear in both looks (#1125): the title is drawn on the screen's `background`, the only pair its contrast rule checks, never
-/// on the card or on `surface` that `listLookRows()` paints the other rows.
+/// The classic look keeps the system's card behind the title.
 private struct DenseTitleRow: ViewModifier {
     @Environment(\.listLook) private var look
-    @Environment(\.themeAppearance) private var appearance
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        // « Doux » (#1221): the classic card behind the title is the rows' warm white, not the system's.
-        let clear = look == .dense || appearance.listColors != nil
-        content.listRowBackground(clear ? DenseListLook.rowBackground : appearance.lightCardFill(scheme))
+        content.listRowBackground(look == .dense ? DenseListLook.rowBackground : nil)
     }
 }
 

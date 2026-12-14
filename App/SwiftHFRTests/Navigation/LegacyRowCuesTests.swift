@@ -40,10 +40,4 @@ struct LegacyRowCuesTests {
         #expect(tint <= 0.30)
         #expect(LegacyRowCues.selectedRowOverridesColours == false)
     }
-
-    @Test("Under a gallery theme the pin is the theme's token, never legacy's red; under Legacy the theme has none")
-    func themedPin() throws {
-        let legacy = ThemeAppearance.standard
-        #expect(legacy.themeVariants == nil && legacy.themePin == nil)
-    }
 }

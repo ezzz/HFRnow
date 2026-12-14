@@ -22,7 +22,7 @@ struct OfflineTopicsView: View {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 if let message = model.errorMessage {
-                    Section { ThemedRows { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.themedError) } }
+                    Section { ThemedRows { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.red) } }
                 }
                 if model.topics.isEmpty, model.hasLoaded {
                     ContentUnavailableView(
@@ -36,7 +36,7 @@ struct OfflineTopicsView: View {
                 }
                 ThemedRows {
                     ForEach(model.topics, id: \.topic) { topic in
-                        Button { opened = OfflineReaderTarget(topic: topic) } label: { OfflineTopicRow(topic: topic).themedRowText() }
+                        Button { opened = OfflineReaderTarget(topic: topic) } label: { OfflineTopicRow(topic: topic) }
                             .buttonStyle(.plain)
                             .swipeActions {
                                 Button("Supprimer", role: .destructive) { Task { await model.remove(topic) } }

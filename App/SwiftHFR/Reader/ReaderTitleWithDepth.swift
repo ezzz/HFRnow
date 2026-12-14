@@ -1,8 +1,8 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (`toolbarStackIndicatorView`, `toolbarTitleView`) @ 87fe0d1c (`3476-3488`; `3410-3440`
-// @ 2fe43da3, `602b900e`). Differences: the capsule is filled and labelled with the app's badge colours (4.5:1, a theme's `unread` /
-// `onUnread`), not legacy's palette tint with white text; its sizes follow the app's type scale; the title keeps the system inline
+// @ 2fe43da3, `602b900e`). Differences: the capsule is filled and labelled with the app's badge colours (4.5:1), not
+// legacy's palette tint with white text; its sizes follow the app's type scale; the title keeps the system inline
 // title's size (legacy sets it in caption2 bold); legacy's loading spinner stays in the reader's own state overlay; the "back to root"
 // button legacy dropped at `602b900e` is not ported (#682). #1831 adds the « Page x / y » line under it (`MessagesView.swift:5483-5488`
 // @ 87fe0d1c; same look as the lists, GAP row through the PR's ledger) and a tap that opens the page sheet (operator, 2026-12-09).
@@ -60,7 +60,6 @@ enum ReaderTitleLine {
 /// The small capsule « ‹ N », shown from depth 1.
 struct ReaderStackDepthCapsule: View {
     let depth: Int
-    @Environment(\.themeAppearance) private var appearance
 
     /// What VoiceOver says for `depth`; nil when no capsule shows (legacy `"\(navigationDepth) affichage de messages empilé"`).
     static func accessibilityLabel(depth: Int) -> String? {
@@ -69,8 +68,8 @@ struct ReaderStackDepthCapsule: View {
 
     var body: some View {
         if let label = Self.accessibilityLabel(depth: depth) {
-            let fill = appearance.themeColor(\.unread).map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeFill)
-            let onFill = appearance.themeColor(\.onUnread).map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeText)
+            let fill = AccessibleColors.color(.badgeFill)
+            let onFill = AccessibleColors.color(.badgeText)
             HStack(spacing: 2) {
                 Image(systemName: "chevron.backward").imageScale(.small).fontWeight(.bold)
                 Text("\(depth)").fontWeight(.bold).monospacedDigit()

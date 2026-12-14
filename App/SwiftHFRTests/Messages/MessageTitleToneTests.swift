@@ -8,7 +8,7 @@ import UIKit
 /// on the list's backgrounds, measured on the system colours of every theme the MP list has.
 @MainActor
 struct MessageTitleToneTests {
-    /// Light and dark, with and without Increase Contrast. LOT-122's darker dark and OLED black are not in the app yet, and
+    /// Light and dark, with and without Increase Contrast. LOT-122's darker dark and OLED black went with #1900, and
     /// the classic and modern styles are the reader's (`ThemeStyle`): neither reaches the MP list.
     struct Theme: CustomTestStringConvertible, Sendable {
         let dark: Bool

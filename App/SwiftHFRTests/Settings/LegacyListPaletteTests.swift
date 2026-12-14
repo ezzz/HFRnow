@@ -52,28 +52,19 @@ struct LegacyListPaletteTests {
         #expect(row <= 1)
     }
 
-    /// A fill is drawn only under Legacy, in dark, in the standard dark style, off 100 % (head rows: at every value); else the system's.
-    @Test func fillIsSetOnlyWhereLegacyDrawsIt() throws {
+    /// A fill is drawn only in dark, off 100 % (head rows: at every value); else the system's.
+    @Test func fillIsSetOnlyWhereLegacyDrawsIt() {
         for surface in ThemeAppearance.LegacyListSurface.allCases {
             #expect(appearance(brightness: 0.5).legacyListFill(surface, scheme: .dark) != nil)
             #expect(appearance(brightness: 1.5).legacyListFill(surface, scheme: .dark) != nil)
             // 100 % is the system's for the background and the card; the head rows keep their elevated fill.
             #expect((appearance(brightness: 1).legacyListFill(surface, scheme: .dark) != nil) == (surface == .elevatedRow))
             #expect(appearance(brightness: 0.5).legacyListFill(surface, scheme: .light) == nil)
-            for style in [DarkStyle.darker, .oled] {
-                var other = appearance(brightness: 0.5)
-                other.darkStyle = style
-                #expect(other.legacyListFill(surface, scheme: .dark) == nil)
-            }
-            let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
-            var gallery = appearance(brightness: 0.5)
-            gallery.themeVariants = theme.variants
-            #expect(gallery.legacyListFill(surface, scheme: .dark) == nil)
         }
     }
 
-    /// The head rows' fill (`LegacyHeadRow`) is the scaled elevated surface in dark, at 100 % too, the system's in light, and none
-    /// under a gallery theme. Without the wiring (the system's colour in dark) the first two expectations fail.
+    /// The head rows' fill (`LegacyHeadRow`) is the scaled elevated surface in dark, at 100 % too, and the system's in light.
+    /// Without the wiring (the system's colour in dark) the first two expectations fail.
     @Test func headRowsTakeTheScaledElevatedFill() throws {
         let dimmed = appearance(brightness: 0.5)
         let scaled = try #require(dimmed.legacyListFill(.elevatedRow, scheme: .dark))
@@ -81,10 +72,6 @@ struct LegacyListPaletteTests {
         #expect(dimmed.legacyHeadFill(.dark) != dimmed.legacyHeadBackground, "dark must not stay the system's colour")
         #expect(appearance(brightness: 1).legacyHeadFill(.dark) == appearance(brightness: 1).legacyListFill(.elevatedRow, scheme: .dark))
         #expect(dimmed.legacyHeadFill(.light) == dimmed.legacyHeadBackground)
-        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
-        var gallery = dimmed
-        gallery.themeVariants = theme.variants
-        #expect(gallery.legacyHeadFill(.dark) == nil)
     }
 }
 

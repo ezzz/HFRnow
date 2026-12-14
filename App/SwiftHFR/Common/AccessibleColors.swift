@@ -67,21 +67,17 @@ enum AccessibleColors {
     static var errorText: Color { color(.errorText) }
 }
 
-/// A count capsule ("3", "non lu") that reads at 4.5:1: filled, or outlined for the quieter state (#646). A gallery theme
-/// (LOT-188) fills it with its `unread` and `onUnread` tokens (THEMES.md §3, 4.5:1 by its contrast test); the outlined state
-/// is drawn in the theme's `badgeOutline` (its token, else these colours), which its contrast test checks on its rows (#842,
-/// #1659).
+/// A count capsule ("3", "non lu") that reads at 4.5:1: filled, or outlined for the quieter state (#646).
 struct BadgeCapsule: View {
     let text: String
     var isBold = false
     /// The quieter state: the fill colour as text and outline on the row's own background.
     var isOutlined = false
-    @Environment(\.themeAppearance) private var appearance
 
     var body: some View {
-        let fill = appearance.themeColor(\.unread).map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeFill)
-        let onFill = appearance.themeColor(\.onUnread).map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeText)
-        let outline = appearance.themeBadgeOutline.map { Color(uiColor: $0) } ?? AccessibleColors.color(.badgeFill)
+        let fill = AccessibleColors.color(.badgeFill)
+        let onFill = AccessibleColors.color(.badgeText)
+        let outline = AccessibleColors.color(.badgeFill)
         Text(text)
             .scaledFont(.caption2)
             .fontWeight(isBold ? .bold : .regular)
@@ -98,7 +94,7 @@ struct StatusLabel: View {
     let symbol: String
     let tint: AnyShapeStyle
 
-    /// `tint` colours the icon only: a colour, or a theme-aware style such as `.accessibleError` (#1659).
+    /// `tint` colours the icon only: a colour, or a style such as `AccessibleColors.errorText` (#1659).
     init(text: String, symbol: String, tint: some ShapeStyle) {
         self.text = text
         self.symbol = symbol

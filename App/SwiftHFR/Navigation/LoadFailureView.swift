@@ -16,10 +16,10 @@ struct LoadFailureView: View {
             switch error.action(canRelogin: relogin != nil) {
             case .retry:
                 Button(FailureAction.retry.title) { Task { await retry() } }
-                    .appProminentButtonStyle()
+                    .buttonStyle(.borderedProminent)
             case .relogin:
                 Button(FailureAction.relogin.title) { relogin?() }
-                    .appProminentButtonStyle()
+                    .buttonStyle(.borderedProminent)
             }
         }
     }

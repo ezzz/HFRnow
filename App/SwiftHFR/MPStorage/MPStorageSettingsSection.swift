@@ -43,7 +43,7 @@ struct MPStorageSettingsRows: View {
         if model.status == .working {
             ProgressView().frame(maxWidth: .infinity)
         } else if case .failed(let message) = model.status {
-            Text(message).scaledFont(.footnote).foregroundStyle(.themedError)
+            Text(message).scaledFont(.footnote).foregroundStyle(.red)
         }
         if model.copyIsUnreadable, model.status != .working {
             UnreadableDataRecoveryButton(content: "les données du stockage MP") { await model.discardUnreadableCopy() }

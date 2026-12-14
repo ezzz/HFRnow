@@ -5,8 +5,8 @@ import HFRStorage
 import Testing
 import UIKit
 
-/// #1808: the column the system lays the reader's bar items in (`\.barsInSideColumn`) takes the reader page's own background, in
-/// every bundled theme and both appearances, and nothing changes where the bars are not in a side column.
+/// #1808: the column the system lays the reader's bar items in (`\.barsInSideColumn`) takes the reader page's own background, at
+/// every dark brightness and in both appearances, and nothing changes where the bars are not in a side column.
 @MainActor
 struct ReaderSideColumnTests {
     private static func components(_ color: UIColor, dark: Bool) -> [CGFloat] {
@@ -16,20 +16,16 @@ struct ReaderSideColumnTests {
         return [red, green, blue, alpha]
     }
 
-    /// Every theme of the gallery, selected the way the settings do (Legacy included).
+    /// The app's theme at three dark brightnesses, as the settings set it.
     private static func appearances() -> [(id: String, appearance: ThemeAppearance)] {
-        ThemeCatalog.bundled.themes.map { theme in
-            let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: .bundled)
-            model.select(theme)
-            return (theme.id, model.appearance)
+        [0.0, 1.0, 1.5].map { brightness in
+            let model = ThemeSettingsModel(store: InMemorySettingsStore())
+            model.darkBrightness = brightness
+            return ("brightness \(brightness)", model.appearance)
         }
     }
 
-    @Test func theBundledThemesAreFound() {
-        #expect(Self.appearances().count >= 5, "Legacy, Swift, Rétro and the OG themes")
-    }
-
-    @Test func theSideColumnIsTheReaderPageBackgroundForEveryBundledTheme() {
+    @Test func theSideColumnIsTheReaderPageBackgroundAtEveryBrightness() {
         for (id, appearance) in Self.appearances() {
             let fill = ReaderSideColumn.fill(appearance, barsInSideColumn: true)
             for dark in [false, true] {
@@ -38,17 +34,6 @@ struct ReaderSideColumnTests {
                     "\(id) \(dark ? "dark" : "light")"
                 )
             }
-        }
-    }
-
-    /// The legacy dark styles and the « Doux » light style are not gallery themes: they set the page's colour too.
-    @Test func theSideColumnFollowsLegacysStylesToo() {
-        var oled = ThemeAppearance.standard
-        oled.darkStyle = .oled
-        for appearance in [ThemeAppearance.standard, oled] {
-            let fill = ReaderSideColumn.fill(appearance, barsInSideColumn: true)
-            #expect(fill != nil)
-            #expect(fill.map { Self.components($0, dark: true) } == Self.components(appearance.readerBackground, dark: true))
         }
     }
 

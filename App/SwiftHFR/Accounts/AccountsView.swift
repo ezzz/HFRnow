@@ -84,7 +84,6 @@ struct AccountsView: View {
             switch problem {
             case .corrupted:
                 Button("Effacer les comptes enregistrés", role: .destructive) { confirmErase = true }
-                    .themedDestructive()
             case .unavailable:
                 Button("Réessayer") { Task { await accounts.retryRestore() } }
                     .disabled(accounts.isRestoring)
@@ -151,7 +150,9 @@ struct AccountRowView: View {
                         if let status = AccountRowView.statusText(row.status, expiry: row.sessionExpiry) {
                             Text(status)
                                 .scaledFont(.footnote)
-                                .foregroundStyle(row.status == .expired ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(Color.secondary))
+                                .foregroundStyle(
+                                    row.status == .expired ? AnyShapeStyle(AccessibleColors.errorText) : AnyShapeStyle(Color.secondary)
+                                )
                         }
                     }
                     Spacer(minLength: 0)

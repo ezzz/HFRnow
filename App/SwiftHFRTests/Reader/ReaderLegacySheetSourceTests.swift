@@ -56,7 +56,7 @@ struct ReaderLegacySheetSourceTests {
         let sheet = try Self.legacySheet()
         let selectors = Self.selectors(of: sheet)
         #expect(!selectors.isEmpty)
-        // Legacy removes `data-app-theme` (THEMES.md §3): no other theme sees one of these rules.
+        // The scope is kept for its specificity alone (nothing sets `data-app-theme` since #1900; #1902 folds the sheets).
         for selector in selectors {
             for part in selector.split(separator: ",") {
                 let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines)

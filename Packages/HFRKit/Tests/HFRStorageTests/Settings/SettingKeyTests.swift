@@ -4,25 +4,10 @@ import Testing
 @testable import HFRStorage
 
 @Suite struct SettingKeyTests {
-    @Test func theDarkStyleIsReadFromItsKeyAndAnUnknownValueKeepsTheDefault() {
-        #expect(InMemorySettingsStore(["theme_dark_style": .int(2)]).value(for: SettingKey.darkStyle) == .oled)
-        #expect(InMemorySettingsStore(["theme_dark_style": .string("1")]).value(for: SettingKey.darkStyle) == .darker)
-        #expect(InMemorySettingsStore(["theme_dark_style": .int(9)]).value(for: SettingKey.darkStyle) == .standard)
-    }
-
-    /// LOT-188: the theme id is read as stored, an id no bundled theme has included (the app reads it as Legacy, the store keeps it).
-    @Test func theThemeIDIsReadAsStored() {
-        #expect(InMemorySettingsStore(["theme_id": .string("gone")]).value(for: SettingKey.themeID) == "gone")
-        #expect(InMemorySettingsStore(["theme_id": .string("")]).value(for: SettingKey.themeID) == nil)
-        let store = InMemorySettingsStore()
-        store.set("swift", for: SettingKey.themeID)
-        #expect(store.value(for: SettingKey.themeID) == "swift")
-    }
-
     @Test func keysAreUniqueAndKeepTheirLegacyNames() {
         #expect(Set(SettingKey.allKeys).count == SettingKey.allKeys.count)
-        // Legacy names, plus the keys added by the port (`mp_list_display`, LOT-171, `theme_id`, LOT-188, the two app-lock
-        // keys, LOT-173 have no legacy counterpart).
+        // Legacy names, plus the keys added by the port (`mp_list_display`, LOT-171, the two app-lock keys, LOT-173) have no
+        // legacy counterpart.
         let legacy: Set = [
             "vos_sujets", "sujets_avec_cat", "favorites_auto_refresh", "compact_mode", "tabbar_minimize_on_scroll",
             "text_size_scale", "haptics", "landscape_mode", "icon", "auto_theme", "theme", "theme_style",
@@ -33,7 +18,7 @@ import Testing
             "mp_badge_enabled", "recherche_categorie", "rehost_use_link", "rehost_resize_before_upload",
             "HFRswiftStartupScreen", "open_links_in_default_browser", "text_size_percent",
             "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "mp_list_display", "reply_button_behavior",
-            "theme_dark_style", "theme_light_style", "theme_id", "app_lock_enabled", "app_lock_grace_seconds",
+            "app_lock_enabled", "app_lock_grace_seconds",
             "HFRswiftGlobalTopicListFlag",
             // #903: the Réglages › Expérimental switches, new.
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
@@ -74,8 +59,6 @@ import Testing
         #expect(store.value(for: SettingKey.topicPageSwipe))
         #expect(store.value(for: SettingKey.dayActionColor) == nil)
         #expect(store.value(for: SettingKey.nightBrightness) == nil)
-        #expect(store.value(for: SettingKey.darkStyle) == .standard)
-        #expect(store.value(for: SettingKey.themeID) == nil)
         #expect(!store.value(for: SettingKey.hideBlocklistedPosts))
         #expect(store.value(for: SettingKey.quoteFilterExceptions) == .standard)
         #expect(store.value(for: SettingKey.quoteFilterMinimumCount) == 3)
@@ -108,8 +91,24 @@ import Testing
         store.setRawValue(.string("swift"), forKey: "season.noel.2026.previousThemeID")
         store.setRawValue(.bool(true), forKey: "event.fete-nationale.2026")
         #expect(!SettingKey.allKeys.contains { $0.hasPrefix("season.") || $0.hasPrefix("event.") })
-        #expect(store.value(for: SettingKey.themeID) == nil, "a seasonal theme's saved previous theme is not restored")
         #expect(store.value(for: SettingKey.autoTheme) == .system)
+    }
+
+    /// #1900: one rendering, Legacy's (`AppSettingsView.swift:421-466` @ 87fe0d1c has no gallery and no light or dark style). A
+    /// store an earlier build wrote still holds `theme_id`, `theme_dark_style` and `theme_light_style`: the catalogue lists none of
+    /// them and the theme settings that remain read as before.
+    @Test func theRemovedThemeKeysAreIgnored() {
+        let store = InMemorySettingsStore([
+            "theme_id": .string("og-clair"), "theme_dark_style": .int(2), "theme_light_style": .int(1), "defaults.look.v1": .bool(true),
+            "auto_theme": .int(0), "theme": .int(1), "theme_night_brightness": .double(0.5)
+        ])
+        for key in ["theme_id", "theme_dark_style", "theme_light_style", "defaults.look.v1"] {
+            #expect(!SettingKey.allKeys.contains(key), "\(key) is no longer a setting")
+            #expect(!SettingKey.syncedKeys.contains(key))
+        }
+        #expect(store.value(for: SettingKey.autoTheme) == .manual)
+        #expect(store.value(for: SettingKey.manualTheme) == .dark)
+        #expect(store.value(for: SettingKey.nightBrightness) == 0.5)
     }
 
     @Test(arguments: [
@@ -292,20 +291,5 @@ import Testing
         let store = InMemorySettingsStore()
         store.set(.read, for: SettingKey.topicListFlag)
         #expect(store.rawValue(forKey: "HFRswiftGlobalTopicListFlag") == .int(3))
-    }
-}
-
-@Suite struct LightStyleSettingTests {
-    /// #1213: `theme_light_style` is « Blanc » (0) when absent, and an unknown or unreadable value keeps that default (tolerant
-    /// decoding: a version that knows more styles may have written it).
-    @Test func theLightStyleIsReadFromItsKeyAndAnythingUnknownKeepsBlanc() {
-        #expect(InMemorySettingsStore().value(for: SettingKey.lightStyle) == .blanc)
-        #expect(InMemorySettingsStore(["theme_light_style": .int(1)]).value(for: SettingKey.lightStyle) == .doux)
-        #expect(InMemorySettingsStore(["theme_light_style": .string("1")]).value(for: SettingKey.lightStyle) == .doux)
-        #expect(InMemorySettingsStore(["theme_light_style": .int(7)]).value(for: SettingKey.lightStyle) == .blanc)
-        #expect(InMemorySettingsStore(["theme_light_style": .string("soft")]).value(for: SettingKey.lightStyle) == .blanc)
-        let store = InMemorySettingsStore()
-        store.set(LightStyle.doux, for: SettingKey.lightStyle)
-        #expect(store.value(for: SettingKey.lightStyle) == .doux)
     }
 }

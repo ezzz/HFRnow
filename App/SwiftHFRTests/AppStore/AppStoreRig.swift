@@ -6,8 +6,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1606: what every App Store screenshot shares: the real root models over fake data sources, the Swift theme in dark
-/// appearance, a window of the screenshot's size, and the PNG written to `APPSTORE_SHOT_DIR`. No network: the data sources are
+/// #1606: what every App Store screenshot shares: the real root models over fake data sources, the dark appearance,
+/// a window of the screenshot's size, and the PNG written to `APPSTORE_SHOT_DIR`. No network: the data sources are
 /// fakes and the reader is fed `AppStoreFixtures`' pages.
 @MainActor
 final class AppStoreRig {
@@ -31,10 +31,9 @@ final class AppStoreRig {
     )
 
     init(initial: SidebarDestination, favoriteCount: Int = 9) throws {
-        let catalog = ThemeCatalog.bundled
-        theme = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
-        theme.select(try #require(catalog.themes.first { $0.id == "swift" }))
-        theme.mode = .dark
+        theme = ThemeSettingsModel(store: InMemorySettingsStore())
+        theme.manualTheme = .dark
+        theme.autoTheme = .manual
 
         let data = FakeDataSource()
         data.forumHandler = { AppStoreFixtures.forumPage() }
@@ -85,7 +84,7 @@ final class AppStoreRig {
         return AppStoreFixtures.readerPage(topic: id, title: title, lastPage: topic.page, posts: posts)
     }
 
-    /// `view` with the app's own environment, as `SwiftHFRApp` builds it: the type scale, the Swift theme, the models.
+    /// `view` with the app's own environment, as `SwiftHFRApp` builds it: the type scale, the theme, the models.
     func themed<Content: View>(_ view: Content) -> some View {
         view
             .environment(accounts)

@@ -1,5 +1,6 @@
 # LOT-122 — Appearance: darker dark, OLED black, separators
 
+- **Status:** the dark styles (« Style du thème sombre ») removed by #1900 (parity reset, #1911): legacy has light and dark only; [THEMES.md](../THEMES.md) describes what ships.
 - **Module:** App (`Settings/ThemeAppearance.swift`, `ThemeSettingsModel.swift`, `ThemeSettingsView.swift`); engine: `DarkStyle` (HFRModels) and `SettingKey.darkStyle` (HFRStorage)
 - **Difficulty / model:** medium (Sonnet 5.5 author, Opus 5.5 review)
 - **Issue:** [#213](https://github.com/ezzz/HFRnow/issues/213) (umbrella FEAT-010 [#154](https://github.com/ezzz/HFRnow/issues/154), UXD-22, M4)

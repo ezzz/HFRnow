@@ -49,7 +49,7 @@ enum ContrastProbe {
 }
 
 /// What the earlier contrast suites did not vary (#1362): the header date of a classic message in light depends on the accent hue
-/// the user picks (and on « Doux »), and the quotes nested in tinted quotes sit on the sum of their tints, on any message.
+/// the user picks, and the quotes nested in tinted quotes sit on the sum of their tints, on any message.
 @MainActor
 @Suite(.serialized)
 struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {
@@ -95,11 +95,11 @@ struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {
         return seen
     }
 
-    private static func appearance(hue degrees: Double, lightStyle: LightStyle = .blanc) -> ThemeAppearance {
+    private static func appearance(hue degrees: Double) -> ThemeAppearance {
         let hue = degrees / 360
         return ThemeAppearance(
             dayAccent: ThemeAppearance.dayTint(hue: hue), nightAccent: ThemeAppearance.nightTint(hue: hue),
-            darkBrightness: ThemeAppearance.defaultDarkBrightness, lightStyle: lightStyle
+            darkBrightness: ThemeAppearance.defaultDarkBrightness
         )
     }
 
@@ -108,13 +108,11 @@ struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {
     func classicLightHeaderDateHoldsAAAtEveryHue(hue: Double) async {
         let selectors = ["article.message:not(.me) .header .date", "article.message.me .header .date"]
         let messages = [(author: "inconnu", html: "<p>texte</p>"), (author: "moi", html: "<p>texte</p>")]
-        for lightStyle in [LightStyle.blanc, .doux] {
-            let setting = Setting(style: .light, look: .classic, appearance: Self.appearance(hue: hue, lightStyle: lightStyle))
-            let seen = await measure(selectors, messages: messages, setting: setting, token: Int(hue) + 1)
-            guard let seen else { Issue.record("the reader did not answer"); return }
-            #expect(seen[0] >= 4.5, "plain header date, hue \(hue), style \(lightStyle): \(seen[0])")
-            #expect(seen[1] >= 4.5, "own header date, hue \(hue), style \(lightStyle): \(seen[1])")
-        }
+        let setting = Setting(style: .light, look: .classic, appearance: Self.appearance(hue: hue))
+        let seen = await measure(selectors, messages: messages, setting: setting, token: Int(hue) + 1)
+        guard let seen else { Issue.record("the reader did not answer"); return }
+        #expect(seen[0] >= 4.5, "plain header date, hue \(hue): \(seen[0])")
+        #expect(seen[1] >= 4.5, "own header date, hue \(hue): \(seen[1])")
     }
 
     private static func quote(_ kind: String, probe: String, inner: String = "") -> String {

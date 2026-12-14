@@ -8,46 +8,59 @@ import Testing
 @MainActor
 struct ThemeSettingsModelTests {
     @Test func emptyStoreShowsTheLegacyDefaults() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme())
-        #expect(model.mode == .system)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore())
+        // `AppSettingsView.swift:101-102` @ 87fe0d1c: « Automatique (iOS) », « Clair » kept for « Manuel ».
+        #expect(model.autoTheme == .system)
+        #expect(model.manualTheme == .light)
         #expect(model.preferredColorScheme == nil)
         #expect(abs(model.accentHue - 190.0 / 360.0) < 1e-9)
         #expect(model.darkBrightness == 1)
         #expect(model.appearance == .standard)
     }
 
+    /// `expected`: the scheme forced, « none » when following iOS.
     @Test(arguments: [
-        (AutoThemeMode.system.rawValue, 1, ThemeSettingsModel.Mode.system),
-        (AutoThemeMode.manual.rawValue, 0, ThemeSettingsModel.Mode.light),
-        (AutoThemeMode.manual.rawValue, 1, ThemeSettingsModel.Mode.dark)
+        (AutoThemeMode.system.rawValue, 1, "none"),
+        (AutoThemeMode.manual.rawValue, 0, "light"),
+        (AutoThemeMode.manual.rawValue, 1, "dark")
     ])
-    func theLegacyAppearanceKeysAreRead(autoTheme: Int, theme: Int, expected: ThemeSettingsModel.Mode) {
-        let store = InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(autoTheme), "theme": .int(theme)])
+    func theLegacyAppearanceKeysAreRead(autoTheme: Int, theme: Int, expected: String) {
+        let store = InMemorySettingsStore(["auto_theme": .int(autoTheme), "theme": .int(theme)])
         let model = ThemeSettingsModel(store: store)
-        #expect(model.mode == expected)
+        #expect(model.autoTheme.rawValue == autoTheme)
+        #expect(model.manualTheme.rawValue == theme)
+        let shown = switch model.preferredColorScheme {
+        case .light?: "light"
+        case .dark?: "dark"
+        default: "none"
+        }
+        #expect(shown == expected)
     }
 
     @Test func aManualThemeForcesItsSchemeAndSurvivesARelaunch() {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+        let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
-        model.mode = .dark
+        model.autoTheme = .manual
+        model.manualTheme = .dark
         #expect(model.preferredColorScheme == .dark)
         #expect(store.rawValue(forKey: "auto_theme") == .int(0))
         #expect(store.rawValue(forKey: "theme") == .int(1))
         // A relaunch reads the same store.
         #expect(ThemeSettingsModel(store: store).preferredColorScheme == .dark)
 
-        model.mode = .light
+        model.manualTheme = .light
         #expect(ThemeSettingsModel(store: store).preferredColorScheme == .light)
-        model.mode = .system
+        model.manualTheme = .dark
+        model.autoTheme = .system
         #expect(store.rawValue(forKey: "auto_theme") == .int(3))
         // Following iOS keeps the manual variant, as legacy did.
-        #expect(store.rawValue(forKey: "theme") == .int(0))
+        #expect(store.rawValue(forKey: "theme") == .int(1))
+        #expect(ThemeSettingsModel(store: store).manualTheme == .dark)
         #expect(ThemeSettingsModel(store: store).preferredColorScheme == nil)
     }
 
     @Test func storedLegacyColoursAndBrightnessAreShown() {
-        let store = InMemorySettingsStore.holdingLegacyTheme([
+        let store = InMemorySettingsStore([
             "theme_day_color_action": .string("{1.000, 0.350, 0.350, 1.000}"),
             "theme_night_color_action": .string("{0.200, 0.400, 0.600, 1.000}"),
             "theme_night_brightness": .double(0.4)
@@ -61,7 +74,7 @@ struct ThemeSettingsModelTests {
     }
 
     @Test func aHueChangeWritesBothAccentsInTheLegacyShape() {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+        let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
         model.accentHue = 0
         // Legacy: day = hue, s 0.65, b 1; night = hue, s 0.70, b 0.95.
@@ -71,7 +84,7 @@ struct ThemeSettingsModelTests {
     }
 
     @Test func outOfRangeValuesAreClampedBeforeTheyAreStored() {
-        let store = InMemorySettingsStore.holdingLegacyTheme(["theme_night_brightness": .double(9)])
+        let store = InMemorySettingsStore(["theme_night_brightness": .double(9)])
         let model = ThemeSettingsModel(store: store)
         #expect(model.darkBrightness == 1.5)
         model.darkBrightness = -2
@@ -82,25 +95,25 @@ struct ThemeSettingsModelTests {
     }
 
     @Test func creatingTheModelWritesNothing() {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+        let store = InMemorySettingsStore()
         _ = ThemeSettingsModel(store: store)
         for key in ["auto_theme", "theme", "theme_day_color_action", "theme_night_color_action", "theme_night_brightness"] {
             #expect(store.rawValue(forKey: key) == nil, "\(key)")
         }
     }
 
-    @Test func theDarkStyleDefaultsToStandardPersistsAndFeedsTheAppearance() {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
-        let model = ThemeSettingsModel(store: store)
-        #expect(model.darkStyle == .standard)
-        // Reading the model writes nothing, and the default appearance is the unchanged one.
-        #expect(store.rawValue(forKey: "theme_dark_style") == nil)
-        #expect(model.appearance == .standard)
-        model.darkStyle = .oled
-        #expect(store.rawValue(forKey: "theme_dark_style") == .int(2))
-        #expect(model.appearance.darkStyle == .oled)
-        #expect(ThemeSettingsModel(store: store).darkStyle == .oled)
-        model.darkStyle = .standard
-        #expect(ThemeSettingsModel(store: store).appearance == .standard)
+    /// #1900: one rendering. A store an earlier build wrote with a gallery theme, a dark style and a light style shows Legacy's
+    /// colours: those keys are not read, and nothing is written over them.
+    @Test func theRemovedThemeKeysReadAsLegacy() {
+        let removed: [String: SettingRawValue] = [
+            "theme_id": .string("og-clair"), "theme_dark_style": .int(2), "theme_light_style": .int(1)
+        ]
+        for (key, value) in removed {
+            let store = InMemorySettingsStore([key: value])
+            let model = ThemeSettingsModel(store: store)
+            #expect(model.appearance == .standard, "\(key)")
+            #expect(model.preferredColorScheme == nil, "\(key)")
+            #expect(store.rawValue(forKey: key) == value, "\(key) is left as it was")
+        }
     }
 }

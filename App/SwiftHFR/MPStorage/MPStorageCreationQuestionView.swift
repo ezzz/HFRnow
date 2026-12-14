@@ -22,7 +22,6 @@ struct MPStorageCreationQuestionView: View {
                     }
                 }
             }
-            .themedListScreen()
             .navigationTitle("Stockage MP")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
