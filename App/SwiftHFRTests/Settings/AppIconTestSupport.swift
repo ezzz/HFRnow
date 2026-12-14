@@ -21,16 +21,3 @@ final class FakeIconSwitcher: AlternateIconSwitching {
         alternateIconName = name
     }
 }
-
-/// A fixed Gregorian calendar and dates in it, so the date windows never depend on the machine's time zone.
-enum IconTestCalendar {
-    static let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
-        return calendar
-    }()
-
-    static func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .distantPast
-    }
-}

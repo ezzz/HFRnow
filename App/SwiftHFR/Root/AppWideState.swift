@@ -48,7 +48,7 @@ extension EnvironmentValues {
     @Entry var sharedPrivateMessageCounts: SharedPrivateMessageCounts?
 }
 
-/// Which window presents what a shared model raises (the dated-icon question, the import summary): one window each, as the
+/// Which window presents what a shared model raises (the import summary): one window each, as the
 /// seasonal arrival alert does (`SeasonalThemeModel.alert(for:)`). Without it every window would show the same alert.
 @MainActor
 @Observable

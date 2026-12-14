@@ -1,7 +1,6 @@
 import Foundation
 import HFRNetwork
 import HFRStorage
-import Observation
 import SwiftUI
 @testable import SwiftHFR
 import Testing
@@ -182,34 +181,6 @@ struct MultiWindowTests {
         #expect(one.unreadPrivateMessages == 0)
         #expect(two.unreadPrivateMessages == 0)
     }
-
-    // A window opened while the dated-icon question is on screen in another one must leave it alone: the check at launch clears
-    // the question first, which would dismiss the alert under the user's finger.
-    @Test func aSecondWindowDoesNotResetTheIconQuestionTheFirstShows() {
-        let calendar = IconTestCalendar.calendar
-        let store = InMemorySettingsStore(["icon": .string("noel-hfr"), "icon_previous": .string("blue")])
-        let model = AppIconSeasonModel(
-            store: store, switcher: FakeIconSwitcher(current: "Icon-NOEL-HFR"), calendar: calendar,
-            now: { IconTestCalendar.date(2026, 12, 27) }
-        )
-        model.checkOnceAtLaunch()
-        #expect(model.question != nil)
-        let touched = Touched()
-        withObservationTracking { _ = model.question } onChange: { touched.set() }
-        model.checkOnceAtLaunch()
-        #expect(!touched.value)
-        #expect(model.question?.dated == .noelHfr)
-    }
-}
-
-/// A flag the observation callback sets (it is `@Sendable`).
-private final class Touched: @unchecked Sendable {
-    private let lock = NSLock()
-    private var flag = false
-
-    var value: Bool { lock.withLock { flag } }
-
-    func set() { lock.withLock { flag = true } }
 }
 
 /// Records the steps of an `AppLifecycle`.

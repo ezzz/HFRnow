@@ -7,10 +7,6 @@ enum AlertVerbs {
     static let deleteMessage = "Supprimer"
     /// « Alerter les modérateurs par email ? ».
     static let prepareModeratorMail = "Préparer l’email"
-    /// « Revenir à l’icône précédente ? ».
-    static let revertSeasonalIcon = "Revenir"
-    /// The other answer to that question (cancel).
-    static let keepIcon = "Garder"
     /// « Sans stockage MP » (destructive): no MP storage is created.
     static let skipMPStorage = "Ne pas créer"
     /// « Déconnecter le compte courant ? » (destructive, #430).

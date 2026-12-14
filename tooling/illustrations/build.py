@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Build the theme / icon mockup boards (HTML) from tokens/themes.json, src/art.py and
-src/icons.py, then render them to JPEG with headless Chrome + sips (macOS).
+"""Build the theme mockup boards (HTML) from tokens/themes.json and src/art.py, then render them to JPEG with headless Chrome + sips (macOS).
 Usage: python3 src/build.py [board-id ...]"""
 import json, os, subprocess, sys, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import art, icons, math
+import art, math
 from png_art import img, silhouette_filter, png_defs, data_uri, size as png_size
 from art import INK, place
 
@@ -265,7 +264,7 @@ def b_swift():
              f'<li>Cartes opaques, rayon {ex["cardRadius"]}, contour 1 pt, ombre douce en clair seulement</li>'
              '<li>Deux halos radiaux diffus (violet en haut à gauche, rose en bas à droite)</li>'
              '<li>Accent indigo <code>#5B4BE0</code> (clair) / orchidée <code>#C26BF2</code> (sombre)</li>'
-             '<li>Dégradé aurora réservé aux petites surfaces (pastille non-lu, aperçu du sélecteur, icônes X-face dégradé)</li>'
+             '<li>Dégradé aurora réservé aux petites surfaces (pastille non-lu, aperçu du sélecteur)</li>'
              '<li>Chiffres en arrondi léger, Dynamic Type partout</li></ul>'
              '<div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;height:34px;border-radius:17px;background:linear-gradient(90deg,#5B4BFF,#B45CF0,#D9437F)"></div>'
              '<div style="flex:1;height:34px;border-radius:17px;background:linear-gradient(90deg,#5B4BFF,#B45CF0,#F0649A)"></div></div>'
@@ -390,39 +389,12 @@ def settings_screen_theme(tok, font, radius, retro):
     return f'<div style="height:{H-60}px;overflow:hidden">{body}</div>'
 
 
-def icon_html(svgstr, size, shadow=True):
-    return (f'<div style="width:{size}px;height:{size}px;border-radius:{size*0.2237:.1f}px;overflow:hidden;flex:none;'
-            f'{"box-shadow:0 1px 3px rgba(0,0,0,.25);" if shadow else ""}">{svgstr}</div>')
-
-
-def settings_screen_icon(tok, font, radius, retro):
-    out = (f'<div style="display:flex;align-items:center;padding:14px 4px 0;color:{tok["accentText"]};font-size:17px">‹ Réglages</div>'
-           f'<div class="title" style="color:{tok["title"]};padding-top:4px">Icône de l\'app</div>')
-    n = 0
-    for pack_id, pack_name, items in icons.PACKS:
-        cells = ""
-        for (iid, name, src, fn, win) in items:
-            if win and win[0] == "12-01":
-                continue
-            n += 1
-            sel = iid == "legacy-blue"
-            ring = f'box-shadow:0 0 0 2px {tok["surface"]},0 0 0 4.5px {tok["accentText"]};border-radius:13px;' if sel else ""
-            cells += (f'<div style="width:72px;text-align:center;font-size:10.5px;color:{tok["textPrimary"]};margin-bottom:8px">'
-                      f'<div style="display:inline-block;{ring}">{icon_html(fn("s" + iid.replace("-", "") + "x"), 56)}</div><div style="margin-top:4px;line-height:1.15">{esc(name)}</div></div>')
-        foot = "Noël : du 1er au 26 décembre." if pack_id == "season" else ""
-        out += (f'<div style="font-size:13px;color:{tok["sectionHeader"]};padding:14px 16px 6px;text-transform:uppercase">{pack_name}</div>'
-                f'<div class="card" style="background:{tok["surface"]};border-radius:{radius}px;padding:12px 6px 4px;display:flex;flex-wrap:wrap">{cells}</div>'
-                + (f'<div style="font-size:12.5px;color:{tok["textSecondary"]};padding:6px 16px 0">{foot}</div>' if foot else ""))
-    return f'<div style="height:{H-60}px;overflow:hidden">{out}</div>'
-
-
 def b_selector():
     body = '<div class="grid">' \
         + phone("legacy", "light", 0.528, screen=settings_screen_theme, label="Réglages › Thème", note="familles, aperçu clair/sombre, auteur, accent si Legacy ; état au 28/10 (Samain visible, Noël caché)") \
         + phone("legacy", "dark", 0.528, screen=settings_screen_theme, label="Réglages › Thème — sombre") \
-        + phone("legacy", "light", 0.528, screen=settings_screen_icon, label="Réglages › Icône de l'app", note="grille par pack ; saisonnières datées visibles seulement dans leur fenêtre") \
         + '</div>'
-    return page("Sélecteurs de thème et d'icône", "Pages dédiées ouvertes depuis Réglages. Clair/Sombre/Système est un réglage général, séparé du thème.", body, 1360)
+    return page("Sélecteur de thème", "Page dédiée ouverte depuis Réglages. Clair/Sombre/Système est un réglage général, séparé du thème.", body, 1360)
 
 
 def b_charter():
@@ -458,28 +430,6 @@ def _fit(name, bw, bh):
     k = min(bw / iw, bh / ih) * 0.92
     w, h = iw * k, ih * k
     return img(name, (bw - w) / 2, (bh - h) / 2, w)
-
-
-def b_icons(pack_id):
-    pack = [p for p in icons.PACKS if p[0] == pack_id][0]
-    _, pack_name, items = pack
-    large = "".join(f'<div style="width:250px;font-size:13px"><div style="display:flex;justify-content:center;background:#fff;border-radius:18px;padding:16px">'
-                    f'{icon_html(fn("L" + iid.replace("-", "")), 200)}</div><div style="margin-top:8px"><b>{esc(name)}</b> · <code>{iid}</code><br>'
-                    f'<span style="color:#555">{esc(src)}</span></div></div>' for (iid, name, src, fn, win) in items)
-    def strip(bg, fg):
-        cells = "".join(f'<div style="width:86px;text-align:center;color:{fg};font-size:11.5px">{icon_html(fn("h" + iid.replace("-", "") + bg[1:4]), 62, False)}'
-                        f'<div style="margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(name)}</div></div>' for (iid, name, src, fn, win) in items)
-        return f'<div style="background:{bg};border-radius:24px;padding:22px;display:flex;flex-wrap:wrap;gap:14px 10px;width:860px">{cells}</div>'
-    homes = ('<div style="display:flex;gap:26px;margin-top:30px">'
-             + strip("linear-gradient(160deg,#F4EEE6,#D9E4F2)", "#1d1d1f").replace("background:linear", "background:linear")
-             + strip("linear-gradient(160deg,#1B1F2E,#0B0C10)", "#ffffff") + '</div>'
-             '<p style="font-size:13px;color:#555;margin-top:10px">Écran d\'accueil clair et sombre, icônes à 62 px (≈ taille réelle iPhone). Les variantes dark / clear / tinted iOS 27 sont produites dans Icon Composer par le lot de génération (ICONS.md §1).</p>')
-    body = f'<div class="grid" style="gap:22px">{large}</div>{homes}'
-    sub = {"legacy": "Icônes de l'app legacy (PNG d'<code>origin/master</code>) + la nouvelle « Orange » (HFR blanc sur <code>orange-hfr</code> #F18F18, forum_logo.gif).",
-           "beta": "Icône bêta legacy et sa version redessinée : traits noirs sur rouge, traits légèrement plus épais.",
-           "xface": "Variations du smiley :o (redface) noir sur rouge.",
-           "season": "Pack saisons : Noël (01/12–26/12) et Halloween (01/10–31/10) datés ; printemps, été, hiver toute l'année."}[pack_id]
-    return page(f"Icônes — pack {pack_name}", sub, body, 1800)
 
 
 def hue_slider(h, tok, width=300, presets=True):
@@ -713,8 +663,6 @@ def b_blender_closeup():
 BOARDS = {
     "theme-legacy": b_legacy, "theme-og": b_og, "da-styles": b_da2, "da-closeup": b_da2_closeup, "blender-closeup": b_blender_closeup, "theme-swift": b_swift, "theme-retro": b_retro, "theme-noel": b_noel,
     "theme-samain": b_samain, "events": b_events, "selectors": b_selector, "style-charter": b_charter,
-    "icons-legacy": lambda: b_icons("legacy"), "icons-beta": lambda: b_icons("beta"),
-    "icons-xface": lambda: b_icons("xface"), "icons-season": lambda: b_icons("season"),
 }
 
 
@@ -725,9 +673,6 @@ def render(name, htmlstr, width):
     png = os.path.join(SRC, name + ".png")
     # tall window, then crop to content height measured by a second pass is overkill: use fixed heights per board
     height = {"style-charter": 1480, "blender-closeup": 1280, "da-styles": 3050, "da-closeup": 1180, "theme-legacy": 2140, "theme-og": 1420, "events": 2140, "selectors": 1100, "theme-retro": 1100}.get(name, 1100)
-    if name.startswith("icons-"):
-        rows = (len([p for p in icons.PACKS if p[0] == name[6:]][0][2]) + 5) // 6
-        height = 140 + rows * 310 + 330
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     f"--window-size={width + 80},{height}", f"--screenshot={png}", "file://" + hp],
                    check=True, capture_output=True)
@@ -742,34 +687,9 @@ def render(name, htmlstr, width):
     print(f"{name}.jpg {os.path.getsize(jpg)//1024} KB q{q}")
 
 
-def export_icons_1024():
-    d = os.path.join(OUT, "icons-1024")
-    os.makedirs(d, exist_ok=True)
-    for pack_id, pack_name, (iid, name, src, fn, win) in icons.all_icons():
-        if src.startswith("Icon-") or "legacy" in src and "new" not in src:
-            continue  # legacy PNGs already exist at origin/master
-        s = fn("x")
-        if iid == "beta-red":
-            s = icons.i_beta_red("x", small=False)
-        sp = os.path.join(d, iid + ".svg")
-        open(sp, "w").write(s)
-        hp = os.path.join(SRC, "icon-" + iid + ".html")
-        open(hp, "w").write(f'<!doctype html><html><body style="margin:0;width:1024px;height:1024px">{s}</body></html>')
-        png = os.path.join(d, iid + ".png")
-        subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--window-size=1024,1024",
-                        f"--screenshot={png}", "file://" + hp], check=True, capture_output=True)
-        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "85", png, "--out", os.path.join(d, iid + ".jpg")], check=True, capture_output=True)
-        os.remove(png)
-        os.remove(hp)
-    print("icons-1024 done")
-
-
 if __name__ == "__main__":
-    want = sys.argv[1:] or list(BOARDS) + ["icons1024"]
+    want = sys.argv[1:] or list(BOARDS)
     for n in want:
-        if n == "icons1024":
-            export_icons_1024()
-            continue
         hs = BOARDS[n]()
         width = int(hs.split('body style="width:')[1].split("px")[0]) - 80
         render(n, hs, width)
