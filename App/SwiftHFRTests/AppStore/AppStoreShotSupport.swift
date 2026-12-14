@@ -75,11 +75,21 @@ extension AppStoreRig {
         list.delegate?.collectionView?(list, didSelectItemAt: path)
     }
 
-    /// Scrolls the list that has the row labelled `label` until that row sits `top` points below the list's top edge.
+    /// Scrolls the list that has the row labelled `label` until that row sits `top` points below the list's top edge; a row below
+    /// the fold (Réglages' « Thème » section) is brought on screen a step at a time first, as `tapRow` does.
     func scroll(toRow label: String, top: CGFloat, in window: UIWindow) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
+        var tries = 0
         let done = await Self.wait(window) {
+            tries += 1
+            if tries > 10, tries.isMultiple(of: 5) {
+                for list in Self.lists(in: window) {
+                    let end = list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
+                    let step = list.contentOffset.y + list.bounds.height / 2
+                    list.setContentOffset(CGPoint(x: 0, y: min(step, max(end, 0))), animated: false)
+                }
+            }
             for list in Self.lists(in: window) {
                 for cell in list.visibleCells where HostedAccessibility.elements(under: cell).contains(where: {
                     $0.accessibilityLabel?.hasPrefix(label) == true

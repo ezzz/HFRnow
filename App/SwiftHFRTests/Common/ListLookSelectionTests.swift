@@ -37,8 +37,8 @@ struct ListLookSelectionTests {
 
     @Test func unselectedRowsKeepTheirBackground() {
         #expect(ListLook.classic.rowBackground(isSelected: false, scheme: .light, contrast: .standard) == nil)
-        // « Doux » (#1221): the classic card takes its warm fill; the dense row stays clear and a selected row keeps its tint.
-        let warm = Color(red: 0.98, green: 0.98, blue: 0.97)
+        // Legacy's list palette (#1846): the classic card takes its fill; the dense row stays clear and a selected row keeps its tint.
+        let warm = Color(red: 0.18, green: 0.18, blue: 0.20)
         let classic = ListLook.classic.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm)
         #expect(classic == warm)
         let dense = ListLook.dense.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm)
@@ -61,14 +61,6 @@ struct ListLookSelectionTests {
         #expect(Selection.of(isSelected: false, transient: false) == .none)
     }
 
-    /// What the themed row is given (#1679): the tint only for `.tint`, the press fill only for `.pressed`, neither for `.none`.
-    @Test func theThemedRowIsGivenTheTintOrThePressFillNeverBoth() {
-        typealias Selection = ListLookRow.Selection
-        #expect(Selection.tint.themedFlags == (isSelected: true, isPressed: false))
-        #expect(Selection.pressed.themedFlags == (isSelected: false, isPressed: true))
-        #expect(Selection.none.themedFlags == (isSelected: false, isPressed: false))
-    }
-
     /// The host decides, once: only `TabSplitWidth`'s compact class (the collapsed split) makes selection transient; the default
     /// everywhere else keeps the tint, so the sidebar root and the Duo's inner screen are unchanged.
     @Test func onlyTheCollapsedTabSplitMakesTheSelectionTransient() throws {
@@ -85,6 +77,6 @@ struct ListLookSelectionTests {
         let rowBody = try #require(look.range(of: "struct ListLookRow: ViewModifier")).upperBound
         #expect(look[rowBody...].contains("@Environment(\\.rowSelectionIsTransient)"))
         #expect(look[rowBody...].contains("Selection.of(isSelected: isSelected, transient: selectionIsTransient)"))
-        #expect(look[rowBody...].contains("isPressed: selection.themedFlags.isPressed"), "the themed row is given the press fill")
+        #expect(look[rowBody...].contains("selection == .pressed"), "the row is given the press fill")
     }
 }

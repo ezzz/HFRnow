@@ -36,7 +36,6 @@ struct AccountDeletionView: View {
                     Button("Effacer les données de \(row.displayName)", systemImage: "trash", role: .destructive) {
                         pendingErase = row
                     }
-                    .themedDestructive()
                     .disabled(deletion.isErasing)
                 }
                 // Data of accounts no longer in the app ("Retirer", a wipe that failed in part).
@@ -44,7 +43,6 @@ struct AccountDeletionView: View {
                     Button("Effacer les données restantes de \(key)", systemImage: "trash", role: .destructive) {
                         pendingLeftover = key
                     }
-                    .themedDestructive()
                     .disabled(deletion.isErasing)
                 }
                 result
@@ -109,10 +107,10 @@ struct AccountDeletionView: View {
                 "Ces données de \(name) n’ont pas pu être effacées : \(failures.joined(separator: ", ")).",
                 systemImage: "exclamationmark.triangle.fill"
             )
-            .foregroundStyle(.themedError)
+            .foregroundStyle(.red)
         case .refused(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.themedError)
+                .foregroundStyle(.red)
         }
         if deletion.keychainItemPending {
             Button("Réessayer de supprimer l’élément du trousseau") { Task { await deletion.retry() } }

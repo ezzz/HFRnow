@@ -4,8 +4,8 @@ import HFRStorage
 import Testing
 import UIKit
 
-/// #1663 (operator, 2026-12-04): a device with nothing stored opens with « H plein cadre » and « OG clair »; one with a stored or
-/// imported choice keeps it.
+/// #1663 (operator, 2026-12-04): a device with nothing stored opens with « H plein cadre »; one with a stored or imported choice
+/// keeps it. Its « OG clair » default theme went with the gallery (#1900): every device opens on legacy's theme settings.
 @MainActor @Suite(.timeLimit(.minutes(5)))
 struct NewDefaultsTests {
     // MARK: Icon
@@ -69,30 +69,23 @@ struct NewDefaultsTests {
 
     // MARK: Theme
 
-    @Test func aFreshStoreOpensOnOGClairAndWritesNothing() {
+    /// Legacy's defaults (`AppSettingsView.swift:14-18, 101-103` @ 87fe0d1c): follow iOS, light when manual; nothing written.
+    @Test func aFreshStoreOpensOnLegacysThemeAndWritesNothing() {
         let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
-        #expect(model.theme.id == ThemeDefinition.defaultID && model.theme.id == "og-clair")
-        #expect(model.themeID == nil)
-        #expect(store.rawValue(forKey: "theme_id") == nil)
+        #expect(model.autoTheme == .system && model.manualTheme == .light)
+        #expect(model.appearance == .standard)
+        for key in ["auto_theme", "theme", "theme_id"] {
+            #expect(store.rawValue(forKey: key) == nil, "\(key)")
+        }
     }
 
-    @Test(arguments: ["legacy", "og-gris", "swift"])
-    func aStoredThemeIsKept(id: String) {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_id": .string(id)]))
-        #expect(model.theme.id == id)
-    }
-
-    @Test func anUpgradeThatHoldsALookKeepsLegacyThroughTheMigration() {
-        let store = InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)])
-        DefaultLookMigration.run(on: store)
-        #expect(ThemeSettingsModel(store: store).theme.isLegacy)
-        #expect(ThemeSettingsModel(store: store).mode == .dark)
-    }
-
-    @Test func aFreshInstallThroughTheMigrationOpensOnOGClair() {
-        let store = InMemorySettingsStore()
-        DefaultLookMigration.run(on: store)
-        #expect(ThemeSettingsModel(store: store).theme.id == "og-clair")
+    /// An upgrade keeps its stored look: a manual dark theme stays dark, whatever gallery theme `theme_id` named.
+    @Test(arguments: ["legacy", "og-clair", "og-gris", "swift", "retro-5250"])
+    func anUpgradeKeepsItsStoredLook(id: String) {
+        let store = InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1), "theme_id": .string(id)])
+        let model = ThemeSettingsModel(store: store)
+        #expect(model.autoTheme == .manual && model.manualTheme == .dark)
+        #expect(model.preferredColorScheme == .dark)
     }
 }

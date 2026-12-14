@@ -63,10 +63,10 @@ struct PickerLayersStructureTests {
         #expect(!text.contains("AnswerView.smileys.search.allKeywords\""))
     }
 
-    // MARK: Cells on the theme's card (#1683)
+    // MARK: Cells on the system's card (#1683)
 
     /// A cell is drawn on `SmileyCellLook.fill`, not on the grey `.quaternary` (which has no edge on the sheet's background), and
-    /// the picker fills the page itself only where the screen paints none.
+    /// the picker fills the page itself.
     @Test func theCellsUseTheThemedLookNotQuaternaryGrey() throws {
         let text = try source("Smileys/SmileyPickerView.swift")
         let cell = try #require(text.range(of: "private struct SmileyCell: View"))
@@ -75,6 +75,6 @@ struct PickerLayersStructureTests {
         #expect(body.contains(".background(Color(uiColor: look.fill)"))
         #expect(body.contains("look.edge"))
         #expect(!body.contains(".quaternary"))
-        #expect(text.contains("if cellLook.paintsPage"))
+        #expect(text.contains("Color(uiColor: cellLook.page)"))
     }
 }

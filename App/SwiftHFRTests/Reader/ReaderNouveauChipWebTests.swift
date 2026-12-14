@@ -4,8 +4,9 @@ import HFRModels
 import Testing
 import UIKit
 
-/// #1681 in the real reader: the « Nouveau » chip uses no accent colour (the secondary grey on the page background, with the line's
-/// own neutral border) and its text keeps 4.5:1, in light and dark, whatever accent hue the user picked.
+/// #1681 in the real reader, since #1900 under legacy's rule only (`reader-legacy.css`, #1832): the new-message line is legacy's
+/// `.separator1`, a 2 px solid line with no « Nouveau » chip and no accent colour, in light and dark, whatever accent hue the user
+/// picked (`style-liste-light.css:134-136` @ 87fe0d1c).
 @MainActor
 @Suite(.serialized)
 struct ReaderNouveauChipWebTests: ReaderWebTesting {
@@ -31,42 +32,38 @@ struct ReaderNouveauChipWebTests: ReaderWebTesting {
         [0.0, 60, 190, 300].map { Case(system: system, hue: $0) }
     }
 
-    /// [contrast of the chip text on the chip's background, alpha of that background, chip text equals the accent, chip border
-    ///  equals the accent, chip background equals the accent] (1 for true).
+    /// [the chip is drawn, the line's width in px, the line equals the accent] (1 for true).
     private let probe = """
-        \(ContrastProbe.helpers)
+        const line = getComputedStyle(document.querySelector('.separator1'));
         const chip = getComputedStyle(document.querySelector('.separator1'), '::after');
         const accent = document.createElement('i');
         accent.style.color = 'var(--action)';
         document.body.appendChild(accent);
         const action = getComputedStyle(accent).color;
         accent.remove();
-        const text = rgba(chip.color), back = rgba(chip.backgroundColor);
-        const a = lum(text) + 0.05, b = lum(back.slice(0, 3)) + 0.05;
-        return JSON.stringify([Math.max(a, b) / Math.min(a, b), back[3], chip.color === action ? 1 : 0,
-                               chip.borderTopColor === action ? 1 : 0, chip.backgroundColor === action ? 1 : 0]);
+        return JSON.stringify([chip.content === 'none' ? 0 : 1, parseFloat(line.borderTopWidth),
+                               line.borderTopColor === action ? 1 : 0]);
         """
 
     @Test(arguments: ReaderNouveauChipWebTests.cases.indices)
-    func theChipHasNoAccentAndKeepsItsContrast(index: Int) async {
+    func theLineIsLegacysWithNoChipAndNoAccent(index: Int) async {
         let (system, hue) = (Self.cases[index].system, Self.cases[index].hue)
         let (controller, recorder) = makeController(transport: imageTransport())
         recorder.window?.overrideUserInterfaceStyle = system
         let tint = hue / 360
         controller.theme = ThemeAppearance(
             dayAccent: ThemeAppearance.dayTint(hue: tint), nightAccent: ThemeAppearance.nightTint(hue: tint),
-            darkBrightness: ThemeAppearance.defaultDarkBrightness,
-            themeVariants: ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" })?.variants // a gallery theme: #1832
+            darkBrightness: ThemeAppearance.defaultDarkBrightness
         )
         controller.show(document(token: index + 1))
         guard await until({ recorder.ready == [index + 1] }) else { Issue.record("the reader did not answer"); return }
         let json = (try? await evaluate(probe, in: controller)) as? String ?? "[]"
         let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
-        #expect(seen.count == 5, "seen: \(json)")
-        guard seen.count == 5 else { return }
+        #expect(seen.count == 3, "seen: \(json)")
+        guard seen.count == 3 else { return }
         let context = "system \(system.rawValue), hue \(hue)"
-        #expect(seen[0] >= 4.5, "the chip text's contrast: \(seen[0]) (\(context))")
-        #expect(seen[1] == 1, "the chip hides the line behind it: background alpha \(seen[1]) (\(context))")
-        #expect(seen[2] == 0 && seen[3] == 0 && seen[4] == 0, "an accent colour on the chip: \(seen[2...]) (\(context))")
+        #expect(seen[0] == 0, "a « Nouveau » chip is drawn (\(context))")
+        #expect(seen[1] == 2, "the line is \(seen[1]) px (\(context))")
+        #expect(seen[2] == 0, "the line is the accent (\(context))")
     }
 }

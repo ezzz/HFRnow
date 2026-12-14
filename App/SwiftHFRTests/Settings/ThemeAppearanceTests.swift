@@ -52,7 +52,7 @@ struct ThemeAppearanceTests {
         let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
         #expect(variables["--app-action-light"] == "rgb(89, 227, 255)")
         #expect(variables["--app-action-dark"] == "rgb(73, 214, 242)")
-        // The standard style (#1210): the legacy grey page and its quote surface are capped at 100 % (no headroom for secondary
+        // Legacy's grey (#1210): the page and its quote surface are capped at 100 % (no headroom for secondary
         // text); only its separator follows the slider above 100 %.
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
         #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
@@ -66,18 +66,14 @@ struct ThemeAppearanceTests {
         #expect(script.hasPrefix("(() => { const s = document.documentElement.style; "))
         #expect(script.hasSuffix(" })();"))
         #expect(script.contains("s.setProperty('--app-action-light', 'rgb(89, 227, 255)');"))
-        // Nothing but the six setters, the four fixed removals of « Blanc »'s light variables (#1213, a live switch back from
-        // « Doux »), the fixed removal of the header tint (#1829, a live switch back from a theme) and Legacy's fixed attribute
-        // removal (LOT-188) between the prefix and the closing: no page text can reach it.
-        #expect(script.hasSuffix(" document.documentElement.removeAttribute('data-app-theme'); })();"))
-        let statements = script.split(separator: ";").dropFirst().dropLast(2)
+        // Nothing but the eight setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
+        // header tint or light-style variable is set or removed any more.
+        let statements = script.split(separator: ";").dropFirst().dropLast()
         let setters = statements.filter { $0.contains("s.setProperty(") }
-        let removals = statements.filter { $0.contains("s.removeProperty(") }
         #expect(setters.count == 8)
         #expect(setters.allSatisfy { $0.contains("s.setProperty('--app-") && $0.contains("'rgb(") })
-        #expect(removals.count == 5)
-        #expect(removals.allSatisfy { $0.contains("s.removeProperty('--app-light-") || $0.contains("s.removeProperty('--header-tint')") })
-        #expect(setters.count + removals.count == statements.count)
+        #expect(setters.count == statements.count)
+        #expect(!script.contains("data-app-theme") && !script.contains("removeProperty"))
     }
 
     @Test @MainActor func theNativeAccentFollowsTheVariant() {
@@ -92,55 +88,32 @@ struct ThemeAppearanceTests {
         #expect(blue > 0.99 && red < 0.01)
     }
 
-    /// #1210: the standard dark style is legacy's grey, not pure black: `body.ios7 { background: rgba(46, 47, 51, 1) }` and
+    /// #1210: the dark page is legacy's grey, not pure black: `body.ios7 { background: rgba(46, 47, 51, 1) }` and
     /// `.message .content { background: rgba(46, 47, 51, 1) }` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c). Its quote
     /// surface is legacy's dark list row (`rgba(38, 40, 47, 1)`, `:330`); the placeholder and the quiet separator are re-derived to
     /// stay distinct from the grey page while the placeholder keeps the secondary text at 4.5:1.
-    @Test func theStandardStyleIsLegacysGreyAndTheOtherStylesAreUnchanged() {
+    @Test func theDarkPageIsLegacysGrey() {
         let variables = Dictionary(uniqueKeysWithValues: ThemeAppearance.standard.readerVariables.map { ($0.name, $0.value) })
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
         #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
         #expect(variables["--app-dark-placeholder"] == "rgb(53, 54, 59)")
         #expect(variables["--app-dark-separator"] == "rgb(74, 75, 80)")
-        var darker = ThemeAppearance.standard
-        darker.darkStyle = .darker
-        #expect(Dictionary(uniqueKeysWithValues: darker.readerVariables.map { ($0.name, $0.value) })["--app-dark-background"]
-            == "rgb(11, 11, 12)")
-        var oled = ThemeAppearance.standard
-        oled.darkStyle = .oled
-        #expect(Dictionary(uniqueKeysWithValues: oled.readerVariables.map { ($0.name, $0.value) })["--app-dark-background"]
-            == "rgb(0, 0, 0)")
-        #expect(ThemeAppearance.standard.darkScreenBackground == nil)
-    }
-
-    @Test func theDarkerAndOLEDStylesSetTheScreenAndTheReaderSurfaces() {
+        // The brightness slider still scales the surfaces: 0 % is black.
         var appearance = ThemeAppearance.standard
-        appearance.darkStyle = .darker
-        #expect(appearance.darkScreenBackground?.cssRGB == "rgb(11, 11, 12)")
-        #expect(Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })["--app-dark-background"]
-            == "rgb(11, 11, 12)")
-        appearance.darkStyle = .oled
-        #expect(appearance.darkScreenBackground?.cssRGB == "rgb(0, 0, 0)")
-        // The brightness slider still scales the chosen surfaces: 0 % is black in every style.
-        appearance.darkStyle = .darker
         appearance.darkBrightness = 0
-        let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
-        #expect(variables["--app-dark-background"] == "rgb(0, 0, 0)")
+        let dimmed = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
+        #expect(dimmed["--app-dark-background"] == "rgb(0, 0, 0)")
     }
 
-    /// Acceptance criterion of #213: text, secondary text and the default night accent are at least 4.5:1 on every surface of the
-    /// dark styles as the reader shows them (`readerSurfaces`), at 100 % and, for darker and OLED, at every brightness up to 150 %.
-    /// No style lifts its page or placeholder above 100 % (`readerSurface`): the standard style's legacy grey (#1210) has no headroom.
-    @Test(arguments: [
-        (DarkStyle.standard, 1.0), (.standard, 1.25), (.standard, 1.5), (.darker, 1.0), (.darker, 1.25), (.darker, 1.5),
-        (.oled, 1.0), (.oled, 1.25), (.oled, 1.5)
-    ])
-    func textHasAtLeast4_5ToOneOnEveryDarkSurface(style: DarkStyle, brightness: Double) {
+    /// Acceptance criterion of #213: text, secondary text and the default night accent are at least 4.5:1 on every dark surface as
+    /// the reader shows it (`readerSurfaces`), at 100 % and above. Nothing lifts the page or placeholder above 100 %
+    /// (`readerSurface`): legacy's grey (#1210) has no headroom.
+    @Test(arguments: [1.0, 1.25, 1.5])
+    func textHasAtLeast4_5ToOneOnEveryDarkSurface(brightness: Double) {
         var appearance = ThemeAppearance.standard
-        appearance.darkStyle = style
         appearance.darkBrightness = brightness
         for surface in appearance.readerSurfaces where surface.variable != "--app-dark-separator" {
-            let name = "\(style) at \(brightness) on \(surface.variable)"
+            let name = "\(brightness) on \(surface.variable)"
             #expect(ThemeAppearance.darkText.contrast(with: surface.color) >= 4.5, "text, \(name)")
             #expect(ThemeAppearance.darkSecondaryText.contrast(with: surface.color) >= 4.5, "secondary, \(name)")
             #expect(appearance.nightAccent.contrast(with: surface.color) >= 4.5, "accent, \(name)")
@@ -155,7 +128,7 @@ struct ThemeAppearanceTests {
         }
     }
 
-    /// The reader's text colours are the ones `reader.css` sets, which the contrast checks and the preview use.
+    /// The reader's text colours are the ones `reader.css` sets, which the contrast checks use.
     @Test func theTextConstantsAreReaderCSSs() throws {
         let url = try #require(Bundle.main.url(forResource: "reader", withExtension: "css"))
         let css = try String(contentsOf: url, encoding: .utf8)
@@ -163,14 +136,13 @@ struct ThemeAppearanceTests {
         #expect(ThemeAppearance.darkText.cssRGB == "rgb(242, 242, 247)" && ThemeAppearance.darkSecondaryText.cssRGB == "rgb(161, 161, 166)")
     }
 
-    /// The preview and the reader draw the same surfaces: at 150 % the darker background is capped at its own value.
+    /// The surfaces are what the reader receives: at 150 % the page background is capped at its own value.
     @Test func theReaderSurfacesAreWhatTheReaderReceives() {
         var appearance = ThemeAppearance.standard
-        appearance.darkStyle = .darker
         appearance.darkBrightness = 1.5
         let surfaces = appearance.readerSurfaces
         let background = surfaces.first { $0.variable == "--app-dark-background" }?.color.cssRGB
-        #expect(background == "rgb(11, 11, 12)", "capped: \(String(describing: background))")
+        #expect(background == "rgb(46, 47, 51)", "capped: \(String(describing: background))")
         let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
         #expect(surfaces.allSatisfy { variables[$0.variable] == $0.color.cssRGB })
     }
@@ -182,10 +154,9 @@ struct ThemeAppearanceTests {
 
     /// A continuation message is drawn at 75 % opacity over the page (`.continuation`), its header tinted with 3 % of the accent:
     /// its date, `--secondary` text, keeps 4.5:1 on that header at every brightness (CodeRabbit on #589 measured 4.46:1 at 150 %).
-    @Test(arguments: DarkStyle.allCases, [0.0, 0.5, 1.0, 1.25, 1.5])
-    func aContinuationDateKeepsItsContrastAtEveryBrightness(style: DarkStyle, brightness: Double) throws {
+    @Test(arguments: [0.0, 0.5, 1.0, 1.25, 1.5])
+    func aContinuationDateKeepsItsContrastAtEveryBrightness(brightness: Double) throws {
         var appearance = ThemeAppearance.standard
-        appearance.darkStyle = style
         appearance.darkBrightness = brightness
         let value = try #require(appearance.readerVariables.first { $0.name == "--app-dark-background" }?.value)
         let channels = value.dropFirst(4).dropLast().split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
@@ -197,15 +168,14 @@ struct ThemeAppearanceTests {
         // #1210 (`.message.continuation .date`): secondary text at 75 % measured 3.45:1 on the legacy grey.
         let shownHeader = mix(channels, header, 0.75)
         let shownText = mix(channels, [242, 242, 247], 0.75)
-        #expect(colour(shownText).contrast(with: colour(shownHeader)) >= 4.5, "\(style) at \(brightness): \(channels)")
+        #expect(colour(shownText).contrast(with: colour(shownHeader)) >= 4.5, "\(brightness): \(channels)")
     }
 
-    /// The secondary text keeps 4.5:1 on the quote surface (`--placeholder`) in every dark style at every brightness. The alternating
-    /// message tint (#568, #577) is gone (#1210), so there is no alternate surface to check any more.
-    @Test(arguments: DarkStyle.allCases, [0.0, 0.5, 1.0, 1.5])
-    func secondaryTextHoldsOnTheQuoteSurface(style: DarkStyle, brightness: Double) throws {
+    /// The secondary text keeps 4.5:1 on the quote surface (`--placeholder`) at every brightness. The alternating message tint
+    /// (#568, #577) is gone (#1210), so there is no alternate surface to check any more.
+    @Test(arguments: [0.0, 0.5, 1.0, 1.5])
+    func secondaryTextHoldsOnTheQuoteSurface(brightness: Double) throws {
         var appearance = ThemeAppearance.standard
-        appearance.darkStyle = style
         appearance.darkBrightness = brightness
         func channels(_ name: String) throws -> [Double] {
             let value = try #require(appearance.readerVariables.first { $0.name == name }?.value)
@@ -213,16 +183,16 @@ struct ThemeAppearanceTests {
         }
         func colour(_ rgb: [Double]) -> ThemeColor { ThemeColor(red: rgb[0] / 255, green: rgb[1] / 255, blue: rgb[2] / 255) }
         let placeholder = try channels("--app-dark-placeholder")
-        #expect(ThemeAppearance.darkSecondaryText.contrast(with: colour(placeholder)) >= 4.5, "\(style) at \(brightness): quote surface")
+        #expect(ThemeAppearance.darkSecondaryText.contrast(with: colour(placeholder)) >= 4.5, "\(brightness): quote surface")
         // The folded quote's header is secondary text on 3 % of the text colour over the page (`--blocked-tint` in dark, `reader.css`):
         // 5 % measured 4.4999:1 on the legacy grey.
         let page = try channels("--app-dark-background")
         let folded = zip(page, [242.0, 242, 247]).map { $0 * 0.97 + $1 * 0.03 }
-        #expect(ThemeAppearance.darkSecondaryText.contrast(with: colour(folded)) >= 4.5, "\(style) at \(brightness): folded quote")
+        #expect(ThemeAppearance.darkSecondaryText.contrast(with: colour(folded)) >= 4.5, "\(brightness): folded quote")
         // The classic header is 15 % accent over the page; its date is the page text colour in dark (`.style-classic .message .date`):
         // secondary text measured 3.75:1 there on the legacy grey, the text colour is 8.6:1.
         let accent = [appearance.nightAccent.red, appearance.nightAccent.green, appearance.nightAccent.blue].map { $0 * 255 }
         let header = zip(page, accent).map { $0 * 0.85 + $1 * 0.15 }
-        #expect(ThemeAppearance.darkText.contrast(with: colour(header)) >= 4.5, "\(style) at \(brightness): classic header date")
+        #expect(ThemeAppearance.darkText.contrast(with: colour(header)) >= 4.5, "\(brightness): classic header date")
     }
 }

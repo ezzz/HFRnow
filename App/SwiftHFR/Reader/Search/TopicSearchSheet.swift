@@ -30,7 +30,7 @@ struct TopicSearchSheet: View {
                 if case .failed(let message) = model.state {
                     Section {
                         ThemedRows {
-                            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.themedError).font(.footnote)
+                            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.footnote)
                         }
                     }
                 }

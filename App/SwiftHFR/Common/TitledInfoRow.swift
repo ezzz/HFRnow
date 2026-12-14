@@ -19,9 +19,9 @@ struct RowInfo: Equatable {
 
 /// The one « title + two-sided info line » row of the lists (#1551, #836 family L3): topics, conversations, bookmarks, quality
 /// alerts. It owns what they used to copy by hand: the title's text style and line limit from `ListDensity`, the info line's font
-/// and `themedMeta` / `themedCounter` colours, the stacking of the two sides at accessibility sizes (#1439, HIG: content laid out
-/// side by side is stacked), and the row's text under a gallery theme (`themedRowText()`). A caller keeps what is its own: the
-/// marks around the title, the tint, the avatar, the date format, `listRowInsets` and the accessibility value.
+/// and colours, the stacking of the two sides at accessibility sizes (#1439, HIG: content laid out side by side is stacked). A
+/// caller keeps what is its own: the marks around the title, the tint, the avatar, the date format, `listRowInsets` and the
+/// accessibility value.
 struct TitledInfoRow<Lead: View, Badge: View>: View {
     let title: String
     var titleWeight = Font.Weight.regular
@@ -63,7 +63,6 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
             titleLine
             infoLine
         }
-        .themedRowText()
     }
 
     private var isAccessibilitySize: Bool { dynamicTypeSize.isAccessibilitySize }
@@ -123,12 +122,12 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
 
     @ViewBuilder private func leadingText(_ text: String) -> some View {
         switch info.leadingRole {
-        case .counter: Text(text).themedCounter().accessibilityLabel(info.leadingSpoken ?? text)
-        case .meta: Text(text).themedMeta().accessibilityLabel(info.leadingSpoken ?? text)
+        case .counter: Text(text).accessibilityLabel(info.leadingSpoken ?? text)
+        case .meta: Text(text).accessibilityLabel(info.leadingSpoken ?? text)
         }
     }
 
-    private func trailingText(_ text: String) -> some View { Text(text).themedMeta() }
+    private func trailingText(_ text: String) -> some View { Text(text) }
 }
 
 /// A row title's font: `style` when a caller gives one, else the density's (#1677).

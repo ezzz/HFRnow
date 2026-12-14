@@ -50,8 +50,8 @@ struct MessageAvatarView: View {
         let generation: Int
     }
 
-    /// The system's label levels by name, not `.quaternary` / `.secondary`: a gallery theme's `themedRowText()` sets the row's primary
-    /// and secondary styles, which turns every deeper hierarchical level into the same colour and left a bare disc (#1465).
+    /// The system's label levels by name, not `.quaternary` / `.secondary`: a row that sets its primary and secondary styles turns
+    /// every deeper hierarchical level into the same colour, which left a bare disc (#1465).
     private var groupPlaceholder: some View {
         Circle().fill(Color(uiColor: .quaternaryLabel)).overlay {
             Image(systemName: "person.2.fill").resizable().scaledToFit().foregroundStyle(Color(uiColor: .secondaryLabel)).padding(8)

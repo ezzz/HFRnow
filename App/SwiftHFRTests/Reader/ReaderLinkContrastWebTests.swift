@@ -11,13 +11,11 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ReaderLinkContrastWebTests: ReaderWebTesting {
-    /// How the reader is drawn for one measure: the system appearance, the message look, the light and dark styles and the hue.
+    /// How the reader is drawn for one measure: the system appearance, the message look and the hue.
     struct Run: Sendable {
         var hue: Double
         var look: ThemeStyle
         var style: UIUserInterfaceStyle
-        var lightStyle: LightStyle
-        var darkStyle: DarkStyle
         var isContinuation = false
     }
 
@@ -66,7 +64,7 @@ struct ReaderLinkContrastWebTests: ReaderWebTesting {
         let hue = run.hue / 360
         return ThemeAppearance(
             dayAccent: ThemeAppearance.dayTint(hue: hue), nightAccent: ThemeAppearance.nightTint(hue: hue),
-            darkBrightness: ThemeAppearance.maximumDarkBrightness, darkStyle: run.darkStyle, lightStyle: run.lightStyle
+            darkBrightness: ThemeAppearance.maximumDarkBrightness
         )
     }
 
@@ -88,24 +86,20 @@ struct ReaderLinkContrastWebTests: ReaderWebTesting {
 
     private func check(_ run: Run, token: Int) async {
         guard let seen = await measure(run, token: token) else { Issue.record("the reader did not answer"); return }
-        let setting = "\(run.look), \(run.style.rawValue), \(run.lightStyle), \(run.darkStyle), continuation \(run.isContinuation)"
+        let setting = "\(run.look), \(run.style.rawValue), continuation \(run.isContinuation)"
         for (probe, ratio) in zip(Self.probes, seen) {
             #expect(ratio >= 4.5, "link \(probe), hue \(run.hue), \(setting): \(ratio)")
         }
     }
 
-    /// Every hue of the slider, both looks, « Blanc » and « Doux » in light, the three dark styles (at 150 % brightness) in dark.
+    /// Every hue of the slider, both looks, light and dark (at 150 % brightness).
     @Test(arguments: [0.0, 30, 60, 90, 120, 150, 180, 190, 210, 240, 270, 300, 330])
     func linksHoldAAAtEveryHue(hue: Double) async {
         var token = Int(hue) * 100
         for look in [ThemeStyle.modern, .classic] {
-            for lightStyle in [LightStyle.blanc, .doux] {
+            for style in [UIUserInterfaceStyle.light, .dark] {
                 token += 1
-                await check(Run(hue: hue, look: look, style: .light, lightStyle: lightStyle, darkStyle: .standard), token: token)
-            }
-            for darkStyle in DarkStyle.allCases {
-                token += 1
-                await check(Run(hue: hue, look: look, style: .dark, lightStyle: .blanc, darkStyle: darkStyle), token: token)
+                await check(Run(hue: hue, look: look, style: style), token: token)
             }
         }
     }
@@ -116,7 +110,7 @@ struct ReaderLinkContrastWebTests: ReaderWebTesting {
         var token = 90_000 + Int(hue) * 10
         for style in [UIUserInterfaceStyle.light, .dark] {
             token += 1
-            let run = Run(hue: hue, look: .classic, style: style, lightStyle: .blanc, darkStyle: .standard, isContinuation: true)
+            let run = Run(hue: hue, look: .classic, style: style, isContinuation: true)
             await check(run, token: token)
         }
     }
@@ -145,15 +139,10 @@ struct ReaderLinkContrastWebTests: ReaderWebTesting {
         #expect(appearance.linkColor(dark: true) == appearance.nightAccent)
     }
 
-    /// Legacy sends the link colours; a gallery theme sends none: its own `link` token paints its links.
-    @Test func onlyLegacySendsTheLinkVariables() throws {
+    /// The link colours always reach the page: no theme token paints the links any more (#1900).
+    @Test func theLinkVariablesAreAlwaysSent() {
         let legacy = ThemeAppearance.standard
         #expect(legacy.readerLinkVariables.map(\.name) == ["--app-link-light", "--app-link-dark"])
         #expect(legacy.readerVariables.contains { $0.name == "--app-link-light" })
-        let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
-        model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
-        #expect(model.appearance.readerLinkVariables.isEmpty)
-        #expect(!model.appearance.readerVariables.contains { $0.name.hasPrefix("--app-link") })
     }
 }

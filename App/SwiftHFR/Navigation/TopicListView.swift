@@ -67,7 +67,7 @@ struct TopicListView: View {
                             Section {
                                 if !group.isCollapsed { rows(group.topics, states: states, actions: actions) }
                             } header: {
-                                header(group, title: title).themedBandHeader()
+                                header(group, title: title)
                             }
                         } else {
                             rows(group.topics, states: states, actions: actions)
@@ -179,7 +179,7 @@ struct TopicListView: View {
                 .equatable()
                 // The row background outside the equatable row, beside the tag: set inside it, the dense look's selection
                 // highlight was lost on a later layout pass (#1572, `denseLookKeepsTheSelectedTopicHighlighted`).
-                .listLookRow(isSelected: state.isSelected, isAlternate: state.isAlternate)
+                .listLookRow(isSelected: state.isSelected)
                 // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
                 .densityRowInsets()
                 .reselectOnTap(topic, in: $selection) // A re-tap of the open topic closes the Duo's list column (#1852).

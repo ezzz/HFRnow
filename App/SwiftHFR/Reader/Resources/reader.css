@@ -3,17 +3,16 @@
 :root {
   color-scheme: light dark;
   --text: #1c1c1e;
-  --secondary: var(--app-light-secondary, #6c6c70);
-  --background: var(--app-light-background, #ffffff);
-  --separator: var(--app-light-separator, #d1d1d6);
+  --secondary: #6c6c70;
+  --background: #ffffff;
+  --separator: #d1d1d6;
   --quote-border: #8e8e93;
   --quote-background: #f2f2f7;
   --action: var(--app-action-light, #007aff);
   /* Body links (#1374): the accent moved toward black until it holds 4.5:1 on every surface a link sits on (the app computes it,
-     ThemeAppearance+LinkColor); a gallery theme sets its own `--link` below. */
+     ThemeAppearance+LinkColor). */
   --link: var(--app-link-light, var(--action));
-  /* The `--app-light-*` are « Doux »'s (#1213, set by the app only for that light style); without them the page is today's white. */
-  --placeholder: var(--app-light-placeholder, #e5e5ea);
+  --placeholder: #e5e5ea;
   /* Visibility (LOT-117): legacy defaults of the "love" colour, `theme_day_color_love` hsb(0.9, 0.1, 1) and
      `theme_night_color_love` hsb(0.9, 0.9, 0.3) (Common.swift:438-441 @ 2440d79); the border is the same colour at full
      saturation and brightness (`MessagesView.swift:2402`); the moderation background is `messageModoBackgroundColor`. */
@@ -70,8 +69,8 @@
   /* The grey silhouette of a member without an avatar (legacy `avatar_male_gray_*`, `style-liste-light.css:203-205`). */
   --silhouette: #aeaeb2;
   --silhouette-background: #e5e5ea;
-  /* The own post's bar (#1466): 70 % accent in the page, so lighter than the accent on a light page; a derived token, so every
-     theme gets it from its own --action and --background (THEMES.md §3). */
+  /* The own post's bar (#1466): 70 % accent in the page, so lighter than the accent on a light page; derived from --action and
+     --background. */
   --me-bar: color-mix(in srgb, var(--action) 70%, var(--background));
 }
 
@@ -92,7 +91,7 @@
     --silhouette-background: #2c2c2e;
     --blocked-tint: 3%;
     /* 80 % accent in the page: darker than the accent, 5.5:1 on the legacy grey with the default night accent. A user hue whose full
-       accent is under about 4:1 there (about 218-290 degrees, then 331-4) drops under 3:1: decorative, THEMES.md §3. */
+       accent is under about 4:1 there (about 218-290 degrees, then 331-4) drops under 3:1: decorative. */
     --me-bar: color-mix(in srgb, var(--action) 80%, var(--background));
   }
   /* A continuation (75 % opacity) keeps its date and note readable on the legacy grey (#1210): secondary text at 75 % was 3.45:1 there, the
@@ -131,10 +130,10 @@ a { color: var(--link); }
    2px solid (`style-liste-light.css:134-136`); the 1px dashed classic line is #807's own (both looks load `style-liste-light.css`,
    `MessagesView.swift:1877-1880`; `style-liste.css:124-126` is the old controllers' sheet). Colour: the CSS default
    rgba(0,0,0,0.4) is replaced at runtime by `textColorPseudo` at 50 % alpha (`ObjCTopicHTMLRenderer.m:60, 93`; `ThemeColors.m:269-275`: grey 120
-   in light, 206 in dark); here `--secondary` at 50 %, the sheet's own grey, which follows light, dark and the themes (108 and 161
+   in light, 206 in dark); here `--secondary` at 50 %, the sheet's own grey, which follows light and dark (108 and 161
    against legacy's 120 and 206: darker in light, dimmer in dark; on the page, about 2.0:1 against legacy's 1.9:1 in light and 2.6:1 against 3.7:1 in dark). The « Nouveau » chip is a deliberate gap (operator, 2026-11-11; made discreet by the operator on 2026-12-07, #1681):
    generated content, so no script and no markup change, and VoiceOver reads it where the line sits. No accent: its text is `--secondary`
-   (the sheet's own grey, 4.5:1 on the page in every theme) on the page background, which also masks the line behind it, with the line's
+   (the sheet's own grey, 4.5:1 on the page in light and dark) on the page background, which also masks the line behind it, with the line's
    own neutral border; its size follows the body's (`em`, so `--text-scale`); the vertical margin (none in legacy) makes room for it. */
 :root { --separator-new: color-mix(in srgb, var(--secondary) 50%, transparent); }
 .separator1 { position: relative; margin: 0.9em 0; border-top: 1px dashed var(--separator-new); }
@@ -181,9 +180,8 @@ a { color: var(--link); }
 /* Message style (`theme_style`, LOT-106; legacy MessagesView.swift:1363-1400 @ 2440d79, ObjCTopicHTMLRenderer.m:83): modern
    (default) leaves the ordinary header untinted, classic tints it at 15 % and adds the 8 px content padding legacy gave it. Legacy draws
    the modern header on the message's own background (`--color-message-header-background`, `style-liste-light.css:39` @ 87fe0d1c), and
-   so does the Legacy theme (no `data-app-theme`: 0 %, operator, 2026-12-09, #1829; it was 3 %, then 1 % from #1680). A gallery theme
-   sets `--header-tint` from its file's `readerHeaderTint` (1 % unless it says otherwise, Swift 3 %). My own posts keep their 3 % (`.message.me`, below). */
-.style-modern .message .header { background: color-mix(in srgb, var(--action) var(--header-tint, 0%), transparent); }
+   so does the reader (no tint, operator, 2026-12-09, #1829; it was 3 %, then 1 % from #1680). My own posts keep their 3 % (`.message.me`, below). */
+.style-modern .message .header { background: transparent; }
 .style-classic .message .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
 .style-modern .message .content { padding-top: 0; }
 .style-classic .message .content { padding-top: 8px; }
@@ -234,8 +232,7 @@ a.quoted-bubble::before {
 .content img:not(.hfrplusimg), .signature img:not(.hfrplusimg) { vertical-align: baseline; }
 
 /* Quotes: div.container > table.citation | table.oldcitation | table.quote. */
-/* Legacy (`style-liste.css:329-334`, `style-liste-light.css:104-111`): a 2 px left border, no fill, 4 px before the text, 5 px below.
-   A gallery theme brings its own quote surface back (last block of this file). */
+/* Legacy (`style-liste.css:329-334`, `style-liste-light.css:104-111`): a 2 px left border, no fill, 4 px before the text, 5 px below. */
 table.citation, table.oldcitation, table.quote, table.code, table.fixed {
   width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0 0 5px;
   border: none; border-left: 2px solid var(--quote-border); background: transparent;
@@ -293,7 +290,7 @@ table.spoiler div.masque { visibility: hidden; }
 table.spoiler.open div.masque { visibility: visible; }
 
 /* HFR's dashes are dropped by the normalizer (#755); the line is legacy's, 1px dashed (`style-liste-light.css:79`,
-   `style-liste-dark.css:45` @ 87fe0d1c), in the theme's separator colour (THEMES.md §3, one definition) instead of lightgray. */
+   `style-liste-dark.css:45` @ 87fe0d1c), in the separator colour (`--separator`, one definition) instead of lightgray. */
 /* Signature (#1038). Legacy's `span.signature` sits inside `div[id^=para]` (`style-liste-dark.css:45-50` @ 87fe0d1c), so its text has the
    message text's inset while the operator keeps the dotted rule starting at the edge: the box spans the article (negative margins undo
    the article's padding, --edge) and the padding puts the text back at --text-inset, with the 10 px right padding of the text. */
@@ -364,7 +361,7 @@ table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); 
 /* Secondary text on the tinted whitelist surfaces (#644): `--secondary` is 4.45:1 on the classic header's `--love` and 4.05:1 on the
    folded blocked quote's tint over `--love` (4.45 in modern). Pulling it 20 % toward the page text gives 5.67 and 5.15 in light; the
    quote header rule also holds in dark (the text is lighter than `--secondary`). The classic header date is light only: in dark #1210
-   draws it in `--text`, which a rule of higher specificity here would undo. Follows the themes, which set `--secondary` and `--text`. */
+   draws it in `--text`, which a rule of higher specificity here would undo. Follows light and dark through `--secondary` and `--text`. */
 /* On `:root` (#1362): a header on a nested tint, or a message with no visibility rule, needs it too. */
 :root { --secondary-tinted: color-mix(in srgb, var(--secondary) 80%, var(--text)); }
 @media not (prefers-color-scheme: dark) { .style-classic .message.whitelist .header .date { color: var(--secondary-tinted); } }
@@ -382,7 +379,7 @@ table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); 
    toward the page text, so it never lowers a ratio. A continuation keeps its own rules below (`:not`). Two more cases the reviews of
    #1366 found: every header inside a tinted quote table (a quote folded in a folded quote, in a quote of mine, in an allowlisted
    one: 3.9 to 4.5:1 whatever the message), and the classic header's date in light on any message: `--secondary` on 15 % of the
-   accent is 4.27:1 at hue 240 and under 4.5 at several hues (4.47 on « Doux »); dark draws it in `--text` (#1210). */
+   accent is 4.27:1 at hue 240 and under 4.5 at several hues (4.47 on a warm page); dark draws it in `--text` (#1210). */
 :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(b.s1, .image-link) { color: var(--secondary-tinted); }
 /* A tinted quote inside a tinted quote (three folded quotes on an allowlisted message: 4.27:1 with the 80 % tint): halfway to the text. */
 :root { --secondary-nested: color-mix(in srgb, var(--secondary) 50%, var(--text)); }
@@ -438,53 +435,3 @@ table.quote-blocked > * > tr > td > b.s1::after { content: "\25BC"; }
 table.quote-blocked.open > * > tr > td > b.s1::after { content: "\25B2"; }
 table.quote-blocked.quote-hide-author:not(.open) > * > tr > td > b.s1 > a { display: none; }
 table.quote-blocked.quote-hide-author:not(.open) > * > tr > td > b.s1::before { content: "Citation masquée"; }
-
-/* A gallery theme (LOT-188, THEMES.md §3): the app sets --app-theme-{light,dark}-* and data-app-theme on <html>
-   (ThemeAppearance.readerScript); Legacy removes the attribute, so none of the rules below applies and its page is the one above.
-   The page is the theme's surface; #568's --separator-strong stays derived from --text and --background. */
-:root[data-app-theme] {
-  --text: var(--app-theme-light-text);
-  --secondary: var(--app-theme-light-secondary);
-  --background: var(--app-theme-light-background);
-  --separator: var(--app-theme-light-separator);
-  --quote-border: var(--app-theme-light-quote-border);
-  --quote-background: var(--app-theme-light-quote-background);
-  --placeholder: var(--app-theme-light-placeholder);
-  --action: var(--app-theme-light-action);
-  --link: var(--app-theme-light-link);
-  --code-background: var(--app-theme-light-code-background);
-  --code-text: var(--app-theme-light-code-text);
-  --spoiler-background: var(--app-theme-light-spoiler-background);
-  --spoiler-text: var(--app-theme-light-spoiler-text);
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-app-theme] {
-    --text: var(--app-theme-dark-text);
-    --secondary: var(--app-theme-dark-secondary);
-    --background: var(--app-theme-dark-background);
-    --separator: var(--app-theme-dark-separator);
-    --quote-border: var(--app-theme-dark-quote-border);
-    --quote-background: var(--app-theme-dark-quote-background);
-    --placeholder: var(--app-theme-dark-placeholder);
-    --action: var(--app-theme-dark-action);
-    --link: var(--app-theme-dark-link);
-    --code-background: var(--app-theme-dark-code-background);
-    --code-text: var(--app-theme-dark-code-text);
-    --spoiler-background: var(--app-theme-dark-spoiler-background);
-    --spoiler-text: var(--app-theme-dark-spoiler-text);
-  }
-}
-/* :where() keeps these at the specificity of the rules they extend, and they come last: `b.s1 a` (a quote's author) keeps
-   --text, a [code] block keeps its own background instead of stepping back to the page, and a quote inside a
-   spoiler writes --text on its own background, not the spoiler's text. --app-theme-font is the theme's design (unset: the
-   declaration is invalid and the body keeps the system family it inherits). */
-:where(:root[data-app-theme]) body { font-family: var(--app-theme-font); }
-:where(:root[data-app-theme]) body { background: var(--background); }
-:where(:root[data-app-theme]) a { color: var(--link); }
-:where(:root[data-app-theme]) :is(table.citation, table.oldcitation, table.quote) { color: var(--text); }
-/* A theme's quote surface (the default look has none, #819); the visibility tints keep theirs. */
-:where(:root[data-app-theme]) :is(table.citation, table.oldcitation, table.quote):not(.quote-me, .quote-allowed, .quote-blocked) {
-  background: var(--quote-background);
-}
-:where(:root[data-app-theme]) :is(table.code, table.fixed) { background: var(--code-background); color: var(--code-text); }
-:where(:root[data-app-theme]) table.spoiler { background: var(--spoiler-background); color: var(--spoiler-text); }

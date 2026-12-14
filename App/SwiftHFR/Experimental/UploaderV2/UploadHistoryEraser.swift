@@ -54,7 +54,6 @@ struct UploadHistoryEraseButton: View {
 
     var body: some View {
         Button(Self.title, systemImage: "trash", role: .destructive) { isAsking = true }
-            .themedDestructive()
             .disabled(isErasing)
             .confirmationDialog("Effacer l’historique des uploads ?", isPresented: $isAsking, titleVisibility: .visible) {
                 Button("Effacer", role: .destructive) {

@@ -128,7 +128,7 @@ private struct FavoriteStyle: ViewModifier {
     let isFavorite: Bool
 
     @ViewBuilder func body(content: Content) -> some View {
-        if isFavorite { content.buttonStyle(.bordered) } else { content.appProminentButtonStyle() }
+        if isFavorite { content.buttonStyle(.bordered) } else { content.buttonStyle(.borderedProminent) }
     }
 }
 

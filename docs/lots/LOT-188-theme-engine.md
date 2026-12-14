@@ -1,5 +1,6 @@
 # LOT-188 — Theme engine (token files) and the theme gallery
 
+- **Status:** removed by #1900 (parity reset, #1911): the engine, the gallery and every theme but legacy's are gone; [THEMES.md](../THEMES.md) describes what ships.
 - **Module:** HFRModels (`Theme/`: `ThemeRGB`, `ThemeTokens`, `ThemeDefinition`, `ThemeCatalog`), HFRStorage (`SettingKey.themeID`), App (`Settings/ThemeAppearance.swift`, `ThemeSettingsModel.swift`, `ThemeCatalog+Bundle.swift`, `ThemeGallery.swift`, `ThemeSettingsView.swift`, `Common/AccessibleColors.swift`, `Reader/Resources/reader.css`, `Themes/`)
 - **Difficulty / model:** difficult (Opus 5.5 → Fable 5.1)
 - **Issue:** [#729](https://github.com/ezzz/HFRnow/issues/729) · **Contract:** [THEMES.md](../THEMES.md) §1–§3, §8

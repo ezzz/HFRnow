@@ -154,6 +154,82 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1900,
+      "reason": "The theme gallery and every theme but legacy's (Swift, Rétro 5250, OG clair, OG gris: token files, engine, gallery screen, appearance tiles, the « OG clair » default and its migration), « Style du thème sombre » and « Style du thème clair » (parity reset: legacy @ 87fe0d1c has one theme, light or dark, Constants.h:52-54, and its « Thème » section is inline in Réglages, AppSettingsView.swift:421-466); their keys theme_id, theme_dark_style, theme_light_style and defaults.look.v1 are no longer read",
+      "paths": [
+        "App/SwiftHFR/Themes/*",
+        "Packages/HFRKit/Sources/HFRModels/Theme/*",
+        "Packages/HFRKit/Tests/HFRModelsTests/Theme/*",
+        "App/SwiftHFRTests/Settings/ThemeFixtures/*",
+        "App/SwiftHFR/Common/GroupOutline.swift",
+        "App/SwiftHFR/Common/ThemedListColorsCache.swift",
+        "App/SwiftHFR/Settings/ScreenFillCarrier.swift",
+        "App/SwiftHFR/Settings/ThemeAppearance+LightStyle.swift",
+        "App/SwiftHFR/Settings/ThemeCatalog+Bundle.swift",
+        "App/SwiftHFR/Settings/ThemeGallery.swift",
+        "App/SwiftHFR/Settings/ThemeModeTiles.swift",
+        "App/SwiftHFR/Settings/ThemeSettingsView.swift",
+        "App/SwiftHFRTests/Reader/ReaderNewLineWebTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderSeparationWebTests.swift",
+        "App/SwiftHFRTests/Settings/AppThemeLiveChangeTests.swift",
+        "App/SwiftHFRTests/Settings/AppThemeStabilityTests.swift",
+        "App/SwiftHFRTests/Settings/LegacyBareThemeTests.swift",
+        "App/SwiftHFRTests/Settings/RowTintEngineTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeEngineTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeEngineWindowTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeErrorBadgeRenderTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeFixtures.swift",
+        "App/SwiftHFRTests/Settings/ThemeGalleryCreditTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeLightStyleRenderTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeLightStyleTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeRGBPixels.swift",
+        "App/SwiftHFRTests/Settings/ThemeScreenSectionsTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeSwitchNavigationTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeTablePageShotTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeTableScreenshotTests.swift",
+        "App/SwiftHFRTests/Settings/ThemeTestStores.swift",
+        "App/SwiftHFRTests/Settings/ThemedDestructiveTests.swift",
+        "App/SwiftHFRTests/Settings/ThemedListOutlineTests.swift",
+        "App/SwiftHFRTests/Settings/ThemedListScreenStateTests.swift",
+        "App/SwiftHFRTests/Settings/ThemedListTests.swift",
+        "App/SwiftHFRTests/Settings/ThemedTableListTests.swift",
+        "Packages/HFRKit/Sources/HFRModels/Settings/DarkStyle.swift",
+        "Packages/HFRKit/Sources/HFRModels/Settings/LightStyle.swift",
+        "Packages/HFRKit/Sources/HFRStorage/Settings/DefaultLookMigration.swift",
+        "Packages/HFRKit/Tests/HFRStorageTests/Settings/DefaultLookMigrationTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(ThemeDefinition|ThemeCatalog|ThemeTokens|ThemeRGB|ThemeGallery|ThemeModeTiles|ThemeSettingsView|DarkStyle|LightStyle|DefaultLookMigration|ScreenFillCarrier|ScreenFill|ThemedListColors|ThemedListColorsCache|GroupOutline|themeVariants|listColors|themedBandHeader|themedSectionHeader|themedRowText|themedListScreen|themedDestructive|themedMeta|themedCounter|themedTitle|themedError|accessibleError|appProminentButtonStyle|ThemedProminentButtonStyle|readerHeaderTint|themeHeaderTint)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": ":root\\[data-app-theme|setAttribute\\('data-app-theme'|--app-theme-|--app-light-",
+          "files": [
+            "App/*.css",
+            "App/*.swift",
+            "App/*.js"
+          ]
+        },
+        {
+          "regex": "\"theme_(id|dark_style|light_style)\"|\"defaults\\.look\\.v1\"",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        },
+        {
+          "regex": "Style du thème (sombre|clair)|Proposer un thème|Plus sombre|Noir OLED",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

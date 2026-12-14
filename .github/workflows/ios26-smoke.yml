@@ -111,7 +111,6 @@ jobs:
           -only-testing:SwiftHFRTests/ComposerDockedBarRoomHostedTests
           -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests
           -only-testing:SwiftHFRTests/ComposerCardGrowthTests
-          -only-testing:SwiftHFRTests/ThemedListTests
           -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests
           -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests
           -only-testing:SwiftHFRTests/TabSplitWidthTests

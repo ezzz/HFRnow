@@ -11,7 +11,7 @@ private final class RowFrames { var frames: [Int: CGRect] = [:] }
 
 /// #1439, round 1: in a list cell at Accessibilité XL, a stacked footer side that needs exactly two lines was given one and lost its
 /// date (166 pt cell for a 205 pt row, posters of 7 to 18 characters), while one or three lines fitted; the row alone sized right.
-/// Each check hosts one row per poster length, through the app's row chain (`themedRowText`, `listLookRow`, `rowPill`, the list's
+/// Each check hosts one row per poster length, through the app's row chain (`listLookRow`, `rowPill`, the list's
 /// `listLookRows` and `listLook`), and compares each row's height in the list with its height alone at the same width.
 @MainActor
 @Suite(.serialized)
@@ -37,7 +37,7 @@ struct AccessibilitySizeListTests {
         let list = List {
             Section {
                 ForEach(Self.lengths, id: \.self) { length in
-                    row(length).themedRowText().listLookRow(isSelected: false).rowPill(nil)
+                    row(length).listLookRow(isSelected: false).rowPill(nil)
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { box.frames[length] = $0 })
                 }
             }

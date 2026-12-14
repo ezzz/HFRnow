@@ -7,7 +7,7 @@ import UIKit
 /// #1832: the Legacy theme's reader sheet, measured in the real reader (the contract is in `ReaderLegacySheetSourceTests`). Values
 /// are `applyMessageStyleIfNeeded` (`MessagesView.swift:1822-1838` @ 87fe0d1c) and `messageClassicHeaderBackgroundCSS`
 /// (`Common.swift:875-884`): classic ordinary header neutral grey in light and dark, modern untinted, paddings 8 / 0 px, the pseudo
-/// 8 / 6 px down. A gallery theme keeps `reader.css` alone.
+/// 8 / 6 px down.
 @MainActor
 @Suite(.serialized)
 struct ReaderLegacySheetWebTests: ReaderWebTesting {
@@ -22,9 +22,8 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
     }
 
     /// [header background, content padding top / px, pseudo padding top / px], read once the page is ready.
-    private func measure(style: ThemeStyle, system: UIUserInterfaceStyle, gallery: Bool, token: Int) async -> [String] {
+    private func measure(style: ThemeStyle, system: UIUserInterfaceStyle, token: Int) async -> [String] {
         let (controller, recorder) = makeController(transport: imageTransport())
-        if gallery { useGalleryTheme(controller) }
         recorder.window?.overrideUserInterfaceStyle = system
         controller.show(page(token: token, style: style))
         guard await until({ recorder.ready == [token] }) else { return [] }
@@ -41,7 +40,7 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
 
     @Test(arguments: [(UIUserInterfaceStyle.light, "rgb(244, 244, 244)"), (.dark, "rgb(30, 31, 34)")])
     func theClassicHeaderIsLegacysNeutralGreyAndTheTextStartsEightPxDown(system: UIUserInterfaceStyle, grey: String) async {
-        let seen = await measure(style: .classic, system: system, gallery: false, token: system == .dark ? 22 : 21)
+        let seen = await measure(style: .classic, system: system, token: system == .dark ? 22 : 21)
         #expect(seen.count == 3, "seen: \(seen)")
         guard seen.count == 3 else { return }
         #expect(seen[0] == grey, "classic header: \(seen[0]), legacy \(grey)")
@@ -51,20 +50,12 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func theModernHeaderIsOnThePageWithTheContentFlushAndThePseudoSixPxDown(system: UIUserInterfaceStyle) async {
-        let seen = await measure(style: .modern, system: system, gallery: false, token: system == .dark ? 24 : 23)
+        let seen = await measure(style: .modern, system: system, token: system == .dark ? 24 : 23)
         #expect(seen.count == 3, "seen: \(seen)")
         guard seen.count == 3 else { return }
         #expect(seen[0] == "rgba(0, 0, 0, 0)", "modern header: \(seen[0])")
         #expect(seen[1] == "0", "modern content padding top: \(seen[1])")
         #expect(seen[2] == "6", "modern pseudo top: \(seen[2])")
-    }
-
-    /// A gallery theme draws `reader.css` alone: its classic header is not legacy's grey (it keeps the accent tint).
-    @Test func aGalleryThemeKeepsItsOwnClassicHeader() async {
-        let seen = await measure(style: .classic, system: .light, gallery: true, token: 25)
-        #expect(seen.count == 3, "seen: \(seen)")
-        guard seen.count == 3 else { return }
-        #expect(seen[0] != "rgb(244, 244, 244)", "a gallery theme must not take legacy's grey: \(seen[0])")
     }
 
     /// Legacy's rule is the header's 1 px top border in `textColor2`, none below the message (`style-liste-light.css:153-160`,
