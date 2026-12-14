@@ -9,9 +9,9 @@ import SwiftUI
 // LOT-185: the pager (legacy shows page 1 only, no counterpart) is the system bottom bar (`PagerToolbar`); GAP-221.
 // #1013: the switch is a row of the list under the large title, so it scrolls away with it.
 // GAP-713: no « Actualiser » button, on the iPhone Duo cover screen either (legacy puts one at the bottom of the toolbar column there,
-// `MPListView.swift:676` @ 87fe0d1c, drawn at the top, a defect): a pull refreshes the list everywhere (operator, #1239, following
-// #1206); the Messages root is never pushed, so the cover screen adds nothing to it.
-/// The Messages list: the member's conversations, paged, with pull to refresh. A tap selects a row; the reader shows it.
+// `MPListView.swift:676` @ 87fe0d1c, drawn at the top, a defect): the list refreshes on legacy's system pull
+// (`MPListView.swift:625`, #1904); the Messages root is never pushed, so the cover screen adds nothing to it.
+/// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
 /// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
 struct MessageListView: View {
     let model: MessageListModel
@@ -86,7 +86,8 @@ struct MessageListView: View {
             // The prompt's row is a summary: its conversation is the one the page lists.
             if let thread = loader.value?.threads.first(where: { $0.summary.id == topic.id }) { model.open(thread, at: opening) }
         })
-        .pullToRefresh(isRefreshing: model.loader.isLoading) { await model.loader.didUpdate { await model.refresh() } }
+        // Legacy's system pull, top only (`MPListView.swift:625` @ 87fe0d1c), with its completion haptic (`:297`).
+        .refreshable { await UserRefresh.run(model.loader, startsWithHaptic: false) { await model.refresh() } }
         .sceneAwareListLoad(model, id: 0)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         // Separate from the list's load, which never waits for MPStorage (LOT-130): the flags appear when the copy is read.

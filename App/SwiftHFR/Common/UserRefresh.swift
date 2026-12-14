@@ -9,7 +9,7 @@ import Foundation
 /// its own rule, legacy's: the second haptic also plays when the reader's load failed.
 @MainActor
 enum UserRefresh {
-    /// Plays the start haptic (unless `startsWithHaptic` is false: the pull plays its own when it fires), runs `refresh`, and
+    /// Plays the start haptic (unless `startsWithHaptic` is false: legacy's pulls play the completion haptic only), runs `refresh`, and
     /// plays the completion haptic when it returns true. Returns what `refresh` returned.
     @discardableResult
     static func run(

@@ -1,3 +1,53 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "issue": 1904,
+      "reason": "Gestures legacy @ 87fe0d1c does not have: the custom top-and-bottom pull to refresh (legacy pulls from the top with the system `.refreshable`), the reader's pull (legacy refreshes from its bottom button), the pull on Catégories (legacy has none), the swipes of the search results and of the Comptes list (legacy has none) and the trailing swipe's « Ajouter aux favoris » (legacy: « Supprimer » only).",
+      "paths": [
+        "App/SwiftHFR/Common/PullToRefresh.swift",
+        "App/SwiftHFR/Common/PullRefreshRule.swift",
+        "App/SwiftHFR/Reader/PullRefreshIcon.swift",
+        "App/SwiftHFRTests/ListPullTests.swift",
+        "App/SwiftHFRTests/PullEdgesTrackerTests.swift",
+        "App/SwiftHFRTests/PullRefreshRuleTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "PullRefreshRule|PullEdgesTracker|ReaderPullWatcher|PullRefreshIcon|pullToRefresh|\\bListPull\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        },
+        {
+          "regex": "\\.refreshable",
+          "files": [
+            "App/SwiftHFR/Navigation/ForumListView.swift",
+            "App/SwiftHFR/Reader/*.swift",
+            "App/SwiftHFR/Search/*.swift",
+            "App/SwiftHFR/Profile/*.swift"
+          ]
+        },
+        {
+          "regex": "swipeActions",
+          "files": [
+            "App/SwiftHFR/Search/*.swift",
+            "App/SwiftHFR/Accounts/*.swift"
+          ]
+        },
+        {
+          "regex": "swipeEntries|SwipeEntry|Ajouter aux favoris",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListRow.swift"
+          ]
+        },
+        {
+          "regex": "swipeEntries|SwipeEntry|func add\\(",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListView+FlagButtons.swift"
+          ]
+        }
+      ]
+    }
+  ]
 }

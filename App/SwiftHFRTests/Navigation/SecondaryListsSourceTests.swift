@@ -5,7 +5,7 @@ import HFRNetwork
 import Testing
 
 /// #1553 (family L4 of #836): Bookmarks and Alertes Qualitay load, fail, refresh and ask to sign in through the pieces of the main
-/// lists. A copy written again in one of these screens, or a list that goes back to the system's `.refreshable`, fails here.
+/// lists. A copy written again in one of these screens fails here.
 @MainActor
 struct SecondaryListsSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
@@ -16,20 +16,27 @@ struct SecondaryListsSourceTests {
         try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
     }
 
-    /// No list of the app pulls with the system's `.refreshable` (top only, no haptic, no « Actualiser » action): `.pullToRefresh`
-    /// is the rule of every screen (`PullRefreshRule`, #1207). Only the `Common/` pieces may name it, in their documentation.
-    @Test func noScreenUsesTheSystemPullToRefresh() throws {
+    /// The pull is the system's `.refreshable` (top only) on the lists legacy @ 87fe0d1c pulls (`MainWindow.swift:791`,
+    /// `Favorites.swift:747`, `MPListView.swift:625`, `BookmarksPlusView.swift:233`, `AQPlusView.swift:442`) and nowhere else: not on
+    /// Catégories, not in the reader (#1904; the parity guard keeps the custom pull out).
+    @Test func onlyTheListsLegacyPullsUseTheSystemPullToRefresh() throws {
+        let pulled: Set = [
+            "Navigation/TopicListView.swift", "Messages/MessageListView.swift", "MPStorage/BookmarksView.swift",
+            "QualityAlerts/QualityAlertsView.swift"
+        ]
         let enumerator = try #require(FileManager.default.enumerator(at: Self.appSources, includingPropertiesForKeys: nil))
+        var found: Set<String> = []
         for case let url as URL in enumerator where url.pathExtension == "swift" {
             let file = String(url.standardizedFileURL.path.dropFirst(Self.appSources.standardizedFileURL.path.count + 1))
-            guard !file.hasPrefix("Common/") else { continue }
-            #expect(!(try String(contentsOf: url, encoding: .utf8)).contains(".refreshable"), "\(file) uses .refreshable")
+            let source = try String(contentsOf: url, encoding: .utf8)
+            if source.contains(".refreshable {") { found.insert(file) }
         }
+        #expect(found == pulled)
     }
 
     @Test func theSecondaryListsUseTheSharedPieces() throws {
         let alerts = try Self.text("QualityAlerts/QualityAlertsView.swift")
-        for piece in [".pullToRefresh(", ".sceneAwareListLoad(", ".listScreenFooter(", "ScreenStateView(", "EmptyStateView("] {
+        for piece in [".refreshable {", ".sceneAwareListLoad(", ".listScreenFooter(", "ScreenStateView(", "EmptyStateView("] {
             #expect(alerts.contains(piece), "the Alertes Qualitay list lost \(piece)")
         }
         #expect(!alerts.contains("exclamationmark.triangle"), "the Alertes Qualitay list draws its own failure label")
@@ -38,7 +45,7 @@ struct SecondaryListsSourceTests {
         #expect(!model.contains("loadTicket") && !model.contains("enum Failure"), "the Alertes Qualitay model has its own load rules")
 
         let bookmarks = try Self.text("MPStorage/BookmarksView.swift")
-        for piece in [".pullToRefresh(", "SignInPromptView(", "EmptyStateView(", ".buttonStyle(.plain)", "isAlternate:"] {
+        for piece in [".refreshable {", "SignInPromptView(", "EmptyStateView(", ".buttonStyle(.plain)", "isAlternate:"] {
             #expect(bookmarks.contains(piece), "Bookmarks lost \(piece)")
         }
         #expect(!bookmarks.contains("ContentUnavailableView"), "Bookmarks draws its own state")

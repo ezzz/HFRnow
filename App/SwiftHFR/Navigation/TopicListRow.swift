@@ -86,7 +86,7 @@ struct TopicListRow: View {
                 Button { model.markRead(topic) } label: { Label("Lu", systemImage: "checkmark") }
             }
         }
-        // #869, #1691: the favourite or its removal, then legacy « Supprimer »; no super favourite (`TopicFlagButtons.swipeEntries`).
+        // Legacy's one trailing button, « Supprimer », only on a flagged row (`MainWindow.swift:761`, `Favorites.swift:1198` @ 87fe0d1c).
         .swipeActions(edge: .trailing, allowsFullSwipe: false) { TopicFlagButtons(model: model).swipe(topic, state.flags) }
         .accessibilityActions {
             // The swipes, for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
