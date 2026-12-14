@@ -49,7 +49,7 @@ enum ContrastProbe {
 }
 
 /// What the earlier contrast suites did not vary (#1362): the header date of a classic message in light depends on the accent hue
-/// the user picks (and on « Doux »), and the quotes nested in tinted quotes sit on the sum of their tints, on any message.
+/// the user picks, and the quotes nested in tinted quotes sit on the sum of their tints, on any message.
 @MainActor
 @Suite(.serialized)
 struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {

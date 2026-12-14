@@ -4,7 +4,8 @@ import Testing
 @testable import SwiftHFR
 
 /// #1466: one's own post marked itself with the same vivid accent bar as a quote. The bar is now a toned-down derived token
-/// (`--me-bar`: the accent mixed into the page, more in light, less in dark), the quote's bars stay as they were.
+/// (`--me-bar`: the accent mixed into the page, more in light, less in dark), the quote's bars stay as they were. On screen
+/// `reader-legacy.css` draws legacy's own 2 px accent bar over it (#1832); folding the two sheets is #1902.
 struct OwnPostMarkerTests {
     private static func css() throws -> String {
         let url = try #require(Bundle.main.url(forResource: "reader", withExtension: "css"))
@@ -38,7 +39,7 @@ struct OwnPostMarkerTests {
     }
 
     /// Dark (default night accent over the legacy grey page, the lightest of the dark surfaces): the bar is darker than the accent
-    /// and still 3:1 against the page (THEMES.md §3, non-text contrast).
+    /// and still 3:1 against the page (#1466, non-text contrast).
     @Test func theDarkBarIsDarkerThanTheAccentAndKeepsThreeToOne() {
         let background = ThemeColor(hex: 0x2E2F33)
         let accent = ThemeAppearance.standard.nightAccent
@@ -48,7 +49,7 @@ struct OwnPostMarkerTests {
     }
 
     /// Light: the bar is lighter than the accent (less contrast with the white page). That is the operator's choice and a documented
-    /// exception to 3:1 (THEMES.md §3): the marker is decorative, the tint, the ring and the pseudo header carry the information.
+    /// exception to 3:1 (#1466): the marker is decorative, the tint, the ring and the pseudo header carry the information.
     @Test func theLightBarIsLighterThanTheAccent() {
         let background = ThemeColor(hex: 0xFFFFFF)
         let accent = ThemeAppearance.standard.dayAccent
