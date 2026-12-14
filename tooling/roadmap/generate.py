@@ -1,7 +1,7 @@
 import json,os,re
 from pathlib import Path
 _H=Path(__file__).resolve().parent
-# built by sync_state.py from the tracker; ROADMAP_STATE points to a fresh copy outside the tree (weekly/build.py)
+# built by sync_state.py from the tracker; ROADMAP_STATE points to a fresh copy outside the tree
 _S=json.loads(Path(os.environ.get('ROADMAP_STATE') or _H/'state.json').read_text(encoding='utf-8'))
 CLOSED=set(_S['closed']); READY=set(_S['ready']); CLAIMED=set(_S['claimed']); EXTERNAL=set(_S['external'])
 # `status: on-hold` (held by a decision) and `status: needs-decision` (#835); a state.json older than them has neither

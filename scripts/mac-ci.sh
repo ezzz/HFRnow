@@ -16,7 +16,7 @@
 # fresh simulator of its own (fixed device type, #1668), then the generic Release build; refuses to report when the PR's head moved during the run.
 # --ref dev-swift (#1755) validates the tip of dev-swift instead of a PR: no merge, no PR comment; with --post it posts the
 # two statuses on that sha (refused, exit 4, when the tip moved during the run) and re-runs the failed jobs of that sha's
-# push workflow run, so the gate jobs re-read the statuses and the README CI badge turns green.
+# push workflow run, so the gate jobs re-read the statuses and the CI status of the `dev-swift` tip turns green.
 # With --post it also runs the CI engine job (swift test on HFRKit, the iOS Simulator build of HFRKit-Package), posts the
 # result comment, then one commit status per context on the validated sha (never on a moved head, re-read right before).
 # It builds without the keys file, exactly as CI does (operator, 2026-12-02, #1624): xcodebuild writes every build
