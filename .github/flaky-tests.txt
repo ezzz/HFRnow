@@ -11,4 +11,3 @@ SwiftHFRTests/RegularWidthListStyleTests/favorisShowsTheBlockOfCategoriesAndMess
 SwiftHFRTests/AccessibilitySizeRowTests/aMessageRowIsSpokenInTheSameOrderAtEverySize()  #1736
 SwiftHFRTests/ConfirmationAutoDismissTests/aConfirmedReplyClearsItselfOnceTheDelayHasPassed()  #1629
 SwiftHFRTests/ConfirmationAutoDismissTests/aNewConfirmationIsNotClearedByTheOldTimer()  #1629
-SwiftHFRTests/ThemeSwitchNavigationTests/aThemeChangeKeepsTheThemeScreenOpen(change:layout:)  #1629

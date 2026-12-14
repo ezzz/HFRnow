@@ -948,7 +948,9 @@ Inventory, data sent to each host, owners, first-use notices and the decisions o
 
 ### LOT-193 — Styles of OG clair (#734, 2026-11-28)
 
-Each colour of `App/SwiftHFR/Themes/og-clair/` is a value of the captured default-skin stylesheet `R728a` (line numbers of the capture), of its colour key (`R728a.meta.json`, fields in order) or of `R728b`, or a listed accessibility change. The raw values are the operator-validated draft (`docs/assets/themes/tokens/themes.json`); the engine's rules ([THEMES.md](THEMES.md) §3) moved some of them. The orange (`accent`, `#F18F18`) comes from the logo bitmap (« Forum logo colour » above), a fill only. OG gris (grey skin, `R728c`) is below.
+**Removed by #1900 (2026-12-14):** the OG clair and OG gris themes are gone (parity reset: legacy @ 87fe0d1c has one theme, light or dark), with `App/SwiftHFR/Themes/` and their entries in `docs/assets/themes/tokens/themes.json`; the git history keeps them. This section stays as the record of the default-skin capture.
+
+Each colour of `App/SwiftHFR/Themes/og-clair/` (removed) was a value of the captured default-skin stylesheet `R728a` (line numbers of the capture), of its colour key (`R728a.meta.json`, fields in order) or of `R728b`, or a listed accessibility change. The raw values are the operator-validated draft (`docs/assets/themes/tokens/themes.json`); the engine's rules ([THEMES.md](THEMES.md) §3) moved some of them. The orange (`accent`, `#F18F18`) comes from the logo bitmap (« Forum logo colour » above), a fill only. OG gris (grey skin, `R728c`) is below.
 
 | Token | Source | Shipped |
 |---|---|---|
@@ -974,7 +976,9 @@ Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's e
 
 ### LOT-193 — Styles of OG gris (#1436, 2026-11-28; #1659, 2026-12-04)
 
-`App/SwiftHFR/Themes/og-gris/`: the grey skin's stylesheet `R728c` (line numbers of `R728c-stylesheet-grey-skin.css`; `R728b` for the rules both skins share). **Reversal of #1436 (a), operator 2026-12-04 (#1659)**: the accessible light grey shipped on 2026-11-28 (page `#D5D5D5`, rows `#DCDCDC` / `#E8E8E8`) read too close to OG clair; OG gris now ships the forum's mid grey, which the operator's device screenshots of the web forum confirm (page `#666666`, rows `#AAAAAA` / `#BBBBBB`, band `#202530`, quotes `#EEEEEE`, sampled; the screenshots stay off the repository). The app's shared error text and badge grey cannot reach 4.5:1 there, so the theme gives its own (`errorText`, `badgeOutline`, optional tokens of #1659). « Draft » is `docs/assets/themes/tokens/themes.json`; « 2026-11-28 » the light grey it replaces; ratios are WCAG 2.x, computed with the engine's rules (THEMES.md §3, LOT-188), the worst pair of each token.
+**Removed by #1900 (2026-12-14):** the OG clair and OG gris themes are gone (parity reset: legacy @ 87fe0d1c has one theme, light or dark), with `App/SwiftHFR/Themes/` and their entries in `docs/assets/themes/tokens/themes.json`; the git history keeps them. This section stays as the record of the grey-skin capture.
+
+`App/SwiftHFR/Themes/og-gris/` (removed): the grey skin's stylesheet `R728c` (line numbers of `R728c-stylesheet-grey-skin.css`; `R728b` for the rules both skins share). **Reversal of #1436 (a), operator 2026-12-04 (#1659)**: the accessible light grey shipped on 2026-11-28 (page `#D5D5D5`, rows `#DCDCDC` / `#E8E8E8`) read too close to OG clair; OG gris now ships the forum's mid grey, which the operator's device screenshots of the web forum confirm (page `#666666`, rows `#AAAAAA` / `#BBBBBB`, band `#202530`, quotes `#EEEEEE`, sampled; the screenshots stay off the repository). The app's shared error text and badge grey cannot reach 4.5:1 there, so the theme gives its own (`errorText`, `badgeOutline`, optional tokens of #1659). « Draft » is `docs/assets/themes/tokens/themes.json`; « 2026-11-28 » the light grey it replaces; ratios are WCAG 2.x, computed with the engine's rules (THEMES.md §3, LOT-188), the worst pair of each token.
 
 | Token | Source | Draft | 2026-11-28 | Shipped | Worst pair (ratio) | Why |
 |---|---|---|---|---|---|---|

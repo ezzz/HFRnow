@@ -50,7 +50,7 @@ struct LegacyTopicRowView: View {
             title: topic.displayTitle, titleWeight: Self.titleWeight(for: topic, markedRead: markedRead), titleLines: 2,
             info: RowInfo(
                 leading: TopicRowInfoLine.leading(topic, showsFlag: showsFlag),
-                leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag), leadingRole: .counter,
+                leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag),
                 trailing: TopicRowInfoLine.trailing(topic, now: now ?? .now)
             ),
             stacksLead: false,

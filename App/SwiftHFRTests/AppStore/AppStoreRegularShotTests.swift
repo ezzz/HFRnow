@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 /// #1606: the regular-width App Store screenshots (the iPhone Duo's inner screen and the iPad), rendered from the app's own
-/// `RootLayout` over fake data, theme « Swift », dark. Skipped unless `APPSTORE_SHOT_DIR` is set, like `AppStoreShotTests`.
+/// `RootLayout` over fake data, dark appearance. Skipped unless `APPSTORE_SHOT_DIR` is set, like `AppStoreShotTests`.
 /// A failed wait stops the test before the shot, so a failed run never writes a PNG.
 @MainActor
 @Suite(.serialized, .enabled(if: AppStoreRig.folder != nil))

@@ -10,10 +10,9 @@ extension ThemeAppearance {
     /// `.continuation { opacity: 0.75 }` in `reader.css`.
     static let continuationOpacity = 0.75
 
-    /// The reader's variables of the link colour, for Legacy only: a gallery theme brings its own `link` token (THEMES.md §3).
+    /// The reader's variables of the link colour.
     var readerLinkVariables: [(name: String, value: String)] {
-        guard themeVariants == nil else { return [] }
-        return [("--app-link-light", linkColor(dark: false).cssRGB), ("--app-link-dark", linkColor(dark: true).cssRGB)]
+        [("--app-link-light", linkColor(dark: false).cssRGB), ("--app-link-dark", linkColor(dark: true).cssRGB)]
     }
 
     /// The accent of the variant, moved toward black or white by the smallest share that reaches `linkContrast` on `linkSurfaces`.
@@ -44,10 +43,10 @@ extension ThemeAppearance {
     func linkSurfaces(dark: Bool) -> [ThemeColor] {
         let text = dark ? Self.darkText : ThemeColor(hex: 0x1C1C1E)
         let accent = dark ? nightAccent : dayAccent
-        let variables = Dictionary(uniqueKeysWithValues: (dark ? readerSurfaces : lightSurfaces).map { ($0.variable, $0.color) })
-        let prefix = dark ? "--app-dark-" : "--app-light-"
-        let page = variables[prefix + "background"] ?? ThemeColor(hex: dark ? 0x2E2F33 : 0xFFFFFF)
-        let placeholder = variables[prefix + "placeholder"] ?? ThemeColor(hex: dark ? 0x35363B : 0xE5E5EA)
+        // The light page is `reader.css`'s own white and placeholder; the dark one the surfaces the app sends.
+        let variables = Dictionary(uniqueKeysWithValues: (dark ? readerSurfaces : []).map { ($0.variable, $0.color) })
+        let page = variables["--app-dark-background"] ?? ThemeColor(hex: dark ? 0x2E2F33 : 0xFFFFFF)
+        let placeholder = variables["--app-dark-placeholder"] ?? ThemeColor(hex: dark ? 0x35363B : 0xE5E5EA)
         let fills = (dark ? [0x4D0831, 0x4A2E3C] : [0xFFE6F5, 0xFFEEEE]).map { ThemeColor(hex: $0) }
         let nested = ([page] + fills).map { $0.mixed(with: text, share: 0.15) }
         return [page, placeholder] + fills + nested + [page.mixed(with: accent, share: 0.15)]

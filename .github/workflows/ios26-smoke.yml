@@ -109,7 +109,6 @@ jobs:
           xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
           -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
           -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests
-          -only-testing:SwiftHFRTests/ThemedListTests
           -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests
           -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests
           -only-testing:SwiftHFRTests/TabSplitWidthTests

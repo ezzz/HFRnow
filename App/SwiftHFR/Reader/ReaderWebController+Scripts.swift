@@ -50,7 +50,7 @@ extension ReaderWebController {
         applyTheme()
     }
 
-    /// The page's own background (the dark style's, LOT-122) shows past the page's ends while it bounces. WebKit resolves the colour
+    /// The page's own background (legacy's grey in dark, #1210) shows past the page's ends while it bounces. WebKit resolves the colour
     /// when it is set, so it is set again when iOS or the theme setting flips light and dark.
     func applyUnderPageBackground() {
         let background = theme.readerBackground.resolvedColor(with: webView.traitCollection)

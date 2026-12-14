@@ -38,7 +38,6 @@ struct TitlePromptSheet: View {
                     }
                 }
             }
-            .themedListScreen()
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

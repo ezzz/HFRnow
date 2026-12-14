@@ -179,14 +179,12 @@ struct ScreenLargeTitle: View {
             Text(title)
                 .scaledFont(.largeTitle)
                 .fontWeight(.bold)
-                .themedTitle()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .onScrollVisibilityChange { visibility.report($0) }
                 // #1107: a row trait set below `onScrollVisibilityChange` is not honoured (measured: the clear background,
                 // hidden separator and 4 pt insets this row used to set there were ignored, so the title sits on the card,
-                // 16 pt in). They are dropped; the look's background must stay above it, here.
-                .listLookTitleRow()
+                // 16 pt in). They are dropped: the title keeps the card's own background.
         }
     }
 }

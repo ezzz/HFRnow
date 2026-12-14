@@ -45,7 +45,7 @@ struct SecondaryListsSourceTests {
         #expect(!model.contains("loadTicket") && !model.contains("enum Failure"), "the Alertes Qualitay model has its own load rules")
 
         let bookmarks = try Self.text("MPStorage/BookmarksView.swift")
-        for piece in [".refreshable {", "SignInPromptView(", "EmptyStateView(", ".buttonStyle(.plain)", "isAlternate:"] {
+        for piece in [".refreshable {", "SignInPromptView(", "EmptyStateView(", ".buttonStyle(.plain)"] {
             #expect(bookmarks.contains(piece), "Bookmarks lost \(piece)")
         }
         #expect(!bookmarks.contains("ContentUnavailableView"), "Bookmarks draws its own state")

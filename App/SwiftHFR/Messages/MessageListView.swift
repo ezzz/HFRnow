@@ -32,10 +32,10 @@ struct MessageListView: View {
         // them through their values only.
         let actions = updatedRowActions()
         let now = max(loader.loadedAt, labelsNow)
-        let rows = loader.value == nil ? [] : model.visibleThreads.enumerated().map { index, thread in
+        let rows = loader.value == nil ? [] : model.visibleThreads.map { thread in
             MessageListRow(
                 thread: thread, isUnread: model.isUnread(thread), flagLabel: model.flagLabel(for: thread),
-                isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false, now: now, model: model,
+                isSelected: model.selected == thread, now: now, model: model,
                 actions: actions
             )
         }
@@ -50,7 +50,7 @@ struct MessageListView: View {
                         // The row background outside the equatable row, beside the tag: set inside it, the selection
                         // highlight was lost on a later layout pass (#1572).
                         // The density's insets too, for the same reason (#1677).
-                        row.equatable().listLookRow(isSelected: row.isSelected, isAlternate: row.isAlternate)
+                        row.equatable().listLookRow(isSelected: row.isSelected)
                             .densityRowInsets()
                             .reselectOnTap(row.thread, in: Binding(get: { model.selected }, set: { model.selected = $0 }))
                             .tag(row.thread)
@@ -132,7 +132,6 @@ struct MessageListRow: View {
     let isUnread: Bool
     let flagLabel: String?
     let isSelected: Bool
-    let isAlternate: Bool
     /// The time the row's relative date is told against (`TopicListRowState.now`).
     let now: Date
     let model: MessageListModel
@@ -140,7 +139,6 @@ struct MessageListRow: View {
 
     var body: some View {
         MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel, now: now)
-            .themedRowText()
             // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
             .rowPill(MessageRowView.rowTint(isUnread: isUnread))
             // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
@@ -157,7 +155,7 @@ struct MessageListRow: View {
 extension MessageListRow: Equatable {
     nonisolated static func == (lhs: MessageListRow, rhs: MessageListRow) -> Bool {
         lhs.thread == rhs.thread && lhs.isUnread == rhs.isUnread && lhs.flagLabel == rhs.flagLabel && lhs.isSelected == rhs.isSelected
-            && lhs.isAlternate == rhs.isAlternate && lhs.now == rhs.now && lhs.model === rhs.model && lhs.actions === rhs.actions
+            && lhs.now == rhs.now && lhs.model === rhs.model && lhs.actions === rhs.actions
     }
 }
 

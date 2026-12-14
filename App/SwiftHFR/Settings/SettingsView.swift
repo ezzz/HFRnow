@@ -4,31 +4,10 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 2440d79. Differences: each section comes with its lot; only "Général"
 // for now.
-/// What a settings row leads to. Later lots add their cases here (theme: LOT-121) and replace their
-/// case's placeholder in `SettingsDestinationView`, so the shell does not change again.
-enum SettingsDestination: Hashable {
-    case theme
-
-    /// Row label.
-    var title: String {
-        switch self {
-        case .theme: "Thème"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .theme: "paintpalette"
-        }
-    }
-}
-
 /// The settings screen (LOT-119): the "Général" section and the entry points of the sections other lots fill in.
 struct SettingsView: View {
     /// The app's one settings model: a change here re-renders every screen at once (LOT-169).
     @Environment(GeneralSettingsModel.self) private var general
-    /// The theme, to know whether Legacy's spacing applies; nil (previews, hosted tests) reads as a themed variant.
-    @Environment(ThemeSettingsModel.self) private var theme: ThemeSettingsModel?
     /// The reader display rows of "Sujets" (LOT-106); the open reader follows the store, not this model.
     @State private var topics: TopicsSettingsModel
     /// The favourites options (LOT-124); only the settings here, the folded sections and super-favourites belong to the Favoris tab.
@@ -47,8 +26,7 @@ struct SettingsView: View {
     @State private var titleVisibility = TitleVisibility()
 
     private var sectionSpacing: ListSectionSpacing {
-        let density = ListDensity(compactMode: general.compactMode)
-        return density.settingsSectionSpacing(isLegacyTheme: theme?.theme.isLegacy ?? false).map { .custom($0) } ?? .default
+        .custom(ListDensity(compactMode: general.compactMode).settingsSectionSpacing)
     }
 
     /// Whether the "Hors ligne" section and its saved topics are shown: never while offline save is disabled (#822).
@@ -92,17 +70,16 @@ struct SettingsView: View {
                 Toggle("Retours haptiques", isOn: $general.hapticsEnabled)
                 DefaultBrowserRow(general: general)
             }
-            // #1686: every display setting in one place. Legacy keeps « Thème » as its own section after « Général » and the text
-            // size, compact mode and tab bar inside « Général » (`AppSettingsView.swift:376, 422` @ 87fe0d1c).
+            // #1686: every display setting in one place. Legacy keeps the text size, compact mode and tab bar inside « Général »
+            // (`AppSettingsView.swift:376` @ 87fe0d1c).
             ThemedSection("Affichage") {
-                NavigationLink { SettingsDestinationView(destination: .theme) } label: {
-                    Text(SettingsDestination.theme.title)
-                }
                 TextSizeRow(general: general)
                 Toggle("Mode compact", isOn: $general.compactMode)
                 Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
                 AppIconPickerRow(store: store)
             }
+            // Legacy's « Thème » section, after its « Général » rows (`AppSettingsView.swift:421-466, 587-589` @ 87fe0d1c, #1900).
+            ThemeSettingsSection()
             ThemedSection("Filtrer les posts") {
                 FilterMinimumQuotesRow(general: general)
                 Toggle("Inclure les pseudos whitelistés", isOn: $general.filterIncludesAllowlist)
@@ -145,7 +122,7 @@ struct SettingsView: View {
                 VersionRow()
             }
         }
-        // Legacy's section spacing: 8 compact, 14 regular under the Legacy theme (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).
+        // Legacy's section spacing: 8 compact, 14 regular (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).
         .listSectionSpacing(sectionSpacing)
         // The Favoris tab's menu writes the same settings: show them as they are now (the Plus tab stays alive under the tab bar).
         .onAppear { favorites.reloadSettings() }
@@ -153,22 +130,6 @@ struct SettingsView: View {
         .task { await maintenance.refreshCacheStorage() }
         .mpNotificationPermissionChecks(notifications)
         .screenTitle("Réglages", style: .largeThenInline, visibility: titleVisibility)
-    }
-}
-
-/// The screen behind a settings row. Rows link to it directly, not by value: on iPhone the settings screen is presented by
-/// the Plus stack's `navigationDestination(item:)`, and a value pushed from such a screen never resolves.
-struct SettingsDestinationView: View {
-    let destination: SettingsDestination
-    var body: some View {
-        destinationContent.appScreenBackground()
-    }
-
-    @ViewBuilder private var destinationContent: some View {
-        switch destination {
-        case .theme:
-            ThemeSettingsView()
-        }
     }
 }
 

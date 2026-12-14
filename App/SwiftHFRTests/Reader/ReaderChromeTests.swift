@@ -77,15 +77,12 @@ struct ReaderChromeTests {
                 .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
             return [red, green, blue].map { Int(($0 * 255).rounded()) }
         }
-        let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
-        model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
-        var doux = ThemeAppearance.standard
-        doux.lightStyle = .doux
-        #expect(rgb(ReaderSideColumn.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF]) // Legacy, light
-        // Not a constant: a gallery theme's page is its own surface, Doux's is warm in light.
-        #expect(rgb(ReaderSideColumn.backdrop(for: model.appearance), dark: true) == [0x1A, 0x24, 0x30])
-        #expect(rgb(ReaderSideColumn.backdrop(for: doux), dark: false) == [0xF5, 0xF4, 0xEF])
+        #expect(rgb(ReaderSideColumn.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF])
+        // Not black in dark: legacy's grey page (#1210), which the brightness slider scales.
+        #expect(rgb(ReaderSideColumn.backdrop(for: .standard), dark: true) == [0x2E, 0x2F, 0x33])
+        var dimmed = ThemeAppearance.standard
+        dimmed.darkBrightness = 0
+        #expect(rgb(ReaderSideColumn.backdrop(for: dimmed), dark: true) == [0, 0, 0])
     }
 
     /// #1622: the web view's fill follows the theme. Deleting it brings the black back.

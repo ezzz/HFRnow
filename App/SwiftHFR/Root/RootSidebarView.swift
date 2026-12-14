@@ -153,7 +153,6 @@ struct RootSidebarView: View {
 /// view, so a hosted test can show it without the split view, whose sidebar column the phone-idiom CI simulator keeps hidden.
 struct SidebarList: View {
     let model: RootModel
-    @Environment(\.themeAppearance) private var appearance
 
     /// The count a sidebar row announces: unread private messages, or the new Alertes Qualitay.
     private func badge(of destination: SidebarDestination) -> Int {
@@ -171,7 +170,7 @@ struct SidebarList: View {
                     ForEach(section.destinations, id: \.self) { destination in
                         Label(destination.title, systemImage: destination.symbol)
                             .foregroundStyle(
-                                destination == .plus(.deleteAccount) ? AnyShapeStyle(.themedError) : AnyShapeStyle(primaryText)
+                                destination == .plus(.deleteAccount) ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary)
                             )
                             .densityRowMargin()
                             .badge(badge(of: destination))
@@ -179,7 +178,7 @@ struct SidebarList: View {
                             .listLookRow(isSelected: destination == model.sidebarDestination)
                     }
                 } header: {
-                    Text(section.title).themedSectionHeader().densityHeaderMargin()
+                    Text(section.title).densityHeaderMargin()
                 }
             }
         }
@@ -191,9 +190,6 @@ struct SidebarList: View {
         // Legacy's sidebar column, in both splits (`MainWindow.swift:1903` @ 87fe0d1c).
         .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
     }
-
-    /// The labels' colour: the system's primary for Legacy, as before; a theme's `textPrimary` (#842).
-    private var primaryText: Color { appearance.listColors.map { Color(uiColor: $0.text) } ?? Color.primary }
 
     /// A sidebar list selects an optional; deselecting keeps the current destination, and the row already shown reloads its list (#426).
     private var selection: Binding<SidebarDestination?> {

@@ -4,9 +4,8 @@ import HFRModels
 import SwiftUI
 import Testing
 
-/// #1847 (Legacy-look audit #1843, THEMES.md §3): under the Legacy theme the head rows of a topic list (« Sous-forum », the
-/// « Tous / Favoris / Suivis / Lus » filter, the sign-in note) sit on legacy's elevated background with legacy's insets
-/// (`MainWindow.swift:679-708` @ 87fe0d1c); a gallery theme keeps its own tokens.
+/// #1847 (Legacy-look audit #1843): the head rows of a topic list (« Sous-forum », the « Tous / Favoris / Suivis / Lus » filter,
+/// the sign-in note) sit on legacy's elevated background with legacy's insets (`MainWindow.swift:679-708` @ 87fe0d1c).
 @MainActor
 struct LegacyHeadRowTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
@@ -23,24 +22,6 @@ struct LegacyHeadRowTests {
         #expect(LegacyHeadRow.filterInset == 10)
         #expect(LegacyHeadRow.noteInset == 6)
         #expect(LegacyHeadRow.sideInset == 16)
-    }
-
-    /// Legacy draws the elevated background; a gallery theme draws none of it (its `surface` rules).
-    @Test func onlyLegacyHasAnElevatedHeadBackground() throws {
-        #expect(ThemeAppearance.standard.legacyHeadBackground != nil)
-        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
-        var appearance = ThemeAppearance.standard
-        appearance.themeVariants = theme.variants
-        #expect(appearance.legacyHeadBackground == nil)
-    }
-
-    /// Legacy only: a gallery theme has its own tokens.
-    @Test func theElevatedBackgroundIsForLegacyOnly() throws {
-        #expect(LegacyHeadRow.usesElevatedBackground(appearance: .standard))
-        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
-        var appearance = ThemeAppearance.standard
-        appearance.themeVariants = theme.variants
-        #expect(!LegacyHeadRow.usesElevatedBackground(appearance: appearance))
     }
 
     /// The three head rows go through `legacyHeadRow`, not the density margin alone, and the system's elevated colour is the source.

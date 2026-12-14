@@ -115,8 +115,7 @@ struct QualityAlertRow: View {
             Text(row.item.comment.isEmpty ? row.item.title : "\(row.item.title)\n\(row.item.comment)")
                 .scaledFont(.footnote).foregroundStyle(.secondary)
         }
-        // #842: the row's text under a gallery theme (`textPrimary`, `textSecondary`); the row itself is `listLookRows()`'s.
-        .themedRowText()
+        // The row itself is `listLookRows()`'s.
         .accessibilityElement(children: .combine)
         .accessibilityValue(row.accessibilityState)
     }

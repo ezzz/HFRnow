@@ -78,7 +78,7 @@ struct PollSheet: View {
         switch model.phase {
         case .voted: AnyShapeStyle(Color.green)
         case .settled: AnyShapeStyle(Color.orange)
-        default: AnyShapeStyle(.themedError)
+        default: AnyShapeStyle(Color.red)
         }
     }
 

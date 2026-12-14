@@ -2,16 +2,14 @@ import HFRStorage
 import SwiftUI
 
 extension View {
-    /// The bar's one primary action (#1830), filled with the accent: under a gallery theme its `accent` labelled in its `onAccent`
-    /// (held at 4.5:1 by the theme's contrast rules); under Legacy the app tint labelled in the better of black and white
+    /// The bar's one primary action (#1830), filled with the app tint and labelled in the better of black and white
     /// (`ProminentLabel`), because the tint is a light colour (`dayTint`, brightness 1) on which the system's white label fails
-    /// 4.5:1 for most hues. Both through `ThemedProminentButtonStyle`, so the label never depends on the system style. This
-    /// mirrors `appProminentButtonStyle` (`ThemeAppearance.swift`) with another Legacy branch: that one keeps `.borderedProminent`
-    /// for the rows of the lists. Not prominent: the view unchanged, in the container's style.
+    /// 4.5:1 for most hues. Through `AccentProminentButtonStyle`, so the label never depends on the system style; the rows of the
+    /// lists keep `.borderedProminent`. Not prominent: the view unchanged, in the container's style.
     func readerProminent(_ isProminent: Bool) -> some View { modifier(ReaderProminentStyle(isProminent: isProminent)) }
 }
 
-/// The label colour on a Legacy accent fill (#1830, 4.5:1).
+/// The label colour on the accent fill (#1830, 4.5:1).
 enum ProminentLabel {
     /// Black or white, whichever contrasts more with `fill`: at least 4.58:1 for any colour.
     static func color(on fill: ThemeColor) -> ThemeColor {
@@ -27,12 +25,30 @@ private struct ReaderProminentStyle: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if !isProminent {
             content
-        } else if let fill = appearance.themeColor(\.accent), let label = appearance.themeColor(\.onAccent) {
-            content.buttonStyle(ThemedProminentButtonStyle(fill: Color(uiColor: fill), label: Color(uiColor: label)))
         } else {
             let (day, night) = (appearance.dayAccent, appearance.nightAccent)
             let label = UIColor { ProminentLabel.color(on: $0.userInterfaceStyle == .dark ? night : day).uiColor }
-            content.buttonStyle(ThemedProminentButtonStyle(fill: appearance.accentColor, label: Color(uiColor: label)))
+            content.buttonStyle(AccentProminentButtonStyle(fill: appearance.accentColor, label: Color(uiColor: label)))
         }
+    }
+}
+
+/// A prominent button that draws its own fill and label colours, so neither depends on how the system style orders them.
+struct AccentProminentButtonStyle: ButtonStyle {
+    let fill: Color
+    let label: Color
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .body) private var horizontal = 14.0
+    @ScaledMetric(relativeTo: .body) private var vertical = 7.0
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fontWeight(.semibold)
+            .foregroundStyle(label)
+            .padding(.horizontal, horizontal)
+            .padding(.vertical, vertical)
+            .background(fill, in: Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+            .contentShape(Capsule())
     }
 }

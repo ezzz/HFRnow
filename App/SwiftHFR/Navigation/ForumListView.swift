@@ -19,7 +19,7 @@ struct ForumListView: View {
                 ScreenLargeTitle(title: "Catégories", visibility: titleVisibility)
                 if let content = loader.value {
                     ForEach(content.sections) { section in
-                        row(section).themedRowText().densityRowMargin()
+                        row(section).densityRowMargin()
                             .listLookRow(isSelected: navigation.selectedSource == section.source)
                             .tag(section.source)
                     }

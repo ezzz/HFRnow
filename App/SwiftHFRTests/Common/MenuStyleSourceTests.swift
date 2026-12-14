@@ -78,7 +78,7 @@ struct MenuStyleSourceTests {
             let nextButton = text[match.range.upperBound...].range(of: "Button(")?.lowerBound ?? text.endIndex
             let statement = text[opening..<min(nextButton, text.index(start, offsetBy: 600, limitedBy: text.endIndex) ?? text.endIndex)]
             guard isRemoveRole || statement.contains("systemImage:") else { continue }
-            if statement.contains(destructiveModifier) || statement.contains("themedDestructive()") { continue }
+            if statement.contains(destructiveModifier) { continue }
             found.append(text[..<start].filter { $0 == "\n" }.count + 1)
         }
         return found

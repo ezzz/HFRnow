@@ -15,7 +15,7 @@ struct ListLookSourceTests {
         "Settings/AboutView.swift": "Réglages-style forms of `ThemedSection`",
         "Polls/PollSheet.swift": "a sheet form",
         "Composer/ImageUpload/ImageUploadView.swift": "a sheet form of `ThemedSection`",
-        "LegacyImport/LegacyImportSummaryView.swift": "a sheet form (`themedListScreen`)",
+        "LegacyImport/LegacyImportSummaryView.swift": "a sheet form",
         "Messages/GroupParticipants.swift": "a sheet of pseudos"
     ]
 

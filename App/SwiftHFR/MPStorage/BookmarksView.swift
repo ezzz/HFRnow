@@ -4,7 +4,7 @@ import SwiftUI
 // Port of HFRswift/Swift/BookmarksPlusView.swift (BookmarksPlusView) @ 87fe0d1c. Differences: the rows are the app's own
 // (title, author, date, as legacy's `TopicListRowView` call); « Connectez-vous » when no account is current (legacy
 // « MPStorage indisponible »); the error is LOT-130's sentence in the status colour. GAP-040. #1107: the list look of every list
-// (`listLook`); the selected row keeps its accent background in both looks.
+// (`listLook`); the selected row keeps its accent background.
 /// Plus › Bookmarks (LOT-132): the account's bookmarks, newest first. A row opens its message as the entry's reader, beside the
 /// list on the regular-width iPad (#1089) or pushed on the Plus stack (`PlusStackReader`); a swipe deletes it.
 struct BookmarksView: View {
@@ -74,20 +74,19 @@ struct BookmarksView: View {
     @ViewBuilder
     private var listContent: some View {
         if let error = model.errorMessage {
-            StatusLabel(text: "Erreur : \(error)", symbol: "exclamationmark.triangle.fill", tint: .accessibleError)
+            StatusLabel(text: "Erreur : \(error)", symbol: "exclamationmark.triangle.fill", tint: AccessibleColors.errorText)
         }
         let bookmarks = model.bookmarks
         if !bookmarks.isEmpty {
-            ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
+            ForEach(bookmarks) { bookmark in
                 Button { open(bookmark) } label: { BookmarkRow(bookmark: bookmark) }
                     .buttonStyle(.plain)
                     // The quick actions of every topic row (#1710, legacy `.generic`, `TopicQuickActions.menu`).
                     .contextMenu { rowMenu(bookmark).menuItemsInLabelColor() }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
-                    // #842 (a theme's `surface` or `selection`), #1073 (the light selection tint),
-                    // the table theme's alternate rows as the other lists.
-                    .listLookRow(isSelected: isSelected(bookmark), isAlternate: index.isMultiple(of: 2) == false)
+                    // #1073 (the light selection tint), as the other lists.
+                    .listLookRow(isSelected: isSelected(bookmark))
                     .accessibilityAddTraits(isSelected(bookmark) ? .isSelected : [])
             }
             .onDelete { offsets in
@@ -138,8 +137,8 @@ struct BookmarkRow: View {
     let bookmark: MPStorageBookmark
 
     var body: some View {
-        // The shared title + info line row (#1551): the density, the stacking at accessibility sizes and the theme's text, which
-        // this row did not follow before.
+        // The shared title + info line row (#1551): the density and the stacking at accessibility sizes, which this row did not
+        // follow before.
         TitledInfoRow(
             title: BookmarkList.title(of: bookmark), titleStyle: AnyShapeStyle(.primary),
             info: RowInfo(leading: bookmark.author, trailing: BookmarkList.dateText(of: bookmark))
