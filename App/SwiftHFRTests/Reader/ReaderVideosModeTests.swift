@@ -118,12 +118,12 @@ struct ReaderVideosModeTests {
     @Test(arguments: [("yes", true), ("both", true), ("no", false), ("sometimes", true)])
     func theReaderReadsTheLegacyKey(raw: String, embeds: Bool) {
         let store = InMemorySettingsStore(["embedded_videos": .string(raw)])
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: store)
         #expect(settings.renderOptions().embedsVideos == embeds)
     }
 
     @Test func aFreshStoreEmbedsVideos() {
-        let settings = ReaderSettings.live(store: InMemorySettingsStore(), isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: InMemorySettingsStore())
         #expect(settings.renderOptions().embedsVideos)
     }
 

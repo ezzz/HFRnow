@@ -101,7 +101,7 @@ struct MPStorageSyncModelTests {
 
     static func make(
         thread: Int?, state: MPStorageSyncState? = nil, copy: MPStorageCopy = MPStorageCopy(),
-        text: String = FakeMPStorageRemote.emptyDocument, darkTopic: Bool = true
+        text: String = FakeMPStorageRemote.emptyDocument
     ) async throws -> Fixture {
         let remote = FakeMPStorageRemote(thread: thread, text: text)
         let settings = InMemorySettingsStore()
@@ -115,10 +115,6 @@ struct MPStorageSyncModelTests {
             sync: MPStorageSync(remote: remote, persistence: MPStorageCopyPersistence(store: copies, account: account)),
             states: states, isLoggedIn: { login.value }, clock: { now }
         )
-        // Réglages › Expérimental › « MP multiples → dark topic » (#1014): the flag tests below run with it on.
-        let experimental = ExperimentalSettings(store: InMemorySettingsStore())
-        experimental.set(.mpDarkTopic, isOn: darkTopic)
-        model.experimental = experimental
         return Fixture(model: model, remote: remote, settings: settings, copies: copies, login: login)
     }
 
@@ -340,21 +336,6 @@ struct MPStorageSyncModelTests {
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
         #expect(fixture.model.flag(for: messageThread(30)) == nil) // one-to-one
         await fixture.model.setEnabled(false)
-        #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
-    }
-
-    /// #1727: legacy shows the flags whenever MP storage is on; « dark topic » (#1014) no longer gates them.
-    @Test func flagsShowWhateverTheDarkTopicOptionSays() async throws {
-        let text = try Self.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
-        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
-        await fixture.model.start()
-        fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
-        #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
-        fixture.model.experimental?.set(.mpDarkTopic, isOn: true)
-        #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
-        // MP storage off: nothing, whatever the option (the label and the writes need the storage).
-        await fixture.model.setEnabled(false)
-        fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
         #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
     }
 

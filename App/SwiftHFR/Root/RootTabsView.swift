@@ -6,18 +6,14 @@ import SwiftUI
 // (GAP-008, UXD-02, see `TopicReaderView`). On a large iPhone in landscape the splits collapse to a stack, as legacy's tab root
 // (`TabSplitWidth`, UXD-24, #431).
 // LOT-185: the options menu symbol is `ellipsis`, not `ellipsis.circle`; GAP-224.
-/// The iPhone root: a tab bar Catégories / Favoris / Messages / Plus, with Recherche before Plus behind an experimental option.
+/// The iPhone root: a tab bar Catégories / Favoris / Messages / Plus.
 /// Each tab keeps its own navigation, and the reader opens inside the tab (a collapsed split view is a stack).
 struct RootTabsView: View {
     @Bindable var model: RootModel
     let environment: AppEnvironment
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
 
     var body: some View {
-        let hasSearchTab = SearchTabOption.isOn(experimental)
-        TabView(selection: Binding(
-            get: { SearchTabOption.visibleTab(model.selectedTab, isOn: hasSearchTab) }, set: { model.selectedTab = $0 }
-        )) {
+        TabView(selection: $model.selectedTab) {
             Tab(RootTab.categories.title, systemImage: RootTab.categories.symbol, value: RootTab.categories) {
                 CategoriesTabView(navigation: model.categories, reader: environment.reader, composer: environment.composer)
                     .environment(\.isSelectedRootTab, model.selectedTab == .categories)
@@ -31,12 +27,6 @@ struct RootTabsView: View {
                     .environment(\.isSelectedRootTab, model.selectedTab == .messages)
             }
             .badge(model.unreadPrivateMessages)
-            // EXPERIMENTAL(searchTab, #896): the fifth item, left of Plus.
-            if hasSearchTab {
-                Tab(RootTab.search.title, systemImage: RootTab.search.symbol, value: RootTab.search) {
-                    SearchRootTab(model: model, environment: environment)
-                }
-            }
             Tab(RootTab.more.title, systemImage: RootTab.more.symbol, value: RootTab.more) {
                 ThemedNavigationStack {
                     PlusView(model: model)
@@ -56,19 +46,16 @@ struct RootTabsView: View {
         .background {
             TabBarReselectionObserver(
                 onReselect: { index in
-                    guard let tab = RootTab.atBarIndex(index, hasSearch: hasSearchTab) else { return }
+                    guard let tab = RootTab.atBarIndex(index) else { return }
                     Task { await model.reselect(tab) }
                 },
                 onSelect: { index in
-                    guard let tab = RootTab.atBarIndex(index, hasSearch: hasSearchTab) else { return }
+                    guard let tab = RootTab.atBarIndex(index) else { return }
                     model.selectedTab = tab
                 }
             )
             .frame(width: 0, height: 0)
         }
-        // EXPERIMENTAL(searchTab, #896): the selection follows the option and the Plus search entry.
-        .onChange(of: model.selectedDestination, initial: true) { model.settleSearchTab(isOn: hasSearchTab) }
-        .onChange(of: hasSearchTab) { model.settleSearchTab(isOn: hasSearchTab) }
     }
 }
 

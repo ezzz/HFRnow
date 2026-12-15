@@ -20,7 +20,7 @@ struct LegacyTopicRowView: View {
     var now: Date?
     @Environment(\.listDensity) private var density
 
-    /// What the dense row's marks said and this row shows by weight or tint only (colour is never the only cue).
+    /// What this row shows by weight or tint only, spoken (colour is never the only cue).
     private var spokenState: String {
         [
             TopicRowCues.announcesUnread(topic, markedRead: markedRead) ? "Non lu" : nil, isSuperFavorite ? "Super favori" : nil,

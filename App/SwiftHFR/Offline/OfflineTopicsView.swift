@@ -51,7 +51,7 @@ struct OfflineTopicsView: View {
             }
             .listLookRows()
         }
-        // #572: the one list style, margins and dense look of every native list.
+        // #572: the one list style and margins of every native list.
         .listLook()
         .navigationTitle("Sujets hors ligne")
         .navigationBarTitleDisplayMode(.inline)

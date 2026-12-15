@@ -34,7 +34,7 @@ None: same UX as legacy at `2fe43da3` (GAP-219: each window starts a fresh root;
 | State | Owner | Notes |
 |---|---|---|
 | Accounts and the current session | `AccountsModel` (LOT-081) | one session per account; a login, switch or logout bumps `currentSessionGeneration` and every window rebuilds its root |
-| Settings | `UserDefaultsSettingsStore`, `GeneralSettingsModel`, `ExperimentalSettings` | a change in one window shows in the others (`UserDefaults.didChangeNotification` reloads each root's badge and tab-bar settings) |
+| Settings | `UserDefaultsSettingsStore`, `GeneralSettingsModel` | a change in one window shows in the others (`UserDefaults.didChangeNotification` reloads each root's badge and tab-bar settings) |
 | Theme and typography | `ThemeSettingsModel`, `SeasonalThemeModel`, `appTheme`, `appTypography` | `WindowStyle` sets the appearance and tint on each window by its own anchor view |
 | App lock | `AppLockModel` | one lock; `AppLockCover` owns one cover window per scene (LOT-173), so every window is covered |
 | Legacy import, account deletion, avatar cache, drafts | `LegacyImportModel`, `AccountDeletionModel`, `AvatarRefresh`, the `DraftStore` of the process | |

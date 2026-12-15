@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 /// #572: one explicit list style for every native list. `listLook()` is the only place that sets it (`ListLook.swift`), so a view
-/// that builds a `List` without it falls back to the implicit style, the implicit margins and no dense look (#1107). Every `List`
+/// that builds a `List` without it falls back to the implicit style, and the implicit margins. Every `List`
 /// of the app calls it, or is on the allowlist below with its reason.
 struct ListLookSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
@@ -64,7 +64,7 @@ struct ListLookSourceTests {
     /// Every list of the app takes `listLook()`: Offline was the one screen of the set that did not.
     @Test func everyListCallsListLook() throws {
         let missing = try Self.sources()
-            .filter { !$0.file.hasPrefix("Experimental/") && Self.exempt[$0.file] == nil }
+            .filter { Self.exempt[$0.file] == nil }
             .filter { !Self.allListsCallListLook($0.text) }
             .map(\.file)
         #expect(missing.isEmpty, "a List without listLook(): \(missing.joined(separator: ", "))")
@@ -83,7 +83,7 @@ struct ListLookSourceTests {
     /// `.listStyle(` has one production site: `ListLook.swift`.
     @Test func onlyListLookSetsTheStyle() throws {
         let sites = try Self.sources()
-            .filter { !$0.file.hasPrefix("Experimental/") && $0.file != "Common/ListLook.swift" }
+            .filter { $0.file != "Common/ListLook.swift" }
             .filter { $0.text.contains(".listStyle(") }
             .map(\.file)
         #expect(sites.isEmpty, "a list style set outside ListLook.swift: \(sites.joined(separator: ", "))")

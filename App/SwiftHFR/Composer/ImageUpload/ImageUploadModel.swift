@@ -34,8 +34,6 @@ final class ImageUploadModel {
     private(set) var pendingRemoval: RehostedImage?
     /// What the last removal did, in French; says the image is still online. Cleared by the next request, upload or reopening.
     private(set) var removalNotice: String?
-    /// EXPERIMENTAL(uploaderV2, #1754): the retention, the delete links and the delete of « Uploader img3 v2 ».
-    var uploaderV2 = UploaderV2State()
 
     /// How a snippet is written (legacy `rehost_use_link`, kept under its legacy key).
     var linkMode: RehostLinkMode { didSet { services.settings.set(linkMode, for: SettingKey.rehostLinkMode) } }
@@ -70,34 +68,16 @@ final class ImageUploadModel {
     /// The text of notice N1: who runs the host, what is sent, that the result is public (LOT-071 T4).
     var noticeMessage: String {
         let host = services.hostName ?? "l'hébergeur d'images"
-        // EXPERIMENTAL(uploaderV2, #1754): with the option, the image can expire or be deleted from the history.
-        let lifetime = uploaderV2.isOn
-            ? "L'image devient publique ; elle reste en ligne jusqu'à la fin de la durée choisie ou jusqu'à sa suppression "
-                + "depuis l'historique. "
-            : "L'image devient publique et ne peut pas être supprimée depuis l'application. "
         return "Les images sont envoyées à \(host), un service communautaire qui n'est ni HFR ni cette application. "
             + "Sont envoyés : l'image, recompressée et réduite à la dimension choisie, sans ses métadonnées (dont la position), "
-            + "sans ton pseudo ni tes cookies. " + lifetime
+            + "sans ton pseudo ni tes cookies. L'image devient publique et ne peut pas être supprimée depuis l'application. "
             + "Les conditions de l'hébergeur s'appliquent."
-    }
-
-    /// The panel opens: each opening starts at « Sans limite » (#1754, Amendment 8), then reads the history (`load()`). Not
-    /// `load()` itself: « Repartir de zéro » reloads on an open panel and keeps the retention the member chose (#1786).
-    func open() async {
-        // EXPERIMENTAL(uploaderV2, #1754): the retention starts again at each opening.
-        uploaderV2.retention = .unlimited
-        await load()
     }
 
     /// Reads the remembered uploads, once per model: reopening the panel keeps what is in memory. Unreadable data is never overwritten.
     func load() async {
         removalNotice = nil
-        // EXPERIMENTAL(uploaderV2, #1754): the delete notice is read once.
-        uploaderV2.notice = nil
-        guard !didLoad else {
-            await tidyDeleteLinks()
-            return
-        }
+        guard !didLoad else { return }
         didLoad = true
         let stored = await services.history.load()
         let known = Set(history.map(\.id))
@@ -107,8 +87,6 @@ final class ImageUploadModel {
         if stored.isUnreadable {
             historyWarning = "L'historique des images est illisible : les nouvelles images ne seront pas enregistrées."
         }
-        // EXPERIMENTAL(uploaderV2, #1754): the delete links' clean-up runs whatever the option's state (ADR 0013 Amendment 8).
-        await tidyDeleteLinks()
     }
 
     /// « Repartir de zéro », after the member confirmed (#1182): the unreadable history is set aside as `.corrupt` (never
@@ -201,15 +179,6 @@ final class ImageUploadModel {
         removalNotice = Self.removedNotice
         await persist { try await $0.remove(id: image.id) }
         if historyWarning == Self.saveWarning { removalNotice = nil }
-        // EXPERIMENTAL(uploaderV2, #1754): an entry that leaves the history takes its delete link with it, whatever the option.
-        await forgetDeleteLink(of: image.id)
-    }
-
-    /// EXPERIMENTAL(uploaderV2, #1754): drops an image the host deleted from the list and the store (a removal, so the other
-    /// devices drop it too).
-    func dropDeleted(_ image: RehostedImage) async {
-        history.removeAll { $0.id == image.id }
-        await persist { try await $0.remove(id: image.id) }
     }
 
     private func upload(_ source: Data) async {
@@ -220,20 +189,10 @@ final class ImageUploadModel {
         let dimension = maxDimension.rawValue
         do {
             let jpeg = try await Task.detached { try preparer.prepare(source, maxDimension: dimension) }.value
-            let image: RehostedImage
-            var link: RehostDeleteLink?
-            if uploaderV2.isOn {
-                // EXPERIMENTAL(uploaderV2, #1754): replaces the plain upload: the retention is sent, the delete link kept.
-                let upload = try await uploader.upload(jpeg: jpeg, retention: uploaderV2.retention)
-                image = upload.image
-                link = upload.deleteLink
-            } else {
-                image = try await uploader.upload(jpeg: jpeg)
-            }
+            let image = try await uploader.upload(jpeg: jpeg)
             history.removeAll { $0.id == image.id }
             history.insert(image, at: 0)
             await persist { try await $0.add(image) }
-            if let link { await keepDeleteLink(link, for: image.id) }
         } catch let error as RehostError {
             errorMessage = Self.message(for: error)
         } catch {

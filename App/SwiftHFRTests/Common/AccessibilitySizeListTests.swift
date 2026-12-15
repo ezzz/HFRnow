@@ -25,7 +25,7 @@ struct AccessibilitySizeListTests {
         window.frame = CGRect(x: 0, y: 0, width: 402, height: height)
         window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(Self.size)
         window.rootViewController = UIHostingController(
-            rootView: view.environment(\.dynamicTypeSize, Self.size).environment(ExperimentalSettings(store: InMemorySettingsStore()))
+            rootView: view.environment(\.dynamicTypeSize, Self.size)
         )
         window.isHidden = false
         return window

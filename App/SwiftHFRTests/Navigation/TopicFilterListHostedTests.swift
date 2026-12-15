@@ -101,7 +101,6 @@ struct TopicFilterListHostedTests {
             topicFilter: topicFilter
         )
         let root = NavigationStack { TopicsColumn(navigation: navigation, composer: nil) }
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             // The pushed category list shows the account button, which reads the accounts (`showsAccountMenu: true`).
             .environment(AccountsModel.preview())
         // The model first, so its render counts are read before any list of it is built (an identifier can be reused).

@@ -1,12 +1,11 @@
 import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/MPListView.swift (MPRowView) @ 87fe0d1c (earlier pointer: @ 2440d79). Differences: one info line under
-// the title (`MessageRowInfoLine`, #900; legacy `MPListView.swift:775-793`, laid out by `TopicRowView`'s bottom row); the former
-// three-line meta block became the experimental dense row, one line (`DenseRowFormat`, #905, #973); unread from the member's icon state
-// (GAP-111); accent tint on unread rows (GAP-227); a stronger secondary colour for read titles in light (#651, GAP-227);
-// "non lu" capsule for the correspondent's state (GAP-111); capsule at 4.5:1, outlined at half strength (LOT-162, #646); at
-// accessibility sizes the avatar and marker sit on a line above the text and the capsule above the title (#1439).
+// Port of HFRswift/Swift/MPListView.swift (MPRowView) @ 87fe0d1c (earlier pointer: @ 2440d79). Differences: one info line under the title
+// (`MessageRowInfoLine`, #900; legacy `MPListView.swift:775-793`, laid out by `TopicRowView`'s bottom row); unread from the member's icon
+// state (GAP-111); accent tint on unread rows (GAP-227); a stronger secondary colour for read titles in light (#651, GAP-227); "non lu"
+// capsule for the correspondent's state (GAP-111); capsule at 4.5:1, outlined at half strength (LOT-162, #646); at accessibility sizes the
+// avatar and marker sit on a line above the text and the capsule above the title (#1439).
 /// One conversation row: avatar, subject, interlocutor(s), last message. Pure display.
 struct MessageRowView: View {
     let thread: PrivateMessageThread
@@ -20,7 +19,6 @@ struct MessageRowView: View {
     @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     /// 1 at the default Dynamic Type size; multiplies the avatar and marker sizes.
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
@@ -73,10 +71,7 @@ struct MessageRowView: View {
         return TitledInfoRow(
             title: thread.summary.displayTitle, titleWeight: titleTone.weight, titleStyle: titleTone.style,
             info: RowInfo(
-                leading: info.leading, leadingSpoken: info.leading.map(MessageRowInfoLine.spokenLeading), trailing: info.trailing,
-                // EXPERIMENTAL(denseRows, #905, #973): replaces legacy's two-sided info line by one dense line (`DenseRowFormat`).
-                isDense: usesDenseRows,
-                dense: usesDenseRows ? DenseRowFormat.messageInfo(thread: thread, flagLabel: flagLabel, now: now ?? .now) : nil
+                leading: info.leading, leadingSpoken: info.leading.map(MessageRowInfoLine.spokenLeading), trailing: info.trailing
             )
         ) {
             if let label = MessageRowView.unreadByLabel(thread) {
@@ -88,9 +83,6 @@ struct MessageRowView: View {
             }
         }
     }
-
-    /// The default is legacy's one info line; Réglages › Expérimental › « Lignes denses » flips this.
-    private var usesDenseRows: Bool { DenseRowFormat.isOn(experimental) }
 
     /// The capsule's spoken label when the correspondent has not read the thread, else nil (#579).
     static func unreadByLabel(_ thread: PrivateMessageThread) -> String? {

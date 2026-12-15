@@ -32,81 +32,66 @@ struct ReaderChromeTests {
 
     /// #1419, #1418: where iOS lays the bars in its side column (the Duo's cover screen, its inner screen in landscape) the
     /// controls are a rail. The rail's items are the same mid page and at the end of the page (‹ › in one pill, reply; no second
-    /// « Actualiser », the top one is in the same column), and the "N / M" bubble is the only control the end adds, outside the
-    /// rail. A visible tab bar still takes the strip (#649).
-    @Test func inASideColumnTheRailKeepsItsItemsAndTheEndAddsOnlyTheBubble() {
+    /// « Actualiser », the top one is in the same column). A visible tab bar still takes the strip (#649).
+    @Test func inASideColumnTheRailKeepsItsItems() {
         #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, sideColumn: true) == .rail)
         #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, sideColumn: true) == .rail)
         #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .automatic, sideColumn: true) == .inset)
         #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, sideColumn: false) == .bottomBar)
         #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, sideColumn: false) == .bottomBar)
         func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
-            ReaderBottomBar.state(
-                currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement, pageBubble: true
-            )
+            ReaderBottomBar.state(currentPage: 2, maxPage: 3, atPageEnd: atEnd, placement: placement)
         }
         let (mid, end) = (state(false, .rail), state(true, .rail))
         #expect(mid.leading == end.leading && mid.trailing == end.trailing && mid.separatesArrows == end.separatesArrows)
         #expect(end.trailing == [.reply] && !end.separatesArrows)
-        #expect(mid.centre.isEmpty && end.centre == [.pageBubble])
         // Elsewhere the end of the page keeps its own refresh and two arrow pills (#820, #965).
         #expect(state(true, .bottomBar).trailing == [.refresh, .reply] && state(true, .bottomBar).separatesArrows)
     }
 
-    /// #1419, the operator's call on the inner screen's follow-up: one place says which container holds what at the end of the
-    /// page, for every placement. The system bar keeps one height by itself; the strip under the page either holds controls
-    /// that are there all along (beside a tab bar, ‹ › at least) or keeps one height (beside a side column), so the end of the
-    /// page never changes the page's bottom inset. The renderers (`ReaderPageControls`, `ReaderPageStrip`) only draw these.
+    /// #1419: one place says which container holds what at the end of the page, for every placement. The renderers
+    /// (`ReaderPageControls`, `ReaderPageStrip`) only draw these.
     @Test func oneStateSaysWhatEachContainerHoldsInEveryPlacement() {
         typealias Pills = ReaderBottomBar.Pills
         func state(_ atEnd: Bool, _ placement: ReaderBottomBar.Placement) -> ReaderBottomBar.State {
-            ReaderBottomBar.state(
-                currentPage: 2, maxPage: 3, atPageEnd: atEnd, voiceOver: false, placement: placement, pageBubble: true
-            )
+            ReaderBottomBar.state(currentPage: 2, maxPage: 3, atPageEnd: atEnd, placement: placement)
         }
         // A plain bottom bar: everything in the bar, no strip.
-        #expect(state(true, .bottomBar).bar == Pills(leading: [.previous, .next], centre: [.pageBubble], trailing: [.refresh, .reply]))
+        #expect(state(true, .bottomBar).bar == Pills(leading: [.previous, .next], trailing: [.refresh, .reply]))
         #expect(state(true, .bottomBar).strip.isEmpty && state(false, .bottomBar).strip.isEmpty)
-        // A side column: the same bar mid page and at the end; the bubble alone in a strip of one height.
+        // A side column: the same bar mid page and at the end, no strip.
         #expect(state(true, .rail).bar == state(false, .rail).bar)
-        #expect(state(true, .rail).bar == Pills(leading: [.previous, .next], centre: [], trailing: [.reply]))
-        #expect(state(true, .rail).strip == Pills(centre: [.pageBubble]) && state(false, .rail).strip.isEmpty)
-        #expect(state(true, .rail).stripKeepsHeight && state(false, .rail).stripKeepsHeight)
+        #expect(state(true, .rail).bar == Pills(leading: [.previous, .next], trailing: [.reply]))
+        #expect(state(true, .rail).strip.isEmpty && state(false, .rail).strip.isEmpty)
         // Beside a visible tab bar: no bar, the strip holds everything, ‹ › mid page as at the end.
         #expect(state(true, .inset).bar.isEmpty && state(false, .inset).bar.isEmpty)
         #expect(state(false, .inset).strip.leading == [.previous, .next] && state(true, .inset).strip.leading == [.previous, .next])
-        #expect(!state(true, .inset).stripKeepsHeight && !state(true, .bottomBar).stripKeepsHeight)
     }
 
-    /// #1622: the strip under the page drew nothing, so the reader's black showed through under the « N / M » bubble. It now has
-    /// the reader's page colour for the theme (what the web view's layer shows), in light and in dark.
-    @Test func theStripUnderThePageHasTheReadersBackgroundForTheTheme() throws {
+    /// #1622, #1808: the reader's page colour for the theme (what the web view's layer shows), in light and in dark, the one the
+    /// side column paints (`ReaderSideColumnBackground`).
+    @Test func theReadersBackdropFollowsTheTheme() throws {
         func rgb(_ color: Color, dark: Bool) -> [Int] {
             var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
             UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
                 .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
             return [red, green, blue].map { Int(($0 * 255).rounded()) }
         }
-        #expect(rgb(ReaderPageStrip.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF])
+        #expect(rgb(ReaderSideColumn.backdrop(for: .standard), dark: false) == [0xFF, 0xFF, 0xFF])
         // Not black in dark: legacy's grey page (#1210), which the brightness slider scales.
-        #expect(rgb(ReaderPageStrip.backdrop(for: .standard), dark: true) == [0x2E, 0x2F, 0x33])
+        #expect(rgb(ReaderSideColumn.backdrop(for: .standard), dark: true) == [0x2E, 0x2F, 0x33])
         var dimmed = ThemeAppearance.standard
         dimmed.darkBrightness = 0
-        #expect(rgb(ReaderPageStrip.backdrop(for: dimmed), dark: true) == [0, 0, 0])
+        #expect(rgb(ReaderSideColumn.backdrop(for: dimmed), dark: true) == [0, 0, 0])
     }
 
-    /// #1622: the strip's views have no unit seam; this guards that the bubble's strip draws the backdrop (the pills above a tab bar
-    /// do not, the page shows through them) and that the web view's fill follows the theme. Deleting either brings the black back.
-    @Test func theStripAndTheWebViewDrawTheThemesBackground() throws {
+    /// #1622: the web view's fill follows the theme. Deleting it brings the black back.
+    @Test func theWebViewDrawsTheThemesBackground() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "SwiftHFR/Reader/ReaderPageControls.swift")
-        let text = try String(contentsOf: url, encoding: .utf8)
-        #expect(text.contains("state.strip.centre.isEmpty ? Color.clear : Self.backdrop"), "and only while it holds the bubble")
-        // The web view's own fill follows the theme too, not `.systemBackground` (black in dark).
-        let controller = try String(
-            contentsOf: url.deletingLastPathComponent().appending(path: "ReaderWebController+Scripts.swift"), encoding: .utf8
-        )
+            .appending(path: "SwiftHFR/Reader/ReaderWebController+Scripts.swift")
+        // The web view's own fill follows the theme, not `.systemBackground` (black in dark).
+        let controller = try String(contentsOf: url, encoding: .utf8)
         #expect(controller.contains("webView.backgroundColor = background"))
     }
 

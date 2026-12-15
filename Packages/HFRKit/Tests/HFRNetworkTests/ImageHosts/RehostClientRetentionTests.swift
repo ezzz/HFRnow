@@ -3,7 +3,8 @@ import HFRModels
 import Testing
 @testable import HFRNetwork
 
-/// The experimental uploader's retention and delete link (#1754) against a scripted transport and the W1/W3 captures (#1752).
+/// The img3 retention and delete link (#1754; the app no longer offers them since #1898) against a scripted transport and the
+/// W1/W3 captures (#1752).
 struct RehostClientRetentionTests {
     private static let jpeg = Data([0xFF, 0xD8, 0xFF, 0xD9])
     private static let uploadedAt = Date(timeIntervalSince1970: 1_796_708_160) // 2026-12-08 05:36:00 UTC, `U05`'s date_gmt

@@ -318,6 +318,54 @@
       ]
     },
     {
+      "issue": 1898,
+      "reason": "Réglages › Expérimental and every option behind it (modern composer, Recherche tab, MP dark topic, dense rows, image loading choice, page bubble, uploader v2): legacy @ 87fe0d1c has no such menu; their keys are ignored on read",
+      "paths": [
+        "App/SwiftHFR/Experimental/*",
+        "App/SwiftHFRTests/Experimental/*",
+        "App/SwiftHFRTests/Composer/ComposerCardGrowthTests.swift",
+        "App/SwiftHFRTests/Composer/ComposerDockedBarRoomHostedTests.swift",
+        "App/SwiftHFRTests/Composer/ComposerFullScreenTests.swift",
+        "App/SwiftHFRTests/Composer/ComposerPresentationTests.swift",
+        "App/SwiftHFRTests/MPStorage/MPDarkTopicTests.swift",
+        "App/SwiftHFRTests/Reader/DuoComposerHost.swift",
+        "App/SwiftHFRTests/Reader/ReaderDockedComposerInsetsHostedTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderDuoDockedComposerHostedTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderDuoKeyboardColumnsHostedTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "EXPERIMENTAL\\(",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift",
+            "App/*.js",
+            "App/*.css"
+          ]
+        },
+        {
+          "regex": "\\b(SearchTabOption|settleSearchTab|ComposerCardLayout|ComposerChip|ComposerRoomUpdates|[dD]ockedComposer\\w*|KeychainUploadDeleteLinks|UploadDeleteLinkItem|UploadHistoryEraseButton|showsPageBubble|offersPageBubble|isDense|ExperimentalSettings\\w*|ExperimentalFeature|ModernComposer\\w*|ComposerChrome|ComposerHeight|ComposerScreen|FloatingComposerButtons|FloatingButtonPalette|SearchRootTab|DenseListLook|DenseRowFormat|DenseRowMarkers|DenseTopicRowView|PageBubble\\w*|ImageLoadingChoice\\w*|MPDarkTopic\\w*|MPReadingPositions|UploaderV2\\w*|UploadDeleteLinks|UploadHistoryEraser|TopicRowStyle|SettingKey\\.experimental\\w*)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "\\\"experimental\\.|\\b(darkTopic|pageBubble|uploaderV2|modernComposer|searchTab|denseRows|imageLoadingChoice)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        },
+        {
+          "regex": "Expérimental|Lignes denses",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
+    },
+    {
       "issue": 1902,
       "reason": "The reader's second sheet (reader-legacy.css over reader.css) and the rules it overrode: the « Nouveau » chip, the toned-down own-post bar, the rule below each message (parity reset: legacy @ 87fe0d1c loads one sheet, style-liste-light.css, ObjCTopicHTMLRenderer.m:28, with 8 variables per style, MessagesView.swift:1822-1838; now folded into reader.css); and the theme and icon contribution rules (THEMES.md « Submitting a theme », ICONS.md « orange-hfr » and its style rules, CONTRIBUTING's « Proposing a theme or an app icon? »)",
       "paths": [

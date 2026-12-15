@@ -219,7 +219,7 @@ struct VisibilityPolicyTests {
     @Test func theSettingsBuildThePolicyFromTheAccountTheListsAndTheHideSetting() {
         let store = InMemorySettingsStore()
         let lists = PseudoLists(blocklist: ["Troll"], allowlist: ["Ami"])
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true }, pseudo: "Moi", pseudoLists: { lists })
+        let settings = ReaderSettings.live(store: store, pseudo: "Moi", pseudoLists: { lists })
         var visibility = settings.renderOptions().visibility
         #expect(visibility.post(by: "moi") == .own)
         #expect(visibility.post(by: "troll") == .blocked)
@@ -232,7 +232,7 @@ struct VisibilityPolicyTests {
 
     @Test func loggedOutWithoutListsTheSettingsHighlightNothing() {
         let store = InMemorySettingsStore()
-        let visibility = ReaderSettings.live(store: store, isOnWiFi: { true }).renderOptions().visibility
+        let visibility = ReaderSettings.live(store: store).renderOptions().visibility
         #expect(visibility.post(by: "moi") == .normal)
         // Only the hide setting differs from `.none`, and it does nothing without a list.
         #expect(visibility.isNeutral)

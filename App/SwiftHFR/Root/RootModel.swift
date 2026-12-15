@@ -91,21 +91,7 @@ final class RootModel {
     var sidebarDestination: SidebarDestination {
         switch selectedDestination {
         case .tab(.more): .plus(.settings)
-        // EXPERIMENTAL(searchTab, #896): the sidebar has no fifth tab; its search entry is the Plus one.
-        case .tab(.search): .plus(.search)
         default: selectedDestination
-        }
-    }
-
-    /// EXPERIMENTAL(searchTab, #896): keeps the selection coherent with the tab bar. With the Recherche tab, the Plus search entry
-    /// is that tab (one live search screen on the shared model, not two); without it, a selected Recherche tab is Plus.
-    func settleSearchTab(isOn: Bool) {
-        if isOn, selectedDestination == .plus(.search) {
-            // Forget the entry too: Plus would otherwise reopen it and be sent back to Recherche, never showing its menu.
-            lastPlusEntry = nil
-            selectedDestination = .tab(.search)
-        } else if !isOn, selectedDestination == .tab(.search) {
-            selectedDestination = .tab(.more)
         }
     }
 
@@ -170,8 +156,6 @@ final class RootModel {
             source: environment.privateMessages, isLoggedIn: environment.isLoggedIn, topicPages: environment.topicPages,
             renderOptions: environment.reader.settings.renderOptions, settings: store,
             account: environment.currentAccountName, mpStorage: mpStorage,
-            // EXPERIMENTAL(mpDarkTopic, #858): the store the reader already records positions in, under the same account.
-            readingPositions: environment.currentAccountName.map { MPReadingPositions(account: $0) },
             privateMessageCount: count,
             // What the list shows is not notified by the next background check (LOT-140).
             ledgerSeen: environment.currentAccountName.map { account in
@@ -336,7 +320,7 @@ final class RootModel {
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`
     /// from the tab bar (`MainWindow.swift:2444-2494` @ 87fe0d1c) and each list listens: Catégories' forum list (`:229-238`, haptic
     /// and load) and its topic list (`:893-900`), Favoris' list (`Favorites.swift:785-794`), Messages' (`MPListView.swift:658-667`).
-    /// Plus and Recherche have nothing to reload; the reader is not reloaded (GAP-008, UXD-02). The haptics are legacy's two (`AppHaptics.
+    /// Plus has nothing to reload; the reader is not reloaded (GAP-008, UXD-02). The haptics are legacy's two (`AppHaptics.
     /// refreshStarted` and `refreshCompleted`, `Common.swift:108-114`): a light impact at the start, another when a list took
     /// its new page, none for a failure (#1790; `UserRefresh`).
     func reselect(_ tab: RootTab) async {
@@ -352,7 +336,7 @@ final class RootModel {
             await UserRefresh.run(haptics: haptics) { await favorites.reloadSelectedTopicList() }
         case .messages:
             await UserRefresh.run(messages.loader, haptics: haptics) { await messages.refresh() }
-        case .more, .search:
+        case .more:
             break
         }
     }

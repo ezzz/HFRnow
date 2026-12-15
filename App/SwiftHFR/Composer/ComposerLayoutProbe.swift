@@ -1,18 +1,15 @@
 import SwiftUI
 
 /// Where the composer's parts are laid out, for hosted-window layout tests (#854): nil in the app, so no part reports
-/// anything. A test sets it in the environment and reads the frames (window coordinates) and the docked card's layout.
+/// anything. A test sets it in the environment and reads the frames (window coordinates).
 struct ComposerLayoutProbe {
     enum Part: Hashable {
-        case title, close, drafts, send, card, editor, controls
-        /// The recipient and subject fields; the close button's glyph as drawn (#895).
-        case fields, closeGlyph, closeCircle, draftsCircle, sendCircle
-        /// The reader's docked bar's opaque fill (#972); the editor's "Plein écran" / "Réduire" toggle (#904's switch-off test).
-        case fill, heightToggle
+        case title, card, editor, controls
+        /// The recipient and subject fields; the bar's three buttons as drawn (#1126).
+        case fields, closeCircle, draftsCircle, sendCircle
     }
 
     let frame: @MainActor (Part, CGRect) -> Void
-    let layout: @MainActor (ComposerCardLayout) -> Void
 }
 
 extension EnvironmentValues {

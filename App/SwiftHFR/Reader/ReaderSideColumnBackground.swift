@@ -10,11 +10,14 @@ enum ReaderSideColumn {
     static func fill(_ appearance: ThemeAppearance, barsInSideColumn: Bool) -> UIColor? {
         barsInSideColumn ? appearance.readerBackground : nil
     }
+
+    /// The reader page's background as a SwiftUI colour, dynamic for light and dark.
+    static func backdrop(for theme: ThemeAppearance) -> Color { Color(uiColor: theme.readerBackground) }
 }
 
 /// Paints `ReaderSideColumn.fill` behind the reader, through every container safe area: the column runs the window's height, so
-/// its corners beside the top inset, the home indicator and the bubble strip show the page's colour too, not only its middle.
-/// The colour is a dynamic one (`ReaderPageStrip.backdrop`), so a flip of light and dark changes a value, not the view's identity.
+/// its corners beside the top inset, the home indicator and the page strip show the page's colour too, not only its middle.
+/// The colour is a dynamic one (`ReaderSideColumn.backdrop`), so a flip of light and dark changes a value, not the view's identity.
 struct ReaderSideColumnBackground: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.barsInSideColumn) private var barsInSideColumn
@@ -22,7 +25,7 @@ struct ReaderSideColumnBackground: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             if ReaderSideColumn.fill(appearance, barsInSideColumn: barsInSideColumn) != nil {
-                ReaderPageStrip.backdrop(for: appearance).ignoresSafeArea(.container)
+                ReaderSideColumn.backdrop(for: appearance).ignoresSafeArea(.container)
             }
         }
     }

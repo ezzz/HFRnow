@@ -154,10 +154,8 @@ public enum SettingKey {
         decode: { SettingCoercion.string($0).map { $0 == "yes" } },
         encode: { .string($0 ? "yes" : "no") }
     ).synced
-    /// `display_images`. Legacy forced `yes` at every launch with no UI; here `yes` is the default, so images always load (#902).
-    /// The key is read only behind Réglages › Expérimental › « Chargement des images » (`experimentalImageLoadingChoice`),
-    /// whose picker writes it; a value an earlier build stored is ignored while that option is off, and replaced by `yes` at
-    /// its first activation (#1003, `experimentalImageLoadingChoiceStarted`).
+    /// `display_images`. Legacy forces `yes` at every launch with no UI (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c); the
+    /// reader always loads images and does not read this key (#1898).
     public static let displayImages = Setting.stringEnum("display_images", default: ImageDisplayMode.always)
 
     // MARK: Private messages storage
@@ -202,39 +200,10 @@ public enum SettingKey {
     /// `rehost_resize_before_upload`.
     public static let rehostMaxDimension = Setting.integerEnum("rehost_resize_before_upload", default: RehostMaxDimension.px1200).synced
 
-    // MARK: Experimental (#903)
-
-    /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Off by default
-    /// since #855 (operator, 2026-11-14): the default is legacy's full-screen composer. Device-only.
-    public static let experimentalModernComposer = Setting.bool("experimental.modernComposer", default: false)
-    /// `experimental.searchTab` (new, #903/#896): a fifth tab, Recherche. Device-only.
-    public static let experimentalSearchTab = Setting.bool("experimental.searchTab", default: false)
-    /// `experimental.mpDarkTopic` (new, #1014): « MP multiples → dark topic », the page read in the MP list from the storage
-    /// thread. Off by default; it replaces #859's per-function option, whose key `legacyExperimentalMPStorageSwitchesKey` the
-    /// launch migration moves here. Device-only.
-    public static let experimentalMPDarkTopic = Setting.bool("experimental.mpDarkTopic", default: false)
-    /// `experimental.denseRows` (new, #903/#905): the dense topic and MP rows (#905, #973). Device-only.
-    public static let experimentalDenseRows = Setting.bool("experimental.denseRows", default: false)
-    /// `experimental.imageLoadingChoice` (new, #903/#902): the Jamais / Wi-Fi uniquement / Toujours choice of image loading.
-    /// Device-only.
-    public static let experimentalImageLoadingChoice = Setting.bool("experimental.imageLoadingChoice", default: false)
-    /// `experimental.pageBubble` (new, #903/#1690): the « N / M » page bubble at the end of the reader's page. Off by default
-    /// (operator, 2026-12-07): the bar is legacy's, without it. Device-only.
-    public static let experimentalPageBubble = Setting.bool("experimental.pageBubble", default: false)
-    /// `experimental.uploaderV2` (new, #903/#1754): « Uploader img3 v2 », a retention chosen at upload, the remaining lifetime
-    /// in the history and a delete through the host's link (ADR 0013 Amendment 8). Off by default. Device-only.
-    public static let experimentalUploaderV2 = Setting.bool("experimental.uploaderV2", default: false)
-    /// `experimental.imageLoadingChoice.started` (new, #1003): « Chargement des images » was turned on once since #1003, so
-    /// its first activation has reset the choice to « Toujours » and later ones keep the member's. Absent or unreadable reads
-    /// as false: the next activation is a first one. Device-only.
-    public static let experimentalImageLoadingChoiceStarted = Setting.bool("experimental.imageLoadingChoice.started", default: false)
-
     // MARK: Legacy keys
 
     /// Keys the legacy app removed at launch and the new app never reads (`removeDeprecatedThemeKeysIfNeeded`).
     public static let deprecatedKeys = ["force_manual_theme", "auto_theme_day_time", "auto_theme_night_time"]
-    /// `experimental.mpStorageSwitches` (#859, retired by #1014): read once by the launch migration, then removed.
-    public static let legacyExperimentalMPStorageSwitchesKey = "experimental.mpStorageSwitches"
     /// Pre-`text_size_scale` topic size, read once by the migration (`AppSettingsView.swift:325-335`).
     public static let legacyTopicTextSizeKey = "size_text_topics"
 
@@ -248,10 +217,7 @@ public enum SettingKey {
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
         nightSuperFavoriteColor, nightBrightness, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
-        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
-        experimentalModernComposer, experimentalSearchTab,
-        experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
-        experimentalPageBubble, experimentalUploaderV2
+        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.
