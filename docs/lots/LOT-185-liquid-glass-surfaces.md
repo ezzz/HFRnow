@@ -57,7 +57,7 @@ HIG: [Materials](https://developer.apple.com/design/human-interface-guidelines/m
 | Cards of `ReaderReplyFlow`, `ReplyComposerView`, `TopicSearchSheet` | not touched | LOT-186 / LOT-174 |
 | Buttons `LoadFailureView:15`, `SmileyPickerView:261`, `ImageUploadView:98,193`, `AccountsView:149` | **kept** | content-layer buttons, not floating |
 | `RootTabsView` `ellipsis.circle` | converted: `ellipsis` | Toolbars |
-| `FormattingToolbar` `.background(.bar)` | **kept** | composer bar: LOT-174 (M5) |
+| `FormattingToolbar` `.background(.bar)` | **kept** | composer bar: LOT-174 |
 | `LOT-115` glass buttons dropped without a UXD | reversed for the search pager only through the system bar | operator 2026-11-07 |
 
 Acceptance grep: `.background(.bar)` outside `Reader/` leaves only `Composer/FormattingToolbar.swift:16` (LOT-174).

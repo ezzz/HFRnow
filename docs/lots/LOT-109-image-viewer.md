@@ -31,7 +31,7 @@ Repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 5. Animated images are still in this lot (pending Mac check).
 
 ## Scope note
-`docs/LOTS.md` listed the swipe gallery as LOT-176 (M5); issue #200 (the single description of this lot) includes it, so it is here. LOT-176 (#416) is to be closed or reduced by the orchestrator.
+Issue #200 (the single description of this lot) includes the swipe gallery, so it is here.
 
 ## Decoding
 The viewer decodes in the app, not in WebKit's process: `ViewerImageCheck` refuses bytes that are not an image or that claim more than 100 million pixels, and the bitmap is sampled to 4096 px on its longest side.

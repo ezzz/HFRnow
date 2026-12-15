@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the construction worker of the first-launch import screen (#754), original work, style 1 « digital sketching »
-(docs/THEMES.md §6): flat colour areas, one dark contour, no gradient and no worked shading.
+(docs/THEMES.md §4): flat colour areas, one dark contour, no gradient and no worked shading.
 
 Three SVG layers on one 128 x 128 canvas, so SwiftUI can stack them and move two of them:
   body   : ground, post and nail, boots, legs, torso, back arm, head, helmet  (static)

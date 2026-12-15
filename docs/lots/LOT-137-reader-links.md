@@ -24,8 +24,8 @@ Read-only, ezzz/HFRnow `origin/master` at `21173e77` (the default-browser settin
 | `Classes/HFRplusAppDelegate.m:764-777`, `Classes/BrowserViewController.m` | Objective-C paths: `openURL:` honours the same key; `BrowserViewController` is the old in-app `WKWebView` browser (not ported: Safari's view replaces it, LOT-071 T8) |
 
 **Legacy at `2fe43da3`** (catch-up of #655; rows of the #655 sweep that touch this lot):
-- Back after a reply lands on the message anchor, and the left-edge back swipe works in pushed readers (`68f7cf0d`, `a9a449e9`, `3f9a6835`). A refresh keeps the place by branch (`refreshCurrentPageRestoration`, `HFRswift/Swift/MessagesView.swift:5000-5033`; `resolvedRestoration`, `:3649-3670` @ `2fe43da3`): at the bottom of the last page it reloads at the previous last message and, when no newer post came, goes back to the bottom without an anchor; elsewhere it restores the visible message's anchor, else the scroll position; in search and favourite-post filter modes only the scroll position (or the bottom) is restored. In SwiftHFR, a covered reader keeps its page and position here (Behaviour above, LOT-145), but after a reply SwiftHFR opens the latest post (LOT-084 "Latest post", its own recorded difference), so the post-reply landing is not claimed as parity by this lot.
-- AQ links open the right topic (`abaada6e`): parity through `HFRLinkRoute` (LOT-134, LOT-144).
+- Back after a reply lands on the message anchor, and the left-edge back swipe works in pushed readers (`68f7cf0d`, `a9a449e9`, `3f9a6835`). A refresh keeps the place by branch (`refreshCurrentPageRestoration`, `HFRswift/Swift/MessagesView.swift:5000-5033`; `resolvedRestoration`, `:3649-3670` @ `2fe43da3`): at the bottom of the last page it reloads at the previous last message and, when no newer post came, goes back to the bottom without an anchor; elsewhere it restores the visible message's anchor, else the scroll position; in search and favourite-post filter modes only the scroll position (or the bottom) is restored. In SwiftHFR, a covered reader keeps its page and position here (Behaviour above), but after a reply SwiftHFR opens the latest post (LOT-084 "Latest post", its own recorded difference), so the post-reply landing is not claimed as parity by this lot.
+- AQ links open the right topic (`abaada6e`): parity through `HFRLinkRoute` (LOT-134).
 - "Navigateur par défaut" (`9f15513d`, `HFRswift/Swift/Common.swift:257-259`, toggle `AppSettingsView.swift:402-406` @ `2fe43da3`): the setting this lot already reads from `21173e77`: parity.
 - **Stacked-reader count** (`602b900e`): a pushed reader shows its depth in a capsule before the title (`MessagesView.swift:3410-3440` @ `2fe43da3`; at `2440d79` the count was in a custom back button, `:4238-4265`). Not in this lot: ported by [#682](https://github.com/ezzz/HFRnow/issues/682) (M4).
 
@@ -78,8 +78,7 @@ Read-only, ezzz/HFRnow `origin/master` at `21173e77` (the default-browser settin
 - A chain of links pushes a chain of readers; each fetches its page once (E25), nothing is prefetched.
 - A link tapped in a pushed reader of a private conversation (Messages tab) pushes inside that tab's stack.
 - Routes other than topic pages (`.topicList`, `.profile`, `.favorites`, `.privateMessageList`, `.search`, `.searchResults`,
-  `.home`) have no in-app destination reachable from the reader yet: they open in the browser (follow-up: LOT-138 #228 owns a
-  global route handler for universal links, share and clipboard, and can take them over).
+  `.home`) have no in-app destination reachable from the reader: they open in the browser.
 
 ## Pending capture
 - A private message link naming a message (`forum2.php?…cat=prive&post=N&numreponse=M`): the corpus has none with a non-zero

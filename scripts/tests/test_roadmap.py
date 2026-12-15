@@ -119,10 +119,7 @@ class Milestones(unittest.TestCase):
         m = {"M1": generate.M1, "M2": generate.M2, "M3": generate.M3, "M4": generate.M4}
         for name, ids in m.items():
             self.assertFalse(ids & generate.M5, name)
-        self.assertIn("LOT-110", generate.M5)  # a whole lot moved out of M2
-        self.assertIn("LOT-145", generate.M5)  # a whole lot moved out of M4
-        self.assertTrue(any(l in generate.M5 for l in ("LOT-174", "LOT-182")))  # the (b) halves of the splits
-        self.assertIn("LOT-187", generate.M5)  # cache clearing, the M5 half left when LOT-179 went to M4
+        self.assertEqual(generate.M5, set())  # the plan holds no M5 lot: the first beta is the legacy app 1:1 (#1911)
         self.assertEqual(len(generate.M1 | generate.M2 | generate.M3 | generate.M4 | generate.M5), len(generate.rows))
 
     def test_legacy_evolution_backports_are_in_m4(self):
@@ -147,10 +144,10 @@ class Boards(unittest.TestCase):
         self.assertFalse(any(x.startswith("⏸️") for x in states))
 
     def test_closed_m5_lot_labelled_ready_is_not_advertised_as_ready(self):
-        lot = "LOT-175"
+        lot = "LOT-174"  # any lot with dependencies, put in M5 for the test
         issue = generate.rows[lot]["issue"]
         closed = {generate.rows[d]["issue"] for d in generate.deps(generate.rows[lot]) if d in generate.rows}
-        with mock.patch.object(m5, "M5_OPEN", False), mock.patch.object(generate, "READY", {issue}), \
+        with mock.patch.object(m5, "M5_OPEN", False), mock.patch.object(generate, "M5", {lot}), mock.patch.object(generate, "READY", {issue}), \
                 mock.patch.object(generate, "PRS", {}), mock.patch.object(generate, "CLAIMED", set()), \
                 mock.patch.object(generate, "CLOSED", closed):
             self.assertTrue(generate.state(lot)[1].startswith("⏸️"))

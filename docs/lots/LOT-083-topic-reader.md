@@ -15,7 +15,7 @@ Legacy app: `master` of ezzz/HFRnow (read-only), functional reference only; no l
 | `SuperHFRplus/Assets/HTML/templatev2.htm` (message template, inline `onClick` handlers) | `TopicHTMLBuilder` (escaped values, no handler) + `reader.js` (user script in its own content world) |
 | `SuperHFRplus/Assets/HTML/style-liste-light.css:62-132, 349-410` (quotes, spoilers, code, signature) | `Reader/Resources/reader.css` (same class names, Dynamic Type, dark mode) |
 | `ObjCTopicHTMLRenderer.m:40`, `style-liste-light.css:130` (`swap_spoiler_states`, `div.masque { visibility: hidden }`) | spoiler toggle in `reader.js` (LOT-034 hand-off) |
-| `Wrapped/LinkItem.m:169-226` (`display_images` modes, forced to `yes`) | policy C (`ImagePolicy`, `ImageAutoLoad`, `ImageDecision`) |
+| `Wrapped/LinkItem.m:169-226` (`display_images` modes, forced to `yes`) | policy C (`ImagePolicy`, `ImageDecision`) |
 | `Wrapped/LinkItem.m:265` (`color:blue` → action colour on `olcode`) | `reader.css` rule on `ol.olcode span[style="color:blue"]` |
 | `HFRswift/Swift/Common.swift:2593-2635` (`TopicOpenPolicy`: a flagged row opens at its flag, else at its link) | `ReaderTarget(opening:)` |
 | `MessagesView.swift:2492` (external links in `SFSafariViewController`) | same, from `TopicReaderView` |
@@ -84,7 +84,7 @@ account the sheet shows the image and the code only. A standard smiley and a pos
   their URL (a link the user may open, T8; plain text inside an existing link).
 - **Forum images** (smileys, avatars, `forum-images.hardware.fr`): loaded.
 - **Third-party images:** loaded when the image mode allows it, else a "toucher pour charger" placeholder; nothing is requested before
-  the tap. Mode (superseded by #902 and #1898: images always load, as legacy): `display_images` (`always`; `wifiOnly` = unmetered Wi-Fi or Ethernet, `NWPathMonitor` started at launch;
+  the tap. Mode (superseded: images always load, as legacy): `display_images` (`always`; `wifiOnly` = unmetered Wi-Fi or Ethernet, `NWPathMonitor` started at launch;
   `never` = tap), default `wifiOnly`. FEAT-011 adds the settings screen.
 
 **Consent lives in the app.** A tap on a placeholder makes `reader.js` post `{type: "tap", token, url}`; the controller records
@@ -158,7 +158,7 @@ real page (`R28`) requests only forum images before a tap.
 5. No prefetch: legacy loaded neighbouring pages with the shared jar and marked flags read.
 
 ## UX evolutions (H.1)
-Classification of directive H.1 (2026-11-01): the `H.1` column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1). The decision of each UXD row (2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02). The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
+Classification of directive H.1 (2026-11-01) and the UXD decisions of 2026-11-02. The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
 - GAP-056 policy C, GAP-058 videos on tap: `b·needed` (operator 2026-10-27, LOT-071), **UXD-12** only confirms the image-setting default.
 - GAP-051 one-line message header instead of the grey band with "+": `b`, shipped, decided 2026-11-02, **UXD-09** (recommendation: legacy band by default, the new one as a "Style des messages" value).
 - GAP-008 tab bar in the reader: `b`, decided 2026-11-02, **UXD-02**: hidden as legacy in compact width, while the reader's tab is selected; side by side (iPad, a foldable's inner screen) keeps it (#424, #559; it shipped visible). Since #431 a Pro Max in landscape reads its Catégories, Favoris and Messages topics full width with the bar hidden, as legacy; only the Plus tab's readers keep it there.
@@ -170,7 +170,7 @@ Classification of directive H.1 (2026-11-01): the `H.1` column of [GAP-LEGACY-VS
 Operator decisions on [#379](https://github.com/ezzz/HFRnow/issues/379): every UXD row takes its recommendation. M4 is the validated legacy parity, M5 the evolutions.
 - **UXD-02: A.** The tab bar is hidden while a topic is open, in compact width (the split collapsed) and in the reader's selected tab; side by side keeps it ([#424](https://github.com/ezzz/HFRnow/issues/424), M1).
 - **UXD-09: A** by default (grey band, 30 px avatar, "+" actions button); the one-line header becomes a value of "Style des messages". The HTML builder restyle is part of LOT-106 (M2); LOT-087 follows.
-- **UXD-10: A layout** (‹ › and the "…" menu: page 1, last pages, "Page…"), keeping "follow the page HFR serves" ([#428](https://github.com/ezzz/HFRnow/issues/428), M2). The page navigator (LOT-110) is in M5.
+- **UXD-10: A layout** (‹ › and the "…" menu: page 1, last pages, "Page…"), keeping "follow the page HFR serves" ([#428](https://github.com/ezzz/HFRnow/issues/428), M2).
 - **UXD-12: B** confirmed: policy C, default Wi-Fi (operator 2026-10-27).
 
 ## Learnings

@@ -1,9 +1,9 @@
-# LOT-111 — First-unread landing and legacy separator (the "Nouveau" banner moved to LOT-178)
+# LOT-111 — First-unread landing and legacy separator
 
 - **Module:** App · **Difficulty / model:** medium, Sonnet → Opus review
-- **Issue:** [#202](https://github.com/ezzz/HFRnow/issues/202) · **Feature spec:** [FEAT-007](../features/FEAT-007.md) (proposed by Bybifok, `moust4ki`)
+- **Issue:** [#202](https://github.com/ezzz/HFRnow/issues/202)
 - **Depends on:** LOT-083 (reader), LOT-090 (position store)
-- **Scope (UXD-11, 2026-11-02):** the (a) part only. The "Nouveau" banner is LOT-178 (#418, M5).
+- **Scope (UXD-11, 2026-11-02):** the (a) part only.
 
 ## Legacy counterpart
 | Legacy | Used for |

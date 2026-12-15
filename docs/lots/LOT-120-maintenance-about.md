@@ -4,7 +4,7 @@
 - **Difficulty / model:** easy (Sonnet 5.5 → Opus 5.5)
 - **Issue:** [#211](https://github.com/ezzz/HFRnow/issues/211)
 - **Depends on:** LOT-119 (#210, settings screen), LOT-066 (#91), LOT-083 (#101, reader), LOT-095 (#187, link router), LOT-170 (#296, Plus tab)
-- **Scope trimmed on 2026-11-09 (operator, [#655](https://github.com/ezzz/HFRnow/issues/655)):** the cache sizes are [LOT-179](LOT-179-cache-sizes.md) (#419, M4, waits on this lot), the cache clearing is LOT-187 (#689, M5). This lot builds the "Maintenance" section with its one row, the system-settings shortcut, and leaves the place for LOT-179 (below).
+- **Scope trimmed on 2026-11-09 (operator, [#655](https://github.com/ezzz/HFRnow/issues/655)):** the cache sizes are [LOT-179](LOT-179-cache-sizes.md) (#419, M4, waits on this lot). This lot builds the "Maintenance" section with its one row, the system-settings shortcut, and leaves the place for LOT-179 (below).
 
 ## Legacy sources
 Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2; `git show 87fe0d1c:<path>`).

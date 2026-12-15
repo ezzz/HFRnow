@@ -2,7 +2,7 @@
 
 - **Module:** HFRParsing
 - **Difficulty / model:** easy (Sonnet → Opus)
-- **Issue:** [#187](https://github.com/ezzz/HFRnow/issues/187). Feature: FEAT-020 ([#164](https://github.com/ezzz/HFRnow/issues/164)), proposed by Bybifok (credit: [CREDITS.md](../../CREDITS.md)). Other lot of the feature: LOT-138 ([#228](https://github.com/ezzz/HFRnow/issues/228), the app side: universal links, share, clipboard). Absorbs bug #106 (links keep page and anchor).
+- **Issue:** [#187](https://github.com/ezzz/HFRnow/issues/187). Feature: FEAT-020 ([#164](https://github.com/ezzz/HFRnow/issues/164)), proposed by Bybifok (credit: [CREDITS.md](../../CREDITS.md)). Absorbs bug #106 (links keep page and anchor).
 
 `HFRLinkRoute.route(for: URL) -> HFRLinkRoute` decides, from a URL alone, which screen a forum link opens, at which page and
 message. Pure function, no request, no page parsing. The app turns the route into navigation; a route never fetches anything by itself.
@@ -78,7 +78,7 @@ Rules shared by all routes:
 - Intra-topic search results (`forum2.php?…&word=…&currentnum=M#tM`, §7 E28) route to the topic, page and message; the highlighted word is not carried.
 - Private-message threads have no known canonical `/hfr/…` form: not routed.
 - Not routed (`.external`), each with its evidence: `message.php` (composer), `user/*`, `viewbbcode.php`, `profilebdd.php?pseudo=` (its redirect target is not captured), `/hfr/recherche/pseudo-<name>.htm` (§7b: member-posts URL unsettled), `/hfr/<forum>/nouveau_sujet.htm` and `nouveau_sondage.htm`, `forum2.php3` (old shape in R06, unexplained), `forum.php`, `forum1f.php` with `owntopic=0` or `2` (R3 documents 1 and 3 only), `rss.php`, `wikismilies.php`, assets and account pages.
-- The router does not parse text: pulling a link out of clipboard text is LOT-138.
+- The router does not parse text.
 
 ## Fixtures
 No new capture, no hand-built page. Tests:
@@ -90,7 +90,7 @@ No new capture, no hand-built page. Tests:
 Each test was shown to fail with the relevant rule reverted: port check removed, user-info check removed, `numreponse` page rule removed, print/quote views allowed, unusable `page` silently dropped.
 
 ## Pending capture
-- Site `apple-app-site-association` ([#127](https://github.com/ezzz/HFRnow/issues/127)): which App IDs and paths the site names. It does not change this router (it decides from the URL), but LOT-138 must not claim paths the router sends to `.external`, nor miss the ones it routes.
+- Site `apple-app-site-association` ([#127](https://github.com/ezzz/HFRnow/issues/127)): which App IDs and paths the site names. It does not change this router (it decides from the URL), but universal links must not claim paths the router sends to `.external`, nor miss the ones it routes.
 - The targets of `/hardwarefr/<cat>/sujet-<post>-<page>.htm` and `/hfr/<cat>/liste_sujet_filtre-<n>-<m>.htm` (R121c links; #482), and an empty-slug topic link in the committed corpus ([#520](https://github.com/ezzz/HFRnow/issues/520)).
 - Home rows without `id="cat<N>"` and full sub-forum lists ([#125](https://github.com/ezzz/HFRnow/issues/125)): completes the forum list; a forum the catalogue lacks is `.external` today.
 - `forum1.php?config=hfr.inc` (no `cat`, a link of a newer capture: which list it opens);

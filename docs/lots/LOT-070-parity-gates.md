@@ -2,7 +2,7 @@
 
 - **Module:** docs/tests (`Packages/HFRKit/Tests`, this spec, `docs/HFR-PROTOCOL.md` §3.4)
 - **Difficulty / model:** medium (Opus → Fable)
-- **Issue:** [#94](https://github.com/ezzz/HFRnow/issues/94). Depends on LOT-055 (#81) and LOT-057 (#83); LOT-168 (#286) and LOT-184 (#449) do not gate it (operator, 2026-11-12, on #94).
+- **Issue:** [#94](https://github.com/ezzz/HFRnow/issues/94). Depends on LOT-055 (#81) and LOT-057 (#83); LOT-168 (#286) does not gate it (operator, 2026-11-12, on #94).
 - **Audit:** C18 (differential roll-up, [C](../audit/C-message-parsing.md) §8), E-9 (persistence parity checklist, [E](../audit/E-storage-vendors.md) §8), D13 (write chapter of HFR-PROTOCOL, [D](../audit/D-posting.md) §8).
 - **Closes:** M3 ([ROADMAP](../ROADMAP.md): "Every M3 lot done; LOT-070 parity gates green").
 
@@ -59,7 +59,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 - `LOT-002/R73b` (favourites, `defaut` theme): `FavoritesDifferentialTests.pendingCases`, #384.
 - `LOT-002/R12`, `R70b` (legacy raised): their own tests in `FavoritesDifferentialTests` check the exception and the port's notice.
 - `LOT-002/R50a` (the search waiting page, a redirect for the list parser): compared as LOT-005 `R50a` by `SmallParsersOracleTests`.
-- `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (LOT-107 image loading setting, LOT-108 video placeholder; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
+- `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (images always load; LOT-108 video placeholder; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
 
 **M3 lots** (the 43 of `tooling/roadmap/milestones.json` "M3"; all closed but LOT-070 itself and LOT-168, which does not gate). Evidence: **O** = differential against a legacy oracle; **C** = captures (no legacy oracle exists: legacy had no such code, or the flow is Swift-only in legacy, LESSONS 52); **S** = on-device store or pure value, no HFR page (its legacy formats are gate B).
 
@@ -156,7 +156,7 @@ The M1 engine lots (LOT-010 to LOT-045, LOT-048) are in M1, not in this table; t
 | B24 | `HFRswiftOpenMessagesFromNotificationPending` | `HFRswift/Swift/Common.swift:57` | none | not kept: one-shot flag of a notification tap | — |
 | B25 | `HFRswiftIPadSplitColumnVisibilityV3`, `MessageSmileySheetCompactImage` | `HFRswift/Swift/MainWindow.swift:1337`, `MessagesView.swift:6134` | none | not kept: layout state | — |
 | B26 | `AnswerView.smileys.*.expanded`, `AnswerView.smileys.search.allKeywords` | `HFRswift/Swift/AnswerView.swift:2030` | app `@AppStorage`, same names (`App/SwiftHFR/Smileys/SmileyPickerView.swift:18-20`) | in place (app) | — (app) |
-| B27 | `theme_noel_disabled`, `theme_noel_period`, `noel_first_time_2022`, `shake_to_refresh` | `Classes/HFRplusAppDelegate.m:102-103, 644-645` | seasons under `season.*` (`SettingKey+Seasons`) | not kept: legacy wrote `shake_to_refresh` = NO and `theme_noel_disabled` = YES at every launch (`HFRplusAppDelegate.m:102-103`); `theme_noel_period` and `noel_first_time_2022` are the 2022 season's window and one-shot alert, replaced by the per-year `season.noel.*` keys (LOT-166) | `SettingKeyTests` (season keys) |
+| B27 | `theme_noel_disabled`, `theme_noel_period`, `noel_first_time_2022`, `shake_to_refresh` | `Classes/HFRplusAppDelegate.m:102-103, 644-645` | none | not kept: legacy wrote `shake_to_refresh` = NO and `theme_noel_disabled` = YES at every launch (`HFRplusAppDelegate.m:102-103`); `theme_noel_period` and `noel_first_time_2022` are the 2022 season's window and one-shot alert | — |
 | B28 | `composerDraftText` | `HFRswift/Swift/MessagesView.swift:3143` (`@State`) | — | nothing to keep: not persisted at `87fe0d1c` | — |
 
 **`Library/Caches/`**

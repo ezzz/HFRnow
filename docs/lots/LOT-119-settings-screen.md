@@ -3,7 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Settings/`); three keys added to HFRStorage and one enum to HFRModels
 - **Difficulty / model:** medium (Sonnet 5.5 → Opus 5.5)
 - **Issue:** [#210](https://github.com/ezzz/HFRnow/issues/210)
-- **Status:** Réglages is legacy's since #1903 (parity reset, #1911; `AppSettingsView.swift:374-596` @ 87fe0d1c): Général, Thème, Sujets, Filtrer les posts, Notifications MP, Stockage MP, Maintenance, À propos, rows in legacy's order; no « Affichage », « Comptes » or « Sécurité » section, no style preview, no text-size slider.
+- **Status:** Réglages is legacy's (`AppSettingsView.swift:374-596` @ 87fe0d1c): Général, Thème, Sujets, Filtrer les posts, Notifications MP, Stockage MP, Maintenance, À propos, rows in legacy's order.
 - **Depends on:** LOT-060 (settings store), LOT-066 (caches, used by LOT-120), LOT-080 (target); conventions of LOT-081/082/083
 
 ## Legacy sources
@@ -38,7 +38,7 @@ Réglages is an entry of the LOT-170 root navigation: the first row of the Plus 
 
 | Legacy section / setting (key) | Owner | Here | Keep / merge / drop, why |
 |---|---|---|---|
-| Général: Écran de démarrage (`HFRswiftStartupScreen`) | LOT-119 (LOT-144 adds the Home value) | built | Keep: the launch tab is a real preference; the Home value is added by LOT-144. |
+| Général: Écran de démarrage (`HFRswiftStartupScreen`) | LOT-119 | built | Keep: the launch tab is a real preference. |
 | Général: Favoris `vos_sujets`, Favoris triés par catégories `sujets_avec_cat`, Actualisation automatique `favorites_auto_refresh` | LOT-124 | not built | Keep: favourites behaviour the users rely on; LOT-124 rebuilds the rows. |
 | Général: Mode compact (`compact_mode`) | LOT-119 | built | Keep: operator decision A, applied app-wide by LOT-169 (#295); stored here. |
 | Général: Réduire la tab bar au scroll (`tabbar_minimize_on_scroll`) | LOT-119 stores, LOT-170 (#296) applies | built | Keep: operator decision; LOT-119 stores it, the LOT-170 root tab bar reads it. |
@@ -68,7 +68,7 @@ Réglages is an entry of the LOT-170 root navigation: the first row of the Plus 
 
 Where settings live (MPStorage, iCloud or device) is decided by a pending ADR: until then every key here is in the device store (`HFRStorage`, `UserDefaults`), nothing is synced.
 
-Settings with no UI in legacy's screen but in `SettingKey` (`embedded_videos`, `display_images`, `rehost_*`, `recherche_categorie`) belong to LOT-107/108, LOT-102 and LOT-115.
+Settings with no UI in legacy's screen but in `SettingKey` (`embedded_videos`, `display_images`, `rehost_*`, `recherche_categorie`) belong to LOT-108, LOT-102 and LOT-115.
 
 ## Edge cases
 - A stored start screen that is not one of the three legacy values reads as favourites (legacy `rootTab(for:)`), as does an empty string.
@@ -87,7 +87,7 @@ None: no HFR page is read. Tests drive the models over `InMemorySettingsStore` w
 - Settings no longer re-apply theme or re-sync three size keys on every screen appearance (LOT-060 decision 5).
 
 ## UX evolutions (H.1)
-Classification of directive H.1 (2026-11-01): the `H.1` column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1). The decision of each UXD row (2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02). The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
+Classification of directive H.1 (2026-11-01) and the UXD decisions of 2026-11-02. The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
 - GAP-002 start-screen setting and GAP-150 default-browser toggle exist only on `master`, not at `2440d79`: `a·master`, decided 2026-11-02, **UXD-01** (recommendation: keep, defaults unchanged).
 - GAP-200 text-size slider: `b·operator`, owned by LOT-169 (**UXD-13**). GAP-201 compact mode, GAP-213 rotation: `a`.
 

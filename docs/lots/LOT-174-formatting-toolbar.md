@@ -18,7 +18,7 @@ None: this is an evolution, not a port. The legacy behaviour is cited in LOT-085
 None @ 2440d79 (new UX). The code says so in its `// Port of …` header: "none @ 2440d79" (AGENTS.md §4).
 
 ## UX evolutions (app lots)
-- **UXD-18**, GAP 084, 085, 086 in `docs/migration/GAP-LEGACY-VS-SWIFT.md`: class `b`, optional, never the default: a setting or a separate entry keeps the legacy UX by default ([UX principles](../FEATURES.md#ux-principles-operator)).
+- **UXD-18**, GAP 084, 085, 086: class `b`, optional, never the default: a setting or a separate entry keeps the legacy UX by default ([UX principles](../FEATURES.md#ux-principles-operator)).
 
 ## Behaviour
 Delivered by #598 (the first slice; the rest of the lot is still to write), on top of the merged LOT-085:
