@@ -37,8 +37,9 @@ struct SwiftHFRApp: App {
         _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: Self.dataEraser()))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
-        // The retired uploader v2's delete links leave the iCloud Keychain once (#1898, ADR 0013 Amendment 9).
-        RetiredDeleteLinksPurge.run(store: UserDefaultsSettingsStore())
+        // The retired uploader v2's delete links leave the iCloud Keychain at every launch, off the main thread (#1898, #1909,
+        // ADR 0013 Amendment 9).
+        RetiredDeleteLinksPurge.runInBackground()
         // The retired iCloud Keychain account sync's copy and state leave the Keychain at every launch, off the main thread
         // (#1903, ADR 0013 Amendment 10).
         RetiredAccountSyncPurge.runInBackground()

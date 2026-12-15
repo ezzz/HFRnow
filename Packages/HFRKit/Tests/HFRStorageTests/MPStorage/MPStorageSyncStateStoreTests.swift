@@ -75,70 +75,29 @@ import Testing
         #expect(MPStorageSyncStateStore.keys(for: ["Alice", long, ""]) == ["mpstorage.alice"])
     }
 
-    // MARK: One switch per function (#859)
+    // MARK: The `disabled` list of #859, no longer read
 
-    @Test func everyFunctionIsOnByDefault() {
-        let store = MPStorageSyncStateStore(settings: InMemorySettingsStore())
-        store.set(.on, for: "Alice", at: Self.date)
-        for function in MPStorageFunction.allCases {
-            #expect(store.record(for: "Alice")?.isEnabled(function) == true)
-        }
-    }
-
-    @Test func aFunctionOffIsStoredPerAccountAndKeepsTheStateAndDate() {
-        let settings = InMemorySettingsStore()
+    /// A list an earlier build stored is written back unchanged by a state change: nothing erases it.
+    @Test func aStateChangeKeepsAStoredDisabledList() {
+        let settings = InMemorySettingsStore(
+            ["mpstorage.alice": .string(#"{"decidedAt":"2027-01-15T08:00:00Z","disabled":["blacklist","superFavs"],"state":"on"}"#)])
         let store = MPStorageSyncStateStore(settings: settings)
-        store.set(.on, for: "Alice", at: Self.date)
-        #expect(store.setFunction(.mpFlags, enabled: false, for: "alice"))
-        #expect(store.record(for: "Alice")?.isEnabled(.mpFlags) == false)
-        #expect(store.record(for: "Alice")?.isEnabled(.bookmarks) == true)
-        #expect(store.record(for: "Alice")?.state == .on)
-        #expect(store.record(for: "Alice")?.decidedAt == Self.date)
-        #expect(store.record(for: "Bob")?.isEnabled(.mpFlags) == true)
-        #expect(settings.rawValue(forKey: "mpstorage.alice")
-            == .string(#"{"decidedAt":"2027-01-15T08:00:00Z","disabled":["mpFlags"],"state":"on"}"#))
-    }
-
-    @Test func aStateChangeKeepsTheFunctionsOff() {
-        let store = MPStorageSyncStateStore(settings: InMemorySettingsStore())
-        store.set(.on, for: "Alice", at: Self.date)
-        store.setFunction(.ignoreList, enabled: false, for: "Alice")
         store.set(.off, for: "Alice", at: Self.date)
         store.set(.on, for: "Alice", at: Self.date)
-        #expect(store.record(for: "Alice")?.isEnabled(.ignoreList) == false)
+        #expect(store.record(for: "Alice")?.disabled == ["blacklist", "superFavs"])
+        #expect(store.record(for: "Alice")?.state == .on)
     }
 
-    @Test func switchingTheLastFunctionBackOnWritesTheOriginalShape() {
+    /// Without a list, the record keeps its original shape.
+    @Test func aRecordWithoutAListIsWrittenInItsOriginalShape() {
         let settings = InMemorySettingsStore()
-        let store = MPStorageSyncStateStore(settings: settings)
-        store.set(.on, for: "Alice", at: Self.date)
-        store.setFunction(.bookmarks, enabled: false, for: "Alice")
-        store.setFunction(.bookmarks, enabled: true, for: "Alice")
+        MPStorageSyncStateStore(settings: settings).set(.on, for: "Alice", at: Self.date)
         #expect(settings.rawValue(forKey: "mpstorage.alice") == .string(#"{"decidedAt":"2027-01-15T08:00:00Z","state":"on"}"#))
     }
 
-    /// The case was renamed, its stored name was not: a `disabled` list written by an earlier build still decodes (#859).
-    @Test func theStoredLegacyNameDecodesToTheIgnoreListFunction() throws {
+    /// The case was renamed, its wire name was not.
+    @Test func theIgnoreListKeepsItsWireName() {
         #expect(MPStorageFunction.ignoreList.rawValue == "blacklist")
         #expect(MPStorageFunction(rawValue: "blacklist") == .ignoreList)
-        let settings = InMemorySettingsStore(
-            ["mpstorage.alice": .string(#"{"decidedAt":"2027-01-15T08:00:00Z","disabled":["blacklist"],"state":"on"}"#)])
-        let record = try #require(MPStorageSyncStateStore(settings: settings).record(for: "Alice"))
-        #expect(!record.isEnabled(.ignoreList))
-        #expect(record.isEnabled(.bookmarks))
-    }
-
-    @Test func aFunctionNameOfANewerBuildIsKept() {
-        let settings = InMemorySettingsStore(
-            ["mpstorage.alice": .string(#"{"decidedAt":"2027-01-15T08:00:00Z","disabled":["superFavs"],"state":"on"}"#)])
-        let store = MPStorageSyncStateStore(settings: settings)
-        store.setFunction(.mpFlags, enabled: false, for: "Alice")
-        #expect(store.record(for: "Alice")?.disabled == ["mpFlags", "superFavs"])
-    }
-
-    @Test func aFunctionCannotBeSwitchedWhenTheRecordIsUnreadable() {
-        let settings = InMemorySettingsStore(["mpstorage.alice": .bool(true)])
-        #expect(!MPStorageSyncStateStore(settings: settings).setFunction(.mpFlags, enabled: false, for: "Alice"))
-        #expect(settings.rawValue(forKey: "mpstorage.alice") == .bool(true))
     }
 }

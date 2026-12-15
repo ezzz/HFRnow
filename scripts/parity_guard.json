@@ -475,7 +475,7 @@
     },
     {
       "issue": 1909,
-      "reason": "Documentation and diagrams after the parity reset (umbrella #1911): the PR-body ledger and its fragments, GAP report and changelog fold (tooling/docs/ledger.py, fold.py); the hourly mirror to the old repository; the TestFlight release script; the iOS 26 smoke job; the .excalidraw diagram sources (the SVGs embed or are rendered from their scene); the seasonal Blender renders and the board code that drew them; the specs of removed or not-planned work (lot specs 107, 122, 161, 166, 173, 175-178, 180-184, 187, 188; FEAT-007, 008, 010, 011) and the executed cutover runbook. The first beta is the legacy app @ 87fe0d1c 1:1, and the docs describe only what ships",
+      "reason": "Documentation and diagrams after the parity reset (umbrella #1911): the PR-body ledger and its fragments, GAP report and changelog fold (tooling/docs/ledger.py, fold.py); the hourly mirror to the old repository; the TestFlight release script; the iOS 26 smoke job; the .excalidraw diagram sources (the SVGs embed or are rendered from their scene); the seasonal Blender renders and the board code that drew them; the specs of removed or not-planned work (lot specs 107, 122, 161, 166, 173, 175-178, 180-184, 187, 188; FEAT-007, 008, 010, 011) and the executed cutover runbook; the once-only flag of the delete-links purge, which now runs at every launch; the unused upload-limit and delete-link engine (FEAT-022) and the per-function MPStorage switch writer (#859). The first beta is the legacy app @ 87fe0d1c 1:1, and the docs describe only what ships",
       "paths": [
         ".github/workflows/ios26-smoke.yml",
         ".github/workflows/mirror-from-ezzz.yml",
@@ -515,7 +515,11 @@
         "docs/features/FEAT-007*",
         "docs/features/FEAT-008*",
         "docs/features/FEAT-010*",
-        "docs/features/FEAT-011*"
+        "docs/features/FEAT-011*",
+        "Packages/HFRKit/Sources/HFRModels/Rehost/RehostDeleteLink.swift",
+        "Packages/HFRKit/Sources/HFRModels/Rehost/RehostRetention.swift",
+        "Packages/HFRKit/Sources/HFRModels/Rehost/RehostLifetime.swift",
+        "Packages/HFRKit/Tests/HFRNetworkTests/ImageHosts/RehostClientRetentionTests.swift"
       ],
       "patterns": [
         {
@@ -579,6 +583,12 @@
             "docs/diagrams/*.md",
             "docs/architecture/*.md",
             "docs/assets/*.md"
+          ]
+        },
+        {
+          "regex": "rehost_delete_links_purged",
+          "files": [
+            "App/SwiftHFR/*.swift"
           ]
         }
       ]

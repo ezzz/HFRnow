@@ -52,18 +52,6 @@ public struct MPStorageSyncStateStore: Sendable {
         return true
     }
 
-    /// Switches one function of the account on or off (#859), keeping its state and date. Returns false, and writes
-    /// nothing, for an empty account key or a record this build cannot read.
-    @discardableResult
-    public func setFunction(_ function: MPStorageFunction, enabled: Bool, for account: String) -> Bool {
-        guard let key = Self.key(for: account), let current = record(for: account),
-              let data = try? Self.encoder.encode(current.setting(function, enabled: enabled)),
-              let text = String(data: data, encoding: .utf8)
-        else { return false }
-        settings.setRawValue(.string(text), forKey: key)
-        return true
-    }
-
     /// Applies the legacy `mpstorage_active` read once by LOT-067: `.active` turns every listed account still `unasked`
     /// (no record) `on`, decided at `date`; `.inactive` and `.notRead` change nothing (`unasked` is the default).
     /// Returns the accounts switched on.
