@@ -1,4 +1,4 @@
 # Diagrams
 
-`engine` and `ui-parity` of the [README](../../README.md): the `.excalidraw` files are the sources (open them on <https://excalidraw.com>), the `.svg` files their exports.
-Style: sketch (roughness 1), Excalifont, black background. The SVGs embed the font and the scene (exported with `exportScene` of `@excalidraw/utils` 0.1.10 in headless Chromium), so GitHub renders them without fetching anything.
+`engine` and `ui-parity` of the [README](../../README.md). Each SVG embeds its Excalidraw scene: open it on <https://excalidraw.com> to edit it, then export it again as SVG with « Embed scene ».
+Style: sketch (roughness 1), Excalifont, black background. The SVGs embed the font, so GitHub renders them without fetching anything.

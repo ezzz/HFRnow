@@ -1,8 +1,8 @@
 # Architecture
 
-![SwiftHFR target architecture](architecture/architecture.svg)
+![SwiftHFR architecture](architecture/architecture.svg)
 
-Editable source: [architecture.excalidraw](architecture/architecture.excalidraw).
+Source: [`architecture/source/`](architecture/source/README.md).
 
 ## Layers
 

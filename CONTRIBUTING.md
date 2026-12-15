@@ -2,7 +2,7 @@
 
 Thanks for helping! Humans and AI agents follow the same process. The rules are in **[AGENTS.md](AGENTS.md)**; this page is the path from a task to a merged PR.
 
-![From the issue to the merge: claim an issue or a lot, branch from dev-swift, write the spec, code and tests, second-model review, open the PR, iterate with CI and CodeRabbit, squash merge; a red check or an unresolved comment sends the work back to the code](docs/assets/work-process.png)
+![From the issue to the merge: claim an issue or a lot, branch from dev-swift, write the spec, code and tests, second-model review, open the PR, iterate with CI and CodeRabbit, squash merge; a red check or an unresolved comment sends the work back to the code](docs/assets/work-process.svg)
 
 ## 1. From a task to a PR
 
@@ -19,7 +19,7 @@ Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
 
 ## 2. Merge criteria
 
-![What happens when a PR is opened: the 9 required checks and CodeRabbit run, then the PR is merged when everything is green, conflict-free and resolved; otherwise fix, push and everything runs again](docs/assets/ci-pipeline.png)
+![What happens when a PR is opened: the 9 required checks and CodeRabbit run, then the PR is merged when everything is green, conflict-free and resolved; otherwise fix, push and everything runs again](docs/assets/ci-pipeline.svg)
 
 A PR into `dev-swift` is merged only when **all** of these hold (enforced by the [`dev-swift` ruleset](.github/rulesets/dev-swift.json)):
 
