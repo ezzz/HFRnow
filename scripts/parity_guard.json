@@ -486,6 +486,16 @@
             "App/SwiftHFR/*.swift",
             "AGENTS.md"
           ]
+        },
+        {
+          "regex": "\\bScreenStateView\\(",
+          "files": [
+            "App/SwiftHFR/Navigation/ForumListView.swift",
+            "App/SwiftHFR/Navigation/TopicListView.swift",
+            "App/SwiftHFR/Messages/MessageListView.swift",
+            "App/SwiftHFR/MPStorage/BookmarksView.swift",
+            "App/SwiftHFR/QualityAlerts/QualityAlertsView.swift"
+          ]
         }
       ]
     }

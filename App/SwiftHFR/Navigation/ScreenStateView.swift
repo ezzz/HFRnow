@@ -1,58 +1,23 @@
 import SwiftUI
 
-/// What a screen shows while it has no content yet (#693): its failure first (a retry keeps it until a load succeeds, as
-/// `ContentLoader` keeps the error), else a spinner while a load runs, else nothing.
+/// What a screen shows while it has no content yet (#693, #1309): a spinner while a load runs (a retry clears the failure, as legacy
+/// clears `errorMessage` when a load starts, `UserProfileView.swift:482`, `MessagesView.swift:3682`), else its failure, else nothing.
 enum ScreenLoadState: Equatable {
     case failed(ListLoadError)
     case loading
     case idle
 
     /// `isLoading` is explicit at every call site: a screen that waits for its first content whatever its loader says (the profile,
-    /// the reader) passes true; one omitted by mistake would spin forever.
+    /// the reader) passes `loader.isLoading || loader.error == nil`; one omitted by mistake would spin forever.
     init(error: ListLoadError?, isLoading: Bool) {
-        if let error {
+        if isLoading {
+            self = .loading
+        } else if let error {
             self = .failed(error)
         } else {
-            self = isLoading ? .loading : .idle
+            self = .idle
         }
     }
-}
-
-/// The two screens that show a state of their own, and what legacy @ 87fe0d1c says there (#1309). The lists show theirs as rows
-/// (`ListStateRow`), never through `ScreenStateView`.
-enum ScreenStateStyle: Equatable {
-    /// A member's profile: `UserProfileView.swift:569-590`.
-    case profile
-    /// The topic reader: `MessagesView.swift:3358-3370` (loading), `:5199-5207` (failure).
-    case reader
-
-    /// The spinner's label: « Chargement du profil... » / « Chargement... ».
-    var loadingText: String {
-        switch self {
-        case .profile: "Chargement du profil..."
-        case .reader: "Chargement..."
-        }
-    }
-
-    /// The stack's spacing under the spinner: legacy's 12 (profile) and 8 (reader).
-    var loadingSpacing: CGFloat {
-        switch self {
-        case .profile: 12
-        case .reader: 8
-        }
-    }
-
-    /// The spinner label's font: the reader's is `.footnote`, the profile's the default.
-    var loadingFont: Font {
-        switch self {
-        case .profile: .body
-        case .reader: .footnote
-        }
-    }
-
-    /// The profile's failure page: title and symbol (`UserProfileView.swift:576-579`).
-    static let profileFailureTitle = "Profil indisponible"
-    static let profileFailureSymbol = "person.crop.circle.badge.exclamationmark"
 }
 
 /// The loading / failure view of a screen without content, built on `LoadFailureView` (#693, #1309).

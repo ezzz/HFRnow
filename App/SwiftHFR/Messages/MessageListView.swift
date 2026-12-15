@@ -34,7 +34,7 @@ struct MessageListView: View {
         // them through their values only.
         let actions = updatedRowActions()
         let now = max(loader.loadedAt, labelsNow)
-        let rows = loader.value == nil ? [] : model.visibleThreads.map { thread in
+        let rows = !model.showsRows ? [] : model.visibleThreads.map { thread in
             MessageListRow(
                 thread: thread, isUnread: model.isUnread(thread), flagLabel: model.flagLabel(for: thread),
                 isSelected: model.selected == thread, now: now, model: model,
@@ -48,7 +48,7 @@ struct MessageListView: View {
                 // A row of the list under the large title, like the category list's filter: it scrolls away with the content (#1013).
                 if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
                 ForEach(model.stateRows) { ListStateRowView(row: $0) }
-                if loader.value != nil {
+                if model.showsRows {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the selection
                         // highlight was lost on a later layout pass (#1572).
@@ -65,7 +65,7 @@ struct MessageListView: View {
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Messages", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
         .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
-        .pagerBar(loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
+        .pagerBar((model.showsRows ? loader.value : nil).map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
             if let composer, let target = model.newMessageTarget {
                 ToolbarItem(placement: .primaryAction) {
@@ -111,7 +111,7 @@ struct MessageListView: View {
 
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<MessageListContent>) -> some View {
-        if loader.value != nil {
+        if model.showsRows {
             if model.isSearchingSegment, model.visibleThreads.isEmpty {
                 ProgressView("Recherche dans « \(model.segment.title) »")
             } else if model.visibleThreads.isEmpty, let prompt = model.signInPrompt(current: accounts?.current) {

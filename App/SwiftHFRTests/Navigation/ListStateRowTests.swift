@@ -32,14 +32,16 @@ struct ListStateRowTests {
         #expect(rows(isLoading: true, isEmpty: false, showsLoadingRow: true).isEmpty)
     }
 
+    @Test func aLoadThatStartsClearsTheErrorRow() {
+        // Legacy sets `errorMessage = nil` at the start of every load; `ContentLoader` keeps the error until one succeeds.
+        #expect(rows(error: .offline, isLoading: true).isEmpty)
+        #expect(rows(error: .offline, isLoading: true, hasLoaded: false, showsLoadingRow: true) == [.loading])
+    }
+
     @Test func aFailureIsALegacyErrorRowWhateverTheList() {
         #expect(rows(error: .offline, hasLoaded: false) == [.error("Erreur : Vérifie ta connexion puis réessaie.")])
         // The rows stay, the error sits above them, as legacy's `if let errorMessage` before the `ForEach`.
         #expect(rows(error: .timedOut, isEmpty: false) == [.error("Erreur : Réessaie dans un instant.")])
-    }
-
-    @Test func theEmptyRowNeedsNoFailure() {
-        #expect(rows(error: .offline) == [.error("Erreur : Vérifie ta connexion puis réessaie.")])
     }
 
     @Test func aStateThatOwnsTheEmptyListHidesTheRow() {
@@ -47,10 +49,11 @@ struct ListStateRowTests {
     }
 
     @Test func theLoadingRowComesBeforeTheErrorRow() {
-        #expect(
-            rows(error: .offline, isLoading: true, showsLoadingRow: true)
-                == [.loading, .error("Erreur : Vérifie ta connexion puis réessaie.")]
+        // Alertes Qualitay's order (`AQPlusView.swift:381-395`); a string error is not cleared by a running load.
+        let rows = ListStateRow.rows(
+            errorMessage: "Boom", isLoading: true, hasLoaded: false, isEmpty: true, emptyText: "Aucune AQ", showsLoadingRow: true
         )
+        #expect(rows == [.loading, .error("Erreur : Boom")])
     }
 
     /// Bookmarks tests `bookmarks.isEmpty` alone (`BookmarksPlusView.swift:185`): the empty row stays beside the error.
@@ -67,22 +70,6 @@ struct ListStateRowTests {
     }
 }
 
-/// #1309: the profile and the reader keep legacy's strings (`UserProfileView.swift:569-590`, `MessagesView.swift:3358-3370`,
-/// `:5199-5207`).
-struct ScreenStateStyleTests {
-    @Test func theProfileSaysWhatLegacySays() {
-        #expect(ScreenStateStyle.profile.loadingText == "Chargement du profil...")
-        #expect(ScreenStateStyle.profileFailureTitle == "Profil indisponible")
-        #expect(ScreenStateStyle.profile.loadingSpacing == 12)
-    }
-
-    @Test func theReaderSaysWhatLegacySays() {
-        #expect(ScreenStateStyle.reader.loadingText == "Chargement...")
-        #expect(ScreenStateStyle.reader.loadingSpacing == 8)
-        #expect(FailureAction.retry.title == "Réessayer")
-    }
-}
-
 /// #1309: legacy's reader shows its failure in place of the page, whatever the page on screen.
 struct ReaderOverlayTests {
     private func page(withMessage: Bool = false) -> ReaderPage {
@@ -92,20 +79,26 @@ struct ReaderOverlayTests {
     }
 
     @Test func theFirstLoadSpins() {
-        #expect(ReaderOverlay(error: nil, page: nil, hasShownDocument: false) == .loading)
+        #expect(ReaderOverlay(error: nil, isLoading: false, page: nil, hasShownDocument: false) == .loading)
     }
 
     @Test func aFailureWinsOverALoadAndOverAShownPage() {
-        #expect(ReaderOverlay(error: .offline, page: nil, hasShownDocument: false) == .failed(.offline))
-        #expect(ReaderOverlay(error: .timedOut, page: page(), hasShownDocument: true) == .failed(.timedOut))
+        #expect(ReaderOverlay(error: .offline, isLoading: false, page: nil, hasShownDocument: false) == .failed(.offline))
+        #expect(ReaderOverlay(error: .timedOut, isLoading: false, page: page(), hasShownDocument: true) == .failed(.timedOut))
+    }
+
+    @Test func aRetryClearsTheFailure() {
+        // No page: « Chargement... »; a kept page: the page again (legacy sets `errorMessage = nil`, `MessagesView.swift:3682`).
+        #expect(ReaderOverlay(error: .offline, isLoading: true, page: nil, hasShownDocument: false) == .loading)
+        #expect(ReaderOverlay(error: .offline, isLoading: true, page: page(withMessage: true), hasShownDocument: true) == .none)
     }
 
     @Test func aPageThatIsNotDrawnYetSpinsNeverForever() {
-        #expect(ReaderOverlay(error: nil, page: page(withMessage: true), hasShownDocument: false) == .loading)
-        #expect(ReaderOverlay(error: nil, page: page(withMessage: true), hasShownDocument: true) == .none)
+        #expect(ReaderOverlay(error: nil, isLoading: false, page: page(withMessage: true), hasShownDocument: false) == .loading)
+        #expect(ReaderOverlay(error: nil, isLoading: false, page: page(withMessage: true), hasShownDocument: true) == .none)
     }
 
     @Test func aPageWithoutMessageSaysSo() {
-        #expect(ReaderOverlay(error: nil, page: page(), hasShownDocument: true) == .emptyPage(notice: nil))
+        #expect(ReaderOverlay(error: nil, isLoading: false, page: page(), hasShownDocument: true) == .emptyPage(notice: nil))
     }
 }

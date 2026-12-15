@@ -81,7 +81,8 @@ struct UserProfileView: View {
             .listLook()
         } else {
             ScreenStateView(
-                state: ScreenLoadState(error: model.error, isLoading: true), style: .profile, retry: model.reload, relogin: relogin
+                state: ScreenLoadState(error: model.error, isLoading: model.isLoading || model.error == nil), style: .profile,
+                retry: model.reload, relogin: relogin
             )
         }
     }

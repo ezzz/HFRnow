@@ -51,7 +51,7 @@ struct TopicListView: View {
         let loader = counting(.body, model.loader, title: titleVisibility)
         // Read here, in the list's body, not in the rows' lazy builders (#1510): the rows' builds read no model property, so a
         // model change reaches them through their values only.
-        let groups = loader.value == nil ? [] : model.displayedGroups
+        let groups = model.showsRows ? model.displayedGroups : []
         let states = model.rowStates(of: groups, selection: selection, now: max(loader.loadedAt, labelsNow))
         let actions = updatedRowActions()
         List(selection: $selection) {
@@ -62,7 +62,7 @@ struct TopicListView: View {
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
                 ForEach(model.stateRows) { ListStateRowView(row: $0) }
-                if loader.value != nil {
+                if model.showsRows {
                     ForEach(groups) { group in
                         if let title = group.title {
                             Section {
@@ -102,7 +102,7 @@ struct TopicListView: View {
             }
         }
         .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
-        .pagerBar(Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil)
+        .pagerBar(Self.isPagerShown(for: model.showsRows ? loader.value : nil, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
@@ -240,7 +240,7 @@ struct TopicListView: View {
 extension TopicListView {
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
-        if loader.value != nil {
+        if model.showsRows {
             if let prompt = model.signInPrompt(current: accounts?.current) {
                 // Logged out Favoris: legacy's prompt, not a row (`Favorites.swift:660-679` @ 87fe0d1c).
                 SignInPromptView(prompt: prompt, refresh: model.refresh)
