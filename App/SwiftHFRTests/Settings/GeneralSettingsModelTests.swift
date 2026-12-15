@@ -80,8 +80,8 @@ struct GeneralSettingsModelTests {
         #expect(GeneralSettingsModel(store: store).textSize == .percent110)
     }
 
-    /// #1903: the slider's `text_size_percent` is gone; a value an earlier build stored is ignored, legacy's `text_size_scale`
-    /// is read (`AppSettingsView.swift:96, 394-398` @ 87fe0d1c), and an unknown scale reads as Standard.
+    /// #1903: the slider's `text_size_percent` is gone; the model ignores it (the launch normalizer maps it first), legacy's
+    /// `text_size_scale` is read (`AppSettingsView.swift:96, 394-398` @ 87fe0d1c), and an unknown scale reads as Standard.
     @Test func theRemovedPercentKeyIsIgnoredAndLegacysScaleIsRead() {
         let store = InMemorySettingsStore(["text_size_percent": .int(85), "text_size_scale": .int(110)])
         let model = GeneralSettingsModel(store: store)

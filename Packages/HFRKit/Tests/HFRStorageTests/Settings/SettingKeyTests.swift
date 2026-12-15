@@ -93,7 +93,7 @@ import Testing
     /// #1903: Réglages holds legacy's settings only (`AppSettingsView.swift:374-596` @ 87fe0d1c). A store an earlier build wrote
     /// still holds the keys of the settings legacy lacks (« Vidéos », the slider's text size, the MP check interval and
     /// « Notifications », the app lock): the catalogue lists none of them, nothing syncs them, and the settings that remain read as
-    /// before.
+    /// before, but for the text size: the normalizer maps the slider's percent onto `text_size_scale` (85 % is Standard, #1921).
     @Test func theRemovedSettingsKeysAreIgnored() {
         let removed: [String: SettingRawValue] = [
             "embedded_videos": .string("no"), "text_size_percent": .int(85), "mp_check_interval": .int(0),
@@ -105,7 +105,8 @@ import Testing
             #expect(!SettingKey.syncedKeys.contains(key))
         }
         LegacySettingsNormalizer.run(on: store)
-        #expect(store.value(for: SettingKey.textSizeScale) == .percent110)
+        #expect(store.value(for: SettingKey.textSizeScale) == .percent100)
+        #expect(store.rawValue(forKey: "text_size_percent") == nil)
         #expect(!store.value(for: SettingKey.privateMessageBadge))
         #expect(!store.value(for: SettingKey.displaySignatures))
     }
