@@ -65,7 +65,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         ProbedElement("date", ".date", 9 / 17.0),
         ProbedElement("author", ".author", 13 / 17.0),
         ProbedElement("quote header", "table.oldcitation b.s1", 0.85 * 15 / 17),
-        ProbedElement("badge", ".separator1::after", 0.7),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
         ProbedElement("video button", ".videos button.video", 0.85),
         ProbedElement("code header", "table.code b.s1", 0.85 * 0.85 * 15 / 17),

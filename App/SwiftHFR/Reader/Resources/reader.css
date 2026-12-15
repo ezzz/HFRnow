@@ -61,7 +61,6 @@
   --fs-body: max(calc(var(--text-scale, 1) * 1rem), min(1rem, var(--floor)));
   --fs-content: max(var(--content-em), min(calc(15 / 17 * 1rem), var(--floor)));
   --fs-85: max(calc(0.85 * var(--text-scale, 1) * 1rem), min(0.85rem, var(--floor)));
-  --fs-70: max(calc(0.7 * var(--text-scale, 1) * 1rem), min(0.7rem, var(--floor)));
   --fs-85-content: max(calc(0.85 * var(--content-em)), min(calc(0.85 * 15 / 17 * 1rem), var(--floor)));
   /* Nested 0.85 em steps: a code header (b.s1 in table.code) and what sits in the signature (0.85 of 0.85 of the message text), then a
      code header in a signature. The ratio is each element's real nesting at 100 %, not a shared one. */

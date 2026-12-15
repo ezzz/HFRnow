@@ -337,7 +337,7 @@
           ]
         },
         {
-          "regex": "data-app-theme|--me-bar|--separator-strong|--rule-strength|content: \"Nouveau\"",
+          "regex": "data-app-theme|--me-bar|--separator-strong|--rule-strength|--fs-70|content: \"Nouveau\"",
           "files": [
             "App/*.css",
             "App/*.js"
