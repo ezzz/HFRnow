@@ -173,6 +173,8 @@ public enum SettingKey {
     public static let deprecatedKeys = ["force_manual_theme", "auto_theme_day_time", "auto_theme_night_time"]
     /// Pre-`text_size_scale` topic size, read once by the migration (`AppSettingsView.swift:325-335`).
     public static let legacyTopicTextSizeKey = "size_text_topics"
+    /// Retired in-app text size in percent (#1903): legacy never had it; read once by the migration to `text_size_scale`.
+    public static let legacyTextSizePercentKey = "text_size_percent"
 
     /// Every setting of the catalogue with its scope, in catalogue order.
     public static let all: [any CatalogueSetting] = [

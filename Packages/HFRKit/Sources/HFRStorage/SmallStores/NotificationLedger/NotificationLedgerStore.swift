@@ -2,9 +2,9 @@ import Foundation
 
 /// The notification ledger of each HFR account, on this device only (LOT-091, ADR 0013: notifications are per device).
 ///
-/// A background check claims its turn with `markCheckedIfDue`, then takes what to notify with `recordNews`, which
-/// records it in the same step: two checks that overlap (the App Intent and a Home refresh, or two intent runs) never
-/// both get the same news. The app records what it showed too (`record`), so a count seen in the app is not notified
+/// A background check stamps itself with `markChecked`, then takes what to notify with `recordNews`, which records it
+/// in the same step: two checks that overlap (the App Intent and a Home refresh, or two intent runs) never both get the
+/// same news. The app records what it showed too (`record`), so a count seen in the app is not notified
 /// later (legacy reset `nb_mp` from the tab badge, `HFRplusAppDelegate.m:706`). Ledgers are keyed by account
 /// key (ADR 0013 §7), so `Alice` and `alice` share one; removing an account drops its ledger.
 public actor NotificationLedgerStore {
@@ -44,19 +44,6 @@ public actor NotificationLedgerStore {
             return ledger.record(summary)
         }
         return news
-    }
-
-    /// Records a check at `now` when one is due (`NotificationLedger.isDue`), in one step: of two overlapping callers,
-    /// one gets true. Returns false, and records nothing, when the last check is too recent.
-    public func markCheckedIfDue(
-        account: String, now: Date = .now, minimumInterval: TimeInterval
-    ) throws(SmallStoreError) -> Bool {
-        var due = false
-        _ = try update(account) { ledger in
-            due = ledger.isDue(now: now, minimumInterval: minimumInterval)
-            return due && ledger.markChecked(at: now)
-        }
-        return due
     }
 
     /// Records `summary` as notified for the account (`NotificationLedger.record`), for what the app showed itself.

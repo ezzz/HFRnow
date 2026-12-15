@@ -406,7 +406,7 @@
           ]
         },
         {
-          "regex": "\"(text_size_percent|mp_check_interval|mp_notifications_enabled|app_lock_enabled|app_lock_grace_seconds|embedded_videos)\"",
+          "regex": "\"(mp_check_interval|mp_notifications_enabled|app_lock_enabled|app_lock_grace_seconds|embedded_videos)\"|(?<!legacyTextSizePercentKey = )\"text_size_percent\"",
           "files": [
             "App/SwiftHFR/*.swift",
             "Packages/HFRKit/Sources/*.swift"

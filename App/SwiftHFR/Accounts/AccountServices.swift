@@ -28,7 +28,8 @@ enum LiveCredentials {
     /// depends on it being missing.
     static let store = KeychainCredentialStore(service: service)
 
-    private static let service = Bundle.main.bundleIdentifier ?? "hfrplus.red.super"
+    /// The accounts' Keychain service, shared with `RetiredAccountSyncPurge`.
+    static let service = Bundle.main.bundleIdentifier ?? "hfrplus.red.super"
 }
 
 /// What a session check learned about a restored account session.

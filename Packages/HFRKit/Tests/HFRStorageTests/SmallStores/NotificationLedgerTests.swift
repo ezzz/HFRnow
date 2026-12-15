@@ -123,31 +123,6 @@ import Testing
         #expect(ledger.unreadThreads == [2, 5, 9])
     }
 
-    /// A last check (seconds, nil for never), the time of the question, the minimum interval, the answer.
-    struct DueCase: Sendable {
-        let lastCheck: Double?
-        let now: Double
-        let interval: Double
-        let due: Bool
-    }
-
-    @Test(
-        "Due when never checked, at or past the interval, or when the last check is in the future",
-        arguments: [
-            DueCase(lastCheck: nil, now: 0, interval: 600, due: true),
-            DueCase(lastCheck: 0, now: 600, interval: 600, due: true),
-            DueCase(lastCheck: 0, now: 599.999, interval: 600, due: false),
-            DueCase(lastCheck: 0, now: 0, interval: 600, due: false),
-            DueCase(lastCheck: 600, now: 0, interval: 600, due: true),
-            DueCase(lastCheck: 0, now: 0, interval: -1, due: true)
-        ]
-    )
-    func isDue(dueCase: DueCase) {
-        var ledger = NotificationLedger()
-        if let lastCheck = dueCase.lastCheck { ledger.markChecked(at: SmallStoreTestSupport.date(lastCheck)) }
-        #expect(ledger.isDue(now: SmallStoreTestSupport.date(dueCase.now), minimumInterval: dueCase.interval) == dueCase.due)
-    }
-
     @Test func markCheckedReportsAChange() {
         var ledger = NotificationLedger()
         let first = ledger.markChecked(at: SmallStoreTestSupport.date(1))

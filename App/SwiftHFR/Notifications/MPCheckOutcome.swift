@@ -3,7 +3,7 @@ enum MPCheckOutcome: Sendable, Equatable {
     /// No account is stored, or the store could not be read.
     case noAccount
     /// The ledger could not be written.
-    case notDue
+    case ledgerUnwritable
     /// The forum gave no count: logged out, an unknown page, an expired session or a failure. Nothing was recorded.
     case noInformation
     /// The forum was read; `notifications` were shown.
@@ -13,7 +13,7 @@ enum MPCheckOutcome: Sendable, Equatable {
     var logLabel: String {
         switch self {
         case .noAccount: "no account"
-        case .notDue: "not due"
+        case .ledgerUnwritable: "ledger unwritable"
         case .noInformation: "no information"
         case .checked: "checked"
         }

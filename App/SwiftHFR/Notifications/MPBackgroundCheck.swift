@@ -36,8 +36,10 @@ struct MPBackgroundCheck: Sendable {
         guard let account = try? currentAccount() else { return .noAccount }
         // The check is stamped; legacy has no minimum between two checks (`MPBackgroundService.swift:70-108` @ 87fe0d1c). An
         // unreadable ledger stops here, never loops (LOT-091).
-        guard (try? await ledger.markCheckedIfDue(account: account.pseudo, now: now, minimumInterval: 0)) == true else {
-            return .notDue
+        do {
+            try await ledger.markChecked(account: account.pseudo, at: now)
+        } catch {
+            return .ledgerUnwritable
         }
         let reading = await forum.read(as: account)
         guard let count = reading.count else { return .noInformation }

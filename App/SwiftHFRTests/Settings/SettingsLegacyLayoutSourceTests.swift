@@ -23,6 +23,9 @@ struct SettingsLegacyLayoutSourceTests {
     /// Whether `marks` appear in `text`, each once, in that order.
     private static func expectInOrder(_ marks: [String], in text: String, _ what: String) throws {
         let positions = try marks.map { try #require(text.range(of: $0), "\(what) lacks \($0)").lowerBound }
+        for mark in marks {
+            #expect(text.ranges(of: mark).count == 1, "\(what) holds \(mark) more than once")
+        }
         #expect(positions == positions.sorted(), "\(what) is not in legacy's order")
     }
 

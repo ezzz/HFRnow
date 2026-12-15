@@ -124,14 +124,7 @@ public struct NotificationLedger: Sendable, Hashable, Codable {
         return self != before
     }
 
-    /// Whether a check may run at `now`: never checked, at least `minimumInterval` since the last check, or a last
-    /// check in the future (the clock went back), which would otherwise block checks until the clock catches up.
-    public func isDue(now: Date, minimumInterval: TimeInterval) -> Bool {
-        guard let lastCheck, lastCheck <= now else { return true }
-        return now.timeIntervalSince(lastCheck) >= max(0, minimumInterval)
-    }
-
-    /// Records a check at `date`, whatever it found (a failed request counts towards the interval too). Returns false
+    /// Records a check at `date`, whatever it found. Returns false
     /// when that date is already the last check.
     @discardableResult
     public mutating func markChecked(at date: Date) -> Bool {
