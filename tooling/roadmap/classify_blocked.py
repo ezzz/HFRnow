@@ -43,7 +43,7 @@ HOLD = {
 }
 # External blockers (not an issue of this tracker), read by hand; each line goes to `### Blocked by` as written.
 FREE = {
-    143: ['ezzz\'s owner actions of EZZZ-CUTOVER step 9 (ADR 0010)'],
+    143: ['ezzz\'s owner actions of the cutover, step 9 (ADR 0010)'],
     144: ['A CodeQL-compatible Xcode 27 runner on GitHub Actions (ADR 0012)'],
     310: ['Contact with the Android app\'s maintainer: a message outside GitHub, on the operator\'s go (AGENTS.md §0)'],
     447: ['The iCloud key-value storage capability on the App ID and the `com.apple.developer.ubiquity-kvstore-identifier` '
