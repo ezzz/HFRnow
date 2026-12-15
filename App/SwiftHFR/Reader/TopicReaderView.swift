@@ -88,12 +88,6 @@ struct TopicReaderView: View {
         .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab), for: .tabBar)
-        .safeAreaInset(edge: .top) {
-            if let error = model.error, model.page != nil, model.hasShownDocument {
-                // "Réessayer" does nothing under an open composer (#653): dimmed, as "Actualiser".
-                LoadFailureBanner(error: error, retry: retry).disabled(model.suspendsPageInteractions)
-            }
-        }
         // Inside the composers: above a docked bar, never over it (#853).
         .overlay(alignment: .bottom) { ReaderMenuFeedbackBanner(model: model) }
         .modifier(ReaderReplyFlow(model: model, composer: composer))

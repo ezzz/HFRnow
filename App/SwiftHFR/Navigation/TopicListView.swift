@@ -37,6 +37,7 @@ struct TopicListView: View {
     var showsAccountMenu = false
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @Environment(\.listDensity) private var density
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
     /// The row whose page prompt is shown.
@@ -60,6 +61,7 @@ struct TopicListView: View {
                     ScreenLargeTitle(title: model.source.navigationTitle, visibility: titleVisibility)
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
+                ForEach(model.stateRows) { ListStateRowView(row: $0) }
                 if loader.value != nil {
                     ForEach(groups) { group in
                         if let title = group.title {
@@ -99,9 +101,7 @@ struct TopicListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
-        )
+        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
         .pagerBar(Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
@@ -240,17 +240,16 @@ struct TopicListView: View {
 extension TopicListView {
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
-        if let content = loader.value {
-            if content.isEmpty, let reason = content.emptyReason {
-                EmptyReasonView(reason: reason, texts: .topics, prompt: model.signInPrompt(current:), refresh: model.refresh)
+        if loader.value != nil {
+            if let prompt = model.signInPrompt(current: accounts?.current) {
+                // Logged out Favoris: legacy's prompt, not a row (`Favorites.swift:660-679` @ 87fe0d1c).
+                SignInPromptView(prompt: prompt, refresh: model.refresh)
             } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
                 // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
                 NoUnreadTopicsView(options: favorites)
             } else if model.allSectionsHidden, let favorites = model.favorites {
                 AllSectionsCollapsedView(options: favorites)
             }
-        } else {
-            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
     }
 }

@@ -11,6 +11,7 @@ import SwiftUI
 // GAP-713: no « Actualiser » button, on the iPhone Duo cover screen either (legacy puts one at the bottom of the toolbar column there,
 // `MPListView.swift:676` @ 87fe0d1c, drawn at the top, a defect): the list refreshes on legacy's system pull
 // (`MPListView.swift:625`, #1904); the Messages root is never pushed, so the cover screen adds nothing to it.
+// #1309: failure and empty are legacy's rows of the list (`MPListView.swift:595-602`, `ListStateRow`), no full-screen state.
 /// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
 /// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
 struct MessageListView: View {
@@ -25,6 +26,7 @@ struct MessageListView: View {
     @State private var rowActions = TopicListRowActions()
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
     @State private var labelsNow = Date.distantPast
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
 
     var body: some View {
         let loader = model.loader
@@ -45,6 +47,7 @@ struct MessageListView: View {
                 ScreenLargeTitle(title: "Messages", visibility: titleVisibility)
                 // A row of the list under the large title, like the category list's filter: it scrolls away with the content (#1013).
                 if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
+                ForEach(model.stateRows) { ListStateRowView(row: $0) }
                 if loader.value != nil {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the selection
@@ -61,9 +64,7 @@ struct MessageListView: View {
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Messages", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
-        .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
-        )
+        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
         .pagerBar(loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
             if let composer, let target = model.newMessageTarget {
@@ -110,17 +111,13 @@ struct MessageListView: View {
 
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<MessageListContent>) -> some View {
-        if let content = loader.value {
+        if loader.value != nil {
             if model.isSearchingSegment, model.visibleThreads.isEmpty {
                 ProgressView("Recherche dans « \(model.segment.title) »")
-            } else if model.visibleThreads.isEmpty {
-                EmptyReasonView(
-                    reason: content.emptyReason ?? .nothing,
-                    texts: .messages(segment: model.segment), prompt: model.signInPrompt(current:), refresh: model.refresh
-                )
+            } else if model.visibleThreads.isEmpty, let prompt = model.signInPrompt(current: accounts?.current) {
+                // Logged out: legacy's prompt (`MPListView.swift:580-593` @ 87fe0d1c), not a row.
+                SignInPromptView(prompt: prompt, refresh: model.refresh)
             }
-        } else {
-            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
     }
 }

@@ -18,11 +18,47 @@ enum ScreenLoadState: Equatable {
     }
 }
 
-/// The one loading / failure view of a screen without content, built on `LoadFailureView` (#693).
+/// The two screens that show a state of their own, and what legacy @ 87fe0d1c says there (#1309). The lists show theirs as rows
+/// (`ListStateRow`), never through `ScreenStateView`.
+enum ScreenStateStyle: Equatable {
+    /// A member's profile: `UserProfileView.swift:569-590`.
+    case profile
+    /// The topic reader: `MessagesView.swift:3358-3370` (loading), `:5199-5207` (failure).
+    case reader
+
+    /// The spinner's label: « Chargement du profil... » / « Chargement... ».
+    var loadingText: String {
+        switch self {
+        case .profile: "Chargement du profil..."
+        case .reader: "Chargement..."
+        }
+    }
+
+    /// The stack's spacing under the spinner: legacy's 12 (profile) and 8 (reader).
+    var loadingSpacing: CGFloat {
+        switch self {
+        case .profile: 12
+        case .reader: 8
+        }
+    }
+
+    /// The spinner label's font: the reader's is `.footnote`, the profile's the default.
+    var loadingFont: Font {
+        switch self {
+        case .profile: .body
+        case .reader: .footnote
+        }
+    }
+
+    /// The profile's failure page: title and symbol (`UserProfileView.swift:576-579`).
+    static let profileFailureTitle = "Profil indisponible"
+    static let profileFailureSymbol = "person.crop.circle.badge.exclamationmark"
+}
+
+/// The loading / failure view of a screen without content, built on `LoadFailureView` (#693, #1309).
 struct ScreenStateView: View {
     let state: ScreenLoadState
-    /// The spinner's label; none by default.
-    var loadingLabel: LocalizedStringKey?
+    let style: ScreenStateStyle
     let retry: () async -> Void
     /// Opens the login of the current account for the failure that asks for one (#1531); nil keeps the retry.
     var relogin: (() -> Void)?
@@ -30,17 +66,19 @@ struct ScreenStateView: View {
     var body: some View {
         switch state {
         case .failed(let error):
-            LoadFailureView(error: error, retry: retry, relogin: relogin)
+            LoadFailureView(error: error, style: style, retry: retry, relogin: relogin)
         case .loading:
             // Centred in all the space it is given (an overlay, or the profile's body).
-            spinner.frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: style.loadingSpacing) {
+                ProgressView()
+                Text(style.loadingText)
+                    .font(style.loadingFont)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .idle:
             EmptyView()
         }
-    }
-
-    @ViewBuilder private var spinner: some View {
-        if let loadingLabel { ProgressView(loadingLabel) } else { ProgressView() }
     }
 }
 

@@ -472,6 +472,22 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1309,
+      "reason": "lists, profile and reader loading / empty / failure states are legacy's (parity reset: legacy @ 87fe0d1c): in-line list rows « Erreur : … » (red), « Aucune categorie / Aucun topic / Aucun favori / Aucun message / Aucun bookmark / Aucune AQ » (grey), « Chargement... » on Alertes Qualitay (MainWindow.swift:160-169, :711-719; Favorites.swift:682-694; MPListView.swift:595-602; BookmarksPlusView.swift:180-188; AQPlusView.swift:381-400), « Chargement du profil... » / « Profil indisponible » (UserProfileView.swift:520-529, :569-590), « Chargement... » / « Erreur : … » + « Réessayer » in place of the page in the reader (MessagesView.swift:3358-3370, :5198-5207); no full-screen state or retry banner over kept content on a list, no banner over a kept page or profile, no empty-state page per reason",
+      "paths": [
+        "App/SwiftHFRTests/Navigation/EmptyReasonViewTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(LoadFailureBanner|EmptyReasonView|EmptyReasonTexts)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "AGENTS.md"
+          ]
+        }
+      ]
     }
   ]
 }
