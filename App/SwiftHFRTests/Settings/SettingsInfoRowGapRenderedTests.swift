@@ -107,12 +107,6 @@ struct SettingsInfoRowGapRenderedTests {
         expectSameGap(shown, reference, "Navigateur par défaut")
     }
 
-    @Test func theAccountSyncRowSitsAtTheReferenceGap() async throws {
-        let reference = try await gap(of: ReferenceRow { Toggle(AccountSyncMessages.title, isOn: .constant(false)) })
-        let shown = try await gap(of: AccountSyncRow(isOn: .constant(false)))
-        expectSameGap(shown, reference, "Synchro iCloud")
-    }
-
     @Test func theReplyButtonRowSitsAtTheReferenceGap() async throws {
         let topics = Self.topics()
         let reference = try await gap(of: ReferenceRow {
@@ -140,7 +134,6 @@ struct SettingsInfoRowGapRenderedTests {
         let general = Self.general()
         let column = try await measure(DefaultBrowserRow(general: general)).infoTrailing
         let rows: [(String, AnyView)] = [
-            ("Synchro iCloud", AnyView(AccountSyncRow(isOn: .constant(false)))),
             ("Bouton +", AnyView(ReplyButtonRow(topics: Self.topics()))),
             ("Minimum de citations", AnyView(FilterMinimumQuotesRow(general: general)))
         ]

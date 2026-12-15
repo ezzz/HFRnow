@@ -3,6 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Settings/`); three keys added to HFRStorage and one enum to HFRModels
 - **Difficulty / model:** medium (Sonnet 5.5 → Opus 5.5)
 - **Issue:** [#210](https://github.com/ezzz/HFRnow/issues/210)
+- **Status:** Réglages is legacy's since #1903 (parity reset, #1911; `AppSettingsView.swift:374-596` @ 87fe0d1c): Général, Thème, Sujets, Filtrer les posts, Notifications MP, Stockage MP, Maintenance, À propos, rows in legacy's order; no « Affichage », « Comptes » or « Sécurité » section, no style preview, no text-size slider.
 - **Depends on:** LOT-060 (settings store), LOT-066 (caches, used by LOT-120), LOT-080 (target); conventions of LOT-081/082/083
 
 ## Legacy sources

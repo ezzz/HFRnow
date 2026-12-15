@@ -28,13 +28,6 @@ enum LiveCredentials {
     /// depends on it being missing.
     static let store = KeychainCredentialStore(service: service)
 
-    /// The opt-in iCloud Keychain copy of the accounts (LOT-173), over the same store instance so its writes share the lock.
-    static let sync = AccountSync(
-        accounts: store,
-        item: KeychainDataItem(service: service, descriptor: .syncedAccounts),
-        state: KeychainDataItem(service: service, descriptor: .syncState)
-    )
-
     private static let service = Bundle.main.bundleIdentifier ?? "hfrplus.red.super"
 }
 

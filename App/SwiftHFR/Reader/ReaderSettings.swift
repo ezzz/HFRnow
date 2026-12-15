@@ -14,8 +14,8 @@ struct ReaderSettings: Sendable {
     let swipesPages: @Sendable () -> Bool
     /// "Navigateur par défaut" (LOT-119): web links open in the system browser rather than in Safari's view in the app.
     var opensLinksInDefaultBrowser: @Sendable () -> Bool = { false }
-    /// What the reply ("+") button does (`reply_button_behavior`, default `forum` since #1016, LOT-086).
-    var replyButton: @Sendable () -> ReplyButtonBehavior = { .forum }
+    /// What the reply ("+") button does (`reply_button_behavior`, legacy's default `quick`, LOT-086, #1903).
+    var replyButton: @Sendable () -> ReplyButtonBehavior = { .quick }
 
     /// Settings read from `store`. `pseudo` is the current account's (nil logged out),
     /// `pseudoLists` the lists the visibility policy reads each time a document is built (LOT-117; LOT-118 owns the lists).
@@ -29,7 +29,9 @@ struct ReaderSettings: Sendable {
             renderOptions: {
                 ReaderRenderOptions(
                     showsSignatures: store.value(for: SettingKey.displaySignatures),
-                    embedsVideos: store.value(for: SettingKey.embeddedVideos) != .never,
+                    // Legacy shows a video link as a link (GAP-058) and has no « Vidéos » setting (#1903): a stored
+                    // `embedded_videos` is ignored.
+                    embedsVideos: false,
                     style: store.value(for: SettingKey.themeStyle),
                     visibility: visibility(store: store, pseudo: pseudo, lists: pseudoLists())
                 )

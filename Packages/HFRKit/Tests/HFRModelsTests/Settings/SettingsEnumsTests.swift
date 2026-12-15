@@ -4,7 +4,6 @@ import Testing
 
 @Suite struct SettingsEnumsTests {
     @Test func stringRawValuesMatchTheLegacyDefaultsValues() {
-        #expect(EmbeddedVideosMode.allCases.map(\.rawValue) == ["no", "yes", "both"])
         #expect(ImageDisplayMode.allCases.map(\.rawValue) == ["yes", "no", "wifi"])
         #expect(LandscapeMode.allCases.map(\.rawValue) == ["galerie_message", "none"])
     }
@@ -18,7 +17,6 @@ import Testing
     }
 
     @Test func unknownStoredValuesAreNotInvented() {
-        #expect(EmbeddedVideosMode(rawValue: "maybe") == nil)
         #expect(AutoThemeMode(rawValue: 1) == nil)
         #expect(RehostMaxDimension(rawValue: 1) == nil)
     }

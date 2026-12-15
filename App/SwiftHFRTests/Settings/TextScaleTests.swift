@@ -67,12 +67,10 @@ struct TextScaleTests {
         let model = GeneralSettingsModel(store: InMemorySettingsStore())
         #expect(model.textScale == .standard)
         #expect(model.listDensity == .regular)
-        model.textSizePercent = 70
+        model.textSize = .percent120
         model.compactMode = true
-        #expect(model.textScale == TextScale(percent: 70))
+        #expect(model.textScale == TextScale(percent: 120))
         #expect(model.listDensity == .compact)
-        model.textSizePercent = 40 // clamped by the model
-        #expect(model.textScale == TextScale(percent: 70))
     }
 
     @Test func compactRowsAreDenserOnEveryAxis() {

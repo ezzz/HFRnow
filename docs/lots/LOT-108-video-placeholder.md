@@ -3,6 +3,7 @@
 - **Module:** App
 - **Difficulty / model:** easy (Sonnet → Opus)
 - **Issue:** [#199](https://github.com/ezzz/HFRnow/issues/199)
+- **Status:** the « Vidéos » setting removed by #1903 (parity reset, #1911): the reader leaves every video link plain, as legacy @ 87fe0d1c (GAP-058); `embedded_videos` is no longer read. The placeholder and player code below is no longer reached.
 - **Depends on:** LOT-035 (embeds, merged), LOT-083 (reader, merged)
 
 > **YouTube (#1564, operator, 2026-11-30):** YouTube links no longer get this placeholder or the player: they are the thumbnail card of #1037, opened in the YouTube app or the browser Réglages chooses (LOT-071 amendment). This lot's placeholder, player and « else Safari » fallback now concern Vimeo and Streamable only.

@@ -23,8 +23,6 @@ struct SwiftHFRApp: App {
     @State private var general: GeneralSettingsModel
     /// The "Thème" settings: appearance and colours of every screen and of the reader (LOT-121).
     @State private var theme: ThemeSettingsModel
-    /// The optional Face ID / code lock, one for every scene (LOT-173).
-    @State private var appLock: AppLockModel
     /// What runs once for the whole app, not once per window (LOT-146).
     @State private var lifecycle: AppLifecycle
     /// Which window presents what the shared models raise (the import summary), one window each (LOT-146).
@@ -41,6 +39,8 @@ struct SwiftHFRApp: App {
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
         // The retired uploader v2's delete links leave the iCloud Keychain once (#1898, ADR 0013 Amendment 9).
         RetiredDeleteLinksPurge.run(store: UserDefaultsSettingsStore())
+        // The retired iCloud Keychain account sync's copy and state leave the Keychain once (#1903, ADR 0013 Amendment 10).
+        RetiredAccountSyncPurge.run(store: UserDefaultsSettingsStore())
         // Created after the migration, so it reads the migrated text size.
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }
@@ -48,12 +48,8 @@ struct SwiftHFRApp: App {
         let theme = ThemeSettingsModel(store: UserDefaultsSettingsStore())
         _theme = State(initialValue: theme)
         let legacyImport = Self.legacyImportModel()
-        let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
-        _appLock = State(initialValue: appLock)
-        _lifecycle = State(initialValue: Self.lifecycle(
-            accounts: accounts, legacyImport: legacyImport, appLock: appLock
-        ))
+        _lifecycle = State(initialValue: Self.lifecycle(accounts: accounts, legacyImport: legacyImport))
     }
 
     // The composition of the launch: what the app runs with, or, in a Debug build started in capture mode, the in-memory one of
@@ -79,20 +75,11 @@ struct SwiftHFRApp: App {
         return LegacyImportModel(importer: LegacyImportServices.liveImporter)
     }
 
-    private static func appLockModel() -> AppLockModel {
-        #if DEBUG
-        if CaptureMode.isActive { return .preview() }
-        #endif
-        return AppLockModel(store: UserDefaultsSettingsStore(), authenticator: LocalAuthenticationAuthenticator())
-    }
-
-    private static func lifecycle(
-        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel
-    ) -> AppLifecycle {
+    private static func lifecycle(accounts: AccountsModel, legacyImport: LegacyImportModel) -> AppLifecycle {
         #if DEBUG
         if CaptureMode.isActive { return .capture(accounts: accounts) }
         #endif
-        return .live(accounts: accounts, legacyImport: legacyImport, appLock: appLock)
+        return .live(accounts: accounts, legacyImport: legacyImport)
     }
 
     var body: some Scene {
@@ -102,18 +89,15 @@ struct SwiftHFRApp: App {
                 .environment(deletion)
                 .environment(legacyImport)
                 .environment(general)
-                .environment(appLock)
                 .environment(\.avatarRefresh, avatarRefresh)
                 .environment(\.sharedPrivateMessageCounts, messageCounts)
                 .environment(\.sceneClaims, sceneClaims)
                 // One type scale and one list density for every screen, live (LOT-169).
                 .appTypography(general.textScale, density: general.listDensity)
                 .appTheme(theme)
-                // Over everything the scene shows, sheets included, while locked or in the app switcher (LOT-173).
-                .appLockCover(appLock)
-                // The legacy import first (LOT-158), so the accounts it takes over are in the store; then what iCloud Keychain
-                // brought (LOT-173: a new device imports its accounts there); then the stored accounts and their sessions, once
-                // per launch (LOT-081): every window asks, the sequence runs once and all of them wait for it (`AppLifecycle`).
+                // The legacy import first (LOT-158), so the accounts it takes over are in the store; then the stored accounts and
+                // their sessions, once per launch (LOT-081): every window asks, the sequence runs once and all of them wait for it
+                // (`AppLifecycle`).
                 .task { await lifecycle.launch() }
                 // An account became current (restore, login, switch): the import goes on with it until complete (LOT-067 D3),
                 // and the account list is read again when it took accounts over.
@@ -130,8 +114,6 @@ struct SwiftHFRApp: App {
                 }
                 // The `mp` category at launch; the permission prompt waits for a current account (`MPNotificationPrompt`, #1172).
                 .task { MPNotificationCenter.registerCategory() }
-                // The app lock follows the app's phase; it asks by itself once per lock (LOT-173).
-                .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.lockFollows(phase) }
         }
         // The background MP check (LOT-140): the next one is scheduled first, as legacy (`MPBackgroundService.swift:71`).
         .backgroundTask(.appRefresh(MPBackgroundScheduler.taskIdentifier)) {

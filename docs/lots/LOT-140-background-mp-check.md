@@ -3,6 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Notifications/`); the pure notification rule in HFRClient (`Sources/HFRClient/MPPoll/MPNotificationPlan.swift`), the check-interval setting in HFRStorage
 - **Difficulty / model:** medium (Opus 5.5 → Fable 5.2)
 - **Issue:** [#230](https://github.com/ezzz/HFRnow/issues/230), with the operator's scope decisions of 2026-11-07 and the UI comparison of 2026-11-11 on that issue
+- **Status:** Réglages › Notifications MP is legacy's since #1903 (`AppSettingsView.swift:527-531` @ 87fe0d1c): « Badge messages non lus » only. The « Notifications » switch, the « Vérifier les messages » interval, the last check, the iOS settings button and the #1060 alerts are removed with `mp_notifications_enabled` and `mp_check_interval`: the check always notifies and asks iOS for its next run after 60 s, as legacy (`MPBackgroundService.swift:37`); the prompt waits for a current account (#1172).
 - **Depends on:** LOT-047 (`MPUnreadPoll`), LOT-044 (`SessionRefreshFlow`, not called here: see Behaviour), LOT-065 (credential store), LOT-126 (MP list), LOT-119 (settings screen); LOT-091's ledger (`NotificationLedgerStore`)
 
 ## Legacy sources

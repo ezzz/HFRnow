@@ -197,7 +197,7 @@ final class MPStorageSyncModel {
         }
     }
 
-    /// "Resynchroniser": reads the forum copy and writes the local edits (only while `on`).
+    /// « Resynchroniser MP storage »: reads the forum copy and writes the local edits (only while `on`).
     func resync() async {
         guard isOn else { return }
         await run { [self] () async throws(MPStorageSyncError) in try await syncOnce() }

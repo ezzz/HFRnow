@@ -364,6 +364,68 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1903,
+      "reason": "Réglages is legacy's (HFRswift/Swift/AppSettingsView.swift:374-596 @ 87fe0d1c): no « Affichage » section, no « Afficher les sections repliées et vides » row, no style preview, no « Vidéos » picker (the reader leaves video links plain), no text-size slider (legacy's picker on text_size_scale), no « Notifications » switch, check interval or permission alerts in Notifications MP, no iCloud Keychain account sync (« Comptes ») and no app lock (« Sécurité »); their keys are ignored on read",
+      "paths": [
+        "App/SwiftHFR/AppLock/*",
+        "App/SwiftHFRTests/AppLock/*",
+        "App/SwiftHFR/Accounts/AccountsModel+Sync.swift",
+        "App/SwiftHFR/Settings/SecuritySettingsSections.swift",
+        "App/SwiftHFR/Settings/StylePreview.swift",
+        "App/SwiftHFR/Notifications/MPCheckInterval+App.swift",
+        "App/SwiftHFR/Notifications/MPNotificationPermissionChecks.swift",
+        "App/SwiftHFRTests/Accounts/AccountSyncMessagesTests.swift",
+        "App/SwiftHFRTests/Accounts/AccountsModelMemberIDSyncTests.swift",
+        "App/SwiftHFRTests/Accounts/AccountsModelSyncLoopTests.swift",
+        "App/SwiftHFRTests/Accounts/AccountsModelSyncTests.swift",
+        "App/SwiftHFRTests/Accounts/SyncedCredentialsMemberIDTests.swift",
+        "App/SwiftHFRTests/Notifications/MPNotificationChecksHostedTests.swift",
+        "App/SwiftHFRTests/Settings/SettingsDisplaySectionSourceTests.swift",
+        "App/SwiftHFRTests/Settings/StylePreviewTests.swift",
+        "Packages/HFRKit/Sources/HFRModels/Settings/EmbeddedVideosMode.swift",
+        "Packages/HFRKit/Sources/HFRStorage/AccountSync/*",
+        "Packages/HFRKit/Sources/HFRStorage/Settings/MPCheckInterval.swift",
+        "Packages/HFRKit/Tests/HFRStorageTests/AccountSync/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Settings/MPCheckIntervalTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(AppLock\\w*|appLock\\w*|LocalAuthenticationAuthenticator|AccountSync\\w*|accountSync\\w*|reconcileAccountSync\\w*|adoptSyncReport|adoptSyncedCredentials|fenceWriteBacks|KeychainDataItem|KeychainItemDescriptor|SecureDataItem|InMemorySecureDataItem|SecuritySettingsSections|StylePreview\\w*|EmbeddedVideosMode|MPCheckInterval|MPNotificationPermissionChecks|mpNotificationPermissionChecks|TextSizeRow|textSizePercent|SettingKey\\.(mpCheckInterval|mpNotificationsEnabled|embeddedVideos))\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "import LocalAuthentication",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "\"(text_size_percent|mp_check_interval|mp_notifications_enabled|app_lock_enabled|app_lock_grace_seconds|embedded_videos)\"",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        },
+        {
+          "regex": "ThemedSection\\(\"(Affichage|Sécurité)\"\\)|sections repliées et vides|Vérifier les messages|Synchro des comptes|Picker\\(\"Vidéos\"",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "NSFaceIDUsageDescription",
+          "files": [
+            "App/*.pbxproj",
+            "App/*.plist"
+          ]
+        }
+      ]
     }
   ]
 }

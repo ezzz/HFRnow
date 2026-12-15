@@ -2,9 +2,10 @@ import HFRModels
 import HFRStorage
 import SwiftUI
 
-// Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 2440d79. Differences: each section comes with its lot; only "Général"
-// for now.
-/// The settings screen (LOT-119): the "Général" section and the entry points of the sections other lots fill in.
+// Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 87fe0d1c: legacy's sections, rows and order (`:374-596`, #1903).
+// Differences: the rows are built from the app's models; « Liste noire » and « Liste blanche » need the reader's lists.
+/// The settings screen (LOT-119), legacy's « Réglages »: Général, Thème, Sujets, Filtrer les posts, Notifications MP, Stockage MP,
+/// Maintenance and À propos, in that order.
 struct SettingsView: View {
     /// The app's one settings model: a change here re-renders every screen at once (LOT-169).
     @Environment(GeneralSettingsModel.self) private var general
@@ -19,7 +20,7 @@ struct SettingsView: View {
     private let store: any SettingsStore
     /// The current account's MPStorage sync (LOT-130); nil when logged out.
     private let mpStorage: MPStorageSyncModel?
-    /// Réglages › Notifications MP (LOT-140, #1060): owned here, so the checks against iOS hang on the `Form`, not on a lazy row.
+    /// Réglages › Notifications MP (LOT-140).
     @State private var notifications: MPNotificationSettingsModel
     /// "Maintenance" (LOT-120).
     @State private var maintenance = MaintenanceModel()
@@ -38,15 +39,12 @@ struct SettingsView: View {
         return offline
     }
 
-    /// Reads the "Sujets" values from `store`; `notifications` replaces the Notifications MP model built from it (tests).
-    init(
-        store: any SettingsStore = UserDefaultsSettingsStore(), reader: ReaderServices? = nil, mpStorage: MPStorageSyncModel? = nil,
-        notifications: MPNotificationSettingsModel? = nil
-    ) {
+    /// Reads the "Sujets" and Notifications MP values from `store`.
+    init(store: any SettingsStore = UserDefaultsSettingsStore(), reader: ReaderServices? = nil, mpStorage: MPStorageSyncModel? = nil) {
         self.reader = reader
         self.mpStorage = mpStorage
         self.store = store
-        _notifications = State(initialValue: notifications ?? MPNotificationSettingsModel(store: store))
+        _notifications = State(initialValue: MPNotificationSettingsModel(store: store))
         _topics = State(initialValue: TopicsSettingsModel(store: store))
         _favorites = State(initialValue: FavoritesOptionsModel(settings: store))
     }
@@ -55,6 +53,7 @@ struct SettingsView: View {
         @Bindable var general = general
         Form {
             ScreenLargeTitle(title: "Réglages", visibility: titleVisibility)
+            // Legacy's « Général » (`AppSettingsView.swift:374-418` @ 87fe0d1c), rows in its order.
             ThemedSection("Général") {
                 Picker("Écran de démarrage", selection: $general.startupScreen) {
                     ForEach(StartupScreen.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -64,22 +63,40 @@ struct SettingsView: View {
                     Text("Favoris uniquement").tag(FavoritesSource.favoritesOnly)
                 }
                 Toggle("Favoris triés par catégories", isOn: $favorites.groupedByCategory)
-                Toggle("Afficher les sections repliées et vides", isOn: $favorites.showsCollapsedSections)
                 Toggle("Actualisation automatique des favoris", isOn: $favorites.autoRefresh)
-                Toggle("Rotation d’écran", isOn: $general.allowsRotation)
-                Toggle("Retours haptiques", isOn: $general.hapticsEnabled)
-                DefaultBrowserRow(general: general)
-            }
-            // #1686: every display setting in one place. Legacy keeps the text size, compact mode and tab bar inside « Général »
-            // (`AppSettingsView.swift:376` @ 87fe0d1c).
-            ThemedSection("Affichage") {
-                TextSizeRow(general: general)
                 Toggle("Mode compact", isOn: $general.compactMode)
                 Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
+                Picker("Taille du texte", selection: $general.textSize) {
+                    ForEach(TextSizeScale.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Toggle("Retours haptiques", isOn: $general.hapticsEnabled)
+                Toggle("Rotation d’écran", isOn: $general.allowsRotation)
+                DefaultBrowserRow(general: general)
                 AppIconPickerRow(store: store)
             }
-            // Legacy's « Thème » section, after its « Général » rows (`AppSettingsView.swift:421-466, 587-589` @ 87fe0d1c, #1900).
+            // Legacy's « Thème » section (`AppSettingsView.swift:421-466, 587-589` @ 87fe0d1c, #1900).
             ThemeSettingsSection()
+            // Legacy's « Sujets » (`AppSettingsView.swift:468-511` @ 87fe0d1c), rows in its order.
+            ThemedSection("Sujets") {
+                Picker("Style des messages", selection: $topics.messageStyle) {
+                    ForEach(ThemeStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Toggle("Masquer les pseudos blacklistés", isOn: $topics.hidesBlocklisted)
+                Toggle("Swipe changement de page", isOn: $topics.swipesPages)
+                ReplyButtonRow(topics: topics)
+                if let lists = reader?.pseudoLists {
+                    NavigationLink { PseudoListEditorView(kind: .blocklist, manager: lists) } label: {
+                        Label("Liste noire", systemImage: "hand.raised")
+                    }
+                    NavigationLink { PseudoListEditorView(kind: .allowlist, manager: lists) } label: {
+                        Label("Liste blanche", systemImage: "heart")
+                    }
+                }
+                Picker("Afficher les signatures", selection: $topics.showsSignatures) {
+                    Text("Oui").tag(true)
+                    Text("Non").tag(false)
+                }
+            }
             ThemedSection("Filtrer les posts") {
                 FilterMinimumQuotesRow(general: general)
                 Toggle("Inclure les pseudos whitelistés", isOn: $general.filterIncludesAllowlist)
@@ -94,29 +111,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            ThemedSection("Sujets") {
-                Picker("Style des messages", selection: $topics.messageStyle) {
-                    ForEach(ThemeStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                StylePreview(style: topics.messageStyle)
-                Toggle("Afficher les signatures", isOn: $topics.showsSignatures)
-                Picker("Vidéos", selection: $topics.embedsVideos) {
-                    Text("Intégrée").tag(true)
-                    Text("Lien").tag(false)
-                }
-                Toggle("Masquer les pseudos blacklistés", isOn: $topics.hidesBlocklisted)
-                if let lists = reader?.pseudoLists {
-                    NavigationLink { PseudoListEditorView(kind: .blocklist, manager: lists) } label: {
-                        Label("Liste noire", systemImage: "hand.raised")
-                    }
-                    NavigationLink { PseudoListEditorView(kind: .allowlist, manager: lists) } label: {
-                        Label("Liste blanche", systemImage: "heart")
-                    }
-                }
-                Toggle("Swipe changement de page", isOn: $topics.swipesPages)
-                ReplyButtonRow(topics: topics)
-            }
-            SecuritySettingsSections()
             MaintenanceSection(model: maintenance)
             ThemedSection("À propos") {
                 VersionRow()
@@ -128,7 +122,6 @@ struct SettingsView: View {
         .onAppear { favorites.reloadSettings() }
         // One measure per appearance of the screen (legacy `AppSettingsView.swift:606-607`), not one per row of the section.
         .task { await maintenance.refreshCacheStorage() }
-        .mpNotificationPermissionChecks(notifications)
         .screenTitle("Réglages", style: .largeThenInline, visibility: titleVisibility)
     }
 }
@@ -138,27 +131,4 @@ struct SettingsView: View {
         .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(AccountsModel.preview())
-        .environment(AppLockModel.preview())
-}
-
-/// The « Taille du texte » slider (#1211): the percentage follows the finger here only; the setting, and with it every screen's type
-/// scale, changes once on release, as each tick used to rebuild the whole app.
-private struct TextSizeRow: View {
-    let general: GeneralSettingsModel
-    @State private var draft = SliderDraft<Double>()
-
-    var body: some View {
-        let percent = Int(draft.shown(saved: Double(general.textSizePercent)).rounded())
-        VStack(alignment: .leading, spacing: 4) {
-            LabeledContent("Taille du texte", value: "\(percent) %")
-                .accessibilityHidden(true) // the slider below speaks both
-            DraftSlider(
-                draft: $draft, saved: Double(general.textSizePercent),
-                range: Double(SettingKey.textSizePercentRange.lowerBound)...Double(SettingKey.textSizePercentRange.upperBound),
-                step: Double(SettingKey.textSizePercentStep)
-            ) { general.textSizePercent = Int($0.rounded()) }
-            .accessibilityLabel("Taille du texte")
-            .accessibilityValue("\(percent) %")
-        }
-    }
 }

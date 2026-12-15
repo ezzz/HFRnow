@@ -6,24 +6,18 @@ import Testing
 @Suite struct SettingKeyTests {
     @Test func keysAreUniqueAndKeepTheirLegacyNames() {
         #expect(Set(SettingKey.allKeys).count == SettingKey.allKeys.count)
-        // Legacy names, plus the keys added by the port (`mp_list_display`, LOT-171, the two app-lock keys, LOT-173) have no
-        // legacy counterpart.
+        // Legacy names, plus the keys added by the port (`mp_list_display`, LOT-171) have no legacy counterpart.
         let legacy: Set = [
             "vos_sujets", "sujets_avec_cat", "favorites_auto_refresh", "compact_mode", "tabbar_minimize_on_scroll",
             "text_size_scale", "haptics", "landscape_mode", "icon", "auto_theme", "theme", "theme_style",
             "theme_day_color_action", "theme_night_color_action", "theme_day_color_love", "theme_night_color_love",
             "theme_day_color_superfavori", "theme_night_color_superfavori", "theme_night_brightness",
             "blacklist_hide_pseudo", "filter_posts_quotes", "filter_posts_min_quotes", "size_smileys",
-            "embedded_videos", "display_sig", "display_images", "mpstorage_active", "mpstorage_last_rw",
+            "display_sig", "display_images", "mpstorage_active", "mpstorage_last_rw",
             "mp_badge_enabled", "recherche_categorie", "rehost_use_link", "rehost_resize_before_upload",
-            "HFRswiftStartupScreen", "open_links_in_default_browser", "text_size_percent",
+            "HFRswiftStartupScreen", "open_links_in_default_browser",
             "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "mp_list_display", "reply_button_behavior",
-            "app_lock_enabled", "app_lock_grace_seconds",
             "HFRswiftGlobalTopicListFlag",
-            // LOT-140: the background MP check interval, new.
-            "mp_check_interval",
-            // #1060: the « Notifications » switch of Réglages › Notifications MP, new.
-            "mp_notifications_enabled",
             // #1058: the Favoris « Non lus / Tous » button, new.
             "favorites_unread_only",
             // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
@@ -46,8 +40,6 @@ import Testing
         #expect(store.value(for: SettingKey.landscapeMode) == .galerieMessage)
         #expect(store.value(for: SettingKey.appIconName) == "superblue")
         #expect(store.value(for: SettingKey.privateMessageBadge))
-        // #1060: absent for every member who ran an earlier version, so notifications stay on.
-        #expect(store.value(for: SettingKey.mpNotificationsEnabled))
         #expect(store.value(for: SettingKey.autoTheme) == .system)
         #expect(store.value(for: SettingKey.manualTheme) == .light)
         #expect(store.value(for: SettingKey.themeStyle) == .modern)
@@ -58,7 +50,6 @@ import Testing
         #expect(store.value(for: SettingKey.quoteFilterExceptions) == .standard)
         #expect(store.value(for: SettingKey.quoteFilterMinimumCount) == 3)
         #expect(store.value(for: SettingKey.doubleSizeSmileys))
-        #expect(store.value(for: SettingKey.embeddedVideos) == .inlinePlayer)
         #expect(!store.value(for: SettingKey.displaySignatures))
         #expect(store.value(for: SettingKey.displayImages) == .always)
         #expect(!store.value(for: SettingKey.mpStorageActive))
@@ -97,6 +88,26 @@ import Testing
         #expect(store.value(for: SettingKey.displayImages) == .never)
         #expect(store.value(for: SettingKey.autoTheme) == .system)
         #expect(store.value(for: SettingKey.haptics))
+    }
+
+    /// #1903: Réglages holds legacy's settings only (`AppSettingsView.swift:374-596` @ 87fe0d1c). A store an earlier build wrote
+    /// still holds the keys of the settings legacy lacks (« Vidéos », the slider's text size, the MP check interval and
+    /// « Notifications », the app lock): the catalogue lists none of them, nothing syncs them, and the settings that remain read as
+    /// before.
+    @Test func theRemovedSettingsKeysAreIgnored() {
+        let removed: [String: SettingRawValue] = [
+            "embedded_videos": .string("no"), "text_size_percent": .int(85), "mp_check_interval": .int(0),
+            "mp_notifications_enabled": .bool(false), "app_lock_enabled": .bool(true), "app_lock_grace_seconds": .int(300)
+        ]
+        let store = InMemorySettingsStore(removed.merging(["text_size_scale": .int(110), "mp_badge_enabled": .bool(false)]) { $1 })
+        for key in removed.keys {
+            #expect(!SettingKey.allKeys.contains(key), "\(key) is no longer a setting")
+            #expect(!SettingKey.syncedKeys.contains(key))
+        }
+        LegacySettingsNormalizer.run(on: store)
+        #expect(store.value(for: SettingKey.textSizeScale) == .percent110)
+        #expect(!store.value(for: SettingKey.privateMessageBadge))
+        #expect(!store.value(for: SettingKey.displaySignatures))
     }
 
     /// #1900: one rendering, Legacy's (`AppSettingsView.swift:421-466` @ 87fe0d1c has no gallery and no light or dark style). A
@@ -199,12 +210,10 @@ import Testing
 
     @Test func stringlyTypedFlagsFollowTheirLegacyEquality() {
         let store = InMemorySettingsStore([
-            "display_sig": .string("yes"), "size_smileys": .string("default"), "embedded_videos": .string("both"),
-            "display_images": .string("wifi")
+            "display_sig": .string("yes"), "size_smileys": .string("default"), "display_images": .string("wifi")
         ])
         #expect(store.value(for: SettingKey.displaySignatures))
         #expect(!store.value(for: SettingKey.doubleSizeSmileys))
-        #expect(store.value(for: SettingKey.embeddedVideos) == .playerAndLink)
         #expect(store.value(for: SettingKey.displayImages) == .wifiOnly)
         store.set(false, for: SettingKey.displaySignatures)
         store.set(true, for: SettingKey.doubleSizeSmileys)
@@ -213,8 +222,8 @@ import Testing
     }
 
     @Test func unknownEnumStringFallsBackToTheDefault() {
-        let store = InMemorySettingsStore(["embedded_videos": .string("sometimes"), "display_images": .int(4)])
-        #expect(store.value(for: SettingKey.embeddedVideos) == .inlinePlayer)
+        let store = InMemorySettingsStore(["reply_button_behavior": .string("sometimes"), "display_images": .int(4)])
+        #expect(store.value(for: SettingKey.replyButtonBehavior) == .quick)
         #expect(store.value(for: SettingKey.displayImages) == .always)
     }
 

@@ -28,9 +28,6 @@ struct SettingsInfoRowInlineRenderedTests {
         },
         Case(name: "Minimum de citations") { explained in
             AnyView(FilterMinimumQuotesRow(general: GeneralSettingsModel(store: InMemorySettingsStore()), showsExplanation: explained))
-        },
-        Case(name: "Synchro iCloud") { explained in
-            AnyView(AccountSyncRow(isOn: .constant(false), showsExplanation: explained))
         }
     ]
 

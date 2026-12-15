@@ -37,7 +37,7 @@ struct MPStorageSettingsRows: View {
         .mpStorageCreationQuestion(model, prompt: .settings)
         if model.isOn {
             LabeledContent("Dernier accès", value: Self.lastSyncText(model.lastSync))
-            Button("Resynchroniser") { Task { await model.resync() } }
+            Button("Resynchroniser MP storage") { Task { await model.resync() } }
                 .disabled(model.status == .working)
         }
         if model.status == .working {

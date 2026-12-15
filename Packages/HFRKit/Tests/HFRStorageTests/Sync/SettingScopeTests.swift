@@ -14,23 +14,17 @@ import Testing
         "theme_day_color_superfavori": .synced, "theme_night_color_superfavori": .synced,
         "theme_night_brightness": .synced,
         "blacklist_hide_pseudo": .synced, "filter_posts_quotes": .synced, "filter_posts_min_quotes": .synced,
-        "display_sig": .synced, "embedded_videos": .synced, "rehost_use_link": .synced, "rehost_resize_before_upload": .synced,
+        "display_sig": .synced, "rehost_use_link": .synced, "rehost_resize_before_upload": .synced,
         "compact_mode": .device, "tabbar_minimize_on_scroll": .device, "text_size_scale": .device,
-        "text_size_percent": .device, "haptics": .device, "landscape_mode": .device, "icon": .device,
+        "haptics": .device, "landscape_mode": .device, "icon": .device,
         "mp_badge_enabled": .device,
         "display_images": .device,
         "recherche_categorie": .device,
         "FavoritesShowCollapsedSections": .device, "favorites_unread_only": .device, "HFRswiftGlobalTopicListFlag": .device,
         // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `mpstorage_active` becomes the
-        // per-account record of §7, `mpstorage_last_rw` is this device's last sync. (`embedded_videos` syncs since
-        // #1148, ADR 0013 Amendment 6.)
+        // per-account record of §7, `mpstorage_last_rw` is this device's last sync. (`embedded_videos`, synced by #1148, is no
+        // setting since #1903.)
         "size_smileys": .device, "mpstorage_active": .device, "mpstorage_last_rw": .device,
-        // LOT-173: the app lock is a property of the device (ADR 0013 §6, appendix E's device-capability rule).
-        "app_lock_enabled": .device, "app_lock_grace_seconds": .device,
-        // LOT-140: the background check runs on this device.
-        "mp_check_interval": .device,
-        // #1060: notifications follow this device's iOS permission, like the badge.
-        "mp_notifications_enabled": .device,
         // LOT-133: the last time this device showed the Alertes Qualitay list (ADR 0013 appendix E: "AQ counter and last check", No).
         "last_check_aq": .device
     ]

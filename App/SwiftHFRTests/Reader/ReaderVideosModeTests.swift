@@ -4,7 +4,9 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// The « Vidéos » setting (#691): the player on a tap (default) or the plain link, through the settings, the model and the page.
+/// The two video renderings of the page builder (#691): the player on a tap or the plain link. Since #1903 there is no « Vidéos »
+/// setting: the reader always asks for legacy's plain link (`AppSettingsView.swift:468-511` @ 87fe0d1c has no such row, and
+/// legacy shows a video link as a link, GAP-058).
 @MainActor
 struct ReaderVideosModeTests {
     /// Vimeo: YouTube has no player placeholder any more (#1564), the other providers keep LOT-108's.
@@ -115,34 +117,10 @@ struct ReaderVideosModeTests {
         #expect(!html.contains("<iframe") && !html.contains("youtube.com/embed"))
     }
 
-    @Test(arguments: [("yes", true), ("both", true), ("no", false), ("sometimes", true)])
-    func theReaderReadsTheLegacyKey(raw: String, embeds: Bool) {
-        let store = InMemorySettingsStore(["embedded_videos": .string(raw)])
-        let settings = ReaderSettings.live(store: store)
-        #expect(settings.renderOptions().embedsVideos == embeds)
-    }
-
-    @Test func aFreshStoreEmbedsVideos() {
-        let settings = ReaderSettings.live(store: InMemorySettingsStore())
-        #expect(settings.renderOptions().embedsVideos)
-    }
-
-    @Test func theSettingsModelShowsTheChoiceAndWritesTheLegacyKey() {
-        let store = InMemorySettingsStore()
-        let model = TopicsSettingsModel(store: store)
-        #expect(model.embedsVideos)
-        #expect(store.rawValue(forKey: "embedded_videos") == nil, "creating writes nothing")
-        model.embedsVideos = false
-        #expect(store.rawValue(forKey: "embedded_videos") == .string("no"))
-        model.embedsVideos = true
-        #expect(store.rawValue(forKey: "embedded_videos") == .string("yes"))
-    }
-
-    @Test func choosingIntegratedAgainKeepsALegacyBoth() {
-        let store = InMemorySettingsStore(["embedded_videos": .string("both")])
-        let model = TopicsSettingsModel(store: store)
-        #expect(model.embedsVideos)
-        model.embedsVideos = true
-        #expect(store.rawValue(forKey: "embedded_videos") == .string("both"))
+    /// #1903: whatever an earlier build stored under `embedded_videos`, the reader leaves video links plain, as legacy.
+    @Test(arguments: ["yes", "both", "no", "sometimes", nil] as [String?])
+    func theReaderAlwaysAsksForLegacysPlainLink(raw: String?) {
+        let store = InMemorySettingsStore(raw.map { ["embedded_videos": .string($0)] } ?? [:])
+        #expect(!ReaderSettings.live(store: store).renderOptions().embedsVideos)
     }
 }

@@ -40,11 +40,11 @@ struct ReaderSettingsWatchTests {
         return condition()
     }
 
-    /// #1016: before any read, and for a `ReaderSettings` built without a reply source, the « + » button replies like the forum.
-    @Test func theReplyButtonFallbacksAreForum() {
-        #expect(ReaderSettingsWatch().replyButton == .forum)
+    /// Before any read, and for a `ReaderSettings` built without a reply source, the « + » button is legacy's default (#1903).
+    @Test func theReplyButtonFallbacksAreQuick() {
+        #expect(ReaderSettingsWatch().replyButton == .quick)
         let bare = ReaderSettings(autoLoadsThirdPartyImages: { false }, renderOptions: { ReaderRenderOptions() }, swipesPages: { true })
-        #expect(bare.replyButton() == .forum)
+        #expect(bare.replyButton() == .quick)
     }
 
     @Test func aStartedWatchReadsNowThenFollowsEveryChangeUntilStopped() async {

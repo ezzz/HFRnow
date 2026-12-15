@@ -37,9 +37,6 @@ public final class SyncedSettingsStore: SettingsStore {
     /// How long a quarantine is kept (ADR 0013 §3: 90 days).
     public static let quarantineLifetime: TimeInterval = 90 * 86_400
 
-    /// The catalogue keys that became synced after the first release (what `mergedKeys` lacks in a document without the field).
-    private static let syncedSince1148: Set<String> = ["embedded_videos"]
-
     private struct State {
         var device: SmallStoreState<SyncDeviceStateDocument>
         /// Quarantine entries the device file could not save: kept in memory rather than left in the mirror.
@@ -97,8 +94,9 @@ public final class SyncedSettingsStore: SettingsStore {
                 accountChanged(&state)
             } else {
                 // Keys that became synced since this device last ran (#1148) meet the cloud once: the cloud wins, else the
-                // device's value is pushed.
-                let merged = document.mergedKeys ?? state.syncedKeys.subtracting(Self.syncedSince1148)
+                // device's value is pushed. A document without the field predates every such key: the only one, `embedded_videos`,
+                // is no setting since #1903.
+                let merged = document.mergedKeys ?? state.syncedKeys
                 let pending = state.syncedKeys.subtracting(merged)
                 if !pending.isEmpty { merge(pending, pushing: !state.deviceFileUnusable) }
             }

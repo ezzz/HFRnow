@@ -13,8 +13,6 @@ final class AppLifecycle {
     struct Steps: Sendable {
         /// The legacy import of the launch (LOT-158).
         var importLegacy: @MainActor () async -> Void
-        /// What iCloud Keychain brought, and what another device changed (LOT-173).
-        var reconcileAccounts: @MainActor () async -> Void
         /// The stored accounts and their sessions (LOT-081).
         var restoreAccounts: @MainActor () async -> Void
         /// An account became current: the import goes on with it (LOT-067 D3).
@@ -25,8 +23,6 @@ final class AppLifecycle {
         var scheduleBackgroundCheck: @MainActor () async -> Void
         /// The offline pages' budget (LOT-139).
         var evictOffline: @MainActor () async -> Void
-        /// The app lock follows the phase (LOT-173).
-        var lock: @MainActor (ScenePhase) -> Void
         /// An account became current: the notification prompt, in context rather than at launch (#1172).
         var askNotificationPermission: @MainActor (String?) async -> Void
     }
@@ -39,13 +35,12 @@ final class AppLifecycle {
         self.steps = steps
     }
 
-    /// The launch sequence, import then reconcile then restore, once. A window that asks while it runs waits for the same run:
+    /// The launch sequence, import then restore, once. A window that asks while it runs waits for the same run:
     /// reading the accounts before the import wrote them would hide what it took over until the next launch (LOT-158).
     func launch() async {
         if let launchTask { return await launchTask.value }
         let task = Task { [steps] in
             await steps.importLegacy()
-            await steps.reconcileAccounts()
             await steps.restoreAccounts()
         }
         launchTask = task
@@ -75,37 +70,20 @@ final class AppLifecycle {
         default: break
         }
     }
-
-    /// The lock follows the phase, with the phase a window starts on; a window opened while the app is active sees the active
-    /// phase again, which is not a new activation.
-    func lockFollows(_ phase: ScenePhase) {
-        guard events.isNew(phase, for: "lock") else { return }
-        steps.lock(phase)
-    }
 }
 
 extension AppLifecycle {
     /// The app's steps over its shared models.
-    static func live(
-        accounts: AccountsModel, legacyImport: LegacyImportModel, appLock: AppLockModel
-    ) -> AppLifecycle {
+    static func live(accounts: AccountsModel, legacyImport: LegacyImportModel) -> AppLifecycle {
         AppLifecycle(steps: Steps(
             importLegacy: { await legacyImport.runAtLaunch() },
-            reconcileAccounts: { await accounts.reconcileAccountSyncOffMain() },
             restoreAccounts: { await accounts.restore() },
             importForAccount: { account in
                 if await legacyImport.accountDidChange(to: account) { await accounts.readStoreAgain() }
             },
-            recheckSessions: {
-                // What another device changed first, so the re-check sees the current accounts (LOT-173).
-                await accounts.reconcileAccountSyncOffMain()
-                await accounts.recheckUnconfirmedSessions()
-            },
+            recheckSessions: { await accounts.recheckUnconfirmedSessions() },
             scheduleBackgroundCheck: { await MPBackgroundScheduler.schedule() },
             evictOffline: { await LiveOfflineStore().evict() },
-            lock: { phase in
-                if appLock.scenePhaseChanged(to: phase) { Task { await appLock.unlock() } }
-            },
             askNotificationPermission: { account in await MPNotificationPrompt.live.accountBecameCurrent(account) }
         ))
     }

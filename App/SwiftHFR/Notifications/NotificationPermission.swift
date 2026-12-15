@@ -1,7 +1,7 @@
 import OSLog
 import UserNotifications
 
-/// What iOS allows the app to show (#1060): read from Réglages › Notifications of iOS, never stored.
+/// What iOS allows the app to show: read from Réglages › Notifications of iOS, never stored.
 struct NotificationPermission: Sendable, Equatable {
     /// The member's answer to the permission prompt.
     enum Authorization: Sendable, Equatable {
@@ -14,11 +14,9 @@ struct NotificationPermission: Sendable, Equatable {
     }
 
     let authorization: Authorization
-    /// Whether iOS shows the icon badge (« Pastilles »).
-    let badgesAllowed: Bool
 }
 
-/// Reads and asks for the notification permission: the seam the settings tests replace (`LiveNotificationPermission`).
+/// Reads and asks for the notification permission: the seam the prompt's tests replace (`LiveNotificationPermission`).
 protocol NotificationPermissionReading: Sendable {
     /// iOS's current settings for the app.
     func current() async -> NotificationPermission
@@ -38,7 +36,7 @@ struct LiveNotificationPermission: NotificationPermissionReading {
         case .authorized, .provisional, .ephemeral: .allowed
         @unknown default: .allowed
         }
-        return NotificationPermission(authorization: authorization, badgesAllowed: settings.badgeSetting == .enabled)
+        return NotificationPermission(authorization: authorization)
     }
 
     func requestAuthorization() async {

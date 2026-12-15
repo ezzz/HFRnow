@@ -3,6 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Reader/`, `App/SwiftHFR/Settings/`); one key added to HFRStorage
 - **Difficulty / model:** medium (Sonnet 5.5 → Opus 5.5)
 - **Issue:** [#197](https://github.com/ezzz/HFRnow/issues/197)
+- **Status:** since #1903 (parity reset, #1911) the « Sujets » rows are legacy's, in its order (`AppSettingsView.swift:468-511` @ 87fe0d1c): « Afficher les signatures » is its Oui / Non picker again, and « Bouton + » defaults to « Réponse rapide » (`quick`), legacy's.
 - **Depends on:** LOT-083 (reader), LOT-060 (settings store), LOT-119 (settings screen)
 - **Not here:** text size (one app-wide scale, LOT-169 #295: no second size setting or CSS size rule in the reader)
 

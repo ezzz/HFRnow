@@ -3,7 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Settings/ThemeSettingsModel.swift`, `ThemeAppearance.swift`, `ThemeSettingsView.swift`; app root, reader)
 - **Difficulty / model:** medium (Opus 5.5 author, Sonnet 5.5 adversarial review)
 - **Issue:** [#212](https://github.com/ezzz/HFRnow/issues/212)
-- **Status:** the « Thème » picker and its screen replaced by #1900 (parity reset, #1911): legacy's « Thème » section, inline in Réglages after « Affichage », with « Changement de thème » and « Luminosité du thème » (`AppSettingsView.swift:421-466` @ 87fe0d1c); the accent, the dark brightness and the reader below still ship. [THEMES.md](../THEMES.md) describes what ships.
+- **Status:** the « Thème » picker and its screen replaced by #1900 (parity reset, #1911): legacy's « Thème » section, inline in Réglages after « Général » (« Affichage » removed by #1903), with « Changement de thème » and « Luminosité du thème » (`AppSettingsView.swift:421-466` @ 87fe0d1c); the accent, the dark brightness and the reader below still ship. [THEMES.md](../THEMES.md) describes what ships.
 - **Depends on:** LOT-060 (theme keys in `SettingKey`, `ThemeColor`, the `auto_theme` clamp), LOT-119 (settings shell, "Thème" row), LOT-083 (reader, CSP), LOT-169 (CSS variable path into the reader)
 
 ## Legacy sources

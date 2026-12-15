@@ -30,15 +30,10 @@ final class GeneralSettingsModel {
             if opensLinksInDefaultBrowser != oldValue { store.set(opensLinksInDefaultBrowser, for: SettingKey.opensLinksInDefaultBrowser) }
         }
     }
-    /// In-app text size in percent, an offset on top of Dynamic Type (below 100 gives a denser display); every screen
-    /// reads it as `textScale` (LOT-169).
-    var textSizePercent: Int {
-        didSet {
-            // Whether or not the nested assignment runs this observer again, the final value is what gets stored.
-            let clamped = Self.clamp(textSizePercent)
-            if clamped != textSizePercent { textSizePercent = clamped }
-            if textSizePercent != oldValue { store.set(textSizePercent, for: SettingKey.textSizePercent) }
-        }
+    /// « Taille du texte » (`text_size_scale`): Standard, +10 %, +20 % or +30 % over Dynamic Type (legacy `AppTextSizeScale`,
+    /// `Common.swift:283-323` @ 87fe0d1c); every screen reads it as `textScale` (LOT-169).
+    var textSize: TextSizeScale {
+        didSet { if textSize != oldValue { store.set(textSize, for: SettingKey.textSizeScale) } }
     }
     /// Minimise the tab bar while scrolling (`tabbar_minimize_on_scroll`, default on). Read by the root tab bar (LOT-170).
     var minimizesTabBarOnScroll: Bool {
@@ -57,8 +52,8 @@ final class GeneralSettingsModel {
         didSet { if hapticsEnabled != oldValue { store.set(hapticsEnabled, for: SettingKey.haptics) } }
     }
 
-    /// The app-wide type scale of `textSizePercent`.
-    var textScale: TextScale { TextScale(percent: textSizePercent) }
+    /// The app-wide type scale of `textSize`.
+    var textScale: TextScale { TextScale(percent: textSize.rawValue) }
     /// The list density of `compactMode`.
     var listDensity: ListDensity { ListDensity(compactMode: compactMode) }
 
@@ -99,15 +94,23 @@ final class GeneralSettingsModel {
         startupScreen = store.value(for: SettingKey.startupScreen)
         allowsRotation = store.value(for: SettingKey.landscapeMode) != .none
         opensLinksInDefaultBrowser = store.value(for: SettingKey.opensLinksInDefaultBrowser)
-        textSizePercent = SettingKey.textSizePercent(from: store)
+        textSize = store.value(for: SettingKey.textSizeScale)
         compactMode = store.value(for: SettingKey.compactMode)
         hapticsEnabled = store.value(for: SettingKey.haptics)
         minimizesTabBarOnScroll = store.value(for: SettingKey.tabBarMinimizesOnScroll)
         filterMinimumQuotes = store.value(for: SettingKey.quoteFilterMinimumCount)
         filterIncludesAllowlist = store.value(for: SettingKey.quoteFilterExceptions).contains(.allowlistedAuthors)
     }
+}
 
-    private static func clamp(_ percent: Int) -> Int {
-        min(max(percent, SettingKey.textSizePercentRange.lowerBound), SettingKey.textSizePercentRange.upperBound)
+extension TextSizeScale {
+    /// Picker label, as legacy (`AppTextSizeScale.title`, `Common.swift:293-304` @ 87fe0d1c).
+    var title: String {
+        switch self {
+        case .percent100: "Standard"
+        case .percent110: "+10%"
+        case .percent120: "+20%"
+        case .percent130: "+30%"
+        }
     }
 }

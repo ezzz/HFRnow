@@ -6,7 +6,7 @@ import Security
 // upgrade the state legacy has is « none kept ».
 /// The one-time removal, at launch, of the delete links the retired uploader v2 (#1754, ADR 0013 Amendment 8) kept in the iCloud
 /// Keychain: one call deletes every item of the links' own service, synchronizable or not, without reading a value. It never
-/// reaches the account copy of LOT-173 (that service is the bundle identifier alone) and deletes no image on the host.
+/// reaches the accounts (their service is the bundle identifier alone) and deletes no image on the host.
 enum RetiredDeleteLinksPurge {
     /// The flag a finished purge leaves in the device's settings: the purge does not run again.
     static let doneKey = "rehost_delete_links_purged"

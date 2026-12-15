@@ -53,7 +53,7 @@ Four preferences were added to the legacy app on `origin/master` after the audit
 | `topic_page_swipe_navigation` | Bool | true | `Common.swift:235-236`, `AppSettingsView.swift:94` | synced |
 | `reply_button_behavior` | String `quick` / `forum` / `hidden` | `forum` (since #1016; legacy `quick`) | `Common.swift:243-248`, `AppSettingsView.swift:106` | synced |
 
-Every key of the catalogue gets a `scope` (`.synced` or `.device`) from the ADR 0013 matrix (LOT-172); the legacy key names stay the `UserDefaults` names on both scopes. `embedded_videos` (`SettingKey.embeddedVideos`) has no reader nor writer on `master` since `d645f52`, but the reader reads it again (LOT-108) and it is `.synced` since #1148 (ADR 0013 Amendment 6).
+Every key of the catalogue gets a `scope` (`.synced` or `.device`) from the ADR 0013 matrix (LOT-172); the legacy key names stay the `UserDefaults` names on both scopes. `embedded_videos` (`SettingKey.embeddedVideos`) has no reader nor writer on `master` since `d645f52`, but the reader reads it again (LOT-108) and it is `.synced` since #1148 (ADR 0013 Amendment 6). Since #1903 it is out of the catalogue again, with `text_size_percent`, `mp_check_interval`, `mp_notifications_enabled`, `app_lock_enabled` and `app_lock_grace_seconds`: a stored value is ignored (ADR 0013 Amendment 10).
 
 ## Edge cases
 - `UserDefaults` booleans and integers are both `NSNumber`: the store tells them apart with `objCType` (`c`/`B` boolean), then every reader is tolerant anyway.
