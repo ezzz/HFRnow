@@ -40,9 +40,9 @@ All `b·operator` (operator decisions of 2026-11-07 on #230), rows GAP-011, GAP-
 ## Behaviour
 
 ### Check (`MPBackgroundCheck.run(now:)`)
-1. **Setting:** "Jamais" → nothing is sent and nothing is scheduled.
+1. **Setting:** none since #1903 (the interval and its "Jamais" are gone): every run checks.
 2. **Account:** the current (main) account of the credential store (LOT-065; the Keychain items are `AfterFirstUnlock`, Q-9). None, or an unreadable store → nothing is sent.
-3. **Politeness:** `NotificationLedgerStore.markCheckedIfDue(account:now:minimumInterval:)` with the chosen interval less one minute (`schedulingSlack`: iOS may launch the task right at its earliest date, computed just before the previous check stamped its own time) (operator: shared with LOT-141). Not due, or the ledger unreadable → stop. A check is stamped whatever it then finds (LOT-091), so « Dernière vérification » also shows a check that got no information.
+3. **Stamp:** `NotificationLedgerStore.markChecked(account:at:)` (#1903: no interval, as legacy; each run asks iOS for the next one 60 s ahead, `MPBackgroundService.swift:37` @ 87fe0d1c). The ledger unwritable → stop. A check is stamped whatever it then finds (LOT-091).
 4. **Count:** `MPUnreadPoll(session:).unreadCount()` (LOT-047) on a session built from the stored cookies and `hash_check`, used for this run only and never written back to the store or to `AccountsModel` (D3). `nil` (no information), `.sessionExpired` or any error → stop: no notification, no badge change, nothing recorded (#230 acceptance, LOT-047 contract). `SessionRefreshFlow` is not called: the next foreground launch checks the session (`AccountsModel.restore`, #300) and asks for a new login; a background run has no one to ask.
 5. **List:** `PageFetcher.privateMessages(page: 1)` + `PrivateMessageListParser` (LOT-126), never a thread page (E25: a thread page marks it read). A failure here keeps the count (step 6 records it with no thread set).
 6. **News:** `recordNews(NotificationSummary(unreadPrivateMessages: count, unreadThreads: <topic numbers of unread rows of page 1>, unreadThreadMarks: <their reply count and last post>))`, one actor step (LOT-091).
@@ -91,7 +91,7 @@ No pseudo, no subject, no count in logs (operator): only the outcome kind.
 - Account switched between a run and a tap: the tap opens the current account's list; a conversation it does not list is not selected.
 - A list read with no conversation newly unread sends nothing, even when the count rose (the count alone can rise from an older count the app recorded; a reply to a conversation already unread is a `newThreads` entry since #571).
 - A member who never opened Messages and whose list was never read by a check has no thread baseline: the first check that reads the list records it silently, so a conversation new at that moment is not notified (once per account; LOT-091 baseline).
-- The ledger file unreadable: `markCheckedIfDue` throws → the run stops (no notification loop, LOT-091).
+- The ledger file unwritable: `markChecked` throws → the run stops (no notification loop, LOT-091).
 
 ## Fixtures
 Captures read in place (no new fixture): `R336`-`R338` (#567, reply in an unread one-to-one conversation), `R610a`/`R610b` (an older read row becomes unread, #610), `R610e`/`R610g` (group row, creator's list), `R13u1`, `R13a` (MP lists), through `PrivateMessageListParser`.

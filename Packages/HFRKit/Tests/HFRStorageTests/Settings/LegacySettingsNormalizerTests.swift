@@ -50,17 +50,25 @@ import Testing
         #expect(store.rawValue(forKey: "text_size_scale") == nil)
     }
 
-    @Test func theRetiredPercentNeverOverridesAStoredScale() {
-        let store = InMemorySettingsStore(["text_size_percent": .int(130), "text_size_scale": .int(110)])
+    @Test func aReadablePercentReplacesAStoredScale() {
+        let store = InMemorySettingsStore(["text_size_percent": .int(85), "text_size_scale": .int(130)])
         #expect(LegacySettingsNormalizer.run(on: store))
-        #expect(store.rawValue(forKey: "text_size_scale") == .int(110))
+        #expect(store.rawValue(forKey: "text_size_scale") == .int(100))
         #expect(store.rawValue(forKey: "text_size_percent") == nil)
+        #expect(!LegacySettingsNormalizer.run(on: store))
     }
 
     @Test func anUnreadablePercentIsDroppedWithoutInventingAScale() {
         let store = InMemorySettingsStore(["text_size_percent": .string("big")])
         #expect(LegacySettingsNormalizer.run(on: store))
         #expect(store.rawValue(forKey: "text_size_scale") == nil)
+        #expect(store.rawValue(forKey: "text_size_percent") == nil)
+    }
+
+    @Test func anUnreadablePercentKeepsAStoredScale() {
+        let store = InMemorySettingsStore(["text_size_percent": .string("big"), "text_size_scale": .int(120)])
+        #expect(LegacySettingsNormalizer.run(on: store))
+        #expect(store.rawValue(forKey: "text_size_scale") == .int(120))
         #expect(store.rawValue(forKey: "text_size_percent") == nil)
     }
 

@@ -33,8 +33,10 @@ public enum LegacySettingsNormalizer {
         }
 
         if let raw = store.rawValue(forKey: SettingKey.legacyTextSizePercentKey) {
-            // Operator decision (#1921): the retired percent maps once to the nearest legacy step; below 100 is Standard.
-            if store.rawValue(forKey: SettingKey.textSizeScale.key) == nil, let percent = SettingCoercion.int(raw) {
+            // Orchestrator decision (#1921): the retired percent maps once to the nearest legacy step, below 100 is Standard. A
+            // readable percent replaces a stored scale: it is always the newer value (legacy writes the scale as soon as Réglages
+            // appears). An unreadable one is dropped and the scale kept.
+            if let percent = SettingCoercion.int(raw) {
                 store.set(closestScale(to: percent), for: SettingKey.textSizeScale)
             }
             store.removeValue(forKey: SettingKey.legacyTextSizePercentKey)

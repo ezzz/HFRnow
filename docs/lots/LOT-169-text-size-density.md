@@ -3,7 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Settings/TextScale.swift`, `ListDensity.swift`; rows, reader)
 - **Difficulty / model:** medium (Opus 5.5 author, Sonnet 5.5 adversarial review)
 - **Issue:** [#295](https://github.com/ezzz/HFRnow/issues/295) (operator decision 2026-10-28 (A); absorbs FEAT-010's compact mode and the text-size part of LOT-106)
-- **Status:** the slider and `text_size_percent` replaced by #1903 (parity reset, #1911): « Taille du texte » is legacy's picker again, Standard / +10 % / +20 % / +30 % on `text_size_scale` (`AppSettingsView.swift:394-398`, `Common.swift:283-323` @ 87fe0d1c), in « Général »; a stored `text_size_percent` is mapped once at launch to the nearest step (`LegacySettingsNormalizer`); the type scale and compact density below still ship.
+- **Status:** the slider and `text_size_percent` replaced by #1903 (parity reset, #1911): « Taille du texte » is legacy's picker again, Standard / +10 % / +20 % / +30 % on `text_size_scale` (`AppSettingsView.swift:394-398`, `Common.swift:283-323` @ 87fe0d1c), in « Général »; a stored, readable `text_size_percent` is mapped once at launch to the nearest step and replaces any stored `text_size_scale` (`LegacySettingsNormalizer`); the type scale and compact density below still ship.
 - **Depends on:** LOT-119 (`text_size_percent`, `compact_mode`), LOT-082 (lists), LOT-083 (reader)
 
 ## Legacy sources

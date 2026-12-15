@@ -44,7 +44,13 @@ struct RetiredAccountSyncPurgeTests {
         #expect(accounts == RetiredAccountSyncPurge.accountNames + RetiredAccountSyncPurge.accountNames)
     }
 
-    @Test func theServiceIsTheAccountStores() {
-        #expect(LiveCredentials.service == (Bundle.main.bundleIdentifier ?? "hfrplus.red.super"))
+    /// By default the purge queries the service of the live account store, the one the sync wrote under; never a fixed string.
+    @Test func theDefaultServiceIsTheLiveAccountStores() {
+        var services: [String?] = []
+        RetiredAccountSyncPurge.run { query in
+            services.append(query[kSecAttrService as String] as? String)
+            return errSecItemNotFound
+        }
+        #expect(services == [LiveCredentials.store.service, LiveCredentials.store.service])
     }
 }
