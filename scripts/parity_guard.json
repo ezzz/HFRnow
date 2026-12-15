@@ -373,7 +373,7 @@
       ],
       "patterns": [
         {
-          "regex": "reader-legacy",
+          "regex": "^(?!.*[Rr]emoved by #).*reader-legacy",
           "files": [
             "App/SwiftHFR/*.swift",
             "App/*.css",
@@ -381,14 +381,23 @@
             "App/README.md",
             "docs/THEMES.md",
             "docs/ARCHITECTURE.md",
-            "AGENTS.md"
+            "AGENTS.md",
+            "docs/lots/*.md",
+            "docs/features/*.md"
           ]
         },
         {
-          "regex": "data-app-theme|--me-bar|--separator-strong|--rule-strength|--fs-70|content: \"Nouveau\"",
+          "regex": "data-app-theme|--me-bar\\b|--separator-strong\\b|--rule-strength\\b|--fs-70\\b|content: \"Nouveau\"",
           "files": [
             "App/*.css",
             "App/*.js"
+          ]
+        },
+        {
+          "regex": "^(?!.*[Rr]emoved by #).*(--separator-strong|--me-bar|--rule-strength)\\b",
+          "files": [
+            "docs/lots/*.md",
+            "docs/features/*.md"
           ]
         },
         {
