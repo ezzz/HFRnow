@@ -4,7 +4,7 @@ import HFRModels
 import Testing
 import UIKit
 
-/// #1681 in the real reader, since #1900 under legacy's rule only (`reader-legacy.css`, #1832): the new-message line is legacy's
+/// #1681 in the real reader, since #1900 under legacy's rule only (`reader.css`, #1832, #1902): the new-message line is legacy's
 /// `.separator1`, a 2 px solid line with no « Nouveau » chip and no accent colour, in light and dark, whatever accent hue the user
 /// picked (`style-liste-light.css:134-136` @ 87fe0d1c).
 @MainActor

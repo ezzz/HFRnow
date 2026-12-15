@@ -19,13 +19,3 @@ The app icon is legacy's: the same eight icons, with the same names, in the same
 | Beta | `beta` | `Icon-BETA` |
 | Blue | `blue` | `Icon-BLUE` |
 | White | `white` | `Icon-WHITE` |
-
-## 2. `orange-hfr`
-
-The orange of the forum logo, used as a fill (the OG themes, the « Orange HFR » accent preset), never as text (about 2.4:1 on white). Value: the colour of the logo square and « .FR » of `/img/forum_logo.gif`, **provisional `#F18F18`**: measured on 2026-10-28 by an exact pixel count of that GIF (fetched logged out, not committed), the value the boards and `tokens/themes.json` use; it becomes final once the capture of [#728](https://github.com/ezzz/HFRnow/issues/728) commits the file and confirms it.
-
-## 3. Style rules
-
-1. Readable at 29 pt (Settings) and 60 pt (Home Screen).
-2. **One face for all**: the face icons derive from `App/SwiftHFR/Icon-REDFACE.icon/Assets/foreground.svg`, whose proportions match the legacy `SuperHFRplus/Assets/AlternativeIcons/Icon-REDFACE@3x.png` @ `87fe0d1c`. Never stretch it.
-3. Flat colours and plain gradients, no baked highlight.

@@ -4,8 +4,9 @@ import HFRModels
 import Testing
 import UIKit
 
-/// #1832: the Legacy theme's reader sheet, measured in the real reader (the contract is in `ReaderLegacySheetSourceTests`). Values
-/// are `applyMessageStyleIfNeeded` (`MessagesView.swift:1822-1838` @ 87fe0d1c) and `messageClassicHeaderBackgroundCSS`
+/// #1832: legacy's reader sheet (`reader.css`, one sheet since #1902), measured in the real reader (the contract is in
+/// `ReaderLegacySheetSourceTests`). Values are `applyMessageStyleIfNeeded` (`MessagesView.swift:1822-1838` @ 87fe0d1c) and
+/// `messageClassicHeaderBackgroundCSS`
 /// (`Common.swift:875-884`): classic ordinary header neutral grey in light and dark, modern untinted, paddings 8 / 0 px, the pseudo
 /// 8 / 6 px down.
 @MainActor
@@ -59,8 +60,8 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
     }
 
     /// Legacy's rule is the header's 1 px top border in `textColor2`, none below the message (`style-liste-light.css:153-160`,
-    /// `ThemeColors.m:251-257`); an own post keeps legacy's 2 px bar in the full accent (`:606-612`), not
-    /// `--me-bar`, one straight line: the header and the content span the same width (`:153-160, 308-326`).
+    /// `ThemeColors.m:251-257`); an own post keeps legacy's 2 px bar in the full accent (`:606-612`), one straight line: the
+    /// header and the content span the same width (`:153-160, 308-326`).
     @Test(arguments: [(UIUserInterfaceStyle.light, "rgb(224, 224, 224)"), (.dark, "rgb(60, 60, 60)")])
     func theRuleIsLegacysGreyAtTheTopAndAnOwnPostHasTheAccentBar(system: UIUserInterfaceStyle, grey: String) async {
         let (controller, recorder) = makeController(transport: imageTransport())

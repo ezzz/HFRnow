@@ -1,5 +1,12 @@
-/* SwiftHFR topic reader (LOT-083). Class names of the content are the LOT-034 contract (ADR 0006); the rules follow the
-   legacy stylesheet (style-liste-light.css) in spirit, rewritten for Dynamic Type and dark mode. */
+/* SwiftHFR topic reader (LOT-083): the reader's one stylesheet, legacy's (#1832, #1902). Class names of the content are the LOT-034
+   contract (ADR 0006). Legacy loads one sheet, `style-liste-light.css` (`Classes/ObjCTopicHTMLRenderer.m:28` @ 87fe0d1c;
+   `style-liste-dark.css` is dead, `OnlineMessagesTableViewController.m:1626-1630`, and is not ported); classic and modern are 8
+   variables set over it by `applyMessageStyleIfNeeded` (`HFRswift/Swift/MessagesView.swift:1822-1838`), and dark comes from
+   `MessageWebLegacyThemeVariables` (`:2830-2866`) on the same sheet. Its rules are ported here for this markup, Dynamic Type and the
+   text size; legacy's variable names are kept where the rule is legacy's (`--color-message-header-*`, `--color-text2`, below), the
+   colours are SwiftHFR's own variables for the same colours (`--action` is legacy's `--color-action`, `--love` its love colour,
+   `--modo` its `--color-message-modo-background`). What differs from legacy is recorded (GAP rows): Dynamic Type and the text size
+   (`--px`), the « Cité N× » pill, the contrast floors. */
 :root {
   color-scheme: light dark;
   --text: #1c1c1e;
@@ -19,16 +26,12 @@
   --love: #ffe6f5;
   --love-border: #ff0099;
   --modo: #ffeeee;
-  /* Message separation (#568, without its alternating tint since #1210: legacy has none): a 1 px rule below each message, a tint of
-     the text colour over the background, so it follows light, dark, the dark brightness slider and the classic style. It is
-     stronger than --separator: the app sets --app-dark-separator on every reader, so the rule cannot reuse it (--separator
-     stays for the quiet dashed lines inside a message). Legacy drew a near-black 1 px rule above each message
-     (style-liste-light.css:153-160). */
-  --rule-strength: 25%;
+  /* `textColor2`, legacy's `--color-text2` (the rule at the top of each message, below): rgb(224, 224, 224) in light, rgb(60, 60, 60)
+     in dark (`ThemeColors.m:251-257`). */
+  --color-text2: rgb(224, 224, 224);
   /* The folded (blocklisted) quote's tint: 5 % of the text colour over the page; 3 % in dark, where 5 % over the legacy grey puts its
      secondary-text header at 4.4999:1 (#1210). */
   --blocked-tint: 5%;
-  --separator-strong: color-mix(in srgb, var(--text) var(--rule-strength), var(--background));
   /* Legacy message body (#819, legacy @ 87fe0d1c). Text: legacy passes 15 pt times the picker factor through `UIFontMetrics(.body)` (`MessagesView.swift:3376-3381`,
      `Common.swift:314-322`) and injects it (`:669-684`), i.e. 15/17 of the user's Dynamic Type body, times the in-app scale (LOT-169). Indent of the body text in the modern style: it starts
      under the pseudo, which sits one avatar (32 px) and one gap (10 px) after the header's edge (legacy 52 px next to a 30 px avatar,
@@ -58,7 +61,6 @@
   --fs-body: max(calc(var(--text-scale, 1) * 1rem), min(1rem, var(--floor)));
   --fs-content: max(var(--content-em), min(calc(15 / 17 * 1rem), var(--floor)));
   --fs-85: max(calc(0.85 * var(--text-scale, 1) * 1rem), min(0.85rem, var(--floor)));
-  --fs-70: max(calc(0.7 * var(--text-scale, 1) * 1rem), min(0.7rem, var(--floor)));
   --fs-85-content: max(calc(0.85 * var(--content-em)), min(calc(0.85 * 15 / 17 * 1rem), var(--floor)));
   /* Nested 0.85 em steps: a code header (b.s1 in table.code) and what sits in the signature (0.85 of 0.85 of the message text), then a
      code header in a signature. The ratio is each element's real nesting at 100 %, not a shared one. */
@@ -69,9 +71,6 @@
   /* The grey silhouette of a member without an avatar (legacy `avatar_male_gray_*`, `style-liste-light.css:203-205`). */
   --silhouette: #aeaeb2;
   --silhouette-background: #e5e5ea;
-  /* The own post's bar (#1466): 70 % accent in the page, so lighter than the accent on a light page; derived from --action and
-     --background. */
-  --me-bar: color-mix(in srgb, var(--action) 70%, var(--background));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -86,24 +85,16 @@
     --placeholder: var(--app-dark-placeholder, #35363b);
     --love: #4d0831;
     --modo: #4a2e3c;
-    --rule-strength: 35%;
+    --color-text2: rgb(60, 60, 60);
     --silhouette: #636366;
     --silhouette-background: #2c2c2e;
     --blocked-tint: 3%;
-    /* 80 % accent in the page: darker than the accent, 5.5:1 on the legacy grey with the default night accent. A user hue whose full
-       accent is under about 4:1 there (about 218-290 degrees, then 331-4) drops under 3:1: decorative. */
-    --me-bar: color-mix(in srgb, var(--action) 80%, var(--background));
   }
   /* A continuation (75 % opacity) keeps its date and note readable on the legacy grey (#1210): secondary text at 75 % was 3.45:1 there, the
      page text at 75 % is far above 4.5:1. */
   .message.continuation .date { color: var(--text); }
-  /* The classic header is 15 % accent over the page: the date in secondary text was 3.75:1 on it over the legacy grey (6.5:1 on black). */
+  /* The classic header's date (#1210): the page text, not the secondary text, on the header's surface. */
   .style-classic .message .date { color: var(--text); }
-}
-
-/* Increase Contrast: a stronger rule (HIG, Accessibility: colours must hold in light, dark and increased contrast). */
-@media (prefers-contrast: more) {
-  :root { --rule-strength: 50%; }
 }
 
 /* --app-* are the "Thème" settings (LOT-121): both accents and the dark surfaces at the chosen brightness, set on <html> by the
@@ -126,31 +117,33 @@ a { color: var(--link); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* The read / unread line (`div.separator1`, only after the flag message, never after the page's last one). Legacy @ 87fe0d1c: modern
-   2px solid (`style-liste-light.css:134-136`); the 1px dashed classic line is #807's own (both looks load `style-liste-light.css`,
-   `MessagesView.swift:1877-1880`; `style-liste.css:124-126` is the old controllers' sheet). Colour: the CSS default
-   rgba(0,0,0,0.4) is replaced at runtime by `textColorPseudo` at 50 % alpha (`ObjCTopicHTMLRenderer.m:60, 93`; `ThemeColors.m:269-275`: grey 120
-   in light, 206 in dark); here `--secondary` at 50 %, the sheet's own grey, which follows light and dark (108 and 161
-   against legacy's 120 and 206: darker in light, dimmer in dark; on the page, about 2.0:1 against legacy's 1.9:1 in light and 2.6:1 against 3.7:1 in dark). The « Nouveau » chip is a deliberate gap (operator, 2026-11-11; made discreet by the operator on 2026-12-07, #1681):
-   generated content, so no script and no markup change, and VoiceOver reads it where the line sits. No accent: its text is `--secondary`
-   (the sheet's own grey, 4.5:1 on the page in light and dark) on the page background, which also masks the line behind it, with the line's
-   own neutral border; its size follows the body's (`em`, so `--text-scale`); the vertical margin (none in legacy) makes room for it. */
+/* The read / unread line (`div.separator1`, only after the flag message, never after the page's last one): legacy's, a 2 px solid
+   line in both looks, no label and no margin (`.separator1`, `style-liste-light.css:134-136` @ 87fe0d1c, the sheet both looks load,
+   `MessagesView.swift:1877-1880`), and the next message's rule sits directly under it (`:153-161`). Colour: the CSS default
+   rgba(0,0,0,0.4) is replaced at runtime by `textColorPseudo` at 50 % alpha (`ObjCTopicHTMLRenderer.m:60, 93`; `ThemeColors.m:269-275`:
+   grey 120 in light, 206 in dark); here `--secondary` at 50 %, the sheet's own grey, which follows light and dark (108 and 161 against
+   legacy's 120 and 206: darker in light, dimmer in dark; on the page, about 2.0:1 against legacy's 1.9:1 in light and 2.6:1 against
+   3.7:1 in dark). */
 :root { --separator-new: color-mix(in srgb, var(--secondary) 50%, transparent); }
-.separator1 { position: relative; margin: 0.9em 0; border-top: 1px dashed var(--separator-new); }
-.style-modern .separator1 { border-top: 2px solid var(--separator-new); }
-.separator1::after {
-  content: "Nouveau"; position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%);
-  padding: 0.1em 0.7em; border-radius: 999px; border: 1px solid var(--separator-new); color: var(--secondary);
-  background: var(--background);
-  font-size: var(--fs-70); font-weight: 600; line-height: 1.3; white-space: nowrap;
-}
-.message { padding: calc(5 * var(--px)) var(--edge) 0; border-bottom: 1px solid var(--separator-strong); }
-/* One line between the last read message and the first new one (#1681): the « Nouveau » line takes the place of the message's own
-   bottom rule instead of doubling it. A deliberate difference from legacy, which draws the separator and then the next header's own
-   top rule 5 px lower (`style-liste-light.css:134-136, 153-161` @ 87fe0d1c, the sheet both looks load, `MessagesView.swift:1877-1880`):
-   tester feedback, operator decision of 2026-12-07. The line keeps its margin, which is also the room of the chip above it. */
-.message:has(+ .separator1) { border-bottom-width: 0; }
+.separator1 { margin: 0; border-top: 2px solid var(--separator-new); }
+/* No rule below a message: legacy's rule is the header's own top border (below). */
+.message { padding: 0 var(--edge); }
 .message .header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.25em calc(10 * var(--px)); min-height: calc(38 * var(--px)); }
+/* Legacy's rule is the header's own `border-top: 1px solid var(--color-text2)` (`.message .header`, `style-liste-light.css:153-160`).
+   The body carries the class `ios7` (`ObjCTopicHTMLRenderer.m:104`), so `.ios7 .message .header` (`:577-583`) wins: no margin, 5 px of
+   padding above the avatar, inside the (tinted) header, and the rule at the very top of the message, full width (the negative margin
+   undoes the article's side padding, `--edge`). */
+.message .header {
+  margin: 0 calc(-1 * var(--edge));
+  padding: calc(5 * var(--px)) var(--edge) 0;
+  border-top: 1px solid var(--color-text2);
+  background: var(--color-message-header-background);
+}
+/* A blocklisted post's header sits in a block that has no side padding: it keeps the article's own side margin instead. */
+.message.blocked .header {
+  margin: 0 var(--edge);
+  padding: calc(5 * var(--px)) 0 0;
+}
 .message .avatar { width: calc(32 * var(--px)); height: calc(32 * var(--px)); border-radius: 50%; object-fit: cover; flex: none; }
 /* The avatar and its silhouette share one box (issues #595, #819): the picture covers the silhouette, which shows alone when the member
    has none or the picture was refused (`has-image` off, set by reader.js). */
@@ -173,25 +166,48 @@ a { color: var(--link); }
 /* `overflow-wrap: anywhere` on body makes an item's min-content one character, so at accessibility sizes the flex row shrank the
    pseudo to a column; break-word does not, the row wraps (date, then button) and a very long pseudo still breaks (min-width 0). */
 /* The byline is the message's heading (role="heading", LOT-163): it takes the author's place in the header row. */
-.message .byline { display: flex; flex: 1 1 auto; min-width: 0; padding-top: calc(6 * var(--px)); font-size: var(--fs-13); line-height: calc(20 * var(--px)); }
-.style-classic .message .byline { padding-top: calc(8 * var(--px)); } /* legacy's classic pseudo sits 8 px down (`MessagesView.swift:1828`) */
+.message .byline { display: flex; flex: 1 1 auto; min-width: 0; font-size: var(--fs-13); line-height: calc(20 * var(--px)); }
+/* The pseudo's top margin (`.message .header .left`, `style-liste-light.css:221`), legacy's variable per style (below). */
+.message .byline { padding-top: var(--message-header-left-margin-top); }
 .message .author { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 .message .date { color: var(--secondary); font-size: var(--fs-9); line-height: calc(14 * var(--px)); margin: calc(10 * var(--px)) 0 0 auto; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
-/* Message style (`theme_style`, LOT-106; legacy MessagesView.swift:1363-1400 @ 2440d79, ObjCTopicHTMLRenderer.m:83): modern
-   (default) leaves the ordinary header untinted, classic tints it at 15 % and adds the 8 px content padding legacy gave it. Legacy draws
-   the modern header on the message's own background (`--color-message-header-background`, `style-liste-light.css:39` @ 87fe0d1c), and
-   so does the reader (no tint, operator, 2026-12-09, #1829; it was 3 %, then 1 % from #1680). My own posts keep their 3 % (`.message.me`, below). */
-.style-modern .message .header { background: transparent; }
-.style-classic .message .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
-.style-modern .message .content { padding-top: 0; }
-.style-classic .message .content { padding-top: 8px; }
+/* Message style (`theme_style`, LOT-106; legacy `isModernStyle`, `applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838` @
+   87fe0d1c): legacy's 8 variables, set on the body per style. Its lengths are px at the default 17 px body; `--px` is one such px (above),
+   so `calc(6 * var(--px))` is legacy's 6px and follows Dynamic Type and the text size. `--message-content-right-width` is legacy's text
+   column, `calc(100% - 52px)` in modern: its text sits 52 px from the edge. The reader draws the same position as `--indent` (42 px) on
+   top of the article's 10 px `--edge`, in Dynamic Type units, so the width is kept for the record and the test and `--indent` is what
+   draws it. Modern draws the ordinary header on the message's own background (`var(--color-message-background)`, `style-liste-light.css:39`:
+   no tint, operator, 2026-12-09, #1829). */
+body.style-modern {
+  --message-content-right-width: calc(100% - 52px);
+  --message-content-padding-top: 0px;
+  --message-header-left-margin-top: calc(6 * var(--px));
+  --color-message-header-background: transparent;
+  /* `ThemeColors.rgba(tintColor, 0.03)`, `MessagesView.swift:2845`. */
+  --color-message-header-me-background: color-mix(in srgb, var(--action) 3%, transparent);
+  /* `ThemeColors.rgba(loveColor, 0.4)`, `:2847`. */
+  --color-message-header-love-background: color-mix(in srgb, var(--love) 40%, transparent);
+}
+/* Classic: the flat look, a neutral grey header (`messageClassicHeaderBackgroundCSS`, `Common.swift:875-884`: rgb(244, 244, 244) in
+   light, rgb(30, 31, 34) in dark), the own header at 15 % accent and the love header at the full love colour (`:2845, 2847`). */
+body.style-classic {
+  --message-content-right-width: calc(100% - 10px);
+  --message-content-padding-top: calc(8 * var(--px));
+  --message-header-left-margin-top: calc(8 * var(--px));
+  --color-message-header-background: rgb(244, 244, 244);
+  --color-message-header-me-background: color-mix(in srgb, var(--action) 15%, transparent);
+  --color-message-header-love-background: var(--love);
+}
+@media (prefers-color-scheme: dark) {
+  /* `adjustedSurfaceColor(rgb(30, 31, 34))` follows the dark brightness slider in legacy: the slider's adjustment is a recorded gap. */
+  body.style-classic { --color-message-header-background: rgb(30, 31, 34); }
+}
 /* The legacy body (#819): smaller text, tight blocks. `* { margin: 0 }` of the legacy stylesheet (`style-liste.css:39-47`) leaves
    paragraphs without margin (legacy's `.content br` block rule, `style-liste-light.css:514-519`, is not ported: it did not tighten a blank
    line in a simulator capture); 10 px under the text (`div[id^=para]`, `:504-508`; its 10 px right padding is the article's own `--edge` below: the text ends 10 px from the message's edge, as legacy's, #1678 reverts the wider margin of #1038); lists keep 1em and 2em (`:343-347`). */
-.message .content { font-size: var(--fs-content); padding-bottom: 10px; padding-right: var(--text-right); }
+.message .content { font-size: var(--fs-content); padding-bottom: 10px; }
 .content p { margin: 0; }
 .content ul, .content ol { margin: 1em 0; padding-left: 2em; }
-.style-modern .message .content { padding-left: var(--indent); }
 /* Where the message text starts and ends inside the article (#1038): the signature takes the same insets. --edge is the article's own
    side padding, 10 px (#1678: legacy's header padding, `style-liste.css:143-150`, and its `padding-right: 10px` of `div[id^=para]`,
    `style-liste-light.css:505-509`, `style-liste-dark.css:506-509`, `style-liste-oled.css:502-505`, are the same 10 px: the text ends there);
@@ -200,6 +216,23 @@ a { color: var(--link); }
 .style-modern .message { --text-inset: var(--indent); }
 .style-classic .message.me, .style-classic .message.whitelist { --text-inset: calc(0.6 * var(--content-em) + 2px); }
 .style-modern .message.me, .style-modern .message.whitelist { --text-inset: calc(var(--indent) + 0.5 * var(--content-em) + 2px); }
+/* The content spans the message like the header (`.message .content`, `style-liste-light.css:308-326`: no side margin or padding of its
+   own), so its background and its own / love bar run edge to edge and line up with the header's bar. The text keeps its place: the
+   article's `--edge` and the style's inset (`--text-inset`, which counts a 2 px bar, taken off for an own or love post). Its top padding
+   is legacy's variable per style (`:310`). */
+.message .content {
+  margin: 0 calc(-1 * var(--edge));
+  padding-top: var(--message-content-padding-top);
+  padding-left: calc(var(--edge) + var(--text-inset));
+  padding-right: calc(var(--edge) + var(--text-right));
+}
+.message.me .content, .message.whitelist .content { padding-left: calc(var(--edge) + var(--text-inset) - 2px); }
+/* In a blocklisted post the content sits in a block with no side padding: it keeps the article's side margin, as the header does. */
+.message.blocked .content {
+  margin: 0 var(--edge);
+  padding-left: var(--text-inset);
+  padding-right: var(--text-right);
+}
 .continuation { opacity: 0.75; }
 .deleted-note { color: var(--secondary); font-size: var(--fs-85); }
 /* The "édité par …" note (#1468; legacy `p.editedhfrlink`, `LinkItem.m:241`, `style-liste-light.css:465-473` @ 87fe0d1c: 0.7em italic,
@@ -338,23 +371,20 @@ a.video-card.has-thumb .video-play::after { content: ""; position: absolute; top
 }
 .message button.menu-button svg { display: block; width: 16px; height: 16px; }
 
-/* Visibility (LOT-117). Legacy style-liste-light.css:177-199, 314-325, 359-390, 606-619 and MessagesView.swift:2397-2410: own
+/* Visibility (LOT-117). Legacy style-liste-light.css:177-199, 314-325, 359-390, 599-619 and MessagesView.swift:2397-2410: own
    messages and whitelisted authors get a 2 px bar on the header and on the content, a tint, and a coloured avatar ring; the
-   quote of me, of a whitelisted author and of a blocklisted one are tinted tables. Modern tints the love header at 40 %,
-   classic at 100 %. */
-.message.me .header, .message.whitelist .header { border-left: 2px solid var(--action); padding-left: 0.5em; }
-.message.me .header { background: color-mix(in srgb, var(--action) 3%, transparent); }
-.style-classic .message.me .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
+   quote of me, of a whitelisted author and of a blocklisted one are tinted tables. The headers take legacy's variables per style
+   (`.ios7 .message.mode / .me / .whitelist .header`, `:599-619`; a message carries one of `mode`, `me`, `whitelist`, `blocked`): own
+   3 % in modern and 15 % in classic, love 40 % in modern and 100 % in classic. An own post is marked as legacy marks it: the header tint and
+   the 2 px bar in the full accent, `--color-action`, on its header and content (`:318-322, 606-612`). */
+.message.mode .header { background: var(--modo); }
+.message.me .header, .message.whitelist .header { border-left: 2px solid var(--action); }
+.message.me .header { background: var(--color-message-header-me-background); }
 .message.me .avatar { box-sizing: border-box; border: 2px solid var(--action); }
-.message.me .content { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); padding-left: 0.6em; }
-/* One's own post must not read as a quote (#1466, operator): its two bars take the toned-down --me-bar, the accent mixed into the page
-   (darker in dark, lighter in light); the quote bars above and the avatar ring keep the full accent or their own colour. */
-.message.me .header, .message.me .content { border-left-color: var(--me-bar); }
-.style-modern .message.me .content, .style-modern .message.whitelist .content { padding-left: calc(var(--indent) + 0.5em); }
-.message.whitelist .header { background: color-mix(in srgb, var(--love) 40%, transparent); border-left-color: var(--love-border); }
-.style-classic .message.whitelist .header { background: var(--love); }
+.message.me .content { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }
+.message.whitelist .header { background: var(--color-message-header-love-background); border-left-color: var(--love-border); }
 .message.whitelist .avatar { box-sizing: border-box; border: 2px solid var(--love-border); }
-.message.whitelist .content { background: color-mix(in srgb, var(--love) 40%, transparent); border-left: 2px solid var(--love-border); padding-left: 0.6em; }
+.message.whitelist .content { background: color-mix(in srgb, var(--love) 40%, transparent); border-left: 2px solid var(--love-border); }
 .style-classic .message.whitelist .content { background: var(--love); }
 .message.mode .content { background: var(--modo); }
 table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }
