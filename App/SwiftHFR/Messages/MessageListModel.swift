@@ -50,9 +50,6 @@ final class MessageListModel: PagedList {
 
     /// MPStorage sync of the current account (LOT-130), for the group rows' flags; nil when logged out.
     let mpStorage: MPStorageSyncModel?
-    // EXPERIMENTAL(mpDarkTopic, #858): the app's own positions of the group conversations (`MessageListModel+DarkTopic.swift`).
-    /// What « MP multiples → dark topic » keeps for the list: the app's own positions.
-    let darkTopic: MPDarkTopicPositions
     /// The send of the flags moved in the conversation just left (tests await it); `MessageListModel+MPFlag.swift`.
     @ObservationIgnored var flagSend: Task<Void, Never>?
     /// The last page shown being recorded (`noteReached(_:in:)`); the next one and the send wait for it.
@@ -93,7 +90,6 @@ final class MessageListModel: PagedList {
         settings: (any SettingsStore)? = nil,
         account: String? = nil,
         mpStorage: MPStorageSyncModel? = nil,
-        readingPositions: MPReadingPositions? = nil,
         privateMessageCount: PrivateMessageCount? = nil,
         ledgerSeen: (@Sendable (NotificationSummary) async -> Void)? = nil,
         ledgerThread: (@Sendable (_ topic: Int, _ unread: UnreadThreadMark?) async -> Void)? = nil
@@ -101,7 +97,6 @@ final class MessageListModel: PagedList {
         self.ledgerSeen = ledgerSeen
         self.ledgerThread = ledgerThread
         self.mpStorage = mpStorage
-        darkTopic = MPDarkTopicPositions(store: readingPositions)
         self.privateMessageCount = privateMessageCount
         segments = settings.map(MPListSegmentStore.init(settings:))
         self.account = account
@@ -257,9 +252,8 @@ final class MessageListModel: PagedList {
     /// Where a row opens: the page of its latest message (legacy tap, `HFRMPViewController.m:255`), so a conversation with
     /// new messages shows them. MP rows carry no HFR flag link (`sujetCase5` is empty, `R13u1`). The reader then opens at the
     /// page's last message, as the link's `#bas` does in legacy (`OnlineMessagesTableViewController.m:1838,2050`). A row
-    /// without a usable latest-message link opens like any topic row. A group row with a position opens there: the stored flag
-    /// whenever MP storage is on, the app's own position too with « MP multiples → dark topic » on (legacy
-    /// `HFRMPViewController.m:228-251`, `Common.swift:2738-2742` @ 87fe0d1c; #858, #1727).
+    /// without a usable latest-message link opens like any topic row. A group row with a position opens there: the stored flag,
+    /// whenever MP storage is on (legacy `HFRMPViewController.m:228-251`, `Common.swift:2738-2742` @ 87fe0d1c; #858, #1727).
     private func openingTarget(of thread: PrivateMessageThread) -> (target: ReaderTarget, fromLatestMessage: Bool)? {
         if let opening = positionOpening(of: thread) { return opening } // The flag's page, not the latest message (#858, #1727).
         if let last = thread.summary.lastPost?.path,
@@ -382,7 +376,6 @@ final class MessageListModel: PagedList {
         markedUnread.removeAll()
         // A session that expired while a conversation was open: the list asks for a login, the reader must not keep showing it.
         if loader.value == .signedOut { selected = nil } else { await recordReadState() }
-        await reloadPositions() // EXPERIMENTAL(mpDarkTopic, #858): the rows' positions as the app now holds them.
         if advancing { await advanceWhileSegmentEmpty() }
     }
 }

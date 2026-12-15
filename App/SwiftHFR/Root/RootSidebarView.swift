@@ -18,8 +18,6 @@ struct RootSidebarView: View {
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// The reader's docked composer, which the sidebar and list columns must not tear down (#1568, modern composer only).
-    @State private var leaveGuard = DockedComposerLeaveGuard()
     /// The Duo portrait rule (`DuoSplitColumns.prefersDetailOnlyTopic`), measured by `RootLayout`, which outlives a fold.
     private let detailOnlyTopic: Bool
 
@@ -36,7 +34,6 @@ struct RootSidebarView: View {
 
     var body: some View {
         layout
-            .environment(\.dockedComposerLeaveGuard, leaveGuard)
             .filteredPosts(model.categories.filtering, reader: environment.reader)
             .filteredPosts(model.favorites.filtering, reader: environment.reader)
             .environment(\.readerFiltering, model.readerFiltering)
@@ -79,8 +76,7 @@ struct RootSidebarView: View {
             // Legacy: these Plus entries have no list, so a two-column split with the entry in a stack in the detail column
             // (`MainWindow.swift:1326-1333`, `:1865-1872` @ 87fe0d1c).
             NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
-                // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over this column (#1568).
-                SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
+                SidebarList(model: model).appScreenBackground()
             } detail: {
                 // A new identity per entry, so the stack drops what the previous entry had pushed.
                 ThemedNavigationStack { PlusEntryView(entry: entry, model: model, environment: environment) }
@@ -89,10 +85,9 @@ struct RootSidebarView: View {
             .navigationSplitViewStyle(.balanced)
         } else {
             NavigationSplitView(columnVisibility: $visibility) {
-                // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over these columns (#1568).
-                SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
+                SidebarList(model: model).appScreenBackground()
             } content: {
-                content.appScreenBackground().dockedComposerLeaveShield(leaveGuard)
+                content.appScreenBackground()
                     .navigationSplitViewColumnWidth(min: 300, ideal: 380, max: 480) // Legacy's list column (`MainWindow.swift:1859`).
             } detail: {
                 detail.appScreenBackground()
@@ -116,8 +111,8 @@ struct RootSidebarView: View {
             PlusListColumn(entry: entry, opener: Self.detailOpener(model: model, environment: environment, entry: entry)) {
                 PlusEntryView(entry: entry, model: model, environment: environment)
             }
-        case .tab(.more), .tab(.search):
-            // Unreachable: `sidebarDestination` maps Plus to Réglages and Recherche to its Plus entry (#896).
+        case .tab(.more):
+            // Unreachable: `sidebarDestination` maps Plus to Réglages.
             EmptyView()
         }
     }
@@ -333,7 +328,7 @@ enum DuoSplitColumns {
         switch destination {
         case .tab(.categories), .tab(.favorites), .tab(.messages): true
         case .plus(let entry): entry.usesTopicList
-        case .tab(.more), .tab(.search): false
+        case .tab(.more): false
         }
     }
 

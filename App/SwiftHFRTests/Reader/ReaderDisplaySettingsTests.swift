@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct ReaderDisplaySettingsTests {
     private func reader(_ store: InMemorySettingsStore, _ pages: FakeTopicPages, page: Int = 2) -> TopicReaderModel {
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: store)
         return TopicReaderModel(
             target: ReaderTarget(source: .topic(readerTopic), page: page), title: "Sujet", source: pages,
             renderOptions: settings.renderOptions
@@ -17,7 +17,7 @@ struct ReaderDisplaySettingsTests {
 
     @Test func theMessageStyleIsAClassOnTheBodyAndModernIsTheLegacyDefault() {
         let store = InMemorySettingsStore()
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: store)
         #expect(settings.renderOptions().style == .modern)
         store.set(ThemeStyle.classic, for: SettingKey.themeStyle)
         #expect(settings.renderOptions().style == .classic)
@@ -30,7 +30,7 @@ struct ReaderDisplaySettingsTests {
 
     @Test func swipeSettingDefaultsOnAndFollowsTheStore() {
         let store = InMemorySettingsStore()
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: store)
         #expect(settings.swipesPages())
         store.set(false, for: SettingKey.topicPageSwipe)
         #expect(!settings.swipesPages())
@@ -38,7 +38,7 @@ struct ReaderDisplaySettingsTests {
 
     @Test func theReplyButtonFollowsTheStoreAndDefaultsToForum() {
         let store = InMemorySettingsStore()
-        let settings = ReaderSettings.live(store: store, isOnWiFi: { true })
+        let settings = ReaderSettings.live(store: store)
         #expect(settings.replyButton() == .forum)
         store.set(.quick, for: SettingKey.replyButtonBehavior)
         #expect(settings.replyButton() == .quick)

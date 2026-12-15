@@ -1,21 +1,17 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (composerHeader `:765-819`, composerCloseButtonStyle, composerDraftButtonStyle,
-// composerSendButtonStyle `:1704-1745`) @ 87fe0d1c. Differences: drawn on the docked card instead of a full-screen cover (#653,
-// GAP-653); with the modern composer the buttons float with no title (`FloatingComposerButtons`, #854, #895, #972); the drafts
-// button only where LOT-101 archives drafts (a topic's reply); the title follows Dynamic Type; the buttons take the card tools' diameter,
-// glyph size and weight (`ComposerToolSize`, #1126).
-/// The composer's top bar, as legacy's (#653, operator reference of 2026-11-10): close `xmark` and the drafts `tray` on the left,
-/// the title in the middle, send `arrow.up` on the right, greyed while there is nothing to send and a spinner while sending.
-/// On an iPhone with the modern composer (`floats`) the same buttons, smaller, float above the text card with no title (#972).
+// composerSendButtonStyle `:1704-1745`) @ 87fe0d1c. Differences: the drafts button only where LOT-101 archives drafts (a topic's
+// reply); the title follows Dynamic Type; the buttons take the control row tools' diameter, glyph size and weight
+// (`ComposerToolSize`, #1126).
+/// The composer's top bar, as legacy's (#653): close `xmark` and the drafts `tray` on the left, the title in the middle, send
+/// `arrow.up` on the right, greyed while there is nothing to send and a spinner while sending.
 struct ComposerHeader: View {
     let title: String
     let isSending: Bool
     let canSend: Bool
     /// LOT-101's drafts of this topic: nil hides the button (legacy shows it only with a draft context).
     let drafts: Drafts?
-    /// Small floating buttons (an iPhone, `ComposerChrome.headerFloats`) instead of legacy's bar.
-    var floats = false
     let close: () -> Void
     let send: () -> Void
     @Environment(\.listDensity) private var density
@@ -27,22 +23,22 @@ struct ComposerHeader: View {
     /// insets fit the narrowest supported width (320 pt) in both rows (#1126).
     static let maxScaleFactor: CGFloat = 1.8
 
-    /// The size of the bar's close, drafts and send buttons: the card tools' (#1126), one source for both rows, up to
-    /// `maxScaleFactor`. `inCard` is the chrome's `controlsInCard`: the bar then agrees with the row it sits over.
-    static func buttonSize(metrics: ComposerBarMetrics, inCard: Bool) -> ComposerToolSize {
-        ComposerToolSize(metrics: metrics.capped(at: maxScaleFactor), inCard: inCard)
+    /// The size of the bar's close, drafts and send buttons: the control row tools' (#1126), one source for both rows, up to
+    /// `maxScaleFactor`.
+    static func buttonSize(metrics: ComposerBarMetrics) -> ComposerToolSize {
+        ComposerToolSize(metrics: metrics.capped(at: maxScaleFactor))
     }
 
-    /// What the bar's sides and the gaps between its buttons take: the floating row has the gap on each side, legacy's bar its
-    /// 16 pt insets and 8 pt spacing.
-    static func reservedWidth(floats: Bool, buttons: Int) -> CGFloat {
-        floats ? 2 * FloatingSpacing.gap : 32 + 8 * CGFloat(max(0, buttons - 1))
+    /// What the bar's sides and the gaps between its buttons take: legacy's bar's 16 pt insets and 8 pt spacing.
+    static func reservedWidth(buttons: Int) -> CGFloat {
+        32 + 8 * CGFloat(max(0, buttons - 1))
     }
+
+    /// Around the bar: legacy's insets.
+    static let insets = EdgeInsets(top: 14, leading: 16, bottom: 6, trailing: 16)
 
     private var toolSize: ComposerToolSize {
-        Self.buttonSize(
-            metrics: ComposerBarMetrics(density: density, scale: scale, dynamicType: dynamicType), inCard: chrome.controlsInCard
-        )
+        Self.buttonSize(metrics: ComposerBarMetrics(density: density, scale: scale, dynamicType: dynamicType))
     }
 
     /// The drafts button's state and action.
@@ -75,36 +71,12 @@ struct ComposerHeader: View {
     /// The drafts open once the draft is read, never during a send.
     static func draftsAreEnabled(_ drafts: Drafts, isSending: Bool) -> Bool { drafts.isEnabled && !isSending }
 
-    /// The hit area of each floating button: the capsule is drawn small, as the Claude app's (operator, 2026-11-13), the tap
-    /// target keeps the 44 pt of the HIG.
+    /// The HIG's minimum hit area, 44 pt.
     /// A constant, so `nonisolated`: `MinimumHitRegion.overhang(of:)` reads it off the main actor (#1364).
     nonisolated static let hitSize: CGFloat = 44
 
-    /// A floating button's size: a circle of the card tools' diameter (#1126).
-    static func capsuleSize(diameter: CGFloat) -> CGSize { CGSize(width: diameter, height: diameter) }
-
-    /// The space between a capsule and the edge of its 44 pt hit area, on each side (none once the capsule outgrows it).
-    static func hitSlack(diameter: CGFloat) -> CGSize {
-        let capsule = capsuleSize(diameter: diameter)
-        return CGSize(width: max(0, (hitSize - capsule.width) / 2), height: max(0, (hitSize - capsule.height) / 2))
-    }
-
+    /// Legacy's bar, the title centred over the row.
     var body: some View {
-        // EXPERIMENTAL(modernComposer, #904): replaces legacy's bar by the floating buttons, with no title strip (#972).
-        if floats {
-            FloatingComposerButtons(
-                title: title, isSending: isSending, canSend: canSend, drafts: drafts, size: toolSize, close: close, send: send
-            )
-        } else {
-            legacyBar
-        }
-    }
-
-    /// The chrome this bar is drawn for.
-    private var chrome: ComposerChrome { floats ? .docked : .sheet }
-
-    /// An iPad: legacy's bar, the title centred over the row.
-    private var legacyBar: some View {
         HStack(spacing: 8) {
             closeButton
             if let drafts {
@@ -129,7 +101,7 @@ struct ComposerHeader: View {
                 .composerProbe(.title)
         }
         .frame(minHeight: 44)
-        .padding(chrome.headerInsets(diameter: toolSize.diameter))
+        .padding(Self.insets)
     }
 
     private var closeButton: some View {

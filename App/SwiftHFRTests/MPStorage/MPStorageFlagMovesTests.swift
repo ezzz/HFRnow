@@ -7,9 +7,8 @@ import HFRStorage
 import Testing
 
 /// Legacy's MPStorage flag of a group conversation (`MPListView.swift:354-373`, `MessagesView.swift:3582-3606` @ 87fe0d1c): shown,
-/// opened at and moved by the reader whenever MP storage is on, « MP multiples → dark topic » off (#1727). Moved here from
-/// `MPDarkTopicPositionTests` (#1806) so the coverage stays when the Expérimental options go. Nothing leaves the process: the
-/// forum side is `FakeMPStorageRemote`.
+/// opened at and moved by the reader whenever MP storage is on (#1727, #1806). Nothing leaves the process: the forum side is
+/// `FakeMPStorageRemote`.
 @MainActor
 struct MPStorageFlagMovesTests {
     private typealias Base = MPStorageSyncModelTests
@@ -19,13 +18,11 @@ struct MPStorageFlagMovesTests {
         let storage: MPStorageSyncModelTests.Fixture
     }
 
-    /// A list over an MP storage model in `state`, the option off unless `darkTopic`.
+    /// A list over an MP storage model in `state`.
     private static func make(
-        state: MPStorageSyncState = .off, text: String = FakeMPStorageRemote.emptyDocument, darkTopic: Bool = false
+        state: MPStorageSyncState = .off, text: String = FakeMPStorageRemote.emptyDocument
     ) async throws -> Fixture {
-        let storage = try await Base.make(
-            thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text), text: text, darkTopic: darkTopic
-        )
+        let storage = try await Base.make(thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text), text: text)
         await storage.model.start()
         let list = MessageListModel(source: FakePrivateMessages(), mpStorage: storage.model)
         return Fixture(list: list, storage: storage)
@@ -34,11 +31,10 @@ struct MPStorageFlagMovesTests {
     private static let conversation = TopicID(category: .privateMessages, topic: 31)
 
     /// #1727: legacy's flag needs MP storage and nothing else (`MPListView.swift:354-373`, `MessagesView.swift:3582-3606` @
-    /// 87fe0d1c): with « dark topic » off, a group row shows it, opens at it and the reader moves it; what stays the option's is
-    /// the app's own position and the unread mark.
-    @Test func withTheOptionOffTheStorageFlagStillShowsOpensAndMoves() async throws {
+    /// 87fe0d1c): a group row shows it, opens at it and the reader moves it.
+    @Test func theStorageFlagShowsOpensAndMoves() async throws {
         let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t240", page: 2)])
-        let fixture = try await Self.make(state: .on, text: text, darkTopic: false)
+        let fixture = try await Self.make(state: .on, text: text)
         let thread = messageThread(31, group: true, pages: 12)
         #expect(fixture.list.flagLabel(for: thread) == "⚑ 2 / 12")
         let reader = try #require(fixture.list.reader(for: thread))

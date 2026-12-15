@@ -183,9 +183,8 @@ struct ScreenLargeTitle: View {
                 .accessibilityAddTraits(.isHeader)
                 .onScrollVisibilityChange { visibility.report($0) }
                 // #1107: a row trait set below `onScrollVisibilityChange` is not honoured (measured: the clear background,
-                // hidden separator and 4 pt insets this row used to set there were ignored, so the title sits on the card in
-                // the classic look, 16 pt in). They are dropped; the look's background must stay above it, here.
-                .listLookTitleRow()
+                // hidden separator and 4 pt insets this row used to set there were ignored, so the title sits on the card,
+                // 16 pt in). They are dropped: the title keeps the card's own background.
         }
     }
 }

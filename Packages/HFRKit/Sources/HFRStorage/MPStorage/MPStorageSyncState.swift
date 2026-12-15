@@ -19,7 +19,7 @@ public enum MPStorageFunction: String, Sendable, Hashable, CaseIterable {
     case ignoreList = "blacklist"
     /// Bookmarks of messages (LOT-132).
     case bookmarks
-    /// The read position of group MPs, "MP multiples → dark topic" (#858).
+    /// The read position of group MPs, legacy's `mpFlags` (`Classes/MPStorage.m:466` @ 87fe0d1c, #858).
     case mpFlags
 }
 

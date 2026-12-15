@@ -77,7 +77,6 @@ struct CategoriesCoverScreenPushHostedTests {
         }
         // The app's default (`tabbar_minimize_on_scroll` is on).
         .tabBarMinimizeBehavior(.onScrollDown)
-        .environment(ExperimentalSettings(store: InMemorySettingsStore()))
         .environment(makeModel(store: InMemoryCredentialStore()))
         .appTypography(.standard, density: density)
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)

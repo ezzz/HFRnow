@@ -316,6 +316,54 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1898,
+      "reason": "Réglages › Expérimental and every option behind it (modern composer, Recherche tab, MP dark topic, dense rows, image loading choice, page bubble, uploader v2): legacy @ 87fe0d1c has no such menu; their keys are ignored on read",
+      "paths": [
+        "App/SwiftHFR/Experimental/*",
+        "App/SwiftHFRTests/Experimental/*",
+        "App/SwiftHFRTests/Composer/ComposerCardGrowthTests.swift",
+        "App/SwiftHFRTests/Composer/ComposerDockedBarRoomHostedTests.swift",
+        "App/SwiftHFRTests/Composer/ComposerFullScreenTests.swift",
+        "App/SwiftHFRTests/Composer/ComposerPresentationTests.swift",
+        "App/SwiftHFRTests/MPStorage/MPDarkTopicTests.swift",
+        "App/SwiftHFRTests/Reader/DuoComposerHost.swift",
+        "App/SwiftHFRTests/Reader/ReaderDockedComposerInsetsHostedTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderDuoDockedComposerHostedTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderDuoKeyboardColumnsHostedTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "EXPERIMENTAL\\(",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift",
+            "App/*.js",
+            "App/*.css"
+          ]
+        },
+        {
+          "regex": "\\b(SearchTabOption|settleSearchTab|ComposerCardLayout|ComposerChip|ComposerRoomUpdates|[dD]ockedComposer\\w*|KeychainUploadDeleteLinks|UploadDeleteLinkItem|UploadHistoryEraseButton|showsPageBubble|offersPageBubble|isDense|ExperimentalSettings\\w*|ExperimentalFeature|ModernComposer\\w*|ComposerChrome|ComposerHeight|ComposerScreen|FloatingComposerButtons|FloatingButtonPalette|SearchRootTab|DenseListLook|DenseRowFormat|DenseRowMarkers|DenseTopicRowView|PageBubble\\w*|ImageLoadingChoice\\w*|MPDarkTopic\\w*|MPReadingPositions|UploaderV2\\w*|UploadDeleteLinks|UploadHistoryEraser|TopicRowStyle|SettingKey\\.experimental\\w*)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "\\\"experimental\\.|\\b(darkTopic|pageBubble|uploaderV2|modernComposer|searchTab|denseRows|imageLoadingChoice)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        },
+        {
+          "regex": "Expérimental|Lignes denses",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -4,7 +4,7 @@ import HFRParsing
 import HFRStorage
 
 // Port of HFRswift/Swift/MessagesView.swift (updateMPStorageFlagIfNeeded, :3582-3606) @ 87fe0d1c, where `lastMessageAnchor` is
-// the last message of the page shown. Moved out of Experimental/ (#1806): the flag it builds moves whenever MP storage is on.
+// the last message of the page shown. The flag it builds moves whenever MP storage is on (#1806).
 /// What a group conversation's reader reached (#858): the page shown and its last message, the legacy flag's `page` and
 /// `href` (`MessagesView.swift:3586-3606` @ 87fe0d1c, where `lastMessageAnchor` is the page's last message).
 struct MPReachedMessage: Equatable, Sendable {

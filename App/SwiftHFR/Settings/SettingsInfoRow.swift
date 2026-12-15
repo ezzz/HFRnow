@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The gap of a Réglages row between its trailing control and its ⓘ (#1457): Réglages › Expérimental's, which the operator chose
-/// (2026-11-28) for every ⓘ row.
+/// The gap of a Réglages row between its trailing control and its ⓘ (#1457), the one the operator chose (2026-11-28) for every
+/// ⓘ row.
 enum SettingsInfoRowMetrics {
     static let gap: CGFloat = 12
     /// The space between the row and its explanation.
@@ -9,8 +9,8 @@ enum SettingsInfoRowMetrics {
 }
 
 /// A Réglages row with a trailing control (a switch, a picker) and an ⓘ after it. A tap on the ⓘ shows the explanation under the row,
-/// at the row's full width, and a second tap hides it: the one ⓘ of every Réglages row and of Réglages › Expérimental (#1495, operator
-/// decision of 2026-11-29: Expérimental is the target; the bubble and sheet of #1062 and #1181 are gone).
+/// at the row's full width, and a second tap hides it: the one ⓘ of every Réglages row (#1495, operator decision of 2026-11-29: the
+/// bubble and sheet of #1062 and #1181 are gone).
 ///
 /// The ⓘ is a button labelled `infoLabel`, filled while the explanation shows, and VoiceOver reads it as expanded or collapsed.
 struct SettingsInfoRow<Control: View, Explanation: View>: View {

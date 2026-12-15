@@ -9,7 +9,7 @@ struct ReaderBottomBarProminentTests {
         func prominent(
             _ page: Int, of max: Int, atEnd: Bool, _ placement: ReaderBottomBar.Placement = .bottomBar
         ) -> ReaderBottomBar.Control? {
-            ReaderBottomBar.state(currentPage: page, maxPage: max, atPageEnd: atEnd, voiceOver: false, placement: placement).prominent
+            ReaderBottomBar.state(currentPage: page, maxPage: max, atPageEnd: atEnd, placement: placement).prominent
         }
         #expect(prominent(3, of: 5, atEnd: true) == .next)
         #expect(prominent(1, of: 5, atEnd: true) == .next)
@@ -26,11 +26,11 @@ struct ReaderBottomBarProminentTests {
     /// The filled control is one the bar draws; the side rail keeps one layout mid-page and at the end (#1418), so there › stays in
     /// the shared ‹ › pill.
     @Test func theFilledControlIsDrawnAndTheRailKeepsItsLayout() {
-        let middle = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false)
+        let middle = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true)
         #expect(middle.bar.leading.contains(.next) && middle.separatesArrows)
-        let rail = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, voiceOver: false, placement: .rail)
+        let rail = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true, placement: .rail)
         #expect(rail.bar.leading.contains(.next) && !rail.separatesArrows)
-        let last = ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true, voiceOver: false)
+        let last = ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true)
         #expect(last.bar.trailing.contains(.refresh) && last.prominent == .refresh)
     }
 

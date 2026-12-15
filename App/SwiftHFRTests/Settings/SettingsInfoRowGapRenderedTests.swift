@@ -5,14 +5,14 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1457 (A): every Réglages row with a trailing control and an ⓘ leaves the gap of Réglages › Expérimental between the
-/// control and the ⓘ. Measured on the pixels of a hosted Form, not on the constants: the visible distance between the control's
+/// #1457 (A): every Réglages row with a trailing control and an ⓘ leaves the reference gap (`SettingsInfoRowMetrics.gap`) between
+/// the control and the ⓘ. Measured on the pixels of a hosted Form, not on the constants: the visible distance between the control's
 /// last column of ink (the switch's track, the picker's chevrons) and the ⓘ's first one.
 @MainActor
 @Suite(.serialized)
 struct SettingsInfoRowGapRenderedTests {
-    /// The Expérimental composition frozen as it was when the operator chose it (2026-11-28): the control across the row (as
-    /// Expérimental's switch is), then the ⓘ 12 pt after.
+    /// The reference composition frozen as it was when the operator chose it (2026-11-28): the control across the row, then the
+    /// ⓘ 12 pt after.
     private struct ReferenceRow<Control: View>: View {
         @ViewBuilder let control: () -> Control
 
@@ -98,30 +98,22 @@ struct SettingsInfoRowGapRenderedTests {
     }
 
     private func expectSameGap(_ shown: CGFloat, _ reference: CGFloat, _ row: String) {
-        #expect(abs(shown - reference) <= 1, "\(row): \(shown) pt, Expérimental reference \(reference) pt")
+        #expect(abs(shown - reference) <= 1, "\(row): \(shown) pt, reference \(reference) pt")
     }
 
-    @Test func theExperimentalRowSitsAtItsOwnReference() async throws {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        let feature = ExperimentalFeature.allCases[0]
-        let reference = try await gap(of: ReferenceRow { Toggle(feature.title, isOn: .constant(false)) })
-        let shown = try await gap(of: ExperimentalFeatureRow(feature: feature, settings: settings))
-        expectSameGap(shown, reference, "Expérimental")
-    }
-
-    @Test func theDefaultBrowserRowSitsAtTheExperimentalGap() async throws {
+    @Test func theDefaultBrowserRowSitsAtTheReferenceGap() async throws {
         let reference = try await gap(of: ReferenceRow { Toggle(DefaultBrowserMessages.title, isOn: .constant(false)) })
         let shown = try await gap(of: DefaultBrowserRow(general: Self.general()))
         expectSameGap(shown, reference, "Navigateur par défaut")
     }
 
-    @Test func theAccountSyncRowSitsAtTheExperimentalGap() async throws {
+    @Test func theAccountSyncRowSitsAtTheReferenceGap() async throws {
         let reference = try await gap(of: ReferenceRow { Toggle(AccountSyncMessages.title, isOn: .constant(false)) })
         let shown = try await gap(of: AccountSyncRow(isOn: .constant(false)))
         expectSameGap(shown, reference, "Synchro iCloud")
     }
 
-    @Test func theReplyButtonRowSitsAtTheExperimentalGap() async throws {
+    @Test func theReplyButtonRowSitsAtTheReferenceGap() async throws {
         let topics = Self.topics()
         let reference = try await gap(of: ReferenceRow {
             Picker("Bouton +", selection: .constant(topics.replyButton)) {
@@ -132,7 +124,7 @@ struct SettingsInfoRowGapRenderedTests {
         expectSameGap(shown, reference, "Bouton +")
     }
 
-    @Test func theMinimumQuotesRowSitsAtTheExperimentalGap() async throws {
+    @Test func theMinimumQuotesRowSitsAtTheReferenceGap() async throws {
         let general = Self.general()
         let reference = try await gap(of: ReferenceRow {
             Picker("Minimum de citations", selection: .constant(general.filterMinimumQuotes)) {
@@ -150,10 +142,7 @@ struct SettingsInfoRowGapRenderedTests {
         let rows: [(String, AnyView)] = [
             ("Synchro iCloud", AnyView(AccountSyncRow(isOn: .constant(false)))),
             ("Bouton +", AnyView(ReplyButtonRow(topics: Self.topics()))),
-            ("Minimum de citations", AnyView(FilterMinimumQuotesRow(general: general))),
-            ("Expérimental", AnyView(ExperimentalFeatureRow(
-                feature: ExperimentalFeature.allCases[0], settings: ExperimentalSettings(store: InMemorySettingsStore())
-            )))
+            ("Minimum de citations", AnyView(FilterMinimumQuotesRow(general: general)))
         ]
         for (name, row) in rows {
             let trailing = try await measure(row).infoTrailing

@@ -54,7 +54,7 @@ inside the card above the text, the two pills just under the editor so they move
 (operator, 2026-11-10: not in the card).
 
 **SwiftHFR** (`ComposerHeader`, `ComposerEditorCard`, `ComposerImageChips`, `ComposerControlRow`, `ComposerHistory`,
-`ComposerHeight`, `ReplyComposerView`):
+`ReplyComposerView`):
 - Top bar (`ComposerHeader`, legacy `composerHeader` `:768-819` and its button styles `:1704-1745`): "Fermer" (`xmark`, glass circle,
   the close choice of LOT-084: keep / discard) and, where LOT-101 archives drafts (a topic's reply), "Brouillons" (`tray`,
   prominent when drafts are archived) on the left; the title in the middle; "Envoyer" (`arrow.up`, prominent glass when there is
@@ -89,11 +89,10 @@ inside the card above the text, the two pills just under the editor so they move
   an iPad's form sheet the width is compact too (measured, iPad Pro 13" simulator). The operator asked this layout as the new iPhone default (#653, 2026-11-08), an explicit exception to "defaults keep
   the legacy UX" ([UX principles](../FEATURES.md#ux-principles-operator)).
 - **The page behind the partial composer (operator, 2026-11-10; #853, 2026-11-13).** It is not dimmed and it scrolls, so the
-  message being answered can be read again. With Réglages › Expérimental › « Composer moderne » on (#904, #903; off, the reader's
-  composers stay legacy's cover, #855), in the reader on an iPhone, at any width (#1568: the iPhone Duo's inner screen too), the
-  composer is not a sheet but a bar docked at the bottom of the page, on the keyboard (`ReaderComposerPresenter`,
-  `ComposerPlacement`; where the list column is live beside the reader, `DockedComposerLeaveGuard` shields it while a draft or a
-  send is open, as the modal sheet did): a sheet with
+  message being answered can be read again. Until #1898 removed Réglages › Expérimental (the reader's
+  composers are legacy's cover on an iPhone since #855, a sheet on an iPad: `ReaderComposerPresenter`, `ComposerPlacement`),
+  « Composer moderne » (#904, #903) made the reader's composer on an iPhone a bar docked at the bottom of the page, on the
+  keyboard, with a leave guard shielding a live list column beside the reader: a sheet with
   `presentationBackgroundInteraction` left the page inert with the keyboard up, because iOS moves a sheet to its largest detent
   when the keyboard rises (device, 2026-11-13). The page's bottom inset counts the bar and the keyboard, dragging the page down
   pulls the keyboard down with the finger (`keyboardDismissMode = .interactive`) while the bar stays, the bottom bar is hidden
@@ -114,13 +113,14 @@ inside the card above the text, the two pills just under the editor so they move
   (`offersPoll`); "…" overflow "Filtrer les posts", "Rechercher dans le sujet", the offline save entries, "Marquer comme non lu"
   (`offersMarkUnread`) and the page items (all hidden); bottom bar ‹ ›, "N / M", "Répondre" (disabled); the failure banner's
   "Réessayer" (disabled). The model's own actions refuse too (`pollModel`, `markUnread`, `refresh`, `retry`, …).
-- **Margins and icons of the modern composer (#895, operator 2026-11-14; reference: the Claude iOS app).** One shared gap,
+- **Margins and icons of the modern composer (#895, operator 2026-11-14; reference: the Claude iOS app; removed with the modern
+  composer by #1898, `FloatingSpacing.gap` stays for the reader's page end).** One shared gap,
   `FloatingSpacing.gap` (8 pt, operator decision of 2026-11-16 on #820 and #895; #820's end-of-page hint reuses it): between the
   floating buttons' capsules and the screen's sides, the page above and the text card, at the card's sides and under it down to
   the keyboard. A capsule's 44 pt hit area is wider than the capsule: its slack counts toward the gap
-  (`ComposerChrome.headerInsets`), so the hit area stays 44 pt; under a 16 pt glyph (the compact density at a text size under
+  (`headerInsets`), so the hit area stays 44 pt; under a 16 pt glyph (the compact density at a text size under
   100 %) the slack is wider than the gap and is kept. After a banner or the recipient and subject fields, the gap is above the
-  card too (`ComposerChrome.gapAboveCard`). The floating buttons' glyphs take the card tools' size and weight
+  card too (`gapAboveCard`). The floating buttons' glyphs take the card tools' size and weight
   (`ComposerBarMetrics.glyphSize`), and the card's tools and its "Aa" bar keep 44 pt cells at the compact density. Variant D (each tool in a round
   chip, `ComposerChip`) is the one the build shows: the operator's device check of 2026-11-16 kept it (#895) and the bare-glyph variant was deleted (#1196). Legacy's chrome (an iPad, or the
   option off) keeps its paddings.

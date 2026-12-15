@@ -104,16 +104,15 @@ struct GeneralSettingsModelTests {
         let model = GeneralSettingsModel(store: store)
         model.compactMode.toggle()
         #expect(store.rawValue(forKey: "display_images") == .string("no"))
-        #expect(ReaderSettings.autoLoad(store: store) == .always)
+        #expect(ReaderSettings.live(store: store).autoLoadsThirdPartyImages())
     }
 
     @Test func privateHostsStayBlockedWhateverTheSetting() throws {
         let url = try #require(URL(string: "http://192.168.1.1/a.png"))
         let store = InMemorySettingsStore()
-        store.set(true, for: SettingKey.experimentalImageLoadingChoice)
         for mode in ImageDisplayMode.allCases {
             store.set(mode, for: SettingKey.displayImages)
-            let auto = ReaderSettings.live(store: store, isOnWiFi: { true }).autoLoadsThirdPartyImages()
+            let auto = ReaderSettings.live(store: store).autoLoadsThirdPartyImages()
             #expect(ImageDecision(origin: ImagePolicy.classify(url), autoLoadsThirdParty: auto, tapped: true) == .block)
         }
     }

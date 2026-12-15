@@ -203,29 +203,11 @@ final class MPStorageSyncModel {
         await run { [self] () async throws(MPStorageSyncError) in try await syncOnce() }
     }
 
-    // EXPERIMENTAL(mpDarkTopic, #1014): the option's only input.
-    /// Réglages › Expérimental, set by the root (nil in a hosted test or preview: the option reads off). Setting it carries
-    /// #859's per-account « dark topic » switch over once.
-    var experimental: ExperimentalSettings? {
-        didSet { carryRetiredDarkTopicSwitch() }
-    }
-
     /// Whether `function` is on for the account: legacy's single switch governs the blacklist, the bookmarks and the group
     /// flags alike (`MPListView.swift:354-373`, `MessagesView.swift:3582-3606` @ 87fe0d1c, #1727); an unreadable record turns
-    /// all off. #859's stored `disabled` list is no longer read. « MP multiples → dark topic » no longer gates the flags: it
-    /// governs the app's own positions and the unread mark only.
+    /// all off. #859's stored `disabled` list is no longer read.
     func isEnabled(_ function: MPStorageFunction) -> Bool {
         record != nil
-    }
-
-    /// A member who had switched « dark topic » off for this account under #859 keeps the option off: it, if on, goes off, and
-    /// the retired entry is removed so it never blocks the option again. Nothing is deleted on the forum. The stored flags no
-    /// longer depend on it: they follow the storage, as legacy (#1727, operator decision of 2026-12-07).
-    private func carryRetiredDarkTopicSwitch() {
-        // EXPERIMENTAL(mpDarkTopic, #1014): the one-time carry-over of #859's per-account switch.
-        guard let experimental, MPDarkTopic.retiredSwitchWasOff(in: record) else { return }
-        if experimental.isOn(.mpDarkTopic) { experimental.set(.mpDarkTopic, isOn: false) }
-        if states.setFunction(.mpFlags, enabled: true, for: account) { record = states.record(for: account) }
     }
 
     /// Shows the device copy when none is shown yet (a write from the reader before `start()`, LOT-132); no forum request.

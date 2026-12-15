@@ -79,7 +79,7 @@ struct ComposerImageChipCross: View {
     }
 }
 
-/// The chips row at the top of the docked card: one thumbnail per image still in the text, each with its ✕.
+/// The chips row at the top of the editor's card: one thumbnail per image still in the text, each with its ✕.
 struct ComposerImageChipsRow: View {
     /// The row's height in the card: a 56 pt thumbnail under a 10 pt margin.
     static let height: CGFloat = 66

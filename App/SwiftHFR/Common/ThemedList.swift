@@ -1,12 +1,10 @@
 import SwiftUI
 
-// New in SwiftHFR (#1107): the rows of a Réglages or form section carry the list look's row background. #1900 removed the gallery
-// themes that also drew through these (#842: rows, headers, bands, outlines); what is left is the dense look's clear row
-// (Réglages › Expérimental › « Lignes denses »), and with it gone a `ThemedSection` is a plain `Section`.
+// New in SwiftHFR (#1107): the rows of a Réglages or form section carried the list look's row background. #1900 removed the gallery
+// themes that drew through these (#842: rows, headers, bands, outlines) and #1898 the dense look's clear row: a `ThemedSection`
+// is now a plain `Section`, kept so its call sites stay as they are.
 extension View {
-    /// A native list row (or every row of a `Section`, `ForEach` or `Group` it wraps) in the list look (#1107): in a section's card
-    /// (`position` given, `ThemedSection` or `ThemedRows`) the dense look's clear row, the system's card otherwise. A row with no
-    /// `position` (the iPad sidebar, no card) keeps its content.
+    /// A native list row (or every row of a `Section`, `ForEach` or `Group` it wraps) in the list look (#1107): the system's card.
     func themedListRow(position: GroupRowPosition? = nil) -> some View {
         modifier(ThemedListRow(position: position))
     }
@@ -28,16 +26,8 @@ enum GroupRowPosition: Equatable {
 
 struct ThemedListRow: ViewModifier {
     var position: GroupRowPosition?
-    @Environment(\.listLook) private var look
 
-    /// The structure depends on `position` alone, so a change of look only changes values.
-    @ViewBuilder func body(content: Content) -> some View {
-        if position != nil {
-            content.listRowBackground(look == .dense ? DenseListLook.rowBackground : nil)
-        } else {
-            content
-        }
-    }
+    func body(content: Content) -> some View { content }
 }
 
 /// The rows of one section, each told its place in the section (`themedListRow(position:)`). Put it directly in the `Section`,

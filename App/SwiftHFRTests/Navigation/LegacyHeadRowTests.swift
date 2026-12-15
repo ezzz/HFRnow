@@ -24,12 +24,6 @@ struct LegacyHeadRowTests {
         #expect(LegacyHeadRow.sideInset == 16)
     }
 
-    /// The classic look only: the dense look has no cards, so its head rows keep the plain list's clear rows.
-    @Test func theElevatedBackgroundIsForTheClassicLookOnly() {
-        #expect(LegacyHeadRow.usesElevatedBackground(look: .classic))
-        #expect(!LegacyHeadRow.usesElevatedBackground(look: .dense))
-    }
-
     /// The three head rows go through `legacyHeadRow`, not the density margin alone, and the system's elevated colour is the source.
     @Test func theHeadRowsSetTheElevatedBackground() throws {
         let bar = try Self.text("Navigation/ForumScopeBar.swift")

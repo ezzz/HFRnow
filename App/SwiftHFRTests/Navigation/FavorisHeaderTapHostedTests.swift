@@ -68,9 +68,6 @@ struct FavorisHeaderTapHostedTests {
         )
         let categories = NavigationModel(dataSource: data, forums: forums, sessionIsLoggedIn: { true }, topicFilter: filter)
         await forums.loadIfNeeded()
-        // The operator's setup: the dense rows' bold section titles (#905 F).
-        let experimental = ExperimentalSettings(store: InMemorySettingsStore())
-        experimental.set(.denseRows, isOn: true)
         let root = TabView(selection: .constant(RootTab.favorites)) {
             Tab(RootTab.categories.title, systemImage: RootTab.categories.symbol, value: RootTab.categories) {
                 CategoriesTabView(navigation: categories, reader: readerServices(), composer: nil)
@@ -79,7 +76,6 @@ struct FavorisHeaderTapHostedTests {
                 FavoritesTabView(navigation: navigation, reader: readerServices(), composer: nil)
             }
         }
-        .environment(experimental)
         .environment(makeModel(store: InMemoryCredentialStore()))
         .appTypography(.standard, density: density)
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)

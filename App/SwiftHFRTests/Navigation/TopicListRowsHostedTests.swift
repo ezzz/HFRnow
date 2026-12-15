@@ -56,7 +56,6 @@ struct TopicListRowsHostedTests {
         let navigation = NavigationModel(dataSource: Self.dataSource(), sessionIsLoggedIn: { true }, startupSource: Self.source)
         if let clock { navigation.topicList(for: Self.source).loader.clock = { clock } }
         let root = NavigationStack { TopicsColumn(navigation: navigation, composer: nil) }
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -209,7 +208,6 @@ struct TopicListRowsHostedTests {
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         window.rootViewController = UIHostingController(rootView: NavigationStack { MessageListView(model: model, composer: nil) }
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview()))
         window.isHidden = false
         defer {

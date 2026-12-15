@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import HFRModels
 
-/// The retention choice of the experimental uploader (#1754).
+/// The img3 retention choice (#1754; the app no longer offers it since #1898).
 struct RehostRetentionTests {
     /// FEAT-022 R2: the 23 intervals of img3's own upload form, in its order, after « Sans limite ».
     @Test func theChoicesAreTheHostFormsIntervalsInItsOrder() {

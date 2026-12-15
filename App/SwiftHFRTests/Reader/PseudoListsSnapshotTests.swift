@@ -48,7 +48,7 @@ struct PseudoListsSnapshotTests {
             return page
         }
         let settings = ReaderSettings.live(
-            store: InMemorySettingsStore(), isOnWiFi: { true }, pseudo: "moi", pseudoLists: { snapshot.current }
+            store: InMemorySettingsStore(), pseudo: "moi", pseudoLists: { snapshot.current }
         )
         let model = TopicReaderModel(
             target: ReaderTarget(source: .topic(readerTopic), page: 1), title: "Sujet",
@@ -69,7 +69,7 @@ struct PseudoListsSnapshotTests {
             return page
         }
         let settings = ReaderSettings.live(
-            store: InMemorySettingsStore(), isOnWiFi: { true }, pseudo: "moi", pseudoLists: { snapshot.current }
+            store: InMemorySettingsStore(), pseudo: "moi", pseudoLists: { snapshot.current }
         )
         let model = TopicReaderModel(
             target: ReaderTarget(source: .topic(readerTopic), page: 1), title: "Sujet",

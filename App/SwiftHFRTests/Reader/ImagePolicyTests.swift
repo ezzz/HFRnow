@@ -58,15 +58,4 @@ struct ImagePolicyTests {
         #expect(ImageDecision(origin: .thirdParty, autoLoadsThirdParty: false, tapped: true) == .load)
         #expect(ImageDecision(origin: .thirdParty, autoLoadsThirdParty: true) == .load)
     }
-
-    @Test func theImageModeFollowsTheSettingAndTheNetwork() {
-        #expect(ImageAutoLoad(setting: nil) == .always)
-        #expect(ImageAutoLoad(setting: .wifiOnly) == .onWiFi)
-        #expect(ImageAutoLoad(setting: .never) == .onTap)
-        #expect(ImageAutoLoad(setting: .always) == .always)
-        #expect(ImageAutoLoad.onWiFi.loadsThirdPartyImages(onWiFi: true))
-        #expect(!ImageAutoLoad.onWiFi.loadsThirdPartyImages(onWiFi: false))
-        #expect(!ImageAutoLoad.onTap.loadsThirdPartyImages(onWiFi: true))
-        #expect(ImageAutoLoad.always.loadsThirdPartyImages(onWiFi: false))
-    }
 }

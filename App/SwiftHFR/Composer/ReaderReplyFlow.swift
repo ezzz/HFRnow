@@ -2,9 +2,8 @@ import HFRModels
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: reply action, composer sheet) and HFRswift/Swift/AnswerView.swift
-// (AnswerView, "Répondre" title) @ 2440d79. Differences: HFR's own confirmation shown above the page; on an iPhone with « Composer
-// moderne » on, the composer is a bar docked at the bottom of the page instead of legacy's full-screen cover, which the option off
-// keeps (#853, #855, `ComposerPlacement`, GAP-653).
+// (AnswerView, "Répondre" title) @ 2440d79. Differences: HFR's own confirmation shown above the page; legacy's full-screen cover
+// on an iPhone, a sheet on an iPad (#855, `ComposerPlacement`).
 /// The reader's reply entry (LOT-084): the composer (`ReaderComposerPresenter`), and HFR's confirmation above the page once a reply
 /// is confirmed.
 /// The "Répondre" button is in the reader's bottom bar (`ReaderPageControls`, LOT-186), as legacy's was.
@@ -37,13 +36,11 @@ struct ReaderReplyFlow: ViewModifier {
                 }
                 reply = ReplyComposerModel(target: target, services: composer, quote: taken.quote)
             }
-            // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet by `ReaderComposerPresenter`, which docks it on the
-            // keyboard with the option on (#853) and, with it off, shows legacy's full-screen cover on an iPhone (#855), a sheet
-            // on an iPad.
+            // Legacy's full-screen cover on an iPhone (#855), a sheet on an iPad.
             .modifier(ReaderComposerPresenter(composer: $reply) { _, reason in
                 Task { await model.composerDidClose(reason) }
             })
-            // The page under the composer scrolls but ignores its taps while it is open (#653). `initial`: a view rebuilt over a
+            // The page under the composer ignores its taps while it is open (#653). `initial`: a view rebuilt over a
             // kept model (a fold or unfold swaps the roots) starts with no composer, and must free the slot the old one held.
             .onChange(of: reply != nil, initial: true) { _, isOpen in model.composer(.reply, isOpen: isOpen) }
     }

@@ -180,21 +180,18 @@ final class AuthorMenuFlow {
     }
 }
 
-/// The MP composer of the author menu (docked on an iPhone, a sheet on an iPad: `ReaderComposerPresenter`); its close reason
+/// The MP composer of the author menu (legacy's cover on an iPhone, a sheet on an iPad: `ReaderComposerPresenter`); its close reason
 /// becomes the reader's confirmation.
 struct ReaderAuthorMenuSheet: ViewModifier {
     @Bindable var flow: AuthorMenuFlow
     let model: TopicReaderModel
 
     func body(content: Content) -> some View {
-        // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet by `ReaderComposerPresenter`, which docks it on the
-        // keyboard with the option on (#853) and, with it off, shows legacy's full-screen cover on an iPhone (#855), a sheet
-        // on an iPad.
         content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in
             guard let text = PrivateMessageFeedback.text(for: reason) else { return }
             model.showMenuFeedback(text) // the toast announces itself
         })
-        // The page under the composer scrolls but ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
+        // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
         // view (a fold) no longer holds, as `ReaderReplyFlow`.
         .onChange(of: flow.newMessage != nil, initial: true) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
     }

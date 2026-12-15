@@ -38,7 +38,7 @@ struct FilteredPostsMenuModelTests {
         var services = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
             settings: .live(
-                store: InMemorySettingsStore(), isOnWiFi: { true }, pseudo: account, pseudoLists: { snapshot.current }
+                store: InMemorySettingsStore(), pseudo: account, pseudoLists: { snapshot.current }
             ),
             profiles: FakeUserProfiles([])
         )

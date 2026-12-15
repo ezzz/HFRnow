@@ -1,5 +1,6 @@
 import Foundation
 import HFRModels
+import HFRNetwork
 import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
@@ -11,6 +12,16 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ForumSearchKeystrokeHostedTests {
+    private static func readerServices() -> ReaderServices {
+        ReaderServices(
+            imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
+            settings: ReaderSettings(
+                autoLoadsThirdPartyImages: { false }, renderOptions: { ReaderRenderOptions() }, swipesPages: { false }
+            ),
+            profiles: FakeUserProfiles([])
+        )
+    }
+
     private static func settle(frames: Int = 10) async {
         for _ in 0..<frames { try? await Task.sleep(for: .milliseconds(17)) }
     }
@@ -20,9 +31,8 @@ struct ForumSearchKeystrokeHostedTests {
         let model = ForumSearchModel(source: FakeSearchSource())
         let forums = ForumListModel(dataSource: FakeDataSource())
         let root = NavigationStack {
-            ForumSearchView(model: model, forums: forums, reader: DuoComposerHost.readerServices(), composer: nil)
+            ForumSearchView(model: model, forums: forums, reader: Self.readerServices(), composer: nil)
         }
-        .environment(ExperimentalSettings(store: InMemorySettingsStore()))
         .environment(AccountsModel.preview())
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

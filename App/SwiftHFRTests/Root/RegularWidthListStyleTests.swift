@@ -175,11 +175,10 @@ struct RegularWidthListStyleTests {
         }
     }
 
-    /// #1107: the dense look draws its rows on a clear background, which would hide the list's own selection in an iPad
-    /// column; the selected topic keeps a highlight there.
-    @Test func denseLookKeepsTheSelectedTopicHighlighted() async throws {
+    /// #1107: a row background would hide the list's own selection in an iPad column; the selected topic keeps a highlight there.
+    @Test func theSelectedTopicStaysHighlightedInAColumn() async throws {
         let model = rootModel(favorites: [topicSummary(1), topicSummary(2)])
-        let window = try denseRoot(model)
+        let window = try padRoot(model)
         defer { window.isHidden = true }
         model.selectedDestination = .tab(.favorites)
         await until(every: .milliseconds(50)) {
@@ -191,13 +190,13 @@ struct RegularWidthListStyleTests {
     }
 
     /// #1107, #1572: the same in Messages, whose rows are equatable views too (#1510).
-    @Test func denseLookKeepsTheSelectedConversationHighlighted() async throws {
+    @Test func theSelectedConversationStaysHighlightedInAColumn() async throws {
         let source = FakePrivateMessages()
         source.handler = { _ in
             PrivateMessageListPage(threads: [messageThread(1), messageThread(2)], navigation: PageNavigation(current: 1, last: 1))
         }
         let model = rootModel(messages: source)
-        let window = try denseRoot(model)
+        let window = try padRoot(model)
         defer { window.isHidden = true }
         model.selectedDestination = .tab(.messages)
         await until(every: .milliseconds(50)) {
@@ -208,16 +207,13 @@ struct RegularWidthListStyleTests {
         await expectSelectedRowHighlighted(in: window)
     }
 
-    /// The iPad root of `model` in a window, with the dense look on (light appearance).
-    private func denseRoot(_ model: RootModel) throws -> UIWindow {
+    /// The iPad root of `model` in a window (light appearance).
+    private func padRoot(_ model: RootModel) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
-        let experimentalStore = InMemorySettingsStore()
-        experimentalStore.set(true, for: SettingKey.experimentalDenseRows)
         let host = UIHostingController(rootView: RootSidebarView(
             model: model, environment: AppEnvironment.make(session: HFRSession(), accountName: nil)
         )
-        .environment(makeModel(store: InMemoryCredentialStore()))
-        .environment(ExperimentalSettings(store: experimentalStore)))
+        .environment(makeModel(store: InMemoryCredentialStore())))
         host.overrideUserInterfaceStyle = .light
         host.traitOverrides.horizontalSizeClass = .regular
         host.traitOverrides.verticalSizeClass = .regular

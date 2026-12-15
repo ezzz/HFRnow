@@ -36,7 +36,7 @@ enum TopicRowCues {
         return unreadPages(topic)
     }
 
-    /// Whether the row says « Non lu » (VoiceOver, the dense row's dot): a forum row by its marker, a flags or favourites row by its
+    /// Whether the row says « Non lu » (VoiceOver): a forum row by its marker, a flags or favourites row by its
     /// flag link, the rule of « Non lus » and of the title weight (`FavoritesPresentation.isUnread`, #1827); `markedRead` clears it.
     static func announcesUnread(_ topic: TopicSummary, markedRead: Bool) -> Bool {
         guard !markedRead else { return false }
@@ -60,7 +60,7 @@ enum TopicRowCues {
         return topic.isPoll ? "Sondage, \(page)" : page.prefix(1).uppercased() + page.dropFirst()
     }
 
-    /// Spoken name of a flag colour, for the row that shows it only as a tint (the dense row's icon said the same words).
+    /// Spoken name of a flag colour, for the row that shows it only as a tint.
     static func flagLabel(_ flag: TopicFlag?) -> String? {
         switch flag {
         case .yellow: "Favori"

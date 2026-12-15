@@ -134,12 +134,9 @@ struct CaptureComposerTests {
         #expect(!(uploader is RehostClient))
         let jpeg = Data([0xFF, 0xD8, 0xFF, 0xD9])
         await #expect(throws: RehostError.notConfigured) { try await uploader.upload(jpeg: jpeg) }
-        await #expect(throws: RehostError.notConfigured) { try await uploader.upload(jpeg: jpeg, retention: .unlimited) }
-        let link = try #require(RehostDeleteLink("https://images.example/image/abc/delete/token", host: "images.example"))
-        #expect(await uploader.delete(link, of: try Self.url("https://images.example/abc.jpg")) == .refused)
     }
 
-    /// No thumbnail host, an empty history in memory and delete links in memory: the panel never downloads nor reads the Keychain.
+    /// No thumbnail host and an empty history in memory: the panel never downloads nor reads the device's history.
     @Test func theImagePanelKeepsNothingOfTheDevice() async throws {
         let upload = try Self.composer().imageUpload
         #expect(upload.thumbnailHost == nil)
@@ -147,7 +144,6 @@ struct CaptureComposerTests {
         #expect((upload.history as? LiveImageUploadHistory)?.store !== ImageUploadServices.liveHistory.store)
         let stored = await upload.history.load()
         #expect(stored.images.isEmpty && !stored.isUnreadable)
-        #expect(upload.deleteLinks is InMemoryUploadDeleteLinks)
     }
 
     /// Accepting notice N1, choosing a link mode or a maximum dimension in a capture leaves the device's defaults as they were, so a

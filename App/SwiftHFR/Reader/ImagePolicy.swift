@@ -128,36 +128,6 @@ enum ImagePolicy {
     }
 }
 
-/// When third-party images load by themselves: policy C, point 2. Always, unless Réglages › Expérimental › « Chargement des
-/// images » (#902) asks for another mode (`ImageLoadingChoice`).
-enum ImageAutoLoad: Equatable, Sendable {
-    /// Third-party images wait for a tap.
-    case onTap
-    /// Third-party images load by themselves on Wi-Fi (or Ethernet), on tap otherwise.
-    case onWiFi
-    /// Third-party images load by themselves.
-    case always
-
-    /// The mode for a stored setting value; nil (no value stored yet) gives the default, always.
-    /// Legacy's "never" becomes the tap-to-load placeholder.
-    init(setting: ImageDisplayMode?) {
-        switch setting {
-        case .always, nil: self = .always
-        case .never: self = .onTap
-        case .wifiOnly: self = .onWiFi
-        }
-    }
-
-    /// Whether a third-party image loads without a tap, given the current network.
-    func loadsThirdPartyImages(onWiFi: Bool) -> Bool {
-        switch self {
-        case .onTap: false
-        case .onWiFi: onWiFi
-        case .always: true
-        }
-    }
-}
-
 /// What the page does with one image.
 enum ImageDecision: String, Equatable, Sendable {
     /// Request it now (through the cookie-less client).
