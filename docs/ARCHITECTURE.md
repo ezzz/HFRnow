@@ -57,7 +57,7 @@ One definition of a row, a separator and a state tint, so no screen draws its ow
 
 - **Native lists** (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts, profile): one explicit `List` style, set only by `listLook()` (`App/SwiftHFR/Common/ListLook.swift`: the inset-grouped card), with system separators and system background colours. A row's state (unread, super favourite, flag, selection) goes through `RowTint`, always with a dot or a text cue too. Insets, avatar size and density come from `ListDensity` only.
 - **Held by a test**: `ListLookSourceTests` fails a `List` that does not call `listLook()` (the sidebar and the sheet forms are on its allowlist, with their reason) and any `.listStyle(` outside `ListLook.swift`.
-- **Reader**: the separator between messages is one token, `--separator-strong` (derived from `--text` and `--background` in `reader.css`), so light, dark, OLED, classic and the dark-brightness slider inherit it. There is no alternating tint since #1210 (legacy has none).
+- **Reader**: one stylesheet, `reader.css`, legacy's (#1832, #1902). The rule between messages is legacy's: the header's own 1 px top border in `--color-text2` (`style-liste-light.css:153-160` @ `87fe0d1c`), one token for light and dark. There is no alternating tint since #1210 (legacy has none).
 
 ## Why this shape
 

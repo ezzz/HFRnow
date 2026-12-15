@@ -11,7 +11,7 @@ The dark theme gets a choice of depth: the colours the app always had, a near-bl
 - (Removed by #1900, with the style.) Only the dark theme changes. In light mode, every colour is what it was before this lot; **Standard** keeps the reader's palette of that time until #1210 gave it legacy's grey (#2E2F33).
 - (Removed by #1900, with the style.) Plus sombre / Noir OLED painted the screen background of every list and form (iPad split-view columns included, and the reader's page, quotes and image placeholders) in #0B0B0C / #000000. Rows and cards keep the system's raised colour.
 - The brightness slider (LOT-121) still scales the reader's dark surfaces (on top of the chosen style until #1900); at 0 % they are black.
-- Separators: the reader's message rule is #568's token (`--separator-strong`; its alternating `--surface-alt` is gone, #1210), derived from the text and background colours, so they follow the background; there is no second separator setting. Native list separators are the system's hairline.
+- (Removed by #1902: #568's derived rule below each message, `--separator-strong`.) Separators: the reader's message rule is legacy's, the header's own 1 px top border in `--color-text2` (`style-liste-light.css:153-160` @ 87fe0d1c); there is no second separator setting. Native list separators are the system's hairline.
 - Live: a change applies at once to every screen and to the open reader, no reload.
 
 ## HFR facts

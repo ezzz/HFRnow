@@ -366,6 +366,52 @@
       ]
     },
     {
+      "issue": 1902,
+      "reason": "The reader's second sheet (reader-legacy.css over reader.css) and the rules it overrode: the « Nouveau » chip, the toned-down own-post bar, the rule below each message (parity reset: legacy @ 87fe0d1c loads one sheet, style-liste-light.css, ObjCTopicHTMLRenderer.m:28, with 8 variables per style, MessagesView.swift:1822-1838; now folded into reader.css); and the theme and icon contribution rules (THEMES.md « Submitting a theme », ICONS.md « orange-hfr » and its style rules, CONTRIBUTING's « Proposing a theme or an app icon? »)",
+      "paths": [
+        "App/SwiftHFR/Reader/Resources/reader-legacy.css"
+      ],
+      "patterns": [
+        {
+          "regex": "^(?!.*[Rr]emoved by #).*reader-legacy",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/*.css",
+            "App/*.js",
+            "App/README.md",
+            "docs/THEMES.md",
+            "docs/ARCHITECTURE.md",
+            "AGENTS.md",
+            "docs/lots/*.md",
+            "docs/features/*.md"
+          ]
+        },
+        {
+          "regex": "data-app-theme|--me-bar\\b|--separator-strong\\b|--rule-strength\\b|--fs-70\\b|content: \"Nouveau\"",
+          "files": [
+            "App/*.css",
+            "App/*.js"
+          ]
+        },
+        {
+          "regex": "^(?!.*[Rr]emoved by #).*(--separator-strong|--me-bar|--rule-strength)\\b",
+          "files": [
+            "docs/lots/*.md",
+            "docs/features/*.md"
+          ]
+        },
+        {
+          "regex": "Submitting a theme|Proposing a theme|`orange-hfr`|## [0-9]+\\. Style rules",
+          "files": [
+            "docs/THEMES.md",
+            "docs/ICONS.md",
+            "CONTRIBUTING.md",
+            "README.md"
+          ]
+        }
+      ]
+    },
+    {
       "issue": 1903,
       "reason": "Réglages is legacy's (HFRswift/Swift/AppSettingsView.swift:374-596 @ 87fe0d1c): no « Affichage » section, no « Afficher les sections repliées et vides » row, no style preview, no « Vidéos » picker (the reader leaves video links plain), no text-size slider (legacy's picker on text_size_scale), no « Notifications » switch, check interval or permission alerts in Notifications MP, no iCloud Keychain account sync (« Comptes ») and no app lock (« Sécurité »); their keys are ignored on read",
       "paths": [
