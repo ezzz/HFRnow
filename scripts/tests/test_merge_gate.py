@@ -462,12 +462,6 @@ class PRKindTests(unittest.TestCase):
         rows = self.rows("Bumps x from 1 to 2.", comments=[{"body": verdict(X), "created_at": "t"}])
         self.assertEqual(self.missing(rows), {"PR body lines"})
 
-    def test_ledger_paths_match_ledger_py(self):
-        source = (ROOT / "tooling" / "docs" / "ledger.py").read_text(encoding="utf-8")
-        for name in ("LEDGER_FILES", "LEDGER_DIRS"):
-            value = getattr(gate, name)
-            self.assertIn(f"{name} = {tuple(value)!r}".replace('"', "'"), source)
-        self.assertIn(f"BRANCH_PREFIX = '{gate.LEDGER_BRANCH}'", source)
 
 if __name__ == "__main__":
     unittest.main()

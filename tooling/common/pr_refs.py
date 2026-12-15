@@ -1,7 +1,7 @@
-"""The `Closes #N` / `Refs #N` lines of a PR body: one grammar for the claim check, the sweep and the ledger (#1198).
+"""The `Closes #N` / `Refs #N` lines of a PR body: one grammar for the claim check and the sweep (#1198).
 
-Imported by `scripts/issue_claims.py`, `tooling/roadmap/hygiene.py` and `tooling/docs/ledger.py`, so a body the
-Issue and claim check accepts is one the sweep closes and the ledger folds.
+Imported by `scripts/issue_claims.py` and `tooling/roadmap/hygiene.py`, so a body the
+Issue and claim check accepts is one the sweep closes.
 
 Grammar (AGENTS.md §8 writes the line as `Closes #N`): a reference starts a line, after optional decoration (list
 marker, quote, bold or code marks, a `LOT-XXX ·` prefix), with a closing keyword (`close`, `closes`, `closed`, `fix`,

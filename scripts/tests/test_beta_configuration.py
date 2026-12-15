@@ -2,10 +2,9 @@
 
 The beta must get its own bundle id and display name from App/Config/Beta.xcconfig while Debug and Release keep
 hfrplus.red.super: a target-level setting in project.pbxproj would silently win over the xcconfig, so these tests read
-the project file itself. They also check the release script's argument rules that run before any build.
+the project file itself.
 """
 import re
-import subprocess
 import unittest
 from pathlib import Path
 
@@ -13,7 +12,6 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 PROJECT = ROOT / "App/SwiftHFR.xcodeproj/project.pbxproj"
 SCHEMES = ROOT / "App/SwiftHFR.xcodeproj/xcshareddata/xcschemes"
 BETA_XCCONFIG = ROOT / "App/Config/Beta.xcconfig"
-SCRIPT = ROOT / "scripts/release-testflight.sh"
 APP_TARGET_LIST = "Build configuration list for PBXNativeTarget \"SwiftHFR\""
 
 
@@ -81,29 +79,6 @@ class BetaConfigurationTests(unittest.TestCase):
         default = (SCHEMES / "SwiftHFR.xcscheme").read_text(encoding="utf-8")
         self.assertRegex(default, r"<ArchiveAction\s+buildConfiguration = \"Release\"")
 
-
-class ReleaseScriptBetaArgumentsTests(unittest.TestCase):
-    def run_script(self, *args: str) -> subprocess.CompletedProcess:
-        # An invalid signing style stops the script right after its settings are read, before any git or xcodebuild call.
-        env = {"PATH": "/usr/bin:/bin", "NO_COLOR": "1", "HOME": "/nonexistent", "HFR_SIGNING_STYLE": "invalid"}
-        return subprocess.run(["bash", str(SCRIPT), *args], capture_output=True, text=True, check=False, env=env)
-
-    def test_beta_build_must_be_an_integer(self):
-        result = self.run_script("--beta", "--version", "5.0", "--build", "1.2", "--dry-run")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("--build must be a positive integer with --beta", result.stderr)
-
-    def test_store_build_is_still_required_without_beta(self):
-        result = self.run_script("--version", "5.0", "--dry-run")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("--build is required", result.stderr)
-
-    def test_beta_skips_the_legacy_floor(self):
-        store = self.run_script("--version", "1.0", "--build", "1", "--dry-run")
-        self.assertIn("does not exceed the legacy floor", store.stderr)
-        beta = self.run_script("--beta", "--version", "1.0", "--dry-run")
-        self.assertIn("Beta hfrplus-swift.red.super, version 1.0", beta.stdout)
-        self.assertIn("HFR_SIGNING_STYLE must be manual or automatic", beta.stderr)
 
 if __name__ == "__main__":
     unittest.main()

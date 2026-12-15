@@ -1,7 +1,7 @@
 name: Archive ezzz/HFRnow tracker
 
 # francoisgn/ios-app_SwiftHFR keeps a full copy of the SwiftHFR project (ADR 0010):
-# - master: the commits of ezzz/HFRnow dev-swift (mirror-from-ezzz.yml);
+# - master: the commits of ezzz/HFRnow dev-swift, as last copied there;
 # - tracker-archive (orphan branch, no workflows in it): every issue and every dev-swift PR, with
 #   comments and reviews (JSON + Markdown), and the head commits of each PR as git bundles
 #   (heads/pr-NNNN-<sha>.bundle), so fork commits survive.
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      # The deploy key of mirror-from-ezzz.yml: it can push to this mirror only.
+      # The repository's deploy key: it can push to this copy only.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master

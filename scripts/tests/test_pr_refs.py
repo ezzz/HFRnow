@@ -1,4 +1,4 @@
-"""One grammar for the `Closes #N` / `Refs #N` lines of a PR body (#1198): the claim check, the sweep and the ledger agree."""
+"""One grammar for the `Closes #N` / `Refs #N` lines of a PR body (#1198): the claim check and the sweep agree."""
 import sys
 import unittest
 from pathlib import Path
@@ -6,14 +6,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tooling" / "roadmap"))
-sys.path.insert(0, str(ROOT / "tooling" / "docs"))
 sys.path.insert(0, str(ROOT / "tooling" / "common"))
 
 import pr_refs  # noqa: E402
 import issue_claims  # noqa: E402
-import ledger  # noqa: E402
-
-PR = 999  # the ledger falls back to the PR number when the body names no issue
 
 # body -> (issues the PR closes, issues it links: what the claim check requires)
 BODIES = {
@@ -63,8 +59,6 @@ class PrRefsAgreeTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertEqual(issue_claims.linked_issues(body), linked, "claim check")
                 self.assertEqual(pr_refs.closing_issues(body), closes, "sweep: closes")
-                primary = linked[0] if linked else PR
-                self.assertEqual(ledger.issue_number(body, PR), primary, "ledger")
 
 
 if __name__ == "__main__":

@@ -3,8 +3,7 @@
 // `hfrplus.red.super` (Debug and Release keep that id). Same pattern as legacy's separate `hfrplus-legacy.red.super`
 // (SuperHFRplus.xcodeproj/project.pbxproj:6345,6410 @ 87fe0d1c).
 // The target's Beta configuration sets neither PRODUCT_BUNDLE_IDENTIFIER nor INFOPLIST_KEY_CFBundleDisplayName, so these
-// values apply (a target setting would win over this file). CURRENT_PROJECT_VERSION and MARKETING_VERSION come from
-// scripts/release-testflight.sh --beta as build-time overrides.
+// values apply (a target setting would win over this file).
 #include "Shared.xcconfig"
 
 PRODUCT_BUNDLE_IDENTIFIER = hfrplus-swift.red.super

@@ -24,7 +24,7 @@ xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
   -destination 'platform=iOS Simulator,OS=27.0,name=iPhone 18 Pro' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
 
-The same on an iOS 26 simulator (`OS=26.4`, the runtime CI downloads: the first run confirms it exists; the minimum itself is 26.0 and a device that runtime offers): CI's `iOS 26 smoke` workflow does it for a subset (see CONTRIBUTING); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
+The same on an iOS 26 simulator (`OS=26.4`; the minimum itself is 26.0); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
 
 `-parallel-testing-enabled NO` overrides the scheme's `parallelizable = "YES"` (added by #717), as CI does: with simulator clones, model tests took 270-360 s each and web-view tests timed out on the runner (#801).
 
@@ -34,10 +34,8 @@ A dependency change in `HFRKit` re-resolves and commits this project's `Package.
 xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj
 ```
 
-Release to TestFlight (maintainer's Mac): `scripts/release-testflight.sh --version X.Y --build N --dry-run`, then `--upload`
-([LOT-161](../docs/lots/LOT-161-release-pipeline.md); credentials stay outside the repository). The internal beta is the
-configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`: bundle id `hfrplus-swift.red.super`, display
-name « SwiftHFR β »), released with `scripts/release-testflight.sh --beta`; Debug and Release keep `hfrplus.red.super`.
+The internal beta is the configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`: bundle id
+`hfrplus-swift.red.super`, display name « SwiftHFR β »); Debug and Release keep `hfrplus.red.super`.
 
 Signing is automatic with the team `QMG83DG7YP` and bundle id `hfrplus.red.super`; a device build needs that team's account in Xcode. Never commit certificates, profiles or `xcuserdata/`.
 
