@@ -13,7 +13,7 @@ Source: the operator's requests of 2026-10-28 and the decisions taken that day, 
 - « Teinte d'accent »: the hue slider, 0 to 1, its value with two decimals (`:437-446`; default 190/360, `:16`), writing both accents;
 - « Luminosité du thème sombre »: 0 to 150 %, shown as a percent (`theme_night_brightness`, default 1.0, `:17-18`, `:448-464`).
 
-Legacy puts the section right after « Général » (`body`, `:587-589`); SwiftHFR puts it after « Affichage », the display rows #1686 moved out of « Général ». The sliders apply on release (#1211).
+Legacy puts the section right after « Général » (`body`, `:587-589`), and so does SwiftHFR (the « Affichage » section of #1686 is gone since #1903). The sliders apply on release (#1211).
 
 Removed by #1900 (parity reset, #1911): the theme gallery and its screen (Swift, Rétro 5250, OG clair, OG gris), the appearance tiles (#1213), « Style du thème sombre » (Standard / Plus sombre / Noir OLED, LOT-122) and « Style du thème clair » (Blanc / Doux, #1213; already hidden by #1842). Their keys, `theme_id`, `theme_dark_style` and `theme_light_style`, are no longer read: a store an earlier build wrote keeps them, nothing reads them, and the app shows legacy's look whatever they hold. The « OG clair » default of #1663 went with them.
 

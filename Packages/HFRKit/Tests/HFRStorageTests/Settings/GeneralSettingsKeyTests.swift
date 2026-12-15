@@ -37,16 +37,15 @@ import Testing
         #expect(legacy.value(for: SettingKey.opensLinksInDefaultBrowser))
     }
 
-    @Test func textSizePercentDefaultsClampsAndFallsBackToTheLegacyScale() {
-        #expect(SettingKey.textSizePercent(from: InMemorySettingsStore()) == 100)
-        let legacy = InMemorySettingsStore(["text_size_scale": .int(120)])
-        #expect(SettingKey.textSizePercent(from: legacy) == 120)
+    /// #1903: « Taille du texte » is legacy's four-choice picker again (`AppSettingsView.swift:394-398` @ 87fe0d1c). The slider's
+    /// `text_size_percent` is no setting any more: a stored value is ignored, `text_size_scale` is read, an unknown scale is 100.
+    @Test func textSizeIsLegacysScaleAndTheRemovedPercentKeyIsIgnored() {
+        #expect(!SettingKey.allKeys.contains("text_size_percent"))
+        #expect(InMemorySettingsStore().value(for: SettingKey.textSizeScale) == .percent100)
         let stored = InMemorySettingsStore(["text_size_scale": .int(120), "text_size_percent": .int(85)])
-        #expect(SettingKey.textSizePercent(from: stored) == 85)
-        let low = InMemorySettingsStore(["text_size_percent": .int(10)])
-        #expect(SettingKey.textSizePercent(from: low) == 70)
-        let high = InMemorySettingsStore(["text_size_percent": .string("999")])
-        #expect(SettingKey.textSizePercent(from: high) == 130)
+        #expect(stored.value(for: SettingKey.textSizeScale) == .percent120)
+        #expect(InMemorySettingsStore(["text_size_scale": .int(85)]).value(for: SettingKey.textSizeScale) == .percent100)
+        #expect(InMemorySettingsStore(["text_size_percent": .int(70)]).value(for: SettingKey.textSizeScale) == .percent100)
     }
 }
 
@@ -103,11 +102,12 @@ import Testing
     }
 }
 
-/// The key LOT-086 added: legacy's raw values. The default is `forum` since #1016; only an absent key takes it.
+/// The key LOT-086 added: legacy's raw values and legacy's default, `quick` (`Common.swift:261-263` @ 87fe0d1c; #1903 undid the
+/// `forum` default of #1016); only an absent key takes it.
 @Suite struct ReplyButtonBehaviorKeyTests {
-    @Test func absentReadsAsForumAndRoundTripsLegacyValues() {
+    @Test func absentReadsAsQuickAndRoundTripsLegacyValues() {
         let store = InMemorySettingsStore()
-        #expect(store.value(for: SettingKey.replyButtonBehavior) == .forum)
+        #expect(store.value(for: SettingKey.replyButtonBehavior) == .quick)
         for (raw, behavior) in [("forum", ReplyButtonBehavior.forum), ("hidden", .hidden), ("quick", .quick)] {
             store.set(behavior, for: SettingKey.replyButtonBehavior)
             #expect(store.rawValue(forKey: "reply_button_behavior") == .string(raw))
@@ -120,24 +120,24 @@ import Testing
         store.setRawValue(.string("forum"), forKey: "reply_button_behavior")
         #expect(store.value(for: SettingKey.replyButtonBehavior) == .forum)
         store.setRawValue(.string("nonsense"), forKey: "reply_button_behavior")
-        #expect(store.value(for: SettingKey.replyButtonBehavior) == .forum)
+        #expect(store.value(for: SettingKey.replyButtonBehavior) == .quick)
     }
 
-    /// #1016: a member who chose another value keeps it; a stored `quick` is not "never set".
+    /// A member who chose a value keeps it; a stored `forum` (the default of #1016 to #1903) is not "never set".
     @Test(arguments: [("quick", ReplyButtonBehavior.quick), ("hidden", .hidden), ("forum", .forum)])
     func aStoredValueIsKeptWhateverTheDefault(raw: String, expected: ReplyButtonBehavior) {
         let store = InMemorySettingsStore(["reply_button_behavior": .string(raw)])
         #expect(store.value(for: SettingKey.replyButtonBehavior) == expected)
     }
 
-    /// The normalizer run at launch neither writes nor drops the key, so an absent one stays absent (and reads `forum`).
+    /// The normalizer run at launch neither writes nor drops the key, so an absent one stays absent (and reads `quick`).
     @Test func theLaunchNormalizerLeavesTheKeyAlone() {
         let absent = InMemorySettingsStore()
         LegacySettingsNormalizer.run(on: absent)
         #expect(absent.rawValue(forKey: "reply_button_behavior") == nil)
-        #expect(absent.value(for: SettingKey.replyButtonBehavior) == .forum)
-        let quick = InMemorySettingsStore(["reply_button_behavior": .string("quick")])
-        LegacySettingsNormalizer.run(on: quick)
-        #expect(quick.value(for: SettingKey.replyButtonBehavior) == .quick)
+        #expect(absent.value(for: SettingKey.replyButtonBehavior) == .quick)
+        let forum = InMemorySettingsStore(["reply_button_behavior": .string("forum")])
+        LegacySettingsNormalizer.run(on: forum)
+        #expect(forum.value(for: SettingKey.replyButtonBehavior) == .forum)
     }
 }

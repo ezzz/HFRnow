@@ -50,12 +50,10 @@ struct MPNotificationRoutingTests {
         #expect(router.consume() == nil)
     }
 
-    @Test("The earliest date of the next check is the chosen interval after now; Jamais schedules nothing")
+    @Test("The earliest date of the next check is legacy's 60 s after now (`MPBackgroundService.swift:37` @ 87fe0d1c, #1903)")
     func schedule() {
         let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
-        #expect(MPBackgroundScheduler.earliestBeginDate(for: .thirtyMinutes, now: now) == now.addingTimeInterval(1800))
-        #expect(MPBackgroundScheduler.earliestBeginDate(for: .fourHours, now: now) == now.addingTimeInterval(14_400))
-        #expect(MPBackgroundScheduler.earliestBeginDate(for: .never, now: now) == nil)
+        #expect(MPBackgroundScheduler.earliestBeginDate(now: now) == now.addingTimeInterval(60))
         #expect(MPBackgroundScheduler.taskIdentifier == "com.hfrplus.refresh_mp")
     }
 }

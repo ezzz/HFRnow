@@ -5,7 +5,8 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// LOT-140: the background check, from the setting to the notifications and the badge (spec "Check").
+/// LOT-140: the background check, from the forum to the notifications and the badge (spec "Check"). As legacy, there is no
+/// interval or « Notifications » setting since #1903.
 struct MPBackgroundCheckTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
     private static let account = Account(pseudo: "fakeuser", isMain: true)
@@ -40,15 +41,17 @@ struct MPBackgroundCheckTests {
         return outcomes
     }
 
-    @Test("Jamais: nothing is read, recorded or shown")
-    func disabled() async {
-        let settings = InMemorySettingsStore()
-        settings.set(.never, for: SettingKey.mpCheckInterval)
-        let ready = ready([MPForumReading(count: 1, page: mpPage(unread: [1]))], settings: settings)
-        #expect(await ready.check.run(now: Self.start) == .disabled)
-        #expect(ready.forum.reads.isEmpty)
-        #expect(await ready.ledger.ledger(for: "fakeuser").lastCheck == nil)
-        #expect(await ready.delivery.badges.isEmpty)
+    /// #1903: what an earlier build stored under `mp_check_interval` and `mp_notifications_enabled` changes nothing: the check
+    /// runs and notifies.
+    @Test("The removed interval and « Notifications » keys are ignored")
+    func removedKeysAreIgnored() async {
+        let settings = InMemorySettingsStore(["mp_check_interval": .int(0), "mp_notifications_enabled": .bool(false)])
+        let ready = ready([
+            MPForumReading(count: 1, page: mpPage(unread: [10], read: [11])),
+            MPForumReading(count: 2, page: mpPage(unread: [11, 10]))
+        ], settings: settings)
+        #expect(await run(ready, times: 2) == [.checked(notifications: 0), .checked(notifications: 1)])
+        #expect(await ready.delivery.delivered.map(\.topic) == [11])
     }
 
     @Test("No stored account, or a store that cannot be read: nothing is read")
@@ -67,15 +70,13 @@ struct MPBackgroundCheckTests {
         #expect(forum.reads.isEmpty)
     }
 
-    @Test("A check sooner than the interval less one minute of slack reads nothing; one past it does (the ledger's guard)")
-    func interval() async {
+    @Test("No minimum between two checks, as legacy: each one reads the forum and stamps the ledger")
+    func noInterval() async {
         let ready = ready([MPForumReading(count: 0, page: mpPage(unread: [])), MPForumReading(count: 0, page: mpPage(unread: []))])
         #expect(await ready.check.run(now: Self.start) == .checked(notifications: 0))
-        #expect(await ready.check.run(now: Self.start.addingTimeInterval(1739)) == .notDue)
-        #expect(ready.forum.reads == ["fakeuser"])
-        // iOS launching the task right at its earliest date, computed just before the previous check stamped its time.
-        #expect(await ready.check.run(now: Self.start.addingTimeInterval(1740)) == .checked(notifications: 0))
+        #expect(await ready.check.run(now: Self.start.addingTimeInterval(1)) == .checked(notifications: 0))
         #expect(ready.forum.reads == ["fakeuser", "fakeuser"])
+        #expect(await ready.ledger.ledger(for: "fakeuser").lastCheck == Self.start.addingTimeInterval(1))
     }
 
     @Test("No information (logged out, unknown page, expired, failure): no notification, no badge, nothing recorded")
@@ -119,23 +120,6 @@ struct MPBackgroundCheckTests {
         let ready = ready([MPForumReading(count: 3, page: mpPage(unread: [1, 2, 3]))], settings: settings)
         _ = await ready.check.run(now: Self.start)
         #expect(await ready.delivery.badges == [0])
-    }
-
-    @Test("Notifications off (#1060): news is recorded but nothing is shown or withdrawn; the badge still follows the count")
-    func notificationsOff() async {
-        let settings = InMemorySettingsStore()
-        settings.set(false, for: SettingKey.mpNotificationsEnabled)
-        let ready = ready([
-            MPForumReading(count: 1, page: mpPage(unread: [10], read: [11])),
-            MPForumReading(count: 2, page: mpPage(unread: [11, 10])),
-            MPForumReading(count: 3, page: nil)
-        ], settings: settings)
-        #expect(await run(ready, times: 3) == [.checked(notifications: 0), .checked(notifications: 0), .checked(notifications: 0)])
-        #expect(await ready.delivery.delivered.isEmpty)
-        #expect(await ready.delivery.withdrawn.isEmpty)
-        #expect(await ready.delivery.badges == [1, 2, 3])
-        // Recorded as seen: turning notifications on again never shows this news late.
-        #expect(await ready.ledger.ledger(for: "fakeuser").unreadPrivateMessages == 3)
     }
 
     @Test("The list could not be read: the count is recorded; a rise from a recorded count shows the legacy text, opening the list")

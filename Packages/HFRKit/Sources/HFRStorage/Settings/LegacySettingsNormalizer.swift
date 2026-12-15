@@ -2,9 +2,9 @@ import HFRModels
 
 /// One-shot clean-up of values written by the legacy app, run at launch before the first read.
 ///
-/// It only rewrites what the legacy launch code rewrote (E-1): the `auto_theme` clamp, the deprecated theme keys and
-/// the `size_text_topics` to `text_size_scale` migration. It does not force `display_images`, `shake_to_refresh` or the
-/// seasonal theme keys: those had no purpose left.
+/// It rewrites what the legacy launch code rewrote (E-1): the `auto_theme` clamp, the deprecated theme keys and
+/// the `size_text_topics` to `text_size_scale` migration. It also maps the retired `text_size_percent` once (#1903).
+/// It does not force `display_images`, `shake_to_refresh` or the seasonal theme keys: those had no purpose left.
 public enum LegacySettingsNormalizer {
     /// Applies the rules; returns true when something in the store changed.
     @discardableResult
@@ -29,6 +29,17 @@ public enum LegacySettingsNormalizer {
             store.set(closestScale(to: legacySize), for: SettingKey.textSizeScale)
             // Removed so that a later reset of text_size_scale is not undone by the next launch.
             store.removeValue(forKey: SettingKey.legacyTopicTextSizeKey)
+            changed = true
+        }
+
+        if let raw = store.rawValue(forKey: SettingKey.legacyTextSizePercentKey) {
+            // Orchestrator decision (#1921): the retired percent maps once to the nearest legacy step, below 100 is Standard. A
+            // readable percent replaces a stored scale: it is always the newer value (legacy writes the scale as soon as Réglages
+            // appears). An unreadable one is dropped and the scale kept.
+            if let percent = SettingCoercion.int(raw) {
+                store.set(closestScale(to: percent), for: SettingKey.textSizeScale)
+            }
+            store.removeValue(forKey: SettingKey.legacyTextSizePercentKey)
             changed = true
         }
 

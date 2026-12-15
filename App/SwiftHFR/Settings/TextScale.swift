@@ -1,18 +1,17 @@
 import SwiftUI
 import UIKit
 
-// Port of HFRswift/Swift/Common.swift (AppTextSizeScale.scaledUIFont, :265-293) @ 21173e77. Differences: a 70–130 % percentage
-// (step 5) instead of four steps from 100 %, so the text can go below the default; one environment value read by every screen
-// instead of an @AppStorage read per view (LOT-169).
+// Port of HFRswift/Swift/Common.swift (AppTextSizeScale.factor, scaledUIFont, :283-323) @ 87fe0d1c. Differences: one environment
+// value read by every screen instead of an @AppStorage read per view (LOT-169).
 /// The app-wide type scale: a system text style at the current Dynamic Type size, times the in-app percentage.
 ///
-/// The percentage multiplies the system size, so accessibility sizes still grow the text at every slider value. Below 100 %
-/// the result is floored at 11 pt (HIG minimum, #1157).
+/// The percentage multiplies the system size, so accessibility sizes still grow the text at every « Taille du texte » choice.
+/// Below 100 % (no choice gives one since #1903) the result is floored at 11 pt (HIG minimum, #1157).
 struct TextScale: Equatable, Sendable {
     /// 100 %: the system sizes unchanged.
     static let standard = TextScale(percent: 100)
 
-    /// The in-app percentage (`text_size_percent`, 70–130).
+    /// The in-app percentage (`text_size_scale`: 100, 110, 120 or 130).
     let percent: Int
 
     /// The multiplier applied to every system size.

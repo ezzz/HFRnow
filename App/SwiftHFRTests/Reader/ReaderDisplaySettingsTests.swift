@@ -36,12 +36,12 @@ struct ReaderDisplaySettingsTests {
         #expect(!settings.swipesPages())
     }
 
-    @Test func theReplyButtonFollowsTheStoreAndDefaultsToForum() {
+    @Test func theReplyButtonFollowsTheStoreAndDefaultsToQuick() {
         let store = InMemorySettingsStore()
         let settings = ReaderSettings.live(store: store)
-        #expect(settings.replyButton() == .forum)
-        store.set(.quick, for: SettingKey.replyButtonBehavior)
         #expect(settings.replyButton() == .quick)
+        store.set(.forum, for: SettingKey.replyButtonBehavior)
+        #expect(settings.replyButton() == .forum)
         store.set(.hidden, for: SettingKey.replyButtonBehavior)
         #expect(settings.replyButton() == .hidden)
     }

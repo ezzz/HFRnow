@@ -110,15 +110,10 @@ struct TopBarEdgeEffectTests {
 
     @Test("Réglages draws its top edge with the soft effect")
     func settingsIsSoft() async throws {
-        let notifications = MPNotificationSettingsModel(
-            store: InMemorySettingsStore(), ledger: NotificationLedgerStore(persistence: InMemorySmallStorePersistence()),
-            reschedule: {}, permission: FakeNotificationPermission(.allowed)
-        )
-        let root = ThemedNavigationStack { SettingsView(store: InMemorySettingsStore(), notifications: notifications) }
+        let root = ThemedNavigationStack { SettingsView(store: InMemorySettingsStore()) }
             .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
             .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())
-            .environment(AppLockModel.preview())
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)

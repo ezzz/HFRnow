@@ -37,14 +37,12 @@ struct PrivacyManifestTests {
 
     @Test func infoPlistHasTheUsageStringsAndExportComplianceAnswer() throws {
         let info = try #require(Bundle.main.infoDictionary)
-        for key in [
-            "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription",
-            // LOT-173: the app lock asks for Face ID.
-            "NSFaceIDUsageDescription"
-        ] {
+        for key in ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"] {
             let text = try #require(info[key] as? String, "missing \(key)")
             #expect(!text.isEmpty)
         }
         #expect(info["ITSAppUsesNonExemptEncryption"] as? Bool == false)
+        // No app lock, as legacy (#1903): no Face ID prompt to justify.
+        #expect(info["NSFaceIDUsageDescription"] == nil)
     }
 }

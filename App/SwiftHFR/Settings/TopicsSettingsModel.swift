@@ -2,10 +2,9 @@ import HFRModels
 import HFRStorage
 import Observation
 
-// Port of HFRswift/Swift/AppSettingsView.swift ("Sujets" section, GAP-052/054/071: `theme_style`, `display_sig`;
-// `topic_page_swipe_navigation` from `master` @21173e7:479) @ 2440d79. Differences: the swipe key is newer than 2440d79;
-// "Masquer les pseudos blacklistés" (`blacklist_hide_pseudo`, LOT-118); the "Bouton +" row is LOT-086's; the smiley size stays dropped
-// (commented out in legacy, LOT-119 table).
+// Port of HFRswift/Swift/AppSettingsView.swift ("Sujets" section, `:468-511`: `theme_style`, `blacklist_hide_pseudo`,
+// `topic_page_swipe_navigation`, `reply_button_behavior`, `display_sig`) @ 87fe0d1c. Differences: none; the smiley size stays dropped
+// (commented out in legacy, `:499-504`).
 
 /// The reader display rows of "Sujets": each property reads its legacy key at creation and writes it back on every change
 /// (LOT-106). The open reader picks the change up from the store, see `TopicReaderModel.applyDisplaySettings()`.
@@ -19,16 +18,6 @@ final class TopicsSettingsModel {
     /// Show each message's signature (`display_sig`).
     var showsSignatures: Bool {
         didSet { if showsSignatures != oldValue { store.set(showsSignatures, for: SettingKey.displaySignatures) } }
-    }
-    /// « Vidéos » (`embedded_videos`): the player on a tap (« Intégrée », the default: legacy's `yes`, and its `both`) or the plain
-    /// link (« Lien »: `no`). The reader asks for a video placeholder unless this is `.never` (#691).
-    var videosMode: EmbeddedVideosMode {
-        didSet { if videosMode != oldValue { store.set(videosMode, for: SettingKey.embeddedVideos) } }
-    }
-    /// The picker's two choices over `videosMode`: choosing « Intégrée » again keeps a legacy `both`.
-    var embedsVideos: Bool {
-        get { videosMode != .never }
-        set { if newValue != embedsVideos { videosMode = newValue ? .inlinePlayer : .never } }
     }
     /// A horizontal swipe changes the reader's page (`topic_page_swipe_navigation`).
     var swipesPages: Bool {
@@ -52,7 +41,6 @@ final class TopicsSettingsModel {
         self.store = store
         messageStyle = store.value(for: SettingKey.themeStyle)
         showsSignatures = store.value(for: SettingKey.displaySignatures)
-        videosMode = store.value(for: SettingKey.embeddedVideos)
         swipesPages = store.value(for: SettingKey.topicPageSwipe)
         replyButton = store.value(for: SettingKey.replyButtonBehavior)
         hidesBlocklisted = store.value(for: SettingKey.hideBlocklistedPosts)
@@ -69,7 +57,7 @@ extension ReplyButtonBehavior {
         }
     }
 
-    /// Whether this is the choice a fresh install gets (« Répondre comme le forum » since #1016): marked in the info bubble.
+    /// Whether this is the choice a fresh install gets (« Réponse rapide », legacy's): marked in the info bubble.
     var isDefault: Bool { self == SettingKey.replyButtonBehavior.defaultValue }
 
     /// One sentence for the info bubble of the « Bouton + » row (#1062, operator decision of 2026-11-17). It follows what the

@@ -11,20 +11,20 @@ struct GeneralSettingsModelTests {
         #expect(model.startupScreen == .favorites)
         #expect(model.allowsRotation)
         #expect(!model.opensLinksInDefaultBrowser)
-        #expect(model.textSizePercent == 100)
+        #expect(model.textSize == .percent100)
         #expect(!model.compactMode)
     }
 
     @Test func storedLegacyValuesAreShown() {
         let store = InMemorySettingsStore([
             "HFRswiftStartupScreen": .string("tab:categories"), "landscape_mode": .string("none"),
-            "open_links_in_default_browser": .bool(true), "text_size_percent": .int(120), "compact_mode": .bool(true)
+            "open_links_in_default_browser": .bool(true), "text_size_scale": .int(120), "compact_mode": .bool(true)
         ])
         let model = GeneralSettingsModel(store: store)
         #expect(model.startupScreen == .categories)
         #expect(!model.allowsRotation)
         #expect(model.opensLinksInDefaultBrowser)
-        #expect(model.textSizePercent == 120)
+        #expect(model.textSize == .percent120)
         #expect(model.compactMode)
     }
 
@@ -34,12 +34,12 @@ struct GeneralSettingsModelTests {
         model.startupScreen = .messages
         model.allowsRotation = false
         model.opensLinksInDefaultBrowser = true
-        model.textSizePercent = 85
+        model.textSize = .percent130
         model.compactMode = true
         #expect(store.rawValue(forKey: "HFRswiftStartupScreen") == .string("tab:messages"))
         #expect(store.rawValue(forKey: "landscape_mode") == .string("none"))
         #expect(store.rawValue(forKey: "open_links_in_default_browser") == .bool(true))
-        #expect(store.rawValue(forKey: "text_size_percent") == .int(85))
+        #expect(store.rawValue(forKey: "text_size_scale") == .int(130))
         #expect(store.rawValue(forKey: "compact_mode") == .bool(true))
     }
 
@@ -77,25 +77,24 @@ struct GeneralSettingsModelTests {
     @Test func aTextSizeMigratedFromTheLegacyKeyIsShown() {
         let store = InMemorySettingsStore([SettingKey.legacyTopicTextSizeKey: .int(112)])
         _ = LegacySettingsNormalizer.run(on: store)
-        #expect(GeneralSettingsModel(store: store).textSizePercent == 110)
+        #expect(GeneralSettingsModel(store: store).textSize == .percent110)
     }
 
-    @Test func textSizeGoesBelowTheDefaultAndStaysInRange() {
-        let store = InMemorySettingsStore()
+    /// #1903: the slider's `text_size_percent` is gone; the model ignores it (the launch normalizer maps it first), legacy's
+    /// `text_size_scale` is read (`AppSettingsView.swift:96, 394-398` @ 87fe0d1c), and an unknown scale reads as Standard.
+    @Test func theRemovedPercentKeyIsIgnoredAndLegacysScaleIsRead() {
+        let store = InMemorySettingsStore(["text_size_percent": .int(85), "text_size_scale": .int(110)])
         let model = GeneralSettingsModel(store: store)
-        model.textSizePercent = 70
-        #expect(store.rawValue(forKey: "text_size_percent") == .int(70))
-        model.textSizePercent = 10
-        #expect(model.textSizePercent == 70)
-        #expect(store.rawValue(forKey: "text_size_percent") == .int(70))
-        // Out of range from a stored in-range value: the store gets the clamped value, not the old one.
-        model.textSizePercent = 100
-        model.textSizePercent = 500
-        #expect(store.rawValue(forKey: "text_size_percent") == .int(130))
-        model.textSizePercent = 70
-        model.textSizePercent = 500
-        #expect(model.textSizePercent == 130)
-        #expect(store.rawValue(forKey: "text_size_percent") == .int(130))
+        #expect(model.textSize == .percent110)
+        #expect(model.textScale == TextScale(percent: 110))
+        #expect(GeneralSettingsModel(store: InMemorySettingsStore(["text_size_percent": .int(70)])).textSize == .percent100)
+        #expect(GeneralSettingsModel(store: InMemorySettingsStore(["text_size_scale": .int(85)])).textSize == .percent100)
+    }
+
+    /// Legacy's four choices and titles (`Common.swift:283-304` @ 87fe0d1c).
+    @Test func theTextSizeChoicesAreLegacys() {
+        #expect(TextSizeScale.allCases.map(\.title) == ["Standard", "+10%", "+20%", "+30%"])
+        #expect(TextSizeScale.allCases.map(\.rawValue) == [100, 110, 120, 130])
     }
 
     /// The Réglages › Général model no longer owns the image mode: a stored value is neither read nor rewritten by it.

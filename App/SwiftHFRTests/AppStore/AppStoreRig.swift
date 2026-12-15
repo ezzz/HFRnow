@@ -19,7 +19,6 @@ final class AppStoreRig {
     let theme: ThemeSettingsModel
     let general = GeneralSettingsModel(store: InMemorySettingsStore(), rotationChanged: {})
     let accounts = AccountsModel.preview()
-    let appLock = AppLockModel.preview()
     let pages: FakeTopicPages
     let environment: AppEnvironment
     let root: RootModel
@@ -88,7 +87,6 @@ final class AppStoreRig {
         view
             .environment(accounts)
             .environment(general)
-            .environment(appLock)
             .appTypography(general.textScale, density: general.listDensity)
             .appTheme(theme)
     }

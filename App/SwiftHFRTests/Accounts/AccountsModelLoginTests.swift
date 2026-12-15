@@ -132,30 +132,7 @@ struct AccountsModelLoginTests {
         #expect(model.currentSessionChanges == changes + 1)
     }
 
-    /// Credentials another device replaced are adopted by the same session object: a change in place of the current
-    /// session, and only of the current one (#1195).
-    @Test(arguments: [("user1", 1), ("user2", 0)])
-    func adoptedSyncedCredentialsSignalTheChangeOfTheCurrentSessionOnly(pseudo: String, expected: Int) async throws {
-        let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true), Fake.account("user2")])
-        let model = makeModel(store: store, checker: ScriptedChecker(["user1": .valid, "user2": .valid]))
-        await model.restore()
-        let changes = model.currentSessionChanges
-        // Another device's re-login with new credentials: a copy of the login a check confirmed is no change (#1276).
-        let renewed = Account(
-            pseudo: pseudo, displayName: pseudo, cookies: Fake.cookies(user: pseudo, pass: "renewed"), hashCheck: "renewed-hash",
-            isMain: pseudo == "user1"
-        )
-        _ = try store.save(renewed, makeMain: false)
-        var report = AccountSyncReport()
-        report.replaced = [pseudo]
-
-        model.adoptSyncReport(report)
-        await model.syncCheckTask?.value
-
-        #expect(model.currentSessionChanges == changes + expected)
-    }
-
-    /// The reverse: a check that finds the current account's session expired is a change in place too (#1195).
+    /// A check that finds the current account's session expired is a change in place too (#1195).
     @Test func aCheckThatFindsTheCurrentSessionExpiredSignalsIt() async throws {
         let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true), Fake.account("user2")])
         let model = makeModel(store: store, checker: ScriptedChecker(["user1": .expired, "user2": .expired]))

@@ -34,21 +34,22 @@ struct TopicsSettingsModelTests {
         #expect(store.rawValue(forKey: "topic_page_swipe_navigation") == .bool(false))
     }
 
-    @Test func theReplyButtonDefaultsToForumAndIsWrittenUnderLegacysKeyAndValues() {
+    /// Legacy's default, `quick` (`Common.swift:261-263` @ 87fe0d1c; #1903).
+    @Test func theReplyButtonDefaultsToQuickAndIsWrittenUnderLegacysKeyAndValues() {
         let store = InMemorySettingsStore()
         let model = TopicsSettingsModel(store: store)
-        #expect(model.replyButton == .forum)
+        #expect(model.replyButton == .quick)
         #expect(store.rawValue(forKey: "reply_button_behavior") == nil) // creating writes nothing
-        model.replyButton = .quick
-        #expect(store.rawValue(forKey: "reply_button_behavior") == .string("quick"))
+        model.replyButton = .forum
+        #expect(store.rawValue(forKey: "reply_button_behavior") == .string("forum"))
         model.replyButton = .hidden
         #expect(store.rawValue(forKey: "reply_button_behavior") == .string("hidden"))
     }
 
     @Test func anImportedReplyButtonValueIsShownAndAnUnknownOneReadsAsTheDefault() {
         #expect(TopicsSettingsModel(store: InMemorySettingsStore(["reply_button_behavior": .string("hidden")])).replyButton == .hidden)
-        #expect(TopicsSettingsModel(store: InMemorySettingsStore(["reply_button_behavior": .string("floating")])).replyButton == .forum)
-        #expect(TopicsSettingsModel(store: InMemorySettingsStore(["reply_button_behavior": .string("quick")])).replyButton == .quick)
+        #expect(TopicsSettingsModel(store: InMemorySettingsStore(["reply_button_behavior": .string("floating")])).replyButton == .quick)
+        #expect(TopicsSettingsModel(store: InMemorySettingsStore(["reply_button_behavior": .string("forum")])).replyButton == .forum)
     }
 
     @Test func theTitlesAreLegacys() {
@@ -77,10 +78,10 @@ struct TopicsSettingsModelTests {
         #expect(ReplyButtonBehavior.hidden.explanation.contains("« Citer »"))
     }
 
-    /// The bubble marks the default, and only it: the one a fresh install stores (« Répondre comme le forum », #1016).
+    /// The bubble marks the default, and only it: the one a fresh install stores (« Réponse rapide », legacy's, #1903).
     @Test func theBubbleMarksTheDefaultChoiceAndOnlyIt() {
-        #expect(ReplyButtonBehavior.allCases.filter(\.isDefault) == [.forum])
-        #expect(TopicsSettingsModel(store: InMemorySettingsStore()).replyButton == .forum)
+        #expect(ReplyButtonBehavior.allCases.filter(\.isDefault) == [.quick])
+        #expect(TopicsSettingsModel(store: InMemorySettingsStore()).replyButton == .quick)
     }
 
     /// Pins the wording of the button's accessibility label (the operator's text). It does not prove that the row draws the

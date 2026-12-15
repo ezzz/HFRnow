@@ -3,6 +3,7 @@
 - **Module:** HFRStorage (`Sources/HFRStorage/SmallStores/NotificationLedger/`)
 - **Difficulty / model:** easy (Opus 5.5 author → Fable 5.1 reviewer; the plan routes Sonnet → Opus)
 - **Issue:** [#183](https://github.com/ezzz/HFRnow/issues/183) · feature FEAT-005 ([#149](https://github.com/ezzz/HFRnow/issues/149)), **proposed by Bybifok** (`moust4ki`): the "Vérifier HFR" check and its "already notified" state. Other lots of the feature: LOT-092 ([#184](https://github.com/ezzz/HFRnow/issues/184), the check flow), LOT-141 ([#231](https://github.com/ezzz/HFRnow/issues/231), the App Intent).
+- **Status:** since #1903 the background check has no minimum interval, as legacy: `isDue` and `markCheckedIfDue` are gone, the check stamps itself with `markChecked(account:at:)`, and an unwritable ledger still stops the run.
 - **Depends on:** LOT-013 (#46, `Account.id`); `TopicID` is LOT-010's. Reuses LOT-064's small-store core (`SmallStoreState`, `SmallStorePersistence`, `AccountKey`) and moves `SuperFavoritesStore`'s topic order into it (`TopicOrder`), shared with the ledger.
 - **Placement:** [ADR 0013](../adr/0013-storage-tiers.md) matrix, "Notification ledger": **device-only** (badges and notifications are per device; a duplicate on a second device is acceptable).
 

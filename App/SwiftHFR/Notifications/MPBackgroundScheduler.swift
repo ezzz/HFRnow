@@ -1,31 +1,27 @@
 import BackgroundTasks
 import Foundation
-import HFRStorage
 import OSLog
 
-// Port of HFRswift/Swift/MPBackgroundService.swift (taskIdentifier, scheduleAppRefresh) @ 87fe0d1c. Differences: the
-// earliest date is the "Vérifier les messages" interval instead of 60 s, and Jamais cancels the request; the handler is
-// SwiftUI's `.backgroundTask(.appRefresh)` in `SwiftHFRApp` instead of `BGTaskScheduler.register` (GAP-190).
+// Port of HFRswift/Swift/MPBackgroundService.swift (taskIdentifier, scheduleAppRefresh, `:15, 35-44`) @ 87fe0d1c. Differences: the
+// handler is SwiftUI's `.backgroundTask(.appRefresh)` in `SwiftHFRApp` instead of `BGTaskScheduler.register` (GAP-190).
 /// Schedules the background MP check (LOT-140).
 enum MPBackgroundScheduler {
     /// The legacy identifier (`MPBackgroundService.swift:15`, `HFRswift/Info.plist:5-8`), in `Info-Keys.plist` too.
     static let taskIdentifier = "com.hfrplus.refresh_mp"
+    /// Legacy's earliest date, 60 s from now (`MPBackgroundService.swift:37`); iOS picks the real moment.
+    static let earliestDelay: TimeInterval = 60
 
     private static let log = Logger(subsystem: "SwiftHFR", category: "MPBackgroundScheduler")
 
-    /// The earliest date of the next check, or nil for Jamais (operator: a minimum, iOS picks the real moment).
-    static func earliestBeginDate(for interval: MPCheckInterval, now: Date) -> Date? {
-        interval.seconds.map(now.addingTimeInterval)
+    /// The earliest date of the next check.
+    static func earliestBeginDate(now: Date) -> Date {
+        now.addingTimeInterval(earliestDelay)
     }
 
-    /// Submits the next check per the setting, replacing a pending one; cancels it for Jamais.
-    static func schedule(settings: any SettingsStore = UserDefaultsSettingsStore(), now: Date = .now) async {
-        guard let date = earliestBeginDate(for: settings.value(for: SettingKey.mpCheckInterval), now: now) else {
-            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskIdentifier)
-            return
-        }
+    /// Submits the next check, replacing a pending one.
+    static func schedule(now: Date = .now) async {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
-        request.earliestBeginDate = date
+        request.earliestBeginDate = earliestBeginDate(now: now)
         do {
             // `submitTaskRequest` is iOS 27.0+ (the minimum is 26, #1688); the synchronous `submit` exists since iOS 13.
             // `#if IOS27_SDK` (Shared.xcconfig, #1740): the iOS 26 SDK does not declare it, so `#available` alone would not compile there.

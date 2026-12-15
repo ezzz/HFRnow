@@ -56,7 +56,7 @@ struct MultiWindowTests {
         await first.value
         await second.value
         // The second window did not return, and did not read the accounts, before the import had written them.
-        #expect(log.entries == ["import-start", "import-end", "reconcile", "restore", "second-returned"])
+        #expect(log.entries == ["import-start", "import-end", "restore", "second-returned"])
     }
 
     @Test func aWindowOpenedAfterTheLaunchDoesNotRunItAgain() async {
@@ -83,14 +83,12 @@ struct MultiWindowTests {
         for _ in 0..<2 { await lifecycle.scenePhaseChanged(to: .background) }
         await lifecycle.scenePhaseChanged(to: .active)
         for _ in 0..<2 { await lifecycle.evictOfflineOnce() }
-        for _ in 0..<2 { lifecycle.lockFollows(.active) }
         #expect(log.entries.filter { $0 == "importForAccount" }.count == 1)
         // The notification prompt follows the account change, once for it (#1172), never the launch.
         #expect(log.entries.filter { $0.hasPrefix("ask:") } == ["ask:a"])
         #expect(log.entries.filter { $0 == "recheck" }.count == 2)
         #expect(log.entries.filter { $0 == "schedule" }.count == 1)
         #expect(log.entries.filter { $0 == "evict" }.count == 1)
-        #expect(log.entries.filter { $0 == "lock" }.count == 1)
     }
 
     @Test func aTapStaysInTheRouterUntilAWindowIsActive() {
@@ -197,13 +195,11 @@ private final class Log {
                 for _ in 0..<importYields { await Task.yield() }
                 self.add("import-end")
             },
-            reconcileAccounts: { self.add("reconcile") },
             restoreAccounts: { self.add("restore") },
             importForAccount: { _ in self.add("importForAccount") },
             recheckSessions: { self.add("recheck") },
             scheduleBackgroundCheck: { self.add("schedule") },
             evictOffline: { self.add("evict") },
-            lock: { _ in self.add("lock") },
             askNotificationPermission: { account in self.add("ask:\(account ?? "nil")") }
         )
     }

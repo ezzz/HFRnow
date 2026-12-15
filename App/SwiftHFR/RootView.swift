@@ -84,7 +84,6 @@ struct RootView: View {
         .environment(accounts)
         .environment(AccountDeletionModel(accounts: accounts, eraser: .inMemory()))
         .environment(LegacyImportModel.preview())
-        .environment(AppLockModel.preview())
         // As `SwiftHFRApp`: the navigation appears once the (empty) preview store is read.
         .task { await accounts.restore() }
 }

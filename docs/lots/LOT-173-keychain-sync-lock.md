@@ -3,6 +3,7 @@
 - **Module:** HFRStorage (`Sources/HFRStorage/AccountSync/`: the envelope, the rules, the Keychain items) and App (`App/SwiftHFR/Accounts/`, `App/SwiftHFR/AppLock/`, Settings)
 - **Difficulty / model:** medium, security-routed (Opus 5.5 author → Fable reviewer, AGENTS.md §6)
 - **Issue:** [#312](https://github.com/ezzz/HFRnow/issues/312) · implements [ADR 0013](../adr/0013-storage-tiers.md) §6 (Q12, operator 2026-10-28, residual risks accepted 2026-10-29)
+- **Status:** retired by #1903 (parity reset, #1911): legacy's Réglages (`AppSettingsView.swift:374-596` @ 87fe0d1c) has neither option, so the account sync, the app lock, their sections and their code are removed; the two Keychain items the sync wrote are purged at every launch (`RetiredAccountSyncPurge`, [ADR 0013](../adr/0013-storage-tiers.md) Amendment 10). This spec records what was built.
 - **Depends on:** LOT-065 (#90, credential store), LOT-081 (#99, `AccountsModel`), LOT-119 (#210, settings screen), LOT-160 (#250, Info.plist keys), all done.
 
 ## Legacy sources

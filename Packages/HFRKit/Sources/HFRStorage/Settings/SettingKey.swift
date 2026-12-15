@@ -38,27 +38,9 @@ public enum SettingKey {
     public static let compactMode = Setting.bool("compact_mode", default: false)
     /// `tabbar_minimize_on_scroll`.
     public static let tabBarMinimizesOnScroll = Setting.bool("tabbar_minimize_on_scroll", default: true)
-    /// `text_size_scale`: replaces the three legacy size keys (see `LegacySettingsNormalizer`).
+    /// `text_size_scale`: « Taille du texte », 100 (default), 110, 120 or 130 (`AppTextSizeScale`, `Common.swift:283-304` @ 87fe0d1c);
+    /// replaces the three legacy size keys (see `LegacySettingsNormalizer`). An unknown value reads as 100.
     public static let textSizeScale = Setting.integerEnum("text_size_scale", default: TextSizeScale.percent100)
-    /// `text_size_percent` (LOT-119, operator decision 2026-10-28): in-app text size in percent, an offset on top of Dynamic
-    /// Type. Goes below 100 for a denser display; stored values are clamped to `textSizePercentRange`. Absent, a legacy
-    /// `text_size_scale` is the starting point (`textSizePercent(from:)`).
-    public static let textSizePercent = Setting(
-        key: "text_size_percent",
-        defaultValue: 100,
-        decode: { SettingCoercion.int($0).map { min(max($0, textSizePercentRange.lowerBound), textSizePercentRange.upperBound) } },
-        encode: { .int($0) }
-    )
-    /// Bounds of `textSizePercent`, in steps of `textSizePercentStep`.
-    public static let textSizePercentRange = 70...130
-    /// Slider step of `textSizePercent`.
-    public static let textSizePercentStep = 5
-    /// The text size to show: `text_size_percent` when stored, else the legacy `text_size_scale`, else 100.
-    public static func textSizePercent(from store: any SettingsStore) -> Int {
-        store.rawValue(forKey: textSizePercent.key) == nil
-            ? store.value(for: textSizeScale).rawValue
-            : store.value(for: textSizePercent)
-    }
     /// `topic_page_swipe_navigation` (default on): a horizontal swipe changes the reader's page (`Common.swift:235-237` of
     /// legacy `master` @21173e7, absent from `2440d79`).
     public static let topicPageSwipe = Setting.bool("topic_page_swipe_navigation", default: true).synced
@@ -75,28 +57,15 @@ public enum SettingKey {
     public static let appIconName = Setting.string("icon", default: "superblue")
     /// `mp_badge_enabled`.
     public static let privateMessageBadge = Setting.bool("mp_badge_enabled", default: true)
-    /// `mp_check_interval` (LOT-140, new key): the minimum delay between two background MP checks, in minutes, `0` for none.
-    /// An unknown value reads as the default, 30 minutes. A property of the device: never synced.
-    public static let mpCheckInterval = Setting.integerEnum("mp_check_interval", default: MPCheckInterval.thirtyMinutes)
-    /// `mp_notifications_enabled` (#1060, new key): « Notifications » of Réglages › Notifications MP; off, the background
-    /// check shows no notification (the badge follows `mp_badge_enabled`). Absent before #1060: reads as on. Never synced.
-    public static let mpNotificationsEnabled = Setting.bool("mp_notifications_enabled", default: true)
-    /// `app_lock_enabled` (LOT-173, new key): lock the app behind Face ID / the device code. A property of the device:
-    /// never synced.
-    public static let appLockEnabled = Setting.bool("app_lock_enabled", default: false)
-    /// `app_lock_grace_seconds` (LOT-173, new key): time in the background before the lock applies again, 0, 60 or 300;
-    /// any other value reads as 0 (lock at once). Never synced.
-    public static let appLockGraceSeconds = Setting.int("app_lock_grace_seconds", default: 0, isValid: { [0, 60, 300].contains($0) })
     /// `HFRswiftStartupScreen` (`Common.swift:32-37`): an unknown value falls back to the favourites default, like
     /// `AppStartupScreen.rootTab(for:)`. Added by LOT-119, which owns the settings screen.
     public static let startupScreen = Setting.stringEnum("HFRswiftStartupScreen", default: StartupScreen.favorites).synced
     /// `mp_list_display` (LOT-171, new key; retired by #899, now read only to seed `mp_list_segment`): "Tout en un" (`single`,
     /// default) or "Deux listes" (`split`). An unknown value reads as the default.
     public static let mpListDisplay = Setting.stringEnum("mp_list_display", default: MPListDisplay.single).synced
-    /// `reply_button_behavior` (`master` @21173e7 `Common.swift:243-263`, added after 2440d79): `forum` (default, #1016),
-    /// `quick` or `hidden`. Only an absent key takes the default (legacy's was `quick`, a deliberate change): a stored
-    /// `quick` is kept. An unknown value reads as the default. Added by LOT-086.
-    public static let replyButtonBehavior = Setting.stringEnum("reply_button_behavior", default: ReplyButtonBehavior.forum).synced
+    /// `reply_button_behavior` (`AppReplyButtonBehavior`, `Common.swift:261-281` @ 87fe0d1c): `quick` (default, legacy's), `forum`
+    /// or `hidden`. An unknown value reads as the default. Added by LOT-086; legacy's default again since #1903.
+    public static let replyButtonBehavior = Setting.stringEnum("reply_button_behavior", default: ReplyButtonBehavior.quick).synced
     /// `open_links_in_default_browser` (`Common.swift:239-241`): follow external links in the system browser instead of
     /// the in-app one. Added by LOT-119.
     public static let opensLinksInDefaultBrowser = Setting.bool("open_links_in_default_browser", default: false).synced
@@ -145,8 +114,6 @@ public enum SettingKey {
         decode: { SettingCoercion.string($0).map { $0 == "double" } },
         encode: { .string($0 ? "double" : "default") }
     )
-    /// `embedded_videos`. Synced like `display_sig` (operator, 2026-11-29, #1148; ADR 0013 Amendment 6).
-    public static let embeddedVideos = Setting.stringEnum("embedded_videos", default: EmbeddedVideosMode.inlinePlayer).synced
     /// `display_sig`: `yes`/`no`; the legacy test is `isEqualToString:@"yes"`.
     public static let displaySignatures = Setting(
         key: "display_sig",
@@ -206,18 +173,20 @@ public enum SettingKey {
     public static let deprecatedKeys = ["force_manual_theme", "auto_theme_day_time", "auto_theme_night_time"]
     /// Pre-`text_size_scale` topic size, read once by the migration (`AppSettingsView.swift:325-335`).
     public static let legacyTopicTextSizeKey = "size_text_topics"
+    /// Retired in-app text size in percent (#1903): legacy never had it; read once by the migration to `text_size_scale`.
+    public static let legacyTextSizePercentKey = "text_size_percent"
 
     /// Every setting of the catalogue with its scope, in catalogue order.
     public static let all: [any CatalogueSetting] = [
         favoritesSource, favoritesGroupedByCategory, favoritesAutoRefresh, favoritesShowsCollapsedSections, favoritesUnreadOnly,
         topicListFlag, compactMode,
-        tabBarMinimizesOnScroll, textSizeScale, textSizePercent, haptics, landscapeMode, appIconName,
-        privateMessageBadge, mpCheckInterval, mpNotificationsEnabled, startupScreen, mpListDisplay, replyButtonBehavior,
+        tabBarMinimizesOnScroll, textSizeScale, haptics, landscapeMode, appIconName,
+        privateMessageBadge, startupScreen, mpListDisplay, replyButtonBehavior,
         opensLinksInDefaultBrowser, topicPageSwipe,
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
         nightSuperFavoriteColor, nightBrightness, hideBlocklistedPosts, quoteFilterExceptions,
-        quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
-        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds
+        quoteFilterMinimumCount, doubleSizeSmileys, displaySignatures, displayImages, mpStorageActive,
+        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.

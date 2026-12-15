@@ -33,25 +33,19 @@ import Testing
         }
     }
 
-    @Test func overlappingChecksGetTheNewsAndTheTurnOnce() async throws {
+    @Test func overlappingChecksGetTheNewsOnce() async throws {
         let (store, _) = Self.makeStore()
         let summary = NotificationSummary(unreadPrivateMessages: 1)
         async let first = store.recordNews(summary, account: "user1")
         async let second = store.recordNews(summary, account: "user1")
         #expect(try await [first, second].map(\.newPrivateMessages).sorted() == [0, 1])
-        let now = SmallStoreTestSupport.date(0)
-        async let turnA = store.markCheckedIfDue(account: "user1", now: now, minimumInterval: 600)
-        async let turnB = store.markCheckedIfDue(account: "user1", now: now, minimumInterval: 600)
-        #expect(try await [turnA, turnB].sorted { !$0 && $1 } == [false, true])
     }
 
-    @Test func markCheckedIfDueRespectsTheInterval() async throws {
+    @Test func markCheckedStampsEveryCheck() async throws {
         let (store, persistence) = Self.makeStore()
-        #expect(try await store.markCheckedIfDue(account: "user1", now: SmallStoreTestSupport.date(0), minimumInterval: 600))
-        #expect(try await !store.markCheckedIfDue(account: "user1", now: SmallStoreTestSupport.date(599), minimumInterval: 600))
-        #expect(await store.ledger(for: "user1").lastCheck == SmallStoreTestSupport.date(0))
-        #expect(try await store.markCheckedIfDue(account: "user1", now: SmallStoreTestSupport.date(600), minimumInterval: 600))
-        #expect(persistence.document?.accounts["user1"]?.lastCheck == SmallStoreTestSupport.date(600))
+        #expect(try await store.markChecked(account: "user1", at: SmallStoreTestSupport.date(0)))
+        #expect(try await store.markChecked(account: "user1", at: SmallStoreTestSupport.date(1)))
+        #expect(persistence.document?.accounts["user1"]?.lastCheck == SmallStoreTestSupport.date(1))
     }
 
     @Test func aSecondRecordOfTheSameSummarySavesNothing() async throws {
