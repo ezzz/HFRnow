@@ -40,7 +40,7 @@ None: same UX as legacy (GAP-028, 029, 034 and 035 keep their legacy half here).
 - Quick action targets: Première page = page 1; Dernière page = the row's last-page link without its anchor; Dernière réponse = the last post's link at the page's last message, the flags list ("Drapeaux & Favoris", legacy context `.favorites`) the last page at its last message; Page numéro… = 1 to the row's page count, proposed at its read page; Copier le lien = the first page as an absolute forum link.
 
 ## Edge cases
-See FEAT-008. Also: a quick action on a row without a topic number reads the row's link; a link that is not a forum page offers nothing.
+A quick action on a row without a topic number reads the row's link; a link that is not a forum page offers nothing.
 
 ## Fixtures
 None new: the models run on synthetic `TopicSummary` values and a scripted writer; LOT-051's tests cover the writes against `P03*`.

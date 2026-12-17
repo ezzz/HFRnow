@@ -24,7 +24,7 @@ Legacy app `ezzz/HFRnow` at `2440d79`, `HFRswift/Swift/` (the issue's `AppSettin
 | `Favorites.swift:850-858, 1036-1040` | super-favourite toggle in the row **menu** (swipes are LOT-125) |
 | `ObjCFavoritesLoaderWorker.m:46-47` | `vos_sujets == 1` → `owntopic=3`, else `owntopic=1` |
 
-GAP-030, GAP-031, GAP-032, GAP-033; no UX decision (`UXD`) applies.
+GAP rows: GAP-030, GAP-031, GAP-032, GAP-033 (`docs/migration/GAP-LEGACY-VS-SWIFT.md`). No UX decision (`UXD`) applies.
 
 **Legacy at `2fe43da3`** (catch-up of #655): `e10bdc89` drops the custom category order (`arrayCategoriesVisibleOrder` / `arrayCategoriesHiddenOrder` at `2440d79`): categories follow the page's order (`Classes/ObjCFavoritesLoaderWorker.m:107-132` @ `2fe43da3`). This lot's grouped sort already uses page order: parity, nothing to change (GAP-030).
 

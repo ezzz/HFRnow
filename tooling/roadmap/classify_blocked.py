@@ -33,9 +33,6 @@ M5_DECISION = ('Held by the M5_OPEN decision: M5 opens after the M4 parity is va
                '(operator decisions of 2026-11-02 on #379).', URL + '379#issuecomment-6573879240')
 # Decisions cited on the issue itself (read by hand on 2026-11-11): the issue waits on a call, not on a dependency.
 HOLD = {
-    251: ('Held by the operator\'s decision of 2026-11-11: LOT-161 is launched when the M4 lots are at 100 %; the '
-          'version/build and signing questions stay with the operator (comment of 2026-11-09).',
-          URL + '251#issuecomment-6806628944'),
     326: ('Held by the operator\'s schedule (decision of 2026-10-29, this issue\'s "When"): the audit runs after every '
           'other lot of the M4 board (#324) and before LOT-164 (#254).', URL + '326'),
     774: ('Held by the operator\'s schedule (request of 2026-11-10, this issue\'s "When"): the review starts when the M4 '

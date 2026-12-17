@@ -1,7 +1,6 @@
 import sys
 from datetime import datetime,timezone
 from pathlib import Path
-import m5
 from generate import *
 # usage: render.py [post-mvp issue number, default 324] [output dir, default tooling/roadmap/out]
 POST=sys.argv[1] if len(sys.argv)>1 else '324'
@@ -47,9 +46,8 @@ LEGEND='''### Legend
 | Column | Emoji | Meaning |
 |---|---|---|
 | 🔜 Todo | 🟦 ready | `status: ready`: every dependency merged, inputs available, nobody claimed it. Claim it with `/claim <id>`. |
-| | ⏸️ on hold | `status: on-hold`: held by a decision of the operator (M5 not open, an operator's call), not by a dependency. Only that decision moves it. |
+| | ⏸️ on hold | `status: on-hold`: held by a decision of the operator, not by a dependency. Only that decision moves it. |
 | | ❓ needs a decision | `status: needs-decision`: a product decision is missing; do not code it. |
-| | ⏸️ M5 not opened | An M5 lot whose dependencies are merged and that is not labelled `status: on-hold` yet. M5 opens by the orchestrator's decision: do not set `status: ready`. |
 | | ⛔ waits on … | Dependencies not merged yet (lot numbers listed). |
 | | 📸 waits on capture | Every dependency is merged, but a capture (issue linked, `host: mac`) must land first. |
 | | 🟨 triage | Every listed dependency is merged but the issue is still `status: blocked`: either a pending capture blocks it (name it in its `### Blocked by` section), a decision holds it (`status: on-hold`), or it is ready. |
@@ -84,17 +82,16 @@ A lot is ✅ only when all of these hold:
 '''
 M_TABLE=f'''| Milestone | Goal | Exit criteria | Progress |
 |---|---|---|---|
-| 🚀 **M1 · MVP** ([#166](https://github.com/ezzz/HFRnow/issues/166)) | Log in, browse, read, reply; first TestFlight build | M1 lots ✅, LOT-161 TestFlight build installed, #322 and #344 checks done | {bar(*[pct(M1)[0],pct(M1)[3]],10)} {pct(M1)[4]} % |
+| 🚀 **M1 · MVP** ([#166](https://github.com/ezzz/HFRnow/issues/166)) | Log in, browse, read, reply | M1 lots ✅, #322 and #344 checks done | {bar(*[pct(M1)[0],pct(M1)[3]],10)} {pct(M1)[4]} % |
 | 📖 **M2 · Read & reply complete** | Every reading and answering feature of the legacy app (topics and MPs): quotes, formatting, smileys, images, edit/delete, new topic, poll display and vote (poll creation and archived drafts: M4, #655), search, filters, page tools, offline reading, MPs | M2 lots ✅, TestFlight beta 2 | {bar(pct(M2)[0],pct(M2)[3],10)} {pct(M2)[4]} % |
 | ⚙️ **M3 · Engine complete** | Every `HFRKit` lot (models, parsing, network, flows, storage) | M3 lots ✅, LOT-070 parity gates green | {bar(pct(M3)[0],pct(M3)[3],10)} {pct(M3)[4]} % |
 | 🏁 **M4 · Final version** | The validated legacy parity: MPStorage sync, notifications, compliance, accessibility, App Store | LOT-164 parity gate ✅, LOT-165 App Store submission accepted, every M4 lot ✅ | {bar(pct(M4)[0],pct(M4)[3],10)} {pct(M4)[4]} % |
-| 🧪 **M5 · UX evolutions** | The evolutions: every change from the plan or from the legacy that parity does not need (deferred option B of the UXD decisions, FEAT items, the (b) halves of split lots), never dropped (operator, 2026-11-02, [#379](https://github.com/ezzz/HFRnow/issues/379)) | after the M4 parity is validated; each lot ✅ | {bar(pct(M5)[0],pct(M5)[3],10)} {pct(M5)[4]} % |
 
-M3 runs **in parallel** with M2 (☁️ cloud sessions). M2, M4 and M5 mostly need the Mac (🍎). M2 pulls the engine lots it needs from M3 first. M4 is the validated legacy parity; M5 gathers the evolutions.
+M3 runs **in parallel** with M2 (☁️ cloud sessions). M2 and M4 mostly need the Mac (🍎). M2 pulls the engine lots it needs from M3 first. M4 is the validated legacy parity.
 '''
 def triage():
     out=[]
-    for ms in (M1,M2,M3,M4)+((M5,) if m5.M5_OPEN else ()):  # a closed M5 is opened by the orchestrator, never by this instruction
+    for ms in (M1,M2,M3,M4):
         for l in sorted(ms,key=n):
             if state(l)[1].startswith('🟨'): out.append(f"{l} #{rows[l]['issue']}")
     return out
@@ -122,8 +119,6 @@ _Snapshot {DATE}, rebuilt by the steward from `docs/LOTS.md` and the issue and P
 Also engine-side, not in LOTS.md yet: #306 (parser: the topic page's delflag link for LOT-051 `removeFlag`) · 🟦 ready · ☁️ cloud.
 
 {board(M4,'M4 · Final version (validated legacy parity)','🏁','M4')}
-
-{board(M5,'M5 · UX evolutions','🧪','M5')}
 
 After M4, not a lot: #338 (return to a standard contribution process; removes the M1–M4 delegation rules) · ⛔ waits on LOT-165.
 
@@ -157,9 +152,8 @@ _Snapshot {DATE}._
 **Exit criteria:**
 - every M1 lot below is ✅;
 - the fixes that touch the MVP are merged;
-- LOT-161 produced a TestFlight build that the maintainer installed;
 - #322 (light, dark and Dynamic Type XL checks) is done;
-- #344 (hand checks owed by cloud merges: #307 signed-out MP reader, #303 Plus navigation) passes; it blocks LOT-161.
+- #344 (hand checks owed by cloud merges: #307 signed-out MP reader, #303 Plus navigation) passes.
 
 ![SwiftHFR milestones](https://raw.githubusercontent.com/ezzz/HFRnow/dev-swift/docs/assets/roadmap-milestones.svg)
 
@@ -170,12 +164,11 @@ _Snapshot {DATE}._
 ### 🔜 Todo
 
 {tbl(b['todo'],['Lot','Deliverable','State','Flavor','Routing'])}
-| **#344** (check) | Hand checks owed by cloud merges (#307 signed-out MP reader, #303 Plus > Réglages); blocks LOT-161 | 🟦 ready | 🍎 Mac · 🔥 high | maintainer |
+| **#344** (check) | Hand checks owed by cloud merges (#307 signed-out MP reader, #303 Plus > Réglages) | 🟦 ready | 🍎 Mac · 🔥 high | maintainer |
 | **#322** (check) | LOT-119 light, dark and Dynamic Type XL checks | 🔜 after the maintainer's quota reset | 🍎 Mac | maintainer |
 
-- LOT-161 (TestFlight) is the maintainer's after the quota reset.
 - LOT-169 and LOT-137 come before the first beta (operator decision on #292).
-- LOT-170 (PR #303) landed before LOT-161, as the maintainer asked on #251 (merged 2026-10-29).
+- LOT-170 (PR #303) landed as the maintainer asked on #251 (merged 2026-10-29).
 
 {followups_block('M1')}
 ### 🩹 Fixes that touch the MVP

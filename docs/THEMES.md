@@ -35,7 +35,7 @@ The reader receives the accents, the dark surfaces at the chosen brightness and 
 
 ## 4. Illustration style
 
-The import worker (#754) is drawn in style 1, « digital sketching » (operator's choice, 2026-10-28): flat colour areas, little worked shading (« aplats de couleurs sans ombrage vraiment travaillé »), contours as on the boards (`style-charter.jpg`, `blender-closeup.jpg`). The app icons are legacy's ([ICONS.md](ICONS.md)).
+The import worker (#754) is drawn in style 1, « digital sketching » (operator's choice, 2026-10-28): flat colour areas, little worked shading (« aplats de couleurs sans ombrage vraiment travaillé »), contours as on the board `blender-closeup.jpg`. The app icons are legacy's ([ICONS.md](ICONS.md)).
 
 **Menus.** The accent never recolours a menu (#897): the icons of every context menu, `Menu` and « ⋯ » item take the label colour (white in dark), whatever the accent, and only a destructive entry is red, icon and label (`menuItemsInLabelColor()`, `destructiveMenuItem()`, `Common/MenuStyle.swift`).
 

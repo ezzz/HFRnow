@@ -129,7 +129,8 @@ trimmed, the reply's "unconfirmed" text on an MP; after the Fable round: a subje
 
 ## UX evolutions (H.1)
 
-Rows of directive H.1 (2026-11-01) and the UXD decisions of 2026-11-02.
+Rows of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1); the decision of each UXD row
+(2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02).
 - GAP-115 MP reply: `a`, the LOT-084 composer on a conversation.
 - GAP-114 new MP: **UXD-20, decided 2026-11-02**: the "Nouveau message" button of the MP list stays in this lot (legacy
   `HFRMPViewController.m:511,537`, table above; it shipped in #398) and the recipient stays one, from a message. Mark unread stays in LOT-127.

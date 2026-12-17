@@ -1,4 +1,4 @@
-// The internal-TestFlight variant of the app (LOT-161 step 1, operator decision of 2026-11-27 on #251): configuration `Beta`,
+// The internal-TestFlight variant of the app (operator decision of 2026-11-27 on #251): configuration `Beta`,
 // scheme `SwiftHFR Beta`. Its own App ID and App Store Connect record, so a beta never replaces nor shares data with
 // `hfrplus.red.super` (Debug and Release keep that id). Same pattern as legacy's separate `hfrplus-legacy.red.super`
 // (SuperHFRplus.xcodeproj/project.pbxproj:6345,6410 @ 87fe0d1c).

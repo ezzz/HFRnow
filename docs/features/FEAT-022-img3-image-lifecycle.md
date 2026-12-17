@@ -1,6 +1,6 @@
 # FEAT-022 — Lifecycle of images uploaded to img3 (retention, deletion)
 
-- **Issue:** [#1747](https://github.com/ezzz/HFRnow/issues/1747) (study, M5) · **Split from:** [#1050](https://github.com/ezzz/HFRnow/issues/1050) (legacy half) · **Related:** [FEAT-019](FEAT-019.md) (local upload history), HFR-PROTOCOL §6c "LOT-056 — image hosts" and §7b **B12**
+- **Issue:** [#1747](https://github.com/ezzz/HFRnow/issues/1747) (study) · **Split from:** [#1050](https://github.com/ezzz/HFRnow/issues/1050) (legacy half) · **Related:** [FEAT-019](FEAT-019.md) (local upload history), HFR-PROTOCOL §6c "LOT-056 — image hosts" and §7b **B12**
 - **Status:** study (no code). Author model: Sonnet 5.5 (cloud/i1747-sonnet). Operator go for the read-only captures: 2026-12-07 (#1747).
 
 ## TL;DR

@@ -37,8 +37,7 @@
   },
   "ledger": {
     "enabled": false,
-    "label": "ledger",
-    "fold_command": "python3 tooling/docs/ledger.py fold --apply --commit"
+    "label": "ledger"
   },
   "compliance": [],
   "merge_gate": {

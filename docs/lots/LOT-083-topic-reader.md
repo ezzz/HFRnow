@@ -83,9 +83,8 @@ account the sheet shows the image and the code only. A standard smiley and a pos
   outside `[a-z0-9.-]`; `*.hardware.fr` URLs other than `forum-images.hardware.fr` unless the path ends in an image extension. Shown as
   their URL (a link the user may open, T8; plain text inside an existing link).
 - **Forum images** (smileys, avatars, `forum-images.hardware.fr`): loaded.
-- **Third-party images:** loaded when the image mode allows it, else a "toucher pour charger" placeholder; nothing is requested before
-  the tap. Mode (superseded: images always load, as legacy): `display_images` (`always`; `wifiOnly` = unmetered Wi-Fi or Ethernet, `NWPathMonitor` started at launch;
-  `never` = tap), default `wifiOnly`. FEAT-011 adds the settings screen.
+- **Third-party images:** loaded, as legacy (amended by #902 and #1898): `display_images` defaults to `always`, legacy's forced
+  value, and no screen changes it. The "toucher pour charger" placeholder below is only reached by a stored `never` or `wifiOnly`.
 
 **Consent lives in the app.** A tap on a placeholder makes `reader.js` post `{type: "tap", token, url}`; the controller records
 that exact third-party URL for the current document (cleared with every new document) and only then does the script ask for the image.
@@ -114,9 +113,8 @@ Confirmed by the orchestrator on 2026-10-28, consistent with the operator's deci
   stays a pending capture.
 - **Blocked IPv6**: every IPv6 literal is refused, not only the ranges D-071-1 lists. Deliberately stricter: mapped, NAT64, 6to4 and
   zone forms embed private addresses, and no capture holds a public IPv6 image.
-- **Default image mode** (operator decision): automatic on Wi-Fi or Ethernet, tap on cellular. `SettingKey.displayImages` now
-  defaults to `wifiOnly` (it defaulted to `always`, legacy's forced value); a value stored by the user or imported from legacy is kept
-  (`LegacySettingsNormalizer` does not force it). FEAT-011 adds the screen.
+- **Default image mode**: `SettingKey.displayImages` defaults to `always`, legacy's forced value (amended by #902 and #1898); a
+  value imported from legacy is kept (`LegacySettingsNormalizer` does not force it).
 
 ## Edge cases
 
@@ -158,7 +156,7 @@ real page (`R28`) requests only forum images before a tap.
 5. No prefetch: legacy loaded neighbouring pages with the shared jar and marked flags read.
 
 ## UX evolutions (H.1)
-Classification of directive H.1 (2026-11-01) and the UXD decisions of 2026-11-02. The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
+Classification of directive H.1 (2026-11-01): the `H.1` column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1). The decision of each UXD row (2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02). The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
 - GAP-056 policy C, GAP-058 videos on tap: `b·needed` (operator 2026-10-27, LOT-071), **UXD-12** only confirms the image-setting default.
 - GAP-051 one-line message header instead of the grey band with "+": `b`, shipped, decided 2026-11-02, **UXD-09** (recommendation: legacy band by default, the new one as a "Style des messages" value).
 - GAP-008 tab bar in the reader: `b`, decided 2026-11-02, **UXD-02**: hidden as legacy in compact width, while the reader's tab is selected; side by side (iPad, a foldable's inner screen) keeps it (#424, #559; it shipped visible). Since #431 a Pro Max in landscape reads its Catégories, Favoris and Messages topics full width with the bar hidden, as legacy; only the Plus tab's readers keep it there.

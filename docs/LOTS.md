@@ -116,7 +116,7 @@ LOT-090 to LOT-098 (2026-10-27) and LOT-172 (2026-10-28, [ADR 0013](adr/0013-sto
 | LOT-066 ✱ | Caches: avatars, temporary files, eviction | HFRStorage | easy | Sonnet → Opus | — | E-8, C17 | — | [#91](https://github.com/ezzz/HFRnow/issues/91) |
 | LOT-067 | Legacy data import on update (accounts, lists, settings, drafts, smiley favourites, layout), idempotent, never deletes the source; also removes the legacy app caches on first launch (e.g. `Caches/cache/topic-*.htm`) | HFRStorage | difficult | Opus → Fable | 060, 061, 064, 065, 004 | E-7, NET-06 | medium | [#92](https://github.com/ezzz/HFRnow/issues/92) |
 | LOT-068 | Offline reading: save topics/pages for reading without network, list and evict them (Q-5) | HFRStorage | medium | Sonnet → Opus | 011, 066 | E-8, `OfflineStorage.m` | medium | [#93](https://github.com/ezzz/HFRnow/issues/93) |
-| LOT-090 | Reading-position store (device store; the fine position is also mirrored to iCloud KVS by LOT-172, ADR 0013 Q13) | HFRStorage | easy | Sonnet → Opus | 013 | FEAT-001, FEAT-007, FEAT-015 | medium | [#182](https://github.com/ezzz/HFRnow/issues/182) |
+| LOT-090 | Reading-position store (device store; the fine position is also mirrored to iCloud KVS by LOT-172, ADR 0013 Q13) | HFRStorage | easy | Sonnet → Opus | 013 | FEAT-001, FEAT-015 | medium | [#182](https://github.com/ezzz/HFRnow/issues/182) |
 | LOT-091 | Notification ledger (already-notified state) | HFRStorage | easy | Sonnet → Opus | 013 | FEAT-005 | medium | [#183](https://github.com/ezzz/HFRnow/issues/183) |
 | LOT-172 | iCloud key-value sync store ([ADR 0013](adr/0013-storage-tiers.md)): `SyncedKeyValueStore` protocol, `NSUbiquitousKeyValueStore` implementation under `#if canImport(Darwin)` + in-memory, UserDefaults mirror, `Setting.scope`, list envelopes (allowlist, super-favourites, smiley favourites), bounded reading positions, initial-sync and account-change rules, budget test | HFRStorage | medium | Sonnet → Opus | 060, 061, 064, 090 | ADR 0013, FEAT-015 | medium | [#311](https://github.com/ezzz/HFRnow/issues/311) |
 
@@ -171,7 +171,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 | LOT-106 | Reader display settings (layout, signatures, swipe pages; text size moved to LOT-169) | App | medium | Sonnet → Opus | 083, 060 | legacy parity | medium | [#197](https://github.com/ezzz/HFRnow/issues/197) |
 | LOT-108 | Video placeholder, player on tap | App | easy | Sonnet → Opus | 035, 083 | legacy parity (H.1: the placeholder is new, LOT-071 D-071-2) | low | [#199](https://github.com/ezzz/HFRnow/issues/199) |
 | LOT-109 | Image viewer: full screen, save, copy link, and the HD gallery with swipe (shipped together, #472) | App | medium | Sonnet → Opus | 083, 056, 160 | FEAT-014 | medium | [#200](https://github.com/ezzz/HFRnow/issues/200) |
-| LOT-111 | First-unread landing and the legacy separator | App | medium | Sonnet → Opus | 083, 090 | FEAT-007 | high | [#202](https://github.com/ezzz/HFRnow/issues/202) |
+| LOT-111 | First-unread landing and the legacy separator | App | medium | Sonnet → Opus | 083, 090 | legacy parity | high | [#202](https://github.com/ezzz/HFRnow/issues/202) |
 | LOT-113 | Search inside a topic | App | easy | Sonnet → Opus | 046, 083 | legacy parity | medium | [#204](https://github.com/ezzz/HFRnow/issues/204) |
 | LOT-114 | Filter posts view | App | medium | Sonnet → Opus | 093, 083, 061 | legacy parity | medium | [#205](https://github.com/ezzz/HFRnow/issues/205) |
 | LOT-117 | Blacklist / whitelist in the reader (visibility policy) | App | medium | Sonnet → Opus | 061, 083, 032 | legacy parity | medium | [#208](https://github.com/ezzz/HFRnow/issues/208) |
@@ -184,7 +184,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 | Lot | Scope | Module | Difficulty | Model | Depends on | Audit | Priority | Issue |
 |---|---|---|---|---|---|---|---|---|
 | LOT-124 | Favourites options and super favourites | App | medium | Sonnet → Opus | 064, 082, 119 | legacy parity | medium | [#215](https://github.com/ezzz/HFRnow/issues/215) |
-| LOT-125 | List swipes and topic actions: the legacy swipes (Lu, Supprimer) and the legacy context menu | App | medium | Opus → Fable | 051, 064, 082, 124 | FEAT-008 | high | [#216](https://github.com/ezzz/HFRnow/issues/216) |
+| LOT-125 | List swipes and topic actions: the legacy swipes (Lu, Supprimer) and the legacy context menu | App | medium | Opus → Fable | 051, 064, 082, 124 | legacy parity | high | [#216](https://github.com/ezzz/HFRnow/issues/216) |
 
 ### Private messages
 
@@ -213,7 +213,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 | LOT-179 | Cache sizes in Réglages > Maintenance ("Caches de l'app", "Pages HTML" with the file count, the purge rule in the footer), as legacy at 2fe43da3, [spec](lots/LOT-179-cache-sizes.md) | App | easy | Sonnet → Opus | 120, 066 | backport of legacy evolution: absent at 2440d79, added at 2fe43da3 (`c7693a88`, `AppSettingsView.swift:547-577`); M4 (operator 2026-11-09, #655) · GAP 152 | low | [#419](https://github.com/ezzz/HFRnow/issues/419) |
 | LOT-121 | Theme parity (auto theme, accent, dark brightness) | App | medium | Sonnet → Opus | 060, 119, 083 | legacy parity | medium | [#212](https://github.com/ezzz/HFRnow/issues/212) |
 | LOT-123 | Alternate app icons and haptics | App | easy | Sonnet → Opus | 119 | legacy parity | low | [#214](https://github.com/ezzz/HFRnow/issues/214) |
-| LOT-169 | Legacy's « Taille du texte » picker and compact density, every screen including the reader | App | medium | Sonnet → Opus | 119, 082, 083 | FEAT-010 (compact mode) | high | [#295](https://github.com/ezzz/HFRnow/issues/295) |
+| LOT-169 | Legacy's « Taille du texte » picker and compact density, every screen including the reader | App | medium | Sonnet → Opus | 119, 082, 083 | legacy parity | high | [#295](https://github.com/ezzz/HFRnow/issues/295) |
 
 ### Accounts and profile
 
@@ -254,7 +254,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 
 ### Liquid Glass and the iOS 27 HIG
 
-Operator decision of 2026-11-07 on [#545](https://github.com/ezzz/HFRnow/issues/545): Liquid Glass is M4 parity, and where the HIG and legacy differ the HIG wins. Two exceptions keep the HIG precedence off on purpose and must not be changed to match the HIG: the reader's tab bar, hidden while a topic is open (UXD-02), and the in-app light / dark / auto setting.
+Operator decision of 2026-11-07 on [#545](https://github.com/ezzz/HFRnow/issues/545): Liquid Glass is M4 parity, and where the HIG and legacy differ the HIG wins, each divergence recorded in [GAP-LEGACY-VS-SWIFT.md](migration/GAP-LEGACY-VS-SWIFT.md#liquid-glass-and-the-ios-27-hig-decided-2026-11-07-545) (GAP-220 to GAP-226, with GAP-008 and GAP-142). Two exceptions keep the HIG precedence off on purpose and must not be changed to match the HIG: the reader's tab bar, hidden while a topic is open (UXD-02), and the in-app light / dark / auto setting.
 
 | Lot | Scope | Module | Difficulty | Model | Depends on | Audit | Priority | Issue |
 |---|---|---|---|---|---|---|---|---|

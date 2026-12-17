@@ -1,4 +1,4 @@
-"""Tests for the internal-TestFlight beta variant (LOT-161 step 1, #251).
+"""Tests for the internal-TestFlight beta variant (#251).
 
 The beta must get its own bundle id and display name from App/Config/Beta.xcconfig while Debug and Release keep
 hfrplus.red.super: a target-level setting in project.pbxproj would silently win over the xcconfig, so these tests read

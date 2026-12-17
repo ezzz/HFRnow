@@ -24,4 +24,5 @@ Quand un comportement est incertain, on lit le code legacy et on cite le fichier
 ## Comment chaque écran reste fidèle
 
 - Chaque vue ou modèle de vue qui porte du code legacy commence par un commentaire `// Port of <fichier legacy> (<symbole>) @ 87fe0d1c. Differences: …` ([AGENTS.md](../AGENTS.md) §4, directive H.2). Il donne le point de départ de chaque contrôle de parité.
+- Le tableau [GAP-LEGACY-VS-SWIFT](migration/GAP-LEGACY-VS-SWIFT.md), figé depuis #1909, liste les fonctions une à une, avec la référence legacy.
 - Les vérifications à la main sur appareil gardent leurs captures d'écran dans `docs/assets/checks/`.

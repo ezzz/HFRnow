@@ -21,7 +21,7 @@ All at `2440d79` of <https://github.com/ezzz/HFRnow>, `HFRswift/Swift/MessagesVi
 - `Composer/ReaderReplyFlow.swift`: unchanged pointer; its button moved to `ReaderPageControls`.
 
 ## UX evolutions (app lots)
-Each is a divergence from legacy taken because the HIG wins (operator, #545, 2026-11-07). Class (directive H.1): `b·operator` is a user-visible difference the operator decided, `a (parity)` restores the legacy behaviour.
+Each is a divergence from legacy taken because the HIG wins (operator, #545, 2026-11-07). Class is the H.1 column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1): `b·operator` is a user-visible difference the operator decided, `a (parity)` restores the legacy behaviour.
 
 | # | Change | Legacy (file:line @ 2440d79) | HIG rule (live page, read 2026-11-07) | Class |
 |---|---|---|---|---|
