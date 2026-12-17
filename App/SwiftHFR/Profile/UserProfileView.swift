@@ -5,7 +5,9 @@ import SwiftUI
 // UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79. Differences: images
 // through the reader's cookie-less fetcher and image policy, not `AsyncImage`; no smiley favourite toggle (LOT-104); a
 // list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy
-// (#1312): the toolbar's « Actualiser » reloads, like legacy's button.
+// (#1312): the toolbar's « Actualiser » reloads, like legacy's button. #1309: « Chargement du profil... » and « Profil indisponible »
+// with « Réessayer » are legacy's (`UserProfileView.swift:520-529`, `:569-590` @ 87fe0d1c); a failed reload keeps the profile and says
+// nothing, as legacy (`:521-522`); « Se reconnecter » (#1531) stays for the account without `md_id`.
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
@@ -52,10 +54,6 @@ struct UserProfileView: View {
             List {
                 // #1107: every row of the list takes its look, once for the whole content.
                 Group {
-                    if let error = model.error {
-                        LoadFailureBanner(error: error, retry: model.reload, relogin: relogin)
-                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                    }
                     ProfileHeaderSection(profile: profile, fetcher: services.imageFetcher, model: model).densityRowMargin()
                     ForEach(profile.sections) { section in
                         ThemedSection {
@@ -82,7 +80,10 @@ struct UserProfileView: View {
             }
             .listLook()
         } else {
-            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload, relogin: relogin)
+            ScreenStateView(
+                state: ScreenLoadState(error: model.error, isLoading: model.isLoading || model.error == nil), style: .profile,
+                retry: model.reload, relogin: relogin
+            )
         }
     }
 

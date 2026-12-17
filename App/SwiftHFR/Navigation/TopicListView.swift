@@ -7,7 +7,7 @@ import SwiftUI
 // (GAP-022, 023). LOT-185: the pager is the system bottom bar (`PagerToolbar`), the store-problem strip a `safeAreaBar`; GAP row pending
 // #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842` @ 87fe0d1c); the pull
 // is the system's `.refreshable`, top only, with legacy's completion haptic (`refreshCompleted`, `:99-100`, pull `:791-792`; #1904).
-// #1206: no refresh button in the top bar (legacy `:835-846`); the pull refreshes.
+// #1309: « Actualiser » is legacy's toolbar button (`:835-852`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c), beside the pull.
 // List look (#803): one rounded block per section, flat rows, highlights as pills (`RowTint`), as legacy (`Favorites.swift:429, 738`,
 // `MainWindow.swift:738-740`, `Common.swift:3677-3684` @ 87fe0d1c). Differences: Favoris and Drapeaux (legacy's one
 // Favoris view, `vos_sujets` 0 or 1) pill only super favourites, as legacy; the category lists pill every flagged row, as legacy's
@@ -37,6 +37,7 @@ struct TopicListView: View {
     var showsAccountMenu = false
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @Environment(\.listDensity) private var density
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
     /// The row whose page prompt is shown.
@@ -50,7 +51,7 @@ struct TopicListView: View {
         let loader = counting(.body, model.loader, title: titleVisibility)
         // Read here, in the list's body, not in the rows' lazy builders (#1510): the rows' builds read no model property, so a
         // model change reaches them through their values only.
-        let groups = loader.value == nil ? [] : model.displayedGroups
+        let groups = model.showsRows ? model.displayedGroups : []
         let states = model.rowStates(of: groups, selection: selection, now: max(loader.loadedAt, labelsNow))
         let actions = updatedRowActions()
         List(selection: $selection) {
@@ -60,7 +61,8 @@ struct TopicListView: View {
                     ScreenLargeTitle(title: model.source.navigationTitle, visibility: titleVisibility)
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
-                if loader.value != nil {
+                ForEach(model.stateRows) { ListStateRowView(row: $0) }
+                if model.showsRows {
                     ForEach(groups) { group in
                         if let title = group.title {
                             Section {
@@ -99,14 +101,12 @@ struct TopicListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
-        )
-        .pagerBar(Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil)
+        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
+        .pagerBar(Self.isPagerShown(for: model.showsRows ? loader.value : nil, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
-            // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
-            // refreshes on a pull (`.refreshable`), on the Duo cover screen too (GAP-713).
+            // Trailing group: "+" then « Actualiser » (`MainWindow.swift:835-846`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c, #1309),
+            // beside the pull (`.refreshable`). On the Duo cover screen it is its own bottom-bar item (`:844-852`, GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
                 // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
                 // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
@@ -116,6 +116,10 @@ struct TopicListView: View {
                         Label("Nouveau sujet", systemImage: "plus")
                     }
                 }
+                if !phoneDisplayKind.placesThumbActionsAtBottom { refreshButton }
+            }
+            if phoneDisplayKind.placesThumbActionsAtBottom {
+                ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) { refreshButton }
             }
         }
         .sheet(item: $newTopic) { composer in
@@ -133,6 +137,12 @@ struct TopicListView: View {
             model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
             open?(topic, opening)
         })
+    }
+
+    private var refreshButton: some View {
+        ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
+            Task { await model.refreshFromToolbar() }
+        }
     }
 
     /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
@@ -240,17 +250,16 @@ struct TopicListView: View {
 extension TopicListView {
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
-        if let content = loader.value {
-            if content.isEmpty, let reason = content.emptyReason {
-                EmptyReasonView(reason: reason, texts: .topics, prompt: model.signInPrompt(current:), refresh: model.refresh)
+        if model.showsRows {
+            if let prompt = model.signInPrompt(current: accounts?.current) {
+                // Logged out Favoris: legacy's prompt, not a row (`Favorites.swift:660-679` @ 87fe0d1c).
+                SignInPromptView(prompt: prompt, refresh: model.refresh)
             } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
                 // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
                 NoUnreadTopicsView(options: favorites)
             } else if model.allSectionsHidden, let favorites = model.favorites {
                 AllSectionsCollapsedView(options: favorites)
             }
-        } else {
-            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
     }
 }
