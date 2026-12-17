@@ -172,6 +172,17 @@ struct ToolbarRefreshModelTests {
         #expect(messagePlayed() == [.impact(.light), .impact(.light)])
     }
 
+    /// Legacy's Favoris load returns before `refreshCompleted()` on an error (`Favorites.swift:265-277` @ 87fe0d1c).
+    @Test func aFailedTapOnFavorisPlaysNoCompletionHaptic() async {
+        let source = FakeDataSource()
+        source.topicHandler = { _, _ async throws(ListLoadError) -> TopicListPage in throw .offline }
+        let model = TopicListModel(source: .favorites, dataSource: source, favorites: favoritesOptions())
+        await model.loadIfNeeded()
+        let (haptics, played) = silent()
+        #expect(await model.refreshFromToolbar(haptics: haptics) == false)
+        #expect(played() == [.impact(.light)])
+    }
+
     /// The icon is `.primary` on Favoris and Messages, the window tint on Catégories and a forum's topic list
     /// (`MainToolbar.swift:51-56`, `MainWindow.swift:210-216`, `:381-392` @ 87fe0d1c).
     @Test func onlyFavorisAndMessagesDrawTheIconInPrimary() {

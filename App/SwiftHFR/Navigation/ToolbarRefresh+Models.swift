@@ -3,7 +3,8 @@ import Foundation
 // Port of the « Actualiser » button's state and action (`MainWindow.swift:206-218`, `:835-846`; `MainToolbar.swift:46-58`;
 // `MPListView.swift:668-676` @ 87fe0d1c): the icon spins while the list loads, the button is disabled meanwhile, a tap plays
 // legacy's start haptic (`AppHaptics.refreshStarted`), reloads, and plays the completion haptic when the list took new content,
-// (`shouldTriggerHaptic: true`, #1790), also after a failed load (`completesOnFailure`). Kept on the models so the toggling and the
+// (`shouldTriggerHaptic: true`, #1790), also after a failed load on Catégories, a forum's topic list and Messages
+// (`completesOnFailure`; Favoris and Drapeaux return before it, `Favorites.swift:265-277`). Kept on the models so the toggling and the
 // reload are tested without a view.
 
 extension ForumListModel {
@@ -34,7 +35,9 @@ extension TopicListModel {
     @discardableResult
     func refreshFromToolbar(haptics: HapticFeedback = .live) async -> Bool {
         guard !loader.isLoading else { return false }
-        return await UserRefresh.run(loader, haptics: haptics, completesOnFailure: true) { await loadPage(1, exact: true) }
+        return await UserRefresh.run(loader, haptics: haptics, completesOnFailure: favorites == nil) {
+            await loadPage(1, exact: true)
+        }
     }
 }
 
