@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The top bar of a topic list: legacy's « Actualiser » button (#1309, beside the pull), « Afficher les catégories » (#1834) on Favoris only.
+/// The top bar of a topic list: legacy's « Actualiser » (#1309, beside the pull), « Afficher les catégories » on Favoris only (#1834).
 @MainActor
 @Suite(.serialized)
 struct TopicListToolbarTests {
