@@ -82,10 +82,10 @@ A lot is ✅ only when all of these hold:
 '''
 M_TABLE=f'''| Milestone | Goal | Exit criteria | Progress |
 |---|---|---|---|
-| 🚀 **M1 · MVP** ([#166](https://github.com/ezzz/HFRnow/issues/166)) | Log in, browse, read, reply | M1 lots ✅, #322 and #344 checks done | {bar(*[pct(M1)[0],pct(M1)[3]],10)} {pct(M1)[4]} % |
+| 🚀 **M1 · MVP** ([#166](https://github.com/ezzz/HFRnow/issues/166)) | Log in, browse, read, reply | M1 lots ✅, #322 and #344 checks done, a TestFlight build installed by the maintainer | {bar(*[pct(M1)[0],pct(M1)[3]],10)} {pct(M1)[4]} % |
 | 📖 **M2 · Read & reply complete** | Every reading and answering feature of the legacy app (topics and MPs): quotes, formatting, smileys, images, edit/delete, new topic, poll display and vote (poll creation and archived drafts: M4, #655), search, filters, page tools, offline reading, MPs | M2 lots ✅, TestFlight beta 2 | {bar(pct(M2)[0],pct(M2)[3],10)} {pct(M2)[4]} % |
 | ⚙️ **M3 · Engine complete** | Every `HFRKit` lot (models, parsing, network, flows, storage) | M3 lots ✅, LOT-070 parity gates green | {bar(pct(M3)[0],pct(M3)[3],10)} {pct(M3)[4]} % |
-| 🏁 **M4 · Final version** | The validated legacy parity: MPStorage sync, notifications, compliance, accessibility, App Store | LOT-164 parity gate ✅, LOT-165 App Store submission accepted, every M4 lot ✅ | {bar(pct(M4)[0],pct(M4)[3],10)} {pct(M4)[4]} % |
+| 🏁 **M4 · Final version** | The validated legacy parity: everything else that parity needs (MPStorage sync, notifications, appearance, accessibility, compliance) | LOT-164 parity gate ✅, every M4 lot ✅ | {bar(pct(M4)[0],pct(M4)[3],10)} {pct(M4)[4]} % |
 
 M3 runs **in parallel** with M2 (☁️ cloud sessions). M2 and M4 mostly need the Mac (🍎). M2 pulls the engine lots it needs from M3 first. M4 is the validated legacy parity.
 '''
@@ -120,7 +120,7 @@ Also engine-side, not in LOTS.md yet: #306 (parser: the topic page's delflag lin
 
 {board(M4,'M4 · Final version (validated legacy parity)','🏁','M4')}
 
-After M4, not a lot: #338 (return to a standard contribution process; removes the M1–M4 delegation rules) · ⛔ waits on LOT-165.
+After M4, not a lot: #338 (return to a standard contribution process; removes the M1–M4 delegation rules).
 
 {TRIAGE}
 ### How this board is kept up to date
