@@ -4,7 +4,7 @@
 - **Difficulty / model:** easy (Sonnet → Opus)
 - **Issue:** [#419](https://github.com/ezzz/HFRnow/issues/419) · **Milestone:** M4, backport of legacy evolution (operator, 2026-11-09, [#655](https://github.com/ezzz/HFRnow/issues/655))
 - **Depends on:** LOT-120 (#211, Réglages > Maintenance), LOT-066 (#91, done, the caches and their eviction)
-- **History:** created on 2026-11-02 as the (b) half of LOT-120, "cache sizes and clearing", M5 ([#379](https://github.com/ezzz/HFRnow/issues/379)). On 2026-11-09 the sizes went to M4 because the legacy reference `2fe43da3` shows them; clearing, which legacy cannot reach there, is now **LOT-187** ([#689](https://github.com/ezzz/HFRnow/issues/689), M5).
+- **History:** created on 2026-11-02 as the (b) half of LOT-120, "cache sizes and clearing", M5 ([#379](https://github.com/ezzz/HFRnow/issues/379)). On 2026-11-09 the sizes went to M4 because the legacy reference `2fe43da3` shows them. Clearing is not ported: legacy cannot reach it there.
 
 ## Legacy sources
 Absent at `2440d79` (GAP-152: the "Vider le cache" row of `AppSettingsView.swift:264-280, 476-486` was commented out). Added at `2fe43da3` by `c7693a88`:
@@ -15,7 +15,7 @@ Absent at `2440d79` (GAP-152: the "Vider le cache" row of `AppSettingsView.swift
 | `AppSettingsView.swift:288-297` (`refreshCacheStorage`, `formattedStorageSize`) | measured off the main thread; sizes as `.byteCount(style: .file)` |
 | `HFRswift/Swift/HTMLPageCacheManager.swift:39-55` (`storageSnapshot`), `:108-146` (`cachedHTMLFiles`), `:148-177` (`directoryAllocatedSize`) | total = allocated size of every non-hidden regular file under `Caches`, recursively (hidden files and folders skipped); "Pages HTML" = only the non-hidden regular files directly under `Caches/cache` named `topic-*` with an `htm` extension (case-insensitive) |
 
-Clearing is not in this lot: the "Vider le cache ?" alert (`AppSettingsView.swift:637-644`) is never presented at `2fe43da3` (`showClearCacheConfirmation`, `:118`, is never set), and the ObjC settings screen that had "EmptyCacheButton" (`Classes/PlusSettingsViewController.m:308-313`) is not routed in the SwiftUI app. That is LOT-187.
+Clearing is not in this lot: the "Vider le cache ?" alert (`AppSettingsView.swift:637-644`) is never presented at `2fe43da3` (`showClearCacheConfirmation`, `:118`, is never set), and the ObjC settings screen that had "EmptyCacheButton" (`Classes/PlusSettingsViewController.m:308-313`) is not routed in the SwiftUI app.
 
 ## Legacy counterpart (app lots)
 `App/SwiftHFR/Settings/MaintenanceSection.swift` (`MaintenanceModel`, `MaintenanceSection`) and `CacheStorageSnapshot.swift` start with `// Port of HFRswift/Swift/AppSettingsView.swift (maintenanceSection, refreshCacheStorage) @ 87fe0d1c` and `HTMLPageCacheManager.swift (storageSnapshot, …) @ 87fe0d1c`, naming their differences (GAP-152). Both legacy files are identical at `2fe43da3` and `87fe0d1c`.

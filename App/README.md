@@ -24,7 +24,7 @@ xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
   -destination 'platform=iOS Simulator,OS=27.0,name=iPhone 18 Pro' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
 
-The same on an iOS 26 simulator (`OS=26.4`, the runtime CI downloads: the first run confirms it exists; the minimum itself is 26.0 and a device that runtime offers): CI's `iOS 26 smoke` workflow does it for a subset (see CONTRIBUTING); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
+The same on an iOS 26 simulator (`OS=26.4`; the minimum itself is 26.0); the iPhone Duo suites run on iOS 27 only (`DuoSimulator`).
 
 `-parallel-testing-enabled NO` overrides the scheme's `parallelizable = "YES"` (added by #717), as CI does: with simulator clones, model tests took 270-360 s each and web-view tests timed out on the runner (#801).
 
@@ -34,10 +34,8 @@ A dependency change in `HFRKit` re-resolves and commits this project's `Package.
 xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj
 ```
 
-Release to TestFlight (maintainer's Mac): `scripts/release-testflight.sh --version X.Y --build N --dry-run`, then `--upload`
-([LOT-161](../docs/lots/LOT-161-release-pipeline.md); credentials stay outside the repository). The internal beta is the
-configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`: bundle id `hfrplus-swift.red.super`, display
-name « SwiftHFR β »), released with `scripts/release-testflight.sh --beta`; Debug and Release keep `hfrplus.red.super`.
+The internal beta is the configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`: bundle id
+`hfrplus-swift.red.super`, display name « SwiftHFR β »); Debug and Release keep `hfrplus.red.super`.
 
 Signing is automatic with the team `QMG83DG7YP` and bundle id `hfrplus.red.super`; a device build needs that team's account in Xcode. Never commit certificates, profiles or `xcuserdata/`.
 
@@ -46,5 +44,5 @@ Signing is automatic with the team `QMG83DG7YP` and bundle id `hfrplus.red.super
 The image-rehost key reaches the build through `App/Config/Shared.xcconfig`, which includes the untracked `App/Config/Secrets.xcconfig` when it exists, and `App/Config/Info-Keys.plist` (merged into the generated Info.plist: `RehostBaseURL`, `RehostAPIKey`, `GiphyBaseURL`, `GiphyAPIKey`). The Giphy key (`GIPHY_API_KEY`, base `GIPHY_BASE_URL`) is wired the same way, and so is the moderators' address of the "Alerter" mail fallback (`MODERATOR_ALERT_MAIL_ADDRESS` → `ModeratorAlertMailAddress`, LOT-135, Q-10: set in `Shared.xcconfig` to the public address legacy uses; `Secrets.xcconfig` can override it, and an empty value there turns it off; an old copy of `Secrets.xcconfig.example` still has an uncommented empty line: delete it). The Alertes Qualitay address is wired the same way (`AQ_BASE_URL` → `AQBaseURL`, LOT-133, D-071-3: the public community host, committed in `Shared.xcconfig`; an empty value turns the AQ list and badge off).
 
 - Local build: copy `App/Config/Secrets.xcconfig.example` to `App/Config/Secrets.xcconfig` and fill in the values (git-ignored; write `//` as `/$()/` in a URL).
-- No `Secrets.xcconfig` (fresh clone, CI tests): a Debug build works with a `warning:` (the settings are named, never a value), the image-rehost and Giphy values are empty and the composer hides image upload (LOT-102) and the GIF button (LOT-155). A Beta or Release build fails with an `error:` naming the empty settings (`scripts/check-secrets.sh`, the « Check secrets » build phase, #1581); `scripts/release-testflight.sh` also refuses an archive whose `RehostAPIKey` or `GiphyAPIKey` is empty. A new worktree or clone needs `Secrets.xcconfig` copied in before a device build, and `git clean -x` deletes it.
+- No `Secrets.xcconfig` (fresh clone, CI tests): a Debug build works with a `warning:` (the settings are named, never a value), the image-rehost and Giphy values are empty and the composer hides image upload (LOT-102) and the GIF button (LOT-155). A Beta or Release build fails with an `error:` naming the empty settings (`scripts/check-secrets.sh`, the « Check secrets » build phase, #1581); A new worktree or clone needs `Secrets.xcconfig` copied in before a device build, and `git clean -x` deletes it.
 - CI/release builds that must upload need `REHOST_BASE_URL`, `REHOST_API_KEY`, `GIPHY_BASE_URL` and `GIPHY_API_KEY` written into `Secrets.xcconfig` from Actions secrets by the build job; the maintainer sets them.

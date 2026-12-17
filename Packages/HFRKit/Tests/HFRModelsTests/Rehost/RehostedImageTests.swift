@@ -30,7 +30,7 @@ import Testing
         #expect(!json.contains("expiresAt") && !json.contains("expiration"))
         let old = #"{"fullURL":"https://img3.super-h.fr/i/full.jpg","uploadedAt":800000000}"#
         let decoded = try JSONDecoder().decode(RehostedImage.self, from: Data(old.utf8))
-        #expect(decoded.expiresAt == nil && decoded.expiration == nil && decoded.lifetime(at: date) == .unlimited)
+        #expect(decoded.expiresAt == nil && decoded.expiration == nil)
         var limited = image()
         limited.expiresAt = date.addingTimeInterval(3_600)
         limited.expiration = "PT1H"

@@ -39,7 +39,9 @@ struct MPStorageFunctionGateTests {
     @Test(arguments: [MPStorageFunction.ignoreList, .mpFlags])
     func aRetiredPerAccountEntryDisablesNothing(function: MPStorageFunction) async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
-        _ = fixture.states.setFunction(function, enabled: false, for: Base.account)
+        fixture.settings.setRawValue(
+            .string(#"{"decidedAt":"2027-01-15T08:00:00Z","disabled":["\#(function.rawValue)"],"state":"on"}"#),
+            forKey: "mpstorage.alice")
         fixture.model.reloadRecord()
         #expect(fixture.model.isEnabled(function))
         #expect(fixture.model.writeConsent(for: .ignoreList) == .sync)

@@ -113,8 +113,8 @@ public struct PostingFlow: Sendable {
         )
     }
 
-    /// Deletes own message `post` when it is not the first post of its thread (LOT-088; a first post goes through `delete`,
-    /// LOT-175). The form must be that message's, and shows no first-post sign (`R62a`, `R43b`; `R63b`, `R43a` are refused,
+    /// Deletes own message `post` when it is not the first post of its thread (LOT-088; a first post goes through `delete`).
+    /// The form must be that message's, and shows no first-post sign (`R62a`, `R43b`; `R63b`, `R43a` are refused,
     /// `wholeTopicDeletionNotConfirmed`, nothing sent). This is what lets the single confirmation of a message delete stand in
     /// for the whole-topic one `delete` asks of every public form.
     public func deleteLaterPost(_ post: Int, with form: PostingForm) async throws(PostingError) -> PostingResult {

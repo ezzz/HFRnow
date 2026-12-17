@@ -373,7 +373,7 @@
       ],
       "patterns": [
         {
-          "regex": "^(?!.*[Rr]emoved by #).*reader-legacy",
+          "regex": "reader-legacy",
           "files": [
             "App/SwiftHFR/*.swift",
             "App/*.css",
@@ -394,7 +394,7 @@
           ]
         },
         {
-          "regex": "^(?!.*[Rr]emoved by #).*(--separator-strong|--me-bar|--rule-strength)\\b",
+          "regex": "(--separator-strong|--me-bar|--rule-strength)\\b",
           "files": [
             "docs/lots/*.md",
             "docs/features/*.md"
@@ -469,6 +469,141 @@
           "files": [
             "App/*.pbxproj",
             "App/*.plist"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1909,
+      "reason": "Documentation and diagrams after the parity reset (umbrella #1911): the PR-body ledger and its fragments and the changelog fold (tooling/docs/ledger.py, fold.py), the GAP report staying as a frozen record; the mirror workflow's leftovers (archive job, ruleset); the TestFlight release script; the iOS 26 smoke job; the .excalidraw diagram sources (the SVGs embed or are rendered from their scene); the seasonal Blender renders, the style-charter board and the board code that drew them; the specs of removed or not-planned work (lot specs 107, 122, 161, 166, 173, 175-178, 180-184, 187, 188; FEAT-007, 008, 010, 011) and the executed cutover runbook; the once-only flag of the delete-links purge, which now runs at every launch; the unused upload-limit and delete-link engine (FEAT-022) and the per-function MPStorage switch writer (#859). The first beta is the legacy app @ 87fe0d1c 1:1, and the docs describe only what ships",
+      "paths": [
+        ".github/workflows/ios26-smoke.yml",
+        ".github/workflows/mirror-from-ezzz.yml",
+        ".github/workflows/archive-tracker.yml",
+        ".github/rulesets/mirror-master.json",
+        "scripts/archive_tracker.py",
+        "scripts/tests/test_archive_tracker.py",
+        "scripts/release-testflight.sh",
+        "scripts/release.env.example",
+        "scripts/release-notes.template.md",
+        "scripts/tests/test_release_script_safety.py",
+        "tooling/docs/ledger.py",
+        "tooling/docs/fold.py",
+        "scripts/tests/test_docs_ledger.py",
+        "scripts/tests/test_docs_fold.py",
+        "scripts/tests/ledger_real_bodies.json",
+        "docs/changelog-legacy.d/*",
+        "docs/migration/EZZZ-CUTOVER.md",
+        "docs/migration/gap.d/*",
+        "docs/assets/gap/*",
+        "docs/assets/gap-legacy-vs-swift-*",
+        "docs/*.excalidraw",
+        "docs/assets/themes/renders/*",
+        "docs/assets/themes/boards/style-charter.jpg",
+        "tooling/illustrations/png_art.py",
+        "tooling/illustrations/da.py",
+        "docs/lots/LOT-107-*",
+        "docs/lots/LOT-122-*",
+        "docs/lots/LOT-161-*",
+        "docs/lots/LOT-166-*",
+        "docs/lots/LOT-173-*",
+        "docs/lots/LOT-175-*",
+        "docs/lots/LOT-176-*",
+        "docs/lots/LOT-177-*",
+        "docs/lots/LOT-178-*",
+        "docs/lots/LOT-180-*",
+        "docs/lots/LOT-181-*",
+        "docs/lots/LOT-182-*",
+        "docs/lots/LOT-183-*",
+        "docs/lots/LOT-184-*",
+        "docs/lots/LOT-187-*",
+        "docs/lots/LOT-188-*",
+        "docs/features/FEAT-007*",
+        "docs/features/FEAT-008*",
+        "docs/features/FEAT-010*",
+        "docs/features/FEAT-011*",
+        "Packages/HFRKit/Sources/HFRModels/Rehost/RehostDeleteLink.swift",
+        "Packages/HFRKit/Sources/HFRModels/Rehost/RehostRetention.swift",
+        "Packages/HFRKit/Sources/HFRModels/Rehost/RehostLifetime.swift",
+        "Packages/HFRKit/Tests/HFRNetworkTests/ImageHosts/RehostClientRetentionTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "ios26-smoke|mirror-from-ezzz|release-testflight|tooling/docs/(ledger|fold)\\.py",
+          "files": [
+            ".github/*",
+            "scripts/[!t]*",
+            "tooling/*",
+            "AGENTS.md",
+            "CONTRIBUTING.md",
+            "README.md",
+            "App/README.md",
+            "docs/[A-Z]*.md",
+            "docs/lots/*.md",
+            "docs/features/*.md",
+            "docs/agents/*.md",
+            "docs/diagrams/*.md",
+            "docs/architecture/*.md",
+            "docs/assets/*.md"
+          ]
+        },
+        {
+          "regex": "changelog-legacy\\.d|migration/gap\\.d|EZZZ-CUTOVER",
+          "files": [
+            ".github/*",
+            "tooling/*.py",
+            "tooling/*.md",
+            "AGENTS.md",
+            "CONTRIBUTING.md",
+            "README.md",
+            "App/README.md",
+            "docs/[A-Z]*.md",
+            "docs/lots/*.md",
+            "docs/features/*.md",
+            "docs/agents/*.md",
+            "docs/diagrams/*.md",
+            "docs/architecture/*.md",
+            "docs/assets/*.md"
+          ]
+        },
+        {
+          "regex": "^### Ledger",
+          "files": [
+            ".github/*"
+          ]
+        },
+        {
+          "regex": "\\.excalidraw\\b",
+          "files": [
+            "docs/*.md",
+            "docs/*.js",
+            "tooling/*.md",
+            "AGENTS.md",
+            "CONTRIBUTING.md",
+            "README.md",
+            "App/README.md",
+            "docs/[A-Z]*.md",
+            "docs/lots/*.md",
+            "docs/features/*.md",
+            "docs/agents/*.md",
+            "docs/diagrams/*.md",
+            "docs/architecture/*.md",
+            "docs/assets/*.md"
+          ]
+        },
+        {
+          "regex": "rehost_delete_links_purged",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\\bRehost(Retention|Lifetime|DeleteLink)\\b|\\bsetFunction\\(",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
           ]
         }
       ]

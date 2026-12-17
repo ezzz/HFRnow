@@ -5,7 +5,7 @@ import SwiftUI
 // legacy's palette tint with white text; its sizes follow the app's type scale; the title keeps the system inline
 // title's size (legacy sets it in caption2 bold); legacy's loading spinner stays in the reader's own state overlay; the "back to root"
 // button legacy dropped at `602b900e` is not ported (#682). #1831 adds the « Page x / y » line under it (`MessagesView.swift:5483-5488`
-// @ 87fe0d1c; same look as the lists, GAP row through the PR's ledger) and a tap that opens the page sheet (operator, 2026-12-09).
+// @ 87fe0d1c; same look as the lists) and a tap that opens the page sheet (operator, 2026-12-09).
 /// The title of a reader a followed link pushed: a capsule with the stack depth, then the topic title.
 struct ReaderTitleWithDepth: View {
     let depth: Int

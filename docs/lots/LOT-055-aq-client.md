@@ -41,7 +41,7 @@ Rules:
 - **"New since"**: the date comes from the caller (the app stores the last check, LOT-133). The app filters a hidden category
   **before** counting, as legacy did. The legacy stale-check guard (`AQPlusView.swift:86`: drop the count if the list was viewed during the
   fetch) is app logic (LOT-133).
-- Launch timing (3 s, once per process) and the first-use notice are app logic (LOT-133, LOT-134, LOT-183).
+- Launch timing (3 s, once per process) and the first-use notice are app logic (LOT-133, LOT-134).
 
 ## Edge cases
 - Topic number ≤ 0: `invalidTopicID`, no request.

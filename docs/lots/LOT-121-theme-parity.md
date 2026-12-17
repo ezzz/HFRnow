@@ -3,7 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Settings/ThemeSettingsModel.swift`, `ThemeAppearance.swift`, `ThemeSettingsView.swift`; app root, reader)
 - **Difficulty / model:** medium (Opus 5.5 author, Sonnet 5.5 adversarial review)
 - **Issue:** [#212](https://github.com/ezzz/HFRnow/issues/212)
-- **Status:** the « Thème » picker and its screen replaced by #1900 (parity reset, #1911): legacy's « Thème » section, inline in Réglages after « Général » (« Affichage » removed by #1903), with « Changement de thème » and « Luminosité du thème » (`AppSettingsView.swift:421-466` @ 87fe0d1c); the accent, the dark brightness and the reader below still ship. [THEMES.md](../THEMES.md) describes what ships.
+- **Status:** legacy's « Thème » section, inline in Réglages after « Général », with « Changement de thème » and « Luminosité du thème » (`AppSettingsView.swift:421-466` @ 87fe0d1c), the accent, the dark brightness and the reader below. [THEMES.md](../THEMES.md) describes what ships.
 - **Depends on:** LOT-060 (theme keys in `SettingKey`, `ThemeColor`, the `auto_theme` clamp), LOT-119 (settings shell, "Thème" row), LOT-083 (reader, CSP), LOT-169 (CSS variable path into the reader)
 
 ## Legacy sources
@@ -25,8 +25,8 @@ Read-only, `origin/master` of ezzz/HFRnow at `21173e77`, like LOT-119 and LOT-16
 
 ## Behaviour
 
-- **`ThemeSettingsModel`** (`@Observable @MainActor`, one instance owned by `SwiftHFRApp`, tests in `App/SwiftHFRTests/Settings/`): reads the legacy keys at creation, writes nothing then, and writes each change back under its legacy key and shape. `mode` (system / light / dark; `autoTheme` and `manualTheme` since #1900), `accentHue`, `darkBrightness`; `preferredColorScheme` and `appearance` (`ThemeAppearance`) are what the root applies.
-- **Appearance.** One picker "Thème": "Automatique (iOS)", "Clair", "Sombre" (ADR 0013 §8). System writes `auto_theme` = 3 and keeps `theme`; Clair / Sombre write `auto_theme` = 0 and `theme` = 0 / 1. An `auto_theme` other than 0 or 3 is read as system (LOT-060 clamp at launch). The manual theme survives a relaunch: it is the stored value. **Replaced by #1900:** legacy's two pickers, « Changement de thème » (Automatique (iOS) / Manuel, `auto_theme` 3 / 0) and « Luminosité du thème » (Clair / Sombre, `theme` 0 / 1, shown only for Manuel), on the same keys and values.
+- **`ThemeSettingsModel`** (`@Observable @MainActor`, one instance owned by `SwiftHFRApp`, tests in `App/SwiftHFRTests/Settings/`): reads the legacy keys at creation, writes nothing then, and writes each change back under its legacy key and shape. `mode` (system / light / dark; `autoTheme` and `manualTheme`), `accentHue`, `darkBrightness`; `preferredColorScheme` and `appearance` (`ThemeAppearance`) are what the root applies.
+- **Appearance.** Legacy's two pickers, « Changement de thème » (Automatique (iOS) / Manuel, `auto_theme` 3 / 0) and « Luminosité du thème » (Clair / Sombre, `theme` 0 / 1, shown only for Manuel). An `auto_theme` other than 0 or 3 is read as system (LOT-060 clamp at launch). The manual theme survives a relaunch: it is the stored value.
 - **One scheme for every screen.** `View.appTheme(_:)` at the app root sets the hosting window's `overrideUserInterfaceStyle` (`.unspecified` follows iOS), as legacy's app delegate did: sheets, native screens and the reader's `WKWebView` (whose `prefers-color-scheme` reads the same trait) always agree; its `tintColor` is the accent too, for UIKit chrome (alerts). Going back to "Automatique (iOS)" follows iOS at once. It is a UIKit override rather than SwiftUI's `.preferredColorScheme`, whose return to nil (follow iOS) is applied by SwiftUI only to the windows it manages: the window override is the legacy mechanism and is checked in a real window (`AppThemeTests`).
 - **Accent.** `.tint` at the root with a dynamic colour: the stored day accent in light mode, the night accent in dark mode, or the defaults (hue 190°). The slider shows the hue of the day accent (a colour an older version stored keeps its hue); moving it writes both accents. The slider is tinted with the day accent of its value, as legacy.
 - **Dark brightness.** `ThemeAppearance.adjustedDark` is legacy's formula. The reader's dark surfaces (background, quote background, image placeholders, separators) go through it: at 100 % they are the LOT-083 palette unchanged; black stays black whatever the value, as in legacy's formula; at 0 % every dark surface of the reader is black (quotes and separators included), as legacy.
@@ -45,11 +45,9 @@ None: no HFR page is read and no HFR fact is added (`HFR-PROTOCOL.md` unchanged)
 
 ## Intentional differences from legacy
 
-- (Removed by #1900: legacy's two pickers are back.) One "Thème" picker (Automatique (iOS) / Clair / Sombre) instead of "Changement de thème" + "Luminosité du thème" (ADR 0013 §8; CHANGELOG-LEGACY 57). Same keys, same values.
-- (Removed by #1900: the section is inline again, after « Affichage ».) The settings sit on the screen behind the "Thème" row (LOT-119 shell), not inline in the form.
-- Native screens keep the system's dark surfaces: the brightness slider applies to the reader. Legacy's Swift layer also scaled grouped-list rows and the editor background (`AppThemePalette`); those native surfaces belong to LOT-122 (darker dark, OLED, separators), which redraws them (CHANGELOG-LEGACY 57).
+- Native screens keep the system's dark surfaces: the brightness slider applies to the reader. Legacy's Swift layer also scales the background, cards and head rows of Catégories, Favoris and the category lists (`AppThemePalette`), and so does SwiftHFR ([THEMES.md](../THEMES.md) §3, #1846).
 - Creating the model writes nothing; legacy wrote the brightness default on its first read.
-- Not ported: the seasonal red accent (`theme_noel_disabled`, LOT-166), the camera luminosity handler (dead code), the time-based theme (UXD-23, dropped on record).
+- Not ported: the camera luminosity handler (dead code), the time-based theme (UXD-23, dropped on record).
 
 ## Not in this lot
 

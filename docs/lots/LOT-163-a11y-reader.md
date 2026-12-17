@@ -33,7 +33,7 @@ Almost nothing changes for sighted users (one exception, item 5). What is added,
 6. **Keyboard focus.** `:focus-visible` draws an outline in the action colour (the page had none), so Full Keyboard Access shows where it is.
 7. **Reduce Motion.** The reader has no animation or transition; a `prefers-reduced-motion` rule disables them for any later one. The Swift side has no `withAnimation` in the reader or the composer.
 
-Checked, no change: Dynamic Type (`html { font: -apple-system-body }`, sizes in `em`, `--text-scale`), contrast (`--secondary` on both surfaces and Increase Contrast measured in #568), page controls and composer labels (already present), actions without gestures (every message action is in the `⋯` menu, the page swipe has buttons, the scrubber's adjustable action moved to M5 with LOT-112).
+Checked, no change: Dynamic Type (`html { font: -apple-system-body }`, sizes in `em`, `--text-scale`), contrast (`--secondary` on both surfaces and Increase Contrast measured in #568), page controls and composer labels (already present), actions without gestures (every message action is in the `⋯` menu, the page swipe has buttons).
 
 ## Edge cases
 - A message hidden behind a blocklisted author: its summary is a native `summary` (focusable, announces expanded state); inside it the byline is the heading.

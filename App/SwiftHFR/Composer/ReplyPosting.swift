@@ -141,7 +141,7 @@ protocol ReplyPosting: Sendable {
     func edit(_ text: String, subject: String?, subcategory: String?, poll: PollDraft?, target: EditTarget)
         async throws(PostingError) -> PostingResult
 
-    /// Fetches the edit form, then deletes the message; a first post is refused (LOT-175). Same contract as `reply`.
+    /// Fetches the edit form, then deletes the message; a first post is refused. Same contract as `reply`.
     func delete(_ target: EditTarget) async throws(PostingError) -> PostingResult
 }
 

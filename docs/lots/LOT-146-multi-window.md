@@ -3,7 +3,7 @@
 - **Module:** App
 - **Difficulty / model:** medium (Sonnet → Opus)
 - **Issue:** [#236](https://github.com/ezzz/HFRnow/issues/236) · **Milestone:** M4, backport of legacy evolution (operator, 2026-11-09, [#655](https://github.com/ezzz/HFRnow/issues/655))
-- **Depends on:** LOT-170 (#296, the root view each window shows). No longer LOT-145 (#235, M5): legacy has no per-window state restoration (below).
+- **Depends on:** LOT-170 (#296, the root view each window shows). Legacy has no per-window state restoration (below).
 
 Written with the M4 move of #655. `UIApplicationSupportsMultipleScenes` is false at `2440d79` (`HFRswift/Info.plist:206-207`) and true at `2fe43da3` (`afec5433`, "Enable iPad multi-window support"), so a port of legacy evolution.
 
@@ -22,7 +22,7 @@ At `2fe43da3`:
 - `App/SwiftHFR/Root/AppWideState.swift` (`AppWideEvents`, `SharedPrivateMessageCounts`, `SceneClaims`) and `Root/AppLifecycle.swift` (`AppLifecycle`): none @ `87fe0d1c`; legacy runs its launch work once in the app delegate (the scene phase handler is on the `WindowGroup` scene, `HFRswiftApp.swift:30-34`), which is what these give the SwiftUI window content back.
 
 ## UX evolutions (app lots)
-None: same UX as legacy at `2fe43da3` (GAP-219: each window starts a fresh root; no per-window restoration, no "open in a new window" action). "Open in a new window", a dragged topic and per-window restoration are not in legacy: they stay with LOT-145 (M5).
+None: same UX as legacy at `2fe43da3` (GAP-219: each window starts a fresh root; no per-window restoration, no "open in a new window" action). "Open in a new window", a dragged topic and per-window restoration are not in legacy: not ported.
 
 ## Behaviour
 **Manifest.** Xcode 27.2 writes `UIApplicationSupportsMultipleScenes` = `true` into the generated scene manifest (`INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES`) with nothing set in the project, so SwiftHFR was already a multi-window app on iPad when this lot started. Measured: an `INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = NO` build setting and a `UIApplicationSceneManifest` dictionary with `false` in `Config/Info-Keys.plist` both left the built `Info.plist` at `true`, so neither is a way to pin it. A test reads the built bundle (`MultiWindowTests.theBundleDeclaresMultipleScenes`).
@@ -36,7 +36,6 @@ None: same UX as legacy at `2fe43da3` (GAP-219: each window starts a fresh root;
 | Accounts and the current session | `AccountsModel` (LOT-081) | one session per account; a login, switch or logout bumps `currentSessionGeneration` and every window rebuilds its root |
 | Settings | `UserDefaultsSettingsStore`, `GeneralSettingsModel` | a change in one window shows in the others (`UserDefaults.didChangeNotification` reloads each root's badge and tab-bar settings) |
 | Theme and typography | `ThemeSettingsModel`, `SeasonalThemeModel`, `appTheme`, `appTypography` | `WindowStyle` sets the appearance and tint on each window by its own anchor view |
-| App lock | `AppLockModel` | one lock; `AppLockCover` owns one cover window per scene (LOT-173), so every window is covered |
 | Legacy import, account deletion, avatar cache, drafts | `LegacyImportModel`, `AccountDeletionModel`, `AvatarRefresh`, the `DraftStore` of the process | |
 | The unread private messages count (Messages badge, app icon) | `SharedPrivateMessageCounts` (new), one `PrivateMessageCount` per session generation | was one per root, so a second window showed a stale badge |
 | The background MP check and its ledger | `MPBackgroundScheduler`, `MPBackgroundCheck`, `MPNotificationLedger` | `.backgroundTask(.appRefresh)` belongs to the scene declaration, not to a window |
@@ -44,23 +43,22 @@ None: same UX as legacy at `2fe43da3` (GAP-219: each window starts a fresh root;
 
 **Per window**: the selected destination and tab, every `NavigationModel` (selected forum, topic, reader), the Messages list model and its open conversation, the search form, the filter runs, the MPStorage sync model, the reader's web views, a composer sheet. Two windows may show the same topic: each has its own reader and scroll position.
 
-**What runs once, not once per window.** The content closures of `WindowGroup` run in every window, and the scene phase the `App` reads is the aggregate of all windows, so each window sees each change. They call `AppLifecycle`, whose functions act once: the launch sequence (legacy import, then iCloud reconcile, then restore) is one shared `Task` that every window awaits, so a second window never reads the accounts before the import wrote them (LOT-158 order); the account-change import, the foreground re-check, the next background check, the app lock and season handler, the offline eviction. Also once-only: `NetworkMonitor.start`, and the seasonal arrival alert (`SeasonalThemeModel.alert(for:)`: one scene presents it).
+**What runs once, not once per window.** The content closures of `WindowGroup` run in every window, and the scene phase the `App` reads is the aggregate of all windows, so each window sees each change. They call `AppLifecycle`, whose functions act once: the launch sequence (legacy import, then iCloud reconcile, then restore) is one shared `Task` that every window awaits, so a second window never reads the accounts before the import wrote them (LOT-158 order); the account-change import, the foreground re-check, the next background check, the offline eviction. Also once-only: `NetworkMonitor.start`.
 
 **What one window presents.** The import summary sheet is bound to a shared model: `SceneClaims` / `SceneGate` give it to the first window that claims it (as `alertScene` does for the arrival alert); a window going to the background gives it up and the next active window claims it (as the seasonal alerts wait for an active scene); when a window closes the same happens. Which window that is on a device is a device-check point.
 
 **An MP notification tap.** `MPNotificationRouter` holds the tap until a root takes it. With several windows every root watches it, so the first to see it opened the Messages tab, even one hidden behind the others. A root takes it only while its own scene is `.active` (`RootNavigationView.mayOpenNotification`): the tap waits in the router until then, whether it arrived before the root was built (cold launch) or while the windows were away. Of several windows on screen, the first to see the tap takes it (not verified on a device which one that is).
 
-**Single-scene assumptions checked.** `connectedScenes` loops: `OrientationPolicy.refresh` walks every scene (iPhone only); `AppLockAnchorView` finds its own scene. `UIApplication.shared.open`, `alternateIconName` are application-wide by nature. No `keyWindow` or `UIApplication.shared.windows` in the app. No `UISceneDelegate`: the SwiftUI lifecycle owns the scenes. `@UIApplicationDelegateAdaptor` is one delegate for all scenes: `supportedInterfaceOrientationsFor` takes no window.
+**Single-scene assumptions checked.** `connectedScenes` loops: `OrientationPolicy.refresh` walks every scene (iPhone only); `UIApplication.shared.open`, `alternateIconName` are application-wide by nature. No `keyWindow` or `UIApplication.shared.windows` in the app. No `UISceneDelegate`: the SwiftUI lifecycle owns the scenes. `@UIApplicationDelegateAdaptor` is one delegate for all scenes: `supportedInterfaceOrientationsFor` takes no window.
 
 ## Edge cases
 - **Two windows on one topic.** Each has its own reader. A reply composer opened in both shares the topic's draft (one `DraftStore` per process, keyed by topic and account): autosaves overwrite each other, the last one wins, and a reply sent in one window deletes the draft while the other window's open composer can write its text back at its next autosave. Not fixed here: [#1028](https://github.com/ezzz/HFRnow/issues/1028) (`status: needs-decision`).
 - **Logging out (or switching account) in one window.** The shared `AccountsModel` bumps `currentSessionGeneration`: every window rebuilds its root on the new session (`RootView.buildKey`), keeps its destination, and the Messages count restarts (`SharedPrivateMessageCounts`). A window's open reader goes with the old root.
 - **An MP notification with two windows open.** Above: one window, an active one, opens the Messages tab, the conversation or the first page of the list.
 - **Theme change.** One `ThemeSettingsModel`: each window re-applies the colours and its own `WindowStyle` anchor sets that window's `overrideUserInterfaceStyle` and tint.
-- **A window opened while the app lock is on.** The cover window is created per scene (`AppLockAnchorView`), so the new window is covered too; the lock follows the app's aggregate phase.
 - **Closing one window.** Its models are released with it; the shared ones stay.
 - **Messages badge and app icon.** One count for all windows, so the icon badge is the same whichever window loaded a list last.
-- **Not covered**: per-window restoration after a relaunch (LOT-145, M5); iPhone, which has a single window.
+- **Not covered**: per-window restoration after a relaunch (not in legacy); iPhone, which has a single window.
 
 ## Fixtures
 None: no HFR request.

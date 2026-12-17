@@ -35,21 +35,6 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - name: Lot dependencies respect module rules
         run: python3 scripts/check-lot-deps.py
-      - name: GAP and changelog fragments (format, unique IDs, generated tallies)
-        run: python3 tooling/docs/fold.py --check
-      # Inputs go through env, never inline in the script (the body and the branch name are author-controlled).
-      - name: The ledger paths belong to the steward's docs/ledger-* PR, entries go in the PR body (#620)
-        if: github.event_name == 'pull_request'
-        env: { BASE_REF: "${{ github.base_ref }}", HEAD_REF: "${{ github.head_ref }}" }
-        run: |
-          git fetch --no-tags origin "$BASE_REF"
-          python3 tooling/docs/ledger.py guard --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
-      - name: The Ledger section of the PR body, when there is one, parses (the label is not read, #826)
-        if: github.event_name == 'pull_request'
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: printf '%s' "$PR_BODY" | python3 tooling/docs/ledger.py check-body --pr "$PR_NUMBER"
       - name: Legacy pointers of the `// Port of` headers find their symbol in the cited lines (#1252)
         run: python3 tooling/docs/check_legacy_pointers.py --fetch
       - name: Markdown tables and links

@@ -35,4 +35,4 @@ None new. Host rewrites and the `reho.st` Referer are LOT-056's (legacy `Message
 - Image larger than 15 MB or not `image/*`: failure state.
 
 ## Legacy settings kept
-`display_images` (policy, LOT-107).
+`display_images` (policy).

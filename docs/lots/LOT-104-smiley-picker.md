@@ -66,7 +66,7 @@ Legacy app `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional re
 ## Offline and failures
 
 Smileys are downloaded and cached in memory only: offline, each tile shows its code until the image arrives (never a
-blank tile); an empty catalogue shows "Catalogue de smileys indisponible.". Bundling the GIFs is an option for M5.
+blank tile); an empty catalogue shows "Catalogue de smileys indisponible.".
 
 ## Entry point
 

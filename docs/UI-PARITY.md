@@ -2,8 +2,6 @@
 
 ![De la référence legacy aux vues SwiftUI](diagrams/ui-parity.svg)
 
-Source du schéma : [ui-parity.excalidraw](diagrams/ui-parity.excalidraw).
-
 ## Le principe
 
 Objectif de la première bêta : l'app legacy à l'identique (décision de ezzz, 2026-12-13, [#1911](https://github.com/ezzz/HFRnow/issues/1911)), avec les mêmes écrans, polices, marges, menus, gestes et réglages, et un seul rendu. Tout écart d'interface est retiré par PR, et `scripts/parity_guard.json` fait échouer la CI si un élément retiré revient ([AGENTS.md](../AGENTS.md) §3, règle 10).
@@ -26,5 +24,5 @@ Quand un comportement est incertain, on lit le code legacy et on cite le fichier
 ## Comment chaque écran reste fidèle
 
 - Chaque vue ou modèle de vue qui porte du code legacy commence par un commentaire `// Port of <fichier legacy> (<symbole>) @ 87fe0d1c. Differences: …` ([AGENTS.md](../AGENTS.md) §4, directive H.2). Il donne le point de départ de chaque contrôle de parité.
-- Le tableau [GAP-LEGACY-VS-SWIFT](migration/GAP-LEGACY-VS-SWIFT.md) liste les fonctions une à une, avec la référence legacy.
+- Le tableau [GAP-LEGACY-VS-SWIFT](migration/GAP-LEGACY-VS-SWIFT.md), figé depuis #1909, liste les fonctions une à une, avec la référence legacy.
 - Les vérifications à la main sur appareil gardent leurs captures d'écran dans `docs/assets/checks/`.

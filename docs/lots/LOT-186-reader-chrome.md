@@ -21,7 +21,7 @@ All at `2440d79` of <https://github.com/ezzz/HFRnow>, `HFRswift/Swift/MessagesVi
 - `Composer/ReaderReplyFlow.swift`: unchanged pointer; its button moved to `ReaderPageControls`.
 
 ## UX evolutions (app lots)
-Each is a divergence from legacy taken because the HIG wins (operator, #545, 2026-11-07). Class is the H.1 column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1): `b·operator` is a user-visible difference the operator decided, `a (parity)` restores the legacy behaviour. GAP rows are added by the docs child of #545 (`ext/francoisgn-docs-545`), which references this section.
+Each is a divergence from legacy taken because the HIG wins (operator, #545, 2026-11-07). Class is the H.1 column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1): `b·operator` is a user-visible difference the operator decided, `a (parity)` restores the legacy behaviour.
 
 | # | Change | Legacy (file:line @ 2440d79) | HIG rule (live page, read 2026-11-07) | Class |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Each is a divergence from legacy taken because the HIG wins (operator, #545, 202
 | D4 | **"Répondre" stays in landscape** on an iPhone; with `.visibilityPriority(.high)` the system moves the page menu to the overflow menu first, and the reply button only after it. | `MessagesView.swift:2762-2764` (hidden in compact height) | [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo): toolbars follow the system's layout across poses; [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) | b·operator |
 | D5 | **The page runs under the bars** (navigation bar, the reader's banners, the bottom bar); no opaque fill (`.background(.bar)`) remains in `Reader/`; the toast and the reply confirmation are glass. | legacy bars were glass too (`LiquidGlass.swift`, `hfrToastSurface`): parity restored | [Layout](https://developer.apple.com/design/human-interface-guidelines/layout): "Instead of applying a solid or semi-opaque background color beneath controls, use a scroll edge effect"; [Materials](https://developer.apple.com/design/human-interface-guidelines/materials): glass for floating elements | a (parity) |
 
-Kept as shipped, not legacy (already recorded): "Page…" asks in an alert, not legacy's sheet (`TopicPagePickerSheet`, `MessagesView.swift:4805-4812`; GAP-061, the navigator is LOT-110, M5); "Actualiser" stays in the top bar, and since #820 the same button also shows at the end of the page, as legacy's bottom refresh (`MessagesView.swift:4972-4978, 5665-5678` @ 87fe0d1c; the top one stays, operator 2026-11-15); the tab bar hides in compact width only, see #424 / PR #540 (UXD-02).
+Kept as shipped, not legacy (already recorded): "Page…" asks in an alert, not legacy's sheet (`TopicPagePickerSheet`, `MessagesView.swift:4805-4812`; GAP-061); "Actualiser" stays in the top bar, and since #820 the same button also shows at the end of the page, as legacy's bottom refresh (`MessagesView.swift:4972-4978, 5665-5678` @ 87fe0d1c; the top one stays, operator 2026-11-15); the tab bar hides in compact width only, see #424 / PR #540 (UXD-02).
 
 ## Behaviour
 **Bottom bar** (`ReaderPageControls`, only once a page is shown): system toolbar items, so they float as Liquid Glass and, on the iPhone Duo cover screen, move to the side with the system bars ([#545](https://github.com/ezzz/HFRnow/issues/545), [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo): "Follow the system's vertical layout for toolbars").
@@ -86,7 +86,7 @@ None: no HFR fact. Tests use built pages (`ReaderInsetsWebTests.tallDocument`) a
 - `ReaderInsetsWebTests` (real `WKWebView`): the insets reach WebKit and the scroll view and the page opens below the bar; a message lands below the bar; the message hidden under the bar is not reported; a refresh reopens at the same content when a banner went away meanwhile.
 
 ## Mac check needed
-After #540 merges (tab bar hidden). iPhone 18 Pro, iPad, iPhone Duo (each pose); light, dark, Dynamic Type XL, Reduce Transparency, Increase Contrast; dark brightness 0–150 % (LOT-122):
+After #540 merges (tab bar hidden). iPhone 18 Pro, iPad, iPhone Duo (each pose); light, dark, Dynamic Type XL, Reduce Transparency, Increase Contrast; dark brightness 0–150 % (LOT-121):
 1. The first message sits right under the navigation bar, no gap and no double inset; the last one scrolls above the bottom bar.
 2. Messages scroll under both bars with the scroll edge effect; the tinted headers stay readable under the glass.
 3. ‹ › and "Répondre" in the bottom bar; at the end of the page "N / M" and "Actualiser" join them (› or the refresh prominent, #820); on the Duo cover screen they move to the side bar; at Dynamic Type XL the page menu goes to the overflow first; beside a visible tab bar they sit in a strip above it (#649).

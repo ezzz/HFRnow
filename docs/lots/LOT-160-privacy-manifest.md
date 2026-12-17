@@ -55,11 +55,11 @@ Password: sent only to `forum.hardware.fr` over HTTPS to log in, kept in the Key
 ## Out of scope / not carried over
 - **Associated domains** (`webcredentials:forum.hardware.fr`): needs the capability on the App ID and an entitlement in the signed
   provisioning profile, and `apple-app-site-association` on hardware.fr; an entitlement without the capability breaks signed builds. Left
-  to the signing lot (LOT-161) with the operator.
+  to the operator's signing setup.
 - **Background modes** (`fetch`, `processing`): legacy used them for the MP poll; declared by the lot that schedules it (LOT-047 consumer),
   since an unused mode draws a review question.
 - **Archive validation in Organizer** (issue criterion 1): needs signing; the manifest's presence in the built bundle is checked instead
-  (see Tests) and the Organizer run is left to the operator at LOT-161.
+  (see Tests) and the Organizer run is left to the operator.
 
 ## Fixtures
 None.

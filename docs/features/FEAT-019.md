@@ -10,7 +10,7 @@ The proposal also asked for a **server-side delete**: not evidenced (HFR-PROTOCO
 ## Screens and states
 - Section "Images envoyées" of the image panel (LOT-102): newest first, thumbnail, size, address, one button per rendition, reinsertion at the caret in the chosen BBCode mode.
 - Empty: "Aucune image envoyée."
-- Removal: swipe "Retirer de la liste" (#1869) asks "Retirer de la liste ?" with the text "Seule l'entrée de la liste est retirée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable." (**Retirer de la liste** / **Annuler**). After the removal a line says "Image retirée de la liste. Elle reste en ligne chez l'hébergeur." A tap on the thumbnail opens it full size, as legacy (`AnswerView.swift:2933-2935` @ 87fe0d1c); the « Supprimer de l'hébergeur » swipe of the experimental uploader left with Réglages › Expérimental (#1898).
+- Removal: swipe "Retirer de la liste" (#1869) asks "Retirer de la liste ?" with the text "Seule l'entrée de la liste est retirée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable." (**Retirer de la liste** / **Annuler**). After the removal a line says "Image retirée de la liste. Elle reste en ligne chez l'hébergeur." A tap on the thumbnail opens it full size, as legacy (`AnswerView.swift:2933-2935` @ 87fe0d1c).
 - Unreadable or unwritable history: the panel warns (LOT-102); nothing is overwritten.
 - Light/dark and Dynamic Type XL: system text and list rows.
 

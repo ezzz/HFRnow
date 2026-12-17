@@ -1,16 +1,14 @@
 import Foundation
-import HFRStorage
 import Security
 
 // New in SwiftHFR (#1898, ADR 0013 Amendment 9): legacy keeps no delete link (no `delete_url` in the tree @ 87fe0d1c), so after an
 // upgrade the state legacy has is « none kept ».
-/// The one-time removal, at launch, of the delete links the retired uploader v2 (#1754, ADR 0013 Amendment 8) kept in the iCloud
+/// The removal, at every launch, of the delete links the retired uploader v2 (#1754, ADR 0013 Amendment 8) kept in the iCloud
 /// Keychain: one call deletes every item of the links' own service, synchronizable or not, without reading a value. It never
-/// reaches the accounts (their service is the bundle identifier alone) and deletes no image on the host.
+/// reaches the accounts (their service is the bundle identifier alone) and deletes no image on the host. Every launch, not once
+/// (#1909, as the account sync's purge since #1921): a link an older build writes again is gone the next time any updated device
+/// starts. The done flag earlier builds stored after a first purge is no longer read (ADR 0013 Amendment 9).
 enum RetiredDeleteLinksPurge {
-    /// The flag a finished purge leaves in the device's settings: the purge does not run again.
-    static let doneKey = "rehost_delete_links_purged"
-
     /// The links' service: the bundle identifier and `.rehost.delete` (ADR 0013 Amendment 8).
     static func service(bundleIdentifier: String) -> String { bundleIdentifier + ".rehost.delete" }
 
@@ -25,19 +23,17 @@ enum RetiredDeleteLinksPurge {
         ]
     }
 
-    /// Runs the purge once: deletes the items, then records `doneKey`. Nothing found is a success. Any other Keychain status (the
-    /// device not yet unlocked since boot, for one) records nothing, so the next launch tries again; nothing throws.
-    /// Returns whether the purge ran to its end this time.
-    @discardableResult
+    /// Deletes the items. Every status is ignored (nothing found, the device not yet unlocked since boot): the next launch tries
+    /// again, and nothing throws.
     static func run(
-        store: any SettingsStore,
         service: String = service(bundleIdentifier: Bundle.main.bundleIdentifier ?? "SwiftHFR"),
         delete: ([String: Any]) -> OSStatus = { SecItemDelete($0 as CFDictionary) }
-    ) -> Bool {
-        guard store.rawValue(forKey: doneKey) == nil else { return false }
-        let status = delete(query(service: service))
-        guard status == errSecSuccess || status == errSecItemNotFound else { return false }
-        store.setRawValue(.bool(true), forKey: doneKey)
-        return true
+    ) {
+        _ = delete(query(service: service))
+    }
+
+    /// `run()` off the main thread, at utility priority, so the launch never waits on the Keychain.
+    static func runInBackground() {
+        Task.detached(priority: .utility) { run() }
     }
 }

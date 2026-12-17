@@ -1,5 +1,5 @@
 """SwiftHFR illustration library (draft). Every drawing follows the style charter
-in THEMES.md §7: 120-unit grid, ink outline 3.5 u (~3 % of the box), round caps and
+in THEMES.md §4: 120-unit grid, ink outline 3.5 u (~3 % of the box), round caps and
 joins, flat fills from the season palette, one highlight tone (white 35 %), no text,
 no gradients. Functions return SVG fragments drawn in their own box (default 120x120)."""
 

@@ -4,7 +4,7 @@
     python3 tooling/docs/export-app-changelog.py            # writes App/SwiftHFR/Resources/changelog-v1.json
     python3 tooling/docs/export-app-changelog.py --check    # exit 1 when the bundled copy is stale
 
-Run it when the steward has folded new rows (ledger.py fold) and before a release. Standard library only.
+Run it after a change of that file. Standard library only.
 """
 import json
 import re

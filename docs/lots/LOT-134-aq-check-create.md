@@ -4,7 +4,7 @@
 - **Difficulty / model:** easy · Sonnet → Opus (author → reviewer, orchestrator's assignment; `docs/LOTS.md` says Opus → Fable)
 - **Issue:** [#224](https://github.com/ezzz/HFRnow/issues/224). Depends on [LOT-055](LOT-055-aq-client.md) (AQ client),
   [LOT-087](LOT-087-message-actions.md) (message menu, handler registry), [LOT-071](LOT-071-third-party-services.md) (T2, T3, Q-4, D-071-3).
-  Gap row: GAP-069. The first-use notice of the *check* (T2) stays [LOT-183](https://github.com/ezzz/HFRnow/issues/423) (M5).
+  Gap row: GAP-069.
 
 ## Legacy sources
 `legacy/duo-inner-cover` @ `87fe0d1c` (`git show 87fe0d1c:<path>`):

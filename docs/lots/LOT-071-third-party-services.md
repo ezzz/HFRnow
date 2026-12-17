@@ -53,7 +53,7 @@ Owner = who runs the host; none of them is this project or HFR.
 | T3 | AQ create | `aq.super-h.fr` | user confirms an AQ | pseudo (lower case), topic id and title, post id and permalink, post author, free-text title, comment `post de <author>`, and a client name (`from=SwiftHFR`, decided on #573); unauthenticated, so anyone can post as anyone. The server stores a keyed hash of the IP address whose key is published, so an IPv4 address can be recovered, and tries to e-mail its operator after each insert attempt, even one that creates no AQ (`-1`, `-4`), and on each blacklisted or banned attempt (HFR-PROTOCOL §8, server source) | same | LOT-055 | kept, notice before the first creation (Q-4, D-071-3) |
 | T4 | Image rehost (Chevereto) | `img3.super-h.fr` | user uploads an image in the composer | the image (re-encoded JPEG, downscaled to the user setting), the API key in the query; no cookie. The uploaded image becomes public; no delete API is evidenced (HFR-PROTOCOL §7b B12). Whether the re-encode strips EXIF/GPS is unverified (audit D §10 Q9) | community operator of `super-h.fr` (also owns the key, ADR 0007) | LOT-056 | kept, notice N1 |
 | T5 | GIF search (Giphy) | Giphy API and CDN | user opens the GIF picker | search terms only (REST API, no SDK: the closed SDK of legacy may have sent more, not audited). The chosen GIF URL is posted, so every reader then loads it from Giphy's CDN (T6) | Giphy | LOT-098 (client), LOT-155 (picker) | kept: REST API, no SDK, notice N1, search terms only |
-| T6 | Images in messages and signatures | any host a poster chose | displaying a page | an image request per URL; `Referer` and cookies depend on who fetches (see rules R3, R4) | the host's operator, unknown | LOT-034 (lists `MessageImage`), LOT-045 (cookie-less client), LOT-056 (host table), LOT-083 (loading), FEAT-011 (setting) | **decided**: D-071-1 |
+| T6 | Images in messages and signatures | any host a poster chose | displaying a page | an image request per URL; `Referer` and cookies depend on who fetches (see rules R3, R4) | the host's operator, unknown | LOT-034 (lists `MessageImage`), LOT-045 (cookie-less client), LOT-056 (host table), LOT-083 (loading) | **decided**: D-071-1 |
 | T7 | Video players | `www.youtube.com`, `player.vimeo.com`, `streamable.com` (legacy active list) | displaying a page with a matching link (`embedded_videos`) | a player iframe: the provider's page, scripts and cookies, loaded without a tap | the provider | LOT-035 (detection), LOT-083 (display) | **decided**: D-071-2 (player on tap) |
 | T8 | External links | any | user taps a link | normal browsing in `SFSafariViewController` (Safari's own data, not the app's) | the site | LOT-083 | unchanged, no notice (user-initiated navigation) |
 | T9 | YouTube thumbnails of plain video links | `i.ytimg.com` | displaying a page with a plain YouTube link (#1037) | one image request per link, `GET https://i.ytimg.com/vi/<id>/hqdefault.jpg`, cookie-less, no `Referer` (R1, R3): YouTube learns the IP address, the time and which video a message links to | Google (YouTube) | #1037 (`YouTubeLinkDetector`, `reader.js`) | **decided**: operator, 2026-11-18, option 2 of #1037; under policy C like any image (`i.ytimg.com` is a third-party host: it loads by itself, #902, #1898) |
@@ -129,11 +129,11 @@ Options considered:
 |---|---|---|
 | A | Keep legacy: auto-load every `http(s)` image | rejected: private/LAN requests and IP leak to any host |
 | B | Block private/LAN hosts and non-image `*.hardware.fr` paths; auto-load third-party images | rejected (was the orchestrator's recommendation) |
-| C | B, and third-party images load only on tap or according to the image-loading setting (FEAT-011) | **chosen** |
+| C | B, and third-party images load only on tap or according to the image-loading setting | **chosen** |
 
 A relay or image proxy run by the project was not offered, for the same reason ADR 0007 set aside an operated relay.
 
-What C means, for LOT-083 (which applies it) and FEAT-011:
+What C means, for LOT-083 (which applies it):
 
 1. **Never loaded**, whatever the setting or a tap: IP literals in private, loopback, link-local or unique-local ranges (IPv4
    `10/8`, `172.16/12`, `192.168/16`, `127/8`, `169.254/16`, `100.64/10`; IPv6 `::1`, `fc00::/7`, `fe80::/10`, IPv4-mapped forms);
@@ -143,9 +143,9 @@ What C means, for LOT-083 (which applies it) and FEAT-011:
    what catches a single-number host such as `3232235777`) and `.local` names; and `*.hardware.fr` URLs that are not an image path (the
    `forum-images.hardware.fr` smiley and avatar paths are images). The image shows as a link, which the user may still open in the browser
    (T8). The block happens before any request, in the reader, not in the parser.
-2. **Third-party images** (*amended by #902 and #1898: they always load*) load on tap, unless the image-loading setting (`display_images`, `ImageDisplayMode`, FEAT-011) allows
-   automatic loading (`always`, or `wifiOnly` on Wi-Fi). Legacy's "never" mode becomes the tap-to-load placeholder. The setting's
-   default for SwiftHFR is FEAT-011's decision; until FEAT-011 ships, the reader behaves as tap-to-load.
+2. **Third-party images** (*amended by #902 and #1898: they always load*) load on tap, unless the image-loading setting (`display_images`, `ImageDisplayMode`) allows
+   automatic loading (`always`, or `wifiOnly` on Wi-Fi). Legacy's "never" mode becomes the tap-to-load placeholder. The setting
+   defaults to `always`, legacy's forced value, and no screen changes it.
 3. **HFR images** (smileys, avatars, `forum-images.hardware.fr` paths) are first-party and load normally.
 4. Every image request follows R1 and R3: cookie-less, no `Referer` unless the host table says so. `http://`-only hosts (10 of 24 in
    the captures) need an App Transport Security decision in LOT-083 (exception for images vs. https upgrade vs. broken image); measure it

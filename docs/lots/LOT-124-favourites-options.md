@@ -3,7 +3,7 @@
 - **Module:** App (`App/SwiftHFR/Navigation/`, `Settings/`, `Root/`); one key added to HFRStorage
 - **Difficulty / model:** medium (Sonnet 5.5 → Opus 5.5)
 - **Issue:** [#215](https://github.com/ezzz/HFRnow/issues/215)
-- **Depends on:** LOT-064 (stores, #345), LOT-082 (navigation), LOT-119 (settings screen). LOT-125 (#216, swipes) and LOT-143 (#233, Home "À suivre") build on it.
+- **Depends on:** LOT-064 (stores, #345), LOT-082 (navigation), LOT-119 (settings screen). LOT-125 (#216, swipes) builds on it.
 
 ## Legacy counterpart
 

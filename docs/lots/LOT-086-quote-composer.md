@@ -6,7 +6,7 @@
 - **Depends on:** LOT-049 (`QuoteFlow`, `QuoteSelectionFormatter`), LOT-042 (the selection cookie, `HFRSession.toggleQuote`),
   LOT-084 / 085 / 089 / 128 (the composer), LOT-087 (message menu, typed bridge)
 - **GAP rows:** GAP-081 (quote), GAP-082 (quote a selection), GAP-083 (multi-quote). **Decision:** UXD-17 (2026-11-02): keep the
-  per-message toggle (A); the tray is LOT-153 (M5).
+  per-message toggle (A).
 
 As a poster, I quote one message, several messages or a passage, and the quotes land in my reply.
 
@@ -49,7 +49,7 @@ at `21173e7` (LESSONS: cite the revision with every line range).
 | A single quote or a selection quote of a message that is selected releases it once the reply is posted (the posted text quotes it) | GAP-083 | b·operator: to confirm, issue #178 only says "cleared after a confirmed send" |
 | Blocks of a multi-quote are put in topic order | GAP-083 | b·needed: acceptance criterion; HFR's order for a cookie toggled out of order is not captured |
 
-The tray with a count stays LOT-153 (M5, UXD-17).
+
 
 ## Behaviour
 
