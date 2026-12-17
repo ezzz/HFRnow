@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The cloud form of a whole list (ADR 0013 §3): `{"version":1,"items":[…]}`, JSON with sorted keys and dates in

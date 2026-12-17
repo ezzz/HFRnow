@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// One local notification of the background MP check (LOT-140): what it says and where a tap leads.
 public struct MPNotificationContent: Sendable, Hashable {
     /// The request identifier: a later notification with the same one replaces it instead of stacking.

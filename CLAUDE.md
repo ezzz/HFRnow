@@ -1,5 +1,7 @@
 @AGENTS.md
 
+> Author: github.com/francoisgn. Origin: the SwiftHFR project, built on the Belayline agentic harness vendored in `.harness/`.
+
 # Guardrails for Claude sessions
 
 AGENTS.md (imported above) holds every project rule, and wins over the framework block at the end of this file (AGENTS.md §12). These are the ones a Claude session must never break; when in doubt, stop and ask the operator.

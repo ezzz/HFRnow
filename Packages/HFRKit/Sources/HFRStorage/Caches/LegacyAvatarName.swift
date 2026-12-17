@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The file name the legacy app gave an avatar: `MD5(lowercased pseudo)` as 32 lower-case hex digits, in the same

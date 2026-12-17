@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why a mutation, a merge or a write of the MPStorage document was refused.
 public enum MPStorageError: Error, Sendable, Hashable {
     /// No `data` entry has the version this app writes (`0.1`): the document is never rewritten blindly.

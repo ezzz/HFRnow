@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Where a small store's document lives: a file in the app, memory in tests.
 public protocol SmallStorePersistence<Document>: Sendable {
     /// The document this persistence holds.

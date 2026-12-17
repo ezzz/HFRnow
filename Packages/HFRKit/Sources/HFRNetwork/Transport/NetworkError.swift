@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 /// Typed failure of an HTTP exchange. Never carries bodies, cookies or query strings.
 public enum NetworkError: Error, Sendable, Equatable {

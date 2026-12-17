@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The iCloud key-value store, behind a protocol so the engine builds and tests on Linux (ADR 0013 §9, LOT-172).
 ///
 /// `UbiquitousKeyValueStore` is the Apple implementation, `InMemorySyncedKeyValueStore` the one for tests and previews.

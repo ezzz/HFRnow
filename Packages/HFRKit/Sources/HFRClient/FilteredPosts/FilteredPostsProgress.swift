@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Where a filtering run stands after reading a page: legacy's "N posts | page X/Y" (`FavoritePostFilterService.swift:10-19`).
 public struct FilteredPostsProgress: Sendable, Equatable {
     /// The page just read.

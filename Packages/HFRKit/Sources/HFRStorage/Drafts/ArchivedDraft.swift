@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Where an archived reply came from (legacy `ReplyDraftSource`, `AnswerView.swift:103-121` @ 87fe0d1c).

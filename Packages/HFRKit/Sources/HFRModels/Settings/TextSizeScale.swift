@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `text_size_scale` setting, a percentage.
 public enum TextSizeScale: Int, Sendable, Codable, CaseIterable {
     /// 100 % (default).

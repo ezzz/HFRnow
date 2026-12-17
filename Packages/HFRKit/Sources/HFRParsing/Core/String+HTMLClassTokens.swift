@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 extension StringProtocol {
     /// Class tokens as HTML splits them: on ASCII whitespace only (space, tab, LF, CR, form feed),
     /// so U+00A0 and other Unicode spaces stay inside a token.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 
 /// The Messages list's switch position (#899, `mp_list_segment`): every conversation, one-to-one ones, or group ones.

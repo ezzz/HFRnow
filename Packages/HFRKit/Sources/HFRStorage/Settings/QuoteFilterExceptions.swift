@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `filter_posts_quotes` setting: what keeps a post visible when "only posts that quote me" filtering is on.
 ///
 /// Stored as a free string; legacy readers test `containsString:@"wl"` and `containsString:@"pseudo"`

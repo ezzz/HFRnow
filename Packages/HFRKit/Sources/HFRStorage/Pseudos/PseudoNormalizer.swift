@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 
 /// HFRStorage's names for `PseudoKey`, the one rule by which every module compares pseudos: blocklist and allowlist entries,

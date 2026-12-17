@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The legacy on-device samples of #347: real legacy output on synthetic data (MANIFEST "Legacy on-device samples").

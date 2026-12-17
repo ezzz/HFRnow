@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Whether MPStorage sync runs for one HFR account (ADR 0013 §7): replaces the legacy app-wide `mpstorage_active`.

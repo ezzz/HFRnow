@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// RSS `pubDate` as `aq.super-h.fr` writes it: `Sun, 11 Oct 2026 10:31:57 +0200` (capture `T01`).

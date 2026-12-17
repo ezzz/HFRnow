@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Applies a `CacheEvictionPolicy` to a folder, recursively. It only removes regular files, never folders or symbolic links.

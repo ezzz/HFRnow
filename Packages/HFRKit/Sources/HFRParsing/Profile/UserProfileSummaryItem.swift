@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A headline figure of a profile, picked from its fields (legacy `UserProfileSummaryItem`).
 public struct UserProfileSummaryItem: Sendable, Hashable, Identifiable {
     /// Which field it comes from. Titles and icons are display choices left to the app (legacy stored them).

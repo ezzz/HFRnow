@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 
 /// The Tous / Favoris / Suivis / Lus choice of a forum's topic list (legacy `TopicListFlag`, `Common.swift:1725` @ 87fe0d1c).

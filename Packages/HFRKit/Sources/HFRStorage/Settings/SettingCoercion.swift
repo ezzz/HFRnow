@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Tolerant conversions between raw shapes, mirroring `UserDefaults`' `boolForKey:`, `integerForKey:` and `stringForKey:`.
 enum SettingCoercion {
     /// The raw value has no boolean reading (thrown instead of returning an optional boolean).

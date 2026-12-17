@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// What a check found that was not notified yet (LOT-091).
 public struct NotificationNews: Sendable, Hashable {
     /// How many more unread private messages than the count last recorded; 0 when there are not more.

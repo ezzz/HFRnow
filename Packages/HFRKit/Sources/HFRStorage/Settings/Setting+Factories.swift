@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 extension Setting where Value == Bool {
     /// A boolean setting stored as a boolean, read tolerantly.
     public static func bool(_ key: String, default defaultValue: Bool) -> Setting<Bool> {

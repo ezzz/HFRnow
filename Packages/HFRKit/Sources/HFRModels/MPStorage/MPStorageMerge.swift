@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Three-way merge of the MPStorage document (Q-6). `base` is the copy this app last read, `ours` is `base` plus
