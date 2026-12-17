@@ -3,14 +3,15 @@ import SwiftUI
 // Port of HFRswift/Swift/MainWindow.swift (CategoriesListView, forumRowLabel, `:129-262`) @ 87fe0d1c. Differences: explicit inset-grouped
 // style like the MP list (#427, #572) instead of the default list; the sub-forums are chosen from the topic list's menu, as in legacy
 // (GAP-020, 021, 022); "1 sous-forum" in the singular. #1107: the list look (`listLook`) of every list. #1309: « Actualiser » is legacy's
-// toolbar button (`:206-218` @ 87fe0d1c, `ToolbarRefreshButton`); GAP-713: on the iPhone Duo cover screen it stays at the top
-// (legacy puts it at the bottom of the toolbar column there, drawn at the top, a defect). Legacy's Catégories has no pull (#1904): the list
+// toolbar button (`:206-218` @ 87fe0d1c, `ToolbarRefreshButton`), at the bottom of the toolbar column on the iPhone Duo cover screen
+// as legacy (`refreshToolbarPlacement`, GAP-713). Legacy's Catégories has no pull (#1904): the list
 // has none. Failure and empty are legacy's rows of the list (`MainWindow.swift:160-169` @ 87fe0d1c, `ListStateRow`), no full-screen state.
 /// The Catégories list: one flat row per forum with its icon and sub-forum count (flags and favourites have their own tab, LOT-170).
 struct ForumListView: View {
     @Bindable var navigation: NavigationModel
     @State private var titleVisibility = TitleVisibility()
     @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
+    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
 
     var body: some View {
         let loader = navigation.forums.loader
@@ -36,8 +37,10 @@ struct ForumListView: View {
         // Legacy's « Actualiser » (`MainWindow.swift:206-218` @ 87fe0d1c): the icon spins while loading, a tap reloads; after a
         // failure it is the way to try again.
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                ToolbarRefreshButton(isLoading: navigation.forums.isRefreshing) {
+            ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) {
+                ToolbarRefreshButton(
+                    isLoading: navigation.forums.isRefreshing, usesPrimaryStyle: navigation.forums.refreshUsesPrimaryStyle
+                ) {
                     Task { await navigation.forums.refreshFromToolbar() }
                 }
             }

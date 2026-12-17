@@ -7,7 +7,7 @@ import SwiftUI
 // (GAP-022, 023). LOT-185: the pager is the system bottom bar (`PagerToolbar`), the store-problem strip a `safeAreaBar`; GAP row pending
 // #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842` @ 87fe0d1c); the pull
 // is the system's `.refreshable`, top only, with legacy's completion haptic (`refreshCompleted`, `:99-100`, pull `:791-792`; #1904).
-// #1206: no refresh button in the top bar (legacy `:835-846`); the pull refreshes.
+// #1309: « Actualiser » is legacy's toolbar button (`:835-852`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c), beside the pull.
 // List look (#803): one rounded block per section, flat rows, highlights as pills (`RowTint`), as legacy (`Favorites.swift:429, 738`,
 // `MainWindow.swift:738-740`, `Common.swift:3677-3684` @ 87fe0d1c). Differences: Favoris and Drapeaux (legacy's one
 // Favoris view, `vos_sujets` 0 or 1) pill only super favourites, as legacy; the category lists pill every flagged row, as legacy's
@@ -106,7 +106,7 @@ struct TopicListView: View {
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
             // Trailing group: "+" then « Actualiser » (`MainWindow.swift:835-846`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c, #1309),
-            // beside the pull (`.refreshable`). On the Duo cover screen it stays at the top (GAP-713).
+            // beside the pull (`.refreshable`). On the Duo cover screen it is its own bottom-bar item (`:844-852`, GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
                 // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
                 // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
@@ -116,7 +116,10 @@ struct TopicListView: View {
                         Label("Nouveau sujet", systemImage: "plus")
                     }
                 }
-                ToolbarRefreshButton(isLoading: model.isRefreshing) { Task { await model.refreshFromToolbar() } }
+                if !phoneDisplayKind.placesThumbActionsAtBottom { refreshButton }
+            }
+            if phoneDisplayKind.placesThumbActionsAtBottom {
+                ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) { refreshButton }
             }
         }
         .sheet(item: $newTopic) { composer in
@@ -134,6 +137,12 @@ struct TopicListView: View {
             model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
             open?(topic, opening)
         })
+    }
+
+    private var refreshButton: some View {
+        ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
+            Task { await model.refreshFromToolbar() }
+        }
     }
 
     /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,

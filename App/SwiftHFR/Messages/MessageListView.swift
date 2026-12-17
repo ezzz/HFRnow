@@ -9,8 +9,8 @@ import SwiftUI
 // LOT-185: the pager (legacy shows page 1 only, no counterpart) is the system bottom bar (`PagerToolbar`); GAP-221.
 // #1013: the switch is a row of the list under the large title, so it scrolls away with it.
 // #1309: « Actualiser » is legacy's toolbar button (`MPListView.swift:668-676` @ 87fe0d1c, `ToolbarRefreshButton`) beside the system
-// pull (`MPListView.swift:625`, #1904). GAP-713: on the iPhone Duo cover screen it stays at the top (legacy puts it at the bottom of
-// the toolbar column there, drawn at the top, a defect).
+// pull (`MPListView.swift:625`, #1904); on the iPhone Duo cover screen it is at the bottom of the toolbar column, as legacy
+// (`refreshToolbarPlacement`, GAP-713).
 // #1309: failure and empty are legacy's rows of the list (`MPListView.swift:595-602`, `ListStateRow`), no full-screen state.
 /// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
 /// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
@@ -27,6 +27,7 @@ struct MessageListView: View {
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
     @State private var labelsNow = Date.distantPast
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
+    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
 
     var body: some View {
         let loader = model.loader
@@ -67,8 +68,10 @@ struct MessageListView: View {
         .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
         .pagerBar((model.showsRows ? loader.value : nil).map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                ToolbarRefreshButton(isLoading: model.isRefreshing) { Task { await model.refreshFromToolbar() } }
+            ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) {
+                ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
+                    Task { await model.refreshFromToolbar() }
+                }
             }
             if let composer, let target = model.newMessageTarget {
                 ToolbarItem(placement: .primaryAction) {

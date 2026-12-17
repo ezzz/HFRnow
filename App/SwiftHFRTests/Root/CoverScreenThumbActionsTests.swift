@@ -9,9 +9,9 @@ import UIKit
 /// LOT-147 (GAP-713): the real roots (`RootLayout`) in a cover-screen window (466 × 678 pt, compact width, the system chrome as
 /// a side safe-area inset, the model not taken for a foldable so the inset alone is the signal) and, off a foldable, in a regular
 /// iPhone window. On the cover screen no pushed screen gets a « Retour » (#1558, operator 2026-11-30: the system back button is the
-/// column's only one; it was added by LOT-147 and removed from the topic, then the lists); every screen has its top trailing
-/// « Actualiser » there (#1309, legacy's button; legacy's bottom-bar placement is not ported); on a regular iPhone nothing is
-/// added. Read from the items
+/// column's only one; it was added by LOT-147 and removed from the topic, then the lists); the four lists have their « Actualiser »
+/// in the bottom bar there (#1309, legacy's `refreshToolbarPlacement`), the topic keeps its own at the top (the reader's, #1310); on a
+/// regular iPhone nothing is added. Read from the items
 /// SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups).
 @MainActor
 @Suite(.serialized)
@@ -169,22 +169,27 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
     }
 
     /// On the cover screen no screen carries a « Retour » (#1558, operator 2026-11-30: the system back button heading the column is
-    /// the only one; a second « ‹ » sat on « Page précédente » on a topic): the lists' bottom bar is empty
-    /// (their « Actualiser » is at the top, #1309), the topic's holds at most its page controls and it keeps its top « Actualiser ».
+    /// the only one; a second « ‹ » sat on « Page précédente » on a topic): the lists' bottom bar holds their « Actualiser » alone
+    /// (#1309, legacy's placement), the topic's holds at most its page controls and it keeps its top « Actualiser ».
     @Test(arguments: Screen.allCases)
     func theCoverScreenHasNoRetourButton(screen: Screen) async throws {
         let hosted = try host(screen, cover: true)
         defer { hosted.window.isHidden = true }
-        _ = await settle(screen, in: hosted.window) { $0.topTrailing.contains("Actualiser") }
+        _ = await settle(screen, in: hosted.window) { $0.topTrailing.contains("Actualiser") || $0.bottom.contains("Actualiser") }
         // Nothing to wait for: a later layout pass is given its chance to add an item it should not.
         try await Task.sleep(for: .milliseconds(500))
         let items = await settle(screen, in: hosted.window)
         print("CoverScreenThumbActionsTests cover \(screen): \(items)")
         #expect(!items.bottom.contains("Retour"), "\(screen): \(items)")
         #expect(!items.topTrailing.contains("Retour"), "\(screen): \(items)")
-        #expect(items.topTrailing.contains("Actualiser"), "\(screen): \(items)")
-        if screen != .reader { #expect(items.bottom.isEmpty, "\(screen): \(items)") }
-        #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
+        if screen == .reader {
+            #expect(items.topTrailing.contains("Actualiser"), "\(screen): \(items)")
+            #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
+        } else {
+            // Legacy's `refreshToolbarPlacement`: the bottom of the toolbar column, nowhere else (`MainWindow.swift:844-852`).
+            #expect(items.bottom == ["Actualiser"], "\(screen): \(items)")
+            #expect(!items.topTrailing.contains("Actualiser"), "\(screen): \(items)")
+        }
     }
 
     /// Off the cover screen nothing is added: the lists have no bottom-bar item (the pager is an inset there, #565) and their
