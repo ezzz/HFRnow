@@ -105,8 +105,8 @@ struct TopicListView: View {
         .pagerBar(Self.isPagerShown(for: model.showsRows ? loader.value : nil, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
-            // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
-            // refreshes on a pull (`.refreshable`), on the Duo cover screen too (GAP-713).
+            // Trailing group: "+" then « Actualiser » (`MainWindow.swift:835-846`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c, #1309),
+            // beside the pull (`.refreshable`). On the Duo cover screen it stays at the top (GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
                 // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
                 // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
@@ -116,6 +116,7 @@ struct TopicListView: View {
                         Label("Nouveau sujet", systemImage: "plus")
                     }
                 }
+                ToolbarRefreshButton(isLoading: model.isRefreshing) { Task { await model.refreshFromToolbar() } }
             }
         }
         .sheet(item: $newTopic) { composer in
