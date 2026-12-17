@@ -49,7 +49,7 @@ struct ToolbarRefreshModelTests {
         #expect(!model.isRefreshing && gate.callCount == 1)
         let (haptics, played) = silent()
         let tap = Task { await model.refreshFromToolbar(haptics: haptics) }
-        await waitUntil { model.isRefreshing }
+        await waitUntil { model.isRefreshing && gate.callCount == 2 }
         #expect(model.isRefreshing)
         // Disabled while it loads: a second tap starts nothing.
         #expect(await model.refreshFromToolbar(haptics: haptics) == false)
@@ -88,7 +88,7 @@ struct ToolbarRefreshModelTests {
         #expect(!model.isRefreshing && gate.callCount == 1)
         let (haptics, _) = silent()
         let tap = Task { await model.refreshFromToolbar(haptics: haptics) }
-        await waitUntil { model.isRefreshing }
+        await waitUntil { model.isRefreshing && gate.callCount == 2 }
         #expect(model.isRefreshing)
         #expect(await model.refreshFromToolbar(haptics: haptics) == false)
         #expect(gate.callCount == 2)
@@ -109,7 +109,7 @@ struct ToolbarRefreshModelTests {
         #expect(!model.isRefreshing && gate.callCount == 1)
         let (haptics, _) = silent()
         let tap = Task { await model.refreshFromToolbar(haptics: haptics) }
-        await waitUntil { model.isRefreshing }
+        await waitUntil { model.isRefreshing && gate.callCount == 2 }
         #expect(model.isRefreshing)
         #expect(await model.refreshFromToolbar(haptics: haptics) == false)
         #expect(gate.callCount == 2)
