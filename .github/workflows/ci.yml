@@ -288,22 +288,39 @@ jobs:
                           if device["name"].startswith("iPhone"):
                               print(device["udid"], file=sys.stderr, end=" ")
                               print(runtime, device["name"], file=sys.stderr)
-                              print(device["udid"])
+                              print(device["udid"], device["deviceTypeIdentifier"], runtime)
                               sys.exit(0)
           sys.exit("no iPhone simulator on an iOS 27 runtime")
           ')
-          echo "id=$id" >> "$GITHUB_OUTPUT"
+          read -r udid type runtime <<< "$id"
+          { echo "id=$udid"; echo "type=$type"; echo "runtime=$runtime"; } >> "$GITHUB_OUTPUT"
       - name: Boot the simulator before the build (#1932)
+        id: boot
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         # An attempt, not a proven cause: on image 20261216 the app was launched and then stayed at _dyld_start for 22
         # minutes without starting a test (job 154974083050, sampled by the watchdog), though the simulator had booted.
         # Booting here and waiting for bootstatus takes the boot out of the test step and out of the watchdog's
         # first-test limit. Build end to first test took 4.5 to 10.5 minutes in five logs; ci.yml records 15 on a slow runner.
+        # On 20261216 the image's own device ran geod, homed, financed, runningboardd and usernotificationsd at about 300%
+        # CPU from boot on, load average 590, so the build alone outlasted the first-test limit (job of run 50252434263).
+        # So: a fresh device of the same type and runtime, booted here, and those daemons stopped once it has booted (a test
+        # needs none of them). The load is printed before and after, so the log shows whether this helped.
         timeout-minutes: 15
         env:
-          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+          SIMULATOR_TYPE: ${{ steps.sim.outputs.type }}
+          SIMULATOR_RUNTIME: ${{ steps.sim.outputs.runtime }}
         run: |
-          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          set -euo pipefail
+          id=$(xcrun simctl create "SwiftHFR CI" "$SIMULATOR_TYPE" "$SIMULATOR_RUNTIME")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$id" -b
+          uptime
+          for daemon in geod homed financed usernotificationsd; do
+            xcrun simctl spawn "$id" launchctl bootout "system/com.apple.$daemon" 2>/dev/null || echo "could not stop $daemon"
+          done
+          sleep 60
+          uptime
+          ps -Ao pcpu,comm -r | head -n 8 | sed -E 's@/Library/Developer/CoreSimulator/.*/RuntimeRoot@<sim>@'
       - name: Build and test on the simulator (unsigned)
         id: tests
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
@@ -318,7 +335,7 @@ jobs:
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         timeout-minutes: 85
         env:
-          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+          SIMULATOR_ID: ${{ steps.boot.outputs.id }}
         # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
         # step runs them from the same build products and reports them.
         run: |
@@ -343,7 +360,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15  # counted in the job's 115 minutes above
         env:
-          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+          SIMULATOR_ID: ${{ steps.boot.outputs.id }}
         shell: bash
         run: |
           set -o pipefail
