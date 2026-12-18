@@ -610,11 +610,11 @@
     },
     {
       "issue": 1924,
-      "reason": "« Nouveautés » announces only what the app has: the entries about the removed themes and dark styles, the Expérimental menu and its options, the extra app icon, the text-size slider, the Vidéos setting and embedded videos, the Notifications switch and check interval, and the modern composer's keyboard card went from changelog-v1.json (#1924); the legacy-changelog source docs/CHANGELOG-LEGACY.md stays the frozen record",
+      "reason": "« Nouveautés » announces only what the app has: the entries about the removed themes and dark styles, the Expérimental menu and its options, the extra app icon, the text-size slider, the Vidéos setting and embedded videos, the Notifications switch and check interval, the modern composer's keyboard card, the « + » default of #1016 and the iCloud account sync went from changelog-v1.json (#1924); the legacy-changelog source docs/CHANGELOG-LEGACY.md stays the frozen record",
       "paths": [],
       "patterns": [
         {
-          "regex": "Expérimental|Noir OLED|Plus sombre|REDFACE 3D Big|Icon-RedFace3DBig|Réglage Vidéos|Vidéos intégrées|Intervalle de vérification|carte posée sur le clavier|curseur de 70 %",
+          "regex": "Expérimental|Noir OLED|Plus sombre|REDFACE 3D Big|Icon-RedFace3DBig|Réglage Vidéos|Vidéos intégrées|Intervalle de vérification|carte posée sur le clavier|curseur de 70 %|répond comme le forum par défaut|synchronisation iCloud des comptes",
           "files": [
             "App/SwiftHFR/Resources/changelog-v1.json"
           ]

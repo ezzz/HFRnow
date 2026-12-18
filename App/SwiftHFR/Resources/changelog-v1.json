@@ -117,7 +117,7 @@
  {
   "id": 27,
   "section": "UX",
-  "summary": "Réglages de contenu, liste blanche, super-favoris, smileys favoris de l'app et position de lecture fine suivent l'identifiant Apple (stockage clé-valeur iCloud, NSUbiquitousKeyValueStore) ."
+  "summary": "Réglages de contenu, liste blanche, super-favoris, smileys favoris de l'app et position de lecture fine suivent l'identifiant Apple (stockage clé-valeur iCloud, NSUbiquitousKeyValueStore)."
  },
  {
   "id": 28,
@@ -472,7 +472,7 @@
  {
   "id": 622,
   "section": "T",
-  "summary": "Le choix d'icône n'est enregistré qu'après acceptation par le système : un changement refusé ne laisse plus la clé icon en désaccord avec l'icône affichée, et le choix affiché suit l'icône réellement affichée."
+  "summary": "Le choix d'icône n'est enregistré qu'après acceptation par le système : un changement refusé ne laisse plus la clé icon en désaccord avec l'icône affichée, et l'option sélectionnée suit l'icône réellement affichée."
  },
  {
   "id": 623,
@@ -595,11 +595,6 @@
   "summary": "Les délais réseau passent à 10 s sans donnée reçue (limite d'inactivité, comme l'app publiée) : une page lente mais qui continue d'arriver n'est plus coupée. La recherche globale garde en plus un plafond de 10 s sur tout le transfert ; le contrôle MP en arrière-plan reste à 5 s."
  },
  {
-  "id": 1018,
-  "section": "UX",
-  "summary": "Le bouton « + » répond comme le forum par défaut (« Répondre comme le forum »); un choix déjà enregistré est conservé."
- },
- {
   "id": 1020,
   "section": "T",
   "summary": "Liste noire et stockage MP : chaque ajout ou retrait est d'abord enregistré sur l'appareil puis écrit dans le MP de stockage ; à chaque synchro, les pseudos présents seulement sur l'appareil sont ajoutés au MP, et un retrait fait ailleurs n'est appliqué que si la liste du forum n'est pas vide ou porte une trace de suppression."
@@ -617,7 +612,7 @@
  {
   "id": 1059,
   "section": "UX",
-  "summary": "Le bouton du compte est en haut à gauche, avec l'avatar, sur Catégories, Favoris, Messages, Recherche et Plus."
+  "summary": "Le bouton du compte est en haut à gauche, avec l'avatar, sur Catégories, Favoris, Messages et Plus."
  },
  {
   "id": 1069,
@@ -672,7 +667,7 @@
  {
   "id": 1239,
   "section": "UX",
-  "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; aucune liste n'y a de bouton « Actualiser » (le tirer rafraîchit, #1206 ; décision sur #1239), là où HFR+ en a un sur les quatre listes (en bas sur la liste d'un forum et Favoris, en haut sur Catégories et Messages : défaut signalé sur #372)."
+  "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; aucune liste n'y a de bouton « Actualiser » (le tirer rafraîchit les listes de sujets, #1206 ; décision sur #1239), là où HFR+ en a un sur les quatre listes (en bas sur la liste d'un forum et Favoris, en haut sur Catégories et Messages : défaut signalé sur #372)."
  },
  {
   "id": 1248,
@@ -752,7 +747,7 @@
  {
   "id": 1427,
   "section": "T",
-  "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande désormais une nouvelle connexion pour afficher les profils », avec « Se reconnecter », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte. La synchronisation iCloud des comptes ne retire plus le md_id d'un appareil quand un autre appareil, qui ne l'a pas, envoie une copie plus récente de la même connexion."
+  "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande désormais une nouvelle connexion pour afficher les profils », avec « Se reconnecter », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte."
  },
  {
   "id": 1470,
