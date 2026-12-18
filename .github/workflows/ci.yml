@@ -300,6 +300,9 @@ jobs:
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
         # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
+        # Since runner image 20261216 a test hangs mid-run, in a different test each time (#1932): scripts/test_watchdog.sh
+        # stops the run when no test starts or finishes for 10 minutes (30 before the first test), names the last test
+        # started and samples the stuck processes. The 85 minutes stay as the backstop.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         timeout-minutes: 85
@@ -312,7 +315,7 @@ jobs:
           list=$(python3 scripts/flaky_tests.py skip)
           skips=()
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
-          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+          scripts/test_watchdog.sh -- xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
