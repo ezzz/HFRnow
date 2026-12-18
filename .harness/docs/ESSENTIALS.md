@@ -1,7 +1,5 @@
 # Harness essentials
 
-> Author: github.com/francoisgn. Origin: Belayline (github.com/francoisgn/belayline-agentic-harness), vendored here.
-
 Rules shared by every project that follows Belayline. Imported into every session: it stays short. Detail: the
 other files of this folder. The project's rules win: its departures from the harness are in the "Harness overrides"
 section of its own `AGENTS.md`, its settings in `.harness/config.json`; report an unsettled conflict in an issue.
