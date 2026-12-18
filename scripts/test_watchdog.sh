@@ -4,9 +4,10 @@
 # Since the macOS runner image 20261216, the simulator test step hangs mid-test in a different test each run and was only
 # cut by the step's 85-minute limit, with nothing in the log to say what was stuck. This wrapper watches the test lines
 # (Swift Testing « ◇ Test … started » / « ✔ … passed » / « ✘ … failed », XCTest « Test Case … started/passed/failed »).
-# When none appears for SILENCE_MINUTES (default 10; FIRST_TEST_MINUTES, default 30, before the first one, which covers
-# the build and the simulator launch), it prints the last test started, samples the app and test-runner processes so
-# the stuck stacks are in the log, stops the command and exits 124. Otherwise it exits with the command's own status.
+# When none appears for SILENCE_MINUTES (default 10; FIRST_TEST_MINUTES, default 20, before the first one, which covers
+# the build and the app launch; the simulator is booted by an earlier step), it prints the last test lines and a system
+# snapshot, samples xcodebuild, the app, the test runner and WebContent so the stuck stacks are in the log, stops the
+# command and exits 124. Otherwise it exits with the command's own status.
 # On the old image (20261123) the longest gap between two test lines was under 40 s. On 20261216 tests have stalled past
 # 10 minutes and then passed (706 s in job 154850026047), together with an unresponsive WebContent process: a stall can be
 # the machine as much as one test, so the report shows the last test lines and a system snapshot, not just a name.
@@ -19,7 +20,7 @@ if [ "$#" -eq 0 ]; then
 fi
 
 silence=${SILENCE_SECONDS:-$(( ${SILENCE_MINUTES:-10} * 60 ))}
-first=${FIRST_TEST_SECONDS:-$(( ${FIRST_TEST_MINUTES:-30} * 60 ))}
+first=${FIRST_TEST_SECONDS:-$(( ${FIRST_TEST_MINUTES:-20} * 60 ))}
 poll=${WATCHDOG_POLL_SECONDS:-30}
 dir=$(mktemp -d)
 log="$dir/output.log"
@@ -59,9 +60,13 @@ while kill -0 "$pid" 2>/dev/null; do
     ps -Ao pid,pcpu,pmem,etime,comm -r 2>/dev/null | head -n 25
     echo "::endgroup::"
     echo "::group::Samples of the stuck processes"
-    # The hosted tests run inside the app on the simulator, which is a process of the runner: `sample` reads its stacks.
-    # WebKit's WebContent process is included: the stalls seen so far came with « WebProcessProxy::didBecomeUnresponsive ».
-    for p in $(pgrep -f '/SwiftHFR\.app/SwiftHFR|xctest|XCTRunner|com\.apple\.WebKit\.WebContent' || true); do
+    # xcodebuild first: an app spawned suspended and never resumed sits at _dyld_start (job 154974083050), and only the
+    # launcher's stacks say why. Then the hosted app (a process of the runner, so `sample` reads it), the test plumbing,
+    # and at most 6 WebContent processes: the stalls seen so far came with « WebProcessProxy::didBecomeUnresponsive »,
+    # and on a stalled runner each sample can take close to a minute.
+    pids="$pid $(pgrep -f '/SwiftHFR\.app/SwiftHFR|xctest|XCTRunner|debugserver|testmanagerd' || true)"
+    pids="$pids $(pgrep -f 'com\.apple\.WebKit\.WebContent' | head -n 6 || true)"
+    for p in $pids; do
       echo "--- sample of pid $p: $(ps -o command= -p "$p" 2>/dev/null | cut -c1-200)"
       if ! command -v sample > /dev/null; then
         echo "sample is not available"

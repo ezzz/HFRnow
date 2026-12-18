@@ -295,14 +295,14 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Boot the simulator before the build (#1932)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-        # On image 20261216 a run left to boot the simulator itself launched the app and kept it at _dyld_start for 22
-        # minutes without starting a test (job 154974083050, sampled by the watchdog). Booting first, and waiting for the
-        # boot to finish, takes that out of the test step; a boot that never finishes fails here, in minutes.
-        timeout-minutes: 10
+        # An attempt, not a proven cause: on image 20261216 the app was launched and then stayed at _dyld_start for 22
+        # minutes without starting a test (job 154974083050, sampled by the watchdog), though the simulator had booted.
+        # Booting here and waiting for bootstatus takes the boot out of the test step and out of the watchdog's
+        # first-test limit. Build end to first test took 4.5 to 10.5 minutes in five logs; ci.yml records 15 on a slow runner.
+        timeout-minutes: 15
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         run: |
-          xcrun simctl boot "$SIMULATOR_ID" || true
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Build and test on the simulator (unsigned)
         id: tests
@@ -312,7 +312,7 @@ jobs:
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
         # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
         # Since runner image 20261216 a test hangs mid-run, in a different test each time (#1932): scripts/test_watchdog.sh
-        # stops the run when no test starts or finishes for 10 minutes (30 before the first test), names the last test
+        # stops the run when no test starts or finishes for 10 minutes (20 before the first test), names the last test
         # started and samples the stuck processes. The 85 minutes stay as the backstop.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
