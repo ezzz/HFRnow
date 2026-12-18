@@ -293,6 +293,17 @@ jobs:
           sys.exit("no iPhone simulator on an iOS 27 runtime")
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Boot the simulator before the build (#1932)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # On image 20261216 a run left to boot the simulator itself launched the app and kept it at _dyld_start for 22
+        # minutes without starting a test (job 154974083050, sampled by the watchdog). Booting first, and waiting for the
+        # boot to finish, takes that out of the test step; a boot that never finishes fails here, in minutes.
+        timeout-minutes: 10
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        run: |
+          xcrun simctl boot "$SIMULATOR_ID" || true
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Build and test on the simulator (unsigned)
         id: tests
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
