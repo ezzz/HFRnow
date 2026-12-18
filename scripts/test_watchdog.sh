@@ -7,7 +7,9 @@
 # When none appears for SILENCE_MINUTES (default 10; FIRST_TEST_MINUTES, default 30, before the first one, which covers
 # the build and the simulator launch), it prints the last test started, samples the app and test-runner processes so
 # the stuck stacks are in the log, stops the command and exits 124. Otherwise it exits with the command's own status.
-# The longest single test seen on a green run takes 78 s, so 10 minutes without a test line is a hang, not a slow test.
+# On the old image (20261123) the longest gap between two test lines was under 40 s. On 20261216 tests have stalled past
+# 10 minutes and then passed (706 s in job 154850026047), together with an unresponsive WebContent process: a stall can be
+# the machine as much as one test, so the report shows the last test lines and a system snapshot, not just a name.
 set -uo pipefail
 
 [ "${1-}" = "--" ] && shift
@@ -36,7 +38,7 @@ seen=0
 last_move=$(date +%s)
 while kill -0 "$pid" 2>/dev/null; do
   sleep "$poll"
-  count=$(grep -cE "$test_line" "$log" || true)
+  count=$(LC_ALL=C grep -acE "$test_line" "$log" || true)
   now=$(date +%s)
   if [ "$count" -ne "$seen" ]; then
     seen=$count
@@ -46,14 +48,27 @@ while kill -0 "$pid" 2>/dev/null; do
   limit=$silence
   [ "$seen" -eq 0 ] && limit=$first
   if [ $(( now - last_move )) -ge "$limit" ] && kill -0 "$pid" 2>/dev/null; then
-    started=$(grep -E '◇ Test .* started|Test Case .* started' "$log" | tail -n 1)
-    echo "::error title=Test hang::No test started or finished for $(( limit / 60 )) min $(( limit % 60 )) s. Last test started: ${started:-none}"
+    # Simulator syslog is interleaved mid-line, so a « started » line is often split: take the last test lines as they
+    # are, cut to their test part, instead of trusting one « started » match.
+    last=$(LC_ALL=C grep -aoE "(◇|✔|✘) Test .{0,160}|Test Case .{0,160}" "$log" | tail -n 3 | tr '\n' ' ')
+    # The output may stop mid-line: a newline first, or the runner sees no annotation.
+    printf '\n'
+    echo "::error title=Test hang::No test started or finished for $(( limit / 60 )) min $(( limit % 60 )) s. Last test lines: ${last:-none}"
+    echo "::group::System snapshot"
+    uptime; vm_stat 2>/dev/null | head -n 12; sysctl vm.swapusage 2>/dev/null
+    ps -Ao pid,pcpu,pmem,etime,comm -r 2>/dev/null | head -n 25
+    echo "::endgroup::"
     echo "::group::Samples of the stuck processes"
     # The hosted tests run inside the app on the simulator, which is a process of the runner: `sample` reads its stacks.
-    for p in $(pgrep -f '/SwiftHFR\.app/SwiftHFR|xctest|XCTRunner' || true); do
+    # WebKit's WebContent process is included: the stalls seen so far came with « WebProcessProxy::didBecomeUnresponsive ».
+    for p in $(pgrep -f '/SwiftHFR\.app/SwiftHFR|xctest|XCTRunner|com\.apple\.WebKit\.WebContent' || true); do
       echo "--- sample of pid $p: $(ps -o command= -p "$p" 2>/dev/null | cut -c1-200)"
-      if command -v sample > /dev/null; then
-        sample "$p" 5 -file "$dir/sample-$p.txt" > /dev/null 2>&1 && head -n 400 "$dir/sample-$p.txt"
+      if ! command -v sample > /dev/null; then
+        echo "sample is not available"
+      elif sample "$p" 5 -file "$dir/sample-$p.txt" > /dev/null 2>&1; then
+        head -n 400 "$dir/sample-$p.txt"
+      else
+        echo "sample failed for pid $p"
       fi
     done
     echo "::endgroup::"
