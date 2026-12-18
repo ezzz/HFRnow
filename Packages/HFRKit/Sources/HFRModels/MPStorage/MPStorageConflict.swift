@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A point where the two copies of the document disagreed in a way the merge had to decide. Reported so the
 /// app can tell the user (or log it); the merge result is already consistent.
 public struct MPStorageConflict: Sendable, Hashable {

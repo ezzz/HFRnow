@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Reads and writes the per-account MPStorage sync records (ADR 0013 §7) in the app's settings store: the `UserDefaults`

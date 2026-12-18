@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The settings store backed by `UserDefaults`; with the standard suite it reads what the legacy app wrote.

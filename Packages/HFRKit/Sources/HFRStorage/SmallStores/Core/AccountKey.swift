@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The account key of ADR 0013 §7: the `md_user` pseudo with every U+200B removed, then lower-cased, nothing else.
 ///
 /// Frozen on purpose: the per-account documents of LOT-064, LOT-172's iCloud keys after them, and the blocklists and

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The load-once state every small store holds, with `PseudoListStore`'s rule (audit E §7.2): a document that cannot be
 /// read, or comes from a newer version, makes reads answer nothing and writes throw, so it is never saved over, until
 /// `reload()` succeeds or `discardUnreadableData()` is called.

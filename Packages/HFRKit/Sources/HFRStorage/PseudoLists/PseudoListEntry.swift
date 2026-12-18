@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// One entry of the blocklist or the allowlist.
 ///
 /// The persisted keys (`word`, `alias`, `mode`) are the legacy plist ones (`BlackList.m:43`), so importing the old

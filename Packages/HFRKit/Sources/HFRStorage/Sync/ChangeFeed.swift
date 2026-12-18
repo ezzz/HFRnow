@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Tells every caller of a store's `changes()` that the store saved a change (LOT-172).
 ///
 /// A signal, not the change: a listener reads the store again, so the newest signal is the only one worth keeping and a

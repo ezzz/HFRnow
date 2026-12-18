@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// What the list sync keeps on this device only (LOT-172 part 2, ADR 0013 Amendment 2): the Apple ID the local lists
 /// belong to, the stores that could not be set aside at an Apple ID change, and the lists set aside.
 public struct SyncedListsDeviceState: SmallStoreDocument {

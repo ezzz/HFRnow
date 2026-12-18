@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 /// Keys of the `image` object; a file-level type keeps `RehostResponse` within the nesting limit.

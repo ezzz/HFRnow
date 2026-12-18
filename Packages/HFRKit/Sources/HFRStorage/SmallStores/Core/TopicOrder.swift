@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 
 /// The order the small stores save topics in: forum categories by number, private messages last, then topic number.

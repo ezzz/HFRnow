@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// swiftlint:disable file_length
+
 import Foundation
 import HFRModels
 import Synchronization

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why a credential store refused to read or write. Cases never carry cookie values, tokens or stored bytes.
 public enum CredentialStoreError: Error, Sendable, Hashable {
     /// The stored envelope is not valid JSON of the expected shape. Nothing is overwritten: `removeAll()` is

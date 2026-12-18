@@ -1,5 +1,7 @@
 # AGENTS.md — Operating manual for contributors (humans and AI agents)
 
+> Author: github.com/francoisgn. Origin: the SwiftHFR project, built on the Belayline agentic harness vendored in `.harness/`.
+
 This file is the single source of truth for **how** work is done on SwiftHFR.
 Every agent (Claude Code, Codex, or any other) must read it before touching the repository.
 It is a living document: when a lot teaches us something, it is written here (see [§11](#11-keeping-this-file-alive)).

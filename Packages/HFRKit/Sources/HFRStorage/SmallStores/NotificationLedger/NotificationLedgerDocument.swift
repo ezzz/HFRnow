@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Everything the notification ledger store persists, in one file so a save is atomic across accounts.
 public struct NotificationLedgerDocument: SmallStoreDocument {
     /// Format version written by this code.

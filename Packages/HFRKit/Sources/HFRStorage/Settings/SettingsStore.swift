@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Persistence of raw settings values, synchronous because SwiftUI and the renderers read settings inline.
 ///
 /// Implementations are thread-safe. Only `SettingKey` entries and `LegacySettingsNormalizer` should call the raw methods.

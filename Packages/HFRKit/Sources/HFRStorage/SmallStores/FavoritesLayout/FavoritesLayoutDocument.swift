@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// What the favourites layout store persists: device-only presentation state (ADR 0013, appendix E).
 public struct FavoritesLayoutDocument: SmallStoreDocument {
     /// Format version written by this code.

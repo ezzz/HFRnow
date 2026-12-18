@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A change the iCloud key-value store reports (`NSUbiquitousKeyValueStoreDidChangeExternallyNotification`).
 public struct SyncedStoreChange: Sendable, Hashable {
     /// Why the store changed (`NSUbiquitousKeyValueStoreChangeReasonKey`).

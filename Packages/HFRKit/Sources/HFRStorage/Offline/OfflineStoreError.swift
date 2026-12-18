@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why the offline store refused or failed. No case carries page content.
 public enum OfflineStoreError: Error, Sendable, Equatable {
     /// Only forum topics with a positive number, and pages from 1 on, are saved.
