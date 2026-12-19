@@ -47,7 +47,7 @@ struct ReaderFilterEntryTests {
 
     @Test func noFilterMeansNoEntryAndAMessagesHostKeepsItOut() {
         let root = model(FakeFilteredSource { page, _, _ in filteredBatch(start: page, end: page) })
-        #expect(action(nil, page(filterTopic)) == nil, "the offline copy")
+        #expect(action(nil, page(filterTopic)) == nil, "no filter model")
         #expect(action(root, page(filterTopic), isPrivate: true) == nil)
         #expect(action(root, nil) == nil, "not loaded yet")
     }

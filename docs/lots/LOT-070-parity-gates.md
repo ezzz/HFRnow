@@ -92,7 +92,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 | LOT-064 small stores | S | gate B | `SuperFavoritesStoreTests`, `AppSmileyFavoritesStoreTests`, `RehostUploadHistoryStoreTests`, `SmileySearchHistoryStoreTests` |
 | LOT-066 caches | S | gate B | `AvatarCacheTests`, `CacheEvictorTests`, `TemporaryFileCacheTests` |
 | LOT-067 legacy import | S | `tooling/legacy-oracle/samples/legacy-stores/` (legacy-written) | `LegacyImporterTests`, `LegacyFormatsTests`, `LegacyListsDraftsSamplesTests` |
-| LOT-068 offline reading | S | — (no offline save in the `HFRswift` UI, gate B) | `OfflineTopicStoreTests`, `OfflinePageFormatTests` |
+| LOT-068 offline reading | S | — (no offline save in the `HFRswift` UI, gate B) | `OfflineTopicStoreTests`, `OfflinePageFormatTests` (removed with the store, #1948) |
 | LOT-072 pseudo normaliser | S | — | `PseudoNormalizerTests` |
 | LOT-073 JSON tokenizer | S | `LOT-004/R60a` | `JSONTokenizerTests`, `MPStorageCodecTests` |
 | LOT-090 reading positions | S | — (new store) | `ReadingPositionStoreTests` |
@@ -132,7 +132,7 @@ The M1 engine lots (LOT-010 to LOT-045, LOT-048) are in M1, not in this table; t
 | B5 | `smiley_favorites_cache2` (keyed archive) | `Classes/SmileyCache.m:18` | LOT-064 `AppSmileyFavoritesStore` | imported (step 5) | `LegacyFormatsTests`, `BinaryPropertyListTests`, `AppSmileyFavoritesStoreTests` |
 | B6 | `rehostImagesSwiftUI.json` | `HFRswift/Swift/ReplyService.swift:1936` | LOT-064 `RehostUploadHistoryStore` | imported (step 7) | `LegacyFormatsTests`, `RehostUploadHistoryStoreTests` |
 | B7 | `forumsCache.plist` | read only, `HFRswift/Swift/ForumSearchView.swift:456`; written by the legacy-only `ForumsTableViewController` | LOT-014 catalogue and the live forum list | not kept: `HFRswift` never writes it | — |
-| B8 | `offlineTopicsDico.plist`, `offlineImageCacheDico.plist` | `Classes/Constants.h:94-95`, `Classes/OfflineStorage.m:92, 125` | LOT-068 `OfflineTopicStore` (new format) | not kept: no `HFRswift` screen saves a topic ([E](../audit/E-storage-vendors.md) §2.3) | — |
+| B8 | `offlineTopicsDico.plist`, `offlineImageCacheDico.plist` | `Classes/Constants.h:94-95`, `Classes/OfflineStorage.m:92, 125` | LOT-068 `OfflineTopicStore` (new format; removed, #1948) | not kept: no `HFRswift` screen saves a topic ([E](../audit/E-storage-vendors.md) §2.3) | — |
 
 **`UserDefaults` (standard suite)**
 

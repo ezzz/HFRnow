@@ -27,10 +27,10 @@ None beyond the intentional differences below: same UX as legacy at `2fe43da3`.
 On top of the merged LOT-120, in Réglages > Maintenance, above "Ouvrir les réglages système":
 
 - **"Caches de l’app"**: allocated size of every non-hidden regular file under `Library/Caches`, recursively, so the whole folder as legacy (`HTMLPageCacheManager.swift:40-46`), not only LOT-066's areas (WebKit and URL caches count too).
-- **"Pages HTML"**: allocated size and count of the pages saved for offline reading (LOT-068): the regular `<n>.json` files directly inside each topic folder of the `offline` area (`Caches/cache/offline/<category>-<topic>/<page>.json`, as `OfflineTopicStore` reads them), with "N fichiers" below ("fichier" for 0 and 1). Operator decision of 2026-11-17: LOT-066's `pages` area is written by nothing, so it is not the source; the row stays.
+- **"Pages HTML"**: allocated size and count of the pages saved for offline reading (LOT-068): the regular `<n>.json` files directly inside each topic folder of the `offline` area (`Caches/cache/offline/<category>-<topic>/<page>.json`, as `OfflineTopicStore` reads them), with "N fichiers" below ("fichier" for 0 and 1). Operator decision of 2026-11-17: LOT-066's `pages` area is written by nothing, so it is not the source; the row stays. Since #1948 removed offline reading, nothing writes the `offline` area either (the launch empties it), so the row shows 0 until it gets another source.
 - A spinner replaces the rows until the first measure ends; the measure runs off the main actor, once per appearance of the Réglages screen (`SettingsView`'s `.task`, as legacy `AppSettingsView.swift:606-607`; never a `.task` on the `Section`, which a `List` applies per row). Overlapping measures: the last one started wins.
 - Sizes use `.byteCount(style: .file)`.
-- The footer is derived from `CacheEvictionPolicy.offlineTopics` (saved pages are kept whatever their age, 200 MB bound; a megabyte is 1 000 000 bytes, as legacy): "Les pages HTML enregistrées sont conservées quel que soit leur âge. Leur cache est limité à 200 Mo."
+- The footer is legacy's text, word for word (`AppSettingsView.swift:575` @ `87fe0d1c`, `CacheStorageText.footer`, since #1948): "Les pages HTML de plus de 7 jours sont supprimées automatiquement. Leur cache est limité à 50 Mo." Before #1948 it was derived from `CacheEvictionPolicy.offlineTopics` ("… conservées quel que soit leur âge … 200 Mo").
 
 ## Edge cases
 - Missing or unreadable folder: counts as empty (0, "0 fichier"), never an error row.
@@ -43,7 +43,7 @@ On top of the merged LOT-120, in Réglages > Maintenance, above "Ouvrir les rég
 None: no HFR request.
 
 ## Intentional differences from legacy
-- The footer states SwiftHFR's own rule for the pages the row counts: saved pages are kept whatever their age and bounded to 200 MB (`offlineTopics`, `Packages/HFRKit/Sources/HFRStorage/Caches/CacheEvictionPolicy.swift:26-28`, LOT-068), where legacy's footer said 7 days and 50 MB for its `topic-*.htm` files (`HTMLPageCacheManager.swift:21-22` @ `2fe43da3`). Row 690 of `docs/CHANGELOG-LEGACY.md` (written by #690, the PR that moved this lot to M4) announced that the footer "donnera la règle de SwiftHFR" for topic pages (1 day, 20 MB); the footer now gives the saved pages' rule, so LOT-179's PR drops that clause (`ledger-note`) and adds its own row.
+- The footer stated SwiftHFR's own rule for the saved pages (200 MB, `offlineTopics`, LOT-068) until #1948 removed offline reading; it is now legacy's text (7 days, 50 MB for legacy's `topic-*.htm` files, `HTMLPageCacheManager.swift:21-22`), under a row that shows 0.
 - "Pages HTML" counts the saved offline pages (`Caches/cache/offline`, one `<n>.json` per page, LOT-068), where legacy read `topic-*.htm` directly under `Caches/cache`: SwiftHFR no longer writes those (LOT-066's `pages` area has no writer), and legacy-era files stay in the total only (operator, 2026-11-17).
 - "fichier" is singular for 0 and 1 (legacy wrote "1 fichiers").
 
