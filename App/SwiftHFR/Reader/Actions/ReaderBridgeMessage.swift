@@ -15,11 +15,6 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case tap(url: String)
     /// The document reached DOMContentLoaded and its images were routed.
     case ready
-    /// The user tapped a YouTube thumbnail card or the plain link it belongs to (#1037): the link as the page holds it, a claim
-    /// the app checks again before opening it.
-    case videoLink(url: String)
-    /// The user tapped the placeholder of video `index` of message `post`.
-    case video(post: Int, index: Int)
     /// The user tapped the menu button (`message`) or the author (`avatar`) of message `post`.
     /// `anchor` is the button's rectangle in the page's viewport (CSS points); nil when the page sent none or a bad one.
     case menu(post: Int, source: MessageMenuSource, anchor: CGRect?)
@@ -98,9 +93,6 @@ enum ReaderBridgeMessage: Equatable, Sendable {
             guard let code = object["code"] as? String, let src = object["src"] as? String,
                   code.utf8.count <= maximumSmileyCode, src.utf8.count <= maximumLinkLength else { throw .invalidPayload }
             return .smiley(code: code, src: src)
-        case "videolink":
-            guard let url = object["url"] as? String, url.utf8.count <= maximumLinkLength else { throw .invalidPayload }
-            return .videoLink(url: url)
         default:
             return try messageAboutAPost(ofType: type, in: object)
         }
@@ -109,8 +101,6 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// The names whose payload starts with a message number.
     private static func messageAboutAPost(ofType type: String, in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
         switch type {
-        case "video":
-            return try video(in: object)
         case "menu":
             guard let post = positivePost(in: object), let name = object["source"] as? String,
                   let source = MessageMenuSource(rawValue: name) else { throw .invalidPayload }
@@ -151,13 +141,6 @@ enum ReaderBridgeMessage: Equatable, Sendable {
               let height = number(object["height"]), width >= 0, height >= 0,
               [x, y, width, height].allSatisfy({ abs($0) <= maximumAnchorExtent }) else { return nil }
         return CGRect(x: x, y: y, width: width, height: height)
-    }
-
-    private static func video(in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
-        guard let post = positivePost(in: object), let index = integer(object["index"]), index >= 0 else {
-            throw .invalidPayload
-        }
-        return .video(post: post, index: index)
     }
 
     private static func quote(in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
@@ -211,11 +194,11 @@ enum ReaderBridgeMessage: Equatable, Sendable {
 }
 
 extension ReaderBridgeMessage {
-    /// A tap that opens something, dropped under an open composer (#653): a menu, a video, the image viewer, or a quote of the
+    /// A tap that opens something, dropped under an open composer (#653): a menu, the image viewer, or a quote of the
     /// selection (the `tap` of a third-party placeholder answers with a consent and is handled on its own).
     var isTapAction: Bool {
         switch self {
-        case .menu, .video, .videoLink, .image, .quote, .smiley: true
+        case .menu, .image, .quote, .smiley: true
         case .images, .tap, .ready, .position, .edge, .scroller: false
         }
     }

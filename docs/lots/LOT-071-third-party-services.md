@@ -170,6 +170,10 @@ else through the ordinary link route, the browser Réglages chooses, in-app or d
 address or HFR's shortened form `<start> [...] <last 10 characters>` (captures `R20`, `R21`, `R27`); the id is ASCII, and a link with a port is no video. The page tells
 the app only the card's address; the app re-parses it (`YouTubeLinkDetector.video(for:)`) and opens it over `https`, start time kept.
 
+**Amendment (#1941, parity reset #1911): no card, no player.** The thumbnail cards (T9), the player placeholder and `VideoPlayerSheet`
+(T7, the R3 exception above) are removed: legacy shows a video link as a plain link. What stays of #1564 is the tap on a YouTube video
+link: the YouTube app first (universal link only), else the browser Réglages chooses.
+
 ## Decision D-071-3 — AQ requests
 
 **Decided by the operator (francoisgn), 2026-10-27:** keep the legacy behaviour. The AQ badge (RSS feed) is fetched at launch as legacy

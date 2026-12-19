@@ -337,38 +337,6 @@ extension TopicReaderModelTests {
         #expect(reader.action(forLink: quoteOnly, defaultBrowser: false) == .inAppBrowser(quoteOnly))
     }
 
-    /// #1564: a YouTube embed never opens the player, even if a page claims its index.
-    @Test func aYouTubeEmbedIsNeverHandedToThePlayer() async {
-        let embed = MessageEmbed(
-            provider: .youtube, sourceURL: url("https://youtu.be/abc"), embedURL: url("https://www.youtube.com/embed/abc")
-        )
-        let pages = FakeTopicPages { target in
-            var page = readerPage(page: target.page)
-            page.messages[0].content.embeds = [embed]
-            return page
-        }
-        let reader = model(pages)
-        await reader.onAppear()
-        #expect(reader.video(post: 100, index: 0, token: reader.document?.token ?? 0) == nil)
-    }
-
-    @Test func aVideoIsFoundOnlyInTheCurrentDocument() async {
-        let embed = MessageEmbed(
-            provider: .vimeo, sourceURL: url("https://vimeo.com/1"), embedURL: url("https://player.vimeo.com/video/1")
-        )
-        let pages = FakeTopicPages { target in
-            var page = readerPage(page: target.page)
-            page.messages[0].content.embeds = [embed]
-            return page
-        }
-        let reader = model(pages)
-        await reader.onAppear()
-        let token = reader.document?.token ?? 0
-        #expect(reader.video(post: 100, index: 0, token: token) == embed)
-        #expect(reader.video(post: 100, index: 1, token: token) == nil)
-        #expect(reader.video(post: 100, index: 0, token: token + 1) == nil)
-    }
-
     @Test func navigationKeepsOneReaderPerSelectedTopic() {
         let navigation = NavigationModel(dataSource: FakeDataSource(), topicPages: FakeTopicPages())
         let topic = topicSummary(1)

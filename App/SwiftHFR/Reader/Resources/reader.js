@@ -84,31 +84,7 @@
     img.replaceWith(button);
   };
 
-  // A YouTube card's thumbnail (#1037): shown only once it has loaded (the CSS hides a card without `has-thumb`); refused, failed or
-  // not asked for (images on tap, no Wi-Fi, a blocked host), nothing shows: no pill, no placeholder, no link text, no empty box (#1564).
-  // The hidden card stays in the page: its address is how a tap on the message's own link is known to be the card's.
-  const applyThumb = (img, src, decision) => {
-    const card = img.closest(".video-card");
-    const fail = () => { img.remove(); if (card) { card.classList.remove("has-thumb"); } };
-    if (decision !== "load") { fail(); return; }
-    const parent = img.parentNode;
-    const next = img.nextSibling;
-    img.addEventListener("load", () => { if (card) { card.classList.add("has-thumb"); } }, { once: true });
-    img.addEventListener("error", () => {
-      fail();
-      // Put back and asked again when a stop of the reader cut it (#1187).
-      failedLoads.set(src, (failedLoads.get(src) || []).concat([() => {
-        if (parent && parent.isConnected) { parent.insertBefore(img, next && next.parentNode === parent ? next : null); }
-        img.removeAttribute("src");
-        applyThumb(img, src, "load");
-      }]));
-    }, { once: true });
-    img.dataset.thumbSrc = src;
-    img.setAttribute("src", proxied(src));
-  };
-
   const apply = (img, src, decision) => {
-    if (img.classList.contains("video-thumb")) { applyThumb(img, src, decision); return; }
     if (decision === "load") { load(img, src); }
     else if (decision === "tap") { placeholder(img, src); }
     else { replaceWithLink(img, src); }
@@ -117,28 +93,6 @@
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) { return; }
-    const video = target.closest("button.video");
-    if (video) {
-      event.preventDefault();
-      channel.postMessage({ type: "video", token, post: Number(video.dataset.post), index: Number(video.dataset.video) });
-      return;
-    }
-    // The card of a plain YouTube link, or that link itself (same address, same message): the app opens it in the YouTube app, else in
-    // the browser Réglages chooses (#1037, #1564). Only the message's own text link counts: not one in a quote, a spoiler or a code block (a table), nor one around a
-    // picture (that tap is the picture's). The app checks the address again; nothing else of the page is sent.
-    const anchor = target.closest("a[href]");
-    if (anchor) {
-      const article = anchor.closest("article");
-      const href = anchor.getAttribute("href");
-      const isCard = anchor.classList.contains("video-card");
-      const isCardLink = anchor.matches(".content a.cLink") && !anchor.closest("table") && anchor.querySelector("img") === null
-        && article !== null && Array.from(article.querySelectorAll("a.video-card")).some((card) => card.getAttribute("href") === href);
-      if (isCard || isCardLink) {
-        event.preventDefault();
-        channel.postMessage({ type: "videolink", token, url: href });
-        return;
-      }
-    }
     // A loaded posted picture opens the viewer (LOT-109). Smileys and avatars have no `hfrplusimg` class (a personal smiley opens its
     // sheet, below, #1682); a picture that is
     // still a placeholder or became a link is no longer an `img`, so it is not in the list the app receives.
@@ -333,8 +287,8 @@
       const wanted = new Set(sources);
       // First the loads that never ended, then the failed ones put back (which start their own load).
       // A cut load may end as `complete` with no picture and no `error`: only a picture that has its pixels is left alone.
-      document.querySelectorAll("img[data-viewer-src], img[data-thumb-src]").forEach((img) => {
-        const src = img.dataset.viewerSrc || img.dataset.thumbSrc;
+      document.querySelectorAll("img[data-viewer-src]").forEach((img) => {
+        const src = img.dataset.viewerSrc;
         if ((img.complete && img.naturalWidth > 0) || !wanted.has(src)) { return; }
         const current = img.getAttribute("src");
         img.removeAttribute("src");
