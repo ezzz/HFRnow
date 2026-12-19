@@ -1,7 +1,7 @@
 @testable import SwiftHFR
 import Testing
 
-/// #1176 (HIG › Sheets: one sheet at a time): the login form pushed inside the Comptes sheet.
+/// #1176 (HIG › Sheets: one sheet at a time): the login form pushed inside another sheet (the profile).
 struct LoginPresentationTests {
     @Test func aSheetBringsItsOwnStackAndItsCancelButton() {
         #expect(LoginView.Presentation.sheet.wrapsInNavigationStack)

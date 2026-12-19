@@ -28,7 +28,7 @@ At `87fe0d1c` (AGENTS.md §2):
 ## Legacy counterpart (app lots)
 
 - `App/SwiftHFR/Root/RootModel+Notifications.swift` (`appIconBadge`): `HFRswift/Swift/MainWindow.swift (RootTabView.syncAppIconBadge)` and the `nb_mp` reset of `HFRplusAppDelegate.m (logout)`.
-- `App/SwiftHFR/Accounts/AccountsView.swift` (`AccountRowView.statusText`, `footer`): `HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow)`.
+- `App/SwiftHFR/Accounts/AccountsView.swift` (`AccountRowView.statusText`, `footer`): `HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow)`. Removed with the « Comptes » screen, the session-expiry line and its footer by #1951 (parity reset #1911).
 
 ## Audit: what follows the selected account
 

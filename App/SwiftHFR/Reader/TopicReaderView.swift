@@ -33,9 +33,8 @@ struct TopicReaderView: View {
     /// The offline save of this topic (LOT-139); nil without offline services (the offline reader, previews).
     @State private var saver: OfflineSaveModel?
     @State private var search: TopicSearchModel?
-    /// The sign-in prompt of the search entry while logged out (#821), and the accounts screen it leads to.
+    /// The sign-in prompt of the search entry while logged out (#821); its « Se connecter » opens the login (`asksLogin`).
     @State private var askingSignIn = false
-    @State private var showsAccounts = false
     @State private var external: ExternalLink?
     @State private var video: VideoItem?
     @State private var pictureLink: PendingPictureLink?
@@ -119,11 +118,10 @@ struct TopicReaderView: View {
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
             Button("Annuler", role: .cancel) {}
-            Button("Se connecter") { showsAccounts = true }
+            Button("Se connecter") { model.asksLogin = true }
         } message: {
             Text("Connecte-toi pour rechercher dans un sujet.")
         }
-        .sheet(isPresented: $showsAccounts) { AccountsView() }
         .signInToBlockSheet(isPresented: Bindable(model).asksLogin)
         .sheet(isPresented: $showsParticipants) { GroupParticipantsSheet(pseudos: participants) }
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
