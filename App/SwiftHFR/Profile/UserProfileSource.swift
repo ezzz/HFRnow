@@ -114,6 +114,6 @@ extension ListLoadError {
     /// « Ajouter un pseudo », `MainWindow.swift:283-287` @ 87fe0d1c) with the same pseudo logs it in again in place. The error
     /// screen offers only « Réessayer » (#1952: no re-login button), so the text says where to go.
     static let profileReloginRequired = ListLoadError.notAuthenticated(
-        "Le forum demande une nouvelle connexion pour afficher les profils : ajoute de nouveau ce pseudo depuis le menu des comptes."
+        "Le forum demande une nouvelle connexion pour afficher les profils : ajoute de nouveau ton compte depuis le menu des comptes."
     )
 }
