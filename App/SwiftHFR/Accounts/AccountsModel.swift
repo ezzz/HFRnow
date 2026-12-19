@@ -394,7 +394,6 @@ extension AccountsModel {
             AccountRow(
                 id: account.pseudo, displayName: account.displayName, isMain: account.isMain,
                 avatar: avatar(for: account), status: statuses[account.pseudo] ?? .restored,
-                sessionExpiry: AccountRow.sessionExpiry(in: account.cookies),
                 lacksMemberID: !account.cookies.contains { $0.isLiveMemberID(at: now) }
             )
         }

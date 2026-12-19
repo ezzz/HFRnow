@@ -35,6 +35,22 @@ final class LoginModel {
         }
     }
 
+    /// The account store's launch-time problem, shown above the form with its way out (`AccountStoreProblemSection`, #1951).
+    var storeProblem: StoreProblem? { accounts.storeProblem }
+
+    /// True while the account store is read again.
+    var isRestoring: Bool { accounts.isRestoring }
+
+    /// Erases the unreadable stored accounts, on the user's confirmed request (LOT-065).
+    func eraseStoredAccounts() async {
+        await accounts.eraseStoredAccounts()
+    }
+
+    /// Reads the account store again (the device was locked).
+    func retryRestore() async {
+        await accounts.retryRestore()
+    }
+
     /// The pseudo field is editable only for a new account.
     var canEditPseudo: Bool { target == .newAccount }
 

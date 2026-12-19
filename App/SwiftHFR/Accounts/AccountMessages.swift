@@ -76,7 +76,7 @@ enum AccountMessages {
     static func message(for error: CredentialStoreError) -> String {
         switch error {
         case .corrupted:
-            "Les comptes enregistrés sont illisibles. Ouvre « Comptes » pour les effacer."
+            "Les comptes enregistrés sont illisibles. Efface-les depuis « Se connecter » ou « Ajouter un compte »."
         case .unsupportedVersion:
             "Les comptes ont été enregistrés par une version plus récente de l’app. Mets l’app à jour."
         case .invalidPseudo, .pseudoMismatch:

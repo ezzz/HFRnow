@@ -607,6 +607,28 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1951,
+      "reason": "Legacy's account menu is the accounts, « Ajouter un pseudo » and « Déconnexion » (HFRswift/Swift/MainWindow.swift:272-293 @ 87fe0d1c): no « Comptes » screen (« Gérer les comptes… »: account rows with their session state, « Session valable jusqu’au … » and its footer, « Retirer », « Ajouter un compte » there, a pushed login) and no « Se reconnecter » in the menu. The account store's problem and its way out show above the login form, where « Ajouter un pseudo » leads",
+      "paths": [
+        "App/SwiftHFR/Accounts/AccountsView.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bAccountsView\\b|\\bAccountRowView\\b|Gérer les comptes|Session valable jusqu|sessionExpiry|loginCookieNames",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        },
+        {
+          "regex": "Se reconnecter|\\.existing\\(",
+          "files": [
+            "App/SwiftHFR/Accounts/AccountMenuButton.swift"
+          ]
+        }
+      ]
     }
   ]
 }
