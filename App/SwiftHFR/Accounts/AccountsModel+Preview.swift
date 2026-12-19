@@ -40,7 +40,6 @@ extension AccountDataEraser {
         AccountDataEraser(
             drafts: DraftStore(persistence: InMemoryDraftPersistence()),
             pseudoLists: PseudoListStore(persistence: InMemoryPseudoListPersistence()),
-            positions: ReadingPositionStore(persistence: InMemoryReadingPositionPersistence()),
             superFavorites: SuperFavoritesStore(persistence: InMemorySmallStorePersistence()),
             smileyFavorites: AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence()),
             legacyPending: LegacyPendingStore(persistence: InMemorySmallStorePersistence()),

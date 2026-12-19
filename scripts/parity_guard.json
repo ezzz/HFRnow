@@ -607,6 +607,24 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1950,
+      "reason": "Reading-position recorder (LOT-090, LOT-111): legacy @ 87fe0d1c keeps the scroll position in memory only (MessagesView.swift:796-801); the app wrote page and message per topic to Positions/positions.json and nothing read it back. The recorder, its reader wiring and its account-deletion step go; the stored file is left unread",
+      "paths": [
+        "App/SwiftHFR/Reader/ReaderPositionRecorder.swift",
+        "App/SwiftHFR/Reader/TopicReaderModel+Position.swift",
+        "App/SwiftHFRTests/Reader/ReaderPositionTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(ReaderPositionRecording|LiveReaderPositionRecorder|recordPosition|RecordingPositions|positionsAreUnreadable|discardUnreadablePositions|readingPositions|ReadingPositionStore|UnreadablePositionPersistence)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -11,7 +11,7 @@ extension ReaderWebController {
         var link: @MainActor (URL) -> Void = { _ in }
         /// The user tapped the placeholder of video `index` of message `post` in document `token`.
         var video: @MainActor (_ post: Int, _ index: Int, _ token: Int) -> Void = { _, _, _ in }
-        /// Scrolling paused with message `post` topmost in document `token` (LOT-111, recorded as the reading position).
+        /// Scrolling paused with message `post` topmost in document `token` (LOT-111; ends `WebKitResetWatch`).
         var position: @MainActor (_ post: Int, _ token: Int) -> Void = { _, _ in }
         /// The user tapped the menu button or the author of message `post` in document `token`; `anchor` is the button's
         /// rectangle in the web view's own coordinates (nil when the page gave none).
