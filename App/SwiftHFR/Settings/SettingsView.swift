@@ -112,8 +112,9 @@ struct SettingsView: View {
                 }
             }
             MaintenanceSection(model: maintenance)
+            // Legacy's version row (`AppSettingsView.swift:580-583` @ 87fe0d1c).
             ThemedSection("À propos") {
-                VersionRow()
+                LabeledContent("Version", value: AppVersion.current.display)
             }
         }
         // Legacy's section spacing: 8 compact, 14 regular (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).

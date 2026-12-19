@@ -607,6 +607,32 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1947,
+      "reason": "the Crédits screen's extras (« Sujets HFR+ » rows, « Nous contacter » block, the « Version » row that copies the build report): legacy @ 87fe0d1c shows the credits page (credits.html:7-12 holds the contact) and the version only in Réglages › À propos (AppSettingsView.swift:580-583)",
+      "paths": [
+        "App/SwiftHFR/Settings/VersionRow.swift",
+        "App/SwiftHFR/Settings/VersionCopyModel.swift",
+        "App/SwiftHFR/Settings/BuildReport.swift",
+        "App/SwiftHFR/Settings/BuildReport+Device.swift",
+        "App/SwiftHFR/Settings/AboutModel.swift",
+        "App/SwiftHFRTests/Settings/AboutModelTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(VersionRow|VersionCopyModel|BuildReport|AboutModel|AboutTopicLink|AboutContact|openForumContact|HFRGitCommit)\\b",
+          "files": [
+            "App/*.swift"
+          ]
+        },
+        {
+          "regex": "Sujets HFR\\+|Nous contacter",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

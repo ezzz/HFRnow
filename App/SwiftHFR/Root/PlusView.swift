@@ -53,9 +53,9 @@ struct PlusEntryView: View {
             ForumSearchView(model: model.search, forums: model.forums, reader: environment.reader, composer: environment.composer)
         case .settings:
             SettingsView(reader: environment.reader, mpStorage: model.mpStorage)
-        // "Crédits" is the About screen (LOT-120, operator decision 2026-10-28).
+        // "Crédits": « Nouveautés » and the credits page (LOT-120, #1947).
         case .credits:
-            AboutView(environment: environment)
+            AboutView()
         case .charter:
             StaticPageView(page: .charter)
         case .deleteAccount:

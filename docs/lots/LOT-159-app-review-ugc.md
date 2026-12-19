@@ -49,9 +49,9 @@ Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2).
   `HFRswift/Swift/AQPlusView.swift (AQSupport.shouldFilterCategory25)` @ `87fe0d1c` (LOT-082, LOT-133).
 - `App/SwiftHFR/FilteredPosts/FilteredPostsMenuModel.swift` (new): `HFRswift/Swift/MessagesView.swift (presentPopupMenu,
   presentAvatarActionSheet, in the favourite post filter mode)` @ `87fe0d1c`.
-- `App/SwiftHFR/Settings/AboutModel.swift` (`AboutContact`) and `AboutView.swift` (« Nous contacter »):
-  `SuperHFRplus/Assets/HTML/credits.html` (the "Mentions légales" contact block, `:7-12`, its forum contact only) @ `87fe0d1c`
-  (operator, 2026-11-24).
+- `App/SwiftHFR/Resources/static-credits.html` (the contact, since #1947; before, `AboutContact` and « Nous contacter » in
+  `AboutView.swift`): `SuperHFRplus/Assets/HTML/credits.html` (the "Mentions légales" contact block, `:7-12`, its forum contact
+  only) @ `87fe0d1c` (operator, 2026-11-24).
 - Everything else this lot checks is ported by its own lot: search (LOT-115), AQ (LOT-133), alert (LOT-135), lists (LOT-118),
   Plus menu, credits and charter (LOT-120, LOT-170).
 
@@ -75,7 +75,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R11 | "Blacklist" (block) on every message of another member, for an account: hides that member's posts | guideline 1.2 (block); `MessagesView.swift:204-216` | `PseudoListActionHandler`, the author menu, the profile sheet | LOT-118 suites `PseudoListManagerTests`, `PseudoListActionHandlerTests`, `UserProfileListsTests` (file `PseudoListTests.swift`); the own-pseudo check with a URL-encoded key: `PseudoListManagerTests.theOwnPseudoIsFoundFromAURLEncodedAccountKey`, `UserProfileListsTests.theAccountsOwnProfileOffersNoListWithAURLEncodedKey` (LOT-159) |
 | R12 | Report and block also on the filtered posts (the favourite post filter, LOT-114), as in legacy | `MessagesView.swift:4767-4791` | `FilteredPostsMenuModel` (new), `FilteredPostsView` | `FilteredPostsMenuModelTests` (new, red without the change) |
 | R13 | The forum charter is one tap from the Plus menu | `PlusTab.swift:11-60` | `PlusEntry.charter`, `StaticPage.charter` | `StaticPageTests` (LOT-120) |
-| R14 | Contact: « Nous contacter » in Crédits: legacy's "not developed by the hardware.fr team" sentence above legacy's forum contact, which opens the app's topic | `credits.html:7-12` | `AboutContact`, `AboutModel.openForumContact` | `AboutModelTests.theForumContactOpensTheAppsTopicInTheReader` (LOT-159); D1 |
+| R14 | Contact: in the credits page (Plus › Crédits › Crédits), as legacy: the "not developed by the hardware.fr team" sentence above legacy's forum contact, the app's topic | `credits.html:7-12` | `static-credits.html` (since #1947; « Nous contacter » and `AboutContact` removed) | `StaticPageTests` (the page loads); D1 |
 | R15 | Account deletion from the Plus menu | guideline 5.1.1(v); `PlusTab.swift:11-60` | `PlusEntry.deleteAccount` | `AccountDeletionTests` (LOT-157) |
 
 **Not in the app, on HFR's side:** "filtering objectionable material from being posted" is HFR's moderation (the charter, the
@@ -165,6 +165,8 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
   (`AboutModel.swift`, `AboutTopicLink.superHFRPlus`), which the forum list hides from the review account and from logged-out
   readers (D5), and writing there needs an HFR account. The row opens the topic directly,
   so it reads, but the contact is reachable only through the forum.
+  **#1947 (parity reset, #1911):** the section left the Crédits screen; the same sentence and forum contact are in the credits
+  page, where legacy has them (`credits.html:7-12`), and the link opens as the page's other links do.
 - **D3 — blocking logged out (operator, 2026-11-24, #1297).** The blocklist stays per account (LOT-118), with no guest list, so a
   logged-out reader can report (mail) but not block. Legacy does offer "Blacklist" logged out and reports success while keeping
   nothing: `MessagesView.swift:213-216` adds it with no account check, and `BlackList.m:37-47` adds to the throwaway array that
@@ -205,7 +207,7 @@ No credential here: the sign-in name and password go in App Store Connect's "Sig
 >   expanded on purpose); Plus › Réglages › « Masquer les pseudos blacklistés » also hides their name on that line. Plus ›
 >   Réglages › « Liste noire » lists and removes them.
 > - Rules: Plus › Charte du forum shows the forum charter.
-> - Contact: Plus › Crédits › « Nous contacter »: the app's topic on the forum.
+> - Contact: Plus › Crédits › Crédits, « Mentions légales »: the app's topic on the forum.
 > - Account deletion: Plus › Supprimer mon compte prepares the deletion request to the forum.
 
 ## Learnings
