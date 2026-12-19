@@ -607,6 +607,25 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1940,
+      "reason": "« Filtrer les posts » is no longer in the reader's « … » (#1554): legacy's reader menu is Rechercher, Répondre and the pages (MessagesView.swift:5575-5604 @ 87fe0d1c) and filtering starts only from a Favoris row (Favorites.swift:1169-1176, onFilterPosts), which stays with the filtered-posts screen. The root's reader filter (readerFiltering, its siblings) went with the entry",
+      "paths": [
+        "App/SwiftHFR/FilteredPosts/ReaderFilterEntry.swift",
+        "App/SwiftHFRTests/FilteredPosts/ReaderFilterEntryTests.swift",
+        "App/SwiftHFRTests/FilteredPosts/ReaderFilterSiblingsTests.swift",
+        "App/SwiftHFRTests/FilteredPosts/ReaderFilterWiringSourceTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bReaderFilterEntry\\b|\\breaderFiltering\\b|var onFilterPosts\\b|\\bisOccupied\\b|case \\.filter\\b|\\(\\.filter, filter\\)",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

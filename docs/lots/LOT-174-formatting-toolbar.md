@@ -110,7 +110,7 @@ inside the card above the text, the two pills just under the editor so they move
   open a topic under the sheet). The author menu's MP is opened over the reader, so its page scrolls. "Fermer" (×) stays at the
   top left, as legacy's header.
   Every toolbar entry on the reader and its gate (swept for round 3 of #749): top bar "Actualiser" (disabled), "Sondage"
-  (`offersPoll`); "…" overflow "Filtrer les posts", "Rechercher dans le sujet", the offline save entries, "Marquer comme non lu"
+  (`offersPoll`); "…" overflow "Rechercher dans le sujet", the offline save entries, "Marquer comme non lu"
   (`offersMarkUnread`) and the page items (all hidden); bottom bar ‹ ›, "N / M", "Répondre" (disabled); the failure banner's
   "Réessayer" (disabled). The model's own actions refuse too (`pollModel`, `markUnread`, `refresh`, `retry`, …).
 - **Margins and icons of the modern composer (#895, operator 2026-11-14; reference: the Claude iOS app; removed with the modern

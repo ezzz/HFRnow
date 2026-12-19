@@ -39,9 +39,6 @@ struct RootTabsView: View {
             .badge(model.plusBadge)
         }
         .tabBarMinimizeBehavior(model.minimizesTabBarOnScroll ? .onScrollDown : .never)
-        // The filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554).
-        .environment(\.readerFiltering, model.readerFiltering)
-        .filteredPosts(model.readerFiltering, reader: environment.reader)
         // Re-selecting the current tab reloads its list with a haptic (GAP-007, UXD-04, #426).
         .background {
             TabBarReselectionObserver(
@@ -212,11 +209,7 @@ struct ReaderColumn: View {
         if let topic = navigation.selectedTopic, let model = navigation.reader(for: topic) {
             // Its own stack, for the readers a followed link pushes (LOT-137); a new topic starts a new stack.
             ThemedNavigationStack {
-                TopicReaderView(
-                    model: model, services: reader, composer: composer,
-                    onFilterPosts: topic.topicID == nil ? nil : { navigation.filtering.start(opening: topic) },
-                    filterIsBusy: navigation.filtering.isBusy
-                )
+                TopicReaderView(model: model, services: reader, composer: composer)
             }
             // A row menu's page (LOT-125) is a new reader even for the topic on screen.
             .id(navigation.readerSlot.columnID(for: topic.id))

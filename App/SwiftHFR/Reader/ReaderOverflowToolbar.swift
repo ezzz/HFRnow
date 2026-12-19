@@ -2,21 +2,20 @@ import HFRModels
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the toolbar `Menu`, :5575-5604) @ 87fe0d1c. Differences: legacy's menu is Rechercher,
-// Répondre, a divider, the page items; SwiftHFR's overflow also holds Hors ligne and Filtrer (secondary actions of the system
-// overflow). Répondre is a bottom-bar button (`ReaderPageControls`, LOT-186 D2), so it is in the overflow only when « Bouton + »
+// Répondre, a divider, the page items; SwiftHFR's overflow also holds Hors ligne (a secondary action of the system overflow).
+// Répondre is a bottom-bar button (`ReaderPageControls`, LOT-186 D2), so it is in the overflow only when « Bouton + »
 // is « Pas d'icône » and the bar has none (#1452, operator decision 2026-11-28): the one plain reply path then. GAP-102.
 /// What the reader's system "…" overflow holds and in which order: legacy puts Rechercher first and the page items last.
 enum ReaderOverflow {
-    enum Entry: Hashable, Sendable { case search, reply, participants, offline, filter, pages }
+    enum Entry: Hashable, Sendable { case search, reply, participants, offline, pages }
 
     /// The present entries, in menu order (#645, #1452, #901): Rechercher, Répondre, Participants (a group MP only), then the
     /// rest. Pure so the order is pinned by a test.
     static func entries(
-        search: Bool, reply: Bool = false, participants: Bool = false, offline: Bool, filter: Bool, pages: Bool
+        search: Bool, reply: Bool = false, participants: Bool = false, offline: Bool, pages: Bool
     ) -> [Entry] {
         let order: [(Entry, Bool)] = [
-            (.search, search), (.reply, reply), (.participants, participants), (.offline, offline), (.filter, filter),
-            (.pages, pages)
+            (.search, search), (.reply, reply), (.participants, participants), (.offline, offline), (.pages, pages)
         ]
         return order.filter(\.1).map(\.0)
     }
@@ -53,8 +52,6 @@ struct ReaderOverflowToolbar: ToolbarContent {
     let search: () -> Void
     let reply: ReaderOverflow.ReplyItem
     let offline: AnyView
-    let filter: () -> Void
-    let filterIsBusy: Bool
     let pages: AnyView
     /// Opens the group MP's list of participants (#901).
     var participants: () -> Void = {}
@@ -85,13 +82,6 @@ struct ReaderOverflowToolbar: ToolbarContent {
         }
         if entries.contains(.offline) {
             ToolbarItem(placement: .secondaryAction) { offline.menuItemsInLabelColor() }
-        }
-        if entries.contains(.filter) {
-            ToolbarItem(placement: .secondaryAction) {
-                Button(action: filter) { Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease") }
-                    .disabled(filterIsBusy)
-                    .menuItemsInLabelColor()
-            }
         }
         if entries.contains(.pages) {
             // A Section, so the separator before the page items is explicit (legacy `Divider()`, :4718-4720 @ 2440d79).
