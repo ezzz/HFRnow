@@ -56,15 +56,10 @@ struct EmptyReasonTexts: Equatable {
 
     static let topics = EmptyReasonTexts(nothingTitle: "Aucun sujet", symbol: "tray", signInMessage: "Connecte-toi pour voir cette liste.")
 
-    /// The Messages list; the switch position names what is missing (the page may hold none of it though later pages exist).
-    static func messages(segment: MPSegment) -> EmptyReasonTexts {
-        let title = switch segment {
-        case .group: "Aucun MP multiple"
-        case .oneToOne: "Aucun MP individuel"
-        case .all: "Aucun message privé"
-        }
-        return EmptyReasonTexts(nothingTitle: title, symbol: "envelope", signInMessage: "Connecte-toi pour lire tes messages privés.")
-    }
+    /// The Messages list.
+    static let messages = EmptyReasonTexts(
+        nothingTitle: "Aucun message privé", symbol: "envelope", signInMessage: "Connecte-toi pour lire tes messages privés."
+    )
 }
 
 /// The empty state of a list, by reason (#1543). The login wall draws a lock on every list (the topic lists drew a tray).

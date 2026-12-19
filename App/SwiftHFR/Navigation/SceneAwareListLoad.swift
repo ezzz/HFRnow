@@ -22,8 +22,8 @@ extension TopicListModel: SceneAwareList {
 extension MessageListModel: SceneAwareList {
     func suspendLoad() -> Bool {
         guard loader.isLoading else { return false }
-        // As `chooseSegment` stops a segment search: `loadCount` moves first, so the search's loop, seeing a load that applied
-        // nothing, does not ask for the page again in the background (r1414 finding 1); `retry()` resumes it on return.
+        // `loadCount` moves first, so the stopped load's follow-up (opened threads, signed-out check) is dropped (r1414 finding 1);
+        // `retry()` resumes it on return.
         loadCount += 1
         return loader.suspend()
     }

@@ -104,7 +104,7 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
         let root: RootModel
         let messages: FakePrivateMessages
         /// Messages list loads that got past their selection decision: `ledgerSeen` runs right after a page-1 load kept or
-        /// closed the open conversation (`MessageListModel.load`, `recordReadState`); only `advanceWhileSegmentEmpty` follows.
+        /// closed the open conversation (`MessageListModel.load`, `recordReadState`), the last step of a load.
         let listLoadsEnded: ReaderCallCounter
         let environment: AppEnvironment
     }

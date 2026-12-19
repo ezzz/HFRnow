@@ -607,6 +607,32 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1937,
+      "reason": "the Messages « Tous / MP / MP multiples » switch, its per-segment unread counts and search, and its keys (mp_list_display, mp_list_segment.<account>): legacy @ 87fe0d1c shows one list (MPListView.swift); a stored value is ignored",
+      "paths": [
+        "Packages/HFRKit/Sources/HFRStorage/Settings/MPSegment.swift",
+        "Packages/HFRKit/Sources/HFRStorage/Settings/MPListSegmentStore.swift",
+        "Packages/HFRKit/Sources/HFRModels/Settings/MPListDisplay.swift",
+        "App/SwiftHFRTests/Messages/MessageListSplitTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(MPSegment|MPListSegmentStore|MPListDisplay|MessageSegmentSwitch|mpListDisplay|chooseSegment|searchForSegment|advanceWhileSegmentEmpty|isSearchingSegment|showsSegmentSwitch|dropSelectionHiddenBySegment)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "mp_list_display|mp_list_segment|\"MP multiples\"|Type de MP",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
