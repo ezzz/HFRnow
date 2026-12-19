@@ -40,7 +40,7 @@ extension TopicListModel {
         guard source.isFavoritesList, !removedFlags.isEmpty else { return groups }
         return groups.map { group in
             var group = group
-            // The later of a removal and an addition HFR confirmed decides (#869): a row added back stays.
+            // A removal HFR confirmed takes the row out until the next load (#869).
             group.topics.removeAll { confirmedFlagChange($0) == .flagRemoved }
             if group.topics.isEmpty { group.isCollapsible = false }
             return group
