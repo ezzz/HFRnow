@@ -74,21 +74,24 @@ per topic). The account is the current one (`md_user` key). `ComposerServices.li
   draft is never overwritten unseen.
 - Saved while typing, 1 s after the last keystroke (one write per pause, LOT-063 asks to debounce), through the same
   `persist` as every other save (LESSONS 48); written at once when the app leaves the foreground and when the sheet goes
-  away without a choice (account switch rebuilds the screens).
-- Cancel with text asks "Garder le brouillon" / "Supprimer le brouillon" / "Continuer la saisie"; with no text it removes
-  the draft. Swiping the sheet down is blocked while there is text (user feedback p. 498-506: "sheet swipe-down destroys
-  the draft").
-- Discarded only after a confirmed send or on request. A pending autosave is cancelled and a running one awaited before
+  away without « Fermer » (a swipe down, or an account switch rebuilds the screens).
+- « Fermer » asks nothing (#1943, parity reset #1911): it writes the text as the draft and closes, as legacy's dismiss
+  (`AnswerView.swift:603-619`, `ReplyDraftStore.saveActiveText` `:166-189` @ `87fe0d1c`); an emptied text removes the draft.
+  Swiping the sheet down is allowed again and keeps the text the same way (UXD-15); it stays blocked while a send runs and
+  after an unconfirmed one, so that close goes through « Fermer » or « Voir le sujet » as `.checkTopic` (legacy has no
+  unconfirmed state: any failure is a toast, `AnswerView.swift:1518-1524`). The
+  "Garder ce texte ?" question (« Garder le brouillon » / « Supprimer le brouillon » / « Continuer la saisie ») is gone.
+- Discarded only after a confirmed send or when the text is emptied. A pending autosave is cancelled and a running one awaited before
   any discard (each autosave waits for the one it replaced), so it never brings the draft back.
 - A blank (whitespace-only) text is stored as no draft.
-- A draft file that cannot be read or written shows a warning; the text on screen stays and can be sent. "Garder le
-  brouillon", "Supprimer le brouillon" and "Voir le sujet" close only once the draft is written or deleted; otherwise the
-  sheet stays open with the warning. While the warning is shown, it offers "Fermer sans enregistrer"
-  (`closeWithoutSaving`, `.closedWithoutSaving`): it cancels the pending autosave, writes nothing and leaves a stored
-  draft as it was, so a store that refuses every write (a read failure blocks writes until `reload()`) never traps the
-  user in the sheet; after an unconfirmed send it closes as `.checkTopic`, so the reader still opens the latest post
-  (the text is gone, a retyped reply could post twice). The store is not reloaded on the way: a read that works again would let a write replace a stored
-  draft the editor never showed.
+- A draft file that cannot be read or written shows a warning; the text on screen stays and can be sent. "Voir le sujet"
+  closes only once the draft is written; otherwise the sheet stays open with the warning. « Fermer » always closes
+  (#1943: the warning's « Fermer sans enregistrer » exit is gone): when the write is refused it closes as
+  `.closedWithoutSaving`, the pending autosave cancelled, nothing written afterwards and a stored draft left as it was,
+  so a store that refuses every write never traps the user in the sheet; after an unconfirmed send it closes as
+  `.checkTopic`, so the reader still opens the latest post (the text is gone, a retyped reply could post twice). The
+  store is not reloaded on the way: a read that works again would let a write replace a stored draft the editor never
+  showed.
 
 **Editor.** SwiftUI `TextEditor`, `.body` (Dynamic Type), default keyboard (no `asciiCapable`, third-party keyboards work),
 focused on open. The sheet's keyboard safe area keeps the caret above the keyboard; the editor never rewrites its text
@@ -129,10 +132,10 @@ scripted outcomes; the posting itself is LOT-048's, tested on `R61b`, `W30`–`W
   draft holds the exact text before the request leaves; a pending autosave never brings the draft back; "Voir le sujet"
   only after `unconfirmed`; typing clears the failure message.
 - `ReplyComposerDraftTests`: restore per topic and account; one write per typing pause; restore after a kill (new store
-  on the same file); background flush; nothing written before the restore; Cancel asks and keeps, or discards, or
-  removes an emptied draft without asking; a blank text leaves no draft; keep and "Voir le sujet" stay open when the draft
-  cannot be written; write and read failures reported; a store that refuses every write still lets the sheet close
-  ("Fermer sans enregistrer"), which leaves the stored draft and writes nothing afterwards.
+  on the same file); background flush; nothing written before the restore; « Fermer » keeps the text without asking, with
+  no late write, or removes an emptied draft; a blank text leaves no draft; "Voir le sujet" stays open when the draft
+  cannot be written; write and read failures reported; « Fermer » with a store that refuses the write still closes, leaves
+  the stored draft and writes nothing afterwards (#1943).
 - `ReplyEntryTests`: the reply is offered only with an answer form and a topic, and not when the answer link names
   another topic; after a confirmed reply the reader asks
   for `maxPage + 1`, opens at the last message (not the continuation block) and shows HFR's sentence, on `forum2.php` and

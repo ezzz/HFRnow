@@ -45,9 +45,8 @@ extension ReplyComposerModel {
         return text != prefill.text || subject != (prefill.subject ?? "")
     }
 
-    /// Closing asks whether to keep the draft (swiping the sheet down is blocked meanwhile, so it never loses the text). An
-    /// edit left as the form served it holds nothing to keep.
-    var closeNeedsChoice: Bool { (hasText || !Self.isBlank(subject)) && differsFromPrefill }
+    /// What `persist()` keeps as the draft: some text or subject that differs from what an edit form served.
+    var keepsDraft: Bool { (hasText || !Self.isBlank(subject)) && differsFromPrefill }
 
     /// What the smiley picker needs: the favourites store, the account key and a fresh search (LOT-105).
     var smileyServices: SmileyPanelServices {

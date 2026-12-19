@@ -88,13 +88,6 @@ struct ReplyComposerView: View {
         } message: { pending in
             Text(pending.message)
         }
-        .confirmationDialog("Garder ce texte ?", isPresented: askingClose, titleVisibility: .visible) {
-            Button("Garder le brouillon") { Task { await model.keepDraftAndClose() } }
-            Button("Supprimer le brouillon", role: .destructive) { Task { await model.discardDraftAndClose() } }
-            Button("Continuer la saisie", role: .cancel) {}
-        } message: {
-            Text(keepDraftNote)
-        }
         .sheet(item: $picker, onDismiss: { if smileyInserted { focused = .text } }, content: { picker in
             SmileyPickerView(model: picker) { insertSmiley($0) }
         })
@@ -104,7 +97,7 @@ struct ReplyComposerView: View {
             onInsert: { insertImage($0) }
         )
         .modifier(ComposerSheetSettings(
-            isSheet: placement == .sheet, dismissDisabled: model.closeNeedsChoice || model.isSending
+            isSheet: placement == .sheet, dismissDisabled: model.isSending || model.mayHavePosted
         )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
             ArchivedDraftsView(model: model) {
@@ -139,13 +132,10 @@ struct ReplyComposerView: View {
             dismiss()
         }
         .onDisappear {
-            // Closed without a choice (account switch rebuilt the screens): keep what was typed.
+            // Closed without « Fermer » (a swipe down, or an account switch rebuilt the screens): keep what was typed, as legacy's
+            // `onDisappear` does (`AnswerView.swift:603-619` @ 87fe0d1c).
             Task { await model.flushDraft() }
         }
-    }
-
-    private var askingClose: Binding<Bool> {
-        Binding(get: { model.isAskingClose }, set: { model.isAskingClose = $0 })
     }
 
     private var askingClipboard: Binding<Bool> {
@@ -188,12 +178,7 @@ struct ReplyComposerView: View {
         }
         if let note = model.draftsNotice { ComposerBanner(text: note, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {} }
         if let warning = model.draftWarning {
-            ComposerBanner(text: warning, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {
-                // Keep and discard cannot close while the store refuses writes: the only exit, as the warning says.
-                if model.canCloseWithoutSaving {
-                    Button("Fermer sans enregistrer", role: .destructive) { Task { await model.closeWithoutSaving() } }
-                }
-            }
+            ComposerBanner(text: warning, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {}
         }
     }
 
@@ -237,14 +222,6 @@ extension ReplyComposerView {
     /// The error banner's button after a send that may have posted: where to look.
     private var checkTitle: String {
         model.isNewTopic ? "Voir les sujets" : model.isNewMessage ? "Voir les messages" : "Voir le sujet"
-    }
-
-    private var keepDraftNote: String {
-        if model.isNewTopic { return "Le brouillon est retrouvé au prochain nouveau sujet dans ce forum." }
-        if model.isEdit { return "Le brouillon est retrouvé à la prochaine modification de ce message." }
-        return model.isNewMessage
-            ? "Le brouillon est retrouvé au prochain message à ce destinataire."
-            : "Le brouillon est retrouvé à la prochaine réponse dans ce sujet."
     }
 
     /// Around the text card: legacy's 16 pt sides and 8 pt above and below.

@@ -131,8 +131,7 @@ inside the card above the text, the two pills just under the editor so they move
   step. A link typed by hand in the panel gets no chip (nothing is loaded from an unknown host). Chips last as long as the composer:
   a draft reopened later shows its snippets as text only. Whether the operator wants the snippet hidden from the text (an attachment,
   as the Claude app) is open (#749).
-- Swipe-down keeps LOT-084's rule (blocked while there is text or a send runs); dismissal saving the draft is #429 (UXD-15), not
-  changed here.
+- Swipe-down keeps LOT-084's rule (blocked while a send runs or after an unconfirmed one since #1943; it keeps the text as the draft, UXD-15).
 
 **Decisions** (operator, 2026-11-10 and 2026-11-11, on #653 and #749):
 1. Legacy's drafts button (`tray`, archived drafts per topic) belongs to LOT-101
