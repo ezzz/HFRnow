@@ -30,10 +30,10 @@ enum ComposerPlacement: Equatable {
 }
 
 /// The settings a composer sheet gives its presentation (a list's composer, an iPad's reader composer): legacy's full height
-/// (`.large`) and no swipe-down while closing needs a choice or a send runs. None for legacy's full-screen cover.
+/// (`.large`) and no swipe-down while a send runs. None for legacy's full-screen cover.
 struct ComposerSheetSettings: ViewModifier {
     let isSheet: Bool
-    /// Swiping down would close without the choice: blocked while there is text or a send runs.
+    /// Blocked while a send runs; otherwise a swipe down closes and the text is kept as the draft (#1943).
     let dismissDisabled: Bool
 
     func body(content: Content) -> some View {

@@ -134,10 +134,10 @@ struct NewMessageComposerTests {
         let first = composer(ScriptedPoster([]), drafts: drafts)
         await first.start()
         first.update(subject: "Sujet gardé")
-        #expect(first.closeNeedsChoice)
+        #expect(first.keepsDraft)
         first.update(text: "Texte gardé")
         first.update(recipient: "autre")
-        await first.keepDraftAndClose()
+        await first.requestClose()
         let stored = await drafts.draft(for: .privateMessage(recipient: "user1"), account: ComposerFixture.account)
         #expect(stored?.subject == "Sujet gardé")
         #expect(stored?.text == "Texte gardé")
@@ -155,7 +155,7 @@ struct NewMessageComposerTests {
         let first = composer(ScriptedPoster([]), drafts: drafts)
         await first.start()
         first.update(subject: "Sujet seul")
-        await first.keepDraftAndClose()
+        await first.requestClose()
         #expect(first.closeReason == .keptDraft)
         let second = composer(ScriptedPoster([]), drafts: drafts)
         await second.start()
@@ -172,7 +172,7 @@ struct NewMessageComposerTests {
         #expect(!model.isNewMessage)
         #expect(model.subject.isEmpty)
         #expect(model.recipient.isEmpty)
-        #expect(!model.closeNeedsChoice)
+        #expect(!model.keepsDraft)
     }
 
     // MARK: Live poster

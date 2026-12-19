@@ -64,7 +64,7 @@ topic id. #181's "on success open the new topic" is therefore met as far as HFR 
 and shows HFR's sentence. The new row appears there (observed on `W40`'s category list); on a sub-category list only if it was posted
 in that sub-category.
 
-**Drafts.** Context `.newTopic(forum:)`, same autosave, close choices, warnings and "Fermer sans enregistrer" as the reply composer
+**Drafts.** Context `.newTopic(forum:)`, same autosave, close (no question since #1943) and warnings as the reply composer
 (LOT-084). Subject and text are kept; the sub-category is not (a draft has no such field). A subject alone is a draft.
 
 ## Edge cases
