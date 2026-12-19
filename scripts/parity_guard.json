@@ -607,6 +607,26 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1946,
+      "reason": "Parity reset (#1911): legacy @ 87fe0d1c asks the AQ title with no first-use notice and refuses a message any AQ already holds (MessagesView.swift:4506-4543); the notice N1 and the « Plussoyer » addition are gone.",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "aq_notice_accepted\"|QualityAlertActionModel\\.noticeKey|answerNotice\\(|qualityNoticeQuestion|qualityAdditionQuestion|additionNotRecorded|Plussoyer l|Publier sur Alertes Qualitay",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        },
+        {
+          "regex": "case (notice|addition)\\(Draft\\)|func add\\(_ draft: Draft\\)|existingAlertID: draft",
+          "files": [
+            "App/SwiftHFR/Reader/Actions/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
