@@ -23,7 +23,7 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// The user tapped the menu button (`message`) or the author (`avatar`) of message `post`.
     /// `anchor` is the button's rectangle in the page's viewport (CSS points); nil when the page sent none or a bad one.
     case menu(post: Int, source: MessageMenuSource, anchor: CGRect?)
-    /// Scrolling paused with message `post` topmost (LOT-111: recorded as the reading position).
+    /// Scrolling paused with message `post` topmost (LOT-111; `WebKitResetWatch` reads it).
     case position(post: Int)
 
     /// The user chose "Citer extrait" (`bold` false) or "Citer gras" over `text`, selected inside message `post` (LOT-086). The

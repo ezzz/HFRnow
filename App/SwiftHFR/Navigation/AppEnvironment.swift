@@ -138,7 +138,6 @@ struct AppEnvironment {
             ),
             // HFR serves profiles to a logged-in session only (#1363, `R1363a`); without a login no request leaves.
             profiles: LiveUserProfileSource(session: session),
-            positions: LiveReaderPositionRecorder.live(account: accountName),
             // DISABLED(offline, #822): kept for a later design (#846), not reachable. No offline services, so no screen can offer it.
             offline: OfflineSaveAvailability.isReachable ? .live(fetcher: fetcher) : nil,
             flagActions: flagActions,

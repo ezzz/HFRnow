@@ -43,6 +43,8 @@ struct SwiftHFRApp: App {
         // The retired iCloud Keychain account sync's copy and state leave the Keychain at every launch, off the main thread
         // (#1903, ADR 0013 Amendment 10).
         RetiredAccountSyncPurge.runInBackground()
+        // The reading positions earlier builds wrote leave the device at every launch, off the main thread (#1950).
+        RetiredReadingPositionsPurge.runInBackground()
         // Created after the migration, so it reads the migrated text size.
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }

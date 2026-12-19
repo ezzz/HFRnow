@@ -386,7 +386,7 @@
     }
   };
 
-  // The topmost message on screen, reported when scrolling pauses (the app records it as the reading position).
+  // The topmost message on screen, reported when scrolling pauses (the app's WebKit reset watch reads it; nothing is stored).
   const topPost = () => {
     const posts = document.querySelectorAll("article[data-post]:not(.continuation)");
     for (const post of posts) {

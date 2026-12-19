@@ -258,7 +258,6 @@ struct TopicReaderView: View {
             video: { [model] post, index, token in
                 if let embed = model.video(post: post, index: index, token: token) { video = VideoItem(embed: embed) }
             },
-            position: { [model] post, token in Task { await model.recordPosition(post: post, token: token) } },
             menu: { [model] post, source, anchor, token in
                 Task { await model.openMenu(post: post, source: source, anchor: anchor, token: token) }
             },
@@ -291,7 +290,7 @@ struct TopicReaderView: View {
             }
         )
         ReaderRefresh.wirePageEnd(of: controller, model: model, atPageEnd: $atPageEnd)
-        model.adopt(services, composer: composer)
+        model.legacyDrafts = composer?.legacyDrafts
         controller.offersSelectionQuote = model.offersSelectionQuote
         controller.ignoresPageTaps = model.suspendsPageInteractions
         self.controller = controller
