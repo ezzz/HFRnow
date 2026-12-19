@@ -86,7 +86,7 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
     @Test func anImageOnAnotherThirdPartyHostIsNotFetchedWithoutTheSetting() {
         let shown = "https://i.imgur.com/a.jpg"
         let other = "https://cdn.example.org/big.jpg"
-        // The user allowed `shown`'s host only: the other host's image is a page to leave for, with the warning.
+        // The user allowed `shown`'s host only: the other host's image is a link, opened as any other.
         #expect(ReaderPictureTap.decide(shown: shown, link: other, autoLoadsThirdParty: false) == .link(link(other)))
         #expect(ReaderPictureTap.decide(shown: shown, link: other, autoLoadsThirdParty: true) == .linkedImage(link(other)))
         // Consent is per address: the same host's other address is not fetched unless it is consented too (strict, #912 review).
@@ -99,17 +99,6 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         // A blocked address is never fetched, whatever the setting: it falls to the link route.
         #expect(ReaderPictureTap.decide(shown: shown, link: "http://192.168.1.1/a.png", autoLoadsThirdParty: true)
             == .link(link("http://192.168.1.1/a.png")))
-    }
-
-    @Test func onlyAnExternalPageAsksForConfirmation() throws {
-        let page = link("https://example.com/article")
-        #expect(PendingPictureLink(.inAppBrowser(page))?.domain == "example.com")
-        #expect(PendingPictureLink(.defaultBrowser(page))?.action == .defaultBrowser(page))
-        let topic = "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_4.htm#t401"
-        let target = try #require(ReaderTarget(link: topic))
-        #expect(PendingPictureLink(.reader(target)) == nil, "a forum link opens in the reader, no warning (LOT-137)")
-        #expect(PendingPictureLink(.profile(memberID: 5)) == nil)
-        #expect(PendingPictureLink(.ignored) == nil)
     }
 
     @Test func theMessageCarriesTheLinkAndRejectsABadOne() throws {
@@ -126,12 +115,11 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         #expect(decoded(["link": long]) == .image(urls: ["a"], index: 0, link: nil))
     }
 
-    @Test func theControllerOpensTheLinkedImageOrReportsThePageLink() {
-        let (controller, _) = makeController(transport: imageTransport())
+    /// #1945: a page link around a picture opens as any tapped link (`events.link`), with no prompt, as legacy.
+    @Test func theControllerOpensTheLinkedImageOrThePageLink() {
+        let (controller, recorder) = makeController(transport: imageTransport())
         var opened: [OpenedViewer] = []
-        var pages: [URL] = []
         controller.events.image = { images, index, _ in opened.append(OpenedViewer(images: images, index: index)) }
-        controller.events.pictureLink = { pages.append($0) }
         let shown = document(token: 2)
         let big = "https://forum-images.hardware.fr/images/big.png"
 
@@ -139,11 +127,11 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         #expect(opened.count == 1)
         #expect(opened.first?.images.first?.shown == link(small))
         #expect(opened.first?.images.first?.full == link(big))
-        #expect(pages.isEmpty)
+        #expect(recorder.links.isEmpty)
 
         _ = controller.handle(.image(urls: [small], index: 0, link: "https://example.com/article"), in: shown)
         #expect(opened.count == 1, "no viewer for a page")
-        #expect(pages == [link("https://example.com/article")])
+        #expect(recorder.links == [link("https://example.com/article")])
 
         _ = controller.handle(.image(urls: [small], index: 0), in: shown)
         #expect(opened.count == 2)
@@ -151,20 +139,18 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
     }
 
     @Test func aLinkLongerThanTheBridgeKeepsOpensTodaysViewer() throws {
-        let (controller, _) = makeController(transport: imageTransport())
+        let (controller, recorder) = makeController(transport: imageTransport())
         var opened = 0
-        var pages: [URL] = []
         controller.events.image = { _, _, _ in opened += 1 }
-        controller.events.pictureLink = { pages.append($0) }
         let long = "https://example.com/" + String(repeating: "a", count: ReaderBridgeMessage.maximumLinkLength)
         let payload: [String: Any] = ["type": "image", "token": 2, "urls": [small] as [Any], "index": 0, "link": long]
         let message = try #require(try? ReaderBridgeMessage.decode(payload).message)
         _ = controller.handle(message, in: document(token: 2))
         #expect(opened == 1, "a link dropped by the bridge is no link: today's viewer")
-        #expect(pages.isEmpty, "and no page to ask about")
+        #expect(recorder.links.isEmpty, "and no page to open")
     }
 
-    /// `reader.js` in a real web view: the tap sends the wrapping link, and the page never navigates by itself.
+    /// `reader.js` in a real web view: the tap sends the wrapping link, and the page never navigates by itself: the app opens it.
     @Test func aTapOnAPictureInsideALinkSendsTheLink() async throws {
         let content = """
             <p><a href="\(base)/big.png"><img class="hfrplusimg" src="\(small)" alt="a"></a></p>
@@ -172,8 +158,6 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
             <p><img class="hfrplusimg" src="\(base)/c.png" alt="c"></p>
             """
         let (controller, recorder) = makeController(transport: imageTransport())
-        var pages: [URL] = []
-        controller.events.pictureLink = { pages.append($0) }
         controller.show(document(token: 1, content: content))
         #expect(await until { recorder.ready == [1] })
         #expect(await settled(controller))
@@ -185,14 +169,15 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         #expect(recorder.viewers.first?.index == 0)
 
         _ = try await evaluate("\(pictures)[1].click(); return true;", in: controller)
-        #expect(await until { pages.count == 1 })
-        #expect(pages == [link("https://example.com/article")])
+        #expect(await until { recorder.links.count == 1 })
+        #expect(recorder.links == [link("https://example.com/article")])
         #expect(recorder.viewers.count == 1, "a page link opens no viewer")
 
         _ = try await evaluate("\(pictures)[2].click(); return true;", in: controller)
         #expect(await until { recorder.viewers.count == 2 })
         #expect(recorder.viewers.last?.images.map(\.full.lastPathComponent) == ["small.png", "b.png", "c.png"])
         #expect(recorder.viewers.last?.index == 2)
-        #expect(recorder.links.isEmpty, "the web view never navigated")
+        #expect(recorder.links == [link("https://example.com/article")], "only the page link, opened by the app")
+        #expect(controller.webView.url == ReaderWebController.pageURL(token: 1), "the web view never navigated")
     }
 }
