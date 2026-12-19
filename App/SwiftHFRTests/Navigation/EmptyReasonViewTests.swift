@@ -21,15 +21,13 @@ struct EmptyReasonViewTests {
         let topics = view(.signInRequired(nil), .topics)
         #expect(topics.title == "Connexion requise" && topics.symbol == "lock")
         #expect(topics.message == "Connecte-toi pour voir cette liste.")
-        let messages = view(.signInRequired(nil), .messages(segment: .all))
+        let messages = view(.signInRequired(nil), .messages)
         #expect(messages.symbol == "lock" && messages.message == "Connecte-toi pour lire tes messages privés.")
         #expect(view(.signInRequired("Il faut être connecté."), .topics).message == "Il faut être connecté.")
     }
 
-    @Test func theMessagesListNamesTheSegmentThatIsEmpty() {
-        #expect(view(.nothing, .messages(segment: .all)).title == "Aucun message privé")
-        #expect(view(.nothing, .messages(segment: .oneToOne)).title == "Aucun MP individuel")
-        #expect(view(.nothing, .messages(segment: .group)).title == "Aucun MP multiple")
-        #expect(view(.nothing, .messages(segment: .all)).symbol == "envelope")
+    @Test func anEmptyMessagesListSaysSo() {
+        #expect(view(.nothing, .messages).title == "Aucun message privé")
+        #expect(view(.nothing, .messages).symbol == "envelope")
     }
 }

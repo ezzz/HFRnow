@@ -1,5 +1,10 @@
 # LOT-171 — MP and group MP lists (setting, switch)
 
+> **Removed by #1937** (parity reset, #1911): the Messages list is one list again, as legacy's `MPListView` @ `87fe0d1c`. The
+> « Tous / MP / MP multiples » switch, its per-segment counts and search, `MPSegment`, `MPListSegmentStore`, `MPListDisplay` and
+> the `mp_list_display` / `mp_list_segment.<account key>` keys are gone; a stored value is ignored. What follows is the record of
+> the lot as it was delivered. `PrivateMessageThread.isGroup` and the group rows stay.
+
 - **Module:** App (plus one `HFRModels` enum and one `HFRStorage` key)
 - **Difficulty / model:** medium (Sonnet → Opus)
 - **Issue:** [#297](https://github.com/ezzz/HFRnow/issues/297)

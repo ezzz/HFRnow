@@ -193,7 +193,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 | LOT-126 | MP list screen and unread badge | App | medium | Sonnet → Opus | 023, 045, 082 | legacy parity | high | [#217](https://github.com/ezzz/HFRnow/issues/217) |
 | LOT-127 | MP actions: mark unread in the reader (the MP list row menu, mark unread and delete, is [#676](https://github.com/ezzz/HFRnow/issues/676), M4) | App | easy | Opus → Fable | 058, 094, 126 | legacy parity (H.1: mark unread; list-row mark unread and delete are legacy at 2fe43da3, `4a4f493f`, operator 2026-11-09 on #676; members are new) | medium | [#218](https://github.com/ezzz/HFRnow/issues/218) |
 | LOT-128 | New MP to one recipient from a message and from the list button, MP reply composer | App | medium | Opus → Fable | 048, 084, 126 | legacy parity | high | [#219](https://github.com/ezzz/HFRnow/issues/219) |
-| LOT-171 | One-to-one and group MP lists (setting, default one list; switch MP / MP multiples), group MPs read and answered like topics (operator 2026-10-28) | App | medium | Sonnet → Opus | 126, 119, 083, 128 | legacy parity | medium | [#297](https://github.com/ezzz/HFRnow/issues/297) |
+| LOT-171 | One-to-one and group MP lists (setting, default one list; switch MP / MP multiples, removed by #1937), group MPs read and answered like topics (operator 2026-10-28) | App | medium | Sonnet → Opus | 126, 119, 083, 128 | legacy parity | medium | [#297](https://github.com/ezzz/HFRnow/issues/297) |
 
 ### MPStorage sync
 
