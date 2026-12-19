@@ -77,7 +77,9 @@ per topic). The account is the current one (`md_user` key). `ComposerServices.li
   away without « Fermer » (a swipe down, or an account switch rebuilds the screens).
 - « Fermer » asks nothing (#1943, parity reset #1911): it writes the text as the draft and closes, as legacy's dismiss
   (`AnswerView.swift:603-619`, `ReplyDraftStore.saveActiveText` `:166-189` @ `87fe0d1c`); an emptied text removes the draft.
-  Swiping the sheet down is allowed again (blocked only while a send runs) and keeps the text the same way (UXD-15). The
+  Swiping the sheet down is allowed again and keeps the text the same way (UXD-15); it stays blocked while a send runs and
+  after an unconfirmed one, so that close goes through « Fermer » or « Voir le sujet » as `.checkTopic` (legacy has no
+  unconfirmed state: any failure is a toast, `AnswerView.swift:1518-1524`). The
   "Garder ce texte ?" question (« Garder le brouillon » / « Supprimer le brouillon » / « Continuer la saisie ») is gone.
 - Discarded only after a confirmed send or when the text is emptied. A pending autosave is cancelled and a running one awaited before
   any discard (each autosave waits for the one it replaced), so it never brings the draft back.

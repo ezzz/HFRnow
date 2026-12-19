@@ -280,6 +280,19 @@ final class ReplyComposerModel: Identifiable {
         closeReason = .checkTopic
     }
 
+    /// Cancels the pending autosave and waits for a write already running, then deletes the draft (after a confirmed send).
+    /// Waiting matters: a save landing after the discard would bring the draft back.
+    private func discardDraft() async -> Bool {
+        await settleAutosave()
+        do {
+            try await services.drafts.discard(for: target.draftContext, account: services.account)
+            return true
+        } catch {
+            draftWarning = Self.draftWarning(for: error)
+            return false
+        }
+    }
+
     /// Writes the pending draft now (the app goes to the background, the sheet goes away without a choice). Does nothing
     /// before the draft was read, which would overwrite it, nor once the sheet closed, which already decided.
     func flushDraft() async {
