@@ -607,6 +607,29 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1936,
+      "reason": "the Favoris « Options » menu (list picker, sort, folded sections, « Non lus seulement », automatic refresh, fold / unfold all) and the « Aucun sujet non lu » empty state: legacy @ 87fe0d1c keeps those settings in Réglages and has no unread filter; the stored favorites_unread_only is ignored",
+      "paths": [
+        "App/SwiftHFRTests/Favorites/FavoritesUnreadFilterTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(FavoritesSourceMenu|FavoritesOptionsMenuItems|NoUnreadTopicsView|favoritesUnreadOnly|toggleUnreadOnly|showsNoUnreadFavorites|hasUnreadFavoriteRows|favoritesSources|unreadOnly)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "favorites_unread_only|Non lus seulement|Aucun sujet non lu|Afficher tous les sujets",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
