@@ -79,10 +79,10 @@ final class ForumSearchModel {
     let loader = ContentLoader<SearchContent>()
     /// The flag state of the results (#869): the menu and VoiceOver actions go through the topic lists' own mechanism. Never loaded.
     /// The search runs without cookies (`GlobalSearchFlow`, `AnonymousTransport`), so no result says whether it is already a
-    /// favourite: adding one could move an existing favourite to the last message. Until the operator decides, results offer
-    /// only the super favourite (`offersFavoriteWrites`); what a row action confirmed is kept across searches once they do.
+    /// favourite. Results offer only the super favourite (`offersFavoriteWrites`); what a row action confirmed is kept across
+    /// searches once they do.
     let rowFlags: TopicListModel
-    /// Whether results offer « Ajouter aux favoris » and the removal; off: the favourite state of a result is unknown (#869).
+    /// Whether results offer the removal; off: the favourite state of a result is unknown (#869).
     static let offersFavoriteWrites = false
     /// Result chosen in the list, shown by the reader.
     var selected: TopicSummary? {
