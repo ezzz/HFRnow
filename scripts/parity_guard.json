@@ -607,6 +607,19 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1958,
+      "reason": "the GIF confirmation's « Insérer ce GIF ? » title and the image panel's own wording (parity reset: legacy @ 87fe0d1c says « Insérer image », « Upload », « Images uploadées », « Type de bbcode », « URL manuelle », `AnswerView.swift:2812-2915`)",
+      "patterns": [
+        {
+          "regex": "Insérer ce GIF|Lien manuel|Type de BBCode|\"Insérer une image\"|Aucune image envoyée",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
