@@ -81,7 +81,6 @@ struct RootNavigationView: View {
         .onDisappear {
             model.categories.filtering.cancel()
             model.favorites.filtering.cancel()
-            model.readerFiltering.cancel()
         }
     }
 
