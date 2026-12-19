@@ -21,7 +21,7 @@ struct CacheStorageSnapshot: Equatable, Sendable {
     }
 
     /// Measures `cachesDirectory` (hidden files and folders skipped, as legacy) and the pages `cache` holds in its `offline` area,
-    /// the folder `OfflineTopicStore` writes. A missing, unreadable or unsafe (linked) folder counts as empty.
+    /// the folder the removed offline store wrote (#1948). A missing, unreadable or unsafe (linked) folder counts as empty.
     static func measure(cachesDirectory: URL, cache: CacheDirectory) -> CacheStorageSnapshot {
         let pages = (try? cache.safeURL(for: .offlineTopics)).map(savedPageSizes(in:)) ?? []
         return CacheStorageSnapshot(
@@ -49,7 +49,7 @@ struct CacheStorageSnapshot: Equatable, Sendable {
         return total
     }
 
-    /// Sizes of the pages of the offline area, with the names `OfflineTopicStore` gives them: `<category>-<topic>/<n>.json`,
+    /// Sizes of the pages of the offline area, with the names the removed offline store gave them (#1948): `<category>-<topic>/<n>.json`,
     /// numbers in decimal without sign or leading zero, regular files only (links, strays, deeper folders and hidden entries
     /// are not pages).
     private static func savedPageSizes(in area: URL) -> [Int64] {

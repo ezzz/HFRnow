@@ -1,5 +1,4 @@
 import Foundation
-import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import Testing
@@ -34,18 +33,17 @@ struct CacheStorageSnapshotTests {
             == CacheStorageSnapshot(totalBytes: 0, htmlBytes: 0, htmlFileCount: 0))
     }
 
-    @Test func aPageSavedByTheOfflineStoreIsCounted() throws {
-        try withCaches { caches, cache, _ in
-            let store = OfflineTopicStore(cache: cache)
-            let topic = TopicID(category: .forum(13), topic: 28_563)
-            #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 0)
-            try store.save(OfflinePage(topic: topic, page: 1, title: "Sujet", html: "<p>Bonjour</p>", savedAt: .now))
-            let one = CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache)
-            #expect(one.htmlFileCount == 1)
-            #expect(one.htmlBytes > 0)
-            try store.save(OfflinePage(topic: topic, page: 2, title: "Sujet", html: "<p>Suite</p>", savedAt: .now))
-            #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 2)
-        }
+    /// Offline reading is gone (#1948): the launch step empties the pages an earlier build saved and leaves the avatars.
+    @Test func theLaunchEvictionPurgesPagesSavedByAnEarlierBuild() async throws {
+        let caches = URL.temporaryDirectory.appending(path: "lot179-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: caches) }
+        let cache = CacheDirectory(root: caches.appending(path: "cache", directoryHint: .isDirectory))
+        try write(5_000, to: cache.url(for: .offlineTopics).appending(path: "13-1711/1.json"))
+        try write(1_000, to: cache.url(for: .avatars).appending(path: "x.png"))
+        #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 1)
+        await AppLifecycle.evictCaches(in: cache)
+        #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 0)
+        #expect(FileManager.default.fileExists(atPath: cache.url(for: .avatars).appending(path: "x.png").path(percentEncoded: false)))
     }
 
     @Test func savedPagesAreCountedAndTheTotalCoversEveryFolder() throws {
