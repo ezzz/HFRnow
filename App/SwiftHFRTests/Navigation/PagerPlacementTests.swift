@@ -3,22 +3,13 @@ import Testing
 
 @testable import SwiftHFR
 
-/// #565: the system bottom bar of a list sat inside the iPhone floating tab bar's frame. The placement follows the root that was
-/// built (tab bar or sidebar), never the size class: a Plus / Pro Max iPhone in landscape is regular width with the tab bar.
+/// #565: which root was built (tab bar or sidebar), never the size class: a Plus / Pro Max iPhone in landscape is regular width with
+/// the tab bar. The reader's controls read it (`ReaderBottomBar.placement`); a list's pager is legacy's glass row under both
+/// roots (#1953).
 @MainActor
-@Suite("Pager placement")
+@Suite("Root tab bar")
 struct PagerPlacementTests {
-    @Test("the tab bar root gets the pager as an inset above it")
-    func tabBarRootUsesInset() {
-        #expect(PagerPlacement(rootHasTabBar: true) == .inset)
-    }
-
-    @Test("the sidebar root (no tab bar) keeps the system bottom bar")
-    func sidebarRootUsesBottomBar() {
-        #expect(PagerPlacement(rootHasTabBar: false) == .bottomBar)
-    }
-
-    @Test("an iPhone at regular width (landscape Pro Max) has the tab bar, so its pager is an inset")
+    @Test("an iPhone at regular width (landscape Pro Max) has the tab bar")
     func phoneAtRegularWidthUsesInset() {
         #expect(RootNavigationView.rootHasTabBar(idiom: .phone, horizontal: .regular, vertical: .compact))
     }

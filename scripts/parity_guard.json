@@ -607,6 +607,22 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1953,
+      "reason": "the lists' system bottom-bar pager and its « page x / y » menu pill (parity reset: legacy @ 87fe0d1c draws a glass button row, first, previous, « n / m » page picker, next, last, `MainWindow.swift:1013-1065`)",
+      "paths": [
+        "App/SwiftHFRTests/Navigation/PagerPillTouchTargetTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(PagerPageMenuPill|PagerPillLabel|PagerPillGlass|PagerPlacement|pillDrawsGlass)\\b|Ouvre le menu des pages",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
