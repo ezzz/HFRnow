@@ -3,7 +3,7 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/MPListView.swift (MPListView) @ 2440d79. Differences: logged out, the sign-in prompt of
-// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), « Se reconnecter » with a current account;
+// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), with no current account only, as legacy (#1952);
 // paged (legacy shows page 1 only); the conversation opens
 // in the reader column (GAP-110); the Tous / MP / MP multiples switch is new (LOT-171, #899), its last position remembered per account.
 // LOT-185: the pager (legacy shows page 1 only, no counterpart) is the system bottom bar (`PagerToolbar`); GAP-221.
