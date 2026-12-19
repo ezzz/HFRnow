@@ -11,11 +11,6 @@ enum ReaderAccessibility {
         return "Page \(new) sur \(maxPage)"
     }
 
-    /// Name of picture `position` (0-based) of `count` in the image viewer.
-    static func imageLabel(position: Int, count: Int) -> String {
-        count > 1 ? "Image \(position + 1) sur \(count)" : "Image"
-    }
-
     /// Speaks `text` through VoiceOver; nothing for an empty text.
     @MainActor
     static func announce(_ text: String?) {

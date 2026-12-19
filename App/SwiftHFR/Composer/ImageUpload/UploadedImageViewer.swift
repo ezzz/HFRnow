@@ -18,7 +18,7 @@ enum UploadedImageViewer {
         for image: RehostedImage, host: String?, fetcher: ReaderImageFetcher = ReaderImageFetcher()
     ) -> ImageViewerModel {
         ImageViewerModel(
-            images: [target(for: image)], index: 0,
+            image: target(for: image),
             services: .live(fetcher: fetcher, hostFilter: SmileyImageLoader.rehostHostFilter(host: host))
         )
     }

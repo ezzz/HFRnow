@@ -3,11 +3,6 @@ import HFRNetwork
 @testable import SwiftHFR
 import Testing
 
-private struct OpenedViewer {
-    let images: [GalleryImage]
-    let index: Int
-}
-
 // The URLs are literals in tests.
 // swiftlint:disable:next force_unwrapping
 private func link(_ text: String) -> URL { URL(string: text)! }
@@ -52,8 +47,8 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         #expect(ReaderPictureTap.decide(shown: shown, link: page, autoLoadsThirdParty: false) == .viewer)
         #expect(!ReaderPictureTap.isImage(link(page)))
         // The viewer then opens the table's full size, as before #912.
-        let gallery = ImageGallery.build(sources: [shown], selected: 0, consented: [shown], autoLoadsThirdParty: false)
-        #expect(gallery?.images.first?.full.absoluteString
+        let image = ImageGallery.build(sources: [shown], selected: 0, consented: [shown], autoLoadsThirdParty: false)
+        #expect(image?.full.absoluteString
             == "https://img3.super-h.fr/images/d5e912eb1dcfe4523d4e0ffb8e5e20731b7e016e30e27be7ea040156.png")
     }
 
@@ -128,17 +123,17 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
 
     @Test func theControllerOpensTheLinkedImageOrReportsThePageLink() {
         let (controller, _) = makeController(transport: imageTransport())
-        var opened: [OpenedViewer] = []
+        var opened: [GalleryImage] = []
         var pages: [URL] = []
-        controller.events.image = { images, index, _ in opened.append(OpenedViewer(images: images, index: index)) }
+        controller.events.image = { image, _ in opened.append(image) }
         controller.events.pictureLink = { pages.append($0) }
         let shown = document(token: 2)
         let big = "https://forum-images.hardware.fr/images/big.png"
 
         _ = controller.handle(.image(urls: [small], index: 0, link: big), in: shown)
         #expect(opened.count == 1)
-        #expect(opened.first?.images.first?.shown == link(small))
-        #expect(opened.first?.images.first?.full == link(big))
+        #expect(opened.first?.shown == link(small))
+        #expect(opened.first?.full == link(big))
         #expect(pages.isEmpty)
 
         _ = controller.handle(.image(urls: [small], index: 0, link: "https://example.com/article"), in: shown)
@@ -147,14 +142,14 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
 
         _ = controller.handle(.image(urls: [small], index: 0), in: shown)
         #expect(opened.count == 2)
-        #expect(opened.last?.images.first?.full == link(small))
+        #expect(opened.last?.full == link(small))
     }
 
     @Test func aLinkLongerThanTheBridgeKeepsOpensTodaysViewer() throws {
         let (controller, _) = makeController(transport: imageTransport())
         var opened = 0
         var pages: [URL] = []
-        controller.events.image = { _, _, _ in opened += 1 }
+        controller.events.image = { _, _ in opened += 1 }
         controller.events.pictureLink = { pages.append($0) }
         let long = "https://example.com/" + String(repeating: "a", count: ReaderBridgeMessage.maximumLinkLength)
         let payload: [String: Any] = ["type": "image", "token": 2, "urls": [small] as [Any], "index": 0, "link": long]
@@ -181,8 +176,7 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         let pictures = "document.querySelectorAll('img.hfrplusimg')"
         _ = try await evaluate("\(pictures)[0].click(); return true;", in: controller)
         #expect(await until { recorder.viewers.count == 1 })
-        #expect(recorder.viewers.first?.images.map(\.full.lastPathComponent) == ["big.png", "b.png", "c.png"])
-        #expect(recorder.viewers.first?.index == 0)
+        #expect(recorder.viewers.first?.full.lastPathComponent == "big.png")
 
         _ = try await evaluate("\(pictures)[1].click(); return true;", in: controller)
         #expect(await until { pages.count == 1 })
@@ -191,8 +185,7 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
 
         _ = try await evaluate("\(pictures)[2].click(); return true;", in: controller)
         #expect(await until { recorder.viewers.count == 2 })
-        #expect(recorder.viewers.last?.images.map(\.full.lastPathComponent) == ["small.png", "b.png", "c.png"])
-        #expect(recorder.viewers.last?.index == 2)
+        #expect(recorder.viewers.last?.full.lastPathComponent == "small.png")
         #expect(recorder.links.isEmpty, "the web view never navigated")
     }
 }

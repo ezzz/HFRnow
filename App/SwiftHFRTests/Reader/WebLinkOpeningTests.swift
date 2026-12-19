@@ -86,8 +86,7 @@ struct WebLinkOpeningSourceTests {
         let owners = try sources().filter { $0.text.contains("UIPasteboard") }.map(\.path).filter { !allowed.contains($0) }.sorted()
         #expect(owners.isEmpty, "a link copy outside LinkClipboard: \(owners)")
         let users = [
-            "Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift", "Reader/Viewer/ImageViewerServices+Live.swift",
-            "Navigation/TopicRowMenu.swift"
+            "Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift", "Navigation/TopicRowMenu.swift"
         ]
         for path in users {
             let text = try #require(sources().first { $0.path == path }).text

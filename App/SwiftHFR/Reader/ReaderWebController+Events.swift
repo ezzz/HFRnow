@@ -18,8 +18,8 @@ extension ReaderWebController {
         var menu: @MainActor (_ post: Int, _ source: MessageMenuSource, _ anchor: CGRect?, _ token: Int) -> Void = { _, _, _, _ in }
         /// The user chose "Citer extrait" or "Citer gras" over `text`, selected in message `post` of document `token` (LOT-086).
         var quote: @MainActor (_ post: Int, _ text: String, _ bold: Bool, _ token: Int) -> Void = { _, _, _, _ in }
-        /// The user tapped a posted picture; `images` are those the viewer may show (policy C applied here), opened on `index`.
-        var image: @MainActor (_ images: [GalleryImage], _ index: Int, _ token: Int) -> Void = { _, _, _ in }
+        /// The user tapped a posted picture; `image` is the one the viewer may show (policy C applied here).
+        var image: @MainActor (_ image: GalleryImage, _ token: Int) -> Void = { _, _ in }
         /// The user tapped a picture inside a link that is not an image (#912): the app routes it, asking first when it leaves the app.
         var pictureLink: @MainActor (URL) -> Void = { _ in }
         /// The user tapped a personal smiley of document `token` (#1682); the controller already checked the claims.

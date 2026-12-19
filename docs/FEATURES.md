@@ -19,7 +19,6 @@ Proposed by Bybifok (2026-10-26; inventory and evidence: [research/bybifok-propo
 | Id | Feature | Engine dependencies | Open questions | Phase | Priority | Status | Issue |
 |---|---|---|---|---|---|---|---|
 | FEAT-003 | **Honest list paging**: "Page N" without a fake total in forum lists, "Dernière page" disabled when unknown; exact page count per topic row kept | 022, 167 (`PageNavigation` exactness flag) | B1 settled (HFR-PROTOCOL §7b): assert the `sujetCase4` count in LOT-022 tests | 3–4 | high | done ([spec](features/FEAT-003.md)) | [#147](https://github.com/ezzz/HFRnow/issues/147) |
-| FEAT-014 | **HD gallery** with swipe between images | 034, 056 | — | 4 | medium | done | [#158](https://github.com/ezzz/HFRnow/issues/158) |
 | FEAT-019 | **Upload history** on reho.st (local removal; server-side delete not evidenced) | 056, 071 | No delete API evidenced for guest uploads: local removal only, [spec](features/FEAT-019.md) | 4+ | low | done | [#163](https://github.com/ezzz/HFRnow/issues/163) |
 
 ## Not to lose (legacy features missing from the proposals)

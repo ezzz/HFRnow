@@ -265,9 +265,9 @@ struct TopicReaderView: View {
             quote: { [model] post, text, bold, token in
                 Task { await model.quoteSelection(post: post, text: text, bold: bold, token: token) }
             },
-            image: { images, index, _ in
+            image: { image, _ in
                 // The controller already checked the document token (a stale page's tap never gets here).
-                viewer = ImageViewerModel(images: images, index: index, services: .live(fetcher: services.imageFetcher))
+                viewer = ImageViewerModel(image: image, services: .live(fetcher: services.imageFetcher))
             },
             // A picture inside a link to a page (#912): a forum link opens as any other, the rest asks first.
             pictureLink: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser), asking: true) },
