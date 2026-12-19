@@ -1,6 +1,7 @@
 # LOT-172 — iCloud key-value sync store
 
 - **Module:** HFRStorage (`Sources/HFRStorage/Sync/`, `Settings/Setting.swift`, `Settings/SettingKey.swift`)
+- **Status:** removed by [#1949](https://github.com/ezzz/HFRnow/issues/1949) (parity reset #1911; never wired in the app, legacy has no iCloud sync). `Setting.scope` stays; ADR 0013 Amendment 11.
 - **Difficulty / model:** medium (Opus 5.5 author → Fable 5.1 reviewer; the plan routes Sonnet → Opus)
 - **Issue:** [#311](https://github.com/ezzz/HFRnow/issues/311) · implements [ADR 0013](../adr/0013-storage-tiers.md) (§1-4, §9, appendix E-F) and the position part of FEAT-015 (#159)
 - **Depends on:** LOT-060 (settings: `Setting`, `SettingKey`, `SettingsStore`), LOT-061 (allowlist), LOT-064 (`AccountKey`, small-store core), LOT-090 (reading positions), all done.

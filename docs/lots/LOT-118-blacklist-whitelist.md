@@ -35,7 +35,7 @@ All @ `2440d79`:
 - **Profile** (LOT-116): two buttons "Ajouter à / Retirer de la liste noire" and "… la love list", with the current state.
 - **The reader** shows a change at once: `PseudoListsSnapshot` is refreshed by the write, then `applyDisplaySettings()` rebuilds the shown page (LOT-117 note).
 - **Avatar menu (#595, merged in #638).** It registers Profil, MP and the two list entries: `PseudoListActionHandler.pair` registers the `.blocklist` / `.allowlist` handlers in `installMenuActions`, and the policy lists them for `source: .avatar`.
-- **iCloud (LOT-172).** The allowlist is written with `allow` / `disallow`, which signal `allowlistChanges()`: the iCloud copy follows. The blocklist stays out of iCloud (MPStorage carries it, LOT-067).
+- **iCloud (LOT-172).** Removed by #1949: the allowlist stays on the device, as legacy. The blocklist is carried by MPStorage (LOT-067).
 
 ## Edge cases
 - Removing the last entry saves an empty list (the key is dropped); a file that could not be read is never saved: every write throws until it is readable again (tested with a persistence whose `load` throws: zero saves).

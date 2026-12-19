@@ -39,7 +39,7 @@ The engine is tested on Linux CI, so Apple-only APIs are isolated:
 - Cookies cross module boundaries only as the Codable value type `StoredCookie` (HFRModels), never as `HTTPCookie`.
 - Keychain (`Security`) is used only behind a protocol, with the Keychain implementation under `#if canImport(Security)` and in-memory/file implementations for Linux tests.
 - `XMLParser` (RSS) comes from `FoundationXML` on Linux.
-- `NSUbiquitousKeyValueStore` (iCloud key-value store, [ADR 0013](adr/0013-storage-tiers.md)) is not in swift-corelibs-foundation: it is used only behind the `SyncedKeyValueStore` protocol in `HFRStorage`, with the Apple implementation under `#if canImport(Darwin)` and an in-memory implementation for Linux tests. Secrets never go through it.
+- `NSUbiquitousKeyValueStore` (iCloud key-value store) is not used: the sync of [ADR 0013](adr/0013-storage-tiers.md) was removed by #1949 (Amendment 11), as legacy syncs nothing through iCloud.
 
 ## Abstractions
 
