@@ -49,7 +49,7 @@ struct AccountDeletionView: View {
             } footer: {
                 Group {
                     Text(
-                        "La liste blanche, les sujets hors ligne, l’historique des images envoyées, les caches et les réglages sont "
+                        "La liste blanche, l’historique des images envoyées, les caches et les réglages sont "
                             + "communs à tous les comptes : ils restent sur l’appareil."
                     )
                 }

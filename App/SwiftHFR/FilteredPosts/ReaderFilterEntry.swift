@@ -5,8 +5,8 @@ import SwiftUI
 // offers it wherever the topic was opened (#1554, operator decision on #1537), not only from a Catégories or Favoris row; a
 // reader the root hosts starts it at the page on screen (a row's resume position is the host's own start, `ReaderColumn`).
 extension EnvironmentValues {
-    /// The post filter the readers outside Catégories and Favoris start (search, Plus, a followed link, the sidebar); nil in a
-    /// reader that must not filter (the offline copy). The root shows its banner and result sheet (`filteredPosts`).
+    /// The post filter the readers outside Catégories and Favoris start (search, Plus, a followed link, the sidebar); nil where none
+    /// is installed. The root shows its banner and result sheet (`filteredPosts`).
     @Entry var readerFiltering: FilteredPostsModel?
 }
 

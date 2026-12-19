@@ -36,7 +36,7 @@ enum AccountDataKind: CaseIterable, Hashable, Sendable {
 /// Holds the stores themselves, so the live eraser is checked to write the same actors as the screens (one actor per file:
 /// a second store over the same file would race them). The account itself (Keychain, session) is removed by
 /// `AccountsModel.remove(_:)` and `removeStoreItemIfEmpty()`; stores that belong to no account (allowlist, histories,
-/// offline topics, caches, settings) are not touched. `forget(account:)` tells the legacy import to skip the account from
+/// caches, settings) are not touched. `forget(account:)` tells the legacy import to skip the account from
 /// then on, since legacy's Keychain item, which it only reads, still lists it; the model calls it first.
 struct AccountDataEraser: Sendable {
     let drafts: DraftStore

@@ -136,13 +136,9 @@ struct CacheStorageSnapshotTests {
         #expect(CacheStorageText.fileCount(137) == "137 fichiers")
     }
 
-    @Test func theFooterStatesTheRuleOfTheSavedPages() {
-        #expect(CacheStorageText.purgeRule()
-            == "Les pages HTML enregistrées sont conservées quel que soit leur âge. Leur cache est limité à 200 Mo.")
-        #expect(CacheStorageText.purgeRule(for: .topicPages)
-            == "Les pages HTML de plus d’un jour sont supprimées automatiquement. Leur cache est limité à 20 Mo.")
-        let legacy = CacheEvictionPolicy(maximumAge: 7 * 86_400, maximumTotalBytes: 50_000_000)
-        #expect(CacheStorageText.purgeRule(for: legacy)
+    /// Legacy's footer, word for word (`AppSettingsView.swift:575` @ 87fe0d1c).
+    @Test func theFooterIsLegacys() {
+        #expect(CacheStorageText.footer
             == "Les pages HTML de plus de 7 jours sont supprimées automatiquement. Leur cache est limité à 50 Mo.")
     }
 }

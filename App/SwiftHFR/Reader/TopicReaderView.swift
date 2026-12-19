@@ -363,7 +363,6 @@ extension TopicReaderView {
         )
         self.alerts = alerts
         handlers.append(alerts.handler)
-        // The saved copy has no account behind it: no bookmark from it.
         let bookmarks = self.bookmarks.flatMap { $0.isIdle ? nil : $0 }
             ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm)
         self.bookmarks = bookmarks
