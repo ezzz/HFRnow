@@ -50,7 +50,7 @@ struct SheetCloseSourceTests {
 
     @Test func theNineSheetsUseTheSharedItem() throws {
         let sheets = [
-            "Reader/Viewer/ImageViewerView.swift", "Reader/VideoPlayerSheet.swift", "Polls/PollSheet.swift",
+            "Reader/Viewer/ImageViewerView.swift", "Polls/PollSheet.swift",
             "FilteredPosts/FilteredPostsView.swift", "Smileys/SmileyPickerView.swift", "Composer/Gif/GifPickerView.swift",
             "Composer/ArchivedDraftsView.swift", "Profile/UserProfileView.swift", "Composer/ImageUpload/ImageUploadView.swift",
             "Reader/ReaderPageSheet.swift", "Messages/GroupParticipants.swift"

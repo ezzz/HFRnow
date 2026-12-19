@@ -178,25 +178,8 @@ extension ReaderWebController {
         }
     }
 
-    /// A tap on a video: LOT-108's player placeholder opens the player sheet, a YouTube card or its link the YouTube app, else the
-    /// browser Réglages chooses (#1564).
-    func openVideo(_ message: ReaderBridgeMessage, token: Int) {
-        switch message {
-        case .video(let post, let index): events.video(post, index, token)
-        case .videoLink(let link): openVideoLink(link)
-        default: break
-        }
-    }
-
-    /// A tap on a YouTube thumbnail card or on its plain link (#1037): one rule for both (#1564), the YouTube app when it takes the
-    /// link (universal links only), otherwise the browser Réglages chooses (in-app or default), through `events.link`; never the
-    /// player sheet. The page's `link` is a claim: only a YouTube video link opens, over `https`, with its start time.
-    func openVideoLink(_ link: String) {
-        guard !ignoresPageTaps, let url = URL(string: link), let video = YouTubeLinkDetector.video(for: url) else { return }
-        openVideoLink(video)
-    }
-
-    /// The same rule for a plain link tap that `route(link:)` recognises as a YouTube video, so « Vidéos: Lien » (no card) behaves alike.
+    /// A tap on a YouTube video link that `route(link:)` recognises (#1564): the YouTube app when it takes the link (universal links
+    /// only), otherwise the browser Réglages chooses (in-app or default), through `events.link`. Opened over `https`, with its start time.
     func openVideoLink(_ video: YouTubeVideoLink) {
         let environment = linkMenuEnvironment
         Task { [weak self] in

@@ -46,7 +46,8 @@ struct ReaderWebControllerTests: ReaderWebTesting {
     /// A loopback server stands for the provider: the embed and source URLs of one video point at it, so any request WebKit
     /// itself makes for them (frame, preload, prefetch, link) is a connection it counts. A second video names the real
     /// providers, for the page text.
-    @Test func aVideoPlaceholderRequestsNothingFromTheProviderUntilTapped() async throws {
+    /// A video link is a plain link (#1941): no placeholder, no frame, nothing of the provider before a tap on the link.
+    @Test func aVideoLinkRequestsNothingFromTheProvider() async throws {
         let server = try ConnectionCounter()
         defer { server.stop() }
         try await server.ready()
@@ -70,18 +71,10 @@ struct ReaderWebControllerTests: ReaderWebTesting {
         #expect((frames as? NSNumber)?.intValue == 0)
         #expect(server.connections == 0, "WebKit contacted the provider stand-in before the tap")
         let page = try await evaluate("return document.documentElement.outerHTML;", in: controller) as? String
-        #expect(page?.contains("button.video") == false && page?.contains("class=\"video\"") == true)
+        #expect(page?.contains("class=\"video\"") == false && page?.contains("video-card") == false)
         #expect(page?.contains("youtube") == false && page?.contains("ytimg") == false && page?.contains("/embed/") == false)
         let hosts = await transport.requests.compactMap { $0.url.host() } + controller.imageRequests.compactMap { $0.requested.host() }
         #expect(!hosts.contains { $0.contains("youtube") || $0.contains("ytimg") || $0 == "127.0.0.1" })
-        #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
-        #expect(recorder.videos.isEmpty)
-
-        _ = try await evaluate("document.querySelector('button.video').click(); return true;", in: controller)
-        #expect(await until { recorder.videos == [[7, 0, 1]] }, "videos: \(recorder.videos)")
-        // The tap only reports the video: the reader itself still loads no provider page.
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(server.connections == 0)
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
     }
 

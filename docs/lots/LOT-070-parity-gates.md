@@ -59,7 +59,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 - `LOT-002/R73b` (favourites, `defaut` theme): `FavoritesDifferentialTests.pendingCases`, #384.
 - `LOT-002/R12`, `R70b` (legacy raised): their own tests in `FavoritesDifferentialTests` check the exception and the port's notice.
 - `LOT-002/R50a` (the search waiting page, a redirect for the list parser): compared as LOT-005 `R50a` by `SmallParsersOracleTests`.
-- `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (images always load; LOT-108 video placeholder; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
+- `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (images always load; a video link stays a plain link, #1941; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
 
 **M3 lots** (the 43 of `tooling/roadmap/milestones.json` "M3"; all closed but LOT-070 itself and LOT-168, which does not gate). Evidence: **O** = differential against a legacy oracle; **C** = captures (no legacy oracle exists: legacy had no such code, or the flow is Swift-only in legacy, LESSONS 52); **S** = on-device store or pure value, no HFR page (its legacy formats are gate B).
 

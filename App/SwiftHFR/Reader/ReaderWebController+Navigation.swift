@@ -26,7 +26,7 @@ extension ReaderWebController: WKNavigationDelegate, WKUIDelegate {
     }
 
     /// Hands a tapped link to the app, unless a composer is open over the page (#653): the web view never navigates either way.
-    /// A YouTube video link tries the YouTube app first whatever the « Vidéos » setting, as its card does (#1564, `openVideoLink`).
+    /// A YouTube video link tries the YouTube app first (#1564, `openVideoLink`).
     func route(link url: URL) {
         guard !ignoresPageTaps else { return }
         if let video = YouTubeLinkDetector.video(for: url) { return openVideoLink(video) }

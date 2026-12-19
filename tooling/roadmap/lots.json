@@ -1288,20 +1288,6 @@
 "sub": "Reader"
 },
 {
-"lot": "LOT-108",
-"star": false,
-"scope": "Video placeholder, player on tap",
-"module": "App",
-"diff": "easy",
-"model": "Sonnet → Opus",
-"deps": "035, 083",
-"audit": "legacy parity (H.1: the placeholder is new, LOT-071 D-071-2)",
-"prio": "low",
-"issue": 199,
-"sec": "Phase 4 — app: legacy parity and features",
-"sub": "Reader"
-},
-{
 "lot": "LOT-109",
 "star": false,
 "scope": "Image viewer: full screen, save, copy link, and the HD gallery with swipe (shipped together, #472)",

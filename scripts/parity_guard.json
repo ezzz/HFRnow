@@ -607,6 +607,34 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1941,
+      "reason": "A video link is a plain link in the reader, as legacy (no « Vidéos » setting, GAP-058; ReaderSettings.swift:32 @ 87fe0d1c shows links only): the YouTube thumbnail cards (#1037), the non-YouTube player placeholder (LOT-108) and VideoPlayerSheet are removed with their bridge messages (`video`, `videolink`), their CSS and their spec. A tap on a YouTube video link still tries the YouTube app first (#1564)",
+      "paths": [
+        "App/SwiftHFR/Reader/VideoPlayerSheet.swift",
+        "App/SwiftHFRTests/Reader/VideoPlayerSheetTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderVideosModeTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderVideoCardsOffMainTests.swift",
+        "docs/lots/LOT-108-video-placeholder.md"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bVideoPlayerSheet\\b|\\bVideoItem\\b|\\bembedsVideos\\b|\\bvideoCards\\b|\\bcase videoLink\\b|\\bcase video\\(|\\bevents\\.video\\b|\\bPlayerWebView\\b|cards\\(inNormalizedHTML|\\bthumbnailURL\\b.*ytimg",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        },
+        {
+          "regex": "video-card|video-thumb|button\\.video|\"videolink\"|type: \"video\"",
+          "files": [
+            "App/SwiftHFR/Reader/Resources/*"
+          ]
+        }
+      ]
     }
   ]
 }
