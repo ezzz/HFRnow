@@ -6,7 +6,7 @@ import Foundation
 /// Application Support, `positions.json` and any `.corrupt` copy set aside beside it. Nothing reads them any more, and account
 /// deletion no longer erases them (LOT-157), so they go for every account at once. Idempotent: a missing folder is nothing to do.
 enum RetiredReadingPositionsPurge {
-    /// The folder earlier builds wrote (`LiveReaderPositionRecorder`, `Positions/positions.json`).
+    /// The folder earlier builds wrote (`Positions/positions.json`, LOT-090).
     static var folder: URL { URL.applicationSupportDirectory.appending(path: "Positions", directoryHint: .isDirectory) }
 
     /// Deletes `folder` with what it holds. Every error is ignored (nothing there, a locked device): the next launch tries
