@@ -11,7 +11,7 @@ import SwiftUI
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
 // "Aa" bar under it (#653, `ComposerControlRow`). Differences: legacy's bar and the row under the card, in a full-height sheet or,
-// in an iPhone's reader, legacy's full-screen cover (#855, `ComposerPlacement`). Inserted images show as chips in the card (GAP-653).
+// in an iPhone's reader, legacy's full-screen cover (#855, `ComposerPlacement`).
 /// The composer, a sheet or a full-screen cover: a plain text editor, close and Send; a new topic adds
 /// its subject and sub-category (LOT-089); a new private message adds its recipient and subject (LOT-128, legacy "À :" field,
 /// `QuoteMessageViewController.m:306-330` @ 21173e77). Thin: every rule is in `ReplyComposerModel`.
@@ -172,8 +172,7 @@ struct ReplyComposerView: View {
 
     private var editorCard: some View {
         ComposerEditorCard(
-            model: model, formatting: formatting, selection: $selection, focused: $focused, chips: model.shownImageChips,
-            thumbnails: imageUpload.thumbnails, removeChip: removeImage
+            model: model, formatting: formatting, selection: $selection, focused: $focused
         )
     }
 
@@ -304,18 +303,10 @@ extension ReplyComposerView {
         isShowingImages = true
     }
 
-    /// The panel's snippet at the caret `beginPick()` saved; an upload of the panel also gets its chip in the card (#653).
+    /// The panel's snippet at the caret `beginPick()` saved, in the text only (legacy `AnswerView.swift:646-676`, #1942).
     fileprivate func insertImage(_ snippet: String) {
         formatting.insertPicked(snippet)
         imageInserted = true
-        if let image = imageUpload.uploadedImage(writing: snippet) {
-            model.imageChips.append(ComposerImageChip(snippet: snippet, thumbnail: image.miniURL ?? image.mediumURL ?? image.fullURL))
-        }
-    }
-
-    /// The chip's ✕: one step of the history, the caret at the end.
-    fileprivate func removeImage(_ chip: ComposerImageChip) {
-        if model.removeImage(chip) { formatting.placeCaretAtEnd() }
     }
 
     /// LOT-101's drafts button, where the composer archives drafts (a topic's reply).
