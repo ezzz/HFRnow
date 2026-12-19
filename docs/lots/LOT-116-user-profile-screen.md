@@ -77,8 +77,8 @@ Nothing is inferred for these; the screen shows what the parser returns, or "Pag
    (`W1420a`, `R1420g`). Legacy `5c0f10db` sends the request and, on a 403 without `md_id`, says `reloginRequired`; SwiftHFR sends
    nothing when the session lacks it (an account imported from legacy, a login past 30 days) and shows the same state,
    `profileReloginRequired`; a 403 to a session that lost it meanwhile is that state too, a 403 with `md_id` stays
-   `profileAccessDenied`. The message points to « Se reconnecter » (SwiftHFR re-logs an account in place) where legacy asks to
-   remove and add the account again. The login field set is not changed: SwiftHFR's legacy fields still set `md_id` (`W1420a`, the
+   `profileAccessDenied`. Legacy asks to remove and add the account again; the message says to add the pseudo again from the
+   account menu, whose « Ajouter un compte » re-logs a known account in place (the « Se reconnecter » button was removed by #1952). The login field set is not changed: SwiftHFR's legacy fields still set `md_id` (`W1420a`, the
    same three cookies as `login.php`'s fields, `W1420b`). Legacy's cookie merge (`MultisManager` `cookies:mergedWith:`) is already
    SwiftHFR's (`HFRSession.mergeCookies`, #383).
 
