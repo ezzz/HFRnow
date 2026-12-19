@@ -1,7 +1,8 @@
 import Foundation
 
-/// The one rule for « type a page number » (#1548, family L2 of #836): the pager pill's alert, a row menu's prompt and the reader's
-/// sheet all validate, word and size the entry through it, so none closes on nothing (#1154, #1535). Pure, so it is tested as it is.
+/// The one rule for « type a page number » (#1548, family L2 of #836): the page picker sheet (`ReaderPageSheet`, opened from the
+/// reader's « … », a row menu's « Page numéro… » and the lists' « n / m », #1953) validates, words and sizes the entry through it, so
+/// it never closes on nothing (#1154, #1535); `isExact` covers a lower-bound count (#980). Pure, so it is tested as it is.
 /// Port of the validity check of `TopicPagePickerSheet` (`isInputValid`, `HFRswift/Swift/Common.swift:3130` @ 87fe0d1c).
 struct PageEntryRule: Equatable {
     /// The title of every prompt that asks for a page (legacy sheet title).
