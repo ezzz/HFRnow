@@ -38,7 +38,6 @@ struct TopicReaderView: View {
     @State private var showsAccounts = false
     @State private var external: ExternalLink?
     @State private var video: VideoItem?
-    @State private var pictureLink: PendingPictureLink?
     @State private var smileySheet: ReaderSmileyItem?
     /// The open image viewer (LOT-109); a fresh model per tap.
     @State private var viewer: ImageViewerModel?
@@ -130,7 +129,6 @@ struct TopicReaderView: View {
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
         .readerSmileySheet($smileySheet, composer: composer)
-        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
         .webLinkOpener($external)
         .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
@@ -236,8 +234,7 @@ struct TopicReaderView: View {
     /// Does what a tapped link means (LOT-137).
     private var defaultBrowser: Bool { services.settings.opensLinksInDefaultBrowser() }
 
-    private func open(_ action: ReaderLinkAction, asking: Bool = false) {
-        if asking, let pending = PendingPictureLink(action) { return pictureLink = pending }
+    private func open(_ action: ReaderLinkAction) {
         switch action {
         case .reader(let target): model.follow(target)
         // The hook holds the model weakly: the sheet outlives this tap (`UserProfileModel.onListsChanged`).
@@ -269,8 +266,6 @@ struct TopicReaderView: View {
                 // The controller already checked the document token (a stale page's tap never gets here).
                 viewer = ImageViewerModel(images: images, index: index, services: .live(fetcher: services.imageFetcher))
             },
-            // A picture inside a link to a page (#912): a forum link opens as any other, the rest asks first.
-            pictureLink: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser), asking: true) },
             smiley: { tapped, _ in smileySheet = ReaderSmileyItem(smiley: tapped) },
             notice: { [model] in model.showMenuFeedback($0) },
             // Weak and through bindings, not `self`: the controller stores this closure, and `self`'s `@State` holds the

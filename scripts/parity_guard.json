@@ -607,6 +607,22 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1945,
+      "reason": "A tap on a picture inside a link to a page opens the link as any tapped link, with no « Ce lien ouvre une page externe » / Ouvrir prompt (#912): legacy's tap script (MessagesView.swift:1150-1235 @ 87fe0d1c) lets such a tap fall through to the link's own navigation, with no warning",
+      "paths": [
+        "App/SwiftHFR/Reader/Viewer/ReaderPictureLinkPrompt.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bPendingPictureLink\\b|\\bReaderPictureLinkPrompt\\b|\\bopenConfirmed\\(|events\\.pictureLink\\b|var pictureLink\\b|Ce lien ouvre une page externe",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
