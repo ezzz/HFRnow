@@ -293,6 +293,17 @@ jobs:
           sys.exit("no iPhone simulator on an iOS 27 runtime")
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Boot the simulator before the build (#1932)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # An attempt, not a proven cause: on image 20261216 the app was launched and then stayed at _dyld_start for 22
+        # minutes without starting a test (job 154974083050, sampled by the watchdog), though the simulator had booted.
+        # Booting here and waiting for bootstatus takes the boot out of the test step and out of the watchdog's
+        # first-test limit. Build end to first test took 4.5 to 10.5 minutes in five logs; ci.yml records 15 on a slow runner.
+        timeout-minutes: 15
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Build and test on the simulator (unsigned)
         id: tests
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
@@ -300,6 +311,9 @@ jobs:
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
         # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
+        # Since runner image 20261216 the runner is saturated and runs stall (#1932): scripts/test_watchdog.sh stops the
+        # run when no test starts or finishes for 10 minutes (20 before the first test), shows the last test lines, the load
+        # and a system snapshot, and samples the stuck processes within 3 minutes. The 85 minutes stay as the backstop.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         timeout-minutes: 85
@@ -312,7 +326,7 @@ jobs:
           list=$(python3 scripts/flaky_tests.py skip)
           skips=()
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
-          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+          scripts/test_watchdog.sh -- xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
