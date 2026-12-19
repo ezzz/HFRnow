@@ -107,7 +107,7 @@ struct ImageUploadView: View {
                 VStack(alignment: .leading) {
                     Text("Dimension maximale").font(.caption).foregroundStyle(.secondary)
                     Picker("Dimension maximale", selection: Binding(get: { model.maxDimension }, set: { model.maxDimension = $0 })) {
-                        ForEach(RehostMaxDimension.allCases, id: \.self) { Text("\($0.rawValue) px").tag($0) }
+                        ForEach(RehostMaxDimension.allCases.reversed(), id: \.self) { Text("\($0.rawValue) px").tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -124,7 +124,7 @@ struct ImageUploadView: View {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)
             }
             if model.historyIsUnreadable {
-                UnreadableDataRecoveryButton(content: "les images envoyées") { await model.discardUnreadableHistory() }
+                UnreadableDataRecoveryButton(content: "les images uploadées") { await model.discardUnreadableHistory() }
                     .font(.footnote)
             }
         }
