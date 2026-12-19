@@ -140,13 +140,10 @@ struct ForumSearchModelTests {
         #expect(search.dateRange() == .since(day: 14, month: 11, year: 2018))
     }
 
-    @Test func shortWordsOnlyHint() async {
+    /// Short words are sent as typed: legacy's form has no hint and no filter for them (#1957).
+    @Test func shortWordsAreSent() async {
         let source = FakeSearchSource()
         let search = model(source)
-        search.text = "ssd nvme"
-        #expect(search.hasShortWord)
-        search.text = "nvme disque"
-        #expect(!search.hasShortWord)
         search.text = "ssd"
         await search.search()
         #expect(source.sentQueries.count == 1)
