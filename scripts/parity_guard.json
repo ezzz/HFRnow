@@ -607,6 +607,19 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1956,
+      "reason": "the outlined « Cité N× » pill of the quoted-by count (parity reset: legacy @ 87fe0d1c draws a speech bubble with the bare number, `LinkItem.m:237-238`, `style-liste.css:419-431`)",
+      "patterns": [
+        {
+          "regex": "Cité \\\\\\(count\\)×|Cité N×",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFR/*.css"
+          ]
+        }
+      ]
     }
   ]
 }
