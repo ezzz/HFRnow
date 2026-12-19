@@ -108,9 +108,11 @@ struct TopicListView: View {
             // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
             // refreshes on a pull (`.refreshable`), on the Duo cover screen too (GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
-                // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
-                // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
-                if let favorites = model.favorites { FavoritesAllCategoriesButton(options: favorites) }
+                // Legacy's « show all categories » button and its long-press menu (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only
+                // on the Favoris lists.
+                if let favorites = model.favorites {
+                    FavoritesAllCategoriesButton(options: favorites, page: loader.value?.favoritesPage)
+                }
                 if let composer, let target = model.newTopicTarget {
                     Button { newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer) } label: {
                         Label("Nouveau sujet", systemImage: "plus")
@@ -243,9 +245,6 @@ extension TopicListView {
         if let content = loader.value {
             if content.isEmpty, let reason = content.emptyReason {
                 EmptyReasonView(reason: reason, texts: .topics, prompt: model.signInPrompt(current:), refresh: model.refresh)
-            } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
-                // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
-                NoUnreadTopicsView(options: favorites)
             } else if model.allSectionsHidden, let favorites = model.favorites {
                 AllSectionsCollapsedView(options: favorites)
             }

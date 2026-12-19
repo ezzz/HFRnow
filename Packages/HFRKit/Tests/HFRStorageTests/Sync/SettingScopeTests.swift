@@ -20,7 +20,7 @@ import Testing
         "mp_badge_enabled": .device,
         "display_images": .device,
         "recherche_categorie": .device,
-        "FavoritesShowCollapsedSections": .device, "favorites_unread_only": .device, "HFRswiftGlobalTopicListFlag": .device,
+        "FavoritesShowCollapsedSections": .device, "HFRswiftGlobalTopicListFlag": .device,
         // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `mpstorage_active` becomes the
         // per-account record of §7, `mpstorage_last_rw` is this device's last sync. (`embedded_videos`, synced by #1148, is no
         // setting since #1903.)

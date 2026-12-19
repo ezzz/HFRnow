@@ -352,9 +352,6 @@ final class RootModel {
         guard case .tab(let tab) = destination else { return nil }
         return Task { await reselect(tab) }
     }
-
-    /// Sources the Favoris tab can show, in legacy's order (`AppSettingsView.swift:129-132` @ 87fe0d1c).
-    static let favoritesSources: [TopicSource] = [.flagged, .favorites]
 }
 
 extension RootModel {

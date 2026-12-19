@@ -118,7 +118,7 @@ struct SettingsView: View {
         }
         // Legacy's section spacing: 8 compact, 14 regular (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).
         .listSectionSpacing(sectionSpacing)
-        // The Favoris tab's menu writes the same settings: show them as they are now (the Plus tab stays alive under the tab bar).
+        // Show the favourites settings as stored now (the Plus tab stays alive under the tab bar).
         .onAppear { favorites.reloadSettings() }
         // One measure per appearance of the screen (legacy `AppSettingsView.swift:606-607`), not one per row of the section.
         .task { await maintenance.refreshCacheStorage() }
