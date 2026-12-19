@@ -1,7 +1,7 @@
 # LOT-090 — Reading-position store
 
 - **Module:** HFRStorage
-- **Status:** the app no longer writes or reads positions (#1950, parity reset #1911: legacy keeps the scroll position in memory only, `MessagesView.swift:796-801` @ 87fe0d1c). The store stays in HFRStorage only while the dead iCloud sync (#1949) uses it.
+- **Status:** the app no longer writes or reads positions (#1950, parity reset #1911: legacy keeps the scroll position in memory only, `MessagesView.swift:796-801` @ 87fe0d1c). The file earlier builds wrote is deleted at every launch (`RetiredReadingPositionsPurge`). The store stays in HFRStorage only while the dead iCloud sync (#1949) uses it.
 - **Difficulty / model:** easy (Opus 5.5 → Fable; the plan routes Sonnet → Opus, this lot was taken by an Opus helper)
 - **Issue:** [#182](https://github.com/ezzz/HFRnow/issues/182)
 - **Depends on:** LOT-013 (#46): `Account.id`, the account key; `TopicID` and `CategoryID` (HFRModels) come from LOT-010 (francoisgn/ios-app_SwiftHFR#18, merged)
