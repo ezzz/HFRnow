@@ -155,18 +155,18 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 
 ## Decisions
 
-- **D1 — contact (operator, 2026-11-24, on #249).** A « Nous contacter » section in Crédits: legacy's sentence "HFR+ n'est pas
-  développé par l'équipe du site hardware.fr, mais de manière bénévole. Pour toutes questions, soucis, bugs, vous pouvez nous
-  contacter :" (`credits.html:9`, accents fixed), shown above the row it introduces, then one row "Sur le forum : Topic Unique"
-  (`credits.html:12`) that opens the app's topic (topic 1711) in the reader. No private contact row (operator, 2026-11-24): legacy's
-  "En privé" line (`credits.html:13`) is not ported. The product name in the sentence is legacy's ("HFR+"); changing it is the
-  operator's call.
-  **Risk accepted by the operator (Fable r1290 #6, guideline 1.2 "published contact information"):** the topic is in category 25
-  (`AboutModel.swift`, `AboutTopicLink.superHFRPlus`), which the forum list hides from the review account and from logged-out
-  readers (D5), and writing there needs an HFR account. The row opens the topic directly,
-  so it reads, but the contact is reachable only through the forum.
-  **#1947 (parity reset, #1911):** the section left the Crédits screen; the same sentence and forum contact are in the credits
-  page, where legacy has them (`credits.html:7-12`), and the link opens as the page's other links do.
+- **D1 — contact (operator, 2026-11-24, on #249; moved by #1947).** Since #1947 (parity reset, #1911) the contact is where
+  legacy has it, in the « Mentions légales » of the static credits page (`static-credits.html`, legacy `credits.html:7-12`):
+  legacy's sentence "HFR+ n'est pas développé par l'équipe du site hardware.fr, mais de manière bénévole. Pour toutes
+  questions, soucis, bugs, vous pouvez nous contacter :" (`credits.html:9`, accents fixed), then "Sur le forum : Topic Unique"
+  (`credits.html:12`), a link to the app's topic (`forum2.php?config=hfr.inc&cat=25&post=1711&page=1`). The link opens as the
+  page's other links do, in the browser (Safari view or the default browser), not in the reader. No private contact row
+  (operator, 2026-11-24): legacy's "En privé" line (`credits.html:13`) is not ported. The product name in the sentence is
+  legacy's ("HFR+"); changing it is the operator's call.
+  **Risk accepted by the operator (Fable r1290 #6, guideline 1.2 "published contact information"):** the topic is in category 25,
+  which the forum list hides from the review account and from logged-out readers (D5), and writing there needs an HFR account:
+  the contact is reachable only through the forum. **Operator check:** whether the page the browser opens shows the topic to a
+  logged-out reader (App Review) has not been verified since the link moved out of the reader.
 - **D3 — blocking logged out (operator, 2026-11-24, #1297).** The blocklist stays per account (LOT-118), with no guest list, so a
   logged-out reader can report (mail) but not block. Legacy does offer "Blacklist" logged out and reports success while keeping
   nothing: `MessagesView.swift:213-216` adds it with no account check, and `BlackList.m:37-47` adds to the throwaway array that
