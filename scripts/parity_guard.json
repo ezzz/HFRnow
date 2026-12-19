@@ -607,6 +607,27 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1949,
+      "reason": "iCloud key-value sync of settings and lists (LOT-172, ADR 0013 Amendment 11): legacy @ 87fe0d1c syncs nothing through iCloud, and the SwiftHFR sync was never wired in the app. HFRStorage/Sync and the change feeds the local stores sent for it go; Setting.scope stays as the ADR 0013 matrix record",
+      "paths": [
+        "Packages/HFRKit/Sources/HFRStorage/Sync/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/LocalStoreSyncAPITests.swift",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/Synced*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/UbiquitousKeyValueStoreIdentityTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(SyncedSettingsStore|SyncedListsStore|SyncedKeyValueStore|InMemorySyncedKeyValueStore|UbiquitousKeyValueStore|NSUbiquitousKeyValueStore|SyncedListEnvelope|SyncedListsDeviceState|SyncDeviceStateDocument|SyncQuarantineEntry|SyncedStoreChange|SyncedValue|RehostHistoryEnvelope|ChangeFeed|allowlistChanges)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

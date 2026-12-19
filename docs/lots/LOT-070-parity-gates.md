@@ -105,7 +105,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 | LOT-097 BBCode renderer | C | HFR's own rendering: `R95d`, `R95h`, `R20` (no legacy renderer) | `BBCodeRendererOracleTests`, `BBCodeRendererBatch2OracleTests` |
 | LOT-098 Giphy | C | Giphy captures | `GiphyClientTests` |
 | LOT-167 pager exactness | O | `LOT-002` `topics` | `TopicListDifferentialTests` |
-| LOT-172 iCloud KVS | S | — (new store) | `SyncedSettingsStoreTests` |
+| LOT-172 iCloud KVS | S | — (new store; removed, #1949) | `SyncedSettingsStoreTests` (removed with it) |
 | LOT-168 forum list completeness | — | open, does not gate (operator, 2026-11-12) | — |
 
 The M1 engine lots (LOT-010 to LOT-045, LOT-048) are in M1, not in this table; their oracles are in the 195 above.
