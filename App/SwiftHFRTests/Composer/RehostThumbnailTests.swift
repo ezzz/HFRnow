@@ -4,7 +4,7 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// #1193: the image panel's history and the composer's chips load their thumbnails through the cookie-less image client and its
+/// #1193: the image panel's history loads its thumbnails through the cookie-less image client and its
 /// policy, never `AsyncImage` (`URLSession.shared`), and only from the configured rehost host.
 struct RehostThumbnailTests {
     private static let host = "img.example"
@@ -64,7 +64,7 @@ struct RehostThumbnailTests {
         )
     }
 
-    /// The chips and the history load through the services' own loader: an off-host thumbnail sends nothing, an on-host one
+    /// The history loads through the services' own loader: an off-host thumbnail sends nothing, an on-host one
     /// is asked.
     @Test func theServicesLoaderAsksOnlyTheirHost() async throws {
         let transport = transport()
@@ -75,7 +75,7 @@ struct RehostThumbnailTests {
         #expect(await transport.requests.map(\.url.host) == ["img.example"])
     }
 
-    /// #1249: the loader the history and the chips read (the model's) keeps the rehost host filter: off-host refused,
+    /// #1249: the loader the history reads (the model's) keeps the rehost host filter: off-host refused,
     /// on-host allowed (a loader without a filter, or Giphy's, fails this).
     @MainActor
     @Test func thePanelsLoaderFiltersOnTheRehostHost() throws {
