@@ -607,6 +607,19 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1954,
+      "reason": "the reader title's « Page x / y » wording and its tap that opened the page sheet (parity reset: legacy @ 87fe0d1c shows « x / y » under a title that is not tappable, `MessagesView.swift:3461-3472, 3514-3521`)",
+      "patterns": [
+        {
+          "regex": "\\b(offersPageChoice|actionTraits|canChoosePage)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
