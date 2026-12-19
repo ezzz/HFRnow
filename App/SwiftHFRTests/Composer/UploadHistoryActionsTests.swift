@@ -59,10 +59,10 @@ struct UploadHistoryActionsTests {
         let model = UploadedImageViewer.model(
             for: image(), host: "img.example", fetcher: ReaderImageFetcher(transport: transport(serving: body))
         )
-        #expect(model.images == [UploadedImageViewer.target(for: image())] && model.index == 0)
+        #expect(model.image == UploadedImageViewer.target(for: image()))
         model.prefetch()
         await model.settle()
-        #expect(model.states == [.loaded(ViewerImage(data: body, mimeType: "image/png"))])
+        #expect(model.state == .loaded(ViewerImage(data: body, mimeType: "image/png")))
     }
 
     /// Any other host is refused before a request leaves.
@@ -71,7 +71,7 @@ struct UploadHistoryActionsTests {
         let model = UploadedImageViewer.model(for: image(), host: "other.example", fetcher: ReaderImageFetcher(transport: mock))
         model.prefetch()
         await model.settle()
-        #expect(model.states == [.failed])
+        #expect(model.state == .failed)
         #expect(await mock.requests.isEmpty)
     }
 }

@@ -68,44 +68,6 @@ struct TransientNoticeTests {
         #expect(model.notice == nil)
     }
 
-    // MARK: The image viewer
-
-    private func viewer(_ sleeper: ManualSleeper, voiceOver: Bool) -> ImageViewerModel {
-        let shown = url("https://reho.st/thumb/0.jpg")
-        let full = url("https://reho.st/0.jpg")
-        let model = ImageViewerModel(
-            images: [GalleryImage(shown: shown, full: full, allowsThirdParty: true)], index: 0,
-            services: ImageViewerServices(
-                load: { _, _ in ViewerImage(data: Data([1]), mimeType: "image/png") }, save: { _ in }, copy: { _ in }
-            )
-        )
-        model.feedbackTimer.sleep = { try await sleeper.sleep($0) }
-        model.feedbackTimer.isVoiceOverRunning = { voiceOver }
-        return model
-    }
-
-    @Test func theViewerBannerGoesByItselfAfterTheToastDelay() async {
-        let sleeper = ManualSleeper()
-        let model = viewer(sleeper, voiceOver: false)
-        model.copyLink()
-        await sleeper.waitUntilAsked(1)
-        #expect(sleeper.asked == [MenuFeedbackState.noticeDelay])
-        #expect(model.feedback == "Lien copié")
-        await sleeper.finish(0)
-        #expect(model.feedback == nil)
-    }
-
-    @Test func theViewerBannerStaysWhileVoiceOverRuns() async {
-        let sleeper = ManualSleeper()
-        let model = viewer(sleeper, voiceOver: true)
-        model.copyLink()
-        for _ in 0..<20 { await Task.yield() }
-        #expect(sleeper.asked.isEmpty)
-        #expect(model.feedback == "Lien copié")
-        model.dismissFeedback()
-        #expect(model.feedback == nil)
-    }
-
     // MARK: The title prompt sheet
 
     @Test func createIsOffWhileTheProblemSaysSomethingOrIsEmpty() {

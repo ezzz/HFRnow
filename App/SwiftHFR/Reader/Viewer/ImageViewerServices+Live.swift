@@ -5,7 +5,7 @@ import UIKit
 
 extension ImageViewerServices {
     /// The real services: downloads through `fetcher` with the host table's `Referer` rules (cookie-less, never the account
-    /// session), saves with the add-only Photos permission (legacy `MessageImagePhotoLibrarySaver`), copies to the pasteboard.
+    /// session).
     ///
     /// `hostFilter` (the upload history's viewer, #1869) restricts every request and redirect hop to one host and lets that host
     /// through policy C's third-party rule: tapping one's own upload is the consent. Nil for the reader, unchanged.
@@ -21,9 +21,7 @@ extension ImageViewerServices {
                     throw ImageSaveError.invalidImage
                 }
                 return ViewerImage(data: result.data, mimeType: result.mimeType)
-            },
-            save: { image async throws(ImageSaveError) in try await PhotoLibrarySaver.save(image.data) },
-            copy: { LinkClipboard.copy($0) }
+            }
         )
     }
 }
@@ -61,7 +59,8 @@ enum ViewerImageCheck {
     }
 }
 
-/// Writes image bytes to the photo library, asking for add-only access the first time (legacy `MessagesView.swift:2430-2490`).
+/// Writes image bytes to the photo library, asking for add-only access the first time (legacy `MessagesView.swift:2430-2490`):
+/// the long-press menu's « Enregistrer dans Photos ».
 enum PhotoLibrarySaver {
     static func save(_ data: Data) async throws(ImageSaveError) {
         guard ViewerImageCheck.isShowable(data) else { throw .invalidImage }

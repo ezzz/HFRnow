@@ -14,7 +14,7 @@ struct TransientNoticeSourceTests {
 
     /// The views that showed a notice and slept in their own `.task` before #1541.
     private static let noticeViews = [
-        "Reader/ReaderStatusViews.swift", "Smileys/SmileyPickerView.swift", "Reader/Viewer/ImageViewerView.swift"
+        "Reader/ReaderStatusViews.swift", "Smileys/SmileyPickerView.swift"
     ]
 
     // Not moved, on purpose: VersionCopyModel's tick is a button state.
@@ -28,7 +28,7 @@ struct TransientNoticeSourceTests {
     }
 
     @Test func theNoticeModelsArmTheSharedTimer() throws {
-        for file in ["Smileys/SmileyPickerModel.swift", "Reader/Viewer/ImageViewerModel.swift", "Reader/ReaderStatusViews.swift"] {
+        for file in ["Smileys/SmileyPickerModel.swift", "Reader/ReaderStatusViews.swift"] {
             #expect(try Self.text(file).contains("arm(delay:"), "\(file) arms ConfirmationAutoDismiss")
         }
     }

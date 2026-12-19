@@ -100,7 +100,7 @@ enum ReaderLinkMenu {
         // The user chose this image: its own host is consented to, a blocked one never enters the gallery.
         guard let image = ImageGallery.build(
             sources: [url.absoluteString], selected: 0, consented: [url.absoluteString], autoLoadsThirdParty: false
-        )?.images.first else { return "Impossible d'enregistrer cette image." }
+        ) else { return "Impossible d'enregistrer cette image." }
         let bytes = try? await fetcher.imagePreferringFullSize(
             at: image.shown, allowsThirdParty: image.allowsThirdParty, hostTable: .standard
         ).data
@@ -223,10 +223,10 @@ extension ReaderWebController {
 
     /// Opens the viewer on the image of `url`; the viewer's own policy check (`ImageGallery`) refuses a blocked host.
     private func openLinkedImage(_ url: URL) {
-        guard let gallery = ImageGallery.build(
+        guard let image = ImageGallery.build(
             sources: [url.absoluteString], selected: 0, consented: [url.absoluteString], autoLoadsThirdParty: false
         ) else { return }
-        events.image(gallery.images, gallery.index, document?.token ?? 0)
+        events.image(image, document?.token ?? 0)
     }
 
     func webView(
