@@ -130,7 +130,7 @@ struct ForumSearchView: View {
     }
 }
 
-/// The form of the search (#1510): its own view, so the text and what derives from it (the banned and short word notices, the
+/// The form of the search (#1510): its own view, so the text and what derives from it (the banned word notice, the
 /// submit button's state) are read here and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
 private struct ForumSearchFormSection: View {
     @Bindable var model: ForumSearchModel
@@ -152,19 +152,16 @@ private struct ForumSearchFormSection: View {
                     )
                         .font(.footnote)
                 }
-                if model.hasShortWord {
-                    Text("Les mots de moins de 4 lettres peuvent être ignorés par la recherche du forum.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
                 if !model.categories.isEmpty {
                     Picker("Catégorie", selection: $model.category) {
                         ForEach(model.categories) { Text($0.title).tag($0.id) }
                     }
                 }
-                Picker("Mots", selection: $model.matchMode) {
-                    Text("Tous").tag(GlobalSearchQuery.MatchMode.allWords)
-                    Text("Au moins un").tag(GlobalSearchQuery.MatchMode.anyWord)
+                // Legacy's form (`ForumSearchView.swift:176-200`, `ForumSearchService.swift:11-56` @ 87fe0d1c, #1957): « Type » and
+                // « Dans » as segmented pickers, with legacy's labels.
+                Picker("Type", selection: $model.matchMode) {
+                    Text("Tous les mots").tag(GlobalSearchQuery.MatchMode.allWords)
+                    Text("Au moins un mot").tag(GlobalSearchQuery.MatchMode.anyWord)
                     Text("Avancé").tag(GlobalSearchQuery.MatchMode.advanced)
                 }
                 .pickerStyle(.segmented)
@@ -173,6 +170,7 @@ private struct ForumSearchFormSection: View {
                     Text("Titre").tag(GlobalSearchQuery.Scope.title)
                     Text("Contenu").tag(GlobalSearchQuery.Scope.content)
                 }
+                .pickerStyle(.segmented)
                 Picker("Période", selection: $model.period) {
                     ForEach(SearchPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
