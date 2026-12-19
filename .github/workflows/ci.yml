@@ -311,9 +311,9 @@ jobs:
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
         # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
-        # Since runner image 20261216 a test hangs mid-run, in a different test each time (#1932): scripts/test_watchdog.sh
-        # stops the run when no test starts or finishes for 10 minutes (20 before the first test), names the last test
-        # started and samples the stuck processes. The 85 minutes stay as the backstop.
+        # Since runner image 20261216 the runner is saturated and runs stall (#1932): scripts/test_watchdog.sh stops the
+        # run when no test starts or finishes for 10 minutes (20 before the first test), shows the last test lines, the load
+        # and a system snapshot, and samples the stuck processes within 3 minutes. The 85 minutes stay as the backstop.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         timeout-minutes: 85

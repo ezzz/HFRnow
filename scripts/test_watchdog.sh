@@ -54,7 +54,14 @@ while kill -0 "$pid" 2>/dev/null; do
     last=$(LC_ALL=C grep -aoE "(◇|✔|✘) Test .{0,160}|Test Case .{0,160}" "$log" | tail -n 3 | tr '\n' ' ')
     # The output may stop mid-line: a newline first, or the runner sees no annotation.
     printf '\n'
-    echo "::error title=Test hang::No test started or finished for $(( limit / 60 )) min $(( limit % 60 )) s. Last test lines: ${last:-none}"
+    load=$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{print $1}')
+    cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 1)
+    if [ "$seen" -eq 0 ]; then
+      if LC_ALL=C grep -aq '\*\* BUILD SUCCEEDED \*\*' "$log"; then built="the build succeeded"; else built="the build had not finished"; fi
+      echo "::error title=No test started::No test started within $(( limit / 60 )) min $(( limit % 60 )) s; $built. Load average ${load:-?} on ${cores} cores."
+    else
+      echo "::error title=Test hang::No test started or finished for $(( limit / 60 )) min $(( limit % 60 )) s. Load average ${load:-?} on ${cores} cores. Last test lines: ${last:-none}"
+    fi
     echo "::group::System snapshot"
     uptime; vm_stat 2>/dev/null | head -n 12; sysctl vm.swapusage 2>/dev/null
     ps -Ao pid,pcpu,pmem,etime,comm -r 2>/dev/null | head -n 25
@@ -64,18 +71,37 @@ while kill -0 "$pid" 2>/dev/null; do
     # launcher's stacks say why. Then the hosted app (a process of the runner, so `sample` reads it), the test plumbing,
     # and at most 6 WebContent processes: the stalls seen so far came with « WebProcessProxy::didBecomeUnresponsive »,
     # and on a stalled runner each sample can take close to a minute.
-    pids="$pid $(pgrep -f '/SwiftHFR\.app/SwiftHFR|xctest|XCTRunner|debugserver|testmanagerd' || true)"
-    pids="$pids $(pgrep -f 'com\.apple\.WebKit\.WebContent' | head -n 6 || true)"
-    for p in $pids; do
-      echo "--- sample of pid $p: $(ps -o command= -p "$p" 2>/dev/null | cut -c1-200)"
-      if ! command -v sample > /dev/null; then
-        echo "sample is not available"
-      elif sample "$p" 5 -file "$dir/sample-$p.txt" > /dev/null 2>&1; then
-        head -n 400 "$dir/sample-$p.txt"
-      else
-        echo "sample failed for pid $p"
-      fi
-    done
+    # Each sample is bounded (45 s), and so is the whole phase (180 s): on a saturated runner one sample of xcodebuild
+    # once took 57 minutes (job 155020111213), which kept the runner as long as the 85-minute backstop would have. Above
+    # 4 times the core count of load average, the samples are skipped: the snapshot above already says why.
+    if awk -v l="${load:-0}" -v c="$cores" 'BEGIN { exit !(l > 4 * c) }'; then
+      echo "Samples skipped: load average ${load} is above 4 x ${cores} cores."
+    else
+      pids="$pid $(pgrep -f '/SwiftHFR\.app/SwiftHFR|xctest|XCTRunner|debugserver|testmanagerd' || true)"
+      pids="$pids $(pgrep -f 'com\.apple\.WebKit\.WebContent' | head -n 6 || true)"
+      phase_end=$(( $(date +%s) + 180 ))
+      for p in $pids; do
+        if [ "$(date +%s)" -ge "$phase_end" ]; then
+          echo "Sampling stopped: the 180-second budget is spent."
+          break
+        fi
+        echo "--- sample of pid $p: $(ps -o command= -p "$p" 2>/dev/null | cut -c1-200)"
+        if ! command -v sample > /dev/null; then
+          echo "sample is not available"
+          break
+        fi
+        sample "$p" 2 -file "$dir/sample-$p.txt" > /dev/null 2>&1 &
+        sampler=$!
+        ( sleep 45; kill -KILL "$sampler" 2>/dev/null ) &
+        killer=$!
+        if wait "$sampler" 2>/dev/null && [ -s "$dir/sample-$p.txt" ]; then
+          head -n 400 "$dir/sample-$p.txt"
+        else
+          echo "sample failed or took more than 45 s for pid $p"
+        fi
+        kill "$killer" 2>/dev/null
+      done
+    fi
     echo "::endgroup::"
     kill -TERM "$pid" 2>/dev/null
     sleep 15
