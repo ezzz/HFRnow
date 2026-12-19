@@ -8,7 +8,7 @@
 None: legacy @ `87fe0d1c` has almost no accessibility work. Only #646 cites legacy: the unread-pages capsule was grey with white text in light and white with black text in dark (`Common.swift:691-700, 3122-3130` @ `2440d79`).
 
 ## Legacy counterpart (app lots)
-No new view. Touched views keep their own pointers: `TopicRowView` (Favorites.swift TopicRowView), `MessageRowView` (MPListView.swift MPRowView), `TopicListView`, `ForumListView`, `AccountMenuButton`, `AccountsView`, `LoginView`, `SettingsView`, `ThemeSettingsView`, `PlusView`, `ForumSearchView`, `FilteredPostsBanner`.
+No new view. Touched views keep their own pointers: `TopicRowView` (Favorites.swift TopicRowView), `MessageRowView` (MPListView.swift MPRowView), `TopicListView`, `ForumListView`, `AccountMenuButton`, `AccountsView` (removed by #1951), `LoginView`, `SettingsView`, `ThemeSettingsView`, `PlusView`, `ForumSearchView`, `FilteredPostsBanner`.
 
 ## UX evolutions (app lots)
 None beyond accessibility. Two visible colour changes, both `b·needed` (contrast; no GAP row, the legacy colours were not 4.5:1 either):
@@ -16,7 +16,7 @@ None beyond accessibility. Two visible colour changes, both `b·needed` (contras
 - failure and warning messages keep their coloured icon and take the primary text colour (red and orange text measure 2.2 to 3.6:1 on the cards).
 
 ## Scope
-Screens: forum list (Catégories), topic list (Favoris, forum topics) and its rows, MP list and rows, accounts menu, accounts screen, login sheet, Plus tab, settings (Général, Thème), forum search, filtered-posts banner. Reader and composer: LOT-163 (#253). Profile, offline list and smiley picker already carry labels and combine their rows; checked, no change.
+Screens: forum list (Catégories), topic list (Favoris, forum topics) and its rows, MP list and rows, accounts menu, accounts screen (removed by #1951), login sheet, Plus tab, settings (Général, Thème), forum search, filtered-posts banner. Reader and composer: LOT-163 (#253). Profile, offline list and smiley picker already carry labels and combine their rows; checked, no change.
 
 ## Checklist and findings
 | Item | State at `dev-swift` | Change |

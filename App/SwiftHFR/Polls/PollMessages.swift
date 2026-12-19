@@ -24,7 +24,8 @@ enum PollMessages {
         case .loginChanged:
             session(.unconfirmed(.sessionChanged))
         case .notLoggedIn:
-            "Le forum te considère comme déconnecté : le vote n’a pas été compté. Reconnecte-toi depuis le menu Comptes, puis vote."
+            "Le forum te considère comme déconnecté : le vote n’a pas été compté. "
+                + "Ajoute de nouveau ton compte depuis le menu des comptes, puis vote."
         case .alreadyVoted:
             "Tu as déjà voté à ce sondage (ou un de tes pseudos liés)."
         case .rejected(let message):

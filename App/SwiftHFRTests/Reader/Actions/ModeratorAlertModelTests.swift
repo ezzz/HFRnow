@@ -101,7 +101,7 @@ struct ModeratorAlertModelTests {
             (.formUnavailable(message: nil),
              "Le forum ne propose pas d’alerter les modérateurs sur ce message. Rien n’a été envoyé."),
             (.notLoggedIn,
-             "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis alerte à nouveau."),
+             "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis alerte à nouveau."),
             (.invalidLink, "Le lien d’alerte de ce message ne mène pas au forum : rien n’a été envoyé."),
             (.network(.offline), "Pas de connexion à internet : rien n’a été envoyé. Réessaie une fois connecté.")
         ]

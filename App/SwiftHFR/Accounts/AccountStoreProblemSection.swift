@@ -17,6 +17,10 @@ struct AccountStoreProblemSection: View {
                 switch problem {
                 case .corrupted:
                     Button("Effacer les comptes enregistrés", role: .destructive) { confirmErase = true }
+                        // LOT-065: the stored accounts are never erased silently.
+                        .confirmationDialog("Effacer les comptes enregistrés ?", isPresented: $confirmErase, titleVisibility: .visible) {
+                            Button("Effacer", role: .destructive) { Task { await model.eraseStoredAccounts() } }
+                        }
                 case .unavailable:
                     Button("Réessayer") { Task { await model.retryRestore() } }
                         .disabled(model.isRestoring)
@@ -24,10 +28,6 @@ struct AccountStoreProblemSection: View {
                     EmptyView()
                 }
             }
-        }
-        // LOT-065: the stored accounts are never erased silently.
-        .confirmationDialog("Effacer les comptes enregistrés ?", isPresented: $confirmErase, titleVisibility: .visible) {
-            Button("Effacer", role: .destructive) { Task { await model.eraseStoredAccounts() } }
         }
     }
 }

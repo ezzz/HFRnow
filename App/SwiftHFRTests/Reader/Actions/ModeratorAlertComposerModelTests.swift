@@ -88,7 +88,7 @@ struct ModeratorAlertComposerModelTests {
     @Test func aFormThatCannotBeSentAnyMoreEndsTheSheet() async {
         let cases: [(ModeratorAlertError, String)] = [
             (.notLoggedIn,
-             "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis alerte à nouveau."),
+             "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis alerte à nouveau."),
             (.unsupportedForm(reason: "select"),
              "Le formulaire d’alerte du forum n’est pas pris en charge : rien n’a été envoyé. "
                 + "Actualise le sujet puis réessaie.")

@@ -29,6 +29,6 @@ enum WriteFailureText {
     /// The session is gone and nothing was sent: where to sign in again, then what the user does next
     /// (`action` is a verb phrase such as « vote », « alerte à nouveau », « renvoie la réponse »).
     static func sessionExpired(then action: String) -> String {
-        "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis \(action)."
+        "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis \(action)."
     }
 }
