@@ -1,0 +1,16 @@
+{
+  "id": "T1071a",
+  "account": "anon",
+  "method": "GET",
+  "url_template": "/rss.php?minimal_votes=2&entries=5&enable_smilies=false",
+  "url": "https://aq.super-h.fr/rss.php?minimal_votes=2&entries=5&enable_smilies=false",
+  "final_url": "https://aq.super-h.fr/rss.php?minimal_votes=2&entries=5&enable_smilies=false",
+  "status": 200,
+  "content_type": "application/rss+xml;charset=utf-8",
+  "date": "Tue, 15 Dec 2026 17:29:44 GMT",
+  "redirects": [],
+  "set_cookie_names": [],
+  "note": "aq.super-h.fr RSS feed, only AQs reported at least twice, smileys off (#1071)",
+  "file": "T1071a-aq-rss-feed-reported-twice.xml",
+  "private": false
+}

@@ -38,6 +38,7 @@ final class SessionConnection: @unchecked Sendable {
         // Pages and credentials of one account must not be reused for another: no shared cache or credential store.
         configuration.urlCache = nil
         configuration.urlCredentialStorage = nil
+        UserAgent.apply(to: configuration)
         urlSession = URLSession(
             configuration: configuration, delegate: HostPolicyRedirectDelegate(policy: hosts), delegateQueue: nil
         )
