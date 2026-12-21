@@ -85,7 +85,7 @@ brings back a declared deviation.
 
 ## Deviations of this repository
 
-This is the downstream. `engine.json` claims the version in `VERSION` and declares 13 deviations from it, all from the
-parity reset of 2026-12 (#1921, #1923): the rehost retention removed (upload limits, lifetime, delete link: 10 files)
-and three comments that cited a spec or feature this repository no longer has. A backport keeps them as they are here.
+This is the downstream. `engine.json` claims the version in `VERSION` and lists its deviations from it; the first ones
+come from the parity reset of 2026-12 (ezzz/HFRnow#1921, ezzz/HFRnow#1923): the rehost retention removed (upload
+limits, lifetime, delete link) and comments that cited a spec or feature this repository no longer has. A backport keeps them as they are here.
 `scripts/hfrkit-drift.py` lives in the upstream only: run `report` there.
