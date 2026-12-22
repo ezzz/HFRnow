@@ -2,6 +2,7 @@
 //
 //	ux-survey serve
 //	ux-survey sante   (sonde du conteneur : GET /healthz sur UX_ADRESSE)
+//	ux-survey consulter   (page privée du PO, en lecture seule)
 //	ux-survey export --format analyse|agregats|pseudos --sortie <préfixe>
 //	ux-survey sauvegarder <fichier>
 //	ux-survey fermer
@@ -40,7 +41,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage : ux-survey serve | sante | export | sauvegarder | fermer | effacer | pseudo  (voir README.md)")
+	fmt.Fprintln(os.Stderr, "usage : ux-survey serve | consulter | sante | export | sauvegarder | fermer | effacer | pseudo  (voir README.md)")
 }
 
 // env regroupe ce que toutes les commandes chargent : configuration, contenu et base.
@@ -74,6 +75,8 @@ func lancer(commande string, args []string) error {
 	switch commande {
 	case "serve":
 		return serve()
+	case "consulter":
+		return commandeConsulter()
 	case "sante":
 		return commandeSante()
 	case "export":
