@@ -51,7 +51,7 @@ services:
     networks: [ux]
 
   # Page privée du PO (lecture seule). Projet inchangé pour le service public : elle ne démarre qu'avec le profil
-  #   docker compose --env-file ux-survey.env --profile consultation up -d --build --no-deps consultation
+  #   docker compose --env-file ux-survey.env --profile consultation up -d --no-build --no-deps consultation   (image : voir README)
   # puis « tailscale serve » (jamais « tailscale funnel ») devant UX_PORT_CONSULTATION.
   consultation:
     profiles: [consultation]

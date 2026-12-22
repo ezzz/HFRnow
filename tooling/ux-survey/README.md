@@ -107,9 +107,13 @@ le service public :
 
 ```bash
 # dans ux-survey.env : UX_CONSULTATION_COMPTE=<compte Tailscale du PO>
-docker compose --env-file ux-survey.env --profile consultation up -d --build --no-deps consultation
+docker compose --env-file ux-survey.env --profile consultation up -d --no-build --no-deps consultation
+docker compose --env-file ux-survey.env --profile consultation ps   # « healthy » ; sans compte, elle redémarre en boucle
 tailscale serve --bg --https=8444 http://127.0.0.1:18081
 ```
+
+Pendant la collecte, l'image `ux-survey:consultation` se construit hors du serveur (compilation gourmande en mémoire et en
+processeur, sans borne), puis s'y charge par `docker load` ou se fabrique autour du binaire déjà compilé.
 
 Toujours `tailscale serve`, jamais `tailscale funnel` : la page n'est joignable que depuis le tailnet, et seulement par
 le compte indiqué (en-tête `Tailscale-User-Login`, posé par Tailscale). Par Funnel, cet en-tête manque et la page
