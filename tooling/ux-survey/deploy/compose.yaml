@@ -50,7 +50,48 @@ services:
       retries: 3
     networks: [ux]
 
+  # Page privée du PO (lecture seule). Projet inchangé pour le service public : elle ne démarre qu'avec le profil
+  #   docker compose --env-file ux-survey.env --profile consultation up -d --build --no-deps consultation
+  # puis « tailscale serve » (jamais « tailscale funnel ») devant UX_PORT_CONSULTATION.
+  consultation:
+    profiles: [consultation]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ux-survey:consultation
+    command: ["consulter"]
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65532:65532"
+    environment:
+      UX_ADRESSE: "0.0.0.0:8080"
+      UX_DONNEES: /donnees
+      UX_ORIGINE: ${UX_ORIGINE:?renseigner UX_ORIGINE}
+      UX_PROXY_DE_CONFIANCE: aucun
+      UX_FERMETURE: ${UX_FERMETURE:?renseigner UX_FERMETURE}
+      UX_MENTION_MAJ: ${UX_MENTION_MAJ:?renseigner UX_MENTION_MAJ}
+      # Seul compte Tailscale admis ; vide, la page refuse de démarrer.
+      UX_CONSULTATION_COMPTE: ${UX_CONSULTATION_COMPTE:-}
+    ports:
+      - "127.0.0.1:${UX_PORT_CONSULTATION:-18081}:8080"
+    volumes:
+      # Montage en écriture à cause du WAL (-shm est partagé avec le service) ; la base est ouverte en mode=ro.
+      - ${UX_DOSSIER_DONNEES:?renseigner UX_DOSSIER_DONNEES (dossier de données hors du dépôt)}:/donnees
+    # Réseau à part : le conteneur public ne peut pas joindre cette page ni forger l'en-tête de compte.
+    networks: [consultation]
+
 networks:
+  consultation: {}
   ux:
     ipam:
       config:

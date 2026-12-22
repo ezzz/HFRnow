@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réponses au questionnaire ({{.Total}})</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header>
+<h1>Réponses au questionnaire</h1>
+<p class="total"><strong>{{.Total}}</strong> réponse{{if gt .Total 1}}s{{end}}</p>
+<p class="discret">Fermeture le {{.Fermeture}}, effacement le {{.Effacement}}. Page privée, sans pseudo. <a href="/">Actualiser</a></p>
+<nav><a href="#bilan">Bilan</a> <a href="#textes">Textes libres</a> <a href="#reponses">Réponses une par une</a></nav>
+</header>
+<main>
+{{define "barres"}}<table class="barres">{{range .}}<tr><th scope="row">{{.Libelle}}</th><td class="nombre">{{.Nombre}}</td><td class="part"><meter min="0" max="100" value="{{.Part}}">{{.Part}} %</meter></td><td class="nombre">{{.Part}} %</td></tr>{{end}}</table>{{end}}
+{{if .Jours}}<section><h2>Par jour</h2>{{template "barres" .Jours}}</section>{{end}}
+
+<section id="bilan"><h2>Bilan par question</h2>
+{{range .Bilans}}<article><h3>{{.Libelle}}</h3>
+<p class="discret">{{.ID}} · {{.Effectif}} réponse{{if gt .Effectif 1}}s{{end}}{{if .Multiple}} · plusieurs choix possibles{{end}}</p>
+{{if .Effectif}}{{template "barres" .Barres}}
+{{if .Sections}}<div class="defile"><table class="tri"><tr><th scope="col">Section</th>{{range .Etats}}<th scope="col">{{.}}</th>{{end}}</tr>
+{{range .Sections}}<tr><th scope="row">{{.Libelle}}</th>{{range .Nombres}}<td class="nombre">{{.}}</td>{{end}}</tr>{{end}}</table></div>{{end}}{{end}}
+</article>{{end}}
+</section>
+
+<section id="textes"><h2>Textes libres</h2>
+{{range .Libres}}<article><h3>{{.Libelle}}</h3>
+{{if .Liste}}<ul>{{range .Liste}}<li><span class="texte">{{.Texte}}</span> <a class="discret" href="#r{{.Numero}}">réponse {{.Numero}}</a></li>{{end}}</ul>{{else}}<p class="discret">Aucun texte.</p>{{end}}
+</article>{{end}}
+</section>
+
+<section id="reponses"><h2>Réponses une par une</h2>
+{{range .Fiches}}<details id="r{{.Numero}}" open><summary>Réponse {{.Numero}} · {{.RecueLe}} · {{.Duree}}</summary>
+<dl>{{range .Champs}}<dt>{{.Libelle}}</dt>{{range .Valeurs}}<dd class="texte">{{.}}</dd>{{end}}{{end}}</dl>
+<p class="discret">Identifiant : <code>{{.Identifiant}}</code></p></details>
+{{else}}<p class="discret">Aucune réponse pour l'instant.</p>{{end}}
+</section>
+</main>
+</body>
+</html>

@@ -99,6 +99,25 @@ docker compose exec ux-survey /ux-survey effacer
 - `exports/` (hors `agregats-*`) et `sauvegardes/` sont supprimés par l'effacement ; les copies faites ailleurs (machine
   du PO, destinataires, sauvegardes du VPS) restent à supprimer à la main (liste à cocher du §12).
 
+## Consulter les réponses (page privée du PO)
+
+`ux-survey consulter` sert une page en lecture seule : nombre de réponses, bilan par question, textes libres et détail
+de chaque réponse. Ni pseudo (R9), ni réponse « limitée » (R13). Elle tourne dans un conteneur à part, sans redémarrer
+le service public :
+
+```bash
+# dans ux-survey.env : UX_CONSULTATION_COMPTE=<compte Tailscale du PO>
+docker compose --env-file ux-survey.env --profile consultation up -d --build --no-deps consultation
+tailscale serve --bg --https=8444 http://127.0.0.1:18081
+```
+
+Toujours `tailscale serve`, jamais `tailscale funnel` : la page n'est joignable que depuis le tailnet, et seulement par
+le compte indiqué (en-tête `Tailscale-User-Login`, posé par Tailscale). Par Funnel, cet en-tête manque et la page
+répond 403. Un appareil étiqueté (`tag:`) n'a pas de compte : il est refusé aussi.
+
+Pour l'arrêter : `docker compose --env-file ux-survey.env --profile consultation rm -sf consultation`, puis
+`tailscale serve --https=8444 off`. À faire au plus tard à la date d'effacement ; la page ne garde aucune copie.
+
 ## Visuels (#631, #632)
 
 Les visuels vivent dans `docs/ux/questionnaire/visuels/` : les captures de l'app 4.0.3 dans `actuel/` (#911), les
