@@ -30,7 +30,7 @@ struct MessageRowCuesTests {
         UIColor.systemGray.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
             .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let opacity: Double = isViewed ? 0.5 : 1
-        for (drawn, grey) in zip(pixel, [red, green, blue].map(Double.init)) {
+        for (drawn, grey) in zip(pixel, [red, green, blue].map { Double($0) }) {
             let overWhite: Double = grey * opacity + (1 - opacity)
             #expect(abs(drawn - overWhite) < 0.02)
         }
