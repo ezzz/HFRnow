@@ -158,6 +158,7 @@ struct ReaderColumn: View {
             // Its own stack, for the readers a followed link pushes (LOT-137); a new topic starts a new stack.
             ThemedNavigationStack {
                 TopicReaderView(model: model, services: reader, composer: composer)
+                    .hideListColumnToolbarItem()
             }
             // A row menu's page (LOT-125) is a new reader even for the topic on screen.
             .id(navigation.readerSlot.columnID(for: topic.id))
