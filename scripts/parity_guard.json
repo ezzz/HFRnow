@@ -753,6 +753,23 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1939,
+      "reason": "The reader's « Participants » overflow entry for a group MP and its sheet (#901) are removed: legacy's reader menu is Rechercher, Répondre and the pages (MessagesView.swift:5575-5604 @ 87fe0d1c) and legacy names the members of a group MP nowhere but the list row (« Interlocuteurs multiples », MPListView.swift:775-787)",
+      "paths": [
+        "App/SwiftHFR/Messages/GroupParticipants.swift",
+        "App/SwiftHFRTests/Messages/GroupParticipantsTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bGroupParticipants(Sheet)?\\b|\\bshowsParticipants\\b|case \\.participants\\b|\\(\\.participants,",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
