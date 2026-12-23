@@ -56,10 +56,10 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
 | [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
-| [Composer](#composer) | 59 | 33 | 20 | 6 | 0 |
+| [Composer](#composer) | 59 | 34 | 19 | 6 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 13 | 5 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 33 | 6 | 2 | 0 |
-| **Total** | **333** | **212** | **84** | **35** | **2** |
+| **Total** | **333** | **213** | **83** | **35** | **2** |
 
 ### Issues opened by this gate
 
@@ -428,7 +428,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-223 | Send failure: error toast ("Ooops", HFR message, "Session expirée", "Erreur serveur (N)"), text kept | AnswerView.swift:1518-1525; ReplyService.swift:10-47 | GAP-100, GAP-101 | ComposerMessages, ComposerBanner | intentional difference | GAP-100/GAP-101 UX change: a banner says whether something may have been posted and offers "Voir le sujet"; nothing is resent automatically. ReplyComposerSendTests/everyOtherOutcomeKeepsTheTextAndTheDraftAndSaysWhatHappened, checkingTheTopicIsOfferedOnlyAfterAnUnconfirmedSendAndKeepsTheDraft. The FEAT-009 expiry sheet is not seen in code; today the session message shows as a banner |
 | LP-224 | Post haptics (success notification + light impact / error + rigid) and smiley-favourite impact | AnswerView.swift:1530-1534, 1553 | — | none | missing | No haptic in `App/SwiftHFR/Composer` or `Smileys` (GAP-149 covers the setting only). Opened: #1705 |
 | LP-225 | Portrait lock while the composer is open (lockForAnswerViewIfNeeded) | AnswerView.swift:584-588, 603-607; Common.swift:202-210 | GAP-213 | OrientationPolicy (no composer lock) | missing | `OrientationPolicy.swift` header: « not ported yet » (left to LOT-084, closed); GAP-213 says the same. Opened: #1706 |
-| LP-226 | Keyboard emoji silently blocked while typing | AnswerView.swift:3297, 3368-3371 | GAP-095 | ReplyComposerModel send check | intentional difference | GAP-095 UX change: typing is free; a non-BMP character is refused at send. ReplyComposerSendTests/charactersOutsideTheBMPAreRefusedBeforeAnythingIsSent; PostingInputTests/nonBMPText |
+| LP-226 | Keyboard emoji silently blocked while typing | AnswerView.swift:3297, 3368-3371 | GAP-095 | KeyboardEmoji, ReplyComposerModel+Typing | ported | Legacy's rule, a paste included; what it lets through is still refused at send. KeyboardEmojiTests/anInsertionWithAKeyboardEmojiIsRefusedWhole, anythingElseIsTyped, whatTheRuleLetsThroughIsStillRefusedAtSend; KeyboardEmojiHostedTests (#437, PR #2010) |
 | LP-227 | Text editor (UITextView, app text-size scale, autocorrect, caret kept visible, focus back after each panel) | AnswerView.swift:3154-3180, 676-681 | — | ComposerEditorCard (scaledFont) | ported | `ComposerEditorCard.swift:78` uses `scaledFont(.body)`, the app text scale (`TextScaleTests/thePercentageMultipliesTheSystemSizeOfEveryStyle`); focus: `ComposerBarFocusTests/aBarActionKeepsOrBringsFocusToTheText` |
 | LP-228 | Edition group: "Vider le texte" | AnswerView.swift:996-1001, 1345-1350 | GAP-086 | ComposerControlRow / ComposerHistory | ported | ComposerHistoryTests/clearEmptiesTheTextAndUndoBringsItBack |
 | LP-229 | Edition group: "Annuler" / "Rétablir" (200-step history) | AnswerView.swift:1002-1011, 626-635, 1352-1374 | GAP-086 | ComposerHistory | ported | ComposerHistoryTests/theHistoryKeepsTheLast200TextsAndForgetsRedoOnANewChange, undoAndRedoWalkTheHistoryBothWays |
