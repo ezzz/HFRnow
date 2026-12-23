@@ -6,7 +6,7 @@ import SwiftUI
 // `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), with no current account only, as legacy (#1952);
 // paged (legacy shows page 1 only); the conversation opens
 // in the reader column (GAP-110); one list, as legacy (the Tous / MP / MP multiples switch was removed by #1937).
-// LOT-185: the pager (legacy shows page 1 only, no counterpart) is the system bottom bar (`PagerToolbar`); GAP-221.
+// LOT-185: the pager (legacy shows page 1 only, no counterpart) is legacy's glass button row of the lists (`PagerToolbar`, #1953); GAP-221.
 // GAP-713: no « Actualiser » button, on the iPhone Duo cover screen either (legacy puts one at the bottom of the toolbar column there,
 // `MPListView.swift:676` @ 87fe0d1c, drawn at the top, a defect): the list refreshes on legacy's system pull
 // (`MPListView.swift:625`, #1904); the Messages root is never pushed, so the cover screen adds nothing to it.

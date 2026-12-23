@@ -4,8 +4,9 @@ import SwiftUI
 // Port of HFRswift/Swift/MainWindow.swift (ForumTopicsListView, ForumTopicsPaginationBar) @ 87fe0d1c and HFRswift/Swift/Favorites.swift
 // (FavoritesListView) @ 2440d79; the section title opens its category (`Favorites.swift:344-372` @ 87fe0d1c). Differences: « page x / y »
 // (« y+ » while HFR's pager gives a lower bound, no « last » then; GAP-024, #980); the sub-forum menu and the filter are `ForumScopeBar`
-// (GAP-022, 023). LOT-185: the pager is the system bottom bar (`PagerToolbar`), the store-problem strip a `safeAreaBar`; GAP row pending
-// #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842` @ 87fe0d1c); the pull
+// (GAP-022, 023). LOT-185: the pager is legacy's glass row (`PagerToolbar`, #1953), the store-problem strip a `safeAreaBar`;
+// GAP row pending #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842`
+// @ 87fe0d1c); the pull
 // is the system's `.refreshable`, top only, with legacy's completion haptic (`refreshCompleted`, `:99-100`, pull `:791-792`; #1904).
 // #1206: no refresh button in the top bar (legacy `:835-846`); the pull refreshes.
 // List look (#803): one rounded block per section, flat rows, highlights as pills (`RowTint`), as legacy (`Favorites.swift:429, 738`,
@@ -137,7 +138,7 @@ struct TopicListView: View {
         })
     }
 
-    /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
+    /// The pager (legacy's glass row) shows on a paged list of more than one page (legacy `shouldShowPagination`,
     /// `MainWindow.swift:407-409` @ 87fe0d1c); the pager itself is `PagedList.pager` (#980, #1543).
     static func isPagerShown(for content: TopicListContent?, source: TopicSource) -> Bool {
         source.isPaged && content.map { $0.page > 1 || $0.hasNext } == true

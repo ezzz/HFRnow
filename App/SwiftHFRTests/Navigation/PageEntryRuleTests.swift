@@ -36,14 +36,12 @@ struct PageEntryRuleTests {
         #expect(PageEntryRule(total: 0).page(fromEntry: "2") == nil)
     }
 
-    /// The three presentations answer as the rule does.
-    @Test func thePagerAndTheReaderSheetDelegateToIt() {
+    /// The page sheet (the reader's, the row menus' and the lists' pager's) answers as the rule does.
+    @Test func theReaderSheetDelegatesToIt() {
         for entry in ["", " ", "0", "1", "12", "13", "huit"] {
             let rule = PageEntryRule(total: 12)
-            #expect(PagerPageMenu(current: 2, total: 12).page(fromEntry: entry) == rule.page(fromEntry: entry))
             #expect(ReaderPagePicker.target(entry, maxPage: 12) == rule.page(fromEntry: entry))
         }
-        #expect(PagerPageMenu(current: 1, total: 10, isExact: false).page(fromEntry: "23") == 23)
     }
 }
 
@@ -133,7 +131,7 @@ struct QuickActionSourceTests {
     }
 
     @Test func everyTypedPageGoesThroughPageEntryRule() throws {
-        for path in ["Navigation/PagerPageMenu.swift", "Reader/ReaderPageSheet.swift"] {
+        for path in ["Reader/ReaderPageSheet.swift"] {
             let source = try text(path)
             #expect(source.contains("PageEntryRule"), "\(path) does not use PageEntryRule")
             #expect(!source.contains("Int(text.") && !source.contains("Int(input."), "\(path) parses a typed page itself")

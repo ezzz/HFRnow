@@ -6,7 +6,7 @@ import SwiftUI
 // Differences: GAP-130..134. A banned word is refused with a warning instead of a silent substitution (Q-7,
 // CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
-// LOT-185: the pager (legacy `:395-432`) is the system bottom bar (`PagerToolbar`) instead of a glass capsule; GAP-221.
+// LOT-185: the pager (legacy `:395-432`) is legacy's glass button row (`PagerToolbar`, #1953); GAP-221.
 // #869, #1691: the super favourite of a result is in its menu (`ForumSearchModel.rowFlags`); no swipe on a result, as legacy (#1904).
 // #1107: the list look of every list (`listLook`): the Favoris card.
 
