@@ -185,7 +185,7 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
 
         _ = try await evaluate("\(pictures)[2].click(); return true;", in: controller)
         #expect(await until { recorder.viewers.count == 2 })
-        #expect(recorder.viewers.last?.full.lastPathComponent == "small.png")
+        #expect(recorder.viewers.last?.full.lastPathComponent == "c.png")
         #expect(recorder.links.isEmpty, "the web view never navigated")
     }
 }
