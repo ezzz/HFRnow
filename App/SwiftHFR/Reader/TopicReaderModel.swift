@@ -62,6 +62,8 @@ final class TopicReaderModel {
     var isLoadingQuote = false
     /// The messages of this topic selected for a multi-quote, as last read from the session (the menu reads it again before it opens).
     var quoteSelected: Set<Int> = []
+    /// The in-topic search whose match this reader shows (#1703); nil in a reader no search opened.
+    var searchCriteria: TopicSearchCriteria?
     /// Title until the page gives its own.
     let initialTitle: String
     /// The composers open over this reader (#653): while one is, the page still scrolls but its taps and actions do nothing.

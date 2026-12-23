@@ -82,7 +82,7 @@ struct GlassLeftoversTests {
     private func topicSheet(scheme: ColorScheme, searching: Bool) throws -> Screen {
         let model = TopicSearchModel(topic: TopicID(category: .forum(13), topic: 28563), searcher: Hanging())
         model.word = "napolitaine"
-        let (window, _) = try window(TopicSearchSheet(model: model, open: { _ in }), scheme: scheme)
+        let (window, _) = try window(TopicSearchSheet(model: model, open: { _, _ in }), scheme: scheme)
         let task = searching ? Task { _ = await model.submit() } : nil
         return Screen(window: window, model: model, stop: { task?.cancel(); model.cancel(); window.isHidden = true })
     }

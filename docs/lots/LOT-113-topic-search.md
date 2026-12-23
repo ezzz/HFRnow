@@ -34,11 +34,13 @@ Legacy app: ezzz/HFRnow at `2440d79`.
 
 ## Behaviour
 
+- **Query kept (#1703, legacy @ 87fe0d1c)**: the reader that shows a match keeps its word and pseudo (`TopicReaderModel.searchCriteria`, legacy `searchContext`, `MessagesView.swift:4705-4733`): this reader when the match is on the page shown, else the reader opened above. There « Rechercher » is also a magnifier in the top bar (`:5566-5574`) and the sheet opens prefilled, on the pseudo when the word is there (`:4671-4703`, `TopicSearchSheetView.swift:185`). In a reader no search opened, the sheet starts empty (`:4686-4692`).
+- Each field has an « Effacer » button while it holds text (`TopicSearchSheetView.swift:103-111, 122-130` @ 87fe0d1c, #1703).
 - Button "Rechercher dans le sujet" in the reader's secondary menu (legacy: the reader menu, `MessagesView.swift:4710-4716`; needs `ComposerServices.topicSearcher`, set for the current account, and a page that names its topic; never on a private conversation). It opens `TopicSearchSheet` (medium/large detents).
 - `TopicSearchModel` (`@Observable @MainActor`): `word`, `author`; `canSubmit` when one is non-blank and no search runs; `submit()` sends one `TopicSearchQuery` (trimmed values, `filterEnabled: false`, no `p`, no continuation) through `TopicSearching` (live: `TopicSearchFlow`), one search at a time.
 - `state`: `idle`, `searching`, `failed(message)`; closing the sheet cancels and drops a late answer. Messages (French): no result "Aucun résultat n'a été trouvé." (never an empty screen); logged out or no token "Connecte-toi pour rechercher dans ce sujet."; HFR's own refusal message when it gave one; transport "Impossible de joindre le forum."; unreadable answer, off-topic `Location` or no message number "Réponse inattendue du forum.".
 - **Match**: the flow returns a `Location` of the searched topic (`R52a`). Only the message number `n` of its `#t<n>` anchor is read: whether its `page=` follows the match is not captured (`R52a`'s match is on page 1). The target is `ReaderTarget(source: .topic, anchor: n, numreponse: n)`, so HFR picks the page holding `n` (`R25`, issue #106). It goes through `TopicReaderModel.follow`: scrolled to in place when the page shown holds `n`, else a reader opened above this one (legacy pushes a new `MessagesView`, `MessagesView.swift:3885-3911`). The sheet closes first. A `Location` without anchor is an error message, never a guess.
-- No new `reader.js` message: nothing is read from the web view. `TopicReaderModel` is untouched (all code is in `Reader/Search/`).
+- No new `reader.js` message: nothing is read from the web view. `TopicReaderModel` only holds `searchCriteria` (the rest is in `Reader/Search/`).
 
 ## Edge cases
 
@@ -53,7 +55,7 @@ None new: `R52a` (the `Location`, meta only) and `R52b` (no match) are LOT-046's
 
 ## Tests
 
-`App/SwiftHFRTests/Reader/Search/TopicSearchModelTests.swift`: target of a match (page left to HFR), no message number, no result, author alone, no criterion, every `TopicSearchError` message, second submit ignored, cancel drops the answer, cancelled search is not a failure, match on the page shown scrolls in place, a match elsewhere opens a reader above at its message. `ReaderTarget(searchMatch:)` is tested directly (`R52a`'s Location, a differing `page=`, a foreign topic, no anchor). Gates use `ReaderGate` signals, no wall-clock waits. Written in the cloud, run by CI; mutation runs are left to the Mac check.
+`App/SwiftHFRTests/Reader/Search/TopicSearchModelTests.swift`: target of a match (page left to HFR), no message number, no result, author alone, no criterion, every `TopicSearchError` message, second submit ignored, cancel drops the answer, cancelled search is not a failure, match on the page shown scrolls in place, a match elsewhere opens a reader above at its message. `ReaderTarget(searchMatch:)` is tested directly (`R52a`'s Location, a differing `page=`, a foreign topic, no anchor). `TopicSearchCriteriaTests.swift` (#1703): which reader keeps the query, the magnifier, the prefilled sheet and its first field, the trimmed query. Gates use `ReaderGate` signals, no wall-clock waits. Written in the cloud, run by CI; mutation runs are left to the Mac check.
 
 ## Pending capture
 

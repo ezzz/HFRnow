@@ -89,7 +89,7 @@ struct TopicReaderView: View {
         .modifier(ReaderAlertFlow(alerts: alerts))
         .modifier(ReaderBookmarkFlow(bookmarks: bookmarks))
         .modifier(ReaderQualityAlertFlow(alerts: qualityAlerts))
-        .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search))
+        .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search, open: openSearch))
         .modifier(ReaderPollFlow(model: model, composer: composer))
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
         .toolbar {
@@ -157,13 +157,7 @@ struct TopicReaderView: View {
                 search: ReaderSearchFlow.isOffered(model: model),
                 reply: reply.offered,
                 pages: pages && offered),
-            search: {
-                switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
-                case .search(let topic, let searcher): search = TopicSearchModel(topic: topic, searcher: searcher)
-                case .signIn: askingSignIn = true
-                case nil: break
-                }
-            },
+            search: openSearch,
             reply: reply,
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
@@ -258,6 +252,16 @@ extension TopicReaderView {
     private func retry() async {
         controller?.resume()
         await model.retry()
+    }
+
+    /// The search sheet, with the query of the match on screen when there is one (#1703), or the sign-in prompt.
+    private func openSearch() {
+        switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
+        case .search(let topic, let searcher):
+            search = TopicSearchModel(topic: topic, searcher: searcher, criteria: model.searchCriteria)
+        case .signIn: askingSignIn = true
+        case nil: break
+        }
     }
 
     private func refresh() async {
