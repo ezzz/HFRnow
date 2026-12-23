@@ -59,7 +59,9 @@ struct ReaderSearchFlow: ViewModifier {
         content
             .toolbar {
                 if Self.showsShortcut(model: model) {
-                    ToolbarItem(placement: .primaryAction) { Button("Rechercher", systemImage: "magnifyingglass", action: open) }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(action: open) { Label("Rechercher", systemImage: "magnifyingglass").foregroundStyle(.primary) }
+                    }
                 }
             }
             .sheet(item: $search, onDismiss: {
