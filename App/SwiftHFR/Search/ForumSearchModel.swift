@@ -138,11 +138,6 @@ final class ForumSearchModel {
 
     var canSubmit: Bool { !trimmedText.isEmpty && !loader.isLoading }
 
-    /// Words of 1 to 3 letters: HFR may not index them (HFR-PROTOCOL §7b B3, unsettled), so the form only hints.
-    var hasShortWord: Bool {
-        trimmedText.split(whereSeparator: \.isWhitespace).contains { $0.count < 4 }
-    }
-
     var canGoToNext: Bool { loader.value?.nextPath != nil && !loader.isLoading }
     var canGoToPrevious: Bool { loader.value?.previousPath != nil && !loader.isLoading }
 

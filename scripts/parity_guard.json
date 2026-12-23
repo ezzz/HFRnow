@@ -984,6 +984,19 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1957,
+      "reason": "the « Mots » picker and the short-word hint of the forum search form (parity reset: legacy @ 87fe0d1c has the « Type » picker and no hint, `ForumSearchView.swift:176-200`)",
+      "patterns": [
+        {
+          "regex": "\\bhasShortWord\\b|moins de 4 lettres|Picker\\(\"Mots\"",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
