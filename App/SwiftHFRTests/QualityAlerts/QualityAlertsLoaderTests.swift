@@ -79,7 +79,6 @@ struct QualityAlertsLoaderTests {
         #expect(model.rows.count == 25)
         let failure = try #require(model.failure)
         #expect(failure == .offline)
-        #expect(failure.action(canRelogin: false) == .retry)
         #expect(!failure.title.isEmpty && !failure.detail.isEmpty)
     }
 

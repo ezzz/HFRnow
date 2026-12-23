@@ -93,8 +93,8 @@ final class MessageListModel: PagedList {
     /// The rows of the page on screen, every conversation in page order (legacy's one list, `MPListView.swift` @ 87fe0d1c).
     var visibleThreads: [PrivateMessageThread] { loader.value?.threads ?? [] }
 
-    /// Messages without a usable account: legacy's prompt (`MPListView.swift:588` @ 87fe0d1c, `if !isLoggedIn`); nil once the
-    /// list is loaded for an account. Same account states as Favoris (`SignInPrompt.make`).
+    /// Messages without an account: legacy's prompt (`MPListView.swift:588` @ 87fe0d1c, `if !isLoggedIn`); nil once the list is
+    /// loaded for an account, and while an account is current. Same account states as Favoris (`SignInPrompt.make`).
     func signInPrompt(current: AccountRow?) -> SignInPrompt? {
         guard case .signInRequired? = loader.value?.emptyReason else { return nil }
         return SignInPrompt.make(

@@ -938,6 +938,39 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1952,
+      "reason": "Legacy offers « Ajouter un pseudo » only, and only with no current account (HFRswift/Swift/Favorites.swift:476-478, 667-680, MPListView.swift:581-590 @ 87fe0d1c): no « Se reconnecter » on the logged-out Favoris, Messages and Bookmarks prompts when an account is current, and none on the profile's error screen and banner. A current account whose session lapsed logs in again with « Ajouter un pseudo » in the account menu (the same pseudo is re-logged in place)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "Se reconnecter|reconnecte-toi pour charger|Reconnecte-toi pour charger|\\.existing\\(",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListLoggedOut.swift",
+            "App/SwiftHFR/Navigation/TopicListStateViews.swift",
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFR/Profile/*.swift",
+            "App/SwiftHFR/Navigation/ListLoadError.swift",
+            "App/SwiftHFR/Navigation/LoadFailureView.swift",
+            "App/SwiftHFR/Navigation/ScreenStateView.swift"
+          ]
+        },
+        {
+          "regex": "canRelogin|FailureAction|relogin\\b",
+          "files": [
+            "App/SwiftHFR/Navigation/*.swift",
+            "App/SwiftHFR/Profile/*.swift",
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFRTests/Navigation/*.swift",
+            "App/SwiftHFRTests/Profile/*.swift",
+            "App/SwiftHFRTests/Messages/*.swift",
+            "App/SwiftHFRTests/QualityAlerts/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

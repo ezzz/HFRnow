@@ -62,9 +62,7 @@ struct SecondaryListsSourceTests {
             target: .newAccount
         ))
         let account = AccountRow(id: "user1", displayName: "User1", isMain: true, avatar: nil, status: .expired)
-        let again = model.signInPrompt(current: account)
-        #expect(again?.action == "Se reconnecter")
-        #expect(again?.target == .existing(id: "user1", displayName: "User1"))
-        #expect(again?.message == "Ta session a expiré : reconnecte-toi pour charger tes bookmarks.")
+        // #1952: no prompt while an account is current, as Favoris and Messages.
+        #expect(model.signInPrompt(current: account) == nil)
     }
 }
