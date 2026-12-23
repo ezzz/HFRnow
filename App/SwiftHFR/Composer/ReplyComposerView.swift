@@ -203,11 +203,7 @@ struct ReplyComposerView: View {
                 ComposerPollRow(model: model)
                 Divider()
             }
-            TextField("Sujet", text: Binding(get: { model.subject }, set: { model.update(subject: $0) }))
-                .focused($focused, equals: .subject)
-                .submitLabel(.next)
-                .onSubmit { focused = .text }
-                .padding(.vertical, 10)
+            ComposerSubjectRow(model: model, focused: $focused)
             Divider()
         }
         .scaledFont(.body)
