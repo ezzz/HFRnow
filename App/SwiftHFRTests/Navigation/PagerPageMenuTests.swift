@@ -9,9 +9,9 @@ struct PagerPageMenuTests {
     }
 
     @Test func aSinglePageOffersNoPicker() {
-        #expect(!PagerPageMenu(current: 1, total: 1).canChoosePage)
-        #expect(PagerPageMenu(current: 1, total: 2).canChoosePage)
-        #expect(PagerPageMenu(current: 1, total: 1, isExact: false).canChoosePage)
+        #expect(!PagerPageMenu(current: 1, total: 1).offersPicker)
+        #expect(PagerPageMenu(current: 1, total: 2).offersPicker)
+        #expect(PagerPageMenu(current: 1, total: 1, isExact: false).offersPicker)
     }
 
     @Test func aTotalBelowTheCurrentPageIsRaisedToIt() {
