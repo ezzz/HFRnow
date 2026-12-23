@@ -121,7 +121,7 @@ enum TopicHTMLBuilder {
         if message.isDeleted { html += "<p class=\"deleted-note\">Message supprimé</p>\n" }
         // Body markup context only (LOT-034 contract).
         let content = QuoteMarkup.annotate(message.content.html, quotes: message.quotes, policy: options.visibility)
-        html += "<div class=\"content\">\(content)</div>\n"
+        html += "<div class=\"content\">\(unfilteredLink(of: message))\(content)</div>\n"
         if options.showsSignatures, let signature = message.content.signatureHTML {
             html += "<div class=\"signature\">\(signature)</div>\n"
         }
@@ -129,6 +129,13 @@ enum TopicHTMLBuilder {
         if visibility == .blocked { html += "</details>\n" }
         html += "</article>\n"
         return html
+    }
+
+    /// A filtered post's link to its place in the topic, before the text as in legacy (`LinkItem.m:243-250` @ 87fe0d1c, #1701);
+    /// nothing in the topic itself.
+    private static func unfilteredLink(of message: ReaderMessage) -> String {
+        guard let link = message.unfilteredLink else { return "" }
+        return "<a class=\"filteredpostlink\" href=\"\(HTMLEscaping.text(link.url.absoluteString))\">\(HTMLEscaping.text(link.title))</a>"
     }
 
     /// The "+" of the message button (#1068): a 16 pt cross with 2 pt strokes, drawn rather than typeset so that its size depends on

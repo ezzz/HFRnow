@@ -31,6 +31,11 @@ struct FilteredPostsResult: Equatable, Sendable {
         return "\(FilteredPostsModel.countText(count)) | \(pages)"
     }
 
+    /// Page `page` of `topic` at message `post`, with its `#t<numreponse>` anchor (HFR-PROTOCOL R5, `HFREndpoint.topicPage`).
+    static func permalink(of post: Int, page: Int, in topic: TopicID) -> URL? {
+        try? HFREndpoint.topicPage(topic: topic, page: page, anchor: post).url
+    }
+
     /// The batch with nothing left after it.
     func markingFinished() -> FilteredPostsResult {
         FilteredPostsResult(
@@ -62,6 +67,9 @@ final class FilteredPostsModel {
     private(set) var errorMessage: String?
     /// Title of the topic being filtered.
     private(set) var title = ""
+    /// The reader a link of the filtered posts opened above them (#1701, legacy `openInternalTopic`, `MessagesView.swift:3996-4027`
+    /// @ 87fe0d1c); going back finds the batch as it was left.
+    private(set) var linkedReader: TopicReaderModel?
 
     /// Clears the information by itself after `ConfirmationAutoDismiss.delay`, and never under VoiceOver (#1152, #864).
     let statusTimer = ConfirmationAutoDismiss()
@@ -69,14 +77,21 @@ final class FilteredPostsModel {
     @ObservationIgnored var announce: @MainActor (String) -> Void = { ReaderAccessibility.announce($0) }
 
     private let services: FilteredPostsServices
+    private let topicPages: any TopicPageSource
+    private let renderOptions: @Sendable () -> ReaderRenderOptions
     private var task: Task<Void, Never>?
     /// The latest run's task, kept after it ends or is cancelled so a test can wait for a stale run (test seam).
     private(set) var lastRun: Task<Void, Never>?
     private var generation = 0
 
-    /// Creates a model over `services`.
-    init(services: FilteredPostsServices = .unavailable) {
+    /// Creates a model over `services`; `topicPages` and `renderOptions` are the account's reader, for the links of the posts.
+    init(
+        services: FilteredPostsServices = .unavailable, topicPages: any TopicPageSource = UnavailableTopicPages(),
+        renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
+    ) {
         self.services = services
+        self.topicPages = topicPages
+        self.renderOptions = renderOptions
     }
 
     /// Legacy's "N post(s)".
@@ -185,8 +200,27 @@ final class FilteredPostsModel {
         progress = nil
     }
 
+    /// Opens a topic link of the filtered posts in a reader above them, at its page and message: « Voir dans le sujet non filtré »
+    /// first of all (#1701). False when `url` is no topic of the forum. A second tap while the reader is on its way is ignored.
+    func follow(link url: URL) -> Bool {
+        guard let target = ReaderTarget(link: url.absoluteString) else { return false }
+        guard linkedReader == nil else { return true }
+        let isThisTopic = target.source == result.map { ReaderTarget.Source.topic($0.topic) }
+        linkedReader = TopicReaderModel(
+            target: target, title: isThisTopic ? title : "", source: topicPages, depth: 1, renderOptions: renderOptions
+        )
+        return true
+    }
+
+    /// The reader a link opened was closed (back).
+    func closeLinkedReader() {
+        linkedReader = nil
+    }
+
     /// Closes the filtered view (and stops anything it was reading).
     func closeResult() {
+        linkedReader?.closeLinkedReaders()
+        linkedReader = nil
         cancel()
         result = nil
         clearStatus()
@@ -275,7 +309,9 @@ final class FilteredPostsModel {
             messages.append(ReaderMessage(
                 numreponse: block.numreponse, author: block.author, isDeleted: block.isDeleted, isContinuation: false,
                 avatarURL: block.avatarURL, dateText: block.dateText, editNote: block.editNote,
-                quotedByCount: block.quotedByCount, content: content, quotes: ReaderMessage.quotes(of: content)
+                quotedByCount: block.quotedByCount, content: content, quotes: ReaderMessage.quotes(of: content),
+                unfilteredLink: FilteredPostsResult.permalink(of: block.numreponse, page: post.page, in: topic)
+                    .map { UnfilteredPostLink(url: $0, page: post.page) }
             ))
         }
         let page = ReaderPage(

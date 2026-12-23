@@ -97,6 +97,6 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     /// the batch does not say which page.
     static func permalink(of post: Int, in result: FilteredPostsResult) -> URL? {
         guard let page = result.pages[post] else { return nil }
-        return try? HFREndpoint.topicPage(topic: result.topic, page: page, anchor: post).url
+        return FilteredPostsResult.permalink(of: post, page: page, in: result.topic)
     }
 }

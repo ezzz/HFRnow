@@ -15,4 +15,12 @@ struct LinkedReader: Hashable {
             set: { if $0 == nil { model.closeLinkedReader() } }
         )
     }
+
+    /// The same for a reader opened from the filtered posts (#1701).
+    @MainActor static func binding(of model: FilteredPostsModel) -> Binding<LinkedReader?> {
+        Binding(
+            get: { model.linkedReader.map(LinkedReader.init) },
+            set: { if $0 == nil { model.closeLinkedReader() } }
+        )
+    }
 }
