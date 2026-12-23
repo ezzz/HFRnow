@@ -2,12 +2,13 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MainToolbar.swift (MainToolbarContent, `:60-66`; ToolbarProfileImage) @ 87fe0d1c, of
 // HFRswift/Swift/MainWindow.swift (CategoriesListView.accountMenuItems) and HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow)
-// @ 2440d79. Differences: a "manage accounts" entry (GAP-009, GAP-162); a pushed category topic list carries it after its back
-// button (#425, `MainWindow.swift:803-818` @ 87fe0d1c); other pushed screens have none; an expired session shows the badge symbol
-// instead of the avatar; « Déconnexion » (#430, UXD-21) removes the current account after a confirmation, as
-// `MainWindow.swift:242-248, 291` and `Favorites.swift:869-904` @ 87fe0d1c.
-/// Toolbar entry to the accounts, as legacy's account menu (`HFRswift/Swift/MainWindow.swift:267-290`): switch account,
-/// add one, manage them. Logged out, it offers to log in.
+// @ 2440d79. Differences: a pushed category topic list carries it after its back button (#425, `MainWindow.swift:803-818` @
+// 87fe0d1c); other pushed screens have none; an expired session shows the badge symbol instead of the avatar; « Déconnexion »
+// (#430, UXD-21) removes the current account after a confirmation, as `MainWindow.swift:242-248, 291` and
+// `Favorites.swift:869-904` @ 87fe0d1c. No accounts screen and no re-login item (#1951): legacy's menu is the accounts,
+// « Ajouter un pseudo » and « Déconnexion » (`MainWindow.swift:272-293` @ 87fe0d1c).
+/// Toolbar entry to the accounts, as legacy's account menu (`HFRswift/Swift/MainWindow.swift:272-293` @ 87fe0d1c): switch
+/// account, add one, log out. Logged out, it offers to log in.
 struct AccountMenuButton: View {
     /// Top left, as legacy (`MainToolbar.swift:60-66` @ 87fe0d1c) and on every main root (#1057).
     static let placement = ToolbarItemPlacement.topBarLeading
@@ -22,7 +23,6 @@ struct AccountMenuButton: View {
     }
 
     @Environment(AccountsModel.self) private var accounts
-    @State private var showsAccounts = false
     @State private var loginTarget: LoginTarget?
     @State private var actionError: String?
     @State private var actionErrorTitle = AlertTitles.accountSwitchFailed
@@ -35,9 +35,7 @@ struct AccountMenuButton: View {
                 Button("Comptes", systemImage: "person.crop.circle") {}
                     .disabled(true)
             } else if accounts.rows.isEmpty {
-                Button("Se connecter", systemImage: "person.crop.circle") {
-                    if accounts.storeProblem == nil { loginTarget = .newAccount } else { showsAccounts = true }
-                }
+                Button("Se connecter", systemImage: "person.crop.circle") { loginTarget = .newAccount }
             } else {
                 Menu {
                     Group {
@@ -55,13 +53,7 @@ struct AccountMenuButton: View {
                             .accessibilityAddTraits(row.isMain ? .isSelected : [])
                         }
                         Divider()
-                        if let current = accounts.current, current.offersRelogin {
-                            Button("Se reconnecter", systemImage: "arrow.clockwise") {
-                                loginTarget = .existing(id: current.id, displayName: current.displayName)
-                            }
-                        }
                         Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
-                        Button("Gérer les comptes…", systemImage: "person.2") { showsAccounts = true }
                         Divider()
                         Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             confirmLogOut = true
@@ -76,9 +68,6 @@ struct AccountMenuButton: View {
                 .accessibilityLabel(accounts.current?.displayName ?? "Comptes")
                 .accessibilityValue(accounts.current?.status == .expired ? "Session expirée" : "")
             }
-        }
-        .sheet(isPresented: $showsAccounts) {
-            AccountsView()
         }
         .sheet(item: $loginTarget) { target in
             LoginView(target: target, accounts: accounts)

@@ -23,9 +23,8 @@ struct TopicReaderView: View {
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
     @State private var search: TopicSearchModel?
-    /// The sign-in prompt of the search entry while logged out (#821), and the accounts screen it leads to.
+    /// The sign-in prompt of the search entry while logged out (#821); its « Se connecter » opens the login (`asksLogin`).
     @State private var askingSignIn = false
-    @State private var showsAccounts = false
     @State private var external: ExternalLink?
     @State private var smileySheet: ReaderSmileyItem?
     /// The open image viewer (LOT-109); a fresh model per tap.
@@ -105,11 +104,10 @@ struct TopicReaderView: View {
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
             Button("Annuler", role: .cancel) {}
-            Button("Se connecter") { showsAccounts = true }
+            Button("Se connecter") { model.asksLogin = true }
         } message: {
             Text("Connecte-toi pour rechercher dans un sujet.")
         }
-        .sheet(isPresented: $showsAccounts) { AccountsView() }
         .signInToBlockSheet(isPresented: Bindable(model).asksLogin)
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }

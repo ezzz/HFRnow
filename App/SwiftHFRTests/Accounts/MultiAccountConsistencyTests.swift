@@ -103,56 +103,6 @@ struct MultiAccountConsistencyTests {
         #expect(RootModel(environment: environment(account: nil), store: store).appIconBadge == 0)
     }
 
-    // MARK: - Session expiry
-
-    @Test func theSessionExpiryIsTheEarliestLoginCookieExpiry() {
-        let early = Date(timeIntervalSince1970: 2_000_000_000)
-        let late = early.addingTimeInterval(86_400)
-        let cookies = [
-            StoredCookie(name: "md_user", value: "user1", domain: ".hardware.fr", expiresDate: late),
-            StoredCookie(name: "md_passs", value: "fake-pass", domain: ".hardware.fr", expiresDate: early),
-            // Neither another cookie nor the logout marker ends the session.
-            StoredCookie(name: "p", value: "1", domain: ".hardware.fr", expiresDate: early.addingTimeInterval(-86_400)),
-            StoredCookie(name: "md_user", value: "deleted", domain: ".forum.hardware.fr", expiresDate: Date(timeIntervalSince1970: 1))
-        ]
-        #expect(AccountRow.sessionExpiry(in: cookies) == early)
-        #expect(AccountRow.sessionExpiry(in: [StoredCookie(name: "md_user", value: "user1", domain: ".hardware.fr")]) == nil)
-        #expect(AccountRow.sessionExpiry(in: []) == nil)
-    }
-
-    @Test func eachRowCarriesItsOwnAccountsExpiry() async throws {
-        // Whole seconds: the store encodes its dates.
-        let first = Date(timeIntervalSince1970: 2_000_000_000)
-        let second = first.addingTimeInterval(86_400)
-        func account(_ user: String, expiry: Date, main: Bool) -> Account {
-            let cookies = ["md_user": user, "md_passs": "fake-pass"].map {
-                StoredCookie(name: $0.key, value: $0.value, domain: ".hardware.fr", expiresDate: expiry)
-            }
-            return Account(pseudo: user, displayName: nil, cookies: cookies, hashCheck: "fake-hash", isMain: main)
-        }
-        let store = try InMemoryCredentialStore(accounts: [
-            account("user1", expiry: first, main: true), account("user2", expiry: second, main: false)
-        ])
-        let model = makeModel(store: store)
-        await model.restore()
-        let expiries = Dictionary(uniqueKeysWithValues: model.rows.map { ($0.id, $0.sessionExpiry) })
-        #expect(expiries["user1"] == first)
-        #expect(expiries["user2"] == second)
-    }
-
-    @Test func theStatusLineSaysWhenAConfirmedSessionLapses() throws {
-        let expiry = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 12)))
-        let dayBefore = expiry.addingTimeInterval(-86_400)
-        #expect(AccountRowView.statusText(.valid, expiry: expiry, now: dayBefore) == "Session valable jusqu’au 18 décembre")
-        #expect(AccountRowView.statusText(.valid) == nil)
-        // A date already past (a re-login whose store write failed keeps the old cookies stored) is not shown.
-        #expect(AccountRowView.statusText(.valid, expiry: expiry, now: expiry) == nil)
-        #expect(AccountRowView.statusText(.valid, expiry: expiry, now: expiry.addingTimeInterval(-1)) != nil)
-        // Not confirmed by the forum: the stored date says nothing yet.
-        #expect(AccountRowView.statusText(.restored, expiry: expiry) == nil)
-        #expect(AccountRowView.statusText(.expired, expiry: expiry) == "Session expirée : reconnecte-toi")
-    }
-
     // MARK: - Helpers
 
     /// The environment of a logged-out jar with fake lists, named after `account` (made up): nothing it builds reaches the forum.

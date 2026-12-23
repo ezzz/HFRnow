@@ -46,7 +46,8 @@ final class TopicReaderModel {
     let confirmationTimer = ConfirmationAutoDismiss()
     /// The message menu on screen; nil when none.
     var presentedMenu: MessageMenu?
-    /// « Connectez-vous pour bloquer » was picked in the author menu: the reader opens the login (LOT-159 D3).
+    /// « Connectez-vous pour bloquer » was picked in the author menu (LOT-159 D3), or « Se connecter » in the search entry's
+    /// sign-in alert (#821, #1951): the reader opens the login.
     var asksLogin = false
     /// Short confirmation of the last menu action ("Lien copié"), through `MenuFeedbackShowing`.
     var menuFeedbackState = MenuFeedbackState()

@@ -39,7 +39,7 @@ struct WriteFailureTextTests {
 
     @Test func theExpiredSessionSentenceNamesTheNextStep() {
         #expect(WriteFailureText.sessionExpired(then: "vote")
-            == "Ta session a expiré : rien n’a été envoyé. Reconnecte-toi depuis le menu Comptes, puis vote.")
+            == "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis vote.")
     }
 }
 

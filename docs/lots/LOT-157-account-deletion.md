@@ -74,7 +74,7 @@ Every step is run even when an earlier one failed; the failures are returned by 
 
   The list is a Keychain item, like `HFR_COMPTES_KEY`, so deleting and reinstalling the app (which keeps both) does not forget it. Once the import is complete, an account legacy's item does not list is not recorded (nothing could come back). A key is never removed: **logging in again as an erased account does not restore its legacy items** (its blocklist and the global items it would have received stay in the legacy container, not imported); its SwiftHFR data starts empty.
 - **An import running when the account is erased**: the importer serializes its runs and `forget` (one importer for the app, `LegacyImportServices.liveImporter`), and the wipe records the account before removing it. So a run in progress finishes first (what it wrote is then erased by the wipe, or shows as a leftover), and the run that the removal of the current account starts (LOT-158) already skips it. That run's summary sheet can open over this screen's result (accepted, core 2026-11-10).
-- "Retirer" on the accounts screen (LOT-081) still removes only the account (legacy `MultisManager.m:125-153`): the data stays for a re-login. The wipe is the explicit action of this screen.
+- "Retirer" on the accounts screen (LOT-081; removed by #1951, « Déconnexion » now) still removes only the account (legacy `MultisManager.m:125-153`): the data stays for a re-login. The wipe is the explicit action of this screen.
 
 ## Fixtures
 None new. `R98a` (CAP-N6, #174) and `R01` are the sources of the URL.
