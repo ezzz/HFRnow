@@ -3,7 +3,8 @@ import UIKit
 
 // Port of HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow, `:11-26`) @ 87fe0d1c. The label keeps legacy's structure (a stack
 // as title, the avatar view as icon), so the system menu draws the same row from it.
-/// An account in the account menu: its avatar (a placeholder when it has none, #1718), then the name, then a check mark on the current account (#1166).
+/// An account in the account menu: its avatar (a placeholder when it has none, #1718), then the name, then a check mark on the current
+/// account (#1166).
 struct AccountMenuRow: View {
     let content: AccountMenuRowContent
 
