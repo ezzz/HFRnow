@@ -1,7 +1,8 @@
 import HFRModels
 
 // Port of HFRswift/Swift/Favorites.swift (markTopicAsRead, removeFavoriteFlag, `:841-886`) and HFRswift/Swift/MainWindow.swift
-// (markTopicAsRead, removeFlag, `:536-570`) @ 2440d79. Differences: GAP-029, GAP-034, GAP-035; "Lu" stays local as in legacy,
+// (markTopicAsRead, removeFlag, `:536-570`) @ 2440d79. Differences: GAP-029, GAP-034, GAP-035; "Lu" is local on a forum list and
+// also reads the topic's last page on the flags and favourites lists, as legacy (`Favorites.swift:924-942` @ 87fe0d1c, #675); it
 // lasts until a load that starts after it, and is offered only on a row drawn bold (a forum row's marker, a flags or favourites
 // row's flag link, `LegacyTopicRowView.isBold`, #1685, #1711); opening a row marks it too;
 // "Supprimer" goes through LOT-051 and a row leaves the list only on HFR's confirmation.
@@ -35,11 +36,16 @@ extension TopicListModel {
         }
     }
 
-    /// "Lu": the row shows as read until a later load. Nothing is sent to HFR (legacy `markTopicAsRead`, GAP-034).
-    func markRead(_ topic: TopicSummary) {
-        guard canMarkRead(topic) else { return }
+    /// "Lu": the row shows as read until a later load. On the flags and favourites lists it also marks the topic read on the forum,
+    /// with one GET whose answer is ignored (legacy `Favorites.swift` `markTopicAsRead`, #675); on a forum list nothing is sent (legacy
+    /// `MainWindow.swift:605`, GAP-034). Returns that request, for the tests to wait on.
+    @discardableResult
+    func markRead(_ topic: TopicSummary) -> Task<Void, Never>? {
+        guard canMarkRead(topic) else { return nil }
         rowActionSerial += 1
         markedRead[topic.id] = rowActionSerial
+        guard source.isFavoritesList, let flagActions else { return nil }
+        return Task { await flagActions.markRead(topic) }
     }
 
     /// The user opened the row's topic: it reads as visited until a later load, as « Lu » does (legacy `isLocallyViewedInApp`, set when

@@ -28,7 +28,7 @@ extension TopicRowActionsTests {
         #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
     }
 
-    @Test func luClearsAFavouritesRowSendsNothingAndLastsUntilTheNextLoad() async {
+    @Test func luClearsAFavouritesRowWritesNothingAndLastsUntilTheNextLoad() async {
         let writer = FakeFlagWriter()
         let unread = favouriteRow(1, behind: 2)
         let (model, _) = await favoritesList([unread, favouriteRow(2, behind: 3)], writer: writer)

@@ -13,6 +13,7 @@ final class FakeFlagWriter: TopicFlagWriting, @unchecked Sendable {
     private var removals: [TopicID] = []
     private var additions: [URL] = []
     private var unreadLinks: [URL] = []
+    private var lastPages: [URL] = []
     var removeHandler: RemoveHandler = { topic in confirmed(.removeFavoriteFromList, topic, "Drapeaux effacés avec succès") }
     var addHandler: AddHandler = { _ in
         confirmed(.addFavorite, TopicID(category: .forum(13), topic: 1), "Favori positionné avec succès")
@@ -27,6 +28,11 @@ final class FakeFlagWriter: TopicFlagWriting, @unchecked Sendable {
     var added: [URL] { lock.withLock { additions } }
     /// Links followed to mark a conversation unread, in order.
     var markedUnread: [URL] { lock.withLock { unreadLinks } }
+
+    /// Last pages read to mark a favourite read (#675), in order.
+    var readPages: [URL] { lock.withLock { lastPages } }
+
+    func readLastPage(_ page: URL) async { lock.withLock { lastPages.append(page) } }
 
     func removeFavorite(_ topic: TopicID) async throws(TopicFlagError) -> TopicFlagResult {
         lock.withLock { removals.append(topic) }
