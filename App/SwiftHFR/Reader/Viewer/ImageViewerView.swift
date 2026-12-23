@@ -29,6 +29,9 @@ struct ImageViewerView: View {
                 .accessibilityHidden(true)
 
             switch model.state {
+            case .loaded(let image) where image.isSVG:
+                SVGImage(data: image.data, onFailure: model.renderingFailed)
+                    .ignoresSafeArea()
             case .loaded(let image):
                 ZoomableImage(
                     data: image.data, label: "Image", onTap: toggleCloseButton, onDrag: { chrome.drag(to: $0) },
@@ -107,6 +110,24 @@ private struct ViewerCloseButton: View {
         .accessibilityLabel("Fermer")
         .padding(.top, 14)
         .padding(.trailing, 14)
+    }
+}
+
+/// An SVG drawn by WebKit, which pinches it itself (`ViewerSVG`); the swipe down is the bitmap's only, as legacy.
+private struct SVGImage: UIViewRepresentable {
+    let data: Data
+    let onFailure: () -> Void
+
+    func makeUIView(context: Context) -> ViewerSVGWebView { ViewerSVGWebView() }
+
+    func updateUIView(_ view: ViewerSVGWebView, context: Context) {
+        view.onFailure = onFailure
+        view.show(data)
+    }
+
+    static func dismantleUIView(_ view: ViewerSVGWebView, coordinator: ()) {
+        view.onFailure = {}
+        view.stopLoading()
     }
 }
 

@@ -15,12 +15,15 @@ extension ImageViewerServices {
                 let result = try await fetcher.image(
                     at: url, allowsThirdParty: allowsThirdParty || hostFilter != nil, hostTable: .standard, hostFilter: hostFilter
                 )
+                let image = ViewerImage(data: result.data, mimeType: result.mimeType)
+                // An SVG is drawn in WebKit's process, with no script and no load (`ViewerSVG`); the fetcher bounds its size.
+                if image.isSVG { return image }
                 // Decoded in the app, not in WebKit's process: refuse what cannot be shown or would blow the memory.
                 // The same bounded decode the viewer does, here and off the main actor: a truncated image never becomes `.loaded`.
                 guard ViewerImageCheck.isShowable(result.data), ViewerImageCheck.displayImage(result.data) != nil else {
                     throw ImageSaveError.invalidImage
                 }
-                return ViewerImage(data: result.data, mimeType: result.mimeType)
+                return image
             }
         )
     }

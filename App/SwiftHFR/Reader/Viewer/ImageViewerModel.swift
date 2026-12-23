@@ -7,6 +7,15 @@ struct ViewerImage: Equatable, Sendable {
     let data: Data
     /// The `image/*` type.
     let mimeType: String
+    /// Drawn by WebKit (`ViewerSVG`), not decoded as a bitmap.
+    let isSVG: Bool
+
+    /// The image of `data`, served as `mimeType`.
+    init(data: Data, mimeType: String) {
+        self.data = data
+        self.mimeType = mimeType
+        isSVG = ViewerSVG.isSVG(data: data, mimeType: mimeType)
+    }
 }
 
 /// How the viewer downloads; the app wires the real one, tests stub it.
@@ -65,6 +74,12 @@ final class ImageViewerModel: Identifiable {
     func retry() {
         guard state == .failed else { return }
         start()
+    }
+
+    /// The downloaded image could not be drawn (an SVG WebKit refuses).
+    func renderingFailed() {
+        guard case .loaded = state else { return }
+        state = .failed
     }
 
     /// Returns when the download started so far is over (a signal for callers that must not guess a delay).
