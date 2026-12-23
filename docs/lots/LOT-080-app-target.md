@@ -18,7 +18,7 @@ Read-only reference on ezzz/HFRnow `master`:
 - Generated Info.plist: display name `HFR` (as legacy), generated launch screen, scene manifest; empty `AccentColor` placeholder (the app icon is the legacy `Icon-RedFace3D`, #580).
 - Signing: automatic, team `QMG83DG7YP`, bundle id `hfrplus.red.super` (audit Q-1). Tests bundle id `hfrplus.red.super.tests`.
 - Placeholder UI: `RootView` lists the linked engine modules (`EngineInfo.linkedModules`, read from each module's `moduleName`). LOT-081/082 replace it.
-- CI job `App build + tests (iOS 27 simulator)` (name kept for the ruleset): on a pull request on `macos-26` (Xcode 26.6, newest iOS 26 simulator, #1740), on a push to dev-swift on `xcode-27` (iOS 27.0 runtime, falls back to any iOS 27 runtime); runs `xcodebuild build test` unsigned, then a Release build for `generic/platform=iOS` unsigned. Package resolution is frozen to the committed `Package.resolved`.
+- CI job `App build + tests (iOS 27 simulator)` (name kept for the ruleset): on a pull request on `macos-26-intel` (Xcode 26.6, newest iOS 26 simulator, #1740), on a push to dev-swift on `xcode-27` (iOS 27.0 runtime, falls back to any iOS 27 runtime); runs `xcodebuild build test` unsigned, then a Release build for `generic/platform=iOS` unsigned. Package resolution is frozen to the committed `Package.resolved`.
 
 ## Edge cases
 - Device signing needs the operator's Apple account: the local signed build fails with "No profiles for 'hfrplus.red.super'" until a development profile exists for the team (Xcode → Settings → Accounts, or `-allowProvisioningUpdates` run by the operator). CI never signs.
