@@ -268,7 +268,7 @@ extension TopicReaderView {
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, askPage: { askingPage = true }, replyButton: replyButton,
-            refresh: refresh, placement: bottomPlacement
+            refresh: refresh, placement: bottomPlacement, replyBehavior: settings.replyButton
         )
     }
 

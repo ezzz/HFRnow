@@ -20,7 +20,10 @@ extension TopicReaderModel {
     /// The reply button: opens the composer on the topic's draft, with the multi-quote selection merged into it when the topic
     /// has one (`quick` and `forum` alike, see the spec). Without a selection, or when the quotes cannot be fetched, the
     /// composer still opens, so a failed quote never blocks a reply; the message says what was not added.
-    func requestReply() async {
+    ///
+    /// Except where legacy fetches HFR's form first (`openForumReplyComposer`, `MessagesView.swift:4252-4262` @ 87fe0d1c: `forum`, and
+    /// the « … » menu, `:5587-5589`): a failed fetch opens nothing and offers « Réessayer » (#1722).
+    func requestReply(_ behavior: ReplyButtonBehavior = .quick) async {
         guard composerSlotIsFree, replyTarget != nil else { return }
         // Busy before the first await: a second tap meanwhile must not start a second fetch, nor "Editer" a second composer.
         isLoadingQuote = true
@@ -33,6 +36,10 @@ extension TopicReaderModel {
         do throws(QuoteError) {
             hand(ReplyRequest(quote: try await quoting.selectionQuote(token, answerFormURL: answerURL)))
         } catch {
+            guard behavior == .quick else {
+                show(error, retry: .reply(behavior))
+                return
+            }
             showMenuFeedback(ComposerMessages.quote(error))
             // Still opens, carrying the selection: a draft that quotes it releases it once posted.
             hand(ReplyRequest(quote: ReplyQuote(text: "", release: await currentRelease())))
@@ -49,10 +56,28 @@ extension TopicReaderModel {
         pendingReply = request
     }
 
+    /// The alert of a failed quote; under a composer that opened meanwhile, where no alert shows, the short message (#1190).
+    private func show(_ error: QuoteError, retry: QuoteFailure.Retry) {
+        guard !suspendsPageInteractions else {
+            showMenuFeedback(ComposerMessages.quote(error))
+            return
+        }
+        quoteFailure = QuoteFailure(message: ComposerMessages.quote(error), retry: retry)
+    }
+
+    /// « Réessayer »: the same quote again.
+    func retryQuote(_ retry: QuoteFailure.Retry) async {
+        switch retry {
+        case .message(let post): await quoteMessage(post: post)
+        case .selection(let post, let text, let bold, let token): await quoteSelection(post: post, text: text, bold: bold, token: token)
+        case .reply(let behavior): await requestReply(behavior)
+        }
+    }
+
     /// Said when a composer opened while the reply was being prepared (#1190).
     static let replyDropped = "Réponse abandonnée : un autre message est en cours d’écriture."
 
-    /// "Citer": the message's own quote, merged into the draft. A failure opens nothing and says why.
+    /// "Citer": the message's own quote, merged into the draft. A failure opens nothing, says why and offers « Réessayer ».
     func quoteMessage(post: Int) async {
         guard composerSlotIsFree, let quoting, replyTarget != nil, let actions = actions(of: post) else { return }
         isLoadingQuote = true
@@ -61,7 +86,7 @@ extension TopicReaderModel {
             let text = try await quoting.quote(actions, servedAt: page?.pageURL)
             hand(ReplyRequest(quote: ReplyQuote(text: text, release: await currentRelease())))
         } catch {
-            showMenuFeedback(ComposerMessages.quote(error))
+            show(error, retry: .message(post: post))
         }
     }
 
@@ -77,7 +102,7 @@ extension TopicReaderModel {
             let narrowed = QuoteSelectionFormatter.format(prefill, selection: text, bold: bold)
             hand(ReplyRequest(quote: ReplyQuote(text: narrowed, release: await currentRelease())))
         } catch {
-            showMenuFeedback(ComposerMessages.quote(error))
+            show(error, retry: .selection(post: post, text: text, bold: bold, token: token))
         }
     }
 

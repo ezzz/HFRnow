@@ -54,8 +54,9 @@ at `21173e7` (LESSONS: cite the revision with every line range).
 ## Behaviour
 
 **"Citer"** (`.quote` handler). `QuoteFlow.quote` fetches the message's quote link in the current account's session; the prefill
-(HFR's own `[quotemsg=…]` block) is merged into the topic's draft when the composer opens. A failure opens nothing and says why
-(`ComposerMessages.quote`). The selection is not changed by the quote itself; see Release.
+(HFR's own `[quotemsg=…]` block) is merged into the topic's draft when the composer opens. A failure opens nothing and shows
+legacy's alert, « Citation impossible » with the reason (`ComposerMessages.quote`), « Réessayer » and « OK »
+(`MessagesView.swift:5511-5520` @ 87fe0d1c, #1722). The selection is not changed by the quote itself; see Release.
 
 **"Citer ☐/☑"** (`.quoteSelection` handler). Toggles the message in the topic's selection cookie (LOT-042; an exact-match
 selection, one cookie per topic). The session is an actor, so the menu reads the selection again before it opens
@@ -66,8 +67,10 @@ requested.
 `quick` and `forum` call `requestReply()`: with no selection the composer opens on the draft as it is; with one,
 `QuoteFlow.multiQuote` fetches the topic's reply form with the selection (cookie) and its prefill, blocks in topic order
 (`MultiQuoteOrder`), is merged into the draft. If that fails the composer still opens, without the quotes, with the reason in the
-feedback banner and the selection kept: a quote never blocks a reply.
-The two modes do not differ yet. Legacy's `forum` replaced the draft with what HFR serves (archiving the old draft in a store
+feedback banner and the selection kept: a quote never blocks a reply. In `forum` mode and from the « … » menu, where legacy fetches
+HFR's form first (`MessagesView.swift:4252-4262`, `:5587-5589` @ 87fe0d1c), a failed fetch opens nothing and shows legacy's alert,
+« Réponse impossible » with « Réessayer » and « OK » (#1722).
+Otherwise the two modes do not differ yet. Legacy's `forum` replaced the draft with what HFR serves (archiving the old draft in a store
 SwiftHFR does not have); replacing a draft silently is data loss, so both merge. **Open question for the operator:** keep the two
 values as one behaviour, or give `forum` a real difference (for instance "start from an empty draft, keep the old one").
 
