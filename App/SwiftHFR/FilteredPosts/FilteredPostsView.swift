@@ -166,8 +166,12 @@ struct FilteredPostsView: View {
             controller?.resume()
             controller?.show(document)
         }
-        // Only a new page of posts reloads the document: marking the topic finished keeps the scroll position.
-        .onChange(of: model.result?.page, initial: true) { _, _ in show(model.result) }
+        // Only a new page of posts reloads the document: marking the topic finished keeps the scroll position, and so does coming back
+        // from a linked reader, should `initial` run again then (#1701).
+        .onChange(of: model.result?.page, initial: true) { _, _ in
+            guard let result = model.result, !(menus?.hasDrawn(result) ?? false) else { return }
+            show(result)
+        }
         .onDisappear {
             // The viewer or a linked reader covers this screen: the page stays as it is, or its pending pictures would turn into links.
             guard viewer == nil, model.linkedReader == nil else { return }

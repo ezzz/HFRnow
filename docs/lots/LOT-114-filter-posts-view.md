@@ -42,7 +42,7 @@ Read-only, `2440d79`.
 
 ## Pending
 - **Allowlist source:** since LOT-117 the app reads the stored lists through `PseudoListsSnapshot` (one `PseudoListStore` over `Application Support/PseudoLists/lists.json`): `AppEnvironment` passes `FilteredPostsServices.live(allowlist:)` the allowlist minus the blocklist (`PseudoLists.allowlistWithoutBlocked`) and a `prepare` hook that refreshes the snapshot at the start of every run (`FilteredPostsModel.read`), since a run can start from a topic list row with no reader load before it. The lists are empty until LOT-118 (editors) or LOT-067 (import) write them.
-- **Links inside the filtered view**: a topic link opens a reader pushed in the sheet (#1701), where legacy pushes it on the list's stack; a profile link and every web link open in the in-app or default browser (setting `open_links_in_default_browser`), where legacy opens the profile in the app.
+- **Links inside the filtered view**: a topic link opens a reader pushed in the sheet (#1701), where legacy pushes it on the list's stack; a profile link and every web link open in the in-app or default browser (setting `open_links_in_default_browser`); legacy hands every `/hfr/…` link, a profile's included, to `openInternalTopic` (`Common.swift:2560-2567` @ 87fe0d1c).
 - **Dynamic Type XL, light/dark, iPad layouts:** Mac check (see the PR).
 
 ## Fixtures

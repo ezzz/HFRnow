@@ -1,7 +1,9 @@
 import Foundation
 import HFRClient
 import HFRModels
+import HFRNetwork
 import HFRParsing
+import HFRStorage
 @testable import SwiftHFR
 import Testing
 
@@ -78,6 +80,20 @@ struct FilteredPostsLinkTests {
         #expect(model.linkedReader == nil && model.result?.count == 2)
     }
 
+    /// What decides that the sheet coming back from the reader keeps its document: the batch it drew, not another one.
+    @Test func theBatchDrawnIsNotDrawnAgain() async throws {
+        let result = try #require(await shown().result)
+        let menus = FilteredPostsMenuModel(services: filteredPostsReaderServices(), copy: { _ in }, openMail: { _ in })
+        #expect(!menus.hasDrawn(result))
+        _ = menus.document(for: result, token: 1, keepsScrollPosition: false)
+        #expect(menus.hasDrawn(result))
+        #expect(menus.hasDrawn(result.markingFinished()), "finished is no new page")
+        let next = try await FilteredPostsModel.result(
+            of: filteredBatch(start: 6, end: 6), topic: filterTopic, title: "Sujet", normalizer: PassNormalizer()
+        )
+        #expect(!menus.hasDrawn(next))
+    }
+
     @Test(arguments: ["https://example.org/page", "https://forum.hardware.fr/hfr/profil-1234.htm"])
     func anythingButATopicIsLeftToTheBrowser(link: String) async throws {
         let model = await shown()
@@ -93,4 +109,14 @@ struct FilteredPostsLinkTests {
         model.closeResult()
         #expect(model.linkedReader == nil && model.result == nil)
     }
+}
+
+/// Reader services with no network behind them.
+@MainActor
+func filteredPostsReaderServices() -> ReaderServices {
+    ReaderServices(
+        imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
+        settings: .live(store: InMemorySettingsStore(), pseudo: nil, pseudoLists: { PseudoLists() }),
+        profiles: FakeUserProfiles([])
+    )
 }
