@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1147: which column of the split root has the account button (legacy `MainWindow.swift:1876-1904`, `:1932-2010` @ 87fe0d1c).
+/// #1147: which column of the split root has the account button (legacy `MainWindow.swift:1876-1904`, `:1927-1992` @ 87fe0d1c).
 struct SidebarAccountMenuTests {
     @Test func theThreeForumListsHaveIt() {
         #expect(SidebarAccountMenu.isOnListColumn(of: .tab(.categories)))

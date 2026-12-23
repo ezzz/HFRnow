@@ -1,6 +1,6 @@
 import Foundation
 
-// Port of HFRswift/Swift/MainWindow.swift (`iPadSidebarNavigationList` `:1876-1904`, `selectedIPadListContent` `:1932-2010`) @ 87fe0d1c.
+// Port of HFRswift/Swift/MainWindow.swift (`iPadSidebarNavigationList` `:1876-1904`, `selectedIPadListContent` `:1927-1992`) @ 87fe0d1c.
 // Differences: none (#1147).
 /// Where the split root's account button is: on the list column, never on the sidebar, as legacy.
 enum SidebarAccountMenu {
