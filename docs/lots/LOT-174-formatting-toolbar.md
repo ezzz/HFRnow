@@ -126,8 +126,7 @@ inside the card above the text, the two pills just under the editor so they move
   option off) keeps its paddings.
 - ~~**Image chips.**~~ (*removed by #1942, parity reset #1911*): an image the panel inserts is its BBCode snippet in the
   text only, at the caret, as legacy (`AnswerView.swift:646-676` @ `87fe0d1c`); no thumbnail or ✕ shows above the text.
-- Swipe-down keeps LOT-084's rule (blocked while there is text or a send runs); dismissal saving the draft is #429 (UXD-15), not
-  changed here.
+- Swipe-down keeps LOT-084's rule (blocked while a send runs or after an unconfirmed one since #1943; it keeps the text as the draft, UXD-15).
 
 **Decisions** (operator, 2026-11-10 and 2026-11-11, on #653 and #749):
 1. Legacy's drafts button (`tray`, archived drafts per topic) belongs to LOT-101

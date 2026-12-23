@@ -232,9 +232,9 @@ struct NewTopicComposerTests {
         let first = composer(scripted(), drafts: drafts)
         await first.start()
         first.update(subject: "Sujet gardé")
-        #expect(first.closeNeedsChoice)
+        #expect(first.keepsDraft)
         first.update(text: "Texte gardé")
-        await first.keepDraftAndClose()
+        await first.requestClose()
         #expect(first.closeReason == .keptDraft)
         let again = composer(scripted(), drafts: drafts)
         await again.start()
@@ -249,14 +249,16 @@ struct NewTopicComposerTests {
         #expect(elsewhere.subject.isEmpty)
     }
 
-    @Test func aSubjectAloneIsADraftAndDiscardingRemovesIt() async {
+    @Test func aSubjectAloneIsADraftAndEmptyingItRemovesIt() async {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let model = composer(scripted(), drafts: drafts)
         await model.start()
         model.update(subject: "Seulement un sujet")
         await model.flushDraft()
         #expect(await drafts.draft(for: newTopicTarget.draftContext, account: ComposerFixture.account)?.subject == "Seulement un sujet")
-        await model.discardDraftAndClose()
+        model.update(subject: "")
+        await model.requestClose()
+        #expect(model.closeReason == .discardedDraft)
         #expect(await drafts.draft(for: newTopicTarget.draftContext, account: ComposerFixture.account) == nil)
     }
 }

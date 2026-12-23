@@ -24,12 +24,12 @@ final class ReplyComposerModel: Identifiable {
         case sent(PostingResult)
         /// Closed with the text kept as the topic's draft.
         case keptDraft
-        /// Closed with the draft deleted.
+        /// Closed on an emptied text: the draft was removed.
         case discardedDraft
         /// The write may have been posted (`unconfirmed`): the reader shows the topic's last page, the Messages list reloads;
-        /// the draft is kept when the store accepts it (not after `closeWithoutSaving`).
+        /// the draft is kept when the store accepts it.
         case checkTopic
-        /// Closed while the draft store refused writes: nothing was written, a stored draft is left as it was.
+        /// Closed while the draft store refused the write: the text was not kept.
         case closedWithoutSaving
     }
 
@@ -52,7 +52,7 @@ final class ReplyComposerModel: Identifiable {
     /// The draft could not be read or written; the text on screen is still there.
     private(set) var draftWarning: String?
     /// Undecodable drafts were set aside by the store (#1182): said in the first sheet that opens, for as long as it is open.
-    /// Not a failure: it does not offer « Fermer sans enregistrer » and a working save does not clear it.
+    /// Not a failure: a working save does not clear it.
     private(set) var draftsNotice: String?
     /// Replies set aside in this topic (LOT-101), newest first; empty for every other composer. Read when the sheet opens and
     /// after each change made here.
@@ -65,8 +65,6 @@ final class ReplyComposerModel: Identifiable {
     var isMovingDrafts = false
     /// Set once the sheet must close.
     private(set) var closeReason: CloseReason?
-    /// Cancel was tapped with text: the sheet asks whether to keep the draft.
-    var isAskingClose = false
     /// What "Annuler" and "Rétablir" go back to (#653); the text the sheet opened with is no step.
     private(set) var history = ComposerHistory()
 
@@ -120,10 +118,6 @@ final class ReplyComposerModel: Identifiable {
     var picker = NewTopicSubcategories()
     /// The poll the message adds (LOT-100) and whether the form allows one.
     var poll = ComposerPoll()
-
-    /// The draft store refused a write or cannot be read (`draftWarning`): keep, discard and Cancel on an emptied text all
-    /// write, so the sheet offers this exit instead of trapping the user.
-    var canCloseWithoutSaving: Bool { draftWarning != nil && closeReason == nil && !isSending && !isClosing }
 
     /// Reads the topic's draft once; the editor shows it.
     func start() async {
@@ -253,56 +247,27 @@ final class ReplyComposerModel: Identifiable {
         }
     }
 
-    /// Cancel: asks keep or discard when there is text; with none, deletes the draft (an emptied text means no draft) and
-    /// closes. Before the draft was read nothing is written, so a stored draft is never lost unseen.
+    /// « Fermer »: closes with no question and keeps the text as the draft, as legacy does on dismiss (`AnswerView.swift:603-619`,
+    /// `ReplyDraftStore.saveActiveText` `:166-189` @ 87fe0d1c, #1943); an emptied text removes the draft, as legacy's blank one.
+    /// Before the draft was read nothing is written, so a stored draft is never lost unseen. A store that refuses the write
+    /// does not hold the sheet open (the warning already said the text would not be kept): it closes as `.closedWithoutSaving`,
+    /// or `.checkTopic` after an unconfirmed send, so the reader shows where the reply may be.
     func requestClose() async {
         guard closeReason == nil, !isSending, !isClosing else { return }
-        if !hasRestored {
+        guard hasRestored else {
             closeReason = .keptDraft
-        } else if closeNeedsChoice {
-            isAskingClose = true
-        } else {
-            await discardDraftAndClose()
+            return
         }
-    }
-
-    /// Closes and keeps the text as the topic's draft. When the draft cannot be written the sheet stays open with the
-    /// warning and its `closeWithoutSaving` exit: closing here would lose the text the user chose to keep.
-    func keepDraftAndClose() async {
-        guard closeReason == nil, !isSending, !isClosing else { return }
         isClosing = true
         guard await saveNow() else {
-            isClosing = false
+            closeReason = mayHavePosted ? .checkTopic : .closedWithoutSaving
             return
         }
-        closeReason = .keptDraft
-    }
-
-    /// Closes and deletes the topic's draft. When it cannot be deleted the sheet stays open with the warning and its
-    /// `closeWithoutSaving` exit: closing here would bring back the draft the user deleted at the next reply.
-    func discardDraftAndClose() async {
-        guard closeReason == nil, !isSending, !isClosing else { return }
-        isClosing = true
-        guard await discardDraft() else {
-            isClosing = false
-            return
-        }
-        closeReason = .discardedDraft
-    }
-
-    /// Closes without writing the draft, as the warning says, while the store refuses writes. The pending autosave is
-    /// cancelled, so nothing is written after the choice. The store is not reloaded: a read that works again would let
-    /// a later write replace a stored draft the editor never showed. After an unconfirmed send it closes as `.checkTopic`:
-    /// the reply may be on the last page and the text is gone, so the reader must show it before the user types it again.
-    func closeWithoutSaving() async {
-        guard canCloseWithoutSaving else { return }
-        isClosing = true
-        await settleAutosave()
-        closeReason = mayHavePosted ? .checkTopic : .closedWithoutSaving
+        closeReason = keepsDraft ? .keptDraft : .discardedDraft
     }
 
     /// After an unconfirmed send: closes with the draft kept, so the user can look at the topic before sending again.
-    /// Stays open, like `keepDraftAndClose`, when the draft cannot be written.
+    /// Stays open with the warning when the draft cannot be written (« Fermer » then closes all the same).
     func checkTopic() async {
         guard mayHavePosted, closeReason == nil, !isSending, !isClosing else { return }
         isClosing = true
@@ -311,6 +276,19 @@ final class ReplyComposerModel: Identifiable {
             return
         }
         closeReason = .checkTopic
+    }
+
+    /// Cancels the pending autosave and waits for a write already running, then deletes the draft (after a confirmed send).
+    /// Waiting matters: a save landing after the discard would bring the draft back.
+    private func discardDraft() async -> Bool {
+        await settleAutosave()
+        do {
+            try await services.drafts.discard(for: target.draftContext, account: services.account)
+            return true
+        } catch {
+            draftWarning = Self.draftWarning(for: error)
+            return false
+        }
     }
 
     /// Writes the pending draft now (the app goes to the background, the sheet goes away without a choice). Does nothing
@@ -358,19 +336,6 @@ final class ReplyComposerModel: Identifiable {
     private func saveNow() async -> Bool {
         await settleAutosave()
         return await persist()
-    }
-
-    /// Cancels the pending autosave and waits for a write already running, then deletes the draft. Waiting matters: a
-    /// save landing after the discard would bring the draft back.
-    private func discardDraft() async -> Bool {
-        await settleAutosave()
-        do {
-            try await services.drafts.discard(for: target.draftContext, account: services.account)
-            return true
-        } catch {
-            draftWarning = Self.draftWarning(for: error)
-            return false
-        }
     }
 
     func settleAutosave() async {

@@ -252,11 +252,11 @@ struct EditComposerTests {
         #expect(poster.calls.count == 1)
     }
 
-    /// Nothing changed: closing asks nothing and stores nothing.
+    /// Nothing changed: closing stores nothing.
     @Test func closingAnUntouchedEditLeavesNoDraft() async throws {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let model = try await composer(EditCapture.laterPostForm, poster: ScriptedPoster([]), drafts: drafts)
-        #expect(!model.closeNeedsChoice)
+        #expect(!model.keepsDraft)
         await model.requestClose()
         #expect(model.closeReason == .discardedDraft)
         #expect(try await stored(drafts) == nil)
@@ -268,8 +268,8 @@ struct EditComposerTests {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let model = try await composer(EditCapture.laterPostForm, poster: ScriptedPoster([]), drafts: drafts)
         model.update(text: "corrigé")
-        #expect(model.closeNeedsChoice)
-        await model.keepDraftAndClose()
+        #expect(model.keepsDraft)
+        await model.requestClose()
         #expect(model.closeReason == .keptDraft)
         #expect(try await stored(drafts)?.text == "corrigé")
         #expect(await ComposerFixture.storedText(drafts) == nil)

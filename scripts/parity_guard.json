@@ -881,6 +881,20 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1943,
+      "reason": "Parity reset (#1911): legacy @ 87fe0d1c keeps the composer's text as the active draft on dismiss with no question (AnswerView.swift:603-619, ReplyDraftStore.saveActiveText :166-189); the « Garder ce texte ? » close prompt and the « Fermer sans enregistrer » exit are gone. Draft storage stays.",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(isAskingClose|keepDraftAndClose|discardDraftAndClose|closeWithoutSaving|canCloseWithoutSaving|closeNeedsChoice|keepDraftNote)\\b|\"Garder ce texte \\?\"|\"Garder le brouillon\"|\"Supprimer le brouillon\"|\"Fermer sans enregistrer\"",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
