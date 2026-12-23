@@ -39,7 +39,7 @@ final class AccountsModel {
     /// whether the account is signed in (#1195).
     private(set) var currentSessionChanges = 0
 
-    @ObservationIgnored let store: any CredentialStore // internal for AccountsModel+Erase.swift (LOT-157)
+    @ObservationIgnored private let store: any CredentialStore
     @ObservationIgnored private let loginService: any AccountLoggingIn
     @ObservationIgnored private let checker: any SessionChecking
     @ObservationIgnored private let avatars: any AvatarLoading

@@ -1654,7 +1654,7 @@
 {
 "lot": "LOT-157",
 "star": false,
-"scope": "Account deletion screen (HFR procedure) and local data wipe",
+"scope": "« Supprimer mon compte »: deletion request by mail",
 "module": "App",
 "diff": "easy",
 "model": "Opus → Fable",

@@ -1039,6 +1039,24 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1726,
+      "reason": "« Supprimer mon compte » is legacy's mail to HFR (HFRswift/Swift/PlusTab.swift:55-107, 139-181 @ 87fe0d1c), opened at once on iPhone and from « Préparer la demande » in the sidebar: no « Données personnelles » link and no erase of an account's data on this device (legacy has no wipe). The accounts erased by earlier builds are still skipped by the legacy import (KeychainErasedAccountStore)",
+      "paths": [
+        "App/SwiftHFR/Accounts/AccountDataEraser.swift",
+        "App/SwiftHFR/Accounts/AccountDeletionModel.swift",
+        "App/SwiftHFR/Accounts/AccountsModel+Erase.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(AccountDeletionModel|AccountDataEraser|AccountDataKind|removeStoreItemIfEmpty)\\b|Ouvrir la page Données personnelles|Effacer les données",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

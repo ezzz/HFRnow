@@ -7,6 +7,7 @@ import SwiftUI
 struct PlusView: View {
     let model: RootModel
     @State private var titleVisibility = TitleVisibility()
+    @State private var accountDeletion = AccountDeletionRequest()
 
     var body: some View {
         // A row sets `model.plusEntry` and the tab's stack opens it (RootTabsView), so the open entry is the one selection
@@ -17,7 +18,8 @@ struct PlusView: View {
                 ScreenLargeTitle(title: "Plus", visibility: titleVisibility)
                 ForEach(PlusEntry.allCases, id: \.self) { entry in
                     Button {
-                        model.plusEntry = entry
+                        // « Supprimer mon compte » opens the mail at once, no screen (`PlusTab.swift:55-60` @ 87fe0d1c, #1726).
+                        if entry == .deleteAccount { accountDeletion.prepare() } else { model.plusEntry = entry }
                     } label: {
                         HStack {
                             Label(entry.title, systemImage: entry.symbol)
@@ -38,6 +40,7 @@ struct PlusView: View {
         .listLook()
         .screenTitle("Plus", style: .largeThenInline, visibility: titleVisibility)
         .accountMenuToolbarItem()
+        .accountDeletionMail(accountDeletion, unavailableMessage: "Aucun compte mail n'est configuré sur cet iPhone.")
     }
 }
 

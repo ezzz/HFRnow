@@ -570,11 +570,6 @@
   "summary": "Catégories : liste plate avec icônes et « N sous-forums », filtre Tous / Favoris / Suivis / Lus mémorisé ; un titre de catégorie dans Favoris l'ouvre sur Favoris. Écarts voulus : filtre désactivé sur un sous-forum (le lien n'a pas d'identifiant, legacy perdait le sous-forum), choix mémorisé conservé hors connexion, « 1 sous-forum » au singulier."
  },
  {
-  "id": 745,
-  "section": "UX",
-  "summary": "« Supprimer mon compte » ouvre un écran : le compte appartient à HFR, lien vers sa page « Données personnelles » (plus de mail ni d’adresse dans l’app), et effacement des données d’un compte sur l’appareil."
- },
- {
   "id": 749,
   "section": "UX",
   "summary": "Sur iPhone, l'éditeur de réponse est une carte posée sur le clavier, qui grandit avec le texte : le sujet reste visible et défilable au-dessus, avec un bouton plein écran et les images insérées en vignettes ; la barre de contrôle de l'app d'origine revient (vider le texte, annuler, rétablir, smileys, image, Aa pour les styles)."
