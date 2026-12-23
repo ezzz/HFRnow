@@ -1,7 +1,8 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (body: `ReplyTextEditor` in `composerEditorStyle`, `:470-482`, `:1748-1760`) @ 87fe0d1c.
-// Difference: SwiftUI's `TextEditor` (LOT-084), which refuses keyboard emoji after the fact (#437). An inserted image is its BBCode snippet in the text only, as legacy (#1942).
+// Difference: SwiftUI's `TextEditor` (LOT-084), which refuses keyboard emoji after the fact (#437). An inserted image is
+// its BBCode snippet in the text only, as legacy (#1942).
 /// The composer's editor (#653): the text in a rounded glass card that fills the composer's height.
 struct ComposerEditorCard: View {
     let model: ReplyComposerModel
