@@ -5,24 +5,24 @@ import Testing
 @testable import SwiftHFR
 
 /// #645: the reader's "…" overflow reads like legacy's (`MessagesView.swift:5589-5604` @ 87fe0d1c): Rechercher, then the
-/// offline save, the post filter, and the page items last.
+/// offline save, and the page items last; no post filter (#1940).
 struct ReaderOverflowTests {
     @Test func theFullMenuEndsWithThePageItems() {
-        let all = ReaderOverflow.entries(search: true, offline: true, filter: true, pages: true)
-        #expect(all == [.search, .offline, .filter, .pages])
+        let all = ReaderOverflow.entries(search: true, offline: true, pages: true)
+        #expect(all == [.search, .offline, .pages])
     }
 
     @Test func absentEntriesLeaveTheOthersInOrder() {
-        #expect(ReaderOverflow.entries(search: false, offline: true, filter: true, pages: true) == [.offline, .filter, .pages])
-        #expect(ReaderOverflow.entries(search: true, offline: false, filter: false, pages: true) == [.search, .pages])
-        #expect(ReaderOverflow.entries(search: false, offline: false, filter: false, pages: false).isEmpty)
+        #expect(ReaderOverflow.entries(search: false, offline: true, pages: true) == [.offline, .pages])
+        #expect(ReaderOverflow.entries(search: true, offline: false, pages: true) == [.search, .pages])
+        #expect(ReaderOverflow.entries(search: false, offline: false, pages: false).isEmpty)
     }
 
     /// #1452: legacy's order, Rechercher then Répondre (`MessagesView.swift:5575-5600` @ 87fe0d1c).
     @Test func replyComesRightAfterSearch() {
-        let all = ReaderOverflow.entries(search: true, reply: true, offline: true, filter: true, pages: true)
-        #expect(all == [.search, .reply, .offline, .filter, .pages])
-        #expect(ReaderOverflow.entries(search: false, reply: true, offline: false, filter: false, pages: true) == [.reply, .pages])
+        let all = ReaderOverflow.entries(search: true, reply: true, offline: true, pages: true)
+        #expect(all == [.search, .reply, .offline, .pages])
+        #expect(ReaderOverflow.entries(search: false, reply: true, offline: false, pages: true) == [.reply, .pages])
     }
 
     /// #1452: the bottom bar keeps the button in every mode but « Pas d'icône », so the overflow adds none there.
@@ -59,7 +59,7 @@ struct ReaderSearchLoggedOutTests {
     @Test func theEntryIsInTheMenuWithoutAnAccount() {
         #expect(offered(searcher: false))
         #expect(offered(searcher: true))
-        #expect(ReaderOverflow.entries(search: offered(), offline: false, filter: false, pages: true) == [.search, .pages])
+        #expect(ReaderOverflow.entries(search: offered(), offline: false, pages: true) == [.search, .pages])
     }
 
     @Test func theLiveAppsServicesAreNotASavedCopy() {

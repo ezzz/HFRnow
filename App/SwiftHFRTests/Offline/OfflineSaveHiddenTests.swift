@@ -18,7 +18,7 @@ struct OfflineSaveHiddenTests {
         let entries = ReaderOverflow.entries(
             search: true,
             offline: ReaderOfflineSave.isOffered(hasSaver: true, isPrivate: false, hasPage: true, suspended: false),
-            filter: true, pages: true
+            pages: true
         )
         #expect(!entries.contains(.offline))
     }

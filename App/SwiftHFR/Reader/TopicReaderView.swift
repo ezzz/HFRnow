@@ -17,14 +17,8 @@ struct TopicReaderView: View {
     let services: ReaderServices
     /// The current account's composer; nil when logged out.
     var composer: ComposerServices?
-    /// Starts the post filter on this topic (LOT-114); nil hides the menu entry.
-    var onFilterPosts: (() -> Void)?
-    /// A filter run is reading pages: the menu entry is disabled meanwhile.
-    var filterIsBusy = false
     /// Told how "Marquer comme non lu" ended (LOT-127): the conversation's list; nil when no list hosts this reader.
     var onMarkUnread: MarkUnreadHost?
-    /// The post filter of the readers outside Catégories and Favoris (#1554); a host's own `onFilterPosts` wins.
-    @Environment(\.readerFiltering) private var readerFiltering
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
@@ -163,14 +157,6 @@ struct TopicReaderView: View {
         }
     }
 
-    /// « Filtrer les posts »: the host's own start, else the root's filter on the page shown (#1554); nil hides the entry.
-    private var filterAction: (() -> Void)? {
-        ReaderFilterEntry.action(
-            explicit: onFilterPosts, fallback: services.isSavedCopy ? nil : readerFiltering, page: model.page,
-            isPrivateConversation: model.isPrivateConversation
-        )
-    }
-
     /// The "…" overflow, in legacy's order (#645): see `ReaderOverflowToolbar`. None under an open composer (#653).
     @ToolbarContentBuilder
     private var overflowToolbar: some ToolbarContent {
@@ -183,7 +169,6 @@ struct TopicReaderView: View {
                 search: ReaderSearchFlow.isOffered(model: model, composer: composer, services: services),
                 reply: reply.offered,
                 offline: ReaderOfflineSave.isOffered(model: model, saver: saver),
-                filter: filterAction != nil && offered,
                 pages: pages && offered),
             search: {
                 switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
@@ -194,8 +179,6 @@ struct TopicReaderView: View {
             },
             reply: reply,
             offline: AnyView(Group { if let saver, let page { ReaderOfflineMenuItems(saver: saver, model: model, page: page) } }),
-            filter: { filterAction?() },
-            filterIsBusy: ReaderFilterEntry.isBusy(explicit: onFilterPosts, explicitBusy: filterIsBusy, fallback: readerFiltering),
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
             }))

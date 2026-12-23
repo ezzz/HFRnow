@@ -24,13 +24,13 @@ Read-only, `2440d79`.
 
 ## Behaviour
 - **`FilteredPostsModel`** (`@Observable @MainActor`, one per `NavigationModel`, so a run survives a change of column) drives everything; `FilteredPostsSource` (protocol, live: `FilteredPostsFlow`) reads the pages, cookie-less (LOT-093: no read flag moves, E25).
-- **Entries:** long press on a favourites row (`TopicListView`, source `.favorites` only, as legacy) and the reader's menu (`secondaryAction`, any topic that names a `TopicID`). Both call `start(opening:)`: start page = the row's resume page, `after` = the message of its resume link (`#t<id>`), as legacy. A `numreponse` link names no page (issue #106): the row's `currentPage` is used and its message is `after`.
+- **Entry:** long press on a favourites row (`TopicListView`, source `.favorites` only, as legacy, `Favorites.swift:1169-1176` @ 87fe0d1c); the reader's menu entry was removed by #1940 (parity reset #1911). It calls `start(opening:)`: start page = the row's resume page, `after` = the message of its resume link (`#t<id>`), as legacy. A `numreponse` link names no page (issue #106): the row's `currentPage` is used and its message is `after`.
 - **Run:** banner "N posts \| page X/Y" with "Annuler" (bottom inset of the split view). One run at a time. Cancelling shows nothing and no error. Nothing kept: the banner says "Aucun post n'a été trouvé" for 3 s ("OK" dismisses). A failure is an alert "Filtre impossible" with a French sentence per `FilteredPostsError`.
 - **Result:** a sheet with the kept posts of the batch in the reader's web view (same document builder, normalizer and image policy, so the settings of LOT-106/107 apply), title = the topic, subtitle "N posts \| A à B". Read-only: no reply, no page bar.
 - **"Résultats suivants":** reads from `endPage + 1` and **replaces** the batch (legacy). The button says what it does ("Lit les pages suivantes à partir de la page N et affiche les prochains posts retenus."). While it runs the bar shows "Filtrage des pages suivantes…" with "Annuler"; **cancelling or failing leaves the batch shown** and the button usable. A batch that keeps nothing marks the topic finished ("Aucun autre post trouvé", the button is replaced by "Fin du sujet"). `isFinished` from the engine also ends it.
 - **Settings** ("Filtrer les posts" section of Réglages): minimum quotes (legacy choices plus a migrated stored value), "Inclure les pseudos whitelistés". Read when a run starts, so a change applies to the next run. Keys and shapes are legacy's (`filter_posts_min_quotes`, `filter_posts_quotes` `wl_pseudo` / `pseudo`).
 
-- **Where the reader entry starts:** both entries start from the topic row's resume position (page and message of its flag link), as legacy's favourites entry. Started from the reader after reading further, it lists again what lies between the resume position and the page on screen; starting from the page on screen is an option for the Mac check.
+- **Where it starts:** from the topic row's resume position (page and message of its flag link), as legacy's favourites entry.
 - **Links in kept messages** are resolved against the forum root, not the page they came from (the batch spans pages); a fragment-only link is not followed from the sheet anyway.
 - **Off the main actor:** the normalisation of the kept messages (up to 40) runs in a `@concurrent` function.
 
@@ -48,6 +48,6 @@ Read-only, `2440d79`.
 None: the model is tested with a scripted `FilteredPostsSource`; the engine reads are LOT-093's fixtures.
 
 ## Intentional differences from legacy
-1. The result is a sheet, not a pushed screen; the reader menu entry is new (the issue asks for it; legacy had the favourites menu only).
+1. The result is a sheet, not a pushed screen.
 2. "Résultats suivants" can be cancelled and explains itself (acceptance criteria of #205).
 3. Page 1's opening post, long pseudos and `after` by number: LOT-093's differences apply.
