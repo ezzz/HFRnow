@@ -17,7 +17,7 @@ struct PagerPageMenu: Equatable {
     }
 
     /// The page picker is offered when there is another page to go to.
-    var canChoosePage: Bool { total > 1 || !isExact }
+    var offersPicker: Bool { total > 1 || !isExact }
 
     /// « n / m » (« m+ » on a lower bound), legacy's pager text (`MainWindow.swift:1044-1049` @ 87fe0d1c).
     var label: String { fraction }
@@ -49,7 +49,7 @@ struct PagerPageButton: View {
 
     var body: some View {
         let menu = PagerPageMenu(current: current, total: total, isExact: isExact)
-        if let onJump, menu.canChoosePage {
+        if let onJump, menu.offersPicker {
             Button { isPicking = true } label: { label(menu) }
                 .buttonStyle(.plain)
                 .disabled(isLoading)
