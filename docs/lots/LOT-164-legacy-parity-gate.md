@@ -56,10 +56,10 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
 | [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
-| [Composer](#composer) | 59 | 33 | 20 | 6 | 0 |
+| [Composer](#composer) | 59 | 34 | 20 | 5 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 13 | 5 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 33 | 6 | 2 | 0 |
-| **Total** | **333** | **212** | **84** | **35** | **2** |
+| **Total** | **333** | **213** | **84** | **34** | **2** |
 
 ### Issues opened by this gate
 
@@ -87,7 +87,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1719](https://github.com/ezzz/HFRnow/issues/1719) Image viewer: double-tap zoom checked by hand and by a test | LP-175 | ready |
 | [#1720](https://github.com/ezzz/HFRnow/issues/1720) Composer: live « N/70 » subject counter | LP-271 | ready |
 | [#1721](https://github.com/ezzz/HFRnow/issues/1721) Composer: header titles as legacy | LP-220 | ready |
-| [#1722](https://github.com/ezzz/HFRnow/issues/1722) Reader: « Réessayer » after a failed quote | LP-261 | ready |
+| [#1722](https://github.com/ezzz/HFRnow/issues/1722) Reader: « Réessayer » after a failed quote | LP-261 | done (PR #2001) |
 
 Missing rows already tracked before this gate: #430, #1449, #1309 (needs decision: LP-068, LP-285, LP-286), #675 and #1685, #677, #1682, #534, #678, #491, #111 (capture), #684, #676.
 
@@ -463,7 +463,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-258 | A posted reply removes the picked archived draft | AnswerView.swift:1509-1513 | GAP-093 | ReplyComposerModel+Posting | ported | ArchivedDraftsTests/aConfirmedReplyRemovesThePickedDraftButNotTheOthers, aFailedSendKeepsThePickedDraftInTheArchive |
 | LP-259 | Quote/forum reply replaces the composer text and archives the previous draft | MessagesView.swift:4365-4381 | GAP-093, GAP-081 | QuoteDraftMerger | intentional difference | GAP-093: a quote merges into the draft, so nothing is archived (LOT-101). ReplyComposerQuoteTests/aQuoteGoesAfterTheRestoredDraftWithABlankLine; QuoteDraftMergerTests/aWrittenDraftKeepsItsTextAndGetsTheQuoteAfterABlankLine |
 | LP-260 | Multi-quote toggle "Citer ☐/☑" feeding the forum reply | MessagesView.swift:111-135, 2126-2135, 2405-2430 | GAP-083 | TopicReaderModel.toggleQuoteSelection, QuoteDraftMerger | intentional difference | GAP-083 UX change (tray with count, topic order, released only after a confirmed send). TopicReaderQuoteTests/theToggleSelectsThenUnselectsAndShowsItsStateInTheMenu; ReplyComposerQuoteTests/theSelectionIsReleasedOnlyAfterHFRConfirmedTheReply; PostingCaptureTests/multiQuote |
-| LP-261 | Prefill failure alert with « Réessayer » and « OK » (quote / forum reply; edit) | MessagesView.swift:5511-5520, 4352-4360 | GAP-081 | TopicReaderModel+Quote (menu feedback), ComposerMessages.quote | missing | Edit: `MessageWriteModelTests/aFailedReadOpensNothingAndOffersToReadAgain`. Quote: explained (`TopicReaderQuoteTests/aFailedQuoteOpensNothingAndSaysWhy`) but no « Réessayer ». Opened: #1722 |
+| LP-261 | Prefill failure alert with « Réessayer » and « OK » (quote / forum reply; edit) | MessagesView.swift:5511-5520, 4352-4360 | GAP-081 | TopicReaderModel.quoteFailure, ReaderReplyFlow (quote, forum reply); MessageWriteModel (edit) | ported | Legacy's titles, reason, « Réessayer » and « OK »; a selection quote is retried with its selection. QuoteRetryTests; TopicReaderQuoteTests/aFailedQuoteOpensNothingAndSaysWhy; edit: MessageWriteModelTests/aFailedReadOpensNothingAndOffersToReadAgain (#1722, PR #2001) |
 | LP-262 | "Éditer" own message: composer prefilled from the edit form, no draft | MessagesView.swift:4299-4306, 4325-4363 | GAP-096 | EditTarget, ReplyComposerModel (.edit) | intentional difference | GAP-096 ported with changes: a draft per message. EditComposerTests/anEditOpensOnTheServedTextAndSendsTheNewOne, aChangedEditIsKeptPerMessage; PostingCaptureTests/edit; #557 |
 | LP-263 | Edit of the first post: subject and sub-category editable | ReplyService.swift:225-236; AnswerView.swift:832-872 | GAP-098, GAP-099 | ReplyComposerModel+Subcategories | ported | EditComposerTests/aFirstPostSendsItsTitleAndSubcategory, aPrivateFirstPostSendsItsTitleAlone; PostingEditDeleteTests/firstPostEditChangesTitleAndSubcategory |
 | LP-264 | After an edit: toast and reload at the edited message | MessagesView.swift:5102-5118, 5176-5193 | GAP-096 | TopicReaderModel write follow-up | ported | TopicReaderWriteFollowUpTests/aConfirmedEditShowsTheEditedTextAtTheMessage; MessageWriteModelTests/aConfirmedEditShowsHFRsSentenceAndTheMessage |
