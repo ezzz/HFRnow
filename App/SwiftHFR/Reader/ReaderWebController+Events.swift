@@ -9,7 +9,7 @@ extension ReaderWebController {
         var failed: @MainActor (Int) -> Void = { _ in }
         /// The user tapped a link.
         var link: @MainActor (URL) -> Void = { _ in }
-        /// Scrolling paused with message `post` topmost in document `token` (LOT-111, recorded as the reading position).
+        /// Scrolling paused with message `post` topmost in document `token` (LOT-111; ends `WebKitResetWatch`).
         var position: @MainActor (_ post: Int, _ token: Int) -> Void = { _, _ in }
         /// The user tapped the menu button or the author of message `post` in document `token`; `anchor` is the button's
         /// rectangle in the web view's own coordinates (nil when the page gave none).

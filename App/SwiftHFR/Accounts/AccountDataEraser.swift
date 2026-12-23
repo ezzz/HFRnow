@@ -6,8 +6,6 @@ enum AccountDataKind: CaseIterable, Hashable, Sendable {
     case drafts
     /// The account's blocklist, local copy (LOT-061).
     case blocklist
-    /// Reading positions (LOT-090).
-    case readingPositions
     /// Super-favourites (LOT-064).
     case superFavorites
     /// The app's own favourite smileys (LOT-064).
@@ -22,7 +20,6 @@ enum AccountDataKind: CaseIterable, Hashable, Sendable {
         switch self {
         case .drafts: "les brouillons"
         case .blocklist: "la liste noire"
-        case .readingPositions: "les positions de lecture"
         case .superFavorites: "les super-favoris"
         case .smileyFavorites: "les smileys favoris"
         case .legacyPending: "les éléments en attente de l’ancienne app"
@@ -41,7 +38,6 @@ enum AccountDataKind: CaseIterable, Hashable, Sendable {
 struct AccountDataEraser: Sendable {
     let drafts: DraftStore
     let pseudoLists: PseudoListStore
-    let positions: ReadingPositionStore
     let superFavorites: SuperFavoritesStore
     let smileyFavorites: AppSmileyFavoritesStore
     let legacyPending: LegacyPendingStore
@@ -53,7 +49,6 @@ struct AccountDataEraser: Sendable {
     static let live = AccountDataEraser(
         drafts: ComposerServices.liveDrafts,
         pseudoLists: PseudoListsSnapshot.liveStore,
-        positions: LiveReaderPositionRecorder.store,
         superFavorites: FavoritesStores.shared.superFavorites,
         smileyFavorites: ComposerServices.liveSmileyFavorites,
         legacyPending: LegacyImportServices.livePending,
@@ -65,8 +60,6 @@ struct AccountDataEraser: Sendable {
     func accountKeys() async -> Set<String> {
         var keys = await drafts.accountKeys()
         keys.formUnion(await pseudoLists.blocklistAccountKeys())
-        // Positions are keyed by the account key since #1184; `AccountKey.make` keeps older listings safe.
-        keys.formUnion(await positions.accounts().map(AccountKey.make))
         keys.formUnion(await superFavorites.accountKeys())
         keys.formUnion(await smileyFavorites.accountKeys())
         keys.formUnion(await legacyPending.accountKeys())
@@ -101,14 +94,6 @@ struct AccountDataEraser: Sendable {
         case .blocklist:
             // An empty list removes the account's key from the document.
             _ = try await pseudoLists.replaceBlocklist(with: [], account: account)
-        case .readingPositions:
-            // The store keys positions by `AccountKey` (#1184); every spelling still listed is removed, whatever the store holds.
-            // An unreadable store lists no account: report it instead of a success.
-            if let failure = await positions.loadFailure() { throw failure }
-            let key = AccountKey.make(account)
-            for stored in await positions.accounts() where AccountKey.make(stored) == key {
-                _ = try await positions.removeAccount(stored)
-            }
         case .superFavorites:
             _ = try await superFavorites.replace([], account: account)
         case .smileyFavorites:

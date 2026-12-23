@@ -137,7 +137,6 @@ struct AppEnvironment {
             ),
             // HFR serves profiles to a logged-in session only (#1363, `R1363a`); without a login no request leaves.
             profiles: LiveUserProfileSource(session: session),
-            positions: LiveReaderPositionRecorder.live(account: accountName),
             flagActions: flagActions,
             pseudoLists: PseudoListManager(
                 store: PseudoListsSnapshot.liveStore, account: accountName, snapshot: lists, blocklistChanges: blocklistChanges

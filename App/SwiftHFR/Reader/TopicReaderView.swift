@@ -219,7 +219,6 @@ struct TopicReaderView: View {
             ready: { [model] token in model.documentDidBecomeReady(token: token) },
             failed: { [model] token in model.documentDidFail(token: token) },
             link: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser)) },
-            position: { [model] post, token in Task { await model.recordPosition(post: post, token: token) } },
             menu: { [model] post, source, anchor, token in
                 Task { await model.openMenu(post: post, source: source, anchor: anchor, token: token) }
             },
@@ -249,7 +248,7 @@ struct TopicReaderView: View {
             }
         )
         ReaderRefresh.wirePageEnd(of: controller, model: model, atPageEnd: $atPageEnd)
-        model.adopt(services, composer: composer)
+        model.legacyDrafts = composer?.legacyDrafts
         controller.offersSelectionQuote = model.offersSelectionQuote
         controller.ignoresPageTaps = model.suspendsPageInteractions
         self.controller = controller

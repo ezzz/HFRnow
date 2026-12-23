@@ -83,17 +83,4 @@ struct QuotingMessagesViewTests {
         await model.showLatestPost()
         #expect(pages.requests.last?.source == .topic(readerTopic))
     }
-
-    /// The quote view shows posts of other pages of the topic: none is recorded as where the user is reading (positions only
-    /// move forward and sync).
-    @Test func theQuoteViewRecordsNoReadingPosition() async throws {
-        let recorder = RecordingPositions()
-        let model = reader(on: ReaderTarget(source: .quotingMessages(Self.quotingLink)))
-        model.positions = recorder
-        await model.onAppear()
-        let token = try #require(model.document?.token)
-        let post = try #require(model.page?.messages.first { !$0.isContinuation }?.numreponse)
-        await model.recordPosition(post: post, token: token)
-        #expect(await recorder.records.isEmpty)
-    }
 }

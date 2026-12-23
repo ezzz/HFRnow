@@ -9,8 +9,6 @@ struct ReaderServices: Sendable {
     let settings: ReaderSettings
     /// Public profiles opened from a link (LOT-116), fetched with the account's session (#1363).
     let profiles: any UserProfileSource
-    /// Records the reading position of the current account (LOT-111); nil when logged out.
-    var positions: (any ReaderPositionRecording)?
     /// Flag writes of the current account, for "Favoris" (LOT-125) and "Marquer comme non lu" (LOT-127); nil when logged out.
     var flagActions: TopicFlagActions?
     /// The blocklist of the current account and the allowlist (LOT-118): the BL / WL menu entries, the profile buttons and the
