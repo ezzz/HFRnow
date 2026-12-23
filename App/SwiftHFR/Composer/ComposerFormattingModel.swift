@@ -129,6 +129,23 @@ final class ComposerFormattingModel {
         cursorRevision += 1
     }
 
+    /// The editor's text changed; a refused insertion leaves the caret or selection where it was, as legacy (#437).
+    func type(_ newText: String) {
+        refusedRange = composer.type(newText) ? selectedRange : nil
+    }
+
+    /// The selection before the insertion just refused: the editor moves its caret past what it inserted before it gives it back.
+    @ObservationIgnored private var refusedRange: NSRange?
+
+    /// The editor took the refused text: gives it the real text and the selection back.
+    func dropRefusedInsertion() {
+        guard let range = refusedRange else { return }
+        refusedRange = nil
+        composer.dropRefusedInsertion()
+        selectedRange = range
+        cursorRevision += 1
+    }
+
     /// Whether the buttons act (the composer can edit).
     var isEnabled: Bool { composer.canEdit }
 
