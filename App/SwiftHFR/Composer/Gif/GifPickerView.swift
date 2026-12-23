@@ -173,7 +173,8 @@ private struct GifConfirmationView: View {
                 .disabled(model.snippet(for: gif) == nil)
         }
         .padding()
-        .navigationTitle("Insérer ce GIF ?")
+        // No title of its own: legacy's confirmation (Giphy's, `showConfirmationScreen`, `AnswerView.swift:3407` @ 87fe0d1c) shows
+        // the GIF and the button only (#1958).
         .navigationBarTitleDisplayMode(.inline)
     }
 
