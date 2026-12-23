@@ -81,7 +81,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1712](https://github.com/ezzz/HFRnow/issues/1712) Launch: Favoris then the MP list loaded in the background | LP-011 | needs decision |
 | [#1713](https://github.com/ezzz/HFRnow/issues/1713) Themes: stored love and super-favourite colours | LP-337 | ready |
 | [#1715](https://github.com/ezzz/HFRnow/issues/1715) Lists: a read topic opens at its last post (legacy `TopicOpenPolicy`) | LP-072 | blocked (capture) |
-| [#1716](https://github.com/ezzz/HFRnow/issues/1716) Forum search: result row with « Dernier message correspondant » and « N pages » | LP-109 | done (PR #PRN) |
+| [#1716](https://github.com/ezzz/HFRnow/issues/1716) Forum search: result row with « Dernier message correspondant » and « N pages » | LP-109 | done (PR #2009) |
 | [#1717](https://github.com/ezzz/HFRnow/issues/1717) MP storage: an unreadable storage message turns the storage off with legacy's warning | LP-329 | ready |
 | [#1718](https://github.com/ezzz/HFRnow/issues/1718) Account menu: each account's avatar in the menu rows | LP-029 | ready |
 | [#1719](https://github.com/ezzz/HFRnow/issues/1719) Image viewer: double-tap zoom checked by hand and by a test | LP-175 | ready |
