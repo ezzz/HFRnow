@@ -35,7 +35,7 @@ struct ComposerEditorCard: View {
                 formatting.selectedRange = Self.syncedRange(newValue, current: formatting.selectedRange, in: model.text)
             }
             // A keyboard emoji was refused (#437): the editor shows it until its text changes, so it is given the real one back.
-            .onChange(of: model.refusedText) { formatting.dropRefusedInsertion() }
+            .onChange(of: model.refused) { formatting.dropRefusedInsertion() }
             .onChange(of: formatting.cursorRevision) {
                 // The edit already changed the text: place the caret where the engine says, never at the end.
                 let text = model.text

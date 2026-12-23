@@ -47,8 +47,10 @@ composer shows HFR's own sentence (`PostingError.formUnavailable(message:)`).
 legacy (`AnswerView.swift:3292-3297`, `:3367-3373` @ 87fe0d1c): typed, or pasted with other text, nothing goes in and the caret or
 selection stays. Legacy's rule is a scalar shown as an emoji by default or able to take a skin tone, so ✅ and ☝ are refused although
 HFR keeps them, and 🌶 goes in although HFR cuts the message there: the check at send catches it. The subject and recipient fields
-have no such rule, as in legacy. `TextEditor` gives the text after the change: the insertion is what the new text holds between the
-start and the end it shares with the old one.
+have no such rule, as in legacy. `TextEditor` gives the text after the change, not the insertion: a change is refused when it
+adds a keyboard emoji to the ones already there, and the selection given back is the part of the old text it replaced. The system's
+undo, which legacy does not filter, cannot be told from typing: a text the composer already had is accepted, so typing again an emoji
+just deleted, at the same place, goes in too.
 
 **Sending** (`ReplyComposerModel.send`). Refused locally, nothing requested: blank text (Send disabled) and characters
 with a scalar above U+FFFF (Q-3: HFR cuts the message at the first one and answers success, `W12`), listed in the

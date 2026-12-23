@@ -24,7 +24,7 @@ struct KeyboardEmojiHostedTests {
         try #require(model.text == "Bonjour toi")
         editor.selectedRange = NSRange(location: 7, length: 0)
         editor.insertText("✅")
-        await until { model.refusedText == nil && editor.text == "Bonjour toi" }
+        await until { model.refused == nil && editor.text == "Bonjour toi" }
         #expect(editor.text == "Bonjour toi")
         #expect(model.text == "Bonjour toi")
 
