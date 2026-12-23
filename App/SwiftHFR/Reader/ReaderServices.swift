@@ -14,6 +14,8 @@ struct ReaderServices: Sendable {
     /// The blocklist of the current account and the allowlist (LOT-118): the BL / WL menu entries, the profile buttons and the
     /// editors of Réglages edit them through it; nil in previews.
     var pseudoLists: PseudoListManager?
+    /// The app's smiley favourites of the current account, for a profile's smileys (#1704); nil when logged out.
+    var smileyFavorites: SmileyFavoritesAccess?
     /// The moderator alerts of the current account (LOT-135); nil when logged out.
     var moderatorAlerts: (any ModeratorAlerting)?
     /// « AQ » of the message menu (LOT-134); nil when logged out, in previews, or without an AQ address.

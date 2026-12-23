@@ -2,10 +2,10 @@ import HFRParsing
 import SwiftUI
 
 // Port of HFRswift/Swift/UserProfileView.swift (GAP-167: UserProfileView, UserProfileHeaderView, UserProfileQuickActionsView,
-// UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79. Differences: images
-// through the reader's cookie-less fetcher and image policy, not `AsyncImage`; no smiley favourite toggle (LOT-104); a
-// list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy
-// (#1312): the toolbar's « Actualiser » reloads, like legacy's button.
+// UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79 (the smileys' button @
+// 87fe0d1c, #1704). Differences: images through the reader's cookie-less fetcher and image policy, not `AsyncImage`; a list instead
+// of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy (#1312): the toolbar's
+// « Actualiser » reloads, like legacy's button.
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
@@ -54,7 +54,8 @@ struct UserProfileView: View {
                     }
                     if !profile.personalSmilies.isEmpty {
                         ProfileSmileysSection(
-                            smileys: profile.personalSmilies, fetcher: services.imageFetcher, generation: model.loadGeneration
+                            smileys: profile.personalSmilies, fetcher: services.imageFetcher, generation: model.loadGeneration,
+                            favorites: model.smileyFavorites
                         )
                         .densityRowMargin()
                     }
@@ -180,11 +181,12 @@ private struct ProfileFieldRow: View {
     }
 }
 
-/// The member's personal smileys with their codes.
+/// The member's personal smileys with their codes and, for a logged-in account, legacy's « Favori » / « Retirer » button.
 private struct ProfileSmileysSection: View {
     let smileys: [UserProfileSmiley]
     let fetcher: ReaderImageFetcher
     let generation: Int
+    let favorites: ProfileSmileyFavorites?
 
     var body: some View {
         ThemedSection {
@@ -197,14 +199,32 @@ private struct ProfileSmileysSection: View {
                         Text(verbatim: smiley.code)
                             .scaledFont(.caption2).monospaced().multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        if let favorites { ProfileSmileyFavoriteButton(smiley: smiley, favorites: favorites) }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
                 }
             }
+            .task(id: smileys) { await favorites?.refresh(smileys) }
         } header: {
             Text("Smilies persos (\(smileys.count))")
         }
+    }
+}
+
+/// « Favori » or « Retirer » under a smiley (legacy `UserProfileView.swift:854-861` @ 87fe0d1c).
+private struct ProfileSmileyFavoriteButton: View {
+    let smiley: UserProfileSmiley
+    let favorites: ProfileSmileyFavorites
+
+    var body: some View {
+        let title = favorites.title(for: smiley)
+        Button { Task { await favorites.toggle(smiley) } } label: {
+            Label(title, systemImage: favorites.symbol(for: smiley)).scaledFont(.caption2).fontWeight(.semibold)
+        }
+        // Each button of the grid keeps its own tap: a list row would take them all.
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(verbatim: "\(title), \(smiley.code)"))
     }
 }
 

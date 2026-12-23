@@ -144,6 +144,10 @@ struct AppEnvironment {
             moderatorAlerts: accountName == nil || transports.isCapture ? nil : LiveModeratorAlerter(session: session),
             moderatorAlertMail: ModeratorAlertMail.address(from: Bundle.main.infoDictionary ?? [:])
         )
+        // The composer's own store (one actor per file), so a profile and the picker show the same favourites.
+        if let accountName, !transports.isCapture {
+            reader.smileyFavorites = SmileyFavoritesAccess(store: ComposerServices.liveSmileyFavorites, account: accountName)
+        }
         reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
             from: Bundle.main.infoDictionary ?? [:], pseudo: accountName
         )
