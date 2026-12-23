@@ -65,7 +65,7 @@ struct ReplyComposerView: View {
     var body: some View {
         VStack(spacing: 0) {
             ComposerHeader(
-                title: title, isSending: model.isSending, canSend: model.canSend, drafts: drafts,
+                title: model.title, isSending: model.isSending, canSend: model.canSend, drafts: drafts,
                 close: { Task { await model.requestClose() } }, send: { Task { await model.send() } }
             )
             banners
@@ -255,10 +255,6 @@ extension ReplyComposerView {
         guard model.hasSubjectField else { return .text }
         if model.isNewMessage, model.recipient.isEmpty { return .recipient }
         return model.subject.isEmpty ? .subject : .text
-    }
-
-    private var title: String {
-        model.isEdit ? "Edition" : model.isNewTopic ? "Nouveau sujet" : model.isNewMessage ? "Nouveau message" : "Répondre"
     }
 }
 
