@@ -22,7 +22,9 @@ struct SearchResultLines: Equatable {
         info = RowInfo(
             // `trailing` is the lists' « author - date », which needs the date; legacy keeps the author alone without one.
             leading: TopicRowInfoLine.trailing(topic, now: now) ?? (author.isEmpty ? nil : author),
-            trailing: FrenchPlural.count(topic.pageCount, "page", "pages")
+            trailing: FrenchPlural.count(topic.pageCount, "page", "pages"),
+            // Legacy's plain `HStack` keeps the short count whole and cuts the left side.
+            yields: .leading
         )
         isVisited = isOpened || topic.readState == .read
     }

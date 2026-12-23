@@ -2,12 +2,18 @@ import SwiftUI
 
 /// What a row's info line says: `leading` on the left, `trailing` on the right (#1551).
 struct RowInfo: Equatable {
+    /// One side of the line.
+    enum Side { case leading, trailing }
+
     /// The left side; nil draws none.
     var leading: String?
     /// What VoiceOver says for `leading`, when it is not the text itself.
     var leadingSpoken: String?
     /// The right side (« last poster - date »); nil draws none.
     var trailing: String?
+    /// The side cut short when both do not fit on the line: the right one on the lists (« last poster - date »), the left one where
+    /// the right is a short count (a search result's « N pages », #1716).
+    var yields = Side.trailing
 }
 
 /// The one « title + two-sided info line » row of the lists (#1551, #836 family L3): topics, conversations, bookmarks, quality
@@ -105,9 +111,9 @@ struct TitledInfoRow<Lead: View, Badge: View, Detail: View>: View {
             .fixedSize(horizontal: false, vertical: true)
         } else {
             HStack(spacing: 6) {
-                if let leading = info.leading { leadingText(leading).lineLimit(1) }
+                if let leading = info.leading { leadingText(leading).lineLimit(1).layoutPriority(info.yields == .leading ? -1 : 0) }
                 Spacer(minLength: 0)
-                if let trailing = info.trailing { trailingText(trailing).lineLimit(1).layoutPriority(-1) }
+                if let trailing = info.trailing { trailingText(trailing).lineLimit(1).layoutPriority(info.yields == .trailing ? -1 : 0) }
             }
         }
     }

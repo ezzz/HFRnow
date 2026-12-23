@@ -52,7 +52,9 @@ Blank text; banned word inside another word (`penguin`, as legacy and LOT-046); 
 
 ## Tests
 
-`App/SwiftHFRTests/Search/ForumSearchModelTests.swift`: banned word (sends nothing, inside a word, warning cleared), accents, blank text, form to query, period dates, short-word hint, paging, failed page and retry, no result, `SearchResultRowTests.swift` (the caption, the excerpt, the footer, the visited state), failed search retry, categories, Apple category hidden (logged out, review account), private-messages id fallback, stored category, result target, new search drops the selection.
+`App/SwiftHFRTests/Search/ForumSearchModelTests.swift`: banned word (sends nothing, inside a word, warning cleared), accents, blank text, form to query, period dates, short-word hint, paging, failed page and retry, no result, failed search retry, categories, Apple category hidden (logged out, review account), private-messages id fallback, stored category, result target, new search drops the selection.
+
+`App/SwiftHFRTests/Search/SearchResultRowTests.swift` (#1716): the caption, the excerpt, the footer, the visited state, and « N pages » whole beside a long pseudo.
 
 ## Learnings
 

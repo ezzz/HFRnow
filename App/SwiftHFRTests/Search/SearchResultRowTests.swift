@@ -3,6 +3,7 @@ import HFRModels
 @testable import SwiftHFR
 import SwiftUI
 import Testing
+import UIKit
 
 /// #1716: a forum search result reads as legacy's row (`ForumSearchTopicRow`, `ForumSearchView.swift:288-360` @ 87fe0d1c).
 @MainActor
@@ -63,6 +64,36 @@ struct SearchResultRowTests {
         // A row menu's entry opens it too.
         if let target = ForumSearchModel.target(of: other) { search.open(other, at: TopicOpening(target: target)) }
         #expect(search.isOpened(other))
+    }
+
+    /// The right end of `view` at the largest size before the stacked footer, 320 points wide.
+    private func rightEnd(of view: some View) throws -> Data {
+        let renderer = ImageRenderer(
+            content: view.frame(width: 320, alignment: .leading).environment(\.dynamicTypeSize, .xxxLarge)
+                .environment(\.colorScheme, .light)
+        )
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        // 70 points: inside « 6073 pages », which is wider than that at this size.
+        let strip = try #require(image.cropping(to: CGRect(x: image.width - 140, y: 0, width: 140, height: image.height)))
+        return try #require(UIImage(cgImage: strip).pngData())
+    }
+
+    /// Too long for the line, the left side is cut and « N pages » stays whole: its pixels are those of a footer with nothing on the
+    /// left. The lists' rule (the right side yields) changes them, so the comparison sees a cut.
+    @Test func aLongPseudoNeverCutsThePageCount() throws {
+        let long = LastPost(author: "un_pseudo_de_trente_caracteres", path: "/l", date: .now.addingTimeInterval(-45 * 60))
+        func row(_ lastPost: LastPost?) -> some View {
+            SearchResultRow(topic: Self.result(snippet: nil, lastPost: lastPost)) {}
+        }
+        #expect(try rightEnd(of: row(long)) == rightEnd(of: row(nil)))
+
+        var info = SearchResultLines(Self.result(lastPost: long), isOpened: false).info
+        #expect(info.yields == .leading)
+        let kept = try rightEnd(of: TitledInfoRow(title: "Lyon", info: info))
+        info.yields = .trailing
+        #expect(try rightEnd(of: TitledInfoRow(title: "Lyon", info: info)) != kept)
+        #expect(RowInfo(leading: "a", trailing: "b").yields == .trailing, "the lists' rows keep their rule")
     }
 
     /// The row laid out: with the excerpt it is taller than without, by the caption and the excerpt.
