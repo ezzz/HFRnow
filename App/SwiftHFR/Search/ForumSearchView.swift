@@ -4,7 +4,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchView, ForumSearchViewModel) @ 2440d79.
 // Differences: GAP-130..134. A banned word is refused with a warning instead of a silent substitution (Q-7,
-// CHANGELOG-LEGACY 45); the result row is the app's `TopicRowView` with the excerpt; the pager follows LOT-046's paths.
+// CHANGELOG-LEGACY 45); the pager follows LOT-046's paths. The result row is `SearchResultRow` (#1716).
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is legacy's glass button row (`PagerToolbar`, #1953); GAP-221.
 // #869, #1691: the super favourite of a result is in its menu (`ForumSearchModel.rowFlags`); no swipe on a result, as legacy (#1904).
@@ -67,7 +67,7 @@ struct ForumSearchView: View {
                     Text(content.notice ?? "Aucun résultat").foregroundStyle(.secondary)
                 }
                 ForEach(content.topics) { topic in
-                    SearchResultRow(topic: topic) { model.selected = topic }
+                    SearchResultRow(topic: topic, isOpened: model.isOpened(topic)) { model.selected = topic }
                         // No swipe: legacy's search results have none (#1904); the super favourite: menu and VoiceOver.
                         .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
@@ -179,33 +179,5 @@ private struct ForumSearchFormSection: View {
                     .disabled(!model.canSubmit)
             }
         }
-    }
-}
-
-/// A result: the topic row, then the excerpt of the matching message.
-struct SearchResultRow: View {
-    let topic: TopicSummary
-    let open: () -> Void
-    @Environment(\.listDensity) private var density
-    #if DEBUG
-    /// Test seam (#1510): builds of a result's body per topic id.
-    @MainActor private(set) static var builds: [String: Int] = [:]
-    #endif
-
-    var body: some View {
-        #if DEBUG
-        Self.builds[topic.id, default: 0] += 1
-        #endif
-        return Button(action: open) {
-            VStack(alignment: .leading, spacing: 4) {
-                TopicRowView(topic: topic)
-                if let snippet = topic.searchHit?.snippet, !snippet.isEmpty {
-                    Text(snippet).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        // On the row itself: the `listRowInsets` of the `TopicRowView` inside the stack is ignored by the list.
-        .listRowInsets(density.rowInsets)
     }
 }

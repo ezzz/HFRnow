@@ -232,7 +232,8 @@ struct ListDensityMarginsTests {
             return nil
         }
         let topic = TopicSummary(
-            topicID: TopicID(category: .forum(13), topic: 1), title: "MMMM", path: "/r", starterOrInterlocutors: "", readState: .read
+            topicID: TopicID(category: .forum(13), topic: 1), title: "MMMM", path: "/r", lastPost: LastPost(author: "MMMM", path: "/l"),
+            starterOrInterlocutors: "", readState: .read
         )
         let list = List { SearchResultRow(topic: topic) {} }.listStyle(.insetGrouped).densityListMargins()
             .environment(\.listDensity, density)

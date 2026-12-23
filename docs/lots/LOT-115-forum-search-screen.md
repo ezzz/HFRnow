@@ -24,6 +24,7 @@ Legacy citations name `2440d79` of <https://github.com/ezzz/HFRnow>.
 - **Form:** words, forum, "Type" (tous les mots / au moins un mot / avancé), "Dans" (titre et contenu / titre / contenu), "Période" (début / 5 ans / 1 an), all three segmented, as legacy (`ForumSearchView.swift:176-200` @ 87fe0d1c, #1957). The period is a start date from today (`since(day:month:year:)`, calendar injected). Forums come from the home page list, so the Apple category is already filtered (Q-7, `ForumVisibility`); the choice falls back to Discussions (13) when it is no longer offered.
 - **Submit:** blank text sends nothing. A text holding a banned word (`GlobalSearchFlow.bannedWords`, same test as the engine) shows a warning and sends nothing; the previous results stay. Accented text is passed as typed: the engine lower-cases and percent-encodes it in UTF-8 (LOT-046).
 - **Short words:** sent as typed, with no hint: legacy shows none (#1957, parity reset). HFR's behaviour is *unsettled* (HFR-PROTOCOL §7b B3).
+- **Result row** (#1716, legacy `ForumSearchTopicRow`, `ForumSearchView.swift:288-360` @ 87fe0d1c): `SearchResultRow` over the shared `TitledInfoRow`: the title; « Dernier message correspondant » (caption, tertiary) over the excerpt (footnote, 3 lines), both absent without an excerpt; « author - date » on the left, « N pages » / « 1 page » on the right. A result HFR gives as read, or opened from the screen (`openedIDs`, kept across its searches, legacy `visitedURLs`), has a regular grey title and a grey excerpt.
 - **Results:** the page's rows with the excerpt (`SearchHit.snippet`), the page number, HFR's sentence when nothing matched (`R50c`). First / previous / next pagination follows the pager paths of `TopicListPage.navigation` (`GlobalSearchFlow.page(atPath:)`); only "there is a next page" is shown, never a total (the forum lists show « page x / y » since #980; the search results keep this).
 - **Open a result:** pushed in the Plus stack; the reader opens at the matching message (`SearchHit.postPath` through `ReaderTarget(link:)`), else as a topic row does.
 - **Failures:** `ListLoadError` (offline, timeout, maintenance, unreadable) with "Réessayer"; the rows stay on screen after a failed page. The waiting page without results link (`noResultsPage`) reads as "page illisible".
@@ -51,7 +52,7 @@ Blank text; banned word inside another word (`penguin`, as legacy and LOT-046); 
 
 ## Tests
 
-`App/SwiftHFRTests/Search/ForumSearchModelTests.swift`: banned word (sends nothing, inside a word, warning cleared), accents, blank text, form to query, period dates, short-word hint, paging, failed page and retry, no result, failed search retry, categories, Apple category hidden (logged out, review account), private-messages id fallback, stored category, result target, new search drops the selection.
+`App/SwiftHFRTests/Search/ForumSearchModelTests.swift`: banned word (sends nothing, inside a word, warning cleared), accents, blank text, form to query, period dates, short-word hint, paging, failed page and retry, no result, `SearchResultRowTests.swift` (the caption, the excerpt, the footer, the visited state), failed search retry, categories, Apple category hidden (logged out, review account), private-messages id fallback, stored category, result target, new search drops the selection.
 
 ## Learnings
 
