@@ -2,10 +2,8 @@ import HFRModels
 import SwiftUI
 
 /// What a row's flag swipe and VoiceOver actions show, read from the list's model when the list builds its rows (#1510): a row
-/// holds values, not the model's sets, so a change to another row (a « Lu », an addition in flight) leaves its body alone.
+/// holds values, not the model's sets, so a change to another row (a « Lu », a removal in flight) leaves its body alone.
 struct TopicRowFlagState: Equatable {
-    var canAdd = false
-    var isAdding = false
     var canRemove = false
     var isRemoving = false
     var isFavorite = false
@@ -22,7 +20,7 @@ extension TopicListModel {
     /// The flag state of `topic`'s swipe and VoiceOver actions.
     func flagState(_ topic: TopicSummary) -> TopicRowFlagState {
         TopicRowFlagState(
-            canAdd: canAddFavorite(topic), isAdding: isAddingFavorite(topic), canRemove: canRemoveFlag(topic),
+            canRemove: canRemoveFlag(topic),
             isRemoving: isRemovingFlag(topic), isFavorite: isFavorite(topic), canToggleSuper: canToggleSuperFavorite(topic),
             isMarkedSuper: isMarkedSuperFavorite(topic)
         )
@@ -74,9 +72,6 @@ struct TopicFlagButtons {
     /// The swipes for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
     @ViewBuilder
     func voiceOver(_ topic: TopicSummary, _ state: TopicRowFlagState) -> some View {
-        if state.canAdd, !state.isAdding {
-            Button("Ajouter aux favoris") { Task { await model.addFavorite(topic) } }
-        }
         if state.canRemove, !state.isRemoving {
             Button(state.removeTitle) { Task { await model.removeFlag(topic) } }
         }
@@ -92,9 +87,6 @@ struct TopicFlagButtons {
     /// built, which is when it opens (`TopicListRowMenu`).
     @ViewBuilder
     func menu(_ topic: TopicSummary) -> some View {
-        if model.canAddFavorite(topic), !model.isAddingFavorite(topic) {
-            Button("Ajouter aux favoris", systemImage: "star") { Task { await model.addFavorite(topic) } }
-        }
         if model.canToggleSuperFavorite(topic) {
             Button(model.superFavoriteTitle(topic), systemImage: "star.circle") { Task { await model.toggleSuperFavorite(topic) } }
         }
@@ -114,9 +106,6 @@ struct RowActionFailureAlert: ViewModifier {
             // The row is captured here: the alert clears the model's state before a button's action runs (LOT-087).
             if let topic = model.retryableRemoval {
                 Button("Réessayer") { Task { await model.removeFlag(topic) } }
-                Button("Annuler", role: .cancel) {}
-            } else if let topic = model.retryableAddition {
-                Button("Réessayer") { Task { await model.addFavorite(topic) } }
                 Button("Annuler", role: .cancel) {}
             } else {
                 Button("OK", role: .cancel) {}

@@ -8,7 +8,6 @@ struct TopicListGroupsKey: Equatable {
     let collapsed: Set<String>
     let supers: Set<TopicID>
     let removed: [TopicSummary.ID: Int]
-    let added: [TopicSummary.ID: Int]
 }
 
 /// The groups a topic list shows, and the screens that depend on them; apart so `TopicListModel.swift` stays under its length limit.
@@ -21,7 +20,7 @@ extension TopicListModel {
         let key = TopicListGroupsKey(
             content: loader.valueVersion, hasContent: loader.value != nil, layout: favorites?.layout,
             collapsed: favorites?.collapsedSections ?? [], supers: favorites?.superFavorites ?? [],
-            removed: removedFlags, added: addedFavorites
+            removed: removedFlags
         )
         if let groupsMemo, groupsMemo.key == key { return groupsMemo.groups }
         let groups = groupsNow()
@@ -39,7 +38,7 @@ extension TopicListModel {
         guard source.isFavoritesList, !removedFlags.isEmpty else { return groups }
         return groups.map { group in
             var group = group
-            // The later of a removal and an addition HFR confirmed decides (#869): a row added back stays.
+            // A removal HFR confirmed takes the row out until the next load (#869).
             group.topics.removeAll { confirmedFlagChange($0) == .flagRemoved }
             if group.topics.isEmpty { group.isCollapsible = false }
             return group

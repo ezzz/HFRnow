@@ -126,7 +126,7 @@ The [FEATURES](../FEATURES.md#not-to-lose-legacy-features-missing-from-the-propo
 
 ### Not inventoried
 
-- **SwiftHFR additions** with no legacy counterpart (the « Ajouter aux favoris » swipe, the MP list's « Nouveau message » button, the MP list segments…): they are `new` rows of the GAP report, not parity items.
+- **SwiftHFR additions** with no legacy counterpart (the MP list's « Nouveau message » button…): they are `new` rows of the GAP report, not parity items.
 - **The `SuperHFRplus` target**, and `HFRswift/Wrapped/MessagesTableViewController.m`, which the `HFRswift` target does not compile (`project.pbxproj` @ `87fe0d1c`): its action sheet, `UIMenuController` menu, MWPhotoBrowser gallery and search panel are not reachable in the app users run. Rows cite it only as a second source next to the Swift code that replaced it.
 - Internal mechanics with no user-visible effect (tab-selection workarounds, logging).
 

@@ -678,6 +678,27 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1944,
+      "reason": "« Ajouter aux favoris » in a topic row's menu and VoiceOver actions: legacy @ 87fe0d1c has no add from a list (Favorites.swift:1140-1175)",
+      "paths": [
+        "App/SwiftHFRTests/Favorites/TopicFavoriteAddTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(canAddFavorite|isAddingFavorite|addingFavorites|addedFavorites|retryableAddition|favoriteAddFailed|favoriteAddition|favoriteAdded|ListAddition|addedFromList\\w*|listAddHandler)\\b",
+          "files": [
+            "App/*.swift"
+          ]
+        },
+        {
+          "regex": "fromLastMessageOfPage",
+          "files": [
+            "App/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
