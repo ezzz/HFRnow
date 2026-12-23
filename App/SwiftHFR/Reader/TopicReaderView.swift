@@ -4,12 +4,12 @@ import WebKit
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
 // end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
-// end, the page runs under the glass bars; videos on tap
-// (GAP-058, 060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
+// end, the page runs under the glass bars
+// (GAP-060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
 // Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
 // landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
 // the bar, the only way to switch tabs there. The full-screen Plus search and offline readers keep it in regular width too (see GAP-008).
-/// The detail column: one topic page in a web view, page navigation, refresh, links, video players on tap and the composers
+/// The detail column: one topic page in a web view, page navigation, refresh, links and the composers
 /// (`ReaderComposerPresenter`). A followed forum link pushes another reader (legacy `MessagesView.openInternalTopic`); its
 /// host wraps it in a `NavigationStack` (`ReaderColumn`, `MessageReaderColumn`).
 struct TopicReaderView: View {
@@ -37,7 +37,6 @@ struct TopicReaderView: View {
     @State private var askingSignIn = false
     @State private var showsAccounts = false
     @State private var external: ExternalLink?
-    @State private var video: VideoItem?
     @State private var pictureLink: PendingPictureLink?
     @State private var smileySheet: ReaderSmileyItem?
     /// The open image viewer (LOT-109); a fresh model per tap.
@@ -132,7 +131,6 @@ struct TopicReaderView: View {
         .readerSmileySheet($smileySheet, composer: composer)
         .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
         .webLinkOpener($external)
-        .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .sheet(item: $authorMenu.profile, onDismiss: { [model, authorMenu] in
             model.applyDisplaySettings()
@@ -255,9 +253,6 @@ struct TopicReaderView: View {
             ready: { [model] token in model.documentDidBecomeReady(token: token) },
             failed: { [model] token in model.documentDidFail(token: token) },
             link: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser)) },
-            video: { [model] post, index, token in
-                if let embed = model.video(post: post, index: index, token: token) { video = VideoItem(embed: embed) }
-            },
             position: { [model] post, token in Task { await model.recordPosition(post: post, token: token) } },
             menu: { [model] post, source, anchor, token in
                 Task { await model.openMenu(post: post, source: source, anchor: anchor, token: token) }

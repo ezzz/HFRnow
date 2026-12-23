@@ -860,7 +860,7 @@ Read-only GETs of `mac/M1` (`R120a`, `R125a`, `R126a`, `R129a`, `R129b`, `R131a`
 
 ### #1037 — YouTube thumbnail of a plain video link (third party, not HFR)
 
-Not an HFR fact: the thumbnail URL form of a third-party host, recorded here because the reader requests it ([LOT-071](lots/LOT-071-third-party-services.md) T9).
+Not an HFR fact: the thumbnail URL form of a third-party host, recorded here because the reader requested it ([LOT-071](lots/LOT-071-third-party-services.md) T9). **No longer requested** since #1941 (parity reset #1911): a YouTube link is a plain link again, with no card.
 
 - **Form** (operator decision of 2026-11-18, option 2 of #1037): `https://i.ytimg.com/vi/<id>/hqdefault.jpg`, `<id>` being the video id (`[A-Za-z0-9_-]+`) of `youtu.be/<id>`, `youtube.com/watch?v=<id>` or `youtube.com/shorts/<id>`. No oEmbed request, no API key, no other size.
 - **Status: de-facto, not documented by YouTube.** Read on 2026-11-17: the [YouTube Data API `thumbnails` resource](https://developers.google.com/youtube/v3/docs/thumbnails) documents the sizes (`high` is 480×360; `standard` and `maxres` exist "for some videos") and calls the `url` "The image's URL", with no URL pattern; no YouTube page documents `i.ytimg.com`. The form is known from third-party writing only (secondary at best, [ADR 0015](adr/0015-third-party-source-as-protocol-source.md)). `hqdefault` is the 480×360 image, the one the operator chose because it is the size every video has.

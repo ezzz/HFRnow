@@ -58,15 +58,13 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
     }
 
     /// Name, selector (`::after` for a pseudo-element) and the size at 100 % over the root's: what dev-swift computed before
-    /// #1237, from each element's real nesting. The video button is a child of the article, so it follows the
-    /// body, not the message text; the signature's children are one 0.85 step further than the message text's.
+    /// #1237, from each element's real nesting. The signature's children are one 0.85 step further than the message text's.
     private let elements: [ProbedElement] = [
         ProbedElement("content", ".content", 15 / 17.0),
         ProbedElement("date", ".date", 9 / 17.0),
         ProbedElement("author", ".author", 13 / 17.0),
         ProbedElement("quote header", "table.oldcitation b.s1", 0.85 * 15 / 17),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
-        ProbedElement("video button", ".videos button.video", 0.85),
         ProbedElement("code header", "table.code b.s1", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image button", ".signature button.image-tap", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image link", ".signature .image-link", 0.85 * 0.85 * 15 / 17),
@@ -83,8 +81,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         ProbedElement("code header in the signature", ".signature table.code b.s1", 0.85 * 0.85 * 0.85 * 15 / 17)
     ]
 
-    /// The computed font size (px) of each element, then the root's. The video nodes are added where the builder puts them
-    /// (children of the article, after the message text).
+    /// The computed font size (px) of each element, then the root's.
     private func probe(rootPixels: Int?) -> String {
         let list = elements.map { element in
             let selector = element.selector.replacingOccurrences(of: "::after", with: "")
@@ -92,8 +89,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         }
         return """
             \(rootPixels.map { "document.documentElement.style.fontSize = '\($0)px';" } ?? "")
-            const article = document.querySelector('article.message');
-            article.insertAdjacentHTML('beforeend', '<div class="videos"><button type="button" class="video">Video</button></div>');
             const px = (selector, pseudo) => parseFloat(
                 getComputedStyle(document.querySelector(selector), pseudo ? '::after' : null).fontSize);
             const sizes = [\(list.joined(separator: ", "))].map(([selector, pseudo]) => px(selector, pseudo));

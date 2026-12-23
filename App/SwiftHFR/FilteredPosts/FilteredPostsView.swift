@@ -101,7 +101,6 @@ struct FilteredPostsView: View {
     @State private var failed = false
     @State private var nextToken = 0
     @State private var external: ExternalLink?
-    @State private var video: VideoItem?
     /// The open image viewer (LOT-109): the shared `reader.js` swallows a picture's tap, so this reader must open it.
     @State private var viewer: ImageViewerModel?
     /// The message and author menus (LOT-159).
@@ -152,7 +151,6 @@ struct FilteredPostsView: View {
         .onChange(of: menus?.listsRevision) { old, _ in if old != nil { rebuild(model.result) } }
         .signInToBlockSheet(isPresented: Binding(get: { menus?.wantsSignIn ?? false }, set: { menus?.wantsSignIn = $0 }))
         .webLinkOpener($external)
-        .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .onAppear(perform: makeController)
         // A screen that comes back hands the document again: its load may have been stopped before it was ready (issue #566).
@@ -212,12 +210,6 @@ struct FilteredPostsView: View {
             link: { url in
                 WebLinkAction(url: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser())
                     .open(in: $external, openURL: openURL)
-            },
-            video: { post, index, token in
-                guard token == document?.token,
-                      let message = model.result?.page.messages.first(where: { $0.numreponse == post }),
-                      message.content.embeds.indices.contains(index), message.content.embeds[index].provider != .youtube else { return }
-                video = VideoItem(embed: message.content.embeds[index])
             },
             menu: { [weak controller, weak menus] post, source, anchor, token in
                 guard token == document?.token, let result = model.result, let controller, let menus,

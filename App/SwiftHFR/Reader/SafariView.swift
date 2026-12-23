@@ -27,11 +27,6 @@ extension WebLinkAction {
     }
 }
 
-struct VideoItem: Identifiable {
-    let embed: MessageEmbed
-    var id: String { embed.embedURL.absoluteString }
-}
-
 /// A web link opened outside the reader, in Safari's own view (LOT-071 T8): Safari's data, not the app's. Legacy
 /// `SafariInAppView` (`MessagesView.swift:2874-2885` at `21173e77`).
 struct SafariView: UIViewControllerRepresentable {
