@@ -36,6 +36,10 @@ enum StoreProblem: Sendable, Equatable {
 
 /// User-facing texts (French, as the legacy app). Messages never include a password, cookie or page content.
 enum AccountMessages {
+    /// The account menu's entry and the title of the form it opens, legacy's wording (`MainWindow.swift:286`,
+    /// `AddAccountView.swift:30` @ 87fe0d1c, #1930); the messages below that send the user there name it.
+    static let addAccount = "Ajouter un pseudo"
+
     /// What to tell the user about a failed account action; nil when nothing must be shown (a cancelled login).
     static func message(for error: AccountActionError) -> String? {
         switch error {
@@ -58,7 +62,7 @@ enum AccountMessages {
         case .missingIdentityCookie:
             "Le forum n’a pas ouvert de session. Vérifie que les cookies ne sont pas bloqués, puis réessaie."
         case .accountMismatch:
-            "Ces identifiants ouvrent un autre compte que celui-ci. Pour l’ajouter, utilise « Ajouter un compte »."
+            "Ces identifiants ouvrent un autre compte que celui-ci. Pour l’ajouter, utilise « \(addAccount) »."
         case .missingHashCheck:
             "La session ouverte par le forum est incomplète. Réessaie."
         case .network(let error):
@@ -76,7 +80,7 @@ enum AccountMessages {
     static func message(for error: CredentialStoreError) -> String {
         switch error {
         case .corrupted:
-            "Les comptes enregistrés sont illisibles. Efface-les depuis « Se connecter » ou « Ajouter un compte »."
+            "Les comptes enregistrés sont illisibles. Efface-les depuis « Se connecter » ou « \(addAccount) »."
         case .unsupportedVersion:
             "Les comptes ont été enregistrés par une version plus récente de l’app. Mets l’app à jour."
         case .invalidPseudo, .pseudoMismatch:

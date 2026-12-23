@@ -85,7 +85,7 @@ struct LoginView: View {
                     }
                 }
             }
-            .navigationTitle(model.canEditPseudo ? "Ajouter un compte" : "Se reconnecter")
+            .navigationTitle(model.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if presentation.offersCancelButton {
