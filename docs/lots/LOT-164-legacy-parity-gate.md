@@ -67,7 +67,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 |---|---|---|
 | [#1699](https://github.com/ezzz/HFRnow/issues/1699) Reader and topic list: « N / M » page subtitle under the title | LP-098, LP-148 | ready |
 | [#1700](https://github.com/ezzz/HFRnow/issues/1700) Reader: a refresh at the end of the last page finds a new page | LP-154 | blocked (capture) |
-| [#1701](https://github.com/ezzz/HFRnow/issues/1701) Filtered posts: « Voir dans le sujet non filtré – page N » link | LP-165 | done (PR #PRN) |
+| [#1701](https://github.com/ezzz/HFRnow/issues/1701) Filtered posts: « Voir dans le sujet non filtré – page N » link | LP-165 | done (PR #2012) |
 | [#1702](https://github.com/ezzz/HFRnow/issues/1702) Poll button: votable vs results-only style and VoiceOver labels | LP-209 | ready |
 | [#1703](https://github.com/ezzz/HFRnow/issues/1703) In-topic search: keep the last query, « Effacer » buttons | LP-188, LP-192 | ready |
 | [#1704](https://github.com/ezzz/HFRnow/issues/1704) Profile: « Favori » / « Retirer » on personal smileys | LP-199 | ready |
