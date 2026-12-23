@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import Testing
@@ -56,17 +57,33 @@ struct ComposerSubjectLimitTests {
         #expect(model.subject.unicodeScalars.count == 140)
     }
 
-    @Test func aStoredDraftPastTheLimitIsCutAndSavedCut() async throws {
+    @Test func aStoredDraftPastTheLimitOpensCut() async throws {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let long = String(repeating: "a", count: 80)
         try await drafts.save("texte", subject: long, for: newTopicTarget.draftContext, account: ComposerFixture.account)
         let model = await composer(.newTopic(newTopicTarget), drafts: drafts)
-        #expect(model.subject == long)
+        #expect(model.subject == String(long.prefix(70)))
+        #expect(model.text == "texte")
+    }
+
+    /// A first post whose title is already past the limit: cut on screen as legacy, but nothing the user did, so Send stays off and
+    /// closing leaves no draft.
+    @Test func aServedTitlePastTheLimitIsNoEdit() async throws {
+        let link = url("https://forum.hardware.fr/message.php?config=hfr.inc&cat=6&post=9900001&numreponse=501&page=1&p=1")
+        let target = try #require(EditTarget(link: link, post: 501, topic: TopicID(category: .forum(6), topic: 9_900_001)))
+        let prefill = EditPrefill(text: "texte", subject: String(repeating: "a", count: 80), subcategories: nil, offersPoll: false)
+        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
+        let model = ReplyComposerModel(
+            editing: target, prefill: prefill, services: ComposerFixture.services(poster: ScriptedPoster([]), drafts: drafts),
+            autosaveDelay: .seconds(60)
+        )
+        await model.start()
         model.enforceSubjectLimit()
-        await model.flushDraft()
-        let stored = await drafts.draft(for: newTopicTarget.draftContext, account: ComposerFixture.account)
-        #expect(stored?.subject == String(long.prefix(70)))
-        #expect(stored?.text == "texte")
+        #expect(model.subject.count == 70)
+        #expect(!model.canSend)
+        await model.requestClose()
+        #expect(await drafts.draft(for: model.target.draftContext, account: ComposerFixture.account) == nil)
+        #expect(model.closeReason == .discardedDraft)
     }
 
     @Test func theEmptyFieldSaysWhatItIsFor() async {

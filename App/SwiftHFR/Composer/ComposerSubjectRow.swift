@@ -17,6 +17,8 @@ struct ComposerSubjectRow: View {
             .foregroundStyle(.secondary)
             TextField(model.subjectPlaceholder, text: Binding(get: { model.subject }, set: { model.update(subject: $0) }))
                 .focused(focused, equals: .subject)
+                .textInputAutocapitalization(.sentences)
+                .autocorrectionDisabled()
                 .submitLabel(.next)
                 .onSubmit { focused.wrappedValue = .text }
         }

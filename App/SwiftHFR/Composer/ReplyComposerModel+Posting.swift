@@ -42,7 +42,7 @@ extension ReplyComposerModel {
     /// The fields differ from what the edit form served; always true for the other composers, which start empty.
     var differsFromPrefill: Bool {
         guard let prefill else { return true }
-        return text != prefill.text || subject != (prefill.subject ?? "")
+        return text != prefill.text || subject != Self.withinSubjectLimit(prefill.subject ?? "")
     }
 
     /// What `persist()` keeps as the draft: some text or subject that differs from what an edit form served.

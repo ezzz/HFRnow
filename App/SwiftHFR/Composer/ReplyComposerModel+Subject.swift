@@ -11,9 +11,12 @@ extension ReplyComposerModel {
     /// The empty field's text (legacy `subjectPlaceholder`, `:385`; the new topic's, `MainWindow.swift:913`).
     var subjectPlaceholder: String { isNewTopic ? "Sujet du topic" : "Sujet du MP" }
 
-    /// Cuts a subject past the limit, whoever wrote it (typing, a paste, a stored draft); does nothing otherwise.
+    /// `subject`, cut at the limit. What the composer opens on is cut before it is shown, so the cut is no edit of the user's.
+    static func withinSubjectLimit(_ subject: String) -> String { String(subject.prefix(subjectLimit)) }
+
+    /// Cuts what was typed or pasted past the limit; does nothing otherwise.
     func enforceSubjectLimit() {
         guard subject.count > Self.subjectLimit else { return }
-        update(subject: String(subject.prefix(Self.subjectLimit)))
+        update(subject: Self.withinSubjectLimit(subject))
     }
 }

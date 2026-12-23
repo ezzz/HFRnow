@@ -137,7 +137,7 @@ final class ReplyComposerModel: Identifiable {
         } else if await drafts.takeRecoveredCorruptDataNotice() { draftsNotice = Self.draftsSetAsideNotice }
         // A draft of an edit holding only a subject has no text: the message's own one still stands.
         text = draft.map(\.text).flatMap { $0.isEmpty ? nil : $0 } ?? prefill?.text ?? ""
-        if hasSubjectField { subject = draft?.subject ?? prefill?.subject ?? "" }
+        if hasSubjectField { subject = Self.withinSubjectLimit(draft?.subject ?? prefill?.subject ?? "") }
         isRestoring = false
         hasRestored = true
         // The quote the sheet was opened with goes after the restored draft, like typing: saved after a pause, so closing the
