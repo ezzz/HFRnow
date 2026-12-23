@@ -1,5 +1,6 @@
 import HFRModels
 import HFRNetwork
+import HFRStorage
 @testable import SwiftHFR
 import Testing
 
@@ -69,6 +70,50 @@ struct TopicListLoggedOutTests {
         await list.loadIfNeeded()
         #expect(list.signInPrompt(current: nil) == nil)
         #expect(list.loader.value?.emptyReason == .nothing)
+    }
+
+    /// Legacy tests the account before any load state (`Favorites.swift:476-478`, `:666-681` @ 87fe0d1c, #1309).
+    @Test(arguments: [TopicSource.favorites, TopicSource.flagged])
+    func withoutAnAccountThePromptShowsBeforeTheFirstLoad(source: TopicSource) async {
+        let accounts = makeModel(store: InMemoryCredentialStore())
+        await accounts.restore()
+        let list = model(source, loggedIn: false)
+        #expect(list.loader.value == nil && !list.loader.isLoading)
+        #expect(list.signInPrompt(accounts: accounts)?.target == .newAccount)
+        #expect(list.stateRows(accounts: accounts).isEmpty)
+    }
+
+    /// While the first load runs too: the page is held, the prompt is already there.
+    @Test func withoutAnAccountThePromptShowsWhileTheFirstLoadRuns() async {
+        let held = CheckGate()
+        let dataSource = FakeDataSource()
+        dataSource.favoritesHandler = { _ in
+            await held.wait()
+            return FavoritesPage()
+        }
+        let list = model(.favorites, loggedIn: false, dataSource: dataSource)
+        let load = held.run { await list.loadIfNeeded() }
+        #expect(await held.entered())
+        #expect(list.loader.isLoading && list.loader.value == nil)
+        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        await held.open()
+        await load.value
+        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+    }
+
+    /// At launch no account is current until the store is read: a signed-in member never sees the prompt, before or after.
+    @Test func aSignedInMemberNeverSeesThePromptWhileTheAccountsAreRead() async throws {
+        let accounts = makeModel(store: try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true)]))
+        let list = model(.favorites, loggedIn: true)
+        #expect(!accounts.hasRestored && accounts.current == nil)
+        #expect(list.signInPrompt(accounts: accounts) == nil)
+        #expect(list.stateRows(accounts: accounts).isEmpty)
+        await accounts.restore()
+        #expect(accounts.current != nil)
+        #expect(list.signInPrompt(accounts: accounts) == nil)
+        await list.loadIfNeeded()
+        #expect(list.signInPrompt(accounts: accounts) == nil)
+        #expect(list.stateRows(accounts: accounts) == [.empty("Aucun favori")])
     }
 
     @Test func aForumListKeepsItsOwnWallWithoutTheFavorisPrompt() async {

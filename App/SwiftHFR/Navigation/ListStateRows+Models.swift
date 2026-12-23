@@ -29,13 +29,18 @@ extension TopicListModel {
     /// (`Favorites.swift:682-694`). The page holds no topic at all: a page whose topics the options hide is the options' own
     /// state (`NoUnreadTopicsView`, `AllSectionsCollapsedView`, legacy `allSectionsCollapsedState`, `Favorites.swift:617`), and
     /// logged out Favoris is legacy's sign-in prompt, alone: no error row beside it (`Favorites.swift:666-681`).
-    func stateRows(current: AccountRow?) -> [ListStateRow] {
-        guard signInPrompt(current: current) == nil else { return [] }
+    func stateRows(current: AccountRow?, accountsAreRead: Bool = true) -> [ListStateRow] {
+        guard signInPrompt(current: current, accountsAreRead: accountsAreRead) == nil else { return [] }
         return ListStateRow.rows(
             errorMessage: loader.isLoading ? nil : (loader.error?.detail ?? favoritesNoticeError),
             isLoading: loader.isLoading, hasLoaded: loader.value != nil, isEmpty: loader.value?.isEmpty ?? true,
             emptyText: source.isFavoritesList ? "Aucun favori" : "Aucun topic"
         )
+    }
+
+    /// The rows for the app's accounts (see `signInPrompt(accounts:)`).
+    func stateRows(accounts: AccountsModel?) -> [ListStateRow] {
+        stateRows(current: accounts?.current, accountsAreRead: accounts?.hasRestored ?? false)
     }
 }
 

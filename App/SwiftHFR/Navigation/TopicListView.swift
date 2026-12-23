@@ -61,7 +61,7 @@ struct TopicListView: View {
                     ScreenLargeTitle(title: model.source.navigationTitle, visibility: titleVisibility)
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
-                ForEach(model.stateRows(current: accounts?.current)) { ListStateRowView(row: $0) }
+                ForEach(model.stateRows(accounts: accounts)) { ListStateRowView(row: $0) }
                 if model.showsRows {
                     ForEach(groups) { group in
                         if let title = group.title {
@@ -250,8 +250,8 @@ struct TopicListView: View {
 extension TopicListView {
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
-        if let prompt = model.signInPrompt(current: accounts?.current) {
-            // Logged out Favoris: legacy's prompt, not a row, a failed load included (`Favorites.swift:666-681` @ 87fe0d1c).
+        if let prompt = model.signInPrompt(accounts: accounts) {
+            // Logged out Favoris: legacy's prompt at once, not a row, whatever the load does (`Favorites.swift:666-681` @ 87fe0d1c).
             SignInPromptView(prompt: prompt, refresh: model.refresh)
         } else if model.showsRows {
             if model.showsNoUnreadFavorites, let favorites = model.favorites {
