@@ -73,7 +73,8 @@ struct ThemeAppearance: Equatable, Sendable {
     var readerVariables: [(name: String, value: String)] {
         let classicHeader = adjustedDark(Self.darkClassicHeader).cssRGB
         return [
-            ("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB), ("--app-dark-classic-header", classicHeader)
+            ("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB),
+            ("--app-dark-classic-header", classicHeader)
         ]
             + readerSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + readerLinkVariables
