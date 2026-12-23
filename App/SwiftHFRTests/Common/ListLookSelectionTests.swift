@@ -44,7 +44,6 @@ struct ListLookSelectionTests {
 
     @Test func aSelectedRowKeepsItsStatePill() {
         #expect(TopicRowCues.accent(flag: nil, isSuperFavorite: true) == .superFavorite)
-        #expect(MessageRowView.rowTint(isUnread: true) != nil)
     }
 
     /// #1679: the tap of a stack is the moment before the push, not a row that stays selected: a light press fill, not the tint; the

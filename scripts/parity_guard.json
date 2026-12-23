@@ -940,6 +940,19 @@
       ]
     },
     {
+      "issue": 1931,
+      "reason": "the unread dot and accent tint of the MP rows and the outlined « non lu » capsule (parity reset: legacy @ 87fe0d1c has the title's weight and colour and a grey capsule at half opacity once viewed, `MPListView.swift:761-772, 829-836`)",
+      "patterns": [
+        {
+          "regex": "\\bBadgeCapsule\\b|\\bunreadMarker\\b|\\.rowPill\\(|\\browTint\\(",
+          "files": [
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/Common/AccessibleColors.swift"
+          ]
+        }
+      ]
+    },
+    {
       "issue": 1952,
       "reason": "Legacy offers « Ajouter un pseudo » only, and only with no current account (HFRswift/Swift/Favorites.swift:476-478, 667-680, MPListView.swift:581-590 @ 87fe0d1c): no « Se reconnecter » on the logged-out Favoris, Messages and Bookmarks prompts when an account is current, and none on the profile's error screen and banner. A current account whose session lapsed logs in again with « Ajouter un pseudo » in the account menu (the same pseudo is re-logged in place)",
       "paths": [],

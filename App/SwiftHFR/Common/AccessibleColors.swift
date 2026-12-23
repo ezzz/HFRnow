@@ -67,27 +67,6 @@ enum AccessibleColors {
     static var errorText: Color { color(.errorText) }
 }
 
-/// A count capsule ("3", "non lu") that reads at 4.5:1: filled, or outlined for the quieter state (#646).
-struct BadgeCapsule: View {
-    let text: String
-    var isBold = false
-    /// The quieter state: the fill colour as text and outline on the row's own background.
-    var isOutlined = false
-
-    var body: some View {
-        let fill = AccessibleColors.color(.badgeFill)
-        let onFill = AccessibleColors.color(.badgeText)
-        let outline = AccessibleColors.color(.badgeFill)
-        Text(text)
-            .scaledFont(.caption2)
-            .fontWeight(isBold ? .bold : .regular)
-            .foregroundStyle(isOutlined ? outline : onFill)
-            .padding(.horizontal, 6).padding(.vertical, 1)
-            .background { if !isOutlined { Capsule().fill(fill) } }
-            .overlay { if isOutlined { Capsule().strokeBorder(outline, lineWidth: 1) } }
-    }
-}
-
 /// A label whose icon carries the colour and whose text stays in the primary colour, so a coloured message keeps its contrast.
 struct StatusLabel: View {
     let text: String

@@ -34,7 +34,7 @@ struct RowTint: View {
     /// on top of its `contentPadding` (`Common.swift:3668`, `Favorites.swift:1135` 2/6/2/0, `MainWindow.swift:737` 2/0/2/0), which
     /// Swift keeps in `rowInsets`. So the pill stops `edgeGap` short of the block edge, and reaches 4 pt above and below a
     /// flagged row's content, 6 above a super favourite's (`contentPadding` 2 + overflow 4, `Favorites.swift:1135-1138`), never
-    /// past the cell. The MP list has no tint in legacy: its pill takes the flagged-row values.
+    /// past the cell.
     static func overflow(isSuperFavorite: Bool, insets: EdgeInsets) -> EdgeInsets {
         EdgeInsets(
             top: min(isSuperFavorite ? 6 : 4, insets.top), leading: max(0, insets.leading - edgeGap),
