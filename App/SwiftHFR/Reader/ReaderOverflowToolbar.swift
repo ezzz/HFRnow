@@ -2,16 +2,16 @@ import HFRModels
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the toolbar `Menu`, :5575-5604) @ 87fe0d1c. Differences: legacy's menu is Rechercher,
-// Répondre, a divider, the page items; SwiftHFR's overflow also holds Hors ligne (a secondary action of the system overflow).
+// Répondre, a divider, the page items; SwiftHFR's overflow holds the same.
 // Répondre is a bottom-bar button (`ReaderPageControls`, LOT-186 D2), so it is in the overflow only when « Bouton + »
 // is « Pas d'icône » and the bar has none (#1452, operator decision 2026-11-28): the one plain reply path then. GAP-102.
 /// What the reader's system "…" overflow holds and in which order: legacy puts Rechercher first and the page items last.
 enum ReaderOverflow {
-    enum Entry: Hashable, Sendable { case search, reply, offline, pages }
+    enum Entry: Hashable, Sendable { case search, reply, pages }
 
-    /// The present entries, in menu order (#645, #1452): Rechercher, Répondre, then the rest. Pure so the order is pinned by a test.
-    static func entries(search: Bool, reply: Bool = false, offline: Bool, pages: Bool) -> [Entry] {
-        let order: [(Entry, Bool)] = [(.search, search), (.reply, reply), (.offline, offline), (.pages, pages)]
+    /// The present entries, in menu order (#645, #1452): Rechercher, Répondre, then the pages. Pure so the order is pinned by a test.
+    static func entries(search: Bool, reply: Bool = false, pages: Bool) -> [Entry] {
+        let order: [(Entry, Bool)] = [(.search, search), (.reply, reply), (.pages, pages)]
         return order.filter(\.1).map(\.0)
     }
 
@@ -46,7 +46,6 @@ struct ReaderOverflowToolbar: ToolbarContent {
     let entries: [ReaderOverflow.Entry]
     let search: () -> Void
     let reply: ReaderOverflow.ReplyItem
-    let offline: AnyView
     let pages: AnyView
 
     // One `if` per entry, in `ReaderOverflow.entries`' order, not a `ForEach` over it: a `ForEach` is toolbar content only with the iOS 27
@@ -66,9 +65,6 @@ struct ReaderOverflowToolbar: ToolbarContent {
                     .disabled(reply.busy)
                     .menuItemsInLabelColor()
             }
-        }
-        if entries.contains(.offline) {
-            ToolbarItem(placement: .secondaryAction) { offline.menuItemsInLabelColor() }
         }
         if entries.contains(.pages) {
             // A Section, so the separator before the page items is explicit (legacy `Divider()`, :4718-4720 @ 2440d79).

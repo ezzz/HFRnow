@@ -2,7 +2,7 @@ import Observation
 import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (maintenanceSection, refreshCacheStorage, openSystemSettings) @ 87fe0d1c.
-// Differences: "Pages HTML" counts the saved offline pages and the footer states their rule (200 Mo, LOT-068);
+// Differences: "Pages HTML" measures the `offline` cache area, empty since #1948 (the footer is legacy's text);
 // "fichier" is singular below two; no cache clearing, as legacy never presents its alert (GAP-152, LOT-120 and LOT-179 specs).
 /// Logic of Réglages > Maintenance: the shortcut to the system settings of the app (LOT-120) and the cache sizes (LOT-179).
 @Observable @MainActor
@@ -56,7 +56,7 @@ struct MaintenanceSection: View {
             CacheRows(snapshot: model.cacheStorage)
             Button("Ouvrir les réglages système") { model.openSystemSettings() }
         } footer: {
-            Text(CacheStorageText.purgeRule())
+            Text(CacheStorageText.footer)
         }
     }
 }

@@ -14,7 +14,7 @@ struct SettingsView: View {
     /// The favourites options (LOT-124); only the settings here, the folded sections and super-favourites belong to the Favoris tab.
     @State private var favorites: FavoritesOptionsModel
 
-    /// The reader services, for the offline list (LOT-139); nil hides its row (previews).
+    /// The reader services, for « Liste noire » and « Liste blanche »; nil hides them (previews).
     private let reader: ReaderServices?
     /// Where the « Icône » row reads and writes the choice (`icon`).
     private let store: any SettingsStore
@@ -28,15 +28,6 @@ struct SettingsView: View {
 
     private var sectionSpacing: ListSectionSpacing {
         .custom(ListDensity(compactMode: general.compactMode).settingsSectionSpacing)
-    }
-
-    /// Whether the "Hors ligne" section and its saved topics are shown: never while offline save is disabled (#822).
-    static var showsOfflineSection: Bool { OfflineSaveAvailability.isReachable }
-
-    /// The offline services the "Hors ligne" section opens; nil hides it, even for a reader that carries some.
-    static func offlineEntry(in reader: ReaderServices?) -> OfflineServices? {
-        guard Self.showsOfflineSection, let offline = reader?.offline else { return nil }
-        return offline
     }
 
     /// Reads the "Sujets" and Notifications MP values from `store`.
@@ -103,14 +94,6 @@ struct SettingsView: View {
             }
             MPNotificationSettingsSection(model: notifications)
             MPStorageSettingsSection(model: mpStorage)
-            // DISABLED(offline, #822): kept for a later design (#846), not reachable
-            if let reader, let offline = Self.offlineEntry(in: reader) {
-                ThemedSection("Hors ligne") {
-                    NavigationLink { OfflineTopicsView(offline: offline, services: reader) } label: {
-                        Label("Sujets enregistrés", systemImage: "arrow.down.circle")
-                    }
-                }
-            }
             MaintenanceSection(model: maintenance)
             // Legacy's version row (`AppSettingsView.swift:580-583` @ 87fe0d1c).
             ThemedSection("À propos") {

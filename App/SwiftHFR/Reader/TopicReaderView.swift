@@ -8,7 +8,7 @@ import WebKit
 // (GAP-060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
 // Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
 // landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
-// the bar, the only way to switch tabs there. The full-screen Plus search and offline readers keep it in regular width too (see GAP-008).
+// the bar, the only way to switch tabs there. The full-screen Plus search reader keeps it in regular width too (see GAP-008).
 /// The detail column: one topic page in a web view, page navigation, refresh, links and the composers
 /// (`ReaderComposerPresenter`). A followed forum link pushes another reader (legacy `MessagesView.openInternalTopic`); its
 /// host wraps it in a `NavigationStack` (`ReaderColumn`, `MessageReaderColumn`).
@@ -22,8 +22,6 @@ struct TopicReaderView: View {
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
-    /// The offline save of this topic (LOT-139); nil without offline services (the offline reader, previews).
-    @State private var saver: OfflineSaveModel?
     @State private var search: TopicSearchModel?
     /// The sign-in prompt of the search entry while logged out (#821), and the accounts screen it leads to.
     @State private var askingSignIn = false
@@ -95,7 +93,6 @@ struct TopicReaderView: View {
         .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search))
         .modifier(ReaderPollFlow(model: model, composer: composer))
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
-        .offlineSave(model: model, saver: saver)
         .toolbar {
             ReaderTitleToolbar(
                 depth: model.depth, title: model.title, page: model.page,
@@ -134,9 +131,6 @@ struct TopicReaderView: View {
             controller?.viewAppeared()
             controller?.show(model.document)
         }
-        .onAppear {
-            if saver == nil { saver = ReaderOfflineSave.saver(services.offline) } // DISABLED(offline, #822): nil, see there
-        }
         // The selection menu offers its quotes once the page has an answer form (and not at all logged out).
         .onChange(of: model.canQuote) { controller?.offersSelectionQuote = model.offersSelectionQuote }
         .modifier(ReaderAnnouncements(model: model))
@@ -164,9 +158,8 @@ struct TopicReaderView: View {
         let reply = model.overflowReply(behavior: settings.replyButton, hasComposer: composer != nil)
         ReaderOverflowToolbar(
             entries: ReaderOverflow.entries(
-                search: ReaderSearchFlow.isOffered(model: model, composer: composer, services: services),
+                search: ReaderSearchFlow.isOffered(model: model),
                 reply: reply.offered,
-                offline: ReaderOfflineSave.isOffered(model: model, saver: saver),
                 pages: pages && offered),
             search: {
                 switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
@@ -176,7 +169,6 @@ struct TopicReaderView: View {
                 }
             },
             reply: reply,
-            offline: AnyView(Group { if let saver, let page { ReaderOfflineMenuItems(saver: saver, model: model, page: page) } }),
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
             }))
@@ -242,9 +234,8 @@ struct TopicReaderView: View {
             notice: { [model] in model.showMenuFeedback($0) },
             // Weak and through bindings, not `self`: the controller stores this closure, and `self`'s `@State` holds the
             // controller (LOT-087).
-            left: { [weak controller, model, viewerID, covered = $viewer, saver = $saver, settings] in
+            left: { [weak controller, model, viewerID, covered = $viewer, settings] in
                 Self.leave(model: model, viewerID: viewerID, covered: covered.wrappedValue != nil) {
-                    saver.wrappedValue?.leave()
                     settings.stop()
                     controller?.stopLoading()
                 }
@@ -293,16 +284,15 @@ extension TopicReaderView {
         )
     }
 
-    /// The reader left the screen: its load, its offline save and its web view stop.
+    /// The reader left the screen: its load and its web view stop.
     private func leave() {
         Self.leave(model: model, viewerID: viewerID, covered: viewer != nil) {
-            saver?.leave()
             settings.stop()
             controller?.stopLoading()
         }
     }
 
-    /// `stop` stops the offline save, the settings watch and the web view.
+    /// `stop` stops the settings watch and the web view.
     private static func leave(model: TopicReaderModel, viewerID: Int, covered: Bool, stop: () -> Void) {
         // Checked again here: `events.left` also comes from the web view leaving its window (issue #750).
         guard model.linkedReader == nil, !covered else { return }
@@ -340,13 +330,12 @@ extension TopicReaderView {
         )
         self.alerts = alerts
         handlers.append(alerts.handler)
-        // The saved copy has no account behind it: no bookmark from it.
         let bookmarks = self.bookmarks.flatMap { $0.isIdle ? nil : $0 }
-            ?? BookmarkActionModel(mpStorage: services.isSavedCopy ? nil : mpStorage, confirm: confirm)
+            ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm)
         self.bookmarks = bookmarks
         handlers.append(bookmarks.handler)
         qualityAlerts = QualityAlertActionModel.reusing(
-            qualityAlerts, services: services.isSavedCopy ? nil : services.qualityAlerts,
+            qualityAlerts, services: services.qualityAlerts,
             page: { [weak model] in model?.page?.title }, confirm: confirm
         )
         if let qualityAlerts { handlers.append(qualityAlerts.handler) }

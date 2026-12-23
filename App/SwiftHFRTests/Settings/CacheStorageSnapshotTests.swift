@@ -1,5 +1,4 @@
 import Foundation
-import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import Testing
@@ -34,18 +33,17 @@ struct CacheStorageSnapshotTests {
             == CacheStorageSnapshot(totalBytes: 0, htmlBytes: 0, htmlFileCount: 0))
     }
 
-    @Test func aPageSavedByTheOfflineStoreIsCounted() throws {
-        try withCaches { caches, cache, _ in
-            let store = OfflineTopicStore(cache: cache)
-            let topic = TopicID(category: .forum(13), topic: 28_563)
-            #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 0)
-            try store.save(OfflinePage(topic: topic, page: 1, title: "Sujet", html: "<p>Bonjour</p>", savedAt: .now))
-            let one = CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache)
-            #expect(one.htmlFileCount == 1)
-            #expect(one.htmlBytes > 0)
-            try store.save(OfflinePage(topic: topic, page: 2, title: "Sujet", html: "<p>Suite</p>", savedAt: .now))
-            #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 2)
-        }
+    /// Offline reading is gone (#1948): the launch step empties the pages an earlier build saved and leaves the avatars.
+    @Test func theLaunchEvictionPurgesPagesSavedByAnEarlierBuild() async throws {
+        let caches = URL.temporaryDirectory.appending(path: "lot179-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: caches) }
+        let cache = CacheDirectory(root: caches.appending(path: "cache", directoryHint: .isDirectory))
+        try write(5_000, to: cache.url(for: .offlineTopics).appending(path: "13-1711/1.json"))
+        try write(1_000, to: cache.url(for: .avatars).appending(path: "x.png"))
+        #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 1)
+        await AppLifecycle.evictCaches(in: cache)
+        #expect(CacheStorageSnapshot.measure(cachesDirectory: caches, cache: cache).htmlFileCount == 0)
+        #expect(FileManager.default.fileExists(atPath: cache.url(for: .avatars).appending(path: "x.png").path(percentEncoded: false)))
     }
 
     @Test func savedPagesAreCountedAndTheTotalCoversEveryFolder() throws {
@@ -138,13 +136,9 @@ struct CacheStorageSnapshotTests {
         #expect(CacheStorageText.fileCount(137) == "137 fichiers")
     }
 
-    @Test func theFooterStatesTheRuleOfTheSavedPages() {
-        #expect(CacheStorageText.purgeRule()
-            == "Les pages HTML enregistrées sont conservées quel que soit leur âge. Leur cache est limité à 200 Mo.")
-        #expect(CacheStorageText.purgeRule(for: .topicPages)
-            == "Les pages HTML de plus d’un jour sont supprimées automatiquement. Leur cache est limité à 20 Mo.")
-        let legacy = CacheEvictionPolicy(maximumAge: 7 * 86_400, maximumTotalBytes: 50_000_000)
-        #expect(CacheStorageText.purgeRule(for: legacy)
+    /// Legacy's footer, word for word (`AppSettingsView.swift:575` @ 87fe0d1c).
+    @Test func theFooterIsLegacys() {
+        #expect(CacheStorageText.footer
             == "Les pages HTML de plus de 7 jours sont supprimées automatiquement. Leur cache est limité à 50 Mo.")
     }
 }

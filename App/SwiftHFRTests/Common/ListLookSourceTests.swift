@@ -9,7 +9,7 @@ struct ListLookSourceTests {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "SwiftHFR")
 
-    /// Not part of #572's list set (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts,
+    /// Not part of #572's list set (Catégories, topic lists, favourites, MPs, search, filtered posts, accounts,
     /// profile; the sidebar joined them in #1627): the rest are forms and sheets built from `ThemedSection`.
     private static let exempt: [String: String] = [
         "Settings/AboutView.swift": "Réglages-style forms of `ThemedSection`",
@@ -60,7 +60,7 @@ struct ListLookSourceTests {
         #expect(Self.allListsCallListLook("List {\n}\n.listLook()\nList {\n}\n.listLook()"))
     }
 
-    /// Every list of the app takes `listLook()`: Offline was the one screen of the set that did not.
+    /// Every list of the app takes `listLook()`.
     @Test func everyListCallsListLook() throws {
         let missing = try Self.sources()
             .filter { Self.exempt[$0.file] == nil }

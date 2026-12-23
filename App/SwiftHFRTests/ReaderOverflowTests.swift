@@ -4,25 +4,22 @@ import HFRNetwork
 import Testing
 @testable import SwiftHFR
 
-/// #645: the reader's "…" overflow reads like legacy's (`MessagesView.swift:5589-5604` @ 87fe0d1c): Rechercher, then the
-/// offline save, and the page items last; no post filter (#1940).
+/// #645: the reader's "…" overflow reads like legacy's (`MessagesView.swift:5589-5604` @ 87fe0d1c): Rechercher, then
+/// Répondre, and the page items last; no post filter (#1940), no offline save (#1948).
 struct ReaderOverflowTests {
     @Test func theFullMenuEndsWithThePageItems() {
-        let all = ReaderOverflow.entries(search: true, offline: true, pages: true)
-        #expect(all == [.search, .offline, .pages])
+        #expect(ReaderOverflow.entries(search: true, pages: true) == [.search, .pages])
     }
 
     @Test func absentEntriesLeaveTheOthersInOrder() {
-        #expect(ReaderOverflow.entries(search: false, offline: true, pages: true) == [.offline, .pages])
-        #expect(ReaderOverflow.entries(search: true, offline: false, pages: true) == [.search, .pages])
-        #expect(ReaderOverflow.entries(search: false, offline: false, pages: false).isEmpty)
+        #expect(ReaderOverflow.entries(search: false, pages: true) == [.pages])
+        #expect(ReaderOverflow.entries(search: false, pages: false).isEmpty)
     }
 
     /// #1452: legacy's order, Rechercher then Répondre (`MessagesView.swift:5575-5600` @ 87fe0d1c).
     @Test func replyComesRightAfterSearch() {
-        let all = ReaderOverflow.entries(search: true, reply: true, offline: true, pages: true)
-        #expect(all == [.search, .reply, .offline, .pages])
-        #expect(ReaderOverflow.entries(search: false, reply: true, offline: false, pages: true) == [.reply, .pages])
+        #expect(ReaderOverflow.entries(search: true, reply: true, pages: true) == [.search, .reply, .pages])
+        #expect(ReaderOverflow.entries(search: false, reply: true, pages: true) == [.reply, .pages])
     }
 
     /// #1452: the bottom bar keeps the button in every mode but « Pas d'icône », so the overflow adds none there.
@@ -49,34 +46,13 @@ struct ReaderSearchLoggedOutTests {
         }
     }
 
-    private func offered(
-        topic: Bool = true, isPrivate: Bool = false, suspended: Bool = false, searcher: Bool = false, savedCopy: Bool = false
-    ) -> Bool {
-        ReaderSearchFlow.isOffered(
-            hasTopic: topic, isPrivate: isPrivate, suspended: suspended, hasSearcher: searcher, isSavedCopy: savedCopy)
+    private func offered(topic: Bool = true, isPrivate: Bool = false, suspended: Bool = false) -> Bool {
+        ReaderSearchFlow.isOffered(hasTopic: topic, isPrivate: isPrivate, suspended: suspended)
     }
 
     @Test func theEntryIsInTheMenuWithoutAnAccount() {
-        #expect(offered(searcher: false))
-        #expect(offered(searcher: true))
-        #expect(ReaderOverflow.entries(search: offered(), offline: false, pages: true) == [.search, .pages])
-    }
-
-    @Test func theLiveAppsServicesAreNotASavedCopy() {
-        // Built as `AppEnvironment` does while offline saving is disabled (#822): `offline` nil, and still the live reader.
-        let services = ReaderServices(
-            imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
-            settings: ReaderSettings(
-                autoLoadsThirdPartyImages: { false }, renderOptions: { ReaderRenderOptions() }, swipesPages: { false }
-            ),
-            profiles: FakeUserProfiles([]), offline: nil)
-        #expect(!services.isSavedCopy)
-        #expect(offered(searcher: false, savedCopy: services.isSavedCopy))
-    }
-
-    @Test func theOfflineReaderHasNoEntryWithoutASearcher() {
-        // Signed in or not, the saved copy has no composer: no search to run and no sign-in to ask for.
-        #expect(!offered(searcher: false, savedCopy: true))
+        #expect(offered())
+        #expect(ReaderOverflow.entries(search: offered(), pages: true) == [.search, .pages])
     }
 
     @Test func theEntryStaysOutOfPrivateConversationsAndUnderAnOpenComposer() {

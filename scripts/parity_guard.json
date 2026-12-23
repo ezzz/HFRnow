@@ -825,6 +825,27 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1948,
+      "reason": "Offline saved topics (LOT-068, LOT-139): legacy @ 87fe0d1c has no offline reading (OfflineStorage.m's download is commented out and HFRswift never calls it); the disabled save, the saved-topics list, the offline reader and the HFRStorage store go. The cache area stays only so the launch empties what an earlier build saved",
+      "paths": [
+        "App/SwiftHFR/Offline/*",
+        "App/SwiftHFRTests/Offline/*",
+        "Packages/HFRKit/Sources/HFRStorage/Offline/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Offline/*"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(OfflineTopicStore|OfflinePage|OfflinePageRecord|OfflineTopic|OfflineStoreError|OfflineSaveModel|OfflineSaveAvailability|OfflineServices|OfflineTopicsModel|OfflineTopicsView|LiveOfflineStore|ReaderOfflineSave|ReaderOfflineMenuItems|isSavedCopy|evictOffline)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
