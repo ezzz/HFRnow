@@ -28,12 +28,13 @@ extension TopicListModel {
     /// The topic lists' rows: « Aucun topic » (`MainWindow.swift:711-719`), « Aucun favori » on Favoris and Drapeaux
     /// (`Favorites.swift:682-694`). The page holds no topic at all: a page whose topics the options hide is the options' own
     /// state (`NoUnreadTopicsView`, `AllSectionsCollapsedView`, legacy `allSectionsCollapsedState`, `Favorites.swift:617`), and
-    /// logged out Favoris is legacy's sign-in prompt.
-    var stateRows: [ListStateRow] {
-        ListStateRow.rows(
+    /// logged out Favoris is legacy's sign-in prompt, alone: no error row beside it (`Favorites.swift:666-681`).
+    func stateRows(current: AccountRow?) -> [ListStateRow] {
+        guard signInPrompt(current: current) == nil else { return [] }
+        return ListStateRow.rows(
             errorMessage: loader.isLoading ? nil : (loader.error?.detail ?? favoritesNoticeError),
             isLoading: loader.isLoading, hasLoaded: loader.value != nil, isEmpty: loader.value?.isEmpty ?? true,
-            emptyText: signInPrompt(current: nil) == nil ? (source.isFavoritesList ? "Aucun favori" : "Aucun topic") : nil
+            emptyText: source.isFavoritesList ? "Aucun favori" : "Aucun topic"
         )
     }
 }

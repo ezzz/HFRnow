@@ -47,8 +47,16 @@ extension TopicListModel {
     /// Favoris and Drapeaux without a usable account (legacy `if !isLoggedIn`, `Favorites.swift:667`); nil on forum lists, which
     /// keep their own wall, and once an account is signed in. Like the account button: no account at all adds one, any
     /// current account signs in again (`AccountMenuButton.swift:53-56`).
+    ///
+    /// After a failed load, only without an account: legacy tests the account before the error, so the prompt shows alone
+    /// (`Favorites.swift:666-681`), a first load included; with an account the error row shows (#1309).
     func signInPrompt(current: AccountRow?) -> SignInPrompt? {
-        guard source.isFavoritesList, case .signInRequired? = loader.value?.emptyReason else { return nil }
+        guard source.isFavoritesList else { return nil }
+        if loader.error != nil {
+            guard current == nil, !isSignedIn else { return nil }
+        } else {
+            guard case .signInRequired? = loader.value?.emptyReason else { return nil }
+        }
         return SignInPrompt.make(
             current: current, title: "Connecte-toi pour accéder aux favoris", systemImage: "star.slash",
             loading: "tes favoris et tes drapeaux"
