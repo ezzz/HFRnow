@@ -5,6 +5,8 @@ enum AlertVerbs {
     static let cancel = "Annuler"
     /// « Supprimer ce message ? » (destructive).
     static let deleteMessage = "Supprimer"
+    /// « Supprimer ce MP ? » (destructive, #676), and the row menu's entry.
+    static let deleteConversation = "Supprimer"
     /// « Alerter les modérateurs par email ? ».
     static let prepareModeratorMail = "Préparer l’email"
     /// « Sans stockage MP » (destructive): no MP storage is created.

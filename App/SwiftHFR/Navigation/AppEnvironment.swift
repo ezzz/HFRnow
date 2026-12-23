@@ -26,6 +26,10 @@ struct AppEnvironment {
     let favoriteStores: FavoritesStores
     /// Flag writes of the current account (LOT-125): list rows and the message menu; nil when logged out.
     let flagActions: TopicFlagActions?
+    /// The writes of the Messages rows' menus (#676); nil when logged out.
+    var threadActions: MessageThreadActions? {
+        flagActions.map { MessageThreadActions(flags: $0, deleter: LiveMessageThreadDeleter(session: session)) }
+    }
     /// Avatars of the MP rows' correspondents the cache lacks (#714): id lookup without cookies, profile with the session (#1363);
     /// nil when logged out.
     let memberAvatars: MemberAvatarPrefetcher?

@@ -2,7 +2,7 @@
 
 - **Module:** App
 - **Difficulty / model:** easy (Opus → Fable)
-- **Issue:** [#218](https://github.com/ezzz/HFRnow/issues/218). Its title still lists delete and group members; group members are not in legacy. CAP-N1 (#169, closed: the delete answers of `modo/manageaction.php`, already used by LOT-094) is delete evidence and goes with the delete, now #676. The issue's delete criterion is [#676](https://github.com/ezzz/HFRnow/issues/676)'s: by the operator decision of 2026-11-09 the MP list row menu ("Marquer non lu" on read rows, "Supprimer" with a confirmation) is legacy parity at `2fe43da3`, to be implemented under #676 (M4).
+- **Issue:** [#218](https://github.com/ezzz/HFRnow/issues/218). Its title still lists delete and group members; group members are not in legacy. CAP-N1 (#169, closed: the delete answers of `modo/manageaction.php`, already used by LOT-094) is delete evidence and goes with the delete, now #676. The issue's delete criterion is [#676](https://github.com/ezzz/HFRnow/issues/676)'s: by the operator decision of 2026-11-09 the MP list row menu ("Marquer non lu" on read rows, "Supprimer" with a confirmation) is legacy parity at `2fe43da3`, done under #676 (section « The list's row menu » below).
 - **Depends on:** LOT-058 (#84, `TopicFlagFlow.markUnread`, `TopicPageMetadata.markUnreadURL`), LOT-094, LOT-126 (#217, the list and the reader column), LOT-125 (`TopicFlagActions`), LOT-185 (surfaces, kept as they are).
 
 ## Legacy sources
@@ -35,13 +35,24 @@ None: same UX as legacy (GAP-116, class `a`). The entry is in the reader's secon
 - **Reader left before the answer:** a confirmation works the same; a failure is shown by the list (`actionFailure`), since the reader that holds it is gone. The same conversation opened again meanwhile has a new reader, so the list says it there too.
 - **A reader no list hosts** (a conversation reached by a followed link, `onMarkUnread` nil): the same entry; HFR's sentence is shown in the reader (`menuFeedback`) and the reader stays. The list reads HFR's state at its next load.
 
+### The list's row menu (#676)
+Legacy @ `87fe0d1c`: `MPListView.swift:795-827` (entries), `:85-158` (requests), `:527-575` (effects), `:713-731` (alerts).
+
+- **Entries**, after the quick actions and a divider: "Marquer non lu" on a read row only, then "Supprimer" (destructive). Both are disabled while a write of the row runs, and absent logged out.
+- **Mark unread** builds legacy's URL (`HFREndpoint.markUnread`): the row's number and the `page=` of its title link, 1 on every captured row, so the request is `W18`'s byte for byte. It goes through `TopicFlagFlow.markUnread` as the reader's. Confirmed: the row shows unread and the badge gains one; no reload, no sentence, the open reader stays, as legacy.
+- **Delete** asks first, "Supprimer ce MP ?" / "La conversation sera effacée du forum.", then sends LOT-094's POST once. Confirmed: the row goes, its open reader closes, the badge loses one if the row was unread. Unconfirmed: the list is reloaded and the alert says the delete may have been done; it is never sent again.
+- **Failure:** legacy's "Action impossible" alert with the reason; the row stays.
+- A list load that left before HFR's confirmation neither undoes the mark nor brings the deleted row back.
+
+*Pending capture*: `nonlu.php` with `page=1` on a conversation of several pages (legacy sends it; the reader's own link names the page shown).
+
 ## Edge cases
 - Another conversation opened while the write ran (iPad): it stays open, only the marked row changes.
 - A multi-page conversation: the link is the page's as served; what its `page` means is pending capture (LOT-058).
 - Tab badge: it is the home page count (LOT-170), read at the next home load; this lot does not touch it.
 
 ## Fixtures
-None new. `MarkUnreadTests` reads `RA1` (the link equals the URL `W18` requested), `R21` (no link), `R13b` (the row unread after the write); the write's answers are scripted, LOT-058's tests run them on `W18`, `W17b`, `W17c`, `W137a`. No write reaches HFR: the only real session in the tests never logged in and stops at the check, which needs no request.
+None new. `MessageRowActionsTests` reads `R13b` and `RA1` (the list-built URL is the conversation's own link). `MarkUnreadTests` reads `RA1` (the link equals the URL `W18` requested), `R21` (no link), `R13b` (the row unread after the write); the write's answers are scripted, LOT-058's tests run them on `W18`, `W17b`, `W17c`, `W137a`. No write reaches HFR: the only real session in the tests never logged in and stops at the check, which needs no request.
 
 ## Pending capture
 LOT-058's: `nonlu.php` sent twice while logged in (#137), a multi-page conversation's link. LOT-126's: what a thread page fetch does to the unread state.

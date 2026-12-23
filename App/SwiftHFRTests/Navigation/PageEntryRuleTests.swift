@@ -118,7 +118,7 @@ struct QuickActionSourceTests {
     @Test func theTopicListsDeclareNoQuickActionButton() throws {
         let screens = [
             "Navigation/TopicListView.swift", "Navigation/TopicListRow.swift", "Messages/MessageListView.swift",
-            "Search/ForumSearchView.swift"
+            "Messages/MessageRowMenu.swift", "Search/ForumSearchView.swift"
         ]
         for path in screens {
             let source = try text(path)

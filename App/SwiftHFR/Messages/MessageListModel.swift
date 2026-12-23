@@ -41,6 +41,19 @@ final class MessageListModel: PagedList {
     /// Why a "Marquer comme non lu" failed once its reader was gone; a reader on screen says it itself.
     var actionFailure: String?
 
+    // The state of the rows' menu actions (#676), internal only so `MessageListModel+RowActions.swift` can hold the logic.
+    /// The conversation the member asked to delete, until the question is answered.
+    var pendingDeletion: PrivateMessageThread?
+    /// Why the last « Marquer non lu » or « Supprimer » of a row did not end as asked, in French.
+    var rowActionFailure: String?
+    /// Rows whose write is in flight: sent once, never twice.
+    var processingThreads: Set<String> = []
+    /// Threads HFR confirmed deleted, each with the number of the load that was the newest then: a load already running may still
+    /// list them.
+    var deletedThreads: [String: Int] = [:]
+    /// The writes of the rows' menus; nil when logged out, which hides them.
+    let threadActions: MessageThreadActions?
+
     /// MPStorage sync of the current account (LOT-130), for the group rows' flags; nil when logged out.
     let mpStorage: MPStorageSyncModel?
     /// The send of the flags moved in the conversation just left (tests await it); `MessageListModel+MPFlag.swift`.
@@ -62,9 +75,9 @@ final class MessageListModel: PagedList {
     /// Threads whose last page was shown, each with the number of the load that was the newest when it was opened. A load
     /// brings HFR's own state back only for the threads opened before it started.
     private var openedThreads: [String: Int] = [:]
-    /// Threads HFR confirmed unread: the page on screen predates the write, so the row shows unread until a load answers. The
-    /// reload that follows the confirmation supersedes any older load, so the next load applied started after it (LESSONS 57).
-    private var markedUnread: Set<String> = []
+    /// Threads HFR confirmed unread, each with the number of the load that was the newest then: the page on screen predates the
+    /// write, so the row shows unread until a load that started after it answers (LESSONS 57). Not private: the row actions.
+    var markedUnread: [String: Int] = [:]
     /// Loads started so far; tells a load that is still the newest from one that was superseded (not private: `suspendLoad`).
     var loadCount = 0
     /// The reader of the selected conversation (#1537), shared with the other lists that open their rows in a reader.
@@ -79,8 +92,10 @@ final class MessageListModel: PagedList {
         mpStorage: MPStorageSyncModel? = nil,
         privateMessageCount: PrivateMessageCount? = nil,
         ledgerSeen: (@Sendable (NotificationSummary) async -> Void)? = nil,
-        ledgerThread: (@Sendable (_ topic: Int, _ unread: UnreadThreadMark?) async -> Void)? = nil
+        ledgerThread: (@Sendable (_ topic: Int, _ unread: UnreadThreadMark?) async -> Void)? = nil,
+        threadActions: MessageThreadActions? = nil
     ) {
+        self.threadActions = threadActions
         self.ledgerSeen = ledgerSeen
         self.ledgerThread = ledgerThread
         self.mpStorage = mpStorage
@@ -90,8 +105,9 @@ final class MessageListModel: PagedList {
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
     }
 
-    /// The rows of the page on screen, every conversation in page order (legacy's one list, `MPListView.swift` @ 87fe0d1c).
-    var visibleThreads: [PrivateMessageThread] { loader.value?.threads ?? [] }
+    /// The rows of the page on screen, every conversation in page order (legacy's one list, `MPListView.swift` @ 87fe0d1c), less the
+    /// ones deleted here since it was read.
+    var visibleThreads: [PrivateMessageThread] { (loader.value?.threads ?? []).filter { deletedThreads[$0.id] == nil } }
 
     /// Messages without an account: legacy's prompt (`MPListView.swift:588` @ 87fe0d1c, `if !isLoggedIn`); nil once the list is
     /// loaded for an account, and while an account is current. Same account states as Favoris (`SignInPrompt.make`).
@@ -219,7 +235,7 @@ final class MessageListModel: PagedList {
     /// Whether the row shows as unread: HFR's state, until the member has seen the conversation's last page; or marked
     /// unread here, until a later load says what HFR holds.
     func isUnread(_ thread: PrivateMessageThread) -> Bool {
-        markedUnread.contains(thread.id) || (thread.isUnread && openedThreads[thread.id] == nil)
+        markedUnread[thread.id] != nil || (thread.isUnread && openedThreads[thread.id] == nil)
     }
 
     /// "Marquer comme non lu" ended in `reader`, a reader of `thread` (LOT-127). HFR's confirmation closes the conversation and reloads
@@ -234,7 +250,7 @@ final class MessageListModel: PagedList {
             sentConfirmation = message
             // Legacy adds one for a row that showed read (`MPListView.swift:536-540` @ 87fe0d1c).
             if !isUnread(listed(thread)) { privateMessageCount?.adjust(by: 1) }
-            markedUnread.insert(thread.id)
+            markedUnread[thread.id] = loadCount
             if selected?.id == thread.id { selected = nil }
             // Recorded before the reload, which may fail: the member's own action is not news (LOT-140; #1006: it alone).
             await recordUnread(listed(thread))
@@ -252,7 +268,7 @@ final class MessageListModel: PagedList {
         let wasUnread = isUnread(listed(thread))
         if wasUnread { privateMessageCount?.adjust(by: -1) }
         openedThreads[thread.id] = loadCount
-        markedUnread.remove(thread.id)
+        markedUnread[thread.id] = nil
         // Whether or not this list showed it unread: the ledger may hold it from a check since (#1006).
         if let topic = thread.summary.topicID?.topic, let ledgerThread { Task { await ledgerThread(topic, nil) } }
     }
@@ -282,7 +298,8 @@ final class MessageListModel: PagedList {
         // badge's -1 / +1 must not take that stale value for the row (#762).
         let answered = Set(loader.value?.threads.map(\.id) ?? [])
         openedThreads = openedThreads.filter { $0.value >= mine || !answered.contains($0.key) }
-        markedUnread.removeAll()
+        markedUnread = markedUnread.filter { $0.value >= mine }
+        deletedThreads = deletedThreads.filter { $0.value >= mine }
         // A session that expired while a conversation was open: the list asks for a login, the reader must not keep showing it.
         if loader.value == .signedOut { selected = nil } else { await recordReadState() }
     }
