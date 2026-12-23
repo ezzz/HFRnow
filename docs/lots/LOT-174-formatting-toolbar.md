@@ -53,7 +53,7 @@ cap and the editor scrolling inside past it, the full-screen control expanding i
 inside the card above the text, the two pills just under the editor so they move with the keyboard, send ↑ at the top right
 (operator, 2026-11-10: not in the card).
 
-**SwiftHFR** (`ComposerHeader`, `ComposerEditorCard`, `ComposerImageChips`, `ComposerControlRow`, `ComposerHistory`,
+**SwiftHFR** (`ComposerHeader`, `ComposerEditorCard`, `ComposerControlRow`, `ComposerHistory`,
 `ReplyComposerView`):
 - Top bar (`ComposerHeader`, legacy `composerHeader` `:768-819` and its button styles `:1704-1745`): "Fermer" (`xmark`, glass circle,
   the close choice of LOT-084: keep / discard) and, where LOT-101 archives drafts (a topic's reply), "Brouillons" (`tray`,
@@ -124,13 +124,8 @@ inside the card above the text, the two pills just under the editor so they move
   (`ComposerBarMetrics.glyphSize`), and the card's tools and its "Aa" bar keep 44 pt cells at the compact density. Variant D (each tool in a round
   chip, `ComposerChip`) is the one the build shows: the operator's device check of 2026-11-16 kept it (#895) and the bare-glyph variant was deleted (#1196). Legacy's chrome (an iPad, or the
   option off) keeps its paddings.
-- **Image chips.** An image the panel uploaded and inserted shows as a 56 pt thumbnail (the host's mini rendition, as the panel's
-  history) at the top of the card, with an ✕ ("Retirer l'image"). The snippet stays in the text where legacy puts it (at the caret,
-  `AnswerView.swift:646-676` @ 2440d79), so what is posted and the draft do not change; the chip shows while its snippet is in the
-  text (typing it away, "Vider le texte" or an undo hides it, a redo shows it again), and the ✕ takes the snippet out as one undoable
-  step. A link typed by hand in the panel gets no chip (nothing is loaded from an unknown host). Chips last as long as the composer:
-  a draft reopened later shows its snippets as text only. Whether the operator wants the snippet hidden from the text (an attachment,
-  as the Claude app) is open (#749).
+- ~~**Image chips.**~~ (*removed by #1942, parity reset #1911*): an image the panel inserts is its BBCode snippet in the
+  text only, at the caret, as legacy (`AnswerView.swift:646-676` @ `87fe0d1c`); no thumbnail or ✕ shows above the text.
 - Swipe-down keeps LOT-084's rule (blocked while there is text or a send runs); dismissal saving the draft is #429 (UXD-15), not
   changed here.
 

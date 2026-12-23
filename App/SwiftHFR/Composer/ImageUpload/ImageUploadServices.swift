@@ -61,7 +61,7 @@ struct ImageUploadServices: Sendable {
     /// thumbnails; nil when the base URL is not configured either.
     var configuredHost: String?
 
-    /// The host the history's and the chips' thumbnails may come from: the one the panel uploads to (#1193).
+    /// The host the history's thumbnails may come from: the one the panel uploads to (#1193).
     var thumbnailHost: String? { hostName ?? configuredHost }
     /// Loads those thumbnails through `fetcher` (the cookie-less client by default), on that host only.
     func thumbnails(fetcher: ReaderImageFetcher = ReaderImageFetcher()) -> SmileyImageLoader {

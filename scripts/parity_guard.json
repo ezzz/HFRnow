@@ -846,6 +846,23 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1942,
+      "reason": "Parity reset (#1911): legacy @ 87fe0d1c puts an inserted image's BBCode snippet in the text only (AnswerView.swift:646-676); the thumbnail chips with ✕ above the composer's text are gone.",
+      "paths": [
+        "App/SwiftHFR/Composer/ComposerImageChips.swift",
+        "App/SwiftHFRTests/Composer/ComposerImageChipsTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(ComposerImageChip\\w*|imageChips|shownImageChips|uploadedImage\\(writing:)|Retirer l'image",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
