@@ -149,7 +149,7 @@ struct AppEnvironment {
             moderatorAlertMail: ModeratorAlertMail.address(from: Bundle.main.infoDictionary ?? [:])
         )
         reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
-            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName, settings: UserDefaultsSettingsStore()
+            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName
         )
         return reader
     }

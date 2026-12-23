@@ -34,8 +34,4 @@ enum AlertTitles {
     static let imageHostQuestion = "Envoyer les images à l’hébergeur ?"
     /// The first GIF search: go through Giphy?
     static let gifServiceQuestion = "Chercher des GIF via Giphy ?"
-    /// The first Alerte Qualitay of an account that never accepted the notice: publish it?
-    static let qualityNoticeQuestion = "Publier sur Alertes Qualitay ?"
-    /// The message is already reported: add it to that alert?
-    static let qualityAdditionQuestion = "Plussoyer l’alerte existante ?"
 }

@@ -37,7 +37,7 @@ Sources: our legacy audit ([docs/audit](../audit/README.md)), the redface2 compa
 | Image upload | Chevereto (key) | Diberie, Imgur (own key) | ? | host adapter table (LOT-056) | **uploaded images + deletion hashes** |
 | Polls | read, vote | read, vote, close, create | site | read, vote (LOT-026, 054) | — |
 | Moderator alert | yes | yes | site | LOT-050 | — |
-| AQ (Alerte Qualitay) | yes | no | AQ scripts | LOT-055 with first-use notice (Q-4) | — |
+| AQ (Alerte Qualitay) | yes | no | AQ scripts | LOT-055 (its first-use notice of Q-4 removed by #1946) | — |
 
 ## Private messages and sync
 

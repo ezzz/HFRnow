@@ -50,7 +50,7 @@ Owner = who runs the host; none of them is this project or HFR.
 |---|---|---|---|---|---|---|---|
 | T1 | AQ RSS feed (badge "new since") | `aq.super-h.fr` | automatic, at launch | nothing else | community operator of `super-h.fr` | LOT-028 (parser), LOT-055 (client), FEAT-001 | kept as legacy: fetched at launch (D-071-3) |
 | T2 | AQ per-topic check | `aq.super-h.fr` | user opens the AQ action | topic id (says which topic the user reads) | same | LOT-055 | kept (Q-4, D-071-3) |
-| T3 | AQ create | `aq.super-h.fr` | user confirms an AQ | pseudo (lower case), topic id and title, post id and permalink, post author, free-text title, comment `post de <author>`, and a client name (`from=SwiftHFR`, decided on #573); unauthenticated, so anyone can post as anyone. The server stores a keyed hash of the IP address whose key is published, so an IPv4 address can be recovered, and tries to e-mail its operator after each insert attempt, even one that creates no AQ (`-1`, `-4`), and on each blacklisted or banned attempt (HFR-PROTOCOL §8, server source) | same | LOT-055 | kept, notice before the first creation (Q-4, D-071-3) |
+| T3 | AQ create | `aq.super-h.fr` | user confirms an AQ | pseudo (lower case), topic id and title, post id and permalink, post author, free-text title, comment `post de <author>`, and a client name (`from=SwiftHFR`, decided on #573); unauthenticated, so anyone can post as anyone. The server stores a keyed hash of the IP address whose key is published, so an IPv4 address can be recovered, and tries to e-mail its operator after each insert attempt, even one that creates no AQ (`-1`, `-4`), and on each blacklisted or banned attempt (HFR-PROTOCOL §8, server source) | same | LOT-055 | kept; the notice before the first creation (Q-4, D-071-3) was removed by #1946, as in legacy |
 | T4 | Image rehost (Chevereto) | `img3.super-h.fr` | user uploads an image in the composer | the image (re-encoded JPEG, downscaled to the user setting), the API key in the query; no cookie. The uploaded image becomes public; no delete API is evidenced (HFR-PROTOCOL §7b B12). Whether the re-encode strips EXIF/GPS is unverified (audit D §10 Q9) | community operator of `super-h.fr` (also owns the key, ADR 0007) | LOT-056 | kept, notice N1 |
 | T5 | GIF search (Giphy) | Giphy API and CDN | user opens the GIF picker | search terms only (REST API, no SDK: the closed SDK of legacy may have sent more, not audited). The chosen GIF URL is posted, so every reader then loads it from Giphy's CDN (T6) | Giphy | LOT-098 (client), LOT-155 (picker) | kept: REST API, no SDK, notice N1, search terms only |
 | T6 | Images in messages and signatures | any host a poster chose | displaying a page | an image request per URL; `Referer` and cookies depend on who fetches (see rules R3, R4) | the host's operator, unknown | LOT-034 (lists `MessageImage`), LOT-045 (cookie-less client), LOT-056 (host table), LOT-083 (loading) | **decided**: D-071-1 |
@@ -104,7 +104,9 @@ implementing a row of the inventory applies them and tests them.
 ### First-use notices
 
 Q-4 and D-071-3 decided the AQ case: a notice before the first AQ creation. N1 to N3 extend it and are **proposed**, applied by
-LOT-055, LOT-056 and the GIF lots (LOT-098, LOT-155) unless the operator objects.
+LOT-055, LOT-056 and the GIF lots (LOT-098, LOT-155) unless the operator objects. *Amended by #1946 (parity reset, #1911): the AQ
+notice is gone; « AQ » asks the title with no notice first, as legacy does, and an `aq_notice_accepted` value already stored is never
+read. N1 still applies to T4 and T5.*
 
 - **N1 — Before the first request** that sends user data (T3, T4, T5), a notice says: the host and who runs it (not HFR, not this app),
   what is sent (the "Data sent" cell above, in plain words), that the result is public when it is (AQ, uploaded images), and that the
@@ -177,7 +179,8 @@ link: the YouTube app first (universal link only), else the browser Réglages ch
 ## Decision D-071-3 — AQ requests
 
 **Decided by the operator (francoisgn), 2026-10-27:** keep the legacy behaviour. The AQ badge (RSS feed) is fetched at launch as legacy
-does, and the per-topic check runs on the AQ action; the first-use notice of Q-4 is shown before the first AQ creation.
+does, and the per-topic check runs on the AQ action; the first-use notice of Q-4 is shown before the first AQ creation
+(*that notice was removed by #1946: see First-use notices*).
 
 Options considered: (a) legacy behaviour with the notice before the first creation: **chosen**; (b) no contact with `aq.super-h.fr`,
 badge included, before the notice is accepted (proposed by this lot as N3 in the first draft): not adopted.
@@ -207,7 +210,7 @@ No new fixture. Facts come from the legacy code above and from the topic capture
 
 ## Intentional differences from legacy
 
-- AQ: a notice before the first creation (legacy: none); badge and check unchanged (D-071-3).
+- AQ: badge and check unchanged (D-071-3); no notice before the first creation since #1946, as in legacy.
 - No forum cookie on any image or third-party request (legacy viewer used the shared jar).
 - Images: D-071-1 replaces automatic loading of every host; video players load on tap (D-071-2).
 - Third-party keys and base URLs out of source (ADR 0007).
