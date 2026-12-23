@@ -9,7 +9,6 @@ import Testing
 struct SeededStores {
     let drafts = DraftStore(persistence: InMemoryDraftPersistence())
     let pseudoLists = PseudoListStore(persistence: InMemoryPseudoListPersistence())
-    let positions = ReadingPositionStore(persistence: InMemoryReadingPositionPersistence())
     let superFavorites = SuperFavoritesStore(persistence: InMemorySmallStorePersistence())
     let smileyFavorites = AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence())
     let legacyPending = LegacyPendingStore(persistence: InMemorySmallStorePersistence())
@@ -24,12 +23,10 @@ struct SeededStores {
         eraser()
     }
 
-    /// The eraser over these stores, with `drafts`, `positions` or the importer replaced.
-    func eraser(
-        drafts: DraftStore? = nil, positions: ReadingPositionStore? = nil, importer: LegacyImporter? = nil
-    ) -> AccountDataEraser {
+    /// The eraser over these stores, with `drafts` or the importer replaced.
+    func eraser(drafts: DraftStore? = nil, importer: LegacyImporter? = nil) -> AccountDataEraser {
         AccountDataEraser(
-            drafts: drafts ?? self.drafts, pseudoLists: pseudoLists, positions: positions ?? self.positions,
+            drafts: drafts ?? self.drafts, pseudoLists: pseudoLists,
             superFavorites: superFavorites, smileyFavorites: smileyFavorites, legacyPending: legacyPending,
             notificationLedger: notificationLedger, legacyImport: importer ?? legacyImporter()
         )
@@ -64,7 +61,6 @@ struct SeededStores {
         for account in accounts {
             try await drafts.save("brouillon de \(account)", for: .reply(topic: Self.topic, page: 1), account: account)
             _ = try await pseudoLists.block("member1", account: account)
-            _ = try await positions.advance(Self.topic, to: ReadingPosition(page: 2, messageNumber: 201), account: account)
             _ = try await superFavorites.add(Self.topic, account: account)
             _ = try await smileyFavorites.add(code: "[:fake]", url: url, account: account)
             _ = try await legacyPending.addSuperFavorites([4_100_000], account: account, at: .now)
@@ -78,7 +74,6 @@ struct SeededStores {
         [
             await drafts.drafts(account: account).count,
             await pseudoLists.blocklist(for: account).count,
-            await positions.records(for: account).count,
             await superFavorites.favorites(for: account).count,
             await smileyFavorites.favorites(for: account).count,
             await legacyPending.pendingSuperFavorites(for: account).count,
@@ -109,13 +104,6 @@ final class FailingDraftPersistence: DraftPersistence {
     }
 
     func quarantineUnreadableData() throws { try inner.quarantineUnreadableData() }
-}
-
-/// A positions file that exists but cannot be read.
-struct UnreadablePositionPersistence: SmallStorePersistence {
-    func load() throws -> ReadingPositionDocument? { throw CocoaError(.fileReadCorruptFile) }
-    func save(_ document: ReadingPositionDocument) throws {}
-    func quarantineUnreadableData() throws {}
 }
 
 /// A credential store whose item cannot be deleted `failures` times (the Keychain refusing a delete).

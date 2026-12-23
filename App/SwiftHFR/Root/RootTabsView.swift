@@ -39,9 +39,6 @@ struct RootTabsView: View {
             .badge(model.plusBadge)
         }
         .tabBarMinimizeBehavior(model.minimizesTabBarOnScroll ? .onScrollDown : .never)
-        // The filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554).
-        .environment(\.readerFiltering, model.readerFiltering)
-        .filteredPosts(model.readerFiltering, reader: environment.reader)
         // Re-selecting the current tab reloads its list with a haptic (GAP-007, UXD-04, #426).
         .background {
             TabBarReselectionObserver(
@@ -98,64 +95,12 @@ struct FavoritesTabView: View {
         NavigationSplitView(preferredCompactColumn: $column) {
             TopicsColumn(navigation: navigation, composer: composer)
                 .accountMenuToolbarItem()
-                .toolbar { ToolbarItem(placement: .primaryAction) { FavoritesSourceMenu(navigation: navigation) } }
                 .appScreenBackground()
         } detail: {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
         .modifier(TabSplitWidth())
         .filteredPosts(navigation.filtering, reader: reader)
-    }
-}
-
-// Port of HFRswift/Swift/Favorites.swift (`showsCategoriesOnDemand`, :462, :488-494, :796-798) @ 87fe0d1c; the toolbar button
-// itself is `FavoritesAllCategoriesButton` (#1834). Differences: the menu keeps the « sections repliées » toggle and gains
-// « Non lus seulement » (#1058, GAP-1058).
-/// The Favoris tab's menu: which list it shows (legacy lists both there, setting `AppSettingsView.swift:130-131`) and the
-/// favourites options of LOT-124, so they are reachable from the screen and not only from Réglages.
-struct FavoritesSourceMenu: View {
-    @Bindable var navigation: NavigationModel
-
-    var body: some View {
-        Menu("Options", systemImage: "ellipsis") {
-            Group {
-                Picker("Liste", selection: $navigation.selectedSource) {
-                    ForEach(RootModel.favoritesSources, id: \.self) { source in
-                        Text(source.title).tag(Optional(source))
-                    }
-                }
-                if let options = navigation.favorites { FavoritesOptionsMenuItems(navigation: navigation, options: options) }
-            }
-            .menuItemsInLabelColor()
-        }
-    }
-}
-
-/// The favourites options as menu items: sort, folded sections, automatic refresh, fold all / unfold all.
-private struct FavoritesOptionsMenuItems: View {
-    let navigation: NavigationModel
-    @Bindable var options: FavoritesOptionsModel
-
-    private var page: FavoritesPage? {
-        navigation.selectedSource.flatMap { navigation.topicList(for: $0).loader.value?.favoritesPage }
-    }
-
-    var body: some View {
-        Section {
-            Toggle("Trier par catégorie", isOn: $options.groupedByCategory)
-            Toggle("Afficher les sections repliées", isOn: $options.showsCollapsedSections)
-            // « Non lus / Tous » (#1058, moved here from the toolbar by #1834): same setting, same rule.
-            Toggle("Non lus seulement", isOn: $options.unreadOnly)
-            Toggle("Actualisation automatique des favoris", isOn: $options.autoRefresh)
-        }
-        Section {
-            Button("Tout replier", systemImage: "rectangle.compress.vertical") {
-                if let page { Task { await options.collapseAll(in: page) } }
-            }
-            .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
-            Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
-                .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
-        }
     }
 }
 
@@ -212,11 +157,7 @@ struct ReaderColumn: View {
         if let topic = navigation.selectedTopic, let model = navigation.reader(for: topic) {
             // Its own stack, for the readers a followed link pushes (LOT-137); a new topic starts a new stack.
             ThemedNavigationStack {
-                TopicReaderView(
-                    model: model, services: reader, composer: composer,
-                    onFilterPosts: topic.topicID == nil ? nil : { navigation.filtering.start(opening: topic) },
-                    filterIsBusy: navigation.filtering.isBusy
-                )
+                TopicReaderView(model: model, services: reader, composer: composer)
             }
             // A row menu's page (LOT-125) is a new reader even for the topic on screen.
             .id(navigation.readerSlot.columnID(for: topic.id))

@@ -25,13 +25,11 @@ struct ScreenStateView: View {
     let state: ScreenLoadState
     let style: ScreenStateStyle
     let retry: () async -> Void
-    /// Opens the login of the current account for the failure that asks for one (#1531); nil keeps the retry.
-    var relogin: (() -> Void)?
 
     var body: some View {
         switch state {
         case .failed(let error):
-            LoadFailureView(error: error, style: style, retry: retry, relogin: relogin)
+            LoadFailureView(error: error, style: style, retry: retry)
         case .loading:
             // Centred in all the space it is given (an overlay, or the profile's body).
             VStack(spacing: style.loadingSpacing) {

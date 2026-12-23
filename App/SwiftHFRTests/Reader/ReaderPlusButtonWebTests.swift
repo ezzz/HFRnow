@@ -85,7 +85,7 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
 
     /// #1678 review: at every text size the cross stays above the message text, also when a long pseudo wraps the header (the
     /// "+" then sits on its own line: its box must keep the avatar's height), and the tap box never starts above its message (it
-    /// would take the previous message's « Cité N× » taps).
+    /// would take the previous message's count bubble taps).
     @Test(arguments: [(0.7, false), (1.0, false), (1.3, true), (3.0, false)])
     func theCrossStaysAboveTheTextAndTheBoxInsideTheMessage(scale: Double, longPseudo: Bool) async {
         let (controller, recorder) = makeController(transport: imageTransport())

@@ -781,7 +781,7 @@ Source: [LOT-097](lots/LOT-097-bbcode-preview-renderer.md), `BBCodeRenderer` (th
 
 ### LOT-068 — offline pages
 
-[LOT-068](lots/LOT-068-offline-reading.md), tests `OfflineTopicStoreTests`.
+[LOT-068](lots/LOT-068-offline-reading.md); the store and its tests were removed by #1948, the captures and these findings stay.
 
 - **Session token in a topic page** (`R20`, `R22a`, `R28` without cookies; `R21`, `R32b` logged in, **verified**): every `<input … name="hash_check" value="…">` of a page served without cookies is empty (four on each), while a logged-in page carries the token in each of them (six on `R21`, eight on `R32b`). No topic capture holds a `codehex` value, logged in or not; the logged-in list, home and profile pages do (`suppressflag.php`, `clearimage.php`, §5), and HFR prints it only for a session. The offline store refuses a page with a filled `hash_check` or with any `codehex` value before writing it to disk; the second rule is defence in depth.
 
@@ -860,7 +860,7 @@ Read-only GETs of `mac/M1` (`R120a`, `R125a`, `R126a`, `R129a`, `R129b`, `R131a`
 
 ### #1037 — YouTube thumbnail of a plain video link (third party, not HFR)
 
-Not an HFR fact: the thumbnail URL form of a third-party host, recorded here because the reader requests it ([LOT-071](lots/LOT-071-third-party-services.md) T9).
+Not an HFR fact: the thumbnail URL form of a third-party host, recorded here because the reader requested it ([LOT-071](lots/LOT-071-third-party-services.md) T9). **No longer requested** since #1941 (parity reset #1911): a YouTube link is a plain link again, with no card.
 
 - **Form** (operator decision of 2026-11-18, option 2 of #1037): `https://i.ytimg.com/vi/<id>/hqdefault.jpg`, `<id>` being the video id (`[A-Za-z0-9_-]+`) of `youtu.be/<id>`, `youtube.com/watch?v=<id>` or `youtube.com/shorts/<id>`. No oEmbed request, no API key, no other size.
 - **Status: de-facto, not documented by YouTube.** Read on 2026-11-17: the [YouTube Data API `thumbnails` resource](https://developers.google.com/youtube/v3/docs/thumbnails) documents the sizes (`high` is 480×360; `standard` and `maxres` exist "for some videos") and calls the `url` "The image's URL", with no URL pattern; no YouTube page documents `i.ytimg.com`. The form is known from third-party writing only (secondary at best, [ADR 0015](adr/0015-third-party-source-as-protocol-source.md)). `hqdefault` is the 480×360 image, the one the operator chose because it is the size every video has.

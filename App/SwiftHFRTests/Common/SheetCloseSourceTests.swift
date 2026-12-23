@@ -9,8 +9,6 @@ struct SheetCloseSourceTests {
         .appending(path: "SwiftHFR")
 
     private static let sharedFile = "Common/SheetCloseToolbarItem.swift"
-    /// Not a sheet: the offline-save progress banner's own dismiss button (an icon-only `xmark`, not in a toolbar).
-    private static let exempt: Set<String> = ["Offline/ReaderOfflineSave.swift"]
 
     private static func sources() throws -> [(file: String, text: String)] {
         let root = appSources.standardizedFileURL.path
@@ -43,17 +41,17 @@ struct SheetCloseSourceTests {
     }
 
     @Test func noToolbarBuildsATextCloseButtonOutsideTheSharedItem() throws {
-        let offenders = try Self.sources().filter { $0.file != Self.sharedFile && !Self.exempt.contains($0.file) }
+        let offenders = try Self.sources().filter { $0.file != Self.sharedFile }
             .flatMap { source in Self.textCloseButtons(in: source.text).map { "\(source.file):\($0)" } }
         #expect(offenders.isEmpty, "use SheetCloseToolbarItem: \(offenders)")
     }
 
     @Test func theNineSheetsUseTheSharedItem() throws {
         let sheets = [
-            "Reader/Viewer/ImageViewerView.swift", "Reader/VideoPlayerSheet.swift", "Polls/PollSheet.swift",
+            "Reader/Viewer/ImageViewerView.swift", "Polls/PollSheet.swift",
             "FilteredPosts/FilteredPostsView.swift", "Smileys/SmileyPickerView.swift", "Composer/Gif/GifPickerView.swift",
             "Composer/ArchivedDraftsView.swift", "Profile/UserProfileView.swift", "Composer/ImageUpload/ImageUploadView.swift",
-            "Reader/ReaderPageSheet.swift", "Messages/GroupParticipants.swift"
+            "Reader/ReaderPageSheet.swift"
         ]
         let all = try Self.sources()
         for sheet in sheets {

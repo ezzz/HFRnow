@@ -36,8 +36,6 @@ struct RootSidebarView: View {
         layout
             .filteredPosts(model.categories.filtering, reader: environment.reader)
             .filteredPosts(model.favorites.filtering, reader: environment.reader)
-            .environment(\.readerFiltering, model.readerFiltering)
-            .filteredPosts(model.readerFiltering, reader: environment.reader)
             // The system writes `.detailOnly` itself when the sidebar overlay of the Duo's portrait closes over a destination with no
             // topic: a placeholder alone, full width, with nothing to follow it up (#1872).
             .onChange(of: visibility) { _, _ in ensureVisibleList() }
@@ -103,7 +101,6 @@ struct RootSidebarView: View {
             CategoriesSidebarColumn(navigation: model.categories, composer: environment.composer)
         case .tab(.favorites):
             TopicsColumn(navigation: model.favorites, composer: environment.composer, openCategory: { model.showCategoryFromFavorites($0) })
-                .toolbar { ToolbarItem(placement: .primaryAction) { FavoritesSourceMenu(navigation: model.favorites) } }
         case .tab(.messages):
             MessagesListColumn(model: model.messages, composer: environment.composer)
         case .plus(let entry):

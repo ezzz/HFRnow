@@ -66,12 +66,9 @@ struct LivePrivateMessageSourceTests {
 
         let source = FakePrivateMessages()
         source.handler = { _ in page }
-        for segment in MPSegment.allCases {
-            let model = MessageListModel(source: source, isLoggedIn: { true }, topicPages: FakeTopicPages())
-            model.chooseSegment(segment)
-            await model.onAppear()
-            #expect(!model.visibleThreads.contains { $0.summary.topicID?.topic == storageTopic })
-        }
+        let model = MessageListModel(source: source, isLoggedIn: { true }, topicPages: FakeTopicPages())
+        await model.onAppear()
+        #expect(!model.visibleThreads.contains { $0.summary.topicID?.topic == storageTopic })
         // R13u1's storage row is read for the member, so the seen set is checked on a page where it is unread: the
         // background check's ledger input (`MPBackgroundCheck`) would hold it without the filter.
         var unreadStorage = all

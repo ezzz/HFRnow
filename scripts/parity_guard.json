@@ -633,6 +633,438 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1936,
+      "reason": "the Favoris « Options » menu (list picker, sort, folded sections, « Non lus seulement », automatic refresh, fold / unfold all) and the « Aucun sujet non lu » empty state: legacy @ 87fe0d1c keeps those settings in Réglages and has no unread filter; the stored favorites_unread_only is ignored",
+      "paths": [
+        "App/SwiftHFRTests/Favorites/FavoritesUnreadFilterTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(FavoritesSourceMenu|FavoritesOptionsMenuItems|NoUnreadTopicsView|favoritesUnreadOnly|toggleUnreadOnly|showsNoUnreadFavorites|hasUnreadFavoriteRows|favoritesSources|unreadOnly)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "favorites_unread_only|Non lus seulement|Aucun sujet non lu|Afficher tous les sujets",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1938,
+      "reason": "The image viewer is legacy's single-picture viewer again (FullScreenPhotoViewer(url:), MessagesView.swift:6660-6760 @ 87fe0d1c): no paging between the page's pictures, no « Partager » / « Enregistrer dans Photos » / « Copier le lien » menu and no feedback toast in the viewer; ImageViewerServices only downloads. Saving and copying an image link stay in the long-press link menu, as legacy (MessagesView.swift:2646-2660)",
+      "paths": [
+        "docs/features/FEAT-014.md"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bpositionText\\b|\\bsaveToPhotos\\b|\\bcurrentLink\\b|ShareLink\\(item: SharedImage|tabViewStyle\\(\\.page|\\bfeedbackTimer\\b|\\bcopyLink\\(\\)",
+          "files": [
+            "App/SwiftHFR/Reader/Viewer/*.swift"
+          ]
+        },
+        {
+          "regex": "ImageViewerModel\\(images:|ImageGallery\\.maximumImages|imageLabel\\(position:",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1937,
+      "reason": "the Messages « Tous / MP / MP multiples » switch, its per-segment unread counts and search, and its keys (mp_list_display, mp_list_segment.<account>): legacy @ 87fe0d1c shows one list (MPListView.swift); a stored value is ignored",
+      "paths": [
+        "Packages/HFRKit/Sources/HFRStorage/Settings/MPSegment.swift",
+        "Packages/HFRKit/Sources/HFRStorage/Settings/MPListSegmentStore.swift",
+        "Packages/HFRKit/Sources/HFRModels/Settings/MPListDisplay.swift",
+        "App/SwiftHFRTests/Messages/MessageListSplitTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(MPSegment|MPListSegmentStore|MPListDisplay|MessageSegmentSwitch|mpListDisplay|chooseSegment|searchForSegment|advanceWhileSegmentEmpty|isSearchingSegment|showsSegmentSwitch|dropSelectionHiddenBySegment)\\b",
+          "files": [
+            "App/*.swift",
+            "Packages/*.swift"
+          ]
+        },
+        {
+          "regex": "mp_list_display|mp_list_segment|\"MP multiples\"|Type de MP",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1944,
+      "reason": "« Ajouter aux favoris » in a topic row's menu and VoiceOver actions: legacy @ 87fe0d1c has no add from a list (Favorites.swift:1140-1175)",
+      "paths": [
+        "App/SwiftHFRTests/Favorites/TopicFavoriteAddTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(canAddFavorite|isAddingFavorite|addingFavorites|addedFavorites|retryableAddition|favoriteAddFailed|favoriteAddition|favoriteAdded|ListAddition|addedFromList\\w*|listAddHandler)\\b",
+          "files": [
+            "App/*.swift"
+          ]
+        },
+        {
+          "regex": "fromLastMessageOfPage",
+          "files": [
+            "App/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1947,
+      "reason": "the Crédits screen's extras (« Sujets HFR+ » rows, « Nous contacter » block, the « Version » row that copies the build report): legacy @ 87fe0d1c shows the credits page (credits.html:7-12 holds the contact) and the version only in Réglages › À propos (AppSettingsView.swift:580-583)",
+      "paths": [
+        "App/SwiftHFR/Settings/VersionRow.swift",
+        "App/SwiftHFR/Settings/VersionCopyModel.swift",
+        "App/SwiftHFR/Settings/BuildReport.swift",
+        "App/SwiftHFR/Settings/BuildReport+Device.swift",
+        "App/SwiftHFR/Settings/AboutModel.swift",
+        "App/SwiftHFRTests/Settings/AboutModelTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(VersionRow|VersionCopyModel|BuildReport|AboutModel|AboutTopicLink|AboutContact|openForumContact|HFRGitCommit)\\b",
+          "files": [
+            "App/*.swift"
+          ]
+        },
+        {
+          "regex": "Sujets HFR\\+|Nous contacter",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1941,
+      "reason": "A video link is a plain link in the reader, as legacy (no « Vidéos » setting, GAP-058; ReaderSettings.swift:32 @ 87fe0d1c shows links only): the YouTube thumbnail cards (#1037), the non-YouTube player placeholder (LOT-108) and VideoPlayerSheet are removed with their bridge messages (`video`, `videolink`), their CSS and their spec. A tap on a YouTube video link still tries the YouTube app first (#1564)",
+      "paths": [
+        "App/SwiftHFR/Reader/VideoPlayerSheet.swift",
+        "App/SwiftHFRTests/Reader/VideoPlayerSheetTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderVideosModeTests.swift",
+        "App/SwiftHFRTests/Reader/ReaderVideoCardsOffMainTests.swift",
+        "docs/lots/LOT-108-video-placeholder.md"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bVideoPlayerSheet\\b|\\bVideoItem\\b|\\bembedsVideos\\b|\\bvideoCards\\b|\\bcase videoLink\\b|\\bcase video\\(|\\bevents\\.video\\b|\\bPlayerWebView\\b|cards\\(inNormalizedHTML|\\bthumbnailURL\\b.*ytimg",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        },
+        {
+          "regex": "video-card|video-thumb|button\\.video|\"videolink\"|type: \"video\"",
+          "files": [
+            "App/SwiftHFR/Reader/Resources/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1939,
+      "reason": "The reader's « Participants » overflow entry for a group MP and its sheet (#901) are removed: legacy's reader menu is Rechercher, Répondre and the pages (MessagesView.swift:5575-5604 @ 87fe0d1c) and legacy names the members of a group MP nowhere but the list row (« Interlocuteurs multiples », MPListView.swift:775-787)",
+      "paths": [
+        "App/SwiftHFR/Messages/GroupParticipants.swift",
+        "App/SwiftHFRTests/Messages/GroupParticipantsTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bGroupParticipants(Sheet)?\\b|\\bshowsParticipants\\b|case \\.participants\\b|\\(\\.participants,",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1940,
+      "reason": "« Filtrer les posts » is no longer in the reader's « … » (#1554): legacy's reader menu is Rechercher, Répondre and the pages (MessagesView.swift:5575-5604 @ 87fe0d1c) and filtering starts only from a Favoris row (Favorites.swift:1169-1176, onFilterPosts), which stays with the filtered-posts screen. The root's reader filter (readerFiltering, its siblings) went with the entry",
+      "paths": [
+        "App/SwiftHFR/FilteredPosts/ReaderFilterEntry.swift",
+        "App/SwiftHFRTests/FilteredPosts/ReaderFilterEntryTests.swift",
+        "App/SwiftHFRTests/FilteredPosts/ReaderFilterSiblingsTests.swift",
+        "App/SwiftHFRTests/FilteredPosts/ReaderFilterWiringSourceTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bReaderFilterEntry\\b|\\breaderFiltering\\b|var onFilterPosts\\b|\\bisOccupied\\b|case \\.filter\\b|\\(\\.filter, filter\\)",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1945,
+      "reason": "A tap on a picture inside a link to a page opens the link as any tapped link, with no « Ce lien ouvre une page externe » / Ouvrir prompt (#912): legacy's tap script (MessagesView.swift:1150-1235 @ 87fe0d1c) lets such a tap fall through to the link's own navigation, with no warning",
+      "paths": [
+        "App/SwiftHFR/Reader/Viewer/ReaderPictureLinkPrompt.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bPendingPictureLink\\b|\\bReaderPictureLinkPrompt\\b|\\bopenConfirmed\\(|events\\.pictureLink\\b|var pictureLink\\b|Ce lien ouvre une page externe",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1946,
+      "reason": "Parity reset (#1911): legacy @ 87fe0d1c asks the AQ title with no first-use notice and refuses a message any AQ already holds (MessagesView.swift:4506-4543); the notice N1 and the « Plussoyer » addition are gone.",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "aq_notice_accepted\"|QualityAlertActionModel\\.noticeKey|answerNotice\\(|qualityNoticeQuestion|qualityAdditionQuestion|additionNotRecorded|Plussoyer l|Publier sur Alertes Qualitay",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        },
+        {
+          "regex": "case (notice|addition)\\(Draft\\)|func add\\(_ draft: Draft\\)|existingAlertID: draft",
+          "files": [
+            "App/SwiftHFR/Reader/Actions/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1948,
+      "reason": "Offline saved topics (LOT-068, LOT-139): legacy @ 87fe0d1c has no offline reading (OfflineStorage.m's download is commented out and HFRswift never calls it); the disabled save, the saved-topics list, the offline reader and the HFRStorage store go. The cache area stays only so the launch empties what an earlier build saved",
+      "paths": [
+        "App/SwiftHFR/Offline/*",
+        "App/SwiftHFRTests/Offline/*",
+        "Packages/HFRKit/Sources/HFRStorage/Offline/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Offline/*"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(OfflineTopicStore|OfflinePage|OfflinePageRecord|OfflineTopic|OfflineStoreError|OfflineSaveModel|OfflineSaveAvailability|OfflineServices|OfflineTopicsModel|OfflineTopicsView|LiveOfflineStore|ReaderOfflineSave|ReaderOfflineMenuItems|isSavedCopy|evictOffline)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1942,
+      "reason": "Parity reset (#1911): legacy @ 87fe0d1c puts an inserted image's BBCode snippet in the text only (AnswerView.swift:646-676); the thumbnail chips with ✕ above the composer's text are gone.",
+      "paths": [
+        "App/SwiftHFR/Composer/ComposerImageChips.swift",
+        "App/SwiftHFRTests/Composer/ComposerImageChipsTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(ComposerImageChip\\w*|imageChips|shownImageChips|uploadedImage\\(writing:)|Retirer l'image",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1950,
+      "reason": "Reading-position recorder (LOT-090, LOT-111): legacy @ 87fe0d1c keeps the scroll position in memory only (MessagesView.swift:796-801); the app wrote page and message per topic to Positions/positions.json and nothing read it back. The recorder, its reader wiring and its account-deletion step go; the stored file is deleted at every launch (RetiredReadingPositionsPurge)",
+      "paths": [
+        "App/SwiftHFR/Reader/ReaderPositionRecorder.swift",
+        "App/SwiftHFR/Reader/TopicReaderModel+Position.swift",
+        "App/SwiftHFRTests/Reader/ReaderPositionTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(ReaderPositionRecording|LiveReaderPositionRecorder|recordPosition|RecordingPositions|positionsAreUnreadable|discardUnreadablePositions|readingPositions|ReadingPositionStore|UnreadablePositionPersistence)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1943,
+      "reason": "Parity reset (#1911): legacy @ 87fe0d1c keeps the composer's text as the active draft on dismiss with no question (AnswerView.swift:603-619, ReplyDraftStore.saveActiveText :166-189); the « Garder ce texte ? » close prompt and the « Fermer sans enregistrer » exit are gone. Draft storage stays.",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(isAskingClose|keepDraftAndClose|discardDraftAndClose|closeWithoutSaving|canCloseWithoutSaving|closeNeedsChoice|keepDraftNote)\\b|\"Garder ce texte \\?\"|\"Garder le brouillon\"|\"Supprimer le brouillon\"|\"Fermer sans enregistrer\"",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1949,
+      "reason": "iCloud key-value sync of settings and lists (LOT-172, ADR 0013 Amendment 11): legacy @ 87fe0d1c syncs nothing through iCloud, and the SwiftHFR sync was never wired in the app. HFRStorage/Sync and the change feeds the local stores sent for it go; Setting.scope stays as the ADR 0013 matrix record",
+      "paths": [
+        "Packages/HFRKit/Sources/HFRStorage/Sync/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/LocalStoreSyncAPITests.swift",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/Synced*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/UbiquitousKeyValueStoreIdentityTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(SyncedSettingsStore|SyncedListsStore|SyncedKeyValueStore|InMemorySyncedKeyValueStore|UbiquitousKeyValueStore|NSUbiquitousKeyValueStore|SyncedListEnvelope|SyncedListsDeviceState|SyncDeviceStateDocument|SyncQuarantineEntry|SyncedStoreChange|SyncedValue|RehostHistoryEnvelope|ChangeFeed|allowlistChanges)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1951,
+      "reason": "Legacy's account menu is the accounts, « Ajouter un pseudo » and « Déconnexion » (HFRswift/Swift/MainWindow.swift:272-293 @ 87fe0d1c): no « Comptes » screen (« Gérer les comptes… »: account rows with their session state, « Session valable jusqu’au … » and its footer, « Retirer », « Ajouter un compte » there, a pushed login) and no « Se reconnecter » in the menu. The account store's problem and its way out show above the login form, where « Ajouter un pseudo » leads",
+      "paths": [
+        "App/SwiftHFR/Accounts/AccountsView.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bAccountsView\\b|\\bAccountRowView\\b|Gérer les comptes|Session valable jusqu|sessionExpiry|loginCookieNames",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        },
+        {
+          "regex": "Se reconnecter|\\.existing\\(",
+          "files": [
+            "App/SwiftHFR/Accounts/AccountMenuButton.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1952,
+      "reason": "Legacy offers « Ajouter un pseudo » only, and only with no current account (HFRswift/Swift/Favorites.swift:476-478, 667-680, MPListView.swift:581-590 @ 87fe0d1c): no « Se reconnecter » on the logged-out Favoris, Messages and Bookmarks prompts when an account is current, and none on the profile's error screen and banner. A current account whose session lapsed logs in again with « Ajouter un pseudo » in the account menu (the same pseudo is re-logged in place)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "Se reconnecter|reconnecte-toi pour charger|Reconnecte-toi pour charger|\\.existing\\(",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListLoggedOut.swift",
+            "App/SwiftHFR/Navigation/TopicListStateViews.swift",
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFR/Profile/*.swift",
+            "App/SwiftHFR/Navigation/ListLoadError.swift",
+            "App/SwiftHFR/Navigation/LoadFailureView.swift",
+            "App/SwiftHFR/Navigation/ScreenStateView.swift"
+          ]
+        },
+        {
+          "regex": "canRelogin|FailureAction|relogin\\b",
+          "files": [
+            "App/SwiftHFR/Navigation/*.swift",
+            "App/SwiftHFR/Profile/*.swift",
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFRTests/Navigation/*.swift",
+            "App/SwiftHFRTests/Profile/*.swift",
+            "App/SwiftHFRTests/Messages/*.swift",
+            "App/SwiftHFRTests/QualityAlerts/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1956,
+      "reason": "the outlined « Cité N× » pill of the quoted-by count (parity reset: legacy @ 87fe0d1c draws a speech bubble with the bare number, `LinkItem.m:237-238`, `style-liste.css:419-431`)",
+      "patterns": [
+        {
+          "regex": "Cité \\\\\\(count\\)×|Cité N×",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFR/*.css"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1957,
+      "reason": "the « Mots » picker and the short-word hint of the forum search form (parity reset: legacy @ 87fe0d1c has the « Type » picker and no hint, `ForumSearchView.swift:176-200`)",
+      "patterns": [
+        {
+          "regex": "\\bhasShortWord\\b|moins de 4 lettres|Picker\\(\"Mots\"",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1954,
+      "reason": "the reader title's « Page x / y » wording and its tap that opened the page sheet (parity reset: legacy @ 87fe0d1c shows « x / y » under a title that is not tappable, `MessagesView.swift:3461-3472, 3514-3521`)",
+      "patterns": [
+        {
+          "regex": "\\b(offersPageChoice|actionTraits|canChoosePage)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1953,
+      "reason": "the lists' system bottom-bar pager and its « page x / y » menu pill (parity reset: legacy @ 87fe0d1c draws a glass button row, first, previous, « n / m » page picker, next, last, `MainWindow.swift:1013-1065`)",
+      "paths": [
+        "App/SwiftHFRTests/Navigation/PagerPillTouchTargetTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(PagerPageMenuPill|PagerPillLabel|PagerPillGlass|PagerPlacement|pillDrawsGlass)\\b|Ouvre le menu des pages",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1958,
+      "reason": "the GIF confirmation's « Insérer ce GIF ? » title and the image panel's own wording (parity reset: legacy @ 87fe0d1c says « Insérer image », « Upload », « Images uploadées », « Type de bbcode », « URL manuelle », `AnswerView.swift:2812-2915`)",
+      "patterns": [
+        {
+          "regex": "Insérer ce GIF|Lien manuel|Type de BBCode|\"Insérer une image\"|Aucune image envoyée",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

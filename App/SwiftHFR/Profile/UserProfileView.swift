@@ -7,17 +7,13 @@ import SwiftUI
 // list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy
 // (#1312): the toolbar's « Actualiser » reloads, like legacy's button. #1309: « Chargement du profil... » and « Profil indisponible »
 // with « Réessayer » are legacy's (`UserProfileView.swift:520-529`, `:569-590` @ 87fe0d1c); a failed reload keeps the profile and says
-// nothing, as legacy (`:521-522`); « Se reconnecter » (#1531) stays for the account without `md_id`.
+// nothing, as legacy (`:521-522`).
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
     let model: UserProfileModel
     let services: ReaderServices
     @State private var external: ExternalLink?
-    /// The login the error screen opens for the current account (#1531), pushed on this sheet's stack, never a second sheet
-    /// over it (#1176, HIG › Sheets).
-    @State private var loginTarget: LoginTarget?
-    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
 
@@ -37,14 +33,6 @@ struct UserProfileView: View {
                 // A blocklist toggle here can be an account's first one (LOT-131): the sheet covers the root's questions.
                 .blocklistSyncQuestions()
                 .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
-                .navigationDestination(item: $loginTarget) { target in
-                    if let accounts { LoginView(target: target, accounts: accounts, presentation: .pushed) }
-                }
-                // Back from the login, done or cancelled: load again. A session still without `md_id` sends nothing and fails
-                // the same way, so this needs no check of the login's outcome.
-                .onChange(of: loginTarget) { old, new in
-                    if old != nil, new == nil { Task { await model.reload() } }
-                }
                 .webLinkOpener($external)
         }
     }
@@ -82,20 +70,9 @@ struct UserProfileView: View {
         } else {
             ScreenStateView(
                 state: ScreenLoadState(error: model.error, isLoading: model.isLoading || model.error == nil), style: .profile,
-                retry: model.reload, relogin: relogin
+                retry: model.reload
             )
         }
-    }
-
-    /// « Se reconnecter » for the current account; nil without one, and the failure keeps its retry (#1531).
-    private var relogin: (() -> Void)? {
-        guard accounts?.current != nil else { return nil }
-        return { startRelogin() }
-    }
-
-    private func startRelogin() {
-        guard let current = accounts?.current else { return }
-        loginTarget = .existing(id: current.id, displayName: current.displayName)
     }
 
     private func open(_ url: URL) {

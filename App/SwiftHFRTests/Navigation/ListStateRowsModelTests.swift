@@ -16,6 +16,8 @@ private final class FailsAfterFirst: @unchecked Sendable {
 
 private let offlineRow = ListStateRow.error("Erreur : Vérifie ta connexion puis réessaie.")
 
+@MainActor private let expiredAccount = AccountRow(id: "user1", displayName: "User1", isMain: true, avatar: nil, status: .expired)
+
 @MainActor
 struct ForumListStateRowsTests {
     @Test func nothingIsSaidBeforeTheFirstLoad() {
@@ -57,7 +59,7 @@ struct TopicListStateRowsTests {
         dataSource.topicHandler = { _, _ in TopicListPage() }
         let list = model(.forum(.forum(1), title: "Hardware"), dataSource: dataSource)
         await list.loadIfNeeded()
-        #expect(list.stateRows == [.empty("Aucun topic")])
+        #expect(list.stateRows(current: nil) == [.empty("Aucun topic")])
     }
 
     @Test func aCategoryIgnoresHFRsNotice() async {
@@ -66,14 +68,14 @@ struct TopicListStateRowsTests {
         dataSource.topicHandler = { _, _ in TopicListPage(notice: "Aucun sujet") }
         let list = model(.forum(.forum(1), title: "Hardware"), dataSource: dataSource)
         await list.loadIfNeeded()
-        #expect(list.stateRows == [.empty("Aucun topic")])
+        #expect(list.stateRows(current: nil) == [.empty("Aucun topic")])
     }
 
     @Test(arguments: [TopicSource.favorites, TopicSource.flagged])
     func anEmptyFavorisSaysAucunFavori(source: TopicSource) async {
         let list = model(source, dataSource: FakeDataSource())
         await list.loadIfNeeded()
-        #expect(list.stateRows == [.empty("Aucun favori")])
+        #expect(list.stateRows(current: nil) == [.empty("Aucun favori")])
     }
 
     @Test(arguments: [TopicSource.favorites, TopicSource.flagged])
@@ -83,14 +85,28 @@ struct TopicListStateRowsTests {
         dataSource.favoritesHandler = { _ in FavoritesPage(notice: "Veuillez vous identifier") }
         let list = model(source, dataSource: dataSource)
         await list.loadIfNeeded()
-        #expect(list.stateRows == [.error("Erreur : Veuillez vous identifier")])
+        #expect(list.stateRows(current: nil) == [.error("Erreur : Veuillez vous identifier")])
     }
 
     @Test func loggedOutFavorisShowsThePromptNotARow() async {
         let list = model(.favorites, loggedIn: false, dataSource: FakeDataSource())
         await list.loadIfNeeded()
         #expect(list.signInPrompt(current: nil) != nil)
-        #expect(list.stateRows.isEmpty)
+        #expect(list.stateRows(current: nil).isEmpty)
+    }
+
+    /// A current account whose session lapsed has no prompt (#1952), so the list says what legacy says: HFR's notice as the error,
+    /// « Aucun favori » without one. Never a blank list.
+    @Test(arguments: [nil, "Veuillez vous identifier"] as [String?])
+    func aCurrentAccountWithoutASessionGetsARowNotABlankFavoris(notice: String?) async {
+        let dataSource = FakeDataSource()
+        dataSource.favoritesHandler = { _ in FavoritesPage(notice: notice) }
+        let list = model(.favorites, loggedIn: false, dataSource: dataSource)
+        await list.loadIfNeeded()
+        #expect(list.signInPrompt(current: expiredAccount) == nil)
+        let expected = notice.map { ListStateRow.error("Erreur : \($0)") } ?? .empty("Aucun favori")
+        #expect(list.stateRows(current: expiredAccount) == [expected])
+        #expect(list.stateRows(current: nil).isEmpty, "without an account the prompt alone shows")
     }
 
     @Test func aFailedReloadClearsTheRowsAndShowsOnlyTheError() async {
@@ -102,10 +118,10 @@ struct TopicListStateRowsTests {
         }
         let list = model(.forum(.forum(1), title: "Hardware"), dataSource: dataSource)
         await list.loadIfNeeded()
-        #expect(list.showsRows && list.stateRows.isEmpty)
+        #expect(list.showsRows && list.stateRows(current: nil).isEmpty)
         await list.refresh()
         #expect(!list.showsRows)
-        #expect(list.stateRows == [offlineRow])
+        #expect(list.stateRows(current: nil) == [offlineRow])
     }
 }
 
@@ -120,7 +136,7 @@ struct MessageListStateRowsTests {
         source.handler = { _ in PrivateMessageListPage() }
         let list = model(source)
         await list.onAppear()
-        #expect(list.stateRows == [.empty("Aucun message")])
+        #expect(list.stateRows(current: nil) == [.empty("Aucun message")])
     }
 
     @Test func loggedOutShowsThePromptNotARow() async {
@@ -128,7 +144,15 @@ struct MessageListStateRowsTests {
         source.handler = { _ in PrivateMessageListPage() }
         let list = model(source, loggedIn: false)
         await list.onAppear()
-        #expect(list.stateRows.isEmpty)
+        #expect(list.stateRows(current: nil).isEmpty)
+    }
+
+    /// #1952: no prompt while an account is current, so legacy's row shows, never a blank list (`MPListView.swift:599-602`).
+    @Test func aCurrentAccountWithoutASessionSaysAucunMessage() async {
+        let list = model(FakePrivateMessages(), loggedIn: false)
+        await list.onAppear()
+        #expect(list.signInPrompt(current: expiredAccount) == nil)
+        #expect(list.stateRows(current: expiredAccount) == [.empty("Aucun message")])
     }
 
     @Test func aFailedReloadClearsTheRowsAndShowsOnlyTheError() async {
@@ -140,10 +164,10 @@ struct MessageListStateRowsTests {
         }
         let list = model(source)
         await list.onAppear()
-        #expect(list.showsRows && list.stateRows.isEmpty)
+        #expect(list.showsRows && list.stateRows(current: nil).isEmpty)
         await list.refresh()
         #expect(!list.showsRows)
-        #expect(list.stateRows == [offlineRow])
+        #expect(list.stateRows(current: nil) == [offlineRow])
     }
 }
 

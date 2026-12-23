@@ -1,7 +1,6 @@
 import Foundation
 
-/// Reads and writes the per-account MPStorage sync records (ADR 0013 §7) in the app's settings store: the `UserDefaults`
-/// mirror, which `SyncedSettingsStore` copies to iCloud once `keys(for:)` are registered with `syncKeys(_:)`.
+/// Reads and writes the per-account MPStorage sync records (ADR 0013 §7) in the app's settings store (`UserDefaults`).
 ///
 /// The value is a JSON string `{"decidedAt":"<ISO 8601>","state":"<state>"}`, keys sorted, plus a `"disabled"` list
 /// when an older build of #859 stored one. This build switches no function off and reads nothing from that list: a
@@ -23,12 +22,6 @@ public struct MPStorageSyncStateStore: Sendable {
     public static func key(for account: String) -> String? {
         let accountKey = AccountKey.make(account)
         return accountKey.isEmpty ? nil : keyPrefix + accountKey
-    }
-
-    /// The keys of `accounts` that fit an iCloud key (`SyncedListsStore.maximumKeyLength`), for `syncKeys(_:)`; a longer
-    /// one stays on the device.
-    public static func keys(for accounts: [String]) -> Set<String> {
-        Set(accounts.compactMap(key(for:)).filter { $0.utf8.count <= SyncedListsStore.maximumKeyLength })
     }
 
     /// The account's record: `.unasked` when none is stored, nil when the stored value is unreadable.

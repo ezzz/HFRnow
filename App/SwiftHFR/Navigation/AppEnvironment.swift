@@ -128,7 +128,6 @@ struct AppEnvironment {
         transports: Transports, accountName: String?, lists: PseudoListsSnapshot,
         flagActions: TopicFlagActions?, blocklistChanges: BlocklistChangeLog?
     ) -> ReaderServices {
-        let fetcher = transports.fetcher
         let session = transports.session
         var reader = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: transports.images),
@@ -138,9 +137,6 @@ struct AppEnvironment {
             ),
             // HFR serves profiles to a logged-in session only (#1363, `R1363a`); without a login no request leaves.
             profiles: LiveUserProfileSource(session: session),
-            positions: LiveReaderPositionRecorder.live(account: accountName),
-            // DISABLED(offline, #822): kept for a later design (#846), not reachable. No offline services, so no screen can offer it.
-            offline: OfflineSaveAvailability.isReachable ? .live(fetcher: fetcher) : nil,
             flagActions: flagActions,
             pseudoLists: PseudoListManager(
                 store: PseudoListsSnapshot.liveStore, account: accountName, snapshot: lists, blocklistChanges: blocklistChanges
@@ -149,7 +145,7 @@ struct AppEnvironment {
             moderatorAlertMail: ModeratorAlertMail.address(from: Bundle.main.infoDictionary ?? [:])
         )
         reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
-            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName, settings: UserDefaultsSettingsStore()
+            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName
         )
         return reader
     }

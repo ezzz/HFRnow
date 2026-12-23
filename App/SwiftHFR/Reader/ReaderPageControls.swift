@@ -96,7 +96,7 @@ enum ReaderBottomBar {
 
     /// Where the controls go (#649): the system bottom bar of a reader beside a visible tab bar lands in the floating tab bar's
     /// frame (an iPhone regular in both dimensions; the Plus tab's readers on a Pro Max in landscape), so they become a strip
-    /// inset above it, as `PagerPlacement` does for lists.
+    /// inset above it.
     /// `.rail`: wherever iOS lays the bar items in the system's column on the side (`PhoneDisplayPolicy.barsInSideColumn`: the
     /// iPhone Duo cover screen, and its inner screen in landscape beside the split, #1419). The column holds the same items all
     /// along (‹ › and reply under the top « Actualiser » and « … »): one owner per control, and no control that changes the page's

@@ -30,7 +30,7 @@ GAP rows: GAP-030, GAP-031, GAP-032, GAP-033 (`docs/migration/GAP-LEGACY-VS-SWIF
 
 ## Behaviour
 
-Code: `FavoritesPresentation` (pure layout rules), `FavoritesOptionsModel` (`@Observable @MainActor`: settings, folded sections, super-favourites), `FavoritesStores` (process-wide file stores under `Application Support/Favorites/`), views in `TopicListView`, `FavoritesSourceMenu` and `SettingsView`. Tests in `App/SwiftHFRTests/Favorites/`.
+Code: `FavoritesPresentation` (pure layout rules), `FavoritesOptionsModel` (`@Observable @MainActor`: settings, folded sections, super-favourites), `FavoritesStores` (process-wide file stores under `Application Support/Favorites/`), views in `TopicListView`, `FavoritesAllCategoriesButton` and `SettingsView`. Tests in `App/SwiftHFRTests/Favorites/`.
 
 - **Settings** keep their legacy keys and shapes (`vos_sujets` stored as a string, the others as booleans); creating the model writes nothing. Rows are in Réglages > "Général" (after "Écran de démarrage", legacy order) and in the Favoris tab's "Options" menu, so they are reachable from the screen itself (comment of 2026-10-28 on #215).
 - **Mode** (`vos_sujets`): "Drapeaux & Favoris" is the flags list (`owntopic=1`, source `.flagged`), "Favoris uniquement" the favourites list (`owntopic=3`, source `.favorites`). Picking a list in the tab's menu writes the mode, and the tab opens on the list the mode names (default: "Drapeaux & Favoris", as legacy). This is GAP-032's "merged mode back".

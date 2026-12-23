@@ -37,7 +37,7 @@ struct FavorisScrollHostedTests {
             settings: ReaderSettings(
                 autoLoadsThirdPartyImages: { false }, renderOptions: { ReaderRenderOptions() }, swipesPages: { false }
             ),
-            profiles: FakeUserProfiles([]), offline: nil
+            profiles: FakeUserProfiles([])
         )
     }
 

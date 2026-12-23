@@ -199,28 +199,6 @@ struct ListLookHostedTests {
             #expect(row.beside != nil && row.beside != row.inside, "\(list): no card, \(row)")
         }
     }
-
-    /// Comptes: the account rows and the « Ajouter un compte » section, a row that is not a `ForEach` row.
-    private func accountsAddRow(dark: Bool) async throws -> Measure {
-        let host = UIHostingController(rootView: AccountsView()
-            .environment(makeModel(store: InMemoryCredentialStore())))
-        host.overrideUserInterfaceStyle = dark ? .dark : .light
-        let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        window.rootViewController = host
-        window.isHidden = false
-        defer { window.isHidden = true }
-        HostedAccessibility.beginAutomation()
-        defer { HostedAccessibility.endAutomation() }
-        return try await measure("Ajouter un compte", in: window)
-    }
-
-    @Test("A row outside the list's ForEach (Comptes › « Ajouter un compte ») sits on the card too", arguments: [false, true])
-    func theCardCoversEveryRowOfAList(dark: Bool) async throws {
-        let row = try await accountsAddRow(dark: dark)
-        #expect(row.frame.minX >= 16 && row.beside != row.inside, "dark \(dark): \(row)")
-    }
 }
 
 private enum HostedListLookError: Error {

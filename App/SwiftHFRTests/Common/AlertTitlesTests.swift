@@ -9,9 +9,8 @@ struct AlertTitlesTests {
         AlertTitles.accountSwitchFailed, AlertTitles.accountRemoveFailed,
         AlertTitles.logOut,
         AlertTitles.markUnreadFailed, AlertTitles.flagRemoveFailed, AlertTitles.blocklistSyncQuestion, AlertTitles.mpStorageQuestion,
-        AlertTitles.imageHostQuestion, AlertTitles.gifServiceQuestion, AlertTitles.qualityNoticeQuestion,
-        AlertTitles.qualityAdditionQuestion, AlertTitles.mpStorageRefusalQuestion, AlertTitles.superFavoriteSaveFailed,
-        AlertTitles.favoriteAddFailed
+        AlertTitles.imageHostQuestion, AlertTitles.gifServiceQuestion, AlertTitles.mpStorageRefusalQuestion,
+        AlertTitles.superFavoriteSaveFailed
     ]
 
     @Test func noTitleIsTheGenericOneTheIssueNames() {
@@ -29,8 +28,7 @@ struct AlertTitlesTests {
     @Test func questionsEndWithAQuestionMarkAndFailuresDoNot() {
         let questions = [
             AlertTitles.blocklistSyncQuestion, AlertTitles.mpStorageQuestion, AlertTitles.imageHostQuestion,
-            AlertTitles.gifServiceQuestion, AlertTitles.qualityNoticeQuestion, AlertTitles.qualityAdditionQuestion,
-            AlertTitles.mpStorageRefusalQuestion
+            AlertTitles.gifServiceQuestion, AlertTitles.mpStorageRefusalQuestion
         ]
         #expect(questions.allSatisfy { $0.hasSuffix(" ?") })
         #expect(all.filter { !questions.contains($0) }.allSatisfy { !$0.hasSuffix("?") })

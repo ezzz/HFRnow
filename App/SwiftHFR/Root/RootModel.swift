@@ -22,9 +22,6 @@ final class RootModel {
     let messages: MessageListModel
     /// The favourites options the Favoris tab shares with its lists (LOT-124); nil in tests that do not need them.
     let favoriteOptions: FavoritesOptionsModel?
-    /// The post filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554), shared by the tab
-    /// bar and the sidebar; each root shows its banner and sheet.
-    let readerFiltering: FilteredPostsModel
     /// The forum search form and results (LOT-115), shared by the tab bar and the sidebar so a size-class change keeps them.
     let search: ForumSearchModel
     /// MPStorage sync of the current account (LOT-130), shared by the Messages list (flags) and Réglages; nil logged out.
@@ -113,12 +110,9 @@ final class RootModel {
         store: any SettingsStore, initial: SidebarDestination? = nil, favoriteOptions: FavoritesOptionsModel? = nil,
         mpStorage: MPStorageSyncModel? = nil, privateMessageCount: PrivateMessageCount = PrivateMessageCount(),
         blocklistSync: BlocklistSyncModel? = nil, clearsIconBadgeBeforeCount: Bool = false,
-        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live,
-        readerFiltering: FilteredPostsModel = FilteredPostsModel()
+        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live
     ) {
         self.haptics = haptics
-        self.readerFiltering = readerFiltering
-        readerFiltering.siblings = [categories.filtering, favorites.filtering]
         self.clearsIconBadgeBeforeCount = clearsIconBadgeBeforeCount
         self.mpStorage = mpStorage
         self.blocklistSync = blocklistSync
@@ -150,12 +144,11 @@ final class RootModel {
     /// The Messages model over this session; the reader opens a conversation with the same page source. Private on purpose:
     /// the tab and the sidebar must take `messages`, never build a second model that would lose the open conversation.
     private static func messageList(
-        _ environment: AppEnvironment, store: any SettingsStore, mpStorage: MPStorageSyncModel?, count: PrivateMessageCount
+        _ environment: AppEnvironment, mpStorage: MPStorageSyncModel?, count: PrivateMessageCount
     ) -> MessageListModel {
         MessageListModel(
             source: environment.privateMessages, isLoggedIn: environment.isLoggedIn, topicPages: environment.topicPages,
-            renderOptions: environment.reader.settings.renderOptions, settings: store,
-            account: environment.currentAccountName, mpStorage: mpStorage,
+            renderOptions: environment.reader.settings.renderOptions, mpStorage: mpStorage,
             privateMessageCount: count,
             // What the list shows is not notified by the next background check (LOT-140).
             ledgerSeen: environment.currentAccountName.map { account in
@@ -208,7 +201,7 @@ final class RootModel {
         self.init(
             forums: forums, categories: navigation(startup: Self.categoriesStartupSource, topicFilter: topicFilter),
             favorites: navigation(startup: TopicSource(mode: options.mode), favorites: options, topicFilter: topicFilter),
-            messages: Self.messageList(environment, store: store, mpStorage: mpStorage, count: count),
+            messages: Self.messageList(environment, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
                 source: environment.searchSource, topicPages: environment.topicPages,
                 renderOptions: environment.reader.settings.renderOptions, store: store,
@@ -221,8 +214,7 @@ final class RootModel {
                 source: environment.qualityAlertsSource,
                 visibility: environment.visibility, isLoggedIn: environment.isLoggedIn, accountName: environment.accountName,
                 store: store, launchFeed: environment.qualityAlertsFeed ?? QualityAlertsLaunchFeed()
-            ),
-            readerFiltering: FilteredPostsModel(services: environment.filteredPosts)
+            )
         )
     }
 
@@ -352,9 +344,6 @@ final class RootModel {
         guard case .tab(let tab) = destination else { return nil }
         return Task { await reselect(tab) }
     }
-
-    /// Sources the Favoris tab can show, in legacy's order (`AppSettingsView.swift:129-132` @ 87fe0d1c).
-    static let favoritesSources: [TopicSource] = [.flagged, .favorites]
 }
 
 extension RootModel {

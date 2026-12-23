@@ -7,8 +7,6 @@ struct LoadFailureView: View {
     let error: ListLoadError
     let style: ScreenStateStyle
     let retry: () async -> Void
-    /// Opens the login of the current account; nil when there is none, and the failure keeps its retry (#1531).
-    var relogin: (() -> Void)?
 
     var body: some View {
         switch style {
@@ -31,12 +29,7 @@ struct LoadFailureView: View {
         }
     }
 
-    @ViewBuilder private var button: some View {
-        switch error.action(canRelogin: relogin != nil) {
-        case .retry:
-            Button(FailureAction.retry.title) { Task { await retry() } }
-        case .relogin:
-            Button(FailureAction.relogin.title) { relogin?() }
-        }
+    private var button: some View {
+        Button("Réessayer") { Task { await retry() } }
     }
 }

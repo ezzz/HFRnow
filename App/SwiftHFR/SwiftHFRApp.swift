@@ -43,6 +43,8 @@ struct SwiftHFRApp: App {
         // The retired iCloud Keychain account sync's copy and state leave the Keychain at every launch, off the main thread
         // (#1903, ADR 0013 Amendment 10).
         RetiredAccountSyncPurge.runInBackground()
+        // The reading positions earlier builds wrote leave the device at every launch, off the main thread (#1950).
+        RetiredReadingPositionsPurge.runInBackground()
         // Created after the migration, so it reads the migrated text size.
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }
@@ -106,8 +108,8 @@ struct SwiftHFRApp: App {
                 .onChange(of: accounts.current?.id) { _, account in
                     Task { await lifecycle.currentAccountChanged(to: account) }
                 }
-                // The LOT-066 eviction policies, which nothing else runs: the offline pages' 200 MB budget (LOT-139).
-                .task(priority: .utility) { await lifecycle.evictOfflineOnce() }
+                // The LOT-066 eviction policies, which nothing else runs, after the purge of the offline pages of earlier builds (#1948).
+                .task(priority: .utility) { await lifecycle.evictCachesOnce() }
                 // Back in the foreground: sessions the forum did not confirm are checked again, quietly (#300); the next background
                 // MP check is scheduled when the app leaves the screen (`HFRswiftApp.swift:31-35`). The phase the App reads is the
                 // aggregate of every window.

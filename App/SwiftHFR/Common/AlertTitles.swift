@@ -22,8 +22,6 @@ enum AlertTitles {
     static let markUnreadFailed = "Marquage comme non lu impossible"
     /// A favourite flag could not be removed (« Supprimer » on a favourites row).
     static let flagRemoveFailed = "Suppression du drapeau impossible"
-    /// A favourite could not be added from a list (« Ajouter aux favoris », #869).
-    static let favoriteAddFailed = "Ajout aux favoris impossible"
     /// A super favourite could not be saved on the device (« Ajouter aux / Retirer des super favoris » on a category row, #869).
     static let superFavoriteSaveFailed = "Enregistrement du super favori impossible"
     /// The first blocklist write of an account that never chose: sync it with MPStorage?
@@ -36,8 +34,4 @@ enum AlertTitles {
     static let imageHostQuestion = "Envoyer les images à l’hébergeur ?"
     /// The first GIF search: go through Giphy?
     static let gifServiceQuestion = "Chercher des GIF via Giphy ?"
-    /// The first Alerte Qualitay of an account that never accepted the notice: publish it?
-    static let qualityNoticeQuestion = "Publier sur Alertes Qualitay ?"
-    /// The message is already reported: add it to that alert?
-    static let qualityAdditionQuestion = "Plussoyer l’alerte existante ?"
 }

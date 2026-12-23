@@ -25,20 +25,12 @@ struct MessageListLoggedOutTests {
         ))
     }
 
-    @Test func aCurrentAccountSignsInAgain() async {
+    /// #1952: as legacy (`MPListView.swift:581` @ 87fe0d1c), a current account, expired or not, gets no prompt.
+    @Test(arguments: [AccountSessionStatus.valid, .expired])
+    func aCurrentAccountGetsNoPrompt(status: AccountSessionStatus) async {
         let list = model(loggedIn: false)
         await list.onAppear()
-        let prompt = list.signInPrompt(current: row(.valid))
-        #expect(prompt?.action == "Se reconnecter")
-        #expect(prompt?.target == .existing(id: "user1", displayName: "User1"))
-        #expect(prompt?.message == "Reconnecte-toi pour charger tes messages privés.")
-    }
-
-    @Test func anExpiredSessionSaysSo() async {
-        let list = model(loggedIn: false)
-        await list.onAppear()
-        let message = list.signInPrompt(current: row(.expired))?.message
-        #expect(message == "Ta session a expiré : reconnecte-toi pour charger tes messages privés.")
+        #expect(list.signInPrompt(current: row(status)) == nil)
     }
 
     @Test func withAnAccountThereIsNoPrompt() async {

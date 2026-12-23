@@ -37,25 +37,15 @@ struct TopicListLoggedOutTests {
         AccountRow(id: "user1", displayName: "User1", isMain: true, avatar: nil, status: status)
     }
 
-    @Test func anExpiredCurrentAccountSignsInAgainLikeTheAccountButton() async {
-        let list = model(.favorites, loggedIn: false)
-        await list.loadIfNeeded()
-        let prompt = list.signInPrompt(current: row(.expired))
-        #expect(prompt?.action == "Se reconnecter")
-        #expect(prompt?.target == .existing(id: "user1", displayName: "User1"))
-        #expect(prompt?.message == "Ta session a expiré : reconnecte-toi pour charger tes favoris et tes drapeaux.")
-    }
-
+    /// #1952: legacy shows its prompt only with no current account (`isLoggedIn`, `Favorites.swift:476-478` @ 87fe0d1c), whatever
+    /// the current account's session: « Ajouter un pseudo » in the account menu logs it in again.
     @Test(arguments: [
-        AccountSessionStatus.restored, .checking, .valid, .checkFailed(.offline)
+        AccountSessionStatus.expired, .restored, .checking, .valid, .checkFailed(.offline)
     ])
-    func anyOtherCurrentAccountSignsInAgainToo(status: AccountSessionStatus) async {
+    func aCurrentAccountGetsNoPrompt(status: AccountSessionStatus) async {
         let list = model(.favorites, loggedIn: false)
         await list.loadIfNeeded()
-        let prompt = list.signInPrompt(current: row(status))
-        #expect(prompt?.action == "Se reconnecter")
-        #expect(prompt?.target == .existing(id: "user1", displayName: "User1"))
-        #expect(prompt?.message == "Reconnecte-toi pour charger tes favoris et tes drapeaux.")
+        #expect(list.signInPrompt(current: row(status)) == nil)
     }
 
     @Test func noAccountAtAllAddsOne() async {

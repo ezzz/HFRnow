@@ -95,10 +95,8 @@ followed one hop at a time with the policy on each hop (a hop to a third party i
 allowed, or when the mode loads third parties), at most 5 hops, `image/*` only, at most 6 downloads at once, 15 MB at most: the
 transport stops reading past the cap or on a larger `Content-Length` (`HTTPRequest.maximumBodyBytes`, HFRNetwork). `http` is requested over `https` (see Decisions).
 
-**Videos (D-071-2).** Each `MessageContent.embeds` entry is a placeholder button (provider name, no provider URL in the page). A tap
-opens `VideoPlayerSheet`, a separate web view (JavaScript on, non-persistent store) that loads the embed URL only when it is `https` on
-its provider's hosts and keeps its main frame there. The reader's web view never hosts a player frame. Until LOT-035 fills `embeds`,
-no placeholder appears.
+**Videos.** A video link is a plain link, as legacy (GAP-058): no placeholder, no thumbnail card, no player sheet (removed by #1941,
+parity reset #1911). The reader's web view never hosts a player frame; a tap on a YouTube video link tries the YouTube app first (#1564).
 
 **Accessibility.** Text uses `-apple-system-body` (Dynamic Type), dark mode follows the system; each message is an `article` labelled
 "Message de <pseudo>, <date>"; placeholders are buttons with a label; page controls have labels. iPhone and iPad share the view (the

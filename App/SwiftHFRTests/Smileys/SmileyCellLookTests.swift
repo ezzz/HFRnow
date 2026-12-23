@@ -12,7 +12,8 @@ struct SmileyCellLookTests {
     private struct RGBA: Equatable {
         var red = 0.0, green = 0.0, blue = 0.0, alpha = 0.0
 
-        init(_ color: UIColor, dark: Bool, increased: Bool) {
+        // Isolated: the iOS 26 SDK's `UIMutableTraits` is main-actor bound, and a nested type does not take its suite's actor (#1740).
+        @MainActor init(_ color: UIColor, dark: Bool, increased: Bool) {
             let traits = UITraitCollection {
                 $0.userInterfaceStyle = dark ? .dark : .light
                 $0.accessibilityContrast = increased ? .high : .normal

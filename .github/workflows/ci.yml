@@ -136,7 +136,12 @@ jobs:
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
     # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Runner (#1740): a pull request runs on the standard `macos-26-intel` image (default Xcode 26.6, iOS 26 simulators):
+    # the `xcode-27` image is saturated and GitHub is short of macOS arm64 machines, `macos-26` included (#1932). Intel is
+    # on trial against that shortage. A push to dev-swift keeps `xcode-27` (Xcode 27,
+    # iOS 27) and blocks no PR. The minimum is iOS 26.0 (#1688), and `#if IOS27_SDK` keeps iOS 27-only symbols out of an
+    # iOS 26 SDK build (#1740). The job names stay as the ruleset requires them.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && (github.event.pull_request.draft && 'ubuntu-latest' || 'macos-26-intel') || 'xcode-27') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     steps:
@@ -177,7 +182,7 @@ jobs:
       - name: Test on macOS
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         run: swift test --package-path Packages/HFRKit --parallel
-      - name: Build for iOS 27 (simulator SDK)
+      - name: Build for iOS (simulator SDK of the runner's Xcode)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         working-directory: Packages/HFRKit
         run: >-
@@ -202,7 +207,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # The macOS jobs take ~10 min each on the shared xcode-27 queue; docs-only PRs skip them.
+          # The macOS jobs take a macOS runner (macos-26-intel on a PR, #1740); docs-only PRs skip them.
           if [ "$EVENT" != "pull_request" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -230,7 +235,12 @@ jobs:
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
     # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || 'xcode-27') }}
+    # Runner (#1740): a pull request runs on the standard `macos-26-intel` image (default Xcode 26.6, iOS 26 simulators):
+    # the `xcode-27` image is saturated and GitHub is short of macOS arm64 machines, `macos-26` included (#1932). Intel is
+    # on trial against that shortage. A push to dev-swift keeps `xcode-27` (Xcode 27,
+    # iOS 27) and blocks no PR. The minimum is iOS 26.0 (#1688), and `#if IOS27_SDK` keeps iOS 27-only symbols out of an
+    # iOS 26 SDK build (#1740). The job names stay as the ruleset requires them.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || (github.event_name == 'pull_request' && (github.event.pull_request.draft && 'ubuntu-latest' || 'macos-26-intel') || 'xcode-27') }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
@@ -271,17 +281,18 @@ jobs:
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-      - name: Pick an iPhone simulator on iOS 27.0
+      - name: Pick an iPhone simulator (iOS 27.0 on xcode-27, the newest iOS 26 on a macOS 26 image)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
-        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
+        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, then any iOS 27 runtime. On macOS 26 images (#1740)
+        # there is no iOS 27 runtime: take iOS 26.5, then any iOS 26 one.
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           runtimes = json.load(sys.stdin)["devices"]
-          for prefix in ("iOS-27-0", "iOS-27-"):
+          for prefix in ("iOS-27-0", "iOS-27-", "iOS-26-5", "iOS-26-"):
               for runtime, devices in sorted(runtimes.items()):
                   if runtime.rsplit(".", 1)[-1].startswith(prefix):
                       for device in devices:
@@ -290,7 +301,7 @@ jobs:
                               print(runtime, device["name"], file=sys.stderr)
                               print(device["udid"])
                               sys.exit(0)
-          sys.exit("no iPhone simulator on an iOS 27 runtime")
+          sys.exit("no iPhone simulator on an iOS 27 or iOS 26 runtime")
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)

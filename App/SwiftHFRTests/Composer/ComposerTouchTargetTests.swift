@@ -47,18 +47,6 @@ struct ComposerTouchTargetTests {
         return hosted
     }
 
-    @Test(arguments: [DynamicTypeSize.xSmall, .large, .accessibility5])
-    func theImageChipCrossHasA44PointHitRegion(size: DynamicTypeSize) async throws {
-        let hosted = try await host(ComposerImageChipCross(isEnabled: true) {}, dynamicType: size)
-        #expect(hosted.frame.width >= Self.minimum && hosted.frame.height >= Self.minimum, "measured \(hosted.frame.size)")
-    }
-
-    /// The glyph stops growing at accessibility sizes, so it never hides its 56 pt thumbnail.
-    @Test func theChipCrossGlyphIsCappedAtAccessibilitySizes() async throws {
-        let hosted = try await host(ComposerImageChipCross(isEnabled: true) {}, dynamicType: .accessibility5)
-        #expect(hosted.frame.width <= 44 && hosted.frame.height <= 44, "measured \(hosted.frame.size)")
-    }
-
     nonisolated private static let pollCases: [(DynamicTypeSize, Int)] =
         [(.large, 100), (.accessibility5, 100), (.xSmall, 100), (.large, 70), (.xxxLarge, 100)]
 

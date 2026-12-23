@@ -8,8 +8,6 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
     var showsCollapsedSections: Bool
     /// Categories without any topic stay listed.
     var showsEmptySections: Bool
-    /// « Non lus »: only the rows the list shows unread, as `isUnread` says (#1058, new in SwiftHFR); « Tous » (false) is the legacy view.
-    var unreadOnly = false
 }
 
 // Port of HFRswift/Swift/Favorites.swift (FavoritesListView display rules, FavoritesTopicListOrdering) @ 2440d79.
@@ -42,19 +40,17 @@ enum FavoritesPresentation {
     static func groups(
         of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>, superFavorites: Set<TopicID>
     ) -> [TopicGroup] {
-        // « Non lus » (#1058) keeps the unread rows (`isUnread`, the weight rule); a section it empties follows the empty-sections rule.
-        func shown(_ topics: [TopicSummary]) -> [TopicSummary] { options.unreadOnly ? topics.filter(isUnread) : topics }
         guard options.groupedByCategory else {
-            let topics = shown(page.topicsByLastPost)
+            let topics = page.topicsByLastPost
             return topics.isEmpty ? [] : [TopicGroup(id: "topics", title: nil, topics: topics)]
         }
         var result: [TopicGroup] = []
-        let supers = shown(page.sections.flatMap(\.topics).filter { isSuper($0, in: superFavorites) })
+        let supers = page.sections.flatMap(\.topics).filter { isSuper($0, in: superFavorites) }
         if !supers.isEmpty {
             result.append(TopicGroup(id: superFavoritesSectionID, title: "Super favoris", topics: supers))
         }
         for section in page.sections {
-            let topics = shown(section.topics.filter { !isSuper($0, in: superFavorites) })
+            let topics = section.topics.filter { !isSuper($0, in: superFavorites) }
             let isCollapsed = collapsed.contains(section.id) && !topics.isEmpty
             if collapsed.contains(section.id), !options.showsCollapsedSections { continue }
             guard !topics.isEmpty || options.showsEmptySections else { continue }
@@ -66,20 +62,15 @@ enum FavoritesPresentation {
         return result
     }
 
-    /// Sections the user can fold: those holding a topic once super-favourites are taken out (legacy `collapsibleSectionIDs`);
-    /// under « Non lus » (#1058), those with an unread one, so "Tout replier" never folds a section the list does not show.
-    static func collapsibleSectionIDs(
-        of page: FavoritesPage, superFavorites: Set<TopicID>, unreadOnly: Bool = false
-    ) -> Set<String> {
-        Set(page.sections.filter {
-            $0.topics.contains { !isSuper($0, in: superFavorites) && (!unreadOnly || isUnread($0)) }
-        }.map(\.id))
+    /// Sections the user can fold: those holding a topic once super-favourites are taken out (legacy `collapsibleSectionIDs`).
+    static func collapsibleSectionIDs(of page: FavoritesPage, superFavorites: Set<TopicID>) -> Set<String> {
+        Set(page.sections.filter { $0.topics.contains { !isSuper($0, in: superFavorites) } }.map(\.id))
     }
 
     /// Whether a favourites row shows as unread: drawn bold, which is the flag link (`LegacyTopicRowView.isBold`, legacy
     /// `Favorite.m:163-172` @ 87fe0d1c), even flagged on its last page (no pages behind, no capsule); a row without a flag link is not
-    /// (operator, #1827; GAP-1058). The one rule of « Non lus », `showsNoUnreadFavorites`, « Non lu » (`TopicRowCues.announcesUnread`) and
-    /// the weight, so a bold row is never hidden by « Non lus ». « Lu » in the app does not count here: the row stays until the next load.
+    /// (operator, #1827). The one rule of « Non lu » (`TopicRowCues.announcesUnread`) and the weight. « Lu » in the app does not count
+    /// here.
     static func isUnread(_ topic: TopicSummary) -> Bool {
         LegacyTopicRowView.isBold(topic, markedRead: false)
     }

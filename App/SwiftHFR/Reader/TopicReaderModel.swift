@@ -9,7 +9,7 @@ import Observation
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView.loadPage, WebView.ScrollRequest) @ 2440d79. Differences: when HFR serves
 // another page than the one asked (past the end, R24), the shown target takes the served page number (LOT-167);
-// the reading position is recorded per account and the flag message is followed by the legacy separator (LOT-111, GAP-063, UXD-11).
+// the flag message is followed by the legacy separator (LOT-111, GAP-063, UXD-11).
 /// State of the topic reader (LOT-083): one page at a time, page navigation, refresh, links.
 ///
 /// Loading rules (LOTS "Issues to open" #6 and #7, issues #107 and #108): one load at a time, a newer load or `cancel()`
@@ -46,7 +46,8 @@ final class TopicReaderModel {
     let confirmationTimer = ConfirmationAutoDismiss()
     /// The message menu on screen; nil when none.
     var presentedMenu: MessageMenu?
-    /// « Connectez-vous pour bloquer » was picked in the author menu: the reader opens the login (LOT-159 D3).
+    /// « Connectez-vous pour bloquer » was picked in the author menu (LOT-159 D3), or « Se connecter » in the search entry's
+    /// sign-in alert (#821, #1951): the reader opens the login.
     var asksLogin = false
     /// Short confirmation of the last menu action ("Lien copié"), through `MenuFeedbackShowing`.
     var menuFeedbackState = MenuFeedbackState()
@@ -81,8 +82,6 @@ final class TopicReaderModel {
     /// The owed reload started when the last composer closed (tests await it).
     @ObservationIgnored private(set) var owedTask: Task<Void, Never>?
 
-    /// Where reading positions go (LOT-111); nil when logged out or in a preview.
-    @ObservationIgnored var positions: (any ReaderPositionRecording)?
     /// Places the legacy reply draft the import left for this topic when a page of it is delivered (LOT-158); nil when logged
     /// out or in a preview.
     @ObservationIgnored var legacyDrafts: LegacyDraftResolver?

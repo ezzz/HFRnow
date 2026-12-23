@@ -1,103 +1,38 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
-// Port of HFRswift/Swift/MessagesView.swift (`FullScreenPhotoViewer` `:5643`, `ZoomableRemoteAnimatedImageView` `:5790`) and
-// Classes/SimplePhotoViewController.m @ 2440d79. Differences: GAP-057 / FEAT-014: swipe between the page's images, a visible close
-// button (reachable on iPad), share, save and copy link in one menu; no drag-to-dismiss (a full-screen cover has none): Fermer closes.
-// LOT-185: no bar background, `ellipsis` menu symbol, glass toast; GAP-224 (symbol), GAP-221 (toast).
-/// The full-screen image viewer: a pager of zoomable images over black, with a toolbar for close, share, save and copy link.
+// Port of HFRswift/Swift/MessagesView.swift (`FullScreenPhotoViewer` `:6660-6760`, `ZoomableRemoteAnimatedImageView`) @ 87fe0d1c:
+// one picture per viewer, with pinch and double tap. Differences: a visible close button (reachable on iPad); no drag-to-dismiss
+// (a full-screen cover has none): Fermer closes.
+/// The full-screen image viewer: one zoomable image over black, with a close button.
 struct ImageViewerView: View {
-    @Bindable var model: ImageViewerModel
+    let model: ImageViewerModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $model.index) {
-                ForEach(model.images.indices, id: \.self) { position in
-                    page(position).tag(position)
+            Group {
+                switch model.state {
+                case .loaded(let image):
+                    ZoomableImage(data: image.data, label: "Image")
+                        .ignoresSafeArea(edges: .bottom)
+                case .failed:
+                    VStack(spacing: 12) {
+                        ContentUnavailableView("Impossible de charger la photo", systemImage: "exclamationmark.triangle")
+                        Button("Réessayer") { model.retry() }.buttonStyle(.borderedProminent)
+                    }
+                case .idle, .loading:
+                    ProgressView().tint(.white)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black.ignoresSafeArea())
-            .navigationTitle(model.positionText)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                SheetCloseToolbarItem { dismiss() }
-                ToolbarItem(placement: .primaryAction) { actionsMenu }
-            }
-            .overlay(alignment: .bottom) { banner }
+            .toolbar { SheetCloseToolbarItem { dismiss() } }
         }
         .preferredColorScheme(.dark)
         .onAppear { model.prefetch() }
         .onDisappear { model.cancel() }
-    }
-
-    @ViewBuilder
-    private func page(_ position: Int) -> some View {
-        switch model.states[position] {
-        case .loaded(let image):
-            ZoomableImage(data: image.data, label: ReaderAccessibility.imageLabel(position: position, count: model.images.count))
-                .ignoresSafeArea(edges: .bottom)
-        case .failed:
-            VStack(spacing: 12) {
-                ContentUnavailableView("Impossible de charger la photo", systemImage: "exclamationmark.triangle")
-                Button("Réessayer") { model.retry(position) }.buttonStyle(.borderedProminent)
-            }
-        case .idle, .loading:
-            ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private var actionsMenu: some View {
-        Menu {
-            Group {
-                if let image = model.currentImage {
-                    // The downloaded bytes, never the address: the system would fetch an address itself (previews, redirects)
-                    // outside policy C.
-                    ShareLink(item: SharedImage(image), preview: SharePreview("Image")) {
-                        Label("Partager", systemImage: "square.and.arrow.up")
-                    }
-                    Button { Task { await model.saveToPhotos() } } label: {
-                        Label("Enregistrer dans Photos", systemImage: "square.and.arrow.down")
-                    }
-                }
-                Button { model.copyLink() } label: { Label("Copier le lien", systemImage: "doc.on.doc") }
-            }
-            .menuItemsInLabelColor()
-        } label: {
-            Image(systemName: "ellipsis").accessibilityLabel("Actions de l'image")
-        }
-    }
-
-    @ViewBuilder
-    private var banner: some View {
-        if let text = model.feedback {
-            ToastCapsule(text: text) { model.dismissFeedback() }
-                .padding(.bottom, 24)
-                .task(id: model.feedbackID) { AccessibilityNotification.Announcement(text).post() }
-        }
-    }
-}
-
-/// The image bytes handed to the share sheet, under their concrete type (an abstract `public.image` is refused by some targets).
-private struct SharedImage: Transferable {
-    let data: Data
-    let type: UTType
-
-    init(_ image: ViewerImage) {
-        data = image.data
-        type = UTType(mimeType: image.mimeType) ?? .image
-    }
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .png) { $0.data }.exportingCondition { $0.type.conforms(to: .png) }
-        DataRepresentation(exportedContentType: .jpeg) { $0.data }.exportingCondition { $0.type.conforms(to: .jpeg) }
-        DataRepresentation(exportedContentType: .gif) { $0.data }.exportingCondition { $0.type.conforms(to: .gif) }
-        DataRepresentation(exportedContentType: .webP) { $0.data }.exportingCondition { $0.type.conforms(to: .webP) }
-        DataRepresentation(exportedContentType: .heic) { $0.data }.exportingCondition { $0.type.conforms(to: .heic) }
-        DataRepresentation(exportedContentType: .image) { $0.data }
     }
 }
 
@@ -105,7 +40,7 @@ private struct SharedImage: Transferable {
 /// with a 7.5x maximum, `ZoomingImageContainerView`).
 private struct ZoomableImage: UIViewRepresentable {
     let data: Data
-    /// VoiceOver's name for the picture ("Image 2 sur 5", LOT-163).
+    /// VoiceOver's name for the picture.
     let label: String
 
     func makeUIView(context: Context) -> ZoomScrollView { ZoomScrollView() }

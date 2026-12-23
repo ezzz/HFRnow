@@ -20,27 +20,20 @@ struct AllSectionsCollapsedView: View {
     }
 }
 
-/// A sign-in prompt as an empty state: its button opens the login of its target, or the accounts when the store has a problem.
+/// A sign-in prompt as an empty state: its button opens the login of its target (a damaged account store shows there, #1951).
 struct SignInPromptView: View {
     let prompt: SignInPrompt
     let refresh: () async -> Void
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @State private var loginTarget: LoginTarget?
-    @State private var showsAccounts = false
 
     var body: some View {
         EmptyStateView(
             title: prompt.title, symbol: prompt.systemImage, message: prompt.message,
-            action: (prompt.action, { openLogin() }), refresh: refresh
+            action: (prompt.action, { loginTarget = prompt.target }), refresh: refresh
         )
         .sheet(item: $loginTarget) { target in
             if let accounts { LoginView(target: target, accounts: accounts) }
         }
-        .sheet(isPresented: $showsAccounts) { AccountsView() }
-    }
-
-    /// As the account button: a damaged account store is repaired in the accounts, not by adding another.
-    private func openLogin() {
-        if accounts?.storeProblem == nil { loginTarget = prompt.target } else { showsAccounts = true }
     }
 }

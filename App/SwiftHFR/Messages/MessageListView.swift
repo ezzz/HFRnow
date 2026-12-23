@@ -3,11 +3,10 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/MPListView.swift (MPListView) @ 2440d79. Differences: logged out, the sign-in prompt of
-// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), « Se reconnecter » with a current account;
+// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), with no current account only, as legacy (#1952);
 // paged (legacy shows page 1 only); the conversation opens
-// in the reader column (GAP-110); the Tous / MP / MP multiples switch is new (LOT-171, #899), its last position remembered per account.
-// LOT-185: the pager (legacy shows page 1 only, no counterpart) is the system bottom bar (`PagerToolbar`); GAP-221.
-// #1013: the switch is a row of the list under the large title, so it scrolls away with it.
+// in the reader column (GAP-110); one list, as legacy (the Tous / MP / MP multiples switch was removed by #1937).
+// LOT-185: the pager (legacy shows page 1 only, no counterpart) is legacy's glass button row of the lists (`PagerToolbar`, #1953); GAP-221.
 // #1309: « Actualiser » is legacy's toolbar button (`MPListView.swift:668-676` @ 87fe0d1c, `ToolbarRefreshButton`) beside the system
 // pull (`MPListView.swift:625`, #1904); on the iPhone Duo cover screen it is at the bottom of the toolbar column, as legacy
 // (`refreshToolbarPlacement`, GAP-713).
@@ -46,9 +45,7 @@ struct MessageListView: View {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 ScreenLargeTitle(title: "Messages", visibility: titleVisibility)
-                // A row of the list under the large title, like the category list's filter: it scrolls away with the content (#1013).
-                if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
-                ForEach(model.stateRows) { ListStateRowView(row: $0) }
+                ForEach(model.stateRows(current: accounts?.current)) { ListStateRowView(row: $0) }
                 if model.showsRows {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the selection
@@ -117,13 +114,9 @@ struct MessageListView: View {
 
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<MessageListContent>) -> some View {
-        if model.showsRows {
-            if model.isSearchingSegment, model.visibleThreads.isEmpty {
-                ProgressView("Recherche dans « \(model.segment.title) »")
-            } else if model.visibleThreads.isEmpty, let prompt = model.signInPrompt(current: accounts?.current) {
-                // Logged out: legacy's prompt (`MPListView.swift:580-593` @ 87fe0d1c), not a row.
-                SignInPromptView(prompt: prompt, refresh: model.refresh)
-            }
+        if model.showsRows, model.visibleThreads.isEmpty, let prompt = model.signInPrompt(current: accounts?.current) {
+            // Logged out: legacy's prompt (`MPListView.swift:580-593` @ 87fe0d1c), not a row.
+            SignInPromptView(prompt: prompt, refresh: model.refresh)
         }
     }
 }
@@ -159,30 +152,5 @@ extension MessageListRow: Equatable {
     nonisolated static func == (lhs: MessageListRow, rhs: MessageListRow) -> Bool {
         lhs.thread == rhs.thread && lhs.isUnread == rhs.isUnread && lhs.flagLabel == rhs.flagLabel && lhs.isSelected == rhs.isSelected
             && lhs.now == rhs.now && lhs.model === rhs.model && lhs.actions === rhs.actions
-    }
-}
-
-/// The Tous / MP / MP multiples switch, each segment with its own unread count (page-bounded).
-private struct MessageSegmentSwitch: View {
-    let model: MessageListModel
-
-    var body: some View {
-        // Its own section, like the large title above it: a loose row would share the implicit section and take the first
-        // conversation's rounded top corners.
-        Section {
-            Picker("Type de MP", selection: Binding(get: { model.segment }, set: { segment in
-                model.chooseSegment(segment)
-                Task { await model.searchForSegment() }
-            })) {
-                ForEach(MPSegment.allCases, id: \.self) { segment in
-                    let unread = model.unreadCount(in: segment)
-                    Text(unread > 0 ? "\(segment.title) (\(unread))" : segment.title).tag(segment)
-                }
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
-        }
     }
 }

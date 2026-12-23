@@ -29,9 +29,6 @@ enum HTMLEscaping {
 struct ReaderRenderOptions: Equatable, Sendable {
     /// Append each message's `signatureHTML` (`display_sig`, off by default as in legacy).
     var showsSignatures = false
-    /// A placeholder per video link, the player opening on a tap (« Vidéos: Intégrée », the default, #691); off leaves the link
-    /// a plain link (legacy @ 2fe43da3, `d645f525`).
-    var embedsVideos = true
     /// Give each message a `+` button (LOT-087, the legacy glyph again: #594). Off until a message-menu handler is registered.
     var showsMessageMenus = false
     /// Make each author tappable (legacy avatar popup). Off until an author-menu handler is registered.
@@ -125,11 +122,6 @@ enum TopicHTMLBuilder {
         // Body markup context only (LOT-034 contract).
         let content = QuoteMarkup.annotate(message.content.html, quotes: message.quotes, policy: options.visibility)
         html += "<div class=\"content\">\(content)</div>\n"
-        // « Vidéos: Lien » (#691) leaves every video link a plain link: no player placeholder, no thumbnail card (#1037).
-        if options.embedsVideos {
-            html += videos(of: message)
-            html += videoCards(of: message)
-        }
         if options.showsSignatures, let signature = message.content.signatureHTML {
             html += "<div class=\"signature\">\(signature)</div>\n"
         }
@@ -214,63 +206,29 @@ enum TopicHTMLBuilder {
         return html + "<span class=\"blocked-note\">Message masqué</span></summary>\n"
     }
 
-    /// A placeholder per video (LOT-071 D-071-2): nothing of the provider loads before a tap, which opens the player. Not for YouTube:
-    /// its links are thumbnail cards (`videoCards`) that open the YouTube app or the browser of Réglages, never the player (#1564).
-    private static func videos(of message: ReaderMessage) -> String {
-        guard message.content.embeds.contains(where: { $0.provider != .youtube }) else { return "" }
-        var html = "<div class=\"videos\">"
-        // The index stays the embed's own in the message: the tap looks it up there.
-        for (index, embed) in message.content.embeds.enumerated() where embed.provider != .youtube {
-            let name = providerName(embed.provider)
-            html += "<button type=\"button\" class=\"video\" data-post=\"\(message.numreponse)\" data-video=\"\(index)\""
-            html += " aria-label=\"Lire la vidéo \(name)\">Vidéo \(name) · toucher pour lire</button>"
-        }
-        return html + "</div>\n"
-    }
-
-    /// A thumbnail card per plain YouTube link of the message (#1037), under the text, which keeps the link. The card is hidden
-    /// (CSS) until `reader.js` has the thumbnail: it goes through policy C and the cookie-less client like every image, and a
-    /// thumbnail that is refused, late or failed leaves nothing in its place, the link alone (#1564, no pill). The hidden card stays
-    /// in the page: it is how the reader recognises the message's link and opens it like the card. The card's address is the posted
-    /// one, byte for byte (the reader tells the card from its link by it; the app opens it over `https`); the thumbnail comes from the
-    /// video id.
-    private static func videoCards(of message: ReaderMessage) -> String {
-        let cards = message.videoCards
-        guard !cards.isEmpty else { return "" }
-        var html = "<div class=\"videolinks\">"
-        for card in cards {
-            let address = HTMLEscaping.text(card.postedAddress)
-            html += "<a class=\"video-card\" href=\"\(address)\" data-post=\"\(message.numreponse)\" aria-label=\"Vidéo YouTube\">"
-            html += "<img class=\"video-thumb\" src=\"\(HTMLEscaping.text(card.thumbnailURL.absoluteString))\" alt=\"\">"
-            html += "<span class=\"video-play\" aria-hidden=\"true\"></span></a>"
-        }
-        return html + "</div>\n"
-    }
-
     // Port of HFRswift/Wrapped/LinkItem.m:241, SuperHFRplus/Assets/HTML/style-liste-light.css:465-473 @ 87fe0d1c.
     // Differences: the note is never under the reader floor nor above the signature (#1468).
     private static func trailer(of message: ReaderMessage) -> String {
         var lines: [String] = []
         if let note = message.editNote, !note.isEmpty { lines.append("édité par \(HTMLEscaping.text(note))") }
-        // Legacy's count bubble (`LinkItem.m:237-238`, `.quotedhfrlink` of `style-liste.css:419-431` @ 87fe0d1c, a speech-bubble
-        // image), here an outlined pill « Cité N× » (#1561, operator 2026-11-30: a deliberate difference), at the right of the
-        // footer, a link to HFR's `quote_only=1` page (capture `R126a`, #1039): a button for VoiceOver, with the link only when it
-        // is one the app can open (`HFRQuotingLink`); otherwise it stays the inert count.
+        // Legacy's count bubble with the bare number (`LinkItem.m:237-238`, `.quotedhfrlink` of `style-liste.css:419-431`
+        // @ 87fe0d1c, #1956), at the right of the footer, a link to HFR's `quote_only=1` page (capture `R126a`, #1039): a button
+        // for VoiceOver, with the link only when it is one the app can open (`HFRQuotingLink`); otherwise it stays the inert count.
         var bubble = ""
         if let count = message.quotedByCount, count > 0 {
             if let link = message.quotedByURL, HFRQuotingLink(url: link) != nil {
                 let label = count == 1 ? "Voir le message qui cite celui-ci" : "Voir les \(count) messages qui citent celui-ci"
                 bubble = "<a class=\"quoted-bubble\" role=\"button\" href=\"\(HTMLEscaping.text(link.absoluteString))\""
-                    + " aria-label=\"\(label)\">Cité \(count)×</a>"
+                    + " aria-label=\"\(label)\">\(count)</a>"
             } else {
-                bubble = "<span class=\"quoted-bubble\" role=\"img\" aria-label=\"Message cité \(count) fois\">Cité \(count)×</span>"
+                bubble = "<span class=\"quoted-bubble\" role=\"img\" aria-label=\"Message cité \(count) fois\">\(count)</span>"
             }
         }
         guard !lines.isEmpty || !bubble.isEmpty else { return "" }
         return "<footer class=\"trailer\">" + lines.map { "<p>\($0)</p>" }.joined() + bubble + "</footer>\n"
     }
 
-    /// Display name of a video provider.
+    /// Display name of a video provider (the long-press menu's « Ouvrir dans … »).
     static func providerName(_ provider: EmbedProvider) -> String {
         switch provider {
         case .youtube: "YouTube"
