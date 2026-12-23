@@ -630,6 +630,28 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1938,
+      "reason": "The image viewer is legacy's single-picture viewer again (FullScreenPhotoViewer(url:), MessagesView.swift:6660-6760 @ 87fe0d1c): no paging between the page's pictures, no « Partager » / « Enregistrer dans Photos » / « Copier le lien » menu and no feedback toast in the viewer; ImageViewerServices only downloads. Saving and copying an image link stay in the long-press link menu, as legacy (MessagesView.swift:2646-2660)",
+      "paths": [
+        "docs/features/FEAT-014.md"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bpositionText\\b|\\bsaveToPhotos\\b|\\bcurrentLink\\b|ShareLink\\(item: SharedImage|tabViewStyle\\(\\.page|\\bfeedbackTimer\\b|\\bcopyLink\\(\\)",
+          "files": [
+            "App/SwiftHFR/Reader/Viewer/*.swift"
+          ]
+        },
+        {
+          "regex": "ImageViewerModel\\(images:|ImageGallery\\.maximumImages|imageLabel\\(position:",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFRTests/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

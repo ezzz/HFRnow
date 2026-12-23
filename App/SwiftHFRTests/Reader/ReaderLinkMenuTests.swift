@@ -62,8 +62,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         let image = URL(string: "https://example.org/a/photo.jpg")!
         controller.performLinkEntry(.openImage, url: image)
         #expect(recorder.viewers.count == 1)
-        #expect(recorder.viewers.first?.index == 0)
-        #expect(recorder.viewers.first?.images.map(\.shown) == [image])
+        #expect(recorder.viewers.first?.shown == image)
         #expect(recorder.links.isEmpty)
         #expect(await transport.requests.isEmpty)
     }

@@ -227,8 +227,8 @@ struct FilteredPostsView: View {
                     pick: { action in Task { await menus.perform(action, in: menu) } }, closed: {}
                 )
             },
-            image: { images, index, _ in
-                viewer = ImageViewerModel(images: images, index: index, services: .live(fetcher: services.imageFetcher))
+            image: { image, _ in
+                viewer = ImageViewerModel(image: image, services: .live(fetcher: services.imageFetcher))
             },
             // The link long-press's « Lien copié » and photo notices, as the reader shows them (#1547).
             notice: { [weak menus] in menus?.showMenuFeedback($0) }
