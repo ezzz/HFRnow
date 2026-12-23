@@ -65,6 +65,11 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
     }
 
+    private func domCount(_ selector: String, in controller: ReaderWebController) async throws -> Int? {
+        let value = try await evaluate("return document.querySelectorAll(\"\(selector)\").length;", in: controller)
+        return (value as? NSNumber)?.intValue
+    }
+
     /// A loaded picture inside a YouTube link (#912) opens the link as any tap on it (#1945, no prompt): the YouTube app first (#1564),
     /// then the browser of Réglages.
     @Test func aLoadedPictureInAYouTubeLinkTriesTheApp() async throws {
