@@ -13,7 +13,7 @@ extension ReaderWebController {
     }
 
     /// A tap on a loaded picture, with the link around it when there is one (#912): a link to an image opens that image in the
-    /// viewer; a link to anything else goes to the app (`events.pictureLink`), which asks before leaving. Nothing is answered.
+    /// viewer; a link to anything else opens as any tapped link (`route(link:)`), with no prompt, as legacy. Nothing is answered.
     func pictureTapped(urls: [String], index: Int, link: String?, token: Int) -> Any? {
         let shown = urls.indices.contains(index) ? urls[index] : nil
         switch ReaderPictureTap.decide(
@@ -21,7 +21,7 @@ extension ReaderWebController {
         ) {
         case .viewer: return openViewer(urls: urls, index: index, token: token)
         case .linkedImage(let target): return openViewer(urls: urls, index: index, linked: target, token: token)
-        case .link(let url): events.pictureLink(url)
+        case .link(let url): route(link: url)
         }
         return nil
     }
