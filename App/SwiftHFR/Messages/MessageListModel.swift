@@ -67,6 +67,8 @@ final class MessageListModel: PagedList {
     private var markedUnread: Set<String> = []
     /// Loads started so far; tells a load that is still the newest from one that was superseded (not private: `suspendLoad`).
     var loadCount = 0
+    /// The newest load is for a list the member sees, not only prefetched (`prefetch`).
+    @ObservationIgnored private var loadIsShown = true
     /// The reader of the selected conversation (#1537), shared with the other lists that open their rows in a reader.
     let readerSlot: ReaderSlot<String>
 
@@ -114,8 +116,16 @@ final class MessageListModel: PagedList {
     /// The list became visible: first load, or a refresh, because reading a conversation elsewhere changes its unread state.
     /// Rows stay meanwhile.
     func onAppear() async {
+        loadIsShown = true
         guard !loader.isLoading else { return }
         await load(page: loader.value == nil ? 1 : currentPage)
+    }
+
+    /// Loads page 1 in the background when nothing was loaded (`LaunchPrefetch`; legacy `ensureLoaded`, `MPListView.swift:307-311`
+    /// @ 87fe0d1c). The member sees none of it, so nothing is recorded as seen, unless the list appears meanwhile.
+    func prefetch() async {
+        guard loader.value == nil, !loader.isLoading else { return }
+        await load(page: 1, isShown: false)
     }
 
     /// Reloads the page on screen.
@@ -257,8 +267,9 @@ final class MessageListModel: PagedList {
         if let topic = thread.summary.topicID?.topic, let ledgerThread { Task { await ledgerThread(topic, nil) } }
     }
 
-    private func load(page: Int) async {
+    private func load(page: Int, isShown: Bool = true) async {
         requestedPage = page
+        loadIsShown = isShown
         loadCount += 1
         let mine = loadCount
         let source = source
@@ -284,6 +295,6 @@ final class MessageListModel: PagedList {
         openedThreads = openedThreads.filter { $0.value >= mine || !answered.contains($0.key) }
         markedUnread.removeAll()
         // A session that expired while a conversation was open: the list asks for a login, the reader must not keep showing it.
-        if loader.value == .signedOut { selected = nil } else { await recordReadState() }
+        if loader.value == .signedOut { selected = nil } else if loadIsShown { await recordReadState() }
     }
 }
