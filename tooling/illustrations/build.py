@@ -3,9 +3,8 @@
 Usage: python3 src/build.py [board-id ...]"""
 import json, os, subprocess, sys, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import art, math
-from png_art import img, silhouette_filter, png_defs, data_uri, size as png_size
-from art import INK, place
+import art
+from art import place
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "boards")
@@ -82,10 +81,6 @@ def esc(s):
     return html.escape(s)
 
 
-def svg_layer(body, defs=""):
-    return f'<svg class="layer" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><defs>{defs}</defs>{body}</svg>'
-
-
 def flag_icon(c):
     return f'<svg width="26" height="26" viewBox="0 0 26 26"><path d="M5,24 V3 M5,4 C10,1 14,7 21,4 V15 C14,18 10,12 5,15" fill="none" stroke="{c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
 
@@ -102,39 +97,6 @@ def chevron(c):
     return f'<svg width="12" height="18" viewBox="0 0 12 18"><path d="M3,3 L9,9 L3,15" fill="none" stroke="{c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 
-# ---------------- decorations (phone-space SVG) ----------------
-def deco(kind, tok, variant, behind=True):
-    """Return (behind_svg, front_svg, defs) for a decoration layer kind (Blender renders, src/blender/out)."""
-    b, f, defs = "", "", ""
-    if kind == "noel-full":
-        defs = ('<pattern id="np" width="80" height="80" patternUnits="userSpaceOnUse">'
-                + img("noel_snowflake", 6, 6, 20, opacity=0.35) + img("noel_star", 46, 44, 18, opacity=0.45) + '</pattern>')
-        b = f'<rect width="{W}" height="{H}" fill="url(#np)"/>'
-        b += (img("noel_tree", 262, 650, 125, opacity=0.55) + img("noel_gift", 18, 770, 62, opacity=0.55)
-              + img("noel_gift_blue", 82, 784, 48, opacity=0.55) + img("noel_gift_gold", 200, 776, 54, opacity=0.55))
-        f = img("noel_garland", -6, 34, 405)
-        f += img("noel_ornament", 118, 92, 30) + img("noel_candy_cane", 160, 88, 22) + img("noel_star", 196, 94, 30)
-        f += img("noel_holly", 300, 170, 70)
-    elif kind == "noel-soft":
-        import random
-        rnd = random.Random(7)
-        for _ in range(38):
-            x, y, s_ = rnd.uniform(0, W), rnd.uniform(40, H), rnd.choice([8, 10, 12, 15])
-            f += img("noel_snowflake", x, y, s_, rot=rnd.uniform(0, 60), opacity=0.95)
-        f += img("noel_snowpile", 22, 136, 140) + img("noel_snowpile", 222, 140, 96)
-        f += img("noel_snowpile", -20, H - 40, 440, h=52)
-    elif kind == "samain-full":
-        b = img("samain_moon", 220, 64, 140, opacity=0.95)
-        b += img("samain_web", W - 120, 0, 120, opacity=0.6) + img("samain_web", W - 140, H - 140, 140, rot=90, opacity=0.5)
-        b += img("samain_pumpkin", 8, 752, 78, opacity=0.6) + img("samain_pumpkin", 82, 774, 58, opacity=0.6) + img("samain_candelabra", 300, 720, 80, opacity=0.6)
-        f = img("samain_bat", 244, 92, 80, rot=12) + img("samain_bat", 304, 132, 56, rot=-8) + img("samain_bat", 196, 140, 44)
-    elif kind == "samain-soft":
-        f = img("samain_web", W - 110, 0, 110, opacity=0.8)
-        f += img("samain_candelabra", 100, 92, 46)
-        f += img("samain_bat", 150, 104, 52, rot=10)
-    return b, f, defs
-
-
 # ---------------- phone ----------------
 def phone(theme_id, variant, accent=None, overlay="", label="", note="", screen=None):
     t = THEMES[theme_id]
@@ -147,7 +109,6 @@ def phone(theme_id, variant, accent=None, overlay="", label="", note="", screen=
     font = FONTS[t.get("fontDesign", "default")]
     ext = t.get("extras", {})
     radius = ext.get("cardRadius", 22)
-    behind, front, defs = deco(t.get("decorations") or "", tok, variant)
     bg = tok["background"]
     card_style = f"background:{tok['surface']};border-radius:{radius}px;"
     status_c = tok["title"]
@@ -180,7 +141,7 @@ def phone(theme_id, variant, accent=None, overlay="", label="", note="", screen=
            f'<div class="title" style="color:{tok["title"]}">{title}</div>') if not screen else \
           f'<div class="status" style="color:{status_c}"><b>9:41</b><span class="sb">▮▮▮▮ ◠ ▭</span></div>'
     return (f'<div class="pwrap"><div class="phone" style="background:{bg};font-family:{font}">'
-            f'{svg_layer(behind, defs)}<div class="content">{nav}{content}</div>{svg_layer(front)}{overlay}'
+            f'<div class="content">{nav}{content}</div>{overlay}'
             f'<div class="home" style="background:{tok["title"]}"></div></div>'
             f'<div class="plabel"><b>{esc(label)}</b><br><span>{note}</span></div></div>')
 
@@ -227,110 +188,11 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.3px}
 
 def page(title, sub, body, width):
     return (f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>{esc(title)}</title><style>{CSS}</style></head>'
-            f'<body style="width:{width+80}px"><svg width="0" height="0" style="position:absolute"><defs>{png_defs(body)}</defs></svg>'
+            f'<body style="width:{width+80}px">'
             f'<h1>{esc(title)}</h1><div class="sub">{sub}</div>{body}</body></html>')
 
 
 # ---------------- boards ----------------
-def crossing(kind, y, x, width, color, flip=False, label="objet qui traverse", angle=0):
-    """A crossing object in silhouette (soft themes): enters by one edge, leaves by the opposite one, facing its direction of travel."""
-    name = {"sleigh": "noel_sleigh", "witch": "samain_witch", "ghost": "samain_ghost", "bat": "samain_bat"}[kind]
-    fid = "sil" + kind
-    iw, ih = png_size(name); h = width * ih / iw
-    ty = y + h / 2
-    dy = math.tan(math.radians(angle)) * W
-    trail = (f'<path d="M{x + (0 if flip else width):.0f},{ty:.0f} L{(W + 20) if flip else -20},{ty - dy if not flip else ty + dy:.0f}" '
-             f'stroke="{color}" stroke-width="1.5" stroke-dasharray="3 8" opacity=".6"/>')
-    return (f'<svg class="layer" viewBox="0 0 {W} {H}"><defs>{silhouette_filter(fid, color)}</defs>{trail}'
-            f'{img(name, x, y, width, rot=angle, flip=flip, filt=fid)}</svg><div class="timer">{label}</div>')
-
-
-def b_noel():
-    soft_cross = crossing("sleigh", 330, 150, 210, THEMES["noel-soft"]["variants"]["light"]["textSecondary"], label="≤ 3 s · toutes les 20–90 min", angle=-12)
-    body = '<div class="grid">' + phone("noel-abuse", "any", label="Noël abusé — unique", note="identique en clair et en sombre") \
-        + phone("noel-soft", "light", label="Noël soft — clair", note="neige légère, neige amoncelée") \
-        + phone("noel-soft", "dark", label="Noël soft — sombre") \
-        + phone("noel-soft", "light", overlay=soft_cross, label="Noël soft — objet qui traverse", note="silhouette, 20–90 min, jamais moins de 20") + '</div>'
-    return page("Thèmes Noël ", "Famille Noël, sélectionnable du 01/12 au 26/12. Noël soft activé par défaut le 01/12.", body, 1780)
-
-
-def b_samain():
-    cross = crossing("witch", 240, 70, 170, THEMES["spooktober-soft"]["variants"]["dark"]["textSecondary"], label="≤ 3 s · toutes les 20–90 min", angle=8)
-    body = '<div class="grid">' + phone("spooktober-abuse", "any", label="Spooktober abusé — unique", note="orange / noir / violet") \
-        + phone("spooktober-soft", "light", label="Spooktober soft — clair", note="toile, chandelier, petite chauve-souris") \
-        + phone("spooktober-soft", "dark", label="Spooktober soft — sombre") \
-        + phone("spooktober-soft", "dark", overlay=cross, label="Spooktober soft — objet qui traverse", note="éclair, fantôme ou sorcière, 20–90 min") + '</div>'
-    return page("Thèmes Samain ", "Famille Samain, sélectionnable du 01/10 au 31/10. Spooktober soft activé par défaut le 01/10.", body, 1780)
-
-
-def alert(title, msg, b1="OK", b2="Désactiver"):
-    return (f'<div class="scrim" style="background:rgba(0,0,0,.28)"></div><div class="alert"><div class="t">{esc(title)}</div>'
-            f'<div class="m">{esc(msg)}</div><div class="b"><div style="color:#0A66D8">{b1}</div><div style="color:#C62828">{b2}</div></div></div>')
-
-
-def b_events():
-    sleigh = (f'<svg class="layer" viewBox="0 0 {W} {H}">{img("noel_sleigh", -40, 300, 420)}'
-              "</svg><div class=\"timer\">≤ 3 s · 1/4 de l'écran · haptique légère</div>")
-    elves = (f'<div class="scrim" style="background:rgba(10,20,15,.35)"></div><svg class="layer" viewBox="0 0 {W} {H}">'
-             + img("noel_garland", 150, 40, 250) + img("noel_elf", 10, 560, 120) + img("noel_elf", 140, 600, 112) + img("noel_elf", 262, 560, 116, flip=True)
-             + img("noel_ornament", 120, 520, 26, rot=20) + '</svg>'
-             '<div class="capsule" style="top:420px;background:#FFF8EC;color:#9E1530">Allez on remballe</div><div class="timer">≤ 5 s</div>')
-    witchx = (f'<svg class="layer" viewBox="0 0 {W} {H}">{img("samain_witch", 110, 280, 280, rot=-6)}</svg><div class="timer">≤ 3 s · sorcière, fantôme ou vampire</div>')
-    sweep = (f'<div class="scrim" style="background:rgba(20,10,31,.35)"></div><svg class="layer" viewBox="0 0 {W} {H}">'
-             + img("samain_witch_sweep", 40, 520, 270) + img("samain_pumpkin", 280, 700, 70, rot=-30) + img("samain_web", 300, 630, 70, rot=20, opacity=0.8)
-             + img("samain_bat", 300, 580, 60, rot=-20) + '</svg>'
-             '<div class="capsule" style="top:420px;background:#FF7A00;color:#140A1F">Allez on remballe</div><div class="timer">≤ 5 s</div>')
-    fete = (f'<div class="scrim" style="background:rgba(0,30,70,.62)"></div><svg class="layer" viewBox="0 0 {W} {H}">'
-            + img("fete_fireworks", 10, 150, 150) + img("fete_fireworks_gold", 250, 120, 130) + img("fete_fireworks_red", 270, 300, 120)
-            + img("fete_fireworks", 0, 360, 100) + img("marianne-1600", 46, 250, 300) + '</svg>'
-            '<div class="capsule" style="top:590px;background:#fff;color:#0055A4">Fête <span style="color:#EF4135">nationale</span></div><div class="timer">3–5 s</div>')
-    body = '<div class="grid">' \
-        + phone("legacy", "light", 0.528, overlay=sleigh, label="Noël 1 · premier lancement 01/12–26/12", note="le traîneau, tiré par les rennes, traverse l'écran ; activation auto de Noël soft seulement 01/12–24/12") \
-        + phone("noel-soft", "light", overlay=alert("Thème de Noël activé", "Thème disponible dans les réglages"), label="Noël 2 · popup", note="Noël soft déjà actif ; Désactiver = retour au thème précédent pour l'année") \
-        + phone("noel-soft", "light", overlay=elves, label="Noël 3 · premier lancement 27/12–02/01", note="si un thème Noël était actif ; plus tard : retour silencieux au thème précédent") \
-        + phone("legacy", "dark", 0.528, overlay=witchx, label="Samain 1 · premier lancement 01/10–31/10", note="sorcière, fantôme ou vampire (tirage)") \
-        + phone("spooktober-soft", "dark", overlay=alert("Spooktober est là !", "Thème disponible dans les réglages"), label="Samain 2 · popup") \
-        + phone("spooktober-soft", "dark", overlay=sweep, label="Samain 3 · premier lancement 01/11–07/11", note="la sorcière balaie les décorations ; plus tard : retour silencieux") \
-        + phone("legacy", "light", 0.528, overlay=fete, label="14 juillet · premier lancement du jour", note="buste de Marianne façon statue, feux d'artifice, 3–5 s ; soumis à « Animations de saison »") \
-        + '</div>'
-    return page("Événements saisonniers (overlays)", "Overlays ≤ 5 s, touchables pour fermer, jamais sur une saisie, muets pour VoiceOver ; remplacés par un simple fondu ou supprimés avec « Réduire les animations ». Désactivables via Réglages › Thème › Animations de saison.", body, 1780)
-
-
-def b_charter():
-    lib = [("noel_tree", "sapin"), ("noel_gift", "cadeau"), ("noel_ornament", "boule"), ("noel_candy_cane", "sucre d'orge"), ("noel_snowman", "bonhomme de neige"),
-           ("noel_holly", "houx"), ("noel_star", "étoile"), ("noel_snowflake", "flocon"), ("noel_elf", "lutin"), ("acc_santa_hat", "bonnet"),
-           ("samain_pumpkin", "citrouille"), ("samain_bat", "chauve-souris (grise)"), ("samain_ghost", "fantôme"), ("samain_vampire", "vampire"),
-           ("samain_witch", "sorcière sur balai"), ("samain_witch_sweep", "sorcière qui balaie"), ("samain_web", "toile"), ("samain_candelabra", "chandelier"),
-           ("samain_lightning", "éclair"), ("samain_moon", "lune"), ("fete_fireworks", "feu d'artifice"), ("year_cherry_tree", "cerisier"), ("year_palm", "cocotier"),
-           ("year_sun", "soleil"), ("acc_scarf", "écharpe"), ("noel_garland", "guirlande"), ("noel_snowpile", "neige amoncelée")]
-    cells = "".join(f'<div style="width:190px;text-align:center;font-size:12.5px"><div style="background:#F8F5F0;border-radius:14px;height:170px;display:flex;align-items:center;justify-content:center">'
-                    f'<svg viewBox="0 0 170 160" width="170" height="160">{_fit(n, 170, 160)}</svg></div><code>{n}</code><br>{esc(t)}</div>' for n, t in lib)
-    big = (f'<div style="width:560px;text-align:center;font-size:12.5px"><div style="background:#F8F5F0;border-radius:14px;height:250px;display:flex;align-items:center;justify-content:center">'
-           f'<svg viewBox="0 0 540 240" width="540" height="240">{_fit("noel_sleigh", 540, 240)}</svg></div><code>noel_sleigh</code> — tiré par les rennes, sens de la marche →</div>'
-           f'<div style="width:300px;text-align:center;font-size:12.5px"><div style="background:#F8F5F0;border-radius:14px;height:250px;display:flex;align-items:center;justify-content:center">'
-           f'<svg viewBox="0 0 280 240" width="280" height="240">{_fit("marianne-1600", 280, 240)}</svg></div><code>marianne</code></div>')
-    sil = (f'<svg viewBox="0 0 520 120" width="520" height="120"><defs>{silhouette_filter("cs", "#56627A")}</defs>'
-           + img("samain_witch", 0, 10, 170, filt="cs") + img("samain_ghost", 190, 0, 90, filt="cs") + img("samain_lightning", 300, 0, 60, filt="cs")
-           + img("noel_sleigh", 370, 40, 150, filt="cs") + '</svg>')
-    rules = ('<div class="panel" style="width:600px"><h3>Charte « croquis numérique » (pipeline Blender)</h3><ol style="margin-left:18px">'
-             '<li><b>Volumes</b> modélisés par script (<code>src/blender/subjects/&lt;sujet&gt;.py</code>) à partir de primitives douces fusionnées (remaillage voxel) ; aucun asset externe.</li>'
-             '<li><b>Ombrage cel</b> 3–4 tons plats, sans dégradé : ombre gris-bleu froide, terminateur pêche chaud, lumière = couleur de base ; lumière en haut à gauche.</li>'
-             '<li><b>Encre</b> Freestyle <code>#2B2F3A</code> : contour extérieur épais (côté/170), contours intérieurs fins (côté/520), effilés ; traits courts filtrés ; détails dessinés à l\'encre sur la surface (paupières, nervures, mèches).</li>'
-             '<li><b>Sens de déplacement</b> : tout objet qui traverse regarde vers où il va ; le traîneau est tiré par les rennes attelés devant.</li>'
-             '<li><b>Thèmes soft</b> : objets qui traversent en silhouette <code>textSecondary</code> ; décor sur fond sombre ≥ 3:1.</li>'
-             '<li><b>Originaux</b> seulement : pas de personnage protégé ni de logo.</li></ol></div>')
-    body = (f'<div style="display:flex;gap:30px;align-items:flex-start;margin-bottom:26px">{rules}<div class="panel" style="width:560px"><h3>Silhouettes (thèmes soft)</h3>{sil}</div></div>'
-            f'<div class="grid" style="gap:16px">{big}{cells}</div>')
-    return page("Charte des illustrations — croquis numérique", "Toutes les illustrations rendues par le pipeline Blender (Freestyle + cel-shading), validé par l\'opérateur le 28/10.", body, 1780)
-
-
-def _fit(name, bw, bh):
-    iw, ih = png_size(name)
-    k = min(bw / iw, bh / ih) * 0.92
-    w, h = iw * k, ih * k
-    return img(name, (bw - w) / 2, (bh - h) / 2, w)
-
-
 def hue_slider(h, tok, width=300, presets=True):
     """Legacy continuous hue slider (0-1) with the 10 proposed presets as tick marks."""
     stops = ",".join(hsbx(x / 12, 0.65, 1.0) for x in range(13))
@@ -389,46 +251,6 @@ def b_legacy():
                 "séparateurs système, icônes de catégorie + « N sous-forums » (comptes legacy : liens R01 + « Tous les sujets » + ajouts codés en dur), teinte d'accent continue (0–1). Mise en page SwiftHFR (pas de barre d'onglets, LOT-082).", body, 1780)
 
 
-def b_da():
-    import da
-    head = '<div style="display:flex;gap:16px;margin-left:300px;margin-bottom:6px">' + "".join(
-        f'<div style="width:{(260 if n != "Sorcière sur balai" else 300)}px;font-weight:600;font-size:14px;text-align:center">{n}</div>' for n, _, _ in da.SUBJECTS) + '</div>'
-    rows = ""
-    for sid, title, desc in da.STYLES:
-        cells = ""
-        for j, (n, items, vb) in enumerate(da.SUBJECTS):
-            defs, art_ = da.render(items, sid, f"{sid}{j}")
-            w = 300 if n == "Sorcière sur balai" else 260
-            x0, y0, x1, y1 = vb
-            cells += (f'<div style="width:{w}px;height:240px;border-radius:14px;background:{da.BG[sid]};display:flex;align-items:center;justify-content:center">'
-                      f'<svg viewBox="{x0-8} {y0-8} {x1-x0+16} {y1-y0+16}" width="{w-30}" height="220"><defs>{defs}</defs>{art_}</svg></div>')
-        star = ' style="outline:3px solid #E9781A;outline-offset:6px;border-radius:16px"' if sid == "croquis" else ""
-        rows += (f'<div style="display:flex;gap:16px;align-items:center;margin-bottom:22px"><div style="width:284px;font-size:13.5px;line-height:1.4">'
-                 f'<b style="font-size:15px">{esc(title)}</b><br>{esc(desc)}</div><div style="display:flex;gap:16px"{star}>{cells}</div></div>')
-    # E: Spooktober soft bat on the dark background
-    bg = THEMES["spooktober-soft"]["variants"]["dark"]["background"]
-    opts = [("Actuel : noir", "#000000", None), ("Gris (textSecondary)", "#A99AAD", None), ("Violet", "#9B59D0", None), ("Noir + liseré orange", "#000000", "#FF8A2A")]
-    cells = ""
-    for name, fill, rim in opts:
-        ratio = _cr(rim or fill, bg)
-        ok = "≥ 3:1 ✓" if ratio >= 3 else "< 3:1 ✗"
-        batsvg = art.bat(fill)
-        if rim:
-            batsvg = f'<g transform="translate(60,60) scale(1.09) translate(-60,-60)">{art.bat(rim).replace(art.INK, rim)}</g>' + art.bat(fill)
-        cells += (f'<div style="width:270px;text-align:center;font-size:13px"><div style="background:{bg};border-radius:14px;padding:10px">'
-                  f'<svg viewBox="0 20 120 70" width="200" height="117">{batsvg}</svg></div><b>{esc(name)}</b><br>'
-                  f'{(rim or fill)} sur {bg} : {ratio:.2f}:1 {ok}</div>')
-    bat = (f'<div class="panel" style="width:1160px;margin-top:10px"><h3>E · Spooktober soft : la chauve-souris disparaît sur le fond sombre</h3>'
-           f'<p>Objet graphique : cible WCAG 1.4.11 ≥ 3:1 contre <code>{bg}</code>. Recommandation : <b>gris textSecondary</b> (règle « silhouette = textSecondary » déjà dans la charte) '
-           f'ou le liseré orange si l\'on veut garder la chauve-souris noire.</p><div style="display:flex;gap:22px;margin-top:12px">{cells}</div></div>')
-    sleigh = ('<div class="panel" style="width:1160px;margin-top:22px"><h3>C · Sens de déplacement (règle de charte)</h3>'
-              '<p>Tout objet qui traverse regarde vers où il va : le traîneau est <b>tiré</b> par les rennes attelés <b>devant</b> lui, tête dans le sens de la marche ; '
-              'la sorcière a la tête et le chapeau devant, la paille du balai derrière. Le dessin actuel du traîneau (rennes tournés vers le traîneau) est faux : '
-              'il sera redessiné dans la DA retenue. Voir THEMES.md §7.</p></div>')
-    body = head + rows + sleigh + bat
-    return page("Direction artistique — 5 styles candidats", "Mêmes sujets (buste de Marianne, citrouille, sorcière sur balai) dans chaque style. Les références de l\'opérateur donnent le style seulement : rien n\'est copié ni décalqué. Toutes les illustrations seront redessinées dans la DA choisie.", body, 1180)
-
-
 def b_da2():
     import da2
     subj = ["Buste de Marianne", "Citrouille (jack-o\'-lantern)", "Sorcière sur balai (vole vers la gauche)"]
@@ -459,25 +281,7 @@ def b_da2_closeup():
     return page("Style 1 — gros plan : buste de Marianne", "Pour juger la finition du style « croquis numérique ».", body, 1480)
 
 
-def b_blender_closeup():
-    img = data_uri("marianne-1600")
-    body = ('<div style="display:flex;gap:30px;align-items:flex-start"><div style="width:1100px;height:1100px;border-radius:20px;background:#F8F5F0;overflow:hidden">'
-            f'<img src="{img}" width="1100" height="1100"></div>'
-            '<div class="panel" style="width:360px"><h3>Nouveau pipeline : Blender</h3><ul style="margin-left:18px">'
-            '<li>Buste modelé de façon procédurale (script Python dans <code>src/blender/marianne.py</code>, aucun asset externe) : primitives douces fusionnées par remaillage voxel, comme une sculpture en terre.</li>'
-            '<li>Ombrage cel « croquis numérique » : 4 tons plats sans dégradé — ombre gris-bleu <code>#A9B6C2</code>/<code>#8796A6</code>, terminateur pêche <code>#F2AE8C</code>/<code>#F7CDB4</code>, lumière blanc cassé <code>#F4EFE8</code>.</li>'
-            '<li>Encre Freestyle <code>#2B2F3A</code> : contour extérieur épais, contours intérieurs (traits, plis) fins, effilés aux extrémités ; traits trop courts filtrés.</li>'
-            '<li>Lumière en haut à gauche ; papier <code>#F8F5F0</code>.</li>'
-            '<li>Rendu 1600 px en ≈ 20 s ; chaque sujet = un script, toutes tailles/variantes regénérables.</li></ul>'
-            '<p style="margin-top:10px"><b>Validé</b> par l\'opérateur le 28/10 ; corrections appliquées : traits du visage, bonnet qui retombe vers l\'avant, mèches.</p>'
-            '<p style="margin-top:8px"><b>Réglables à la demande</b> : traits intérieurs plus nombreux, plis plus marqués, coiffe plus haute, angle de vue, plus ou moins de pêche.</p></div></div>')
-    return page("Style 1 · gros plan Blender : buste de Marianne", "Rendu du nouveau pipeline (Blender, Freestyle + cel-shading) pour juger la finition par rapport à la référence.", body, 1520)
-
-
-BOARDS = {
-    "theme-legacy": b_legacy, "da-styles": b_da2, "da-closeup": b_da2_closeup, "blender-closeup": b_blender_closeup, "theme-noel": b_noel,
-    "theme-samain": b_samain, "events": b_events, "style-charter": b_charter,
-}
+BOARDS = {"theme-legacy": b_legacy, "da-styles": b_da2, "da-closeup": b_da2_closeup}
 
 
 def render(name, htmlstr, width):
@@ -486,7 +290,7 @@ def render(name, htmlstr, width):
     open(hp, "w").write(htmlstr)
     png = os.path.join(SRC, name + ".png")
     # tall window, then crop to content height measured by a second pass is overkill: use fixed heights per board
-    height = {"style-charter": 1480, "blender-closeup": 1280, "da-styles": 3050, "da-closeup": 1180, "theme-legacy": 2140, "events": 2140}.get(name, 1100)
+    height = {"da-styles": 3050, "da-closeup": 1180, "theme-legacy": 2140}.get(name, 1100)
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     f"--window-size={width + 80},{height}", f"--screenshot={png}", "file://" + hp],
                    check=True, capture_output=True)

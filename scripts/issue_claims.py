@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling" / "common"))
-import pr_refs  # noqa: E402  (tooling/common/pr_refs.py: one grammar for the check, the sweep and the ledger)
+import pr_refs  # noqa: E402  (tooling/common/pr_refs.py: one grammar for the check and the sweep)
 
 SESSION_ID = re.compile(r"^[a-z]+/[A-Za-z0-9._-]{1,64}$")
 COMMAND = re.compile(r"^/(claim|release)(?:[ \t]+(\S+))?[ \t]*$")

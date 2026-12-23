@@ -12,10 +12,10 @@ public enum MPStorageSyncState: String, Sendable, Hashable, Codable, CaseIterabl
     case off
 }
 
-/// What MPStorage does for an account, one switch each (#859). Legacy had one switch for all (`mpstorage_active`).
+/// What MPStorage does for an account: the shared ignore list, the bookmarks and the group MP flags, all governed by one switch,
+/// as legacy's `mpstorage_active`.
 public enum MPStorageFunction: String, Sendable, Hashable, CaseIterable {
-    /// The shared list of ignored pseudos (LOT-131). The raw value is the MPStorage section's wire name and what `disabled`
-    /// stores: it must stay `blacklist`, or records already written would no longer decode.
+    /// The shared list of ignored pseudos (LOT-131). The raw value is the MPStorage section's wire name: it stays `blacklist`.
     case ignoreList = "blacklist"
     /// Bookmarks of messages (LOT-132).
     case bookmarks
@@ -23,15 +23,15 @@ public enum MPStorageFunction: String, Sendable, Hashable, CaseIterable {
     case mpFlags
 }
 
-/// The per-account record `mpstorage.<account key>` = `{state, decidedAt}` (ADR 0013 §7), plus, when a member switched a
-/// function off, `disabled` (#859): the names of the functions off. Absent means every function on (legacy parity), so a
-/// record written by an earlier build reads unchanged, and an earlier build ignores the field.
+/// The per-account record `mpstorage.<account key>` = `{state, decidedAt}` (ADR 0013 §7), plus `disabled` (#859), the names of
+/// the functions an earlier build let a member switch off. No build reads it any more (legacy's single switch governs every
+/// function, #1727): it is decoded and written back unchanged, so a state change never erases what an earlier build stored.
 public struct MPStorageSyncRecord: Sendable, Hashable, Codable {
     /// The account's state.
     public var state: MPStorageSyncState
     /// When the state was decided; nil for the default `unasked`.
     public var decidedAt: Date?
-    /// Raw names of the functions switched off; a name this build does not know (a newer build's function) is kept as is.
+    /// Raw names of the functions an earlier build switched off, kept as stored.
     public var disabled: [String]?
 
     /// Creates a record.
@@ -39,18 +39,6 @@ public struct MPStorageSyncRecord: Sendable, Hashable, Codable {
         self.state = state
         self.decidedAt = decidedAt
         self.disabled = disabled?.isEmpty == true ? nil : disabled
-    }
-
-    /// Whether `function` is on for the account (the default).
-    public func isEnabled(_ function: MPStorageFunction) -> Bool {
-        !(disabled ?? []).contains(function.rawValue)
-    }
-
-    /// The record with `function` switched on or off; the other names, known or not, are kept.
-    public func setting(_ function: MPStorageFunction, enabled: Bool) -> MPStorageSyncRecord {
-        var names = (disabled ?? []).filter { $0 != function.rawValue }
-        if !enabled { names.append(function.rawValue) }
-        return MPStorageSyncRecord(state: state, decidedAt: decidedAt, disabled: names.sorted())
     }
 
     /// The record of an account nobody decided for yet.

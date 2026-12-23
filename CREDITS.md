@@ -28,7 +28,7 @@ Alternate app icons, `App/SwiftHFR/Icon-*.icon`. The legacy art lives in `SuperH
 
 ### Import worker
 
-The construction worker shown while the first-launch import runs (#754, `App/SwiftHFR/Assets.xcassets/ImportWorker*.imageset`). Original drawing in the style 1 « digital sketching » ([THEMES.md](docs/THEMES.md) §6), generated from the committed script `tooling/art/import-worker/make.py` (hand-placed vector shapes, standard library only; no traced, downloaded or existing character), under this repository's licence. Made by Claude Code (Sonnet 5.5) for the operator; the previews are rendered by `tooling/art/import-worker/render.mjs`.
+The construction worker shown while the first-launch import runs (#754, `App/SwiftHFR/Assets.xcassets/ImportWorker*.imageset`). Original drawing in the style 1 « digital sketching » ([THEMES.md](docs/THEMES.md) §4), generated from the committed script `tooling/art/import-worker/make.py` (hand-placed vector shapes, standard library only; no traced, downloaded or existing character), under this repository's licence. Made by Claude Code (Sonnet 5.5) for the operator; the previews are rendered by `tooling/art/import-worker/render.mjs`.
 
 ## Contributors
 
@@ -44,4 +44,4 @@ Everyone who contributed to the projects above, and every contributor listed in 
 |---|---|---|
 | [SwiftSoup](https://github.com/scinfu/SwiftSoup) | MIT | HTML parsing in `HFRParsing` |
 
-The legacy apps also credited Giphy, SDWebImage, ASIHTTPRequest, Objective-C-HTML-Parser, InAppSettingsKit, MBProgressHUD, MKStoreKit, RegexKitLite and icons8. None of them is used by SwiftHFR.
+The legacy apps also credited Giphy, SDWebImage, ASIHTTPRequest, Objective-C-HTML-Parser, InAppSettingsKit, MBProgressHUD, MKStoreKit and RegexKitLite. None of them is used by SwiftHFR; icons8 is credited above for the category icons.

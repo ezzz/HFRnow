@@ -26,7 +26,7 @@ concurrency:
 jobs:
   changes:
     name: Detect Swift changes
-    # ezzz/HFRnow only: the mirror copies these workflows; private, it would pay for them and has no code scanning.
+    # ezzz/HFRnow only: a copy of this repository would pay for these jobs and may have no code scanning.
     if: github.repository == 'ezzz/HFRnow'
     runs-on: ubuntu-latest
     outputs:
@@ -55,7 +55,7 @@ jobs:
 
   analyze-actions:
     name: Analyze (actions)
-    # ezzz/HFRnow only: the mirror copies these workflows; private, it would pay for them and has no code scanning.
+    # ezzz/HFRnow only: a copy of this repository would pay for these jobs and may have no code scanning.
     if: github.repository == 'ezzz/HFRnow'
     runs-on: ubuntu-latest
     permissions:

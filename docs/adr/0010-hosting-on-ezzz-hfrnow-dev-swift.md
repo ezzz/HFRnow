@@ -1,6 +1,6 @@
 # 0010 — Hosting on ezzz/HFRnow, branch `dev-swift`
 
-**Status:** Proposed — 2026-10-26 (maintainer; becomes Accepted when the cutover in [EZZZ-CUTOVER](../migration/EZZZ-CUTOVER.md) is done)
+**Status:** Proposed — 2026-10-26 (maintainer; becomes Accepted when the cutover is done)
 
 ## Context
 SwiftHFR was developed on `francoisgn/ios-app_SwiftHFR`. The community app lives on [ezzz/HFRnow](https://github.com/ezzz/HFRnow), a personal-account repository whose default branch `master` is the legacy app (Objective-C + Swift). The maintainer is a `write` collaborator there: on a personal-account repository only the owner is admin, so rulesets and security settings are applied by the owner (`.github/rulesets/*.json` are importable from the web UI).

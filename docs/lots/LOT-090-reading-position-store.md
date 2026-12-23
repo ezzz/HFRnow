@@ -4,7 +4,7 @@
 - **Difficulty / model:** easy (Opus 5.5 → Fable; the plan routes Sonnet → Opus, this lot was taken by an Opus helper)
 - **Issue:** [#182](https://github.com/ezzz/HFRnow/issues/182)
 - **Depends on:** LOT-013 (#46): `Account.id`, the account key; `TopicID` and `CategoryID` (HFRModels) come from LOT-010 (francoisgn/ios-app_SwiftHFR#18, merged)
-- **Implements:** FEAT-001 (#145), FEAT-007 (#151), FEAT-015 (#159), all proposed by Bybifok ([`moust4ki`](https://github.com/moust4ki)); credit in [CREDITS.md](../../CREDITS.md)
+- **Implements:** FEAT-001 (#145), #151, FEAT-015 (#159), all proposed by Bybifok ([`moust4ki`](https://github.com/moust4ki)); credit in [CREDITS.md](../../CREDITS.md)
 
 ## Legacy sources
 

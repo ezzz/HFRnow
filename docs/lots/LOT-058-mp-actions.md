@@ -41,7 +41,7 @@ No new code. A conversation's quote links (LOT-031 actions of `RA1`-`RA4`, `cat=
 
 ### Group MP members
 
-Captures of #336 (PR #480, `R123a`-`R123f`, oracles in `Fixtures/M2-writes/`). The roster is **read**, and **changed** through the owner's reply, from the captures of #507 (`W71`-`W78`, `R124`-`R140`, [HFR-PROTOCOL](../HFR-PROTOCOL.md) §6c "M2 write captures"). The engine offers the change; no screen does yet (LOT-181, #421, M5).
+Captures of #336 (PR #480, `R123a`-`R123f`, oracles in `Fixtures/M2-writes/`). The roster is **read**, and **changed** through the owner's reply, from the captures of #507 (`W71`-`W78`, `R124`-`R140`, [HFR-PROTOCOL](../HFR-PROTOCOL.md) §6c "M2 write captures"). The engine offers the change; no screen does (legacy has none).
 
 - **Owner** (`PostingForm.groupMembers`): the `newdest` input of the reply composer (`R123c`, "user3, user2"): the members other than the owner, split on the comma and trimmed, blanks dropped (the form joins with ", ", the list row with ","). Nil when the form has no `newdest`: a member who does not own the group (`R123e`), a one-to-one composer (`R47b`, `R47u1`), a two-person thread (`R124`); also nil on a `newdest` served empty, which no capture shows and which names no member, so the form counts as serving none. It lives on `PostingForm` (HFRClient), so the composer that posts the reply is the one that shows the roster, and no `HFRModels` public type changes.
 - **Member**: no page but the MP list shows the roster (thread pages `R123b`, `R123d` and the member's composer `R123e` have none): `PrivateMessageThread.interlocutors` of LOT-023, owner first (`R123a`, `R123f`: "user1, user2,user3"). The owner's roster plus the owner names the same members.

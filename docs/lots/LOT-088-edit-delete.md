@@ -2,7 +2,7 @@
 
 - **Module:** App (`App/SwiftHFR/Composer/`, `App/SwiftHFR/Reader/Actions/`), two small additions to `HFRClient` (`PostingFlow`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
-- **Issue:** [#180](https://github.com/ezzz/HFRnow/issues/180) (UXD-14: the first post's delete went to LOT-175, #415, M5)
+- **Issue:** [#180](https://github.com/ezzz/HFRnow/issues/180) (UXD-14: no delete of the first post, as legacy)
 - **Depends on:** LOT-048 (`PostingFlow`, `PostingForm`), LOT-084 / LOT-089 (`ReplyComposerModel`, drafts, sub-category picker), LOT-087 (message menu, `MessageActionRegistry`, `MessageMenuPolicy`), LOT-063 (`DraftContext.edit`)
 
 As a logged-in member, from the `⋯` menu of my own message, I edit it ("Editer", the first post with its title and sub-category) or
@@ -32,7 +32,7 @@ Legacy app: <https://github.com/ezzz/HFRnow> at `2440d79`, read-only.
 ## UX evolutions (app lots)
 
 - GAP-096 (`a`): a draft per message and account (legacy: none). An edit left as the form served it stores no draft.
-- GAP-097: the (a) half only (UXD-14, 2026-11-02): "Supprimer" with a confirmation, not on the topic's first post. No new UX; the (b) half is LOT-175.
+- GAP-097: the (a) half only (UXD-14, 2026-11-02): "Supprimer" with a confirmation, not on the topic's first post. No new UX.
 - First post's title and sub-category (UXD-14): the ObjC composer edited them, the Swift layer at `2440d79` did not (`composerRequiresSubject = false`).
 - GAP-100 (`a`): errors say whether anything may have changed, as in every composer.
 

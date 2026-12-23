@@ -2,10 +2,10 @@
 
 - **Module:** App (`App/SwiftHFR/Navigation/`, `Reader/Actions/`, `Root/`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable 5.1)
-- **Issue:** [#216](https://github.com/ezzz/HFRnow/issues/216) · **Feature:** [FEAT-008](../features/FEAT-008.md) (#152), the M2 half (UXD-08); the uniform swipe set is [LOT-177](LOT-177-uniform-swipes.md)
+- **Issue:** [#216](https://github.com/ezzz/HFRnow/issues/216) · **Feature:** #152 (UXD-08)
 - **Depends on:** LOT-051 (flag writes), LOT-064, LOT-082, LOT-124, LOT-087 (message menu)
 
-The behaviour, states and edge cases are in [FEAT-008](../features/FEAT-008.md); this file holds what is specific to the port.
+This file holds what is specific to the port.
 
 ## Legacy sources
 `ezzz/HFRnow` @ `2440d79`, `HFRswift/Swift/`:
@@ -30,7 +30,7 @@ The behaviour, states and edge cases are in [FEAT-008](../features/FEAT-008.md);
 **Legacy at `2fe43da3`** (catch-up of #655): in the **Favoris** list "Lu" is no longer local only. `96336bc9` removes the row at once and sends one GET of the topic's last-page link in the session, its answer ignored (`markTopicAsRead`, `HFRswift/Swift/Favorites.swift:922-940`; `ForumFavoritesTopicActionService.markTopicRead`, `:44-47`, URL `:102-115` @ `2fe43da3`). That a last-page GET moves the forum's read state is legacy's assumption, not captured. A forum list row's "Lu" stays local in legacy (`MainWindow.swift:584-591` @ `2fe43da3`), and that is where this lot offers it: parity. The Favoris part is not this lot's (it offers no "Lu" there, see Behaviour): Favoris "Lu" with its forum-side GET is [#675](https://github.com/ezzz/HFRnow/issues/675) (M4), which owns the capture.
 
 ## UX evolutions (app lots)
-None: same UX as legacy (GAP-028, 029, 034 and 035 keep their legacy half here; their (b) half is LOT-177). Messages are in French and failures say why (GAP-035 "confirmed flag writes").
+None: same UX as legacy (GAP-028, 029, 034 and 035 keep their legacy half here). Messages are in French and failures say why (GAP-035 "confirmed flag writes").
 
 ## Behaviour
 - `TopicFlagActions` (environment, nil when logged out) wraps `TopicFlagFlow` in the current account's session behind `TopicFlagWriting`; it turns each `TopicFlagError` into a French reason saying whether anything left. The lists use `removeFavorite`, the message menu `addFavorite` (`FavoriteActionHandler`, registered in the reader with "Link" and the quotes; not in the offline reader).
@@ -40,7 +40,7 @@ None: same UX as legacy (GAP-028, 029, 034 and 035 keep their legacy half here; 
 - Quick action targets: Première page = page 1; Dernière page = the row's last-page link without its anchor; Dernière réponse = the last post's link at the page's last message, the flags list ("Drapeaux & Favoris", legacy context `.favorites`) the last page at its last message; Page numéro… = 1 to the row's page count, proposed at its read page; Copier le lien = the first page as an absolute forum link.
 
 ## Edge cases
-See FEAT-008. Also: a quick action on a row without a topic number reads the row's link; a link that is not a forum page offers nothing.
+A quick action on a row without a topic number reads the row's link; a link that is not a forum page offers nothing.
 
 ## Fixtures
 None new: the models run on synthetic `TopicSummary` values and a scripted writer; LOT-051's tests cover the writes against `P03*`.

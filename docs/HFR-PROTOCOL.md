@@ -87,7 +87,7 @@ Sources: `ReplyService.swift:145-183, 294-365, 579-719` · `AddMessageViewContro
 |---|---|---|---|
 | Reply | `href` of the first `<a>` in `#repondre_form` on the topic page | | `ObjCTopicPageWorker.m:156-157` · D §2.1 |
 | Edit | decoded `editURL` of an own message | same form, `content_form` replaced | D §2.3 |
-| Delete | decoded `editURL` | edit with `delete=1` and the unchanged text. Legacy UI never offers deleting the first post; **rf2: the topic owner can, and it deletes the whole topic** (§7); SwiftHFR refuses it from the menu until LOT-175 (§6c LOT-088) | `ReplyService.swift:954-1038` · D §2.4 |
+| Delete | decoded `editURL` | edit with `delete=1` and the unchanged text. Legacy UI never offers deleting the first post; **rf2: the topic owner can, and it deletes the whole topic** (§7); SwiftHFR refuses it from the menu, as legacy (§6c LOT-088) | `ReplyService.swift:954-1038` · D §2.4 |
 | New topic | `href` of `#md_btn_new_topic` on the topic list | `sujet` (text), `subcat` (select) | `ObjCTopicListParser.m:134-135` · D §2.5 |
 | New MP | author block link `/message.php?config=hfr.inc&cat=prive&…&dest=` | `dest`, `sujet` | `ParseMessagesOperation.m:389-390` · D §2.5 |
 | Moderator alert | first `href` containing `/user/modo.php` in the message | form `action~modo.php`, field `raison`; `.hop` with a link = **already alerted** (inverse of reply) | `ReplyService.swift:1400-1531` · D §2.6 |
@@ -119,7 +119,7 @@ One row per state-changing request the engine sends ([LOT-070](lots/LOT-070-pari
 | Reply (topic, MP) | document order of `R40a`/`R47b` (`W10`-`W19` `request_fields`) | "Votre réponse a été postée avec succès !", refresh `…#bas` (`W11`, `W30`) | flood `W13cx`, `W14x`, `W20a`, `W20b`; empty body `W17a`; logged out `W17c`; bad token `W17b` (plain text). `W12`: a text with a character outside the BMP is cut and still answered success, so LOT-048 refuses it before sending (§6) | locked topic (POST not sent), ban | LOT-048 `PostingCaptureTests`, `PostingBodyOracleTests`, `PostingRefusalTests`; LOT-037 `HopResponseParserTests` (§6c LOT-037, LOT-048; §7 E15) | 🟢 |
 | Edit | edit form, `bdd.php` (`R43a`-`R44`, `R62a`, `R62b`, `R63b`) | "Votre message a été édité avec succès !", refresh `…#t<n>` (`W15`, `W31`) | another account's message `W440c` (link-less refusal, 3 s refresh); a composer without session is served with an empty `hash_check` (`R40b`) and nothing is posted (`PostingRefusalTests.emptyToken`) | — | LOT-048 `PostingCaptureTests`; `HopResponseParserTests` (§6c LOT-036, LOT-052) | 🟢 |
 | Delete message | edit form + `delete=1` | "Message effacé avec succès !", refresh to the topic (`W16a`, `W32`); repeated delete same answer (`W16b`) | as Edit; a composer without session is served with an empty `hash_check` (`R40b`) and nothing is posted (`PostingRefusalTests.emptyToken`) | — | LOT-048 `PostingEditDeleteTests` (`PostingResult.deletedWholeTopic`) (§6c LOT-048) | 🟢 |
-| Delete first post (whole topic) | first-post edit form + `delete=1` | "Message effacé avec succès !", refresh to the sub-category list; the topic answers 404 (`W49`, `R92`) | as Edit; a composer without session is served with an empty `hash_check` (`R40b`) and nothing is posted (`PostingRefusalTests.emptyToken`) | — | LOT-048 `PostingTopicCaptureTests`; the menu refuses it until LOT-175 (§6c LOT-088) | 🟢 |
+| Delete first post (whole topic) | first-post edit form + `delete=1` | "Message effacé avec succès !", refresh to the sub-category list; the topic answers 404 (`W49`, `R92`) | as Edit; a composer without session is served with an empty `hash_check` (`R40b`) and nothing is posted (`PostingRefusalTests.emptyToken`) | — | LOT-048 `PostingTopicCaptureTests`; the menu refuses it, as legacy (§6c LOT-088) | 🟢 |
 | New topic | `R45a` (`sujet`, `subcat`) | "Votre message a été posté avec succès !", refresh to the **category** list, no topic id (`W40`) | new-topic flood `W11x` | — | LOT-048 `PostingTopicCaptureTests` (§7 E14) | 🟢 |
 | New MP, group MP | `R45b`; `dest` comma-separated (`R123k`, `W70`, `W73`) | "Votre message a été posté avec succès !", refresh to the MP list (`W10`, `W70`) | flood `W11x` (one per 60 min) | unknown pseudo in `dest` at creation | LOT-048 `PostingCaptureTests`; `HopResponseParserTests` (`W10`, `W73`) (§6c "M2 write captures") | 🟢 |
 | Group roster (`newdest`) | owner's reply form (`R123c`) | the reply's success; "Modération" post (`W74`, `W75`) | unknown pseudo `W76` (plain page, back link) | several members in one POST; a non-owner's different `newdest` | LOT-058 `GroupRosterTests`, `GroupRosterGuardTests` (§6c "M2 write captures") | 🟢 |
@@ -945,64 +945,6 @@ Inventory, data sent to each host, owners, first-use notices and the decisions o
 | Image rehost (Chevereto) | Image upload for posts | API key required (ADR 0007) | D §3.2 |
 | Giphy | GIF picker | API key required (ADR 0007) | E §6 |
 | Video players | YouTube, Vimeo, Streamable links shown as `<iframe>` players (`embedded_videos`) | Dailymotion, Coub, Twitch commented out in legacy; removed from the live app by `d645f52`; SwiftHFR shows a placeholder, player on tap (LOT-071 D-071-2) | `ParseMessagesOperation.m:238-300`, `LinkItem.m:149-158` |
-
-### LOT-193 — Styles of OG clair (#734, 2026-11-28)
-
-**Removed by #1900 (2026-12-14):** the OG clair and OG gris themes are gone (parity reset: legacy @ 87fe0d1c has one theme, light or dark), with `App/SwiftHFR/Themes/` and their entries in `docs/assets/themes/tokens/themes.json`; the git history keeps them. This section stays as the record of the default-skin capture.
-
-Each colour of `App/SwiftHFR/Themes/og-clair/` (removed) was a value of the captured default-skin stylesheet `R728a` (line numbers of the capture), of its colour key (`R728a.meta.json`, fields in order) or of `R728b`, or a listed accessibility change. The raw values are the operator-validated draft (`docs/assets/themes/tokens/themes.json`); the engine's rules ([THEMES.md](THEMES.md) §3) moved some of them. The orange (`accent`, `#F18F18`) comes from the logo bitmap (« Forum logo colour » above), a fill only. OG gris (grey skin, `R728c`) is below.
-
-| Token | Source | Shipped |
-|---|---|---|
-| `background` | `R728a` l.2 `body` | `#FFFFFF` |
-| `surface` | l.11 `.cBackTab1` | `#F7F7F7` |
-| `alternateCell` | l.14 row background | `#DEDFDF` |
-| `surfaceRaised`, `headerBand` | l.4 `.cBackHeader` | `#001932` |
-| `onHeaderBand` | l.5 `.cHeader` | `#FFFFFF` |
-| `title` | the draft (header band colour, l.4) | `#001932` |
-| `link`, `accentText`, `sectionHeader` | l.8 `.cCatTopic` | `#000080` |
-| `pageBar` | l.33 `.barre` | `#C2C3F4` |
-| `onPageBar` | l.8 link colour (the page numbers are links) | `#000080` |
-| `textPrimary`, `spoilerText`, `onAccent` | l.21, l.23 `color: #000000` | `#000000` |
-| `separator`, `quoteBorder` | l.67-72 table borders `1px solid #C0C0C0` | `#C0C0C0` |
-| `quoteBackground`, `spoilerBackground` | l.32 `background-color: #FFFFFF` | `#FFFFFF` |
-| `codeBackground`, `codeText` | `R728b` l.86-89 `.fixed, .code{color:#000;background-color:#FFF;border:1px solid #000}` | `#FFFFFF`, `#000000` |
-| `textSecondary` | l.26 `.cFondu` `#73818e` | `#4B5762` (change 2) |
-| `meta` | l.26 `.cFondu` `#73818e` | `#434F5A` (change 3) |
-| `selection` | l.33 `.barre` `#C2C3F4` | `#C9CAF5` (change 1) |
-| `unread`, `onUnread` | `R728b` l.43 `.red` `#FF0000` with white text (4.0:1) | `#CC0000` (5.9:1) |
-
-Changes forced by the rules: 1. `selection` `#C2C3F4` → `#C9CAF5` (the app's error text on it 4.33:1 → 4.62:1); 2. `textSecondary`/`meta` `#73818e` (3.73:1 on `surface`; the draft's `#566471`) → `#4B5762` (4.67:1 on `selection`, 5.54:1 on `alternateCell`); 3. `meta` `#4B5762` → `#434F5A` (#1659: the info line sits under a flagged row's tint pill, `tintedRow`, where `#4B5762` falls to 4.14:1; `#434F5A` holds 4.70:1 there, 5.29:1 on `selection`). Ratios are also in the PR of #734.
-
-### LOT-193 — Styles of OG gris (#1436, 2026-11-28; #1659, 2026-12-04)
-
-**Removed by #1900 (2026-12-14):** the OG clair and OG gris themes are gone (parity reset: legacy @ 87fe0d1c has one theme, light or dark), with `App/SwiftHFR/Themes/` and their entries in `docs/assets/themes/tokens/themes.json`; the git history keeps them. This section stays as the record of the grey-skin capture.
-
-`App/SwiftHFR/Themes/og-gris/` (removed): the grey skin's stylesheet `R728c` (line numbers of `R728c-stylesheet-grey-skin.css`; `R728b` for the rules both skins share). **Reversal of #1436 (a), operator 2026-12-04 (#1659)**: the accessible light grey shipped on 2026-11-28 (page `#D5D5D5`, rows `#DCDCDC` / `#E8E8E8`) read too close to OG clair; OG gris now ships the forum's mid grey, which the operator's device screenshots of the web forum confirm (page `#666666`, rows `#AAAAAA` / `#BBBBBB`, band `#202530`, quotes `#EEEEEE`, sampled; the screenshots stay off the repository). The app's shared error text and badge grey cannot reach 4.5:1 there, so the theme gives its own (`errorText`, `badgeOutline`, optional tokens of #1659). « Draft » is `docs/assets/themes/tokens/themes.json`; « 2026-11-28 » the light grey it replaces; ratios are WCAG 2.x, computed with the engine's rules (THEMES.md §3, LOT-188), the worst pair of each token.
-
-| Token | Source | Draft | 2026-11-28 | Shipped | Worst pair (ratio) | Why |
-|---|---|---|---|---|---|---|
-| `background` | l.2 `body` `#666666` | `#666666` | `#D5D5D5` | `#767676` | `textPrimary`, `systemText` 4.62 | `#666666` is 3.66:1 under black text, and white text would fail on the rows (2.32): `#767676` is the closest page where black reaches 4.5:1 and the variant reads as light (`#757575` reads as dark) |
-| `surface` | l.11 `.cBackTab1` `#aaaaaa` | `#AAAAAA` | `#DCDCDC` | `#AAAAAA` | `meta` 4.54 | captured |
-| `alternateCell` | l.14 `#BBBBBB` | `#BBBBBB` | `#E8E8E8` | `#BBBBBB` | `meta` 5.50 | captured |
-| `title`, `sectionHeader` | l.19-23 text `#000000` (the forum's text on the page is black; l.4 `#202530` is 3.38:1 on `#767676`, l.10 `#888888` 1.28:1) | `#FFFFFF` | `#202530` | `#000000` | on `background` 4.62 | black, as the forum's page text |
-| `surfaceRaised`, `headerBand` | l.4 `.cBackHeader` | `#202530` | `#202530` | `#202530` | n/a | captured |
-| `onHeaderBand` | l.5 `.cHeader` `#888888` | `#8B8B8B` | `#8E8E8E` | `#8E8E8E` | on `headerBand` 4.68 (captured value 4.33) | unchanged (margin call of #1436) |
-| `textPrimary`, `spoilerText`, `onAccent`, `codeText`, `onPageBar` | l.19-23 `color: #000000` | `#000000` | `#000000` | `#000000` | on `background` 4.62 | captured |
-| `textSecondary` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#000000` | on `background` 4.62 | the dense look draws it on the page, where only near-black reaches 4.5:1 (`#4F5258` is 1.72:1); the rows' info line keeps a grey through `meta` |
-| `meta` | l.26 `.cFondu` `#4f5258` | `#3C3F45` | `#4F5258` | `#34373D` | on a red-flagged row with Increase Contrast 4.72 (`surface` 5.14) | `#4F5258` is 3.37:1 on `#AAAAAA`; the draft's `#3C3F45` (4.54) falls to 4.17 under a flag's tint pill (`RowTint`), so a darker grey of the same hue holds on every tinted row |
-| `counter` | l.9 `.cCatTopicVIP` `#0000FF` | `#0000B0` | `#0000FF` | `#0000C0` | on a red-flagged row with Increase Contrast 4.71 (`surface` 5.13) | `#0000FF` is 3.70:1 on `#AAAAAA`; `#0000D9` is the lightest blue that passes on the plain row (4.52) but not on a tinted one: `#0000C0` holds on every tinted row |
-| `link` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | on `readerAlternate` 5.44 | captured |
-| `accentText` | l.8 `.cCatTopic` `#1A2A3C` | `#1A2A3C` | `#1A2A3C` | `#000000` | on `background` 4.62 | `#1A2A3C` is 3.21:1 on the page (the tint draws there) |
-| `errorText` (#1659) | l.25 `.exemple` `#8c0000` is the stylesheet's only dark red; the app's `#B00020` | n/a | the app's `#B00020` | `#000000` | on `background` 4.62 | no red reaches 4.5:1 on `#767676` (the lightest that does, `#120000` (4.51), reads as black); the app's `#B00020` is 1.61:1 there |
-| `badgeOutline` (#1659) | l.67-72 borders `#000000`; the app's `#5A5A60` | n/a | the app's `#5A5A60` | `#000000` | on `background` 4.62 | the app's grey is 1.51:1 on the page; black, as the forum's cell borders |
-| `pageBar` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | `#C2C3F4` | n/a (a fill) | captured |
-| `selection` | l.33 `.barre` `#C2C3F4` | `#C2C3F4` | `#C9CAF5` | `#C9CAF5` | `textPrimary`, `errorText` 13.25 | unchanged |
-| `separator`, `quoteBorder` | l.67-72 `1px solid #000000` | `#000000` | `#000000` | `#000000` | n/a | captured |
-| `quoteBackground`, `spoilerBackground` | l.32 `#eeeeee` | `#EEEEEE` | `#EEEEEE` | `#EEEEEE` | `link` 12.57 | captured |
-| `codeBackground` | `R728b` l.86-89 `.fixed, .code` `#FFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | n/a | captured |
-| `unread`, `onUnread` | `R728b` l.43 `.red` `#FF0000` + white (4.0:1) | `#CC0000`, `#FFFFFF` | `#CC0000`, `#FFFFFF` | `#CC0000`, `#FFFFFF` | 5.89 | raised (as OG clair) |
-| `accent` | logo bitmap (« Forum logo colour »), a fill only | `#F18F18` | `#F18F18` | `#F18F18` | n/a | captured |
 
 ### `aq.super-h.fr`: server source (secondary, not a capture)
 

@@ -5,7 +5,7 @@ import Observation
 
 // Port of HFRswift/Swift/MessagesView.swift (`openEditComposer`, `prefillComposer`, `askDeleteMessageConfirmation`, `confirmDeleteMessage`,
 // `:3525-3576`, `:3805-3836`, alerts `:4618-4640`) and HFRswift/Swift/ReplyService.swift (`ForumMessageDeletionService`, `:922-1040`)
-// @ 2440d79. Differences: GAP-096, GAP-097 (the (a) half, first post out: LOT-175, UXD-14); the reader reloads the page on screen and a
+// @ 2440d79. Differences: GAP-096, GAP-097 (the (a) half, first post out: UXD-14); the reader reloads the page on screen and a
 // delete HFR did not confirm says so instead of "Message supprimé" (GAP-100).
 /// "Editer" and "Supprimer" of the message menu (LOT-088): opens the composer on the message's edit form, asks before deleting, and
 /// tells the reader what HFR confirmed. Nothing is sent twice: a failed or unconfirmed delete only says so.

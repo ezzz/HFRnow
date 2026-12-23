@@ -133,9 +133,7 @@ Rows of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence
 (2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02).
 - GAP-115 MP reply: `a`, the LOT-084 composer on a conversation.
 - GAP-114 new MP: **UXD-20, decided 2026-11-02**: the "Nouveau message" button of the MP list stays in this lot (legacy
-  `HFRMPViewController.m:511,537`, table above; it shipped in #398) and the recipient stays one, from a message. Several
-  recipients and the entry from profiles go to M5 (LOT-182, #422); mark unread stays in LOT-127, thread deletion and
-  group members go to LOT-181 (#421).
+  `HFRMPViewController.m:511,537`, table above; it shipped in #398) and the recipient stays one, from a message. Mark unread stays in LOT-127.
 
 ## Learnings
 

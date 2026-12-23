@@ -16,10 +16,11 @@ public struct RehostedImage: Sendable, Hashable, Identifiable, Codable {
     public var height: Int?
     /// When the upload finished.
     public var uploadedAt: Date
-    /// When the host deletes the image (`expiration_date_gmt`, #1754); nil for an upload without a limit. Optional and left out
-    /// of the JSON when nil, so a history without limits is written as before (ADR 0013 Amendment 8).
+    /// When the host deletes the image (`expiration_date_gmt`), as an earlier build's limited upload recorded it (#1754); nil for
+    /// an upload without a limit, the only kind made now. Optional and left out of the JSON when nil, so a history without limits
+    /// is written as before and a recorded one reads unchanged (ADR 0013 Amendments 8 and 9).
     public var expiresAt: Date?
-    /// The retention code sent with the upload (`RehostRetention.code`, for example `P1W`); nil without a limit.
+    /// The retention code an earlier build sent with a limited upload (for example `P1W`); nil without a limit.
     public var expiration: String?
 
     /// Creates an uploaded image description.
@@ -41,14 +42,6 @@ public struct RehostedImage: Sendable, Hashable, Identifiable, Codable {
         self.uploadedAt = uploadedAt
         self.expiresAt = expiresAt
         self.expiration = expiration
-    }
-
-    /// The retention chosen at upload; nil without a limit or for a code this build does not know.
-    public var retention: RehostRetention? { RehostRetention(code: expiration) }
-
-    /// How much of the image's life is left at `now` (#1754).
-    public func lifetime(at now: Date) -> RehostLifetime {
-        RehostLifetime(uploadedAt: uploadedAt, expiresAt: expiresAt, retention: retention, now: now)
     }
 
     /// Variants that exist, `full` always included.

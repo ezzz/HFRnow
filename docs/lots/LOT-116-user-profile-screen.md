@@ -80,8 +80,7 @@ Nothing is inferred for these; the screen shows what the parser returns, or "Pag
    `profileAccessDenied`. The message points to « Se reconnecter » (SwiftHFR re-logs an account in place) where legacy asks to
    remove and add the account again. The login field set is not changed: SwiftHFR's legacy fields still set `md_id` (`W1420a`, the
    same three cookies as `login.php`'s fields, `W1420b`). Legacy's cookie merge (`MultisManager` `cookies:mergedWith:`) is already
-   SwiftHFR's (`HFRSession.mergeCookies`, #383); the iCloud account sync (LOT-173) now keeps this device's `md_id` when a newer copy of
-   the same login lacks it, in the store, the shared copy and the session (`AccountSyncMerge`, `adoptSyncedCredentials`).
+   SwiftHFR's (`HFRSession.mergeCookies`, #383).
 
 ## Tests
 `App/SwiftHFRTests/Profile/`:

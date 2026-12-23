@@ -1,6 +1,6 @@
 # Import worker art (#754)
 
-Original construction worker of the first-launch import screen, style 1 « digital sketching » ([THEMES.md](../../../docs/THEMES.md) §6).
+Original construction worker of the first-launch import screen, style 1 « digital sketching » ([THEMES.md](../../../docs/THEMES.md) §4).
 
 | File | Role |
 |---|---|
