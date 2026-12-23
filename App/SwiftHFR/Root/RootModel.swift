@@ -150,12 +150,11 @@ final class RootModel {
     /// The Messages model over this session; the reader opens a conversation with the same page source. Private on purpose:
     /// the tab and the sidebar must take `messages`, never build a second model that would lose the open conversation.
     private static func messageList(
-        _ environment: AppEnvironment, store: any SettingsStore, mpStorage: MPStorageSyncModel?, count: PrivateMessageCount
+        _ environment: AppEnvironment, mpStorage: MPStorageSyncModel?, count: PrivateMessageCount
     ) -> MessageListModel {
         MessageListModel(
             source: environment.privateMessages, isLoggedIn: environment.isLoggedIn, topicPages: environment.topicPages,
-            renderOptions: environment.reader.settings.renderOptions, settings: store,
-            account: environment.currentAccountName, mpStorage: mpStorage,
+            renderOptions: environment.reader.settings.renderOptions, mpStorage: mpStorage,
             privateMessageCount: count,
             // What the list shows is not notified by the next background check (LOT-140).
             ledgerSeen: environment.currentAccountName.map { account in
@@ -208,7 +207,7 @@ final class RootModel {
         self.init(
             forums: forums, categories: navigation(startup: Self.categoriesStartupSource, topicFilter: topicFilter),
             favorites: navigation(startup: TopicSource(mode: options.mode), favorites: options, topicFilter: topicFilter),
-            messages: Self.messageList(environment, store: store, mpStorage: mpStorage, count: count),
+            messages: Self.messageList(environment, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
                 source: environment.searchSource, topicPages: environment.topicPages,
                 renderOptions: environment.reader.settings.renderOptions, store: store,
