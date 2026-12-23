@@ -57,7 +57,19 @@ struct ThemeAppearanceTests {
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
         #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
         #expect(variables["--app-dark-separator"] == appearance.adjustedDark(ThemeColor(hex: 0x4A4B50)).cssRGB)
-        #expect(variables.count == 8)
+        #expect(variables.count == 9)
+    }
+
+    /// #1845: the classic header's dark grey is `adjustedSurfaceColor(rgb(30, 31, 34))` (`Common.swift:875-892` @ 87fe0d1c): the slider
+    /// multiplies its brightness, up to 150 %, with no floor and no cap of its own.
+    @Test(arguments: [
+        (0.0, "rgb(0, 0, 0)"), (0.6, "rgb(18, 19, 20)"), (1.0, "rgb(30, 31, 34)"), (1.2, "rgb(36, 37, 41)")
+    ])
+    func theClassicHeaderFollowsTheDarkBrightnessAsLegacy(brightness: Double, expected: String) {
+        var appearance = ThemeAppearance.standard
+        appearance.darkBrightness = brightness
+        let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
+        #expect(variables["--app-dark-classic-header"] == expected)
     }
 
     @Test func theReaderScriptOnlyEverWritesFormattedColours() {
@@ -66,11 +78,11 @@ struct ThemeAppearanceTests {
         #expect(script.hasPrefix("(() => { const s = document.documentElement.style; "))
         #expect(script.hasSuffix(" })();"))
         #expect(script.contains("s.setProperty('--app-action-light', 'rgb(89, 227, 255)');"))
-        // Nothing but the eight setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
+        // Nothing but the nine setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
         // header tint or light-style variable is set or removed any more.
         let statements = script.split(separator: ";").dropFirst().dropLast()
         let setters = statements.filter { $0.contains("s.setProperty(") }
-        #expect(setters.count == 8)
+        #expect(setters.count == 9)
         #expect(setters.allSatisfy { $0.contains("s.setProperty('--app-") && $0.contains("'rgb(") })
         #expect(setters.count == statements.count)
         #expect(!script.contains("data-app-theme") && !script.contains("removeProperty"))

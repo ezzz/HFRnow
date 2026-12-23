@@ -199,8 +199,9 @@ body.style-classic {
   --color-message-header-love-background: var(--love);
 }
 @media (prefers-color-scheme: dark) {
-  /* `adjustedSurfaceColor(rgb(30, 31, 34))` follows the dark brightness slider in legacy: the slider's adjustment is a recorded gap. */
-  body.style-classic { --color-message-header-background: rgb(30, 31, 34); }
+  /* `adjustedSurfaceColor(rgb(30, 31, 34))` follows « Luminosité du thème sombre », as legacy (`Common.swift:875-892`, #1845):
+     the app sends the scaled grey. */
+  body.style-classic { --color-message-header-background: var(--app-dark-classic-header, rgb(30, 31, 34)); }
 }
 /* The legacy body (#819): smaller text, tight blocks. `* { margin: 0 }` of the legacy stylesheet (`style-liste.css:39-47`) leaves
    paragraphs without margin (legacy's `.content br` block rule, `style-liste-light.css:514-519`, is not ported: it did not tighten a blank
