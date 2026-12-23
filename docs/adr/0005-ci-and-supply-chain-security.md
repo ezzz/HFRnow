@@ -5,7 +5,7 @@
 ## Decision
 | Concern | Tool |
 |---|---|
-| Build & tests | GitHub Actions: Linux (`swift:6.2` container) + macOS runner `xcode-27` |
+| Build & tests | GitHub Actions: Linux (`swift:6.2` container) + macOS: `macos-26` for pull requests, `xcode-27` for pushes to dev-swift (#1740) |
 | Lint | SwiftLint (container image pinned by version) |
 | SAST | CodeQL (Swift, Actions) |
 | SCA | Dependabot (Swift, GitHub Actions) + dependency review on PRs (fails on moderate+) |
@@ -15,7 +15,7 @@
 | Triage | Issue forms + label sync + deterministic auto-labelling (`actions/github-script`) |
 
 ## Consequences
-- Xcode 27 is only available on the preview `xcode-27` runner label as of 2026-10; switch to a stable label when GitHub publishes one.
+- Xcode 27 is only available on the preview `xcode-27` runner label as of 2026-10; switch to a stable label when GitHub publishes one. Since 2026-12-23 (#1740) the PR checks run on the stable `macos-26` image (Xcode 26.6, iOS 26 SDK; the minimum is iOS 26.0, #1688), because the `xcode-27` pool stopped acquiring jobs (#1932); pushes to dev-swift still build with Xcode 27.
 - An AI triage layer (duplicates, severity suggestion) may be added later (separate ADR; needs an API key secret).
 
 ## Amendment — 2026-11-05 (#477, operator decision)
