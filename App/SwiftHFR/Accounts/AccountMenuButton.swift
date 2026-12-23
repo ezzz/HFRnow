@@ -143,16 +143,20 @@ enum AccountMenuLabelContent: Equatable {
 }
 
 extension View {
-    /// Puts the account button at the top left of this main root's bar (#1057; `AccountMenuButton.placement(on:)`).
-    func accountMenuToolbarItem() -> some View {
-        modifier(AccountMenuToolbarItem())
+    /// Puts the account button at the top left of this main root's bar (#1057; `AccountMenuButton.placement(on:)`); nothing when
+    /// `isShown` is false (a list column that has none, `SidebarAccountMenu`).
+    func accountMenuToolbarItem(isShown: Bool = true) -> some View {
+        modifier(AccountMenuToolbarItem(isShown: isShown))
     }
 }
 
 private struct AccountMenuToolbarItem: ViewModifier {
+    let isShown: Bool
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
 
     func body(content: Content) -> some View {
-        content.toolbar { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
+        content.toolbar {
+            if isShown { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
+        }
     }
 }

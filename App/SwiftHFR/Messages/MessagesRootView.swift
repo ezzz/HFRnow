@@ -34,9 +34,13 @@ struct MessagesListColumn: View {
     let model: MessageListModel
     /// The current account's composer (new private message); nil when logged out.
     let composer: ComposerServices?
+    /// The account button, top left (`SidebarAccountMenu`, #1147).
+    let showsAccountMenu: Bool
 
     var body: some View {
-        ThemedNavigationStack { MessageListView(model: model, composer: composer) }
+        ThemedNavigationStack {
+            MessageListView(model: model, composer: composer).accountMenuToolbarItem(isShown: showsAccountMenu)
+        }
     }
 }
 

@@ -1,7 +1,8 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/MainWindow.swift (RootTabView.iPadSidebarRoot) @ 2440d79. Differences: sectioned sidebar taken from master, not
-// 2440d79 (four plain tabs there; GAP-211, 218; UXD); the account button stays leading (`MainToolbar.swift:60-66` @ 87fe0d1c, #1057).
+// 2440d79 (four plain tabs there; GAP-211, 218; UXD); the account button is on the list column, not on the sidebar, as legacy
+// (`MainWindow.swift:1876-1904` has none, `:199-205`, `:803-818` have it @ 87fe0d1c, #1147; `SidebarAccountMenu`).
 // Section titles, sidebar title and the three-column Bookmarks and Alertes Qualitay follow `iPadSidebarRoot` @ 87fe0d1c
 // (`MainWindow.swift:1849-1901`, GAP-211, GAP-218, #685). The iPhone Duo's inner screen gets it too, its topic full width in
 // portrait (`prefersDetailOnlyTopic`, `MainWindow.swift:1390-1396, 1755-1762, 2128-2135, 2215-2217, 2281-2290` @ 87fe0d1c,
@@ -96,13 +97,17 @@ struct RootSidebarView: View {
 
     @ViewBuilder
     private var content: some View {
+        let showsAccountMenu = SidebarAccountMenu.isOnListColumn(of: model.sidebarDestination)
         switch model.sidebarDestination {
         case .tab(.categories):
-            CategoriesSidebarColumn(navigation: model.categories, composer: environment.composer)
+            CategoriesSidebarColumn(
+                navigation: model.categories, composer: environment.composer, showsAccountMenu: showsAccountMenu
+            )
         case .tab(.favorites):
             TopicsColumn(navigation: model.favorites, composer: environment.composer, openCategory: { model.showCategoryFromFavorites($0) })
+                .accountMenuToolbarItem(isShown: showsAccountMenu)
         case .tab(.messages):
-            MessagesListColumn(model: model.messages, composer: environment.composer)
+            MessagesListColumn(model: model.messages, composer: environment.composer, showsAccountMenu: showsAccountMenu)
         case .plus(let entry):
             // Bookmarks and Alertes Qualitay: the list in its own stack; a row opens its topic beside it through `openTopicInDetail`.
             PlusListColumn(entry: entry, opener: Self.detailOpener(model: model, environment: environment, entry: entry)) {
@@ -183,7 +188,6 @@ struct SidebarList: View {
         // selected row's tint (`listLookRow`) is clipped to its shape, so no square corner sticks out of the first or last row.
         .listLook()
         .navigationTitle("Hardware.fr")
-        .accountMenuToolbarItem()
         // Legacy's sidebar column, in both splits (`MainWindow.swift:1903` @ 87fe0d1c).
         .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
     }
@@ -253,14 +257,18 @@ private struct PlusDetailColumn: View {
 private struct CategoriesSidebarColumn: View {
     @Bindable var navigation: NavigationModel
     let composer: ComposerServices?
+    /// On the category list and, after its back button, on the topic list pushed over it (`SidebarAccountMenu`).
+    let showsAccountMenu: Bool
 
     var body: some View {
         ThemedNavigationStack {
             ForumListView(navigation: navigation)
+                .accountMenuToolbarItem(isShown: showsAccountMenu)
                 .navigationDestination(item: $navigation.selectedSource) { source in
                     TopicListView(
                         model: navigation.topicList(for: source), selection: $navigation.selectedTopic, filtering: navigation.filtering,
-                        composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: source)
+                        composer: composer, open: { navigation.open($0, at: $1) }, scope: navigation.scope(for: source),
+                        showsAccountMenu: showsAccountMenu
                     )
                     // A new view per source, as the tabs' `TopicsColumn` has: the « Sous-forum » picker replaces the source while
                     // this list is shown, and the load task of the first one would not run for the new model (#1403).
