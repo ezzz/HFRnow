@@ -65,6 +65,11 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
     }
 
+    private func domCount(_ selector: String, in controller: ReaderWebController) async throws -> Int? {
+        let value = try await evaluate("return document.querySelectorAll(\"\(selector)\").length;", in: controller)
+        return (value as? NSNumber)?.intValue
+    }
+
     @Test func aLoadedPictureInAYouTubeLinkReportsTheLinkAndAConfirmedOneTriesTheApp() async throws {
         let picture = "<img class=\"hfrplusimg\" src=\"https://forum-images.hardware.fr/i.png\">"
         let content = "<p><b><a class=\"cLink\" href=\"\(Self.address)\">\(picture)</a></b></p>"
