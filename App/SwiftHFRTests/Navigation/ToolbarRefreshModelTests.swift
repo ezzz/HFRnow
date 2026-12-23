@@ -175,7 +175,7 @@ struct ToolbarRefreshModelTests {
     /// Legacy's Favoris load returns before `refreshCompleted()` on an error (`Favorites.swift:265-277` @ 87fe0d1c).
     @Test func aFailedTapOnFavorisPlaysNoCompletionHaptic() async {
         let source = FakeDataSource()
-        source.topicHandler = { _, _ async throws(ListLoadError) -> TopicListPage in throw .offline }
+        source.favoritesHandler = { _ async throws(ListLoadError) -> FavoritesPage in throw .offline }
         let model = TopicListModel(source: .favorites, dataSource: source, favorites: favoritesOptions())
         await model.loadIfNeeded()
         let (haptics, played) = silent()
