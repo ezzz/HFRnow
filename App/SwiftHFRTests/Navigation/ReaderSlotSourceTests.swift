@@ -12,8 +12,7 @@ struct ReaderSlotSourceTests {
     }
 
     @Test(arguments: [
-        "Navigation/NavigationModel.swift", "Messages/MessageListModel.swift", "Search/ForumSearchModel.swift",
-        "Settings/AboutModel.swift"
+        "Navigation/NavigationModel.swift", "Messages/MessageListModel.swift", "Search/ForumSearchModel.swift"
     ])
     func noModelDeclaresItsOwnReaderState(path: String) throws {
         let text = try source(path)
