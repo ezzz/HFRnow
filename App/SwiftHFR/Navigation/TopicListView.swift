@@ -253,11 +253,11 @@ struct TopicListView: View {
 extension TopicListView {
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
-        if model.showsRows {
-            if let prompt = model.signInPrompt(current: accounts?.current) {
-                // Logged out Favoris: legacy's prompt, not a row (`Favorites.swift:660-679` @ 87fe0d1c).
-                SignInPromptView(prompt: prompt, refresh: model.refresh)
-            } else if model.allSectionsHidden, let favorites = model.favorites {
+        if let prompt = model.signInPrompt(current: accounts?.current) {
+            // Logged out Favoris: legacy's prompt, not a row, a failed load included (`Favorites.swift:666-681` @ 87fe0d1c).
+            SignInPromptView(prompt: prompt, refresh: model.refresh)
+        } else if model.showsRows {
+            if model.allSectionsHidden, let favorites = model.favorites {
                 AllSectionsCollapsedView(options: favorites)
             }
         }

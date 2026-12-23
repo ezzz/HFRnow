@@ -96,17 +96,60 @@ struct TopicListStateRowsTests {
     }
 
     /// A current account whose session lapsed has no prompt (#1952), so the list says what legacy says: HFR's notice as the error,
-    /// « Aucun favori » without one. Never a blank list.
-    @Test(arguments: [nil, "Veuillez vous identifier"] as [String?])
-    func aCurrentAccountWithoutASessionGetsARowNotABlankFavoris(notice: String?) async {
+    /// legacy's « Authentification requise » when the notice has no text, « Aucun favori » on a list page without a topic
+    /// (`ObjCFavoritesLoaderWorker.m:80-89` throws only on a page whose body has no id). Never a blank list.
+    @Test(arguments: [
+        (nil, .empty("Aucun favori")),
+        ("", .error("Erreur : Authentification requise")),
+        ("Veuillez vous identifier", .error("Erreur : Veuillez vous identifier"))
+    ] as [(String?, ListStateRow)])
+    func aCurrentAccountWithoutASessionGetsARowNotABlankFavoris(notice: String?, expected: ListStateRow) async {
         let dataSource = FakeDataSource()
         dataSource.favoritesHandler = { _ in FavoritesPage(notice: notice) }
         let list = model(.favorites, loggedIn: false, dataSource: dataSource)
         await list.loadIfNeeded()
         #expect(list.signInPrompt(current: expiredAccount) == nil)
-        let expected = notice.map { ListStateRow.error("Erreur : \($0)") } ?? .empty("Aucun favori")
         #expect(list.stateRows(current: expiredAccount) == [expected])
         #expect(list.stateRows(current: nil).isEmpty, "without an account the prompt alone shows")
+    }
+
+    /// Without an account a failed load shows the prompt alone, a first load included; with one, the error row alone
+    /// (`Favorites.swift:666-686` @ 87fe0d1c: the account is tested before the error).
+    @Test(arguments: [TopicSource.favorites, TopicSource.flagged])
+    func aFailedFavorisLoadShowsThePromptWithoutAnAccountAndTheErrorWithOne(source: TopicSource) async {
+        let dataSource = FakeDataSource()
+        dataSource.favoritesHandler = { _ async throws(ListLoadError) -> FavoritesPage in throw .offline }
+        let list = model(source, loggedIn: false, dataSource: dataSource)
+        await list.loadIfNeeded()
+        #expect(list.loader.value == nil && list.loader.error == .offline)
+        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.stateRows(current: nil).isEmpty)
+        #expect(list.signInPrompt(current: expiredAccount) == nil)
+        #expect(list.stateRows(current: expiredAccount) == [offlineRow])
+    }
+
+    @Test func aFailedReloadOfLoggedOutFavorisKeepsThePrompt() async {
+        let dataSource = FakeDataSource()
+        let flip = FailsAfterFirst()
+        dataSource.favoritesHandler = { _ async throws(ListLoadError) -> FavoritesPage in
+            if flip.next() { throw .offline }
+            return FavoritesPage()
+        }
+        let list = model(.favorites, loggedIn: false, dataSource: dataSource)
+        await list.loadIfNeeded()
+        await list.refresh()
+        #expect(list.loader.error == .offline)
+        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.stateRows(current: nil).isEmpty)
+    }
+
+    @Test func aFailedForumListWithoutAnAccountShowsTheError() async {
+        let dataSource = FakeDataSource()
+        dataSource.topicHandler = { _, _ async throws(ListLoadError) -> TopicListPage in throw .offline }
+        let list = model(.forum(.forum(1), title: "Hardware"), loggedIn: false, dataSource: dataSource)
+        await list.loadIfNeeded()
+        #expect(list.signInPrompt(current: nil) == nil)
+        #expect(list.stateRows(current: nil) == [offlineRow])
     }
 
     @Test func aFailedReloadClearsTheRowsAndShowsOnlyTheError() async {

@@ -39,8 +39,16 @@ struct FilterNote: Equatable {
 extension TopicListModel {
     /// Favoris and Drapeaux without an account (legacy `if !isLoggedIn`, `Favorites.swift:667`); nil on forum lists, which
     /// keep their own wall, once an account is signed in, and while an account is current (`SignInPrompt.make`).
+    ///
+    /// After a failed load, the same: legacy tests the account before the error, so the prompt shows alone
+    /// (`Favorites.swift:666-681`), a first load included; with an account the error row shows (#1309).
     func signInPrompt(current: AccountRow?) -> SignInPrompt? {
-        guard source.isFavoritesList, case .signInRequired? = loader.value?.emptyReason else { return nil }
+        guard source.isFavoritesList else { return nil }
+        if loader.error != nil {
+            guard current == nil, !isSignedIn else { return nil }
+        } else {
+            guard case .signInRequired? = loader.value?.emptyReason else { return nil }
+        }
         return SignInPrompt.make(
             current: current, title: "Connecte-toi pour accéder aux favoris", systemImage: "star.slash",
             loading: "tes favoris et tes drapeaux"

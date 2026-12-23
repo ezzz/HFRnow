@@ -3,11 +3,6 @@ import Observation
 
 /// Loads one value with the rules every list screen shares: one load at a time, the content stays while a reload runs
 /// or fails, and a superseded load can never overwrite a newer one (LOTS "Issues to open" #6 and #7).
-/// How a refresh ended for a `ContentLoader` (see `ContentLoader.outcome(during:)`).
-enum RefreshOutcome: Sendable {
-    case updated, failed, dropped
-}
-
 @MainActor
 @Observable
 final class ContentLoader<Value: Sendable> {

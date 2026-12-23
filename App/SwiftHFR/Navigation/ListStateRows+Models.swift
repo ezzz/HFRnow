@@ -24,23 +24,26 @@ extension TopicListModel {
     /// (`Favorites.swift:476-478`, #1952).
     private var favoritesNoticeError: String? {
         guard source.isFavoritesList else { return nil }
-        return switch loader.value?.emptyReason {
+        let notice: String? = switch loader.value?.emptyReason {
         case .notice(let text): text
         case .signInRequired(let text): text
         case .nothing, nil: nil
         }
+        // No notice is a real list page without a topic (`FavoritesParser`): legacy throws only on a page whose body has no id
+        // (`:80-89`), so that one stays « Aucun favori ». A `.hop` without text is legacy's fallback sentence.
+        return notice.map { $0.isEmpty ? "Authentification requise" : $0 }
     }
 
     /// The topic lists' rows: « Aucun topic » (`MainWindow.swift:711-719`), « Aucun favori » on Favoris and Drapeaux
     /// (`Favorites.swift:682-694`). The page holds no topic at all: a page whose topics the options hide is the options' own
-    /// state (`AllSectionsCollapsedView`, legacy `allSectionsCollapsedState`, `Favorites.swift:617`), and Favoris without a
-    /// `current` account is legacy's sign-in prompt.
+    /// state (`AllSectionsCollapsedView`, legacy `allSectionsCollapsedState`, `Favorites.swift:617`), and
+    /// logged out Favoris is legacy's sign-in prompt, alone: no error row beside it (`Favorites.swift:666-681`).
     func stateRows(current: AccountRow?) -> [ListStateRow] {
-        let showsPrompt = signInPrompt(current: current) != nil
+        guard signInPrompt(current: current) == nil else { return [] }
         return ListStateRow.rows(
-            errorMessage: loader.isLoading ? nil : (loader.error?.detail ?? (showsPrompt ? nil : favoritesNoticeError)),
+            errorMessage: loader.isLoading ? nil : (loader.error?.detail ?? favoritesNoticeError),
             isLoading: loader.isLoading, hasLoaded: loader.value != nil, isEmpty: loader.value?.isEmpty ?? true,
-            emptyText: showsPrompt ? nil : (source.isFavoritesList ? "Aucun favori" : "Aucun topic")
+            emptyText: source.isFavoritesList ? "Aucun favori" : "Aucun topic"
         )
     }
 }
