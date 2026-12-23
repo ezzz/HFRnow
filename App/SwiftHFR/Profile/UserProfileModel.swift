@@ -33,7 +33,7 @@ final class UserProfileModel: Identifiable {
         lists: PseudoListManager? = nil, smileyFavorites: SmileyFavoritesAccess? = nil
     ) {
         self.lists = lists
-        self.smileyFavorites = smileyFavorites.map(ProfileSmileyFavorites.init(access:))
+        self.smileyFavorites = smileyFavorites.map { ProfileSmileyFavorites(access: $0) }
         self.memberID = memberID
         self.source = source
         self.onPrivateMessage = onPrivateMessage
