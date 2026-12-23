@@ -46,10 +46,11 @@ struct SheetCloseSourceTests {
         #expect(offenders.isEmpty, "use SheetCloseToolbarItem: \(offenders)")
     }
 
-    @Test func theNineSheetsUseTheSharedItem() throws {
+    /// The image viewer is no longer one of them: it has no bar, and legacy's close button comes with a tap (#1927).
+    @Test func theEightSheetsUseTheSharedItem() throws {
         let sheets = [
-            "Reader/Viewer/ImageViewerView.swift", "Polls/PollSheet.swift",
-            "FilteredPosts/FilteredPostsView.swift", "Smileys/SmileyPickerView.swift", "Composer/Gif/GifPickerView.swift",
+            "Polls/PollSheet.swift", "FilteredPosts/FilteredPostsView.swift",
+            "Smileys/SmileyPickerView.swift", "Composer/Gif/GifPickerView.swift",
             "Composer/ArchivedDraftsView.swift", "Profile/UserProfileView.swift", "Composer/ImageUpload/ImageUploadView.swift",
             "Reader/ReaderPageSheet.swift"
         ]

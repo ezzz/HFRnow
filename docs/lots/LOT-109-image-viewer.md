@@ -21,18 +21,19 @@ Repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 - `reader.js` posts `image` (`urls`: the original `src` of the loaded `img.hfrplusimg`, `index`) on a tap; `ReaderBridgeMessage.image` decodes it whole or not at all (entry that is not a string, index outside the list, more than 5 000 entries: rejected).
 - `ReaderWebController.openViewer` picks the tapped picture with `ImageGallery.build`: policy C and the consent set decide, not the page. `TopicReaderView` presents `ImageViewerView` full screen, on that one picture, as legacy (`FullScreenPhotoViewer(url:)`, `MessagesView.swift:6660-6760` @ 87fe0d1c).
 - `ImageViewerModel` (`@Observable @MainActor`) holds the download state, falls back to the thumbnail, and retries through `ImageViewerServices.load` (stubbed in tests). `FilteredPostsView` wires the same viewer.
+- Closing, as legacy (#1927; `FullScreenPhotoViewer`, `MessagesView.swift:6661-6770`, and `handleDismissPan`, `:7305-7323` @ 87fe0d1c): a swipe down moves the picture and fades the black, down to 65 %; past 140 pt, or faster than 900 pt/s on the picture, it closes the viewer, else the picture springs back. A zoomed picture pans instead. A tap on the picture or the background shows or hides the round « Fermer » button, hidden at opening and always there after a failed load. No bar; the status bar is hidden. The rules are `ViewerChrome`.
 - The viewer has no menu: saving and copying an image link are the long-press link menu's (LOT-137), as legacy. Paging between the page's pictures, the « Partager », « Enregistrer dans Photos » and « Copier le lien » menu and its feedback line went with #1938 (parity reset #1911).
 
 ## Intentional differences from legacy
 1. Downloads go through the cookie-less client with redirect-by-redirect policy (legacy: `URLSession.shared`, default cookies and redirects).
-2. A visible **Fermer** button, always shown, and no drag-to-dismiss (a full-screen cover has none; the legacy toggled the button on tap and dismissed by dragging).
+2. « Fermer » is also shown while VoiceOver runs, which has no swipe down, and a failed load offers « Réessayer ».
 3. Animated images are still in this lot (pending Mac check).
 
 ## Decoding
 The viewer decodes in the app, not in WebKit's process: `ViewerImageCheck` refuses bytes that are not an image or that claim more than 100 million pixels, and the bitmap is sampled to 4096 px on its longest side.
 
 ## Tests (`App/SwiftHFRTests/Reader/`)
-`ImageViewerCheckTests`, a real-`WKWebView` test of the `reader.js` tap (the tapped picture opens), `ImageGalleryTests`, `ImageViewerModelTests`, `ReaderImageViewerBridgeTests` (decoder, controller filtering by consent, `Referer` per host and per hop).
+`ImageViewerCheckTests`, a real-`WKWebView` test of the `reader.js` tap (the tapped picture opens), `ImageGalleryTests`, `ImageViewerModelTests`, `ViewerChromeTests` (swipe, fade, close button), `ReaderImageViewerBridgeTests` (decoder, controller filtering by consent, `Referer` per host and per hop).
 
 ## Pending capture / Mac check
 Capture #134 is reviewed (#328): a real `reho.st` image answers 403 without `Referer` and 200 `image/jpeg` with `Referer: https://forum.hardware.fr/` (`T30`-`T33`, `https` and `http`, no redirect). The viewer's full-resolution fetch now sends that value (legacy sent no trailing slash, seen working only on a path naming no file, `T24`); `ReaderImageFetcherTests.theViewerFetchSendsTheRefererTheCaptureRequires` runs on the metas and fails with the no-slash value. Not observed: `https://reho.st/self/<hash>.jpg` (the app upgrades `http` to `https`; `https` was captured on `/preview/self/` only). Device look and behaviour: see the PR's "Mac check needed".
