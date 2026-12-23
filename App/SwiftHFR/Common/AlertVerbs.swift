@@ -11,4 +11,6 @@ enum AlertVerbs {
     static let skipMPStorage = "Ne pas créer"
     /// « Déconnecter le compte courant ? » (destructive, #430).
     static let logOut = "Déconnecter"
+    /// « Voir les résultats ? » (destructive, #684): the vote is given up.
+    static let showPollResults = "Voir les résultats"
 }

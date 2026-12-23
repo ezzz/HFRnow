@@ -38,6 +38,37 @@ enum PollMessages {
         }
     }
 
+    /// What « Voir les résultats » costs, legacy's words (`PollView.swift:173` @ 87fe0d1c).
+    static let showResultsWarning = "Le forum indique qu'après cette action, vous ne pourrez plus voter à ce sondage."
+    /// The request was confirmed but the reloaded page shows no results, legacy's words (`PollView.swift:79` @ 87fe0d1c).
+    static let resultsNotLoaded = "Action envoyée, mais les résultats n'ont pas pu être chargés."
+
+    /// What to tell the user about « Voir les résultats » when it did not end with HFR's confirmation: `message(for:)`, without
+    /// the sentences that speak of a vote sent.
+    static func resultsMessage(for error: PollVoteError) -> String {
+        switch error {
+        case .unsupportedPoll:
+            "Ce type de sondage n’est pas encore pris en charge : regarde les résultats depuis le site. Rien n’a été envoyé."
+        case .invalidChoice, .missingToken:
+            "Actualise le sujet, puis réessaie. Rien n’a été envoyé."
+        case .sessionNotConfirmed(.expired):
+            WriteFailureText.sessionExpired(then: "réessaie")
+        case .sessionNotConfirmed(.unconfirmed(.sessionChanged)), .loginChanged:
+            "Le compte connecté a changé : rien n’a été envoyé. Réessaie."
+        case .notLoggedIn:
+            "Le forum te considère comme déconnecté : la demande n’a pas été prise en compte. "
+                + "Ajoute de nouveau ton compte depuis le menu des comptes, puis réessaie."
+        case .rejected(let message):
+            message ?? "Le forum a refusé la demande. Actualise le sujet puis réessaie."
+        case .unconfirmed:
+            "Le forum n’a pas confirmé la demande : elle a peut-être été prise en compte. Actualise le sujet pour voir le sondage."
+        case .network(let error):
+            WriteFailureText.network(error, cancelled: "Demande annulée")
+        case .notVotable, .alreadyVoted, .sessionNotConfirmed:
+            message(for: error)
+        }
+    }
+
     /// The session check before the vote did not say `valid`: expired, another login adopted, or HFR proved nothing.
     private static func session(_ health: SessionHealth) -> String {
         switch health {

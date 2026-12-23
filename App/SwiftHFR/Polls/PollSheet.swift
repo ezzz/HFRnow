@@ -27,10 +27,11 @@ struct ReaderPollFlow: ViewModifier {
     }
 }
 
-/// The poll: question, answers to choose or results, HFR's notice and total, and "Voter".
+/// The poll: question, answers to choose or results, HFR's notice and total, "Voter", and « Voir les résultats » under the answers,
+/// which asks first (#684).
 struct PollSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let model: PollModel
+    @Bindable var model: PollModel
 
     var body: some View {
         ThemedNavigationStack {
@@ -62,7 +63,13 @@ struct PollSheet: View {
                 }
             }
             .interactiveDismissDisabled(model.phase == .sending)
-            .overlay { if model.phase == .sending { ProgressView().controlSize(.large) } }
+            .overlay { if model.isBusy { ProgressView().controlSize(.large) } }
+            .alert(AlertTitles.pollResultsQuestion, isPresented: $model.asksToShowResults) {
+                Button(AlertVerbs.cancel, role: .cancel) {}
+                Button(AlertVerbs.showPollResults, role: .destructive) { Task { await model.showResults() } }
+            } message: {
+                Text(PollMessages.showResultsWarning)
+            }
         }
     }
 
@@ -98,6 +105,9 @@ struct PollSheet: View {
                     .buttonStyle(.plain)
                     .disabled(!model.offersVote || model.phase == .sending)
                     .accessibilityAddTraits(model.selected == option.id ? .isSelected : [])
+                }
+                if model.offersVote {
+                    Button(AlertVerbs.showPollResults) { model.askToShowResults() }.disabled(!model.canShowResults)
                 }
                 if model.voterMissing {
                     Text("Connecte-toi pour voter.").font(.footnote).foregroundStyle(.secondary)

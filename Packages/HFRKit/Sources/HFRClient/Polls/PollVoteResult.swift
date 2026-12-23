@@ -1,12 +1,12 @@
 import Foundation
 import HFRModels
 
-/// HFR's confirmation of a poll vote.
+/// HFR's confirmation of a poll vote, or of « Voir les résultats » (the same sentence, `W684`).
 public struct PollVoteResult: Sendable, Equatable {
     /// The topic of the poll, read from the form's `cat` and `numeropost`.
     public var topic: TopicID
-    /// The answer voted for: its 1-based position, the `PollOption.id`.
-    public var choice: Int
+    /// The answer voted for: its 1-based position, the `PollOption.id`; nil for « Voir les résultats », which votes for none.
+    public var choice: Int?
     /// HFR's sentence, "Votre vote a bien été pris en compte !".
     public var message: String
     /// The page of the topic HFR refreshes to (page 1 in `W42`, whose form had `page=1`; whether HFR echoes another
@@ -14,7 +14,7 @@ public struct PollVoteResult: Sendable, Equatable {
     public var refreshURL: URL
 
     /// Creates a result.
-    public init(topic: TopicID, choice: Int, message: String, refreshURL: URL) {
+    public init(topic: TopicID, choice: Int?, message: String, refreshURL: URL) {
         self.topic = topic
         self.choice = choice
         self.message = message

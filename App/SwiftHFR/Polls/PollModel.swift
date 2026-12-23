@@ -4,7 +4,8 @@ import Observation
 
 // Port of HFRswift/Swift/PollView.swift (PollViewModel: selection, submitVote) @ 2440d79. Differences: success only on HFR's own
 // confirmation (LOT-054); an unconfirmed vote reloads the topic and cannot be sent again from the same sheet; no multi-choice
-// (not captured, #111); GAP-059.
+// (not captured, #111); GAP-059. « Voir les résultats » (`showResults`, `PollView.swift:54-86, 167-174, 258` @ 87fe0d1c, #684): nothing is
+// sent when the vote could not be (no account, a form not captured).
 /// State of the poll sheet (LOT-136): the chosen answer and the outcome of the vote. The vote itself is `PollVoteFlow`'s.
 @MainActor
 @Observable
@@ -31,6 +32,10 @@ final class PollModel: Identifiable {
     private(set) var phase: Phase = .idle
     /// What to tell the user about the outcome; nil before any.
     private(set) var message: String?
+    /// The question before « Voir les résultats » is on screen: it forfeits the vote, so nothing is sent until it is answered.
+    var asksToShowResults = false
+    /// The page is loading with the results « Voir les résultats » asked for.
+    private(set) var isLoadingResults = false
 
     /// The account the model votes as (`ComposerServices.account`); nil without one.
     let account: String?
@@ -60,6 +65,12 @@ final class PollModel: Identifiable {
 
     /// The "Voter" button is enabled.
     var canVote: Bool { offersVote && selected != nil && phase != .sending }
+
+    /// « Voir les résultats » is enabled: the vote is still open, and nothing is on its way.
+    var canShowResults: Bool { offersVote && phase != .sending }
+
+    /// The sheet waits: for HFR's answer, or for the results after « Voir les résultats ».
+    var isBusy: Bool { phase == .sending || isLoadingResults }
 
     /// The page was reloaded: the sheet shows the poll it now carries (the results after a vote); a page without a readable
     /// poll leaves the one shown.
@@ -91,14 +102,45 @@ final class PollModel: Identifiable {
             message = PollMessages.confirmed(result)
             await reload()
         } catch {
-            message = PollMessages.message(for: error)
-            switch error {
-            case .unconfirmed, .alreadyVoted:
-                phase = .settled
-                await reload()
-            default:
-                phase = .failed
-            }
+            await didFail(error, message: PollMessages.message(for: error))
+        }
+    }
+
+    /// « Voir les résultats »: only asks. The request leaves from the question's confirm button (`showResults`).
+    func askToShowResults() {
+        guard canShowResults else { return }
+        asksToShowResults = true
+    }
+
+    /// The user confirmed: gives the vote up, once, then shows the results of the reloaded page. HFR's sentence (« Votre vote a
+    /// bien été pris en compte ! », `W684`) is not shown: no vote was cast; as legacy, only a page without results says so.
+    func showResults() async {
+        guard canShowResults, let voter else { return }
+        phase = .sending
+        message = nil
+        do throws(PollVoteError) {
+            _ = try await voter.viewResults(of: poll)
+            phase = .settled
+            selected = nil
+            isLoadingResults = true
+            await reload()
+            isLoadingResults = false
+            if case .votable = poll.kind { message = PollMessages.resultsNotLoaded }
+        } catch {
+            await didFail(error, message: PollMessages.resultsMessage(for: error))
+        }
+    }
+
+    /// A write that may have been counted (or that HFR says was already) settles the poll and reloads the topic; any other
+    /// failure sent nothing that counted, and another try is allowed.
+    private func didFail(_ error: PollVoteError, message text: String) async {
+        message = text
+        switch error {
+        case .unconfirmed, .alreadyVoted:
+            phase = .settled
+            await reload()
+        default:
+            phase = .failed
         }
     }
 }
