@@ -70,7 +70,8 @@ requested.
 feedback banner and the selection kept: a quote never blocks a reply. In `forum` mode and from the « … » menu, where legacy fetches
 HFR's form first (`MessagesView.swift:4252-4262`, `:5587-5589` @ 87fe0d1c), a failed fetch opens nothing and shows legacy's alert,
 « Réponse impossible » with « Réessayer » and « OK » (#1722).
-Otherwise the two modes do not differ yet. Legacy's `forum` replaced the draft with what HFR serves (archiving the old draft in a store
+Otherwise the two modes do not differ yet. « Réessayer » runs the same request again from the message's own links, so a page turned
+meanwhile changes nothing; it says so when the reader shows another topic or a page without an answer form. Legacy's `forum` replaced the draft with what HFR serves (archiving the old draft in a store
 SwiftHFR does not have); replacing a draft silently is data loss, so both merge. **Open question for the operator:** keep the two
 values as one behaviour, or give `forum` a real difference (for instance "start from an empty draft, keep the old one").
 

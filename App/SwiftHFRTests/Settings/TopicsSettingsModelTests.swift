@@ -67,14 +67,14 @@ struct TopicsSettingsModelTests {
     }
 
     /// #1062: one sentence per « Bouton + » choice in the info bubble; the code gives `quick` and `forum` the same reply
-    /// (LOT-086), so the texts say the draft and the quotes, and that only the icon differs.
+    /// (LOT-086), so the texts say the draft and the quotes, and that `forum` opens nothing when they cannot be read (#1722).
     @Test func everyReplyButtonChoiceHasItsOwnExplanation() {
         let texts = ReplyButtonBehavior.allCases.map(\.explanation)
         #expect(texts.allSatisfy { !$0.isEmpty })
         #expect(Set(texts).count == texts.count)
         #expect(ReplyButtonBehavior.quick.explanation.contains("brouillon"))
         #expect(ReplyButtonBehavior.quick.explanation.contains("citations"))
-        #expect(ReplyButtonBehavior.forum.explanation.contains("seule l’icône change"))
+        #expect(ReplyButtonBehavior.forum.explanation.contains("rien ne s’ouvre si les citations n’ont pas pu être récupérées"))
         #expect(ReplyButtonBehavior.hidden.explanation.contains("« Citer »"))
     }
 

@@ -9,9 +9,11 @@ import Testing
 struct QuoteRetryTests {
     private let prefill = "[quotemsg=100,13,900001]Bonjour tout le monde[/quotemsg]\n"
 
-    private func reader(quoter: ScriptedQuoter) async -> TopicReaderModel {
+    private func reader(
+        quoter: ScriptedQuoter, pages: @escaping @Sendable (ReaderTarget) -> ReaderPage = { _ in quotablePage() }
+    ) async -> TopicReaderModel {
         let model = TopicReaderModel(
-            target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: FakeTopicPages { _ in quotablePage() }
+            target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: FakeTopicPages { pages($0) }
         )
         model.quoting = quoter
         await model.onAppear()
@@ -56,6 +58,77 @@ struct QuoteRetryTests {
         quoter.scriptQuote(.success(prefill))
         await model.retryQuote(failure.retry)
         #expect(model.pendingReply?.quote?.text == "[quotemsg=100,13,900001]Bonjour [b]tout le monde[/b][/quotemsg]\n")
+    }
+
+    /// Legacy retries the link (`MessagesView.swift:5513-5515`): a page turned while the alert was coming changes nothing.
+    @Test(arguments: [nil, "tout le monde"])
+    func aRetryStillQuotesTheMessageAfterThePageChanged(passage: String?) async throws {
+        let quoter = ScriptedQuoter()
+        quoter.scriptQuote(.failure(.form(.network(.timedOut))))
+        let model = await reader(quoter: quoter) { target in
+            var page = quotablePage(numbers: target.page == 2 ? [200, 201] : [100, 101])
+            page.maxPage = 2
+            page.currentPage = target.page
+            return page
+        }
+        let token = try #require(model.document?.token)
+        if let passage {
+            await model.quoteSelection(post: 100, text: passage, bold: false, token: token)
+        } else {
+            await model.quoteMessage(post: 100)
+        }
+        let failure = try #require(model.quoteFailure)
+        model.quoteFailure = nil
+        await model.goToPage(2)
+        try #require(model.page?.messages.contains { $0.numreponse == 100 } == false)
+        quoter.scriptQuote(.success(prefill))
+        await model.retryQuote(failure.retry)
+        #expect(quoter.quoteLinks == [quoteLink(100), quoteLink(100)])
+        let narrowed = "[quotemsg=100,13,900001]tout le monde[/quotemsg]\n"
+        #expect(model.pendingReply?.quote?.text == (passage == nil ? prefill : narrowed))
+    }
+
+    /// The page shown now has no answer form: the retry has nowhere to go, and says so.
+    @Test func aRetryWithoutAnAnswerFormSaysSo() async throws {
+        let quoter = ScriptedQuoter()
+        quoter.scriptQuote(.failure(.form(.network(.timedOut))))
+        let model = await reader(quoter: quoter) { target in
+            var page = quotablePage(answerURL: target.page == 2 ? nil : replyFormURL)
+            page.maxPage = 2
+            page.currentPage = target.page
+            return page
+        }
+        await model.quoteMessage(post: 100)
+        let failure = try #require(model.quoteFailure)
+        model.quoteFailure = nil
+        await model.goToPage(2)
+        await model.retryQuote(failure.retry)
+        #expect(quoter.quoteLinks == [quoteLink(100)])
+        #expect(model.menuFeedback == TopicReaderModel.retryUnavailable)
+    }
+
+    /// A quote never goes into another topic's reply.
+    @Test func aRetryForAnotherTopicIsNotRun() async {
+        let quoter = ScriptedQuoter()
+        let model = await reader(quoter: quoter)
+        let other = TopicID(category: readerTopic.category, topic: readerTopic.topic + 1)
+        await model.retryQuote(.quote(QuoteRequest(actions: MessageActions(quoteURL: quoteLink(100)), pageURL: nil, topic: other)))
+        #expect(quoter.quoteLinks.isEmpty)
+        #expect(model.pendingReply == nil)
+        #expect(model.menuFeedback == TopicReaderModel.retryUnavailable)
+    }
+
+    @Test func aRetryUnderAnotherComposerSaysSo() async throws {
+        let quoter = ScriptedQuoter()
+        quoter.scriptQuote(.failure(.noQuote))
+        let model = await reader(quoter: quoter)
+        await model.quoteMessage(post: 100)
+        let failure = try #require(model.quoteFailure)
+        model.quoteFailure = nil
+        model.composer(.edit, isOpen: true)
+        await model.retryQuote(failure.retry)
+        #expect(quoter.quoteLinks == [quoteLink(100)])
+        #expect(model.menuFeedback == TopicReaderModel.replyDropped)
     }
 
     /// « Répondre comme le forum » fetches HFR's form first, as legacy: a failure opens nothing.
