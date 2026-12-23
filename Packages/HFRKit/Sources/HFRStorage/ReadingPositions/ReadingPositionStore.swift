@@ -19,7 +19,6 @@ public actor ReadingPositionStore {
     /// The number of topics kept per account (at least 1).
     public let limitPerAccount: Int
     private var state: SmallStoreState<ReadingPositionDocument>
-    private var feed = ChangeFeed()
 
     /// Creates a store over `persistence`; nothing is read until the first call.
     public init(
@@ -52,11 +51,6 @@ public actor ReadingPositionStore {
         state.failure()
     }
 
-    /// A signal after each saved change, for the iCloud copy (LOT-172).
-    public func changes() -> AsyncStream<Void> {
-        feed.stream()
-    }
-
     // MARK: Writing
 
     /// Records `position` when it is past the stored one (`ReadingPosition.isAhead(of:)`) or none is stored.
@@ -80,7 +74,7 @@ public actor ReadingPositionStore {
     public func remove(_ topic: TopicID, account: String, now: Date = Date()) throws(SmallStoreError) -> Bool {
         let key = AccountKey.make(account)
         let limit = limitPerAccount
-        return try saved(state.mutate { document in
+        return try state.mutate { document in
             guard var list = document.accounts[key], let index = list.firstIndex(where: { $0.topic == topic }) else {
                 return false
             }
@@ -90,7 +84,7 @@ public actor ReadingPositionStore {
             removals.append(ReadingPositionRemoval(topic: topic, removedAt: now))
             document.removals[key] = Array(removals.sorted { $0.removedAt > $1.removedAt }.prefix(limit))
             return true
-        })
+        }
     }
 
     /// Merges `records` (another device's, through iCloud, LOT-172) into the account's positions: per topic the newest
@@ -101,7 +95,7 @@ public actor ReadingPositionStore {
     public func merge(_ records: [ReadingPositionRecord], account: String) throws(SmallStoreError) -> Bool {
         let key = try AccountKey.forWriting(account)
         let limit = limitPerAccount
-        return try saved(state.mutate { document in
+        return try state.mutate { document in
             let stored = document.accounts[key] ?? []
             var byTopic = Dictionary(stored.map { ($0.topic, $0.position) }, uniquingKeysWith: { first, _ in first })
             var removals = Dictionary(
@@ -126,7 +120,7 @@ public actor ReadingPositionStore {
             document.accounts[key] = merged.isEmpty ? nil : merged
             document.removals[key] = kept.isEmpty ? nil : kept
             return true
-        })
+        }
     }
 
     /// Forgets every position of `account`, for example when the account is removed from the app.
@@ -134,11 +128,11 @@ public actor ReadingPositionStore {
     @discardableResult
     public func removeAccount(_ account: String) throws(SmallStoreError) -> Bool {
         let key = AccountKey.make(account)
-        return try saved(state.mutate { document in
+        return try state.mutate { document in
             // The account's own data goes whole: the removals with it.
             document.removals[key] = nil
             return document.accounts.removeValue(forKey: key) != nil
-        })
+        }
     }
 
     // MARK: Recovery
@@ -152,15 +146,10 @@ public actor ReadingPositionStore {
     /// Sets the unreadable data aside (a `.corrupt` copy for files, never a deletion) and starts empty.
     /// Only call it after the user agreed: this is the single way out of a failed load.
     public func discardUnreadableData() throws(SmallStoreError) {
-        if try state.discardUnreadableData() { feed.signal() }
+        try state.discardUnreadableData()
     }
 
     // MARK: Internals
-
-    private func saved(_ changed: Bool) -> Bool {
-        if changed { feed.signal() }
-        return changed
-    }
 
     /// Validates, then stores `position` for `topic` when `accepts` says so, evicting beyond the limit.
     private func write(
@@ -169,7 +158,7 @@ public actor ReadingPositionStore {
         let key = try AccountKey.forWriting(account)
         guard topic.topic > 0, position.isValid else { throw .invalidValue(reason: "invalid position") }
         let limit = limitPerAccount
-        return try saved(state.mutate { document in
+        return try state.mutate { document in
             var list = document.accounts[key] ?? []
             let index = list.firstIndex { $0.topic == topic }
             guard accepts(index.map { list[$0].position }) else { return false }
@@ -189,7 +178,7 @@ public actor ReadingPositionStore {
                 document.removals[key] = document.removals[key]?.filter { $0.topic != topic }.nilIfEmpty
             }
             return true
-        })
+        }
     }
 
     private static func isRemembered(_ removal: ReadingPositionRemoval, at now: Date) -> Bool {

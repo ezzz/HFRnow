@@ -214,6 +214,10 @@ Parity reset #1911, issue #1903: Réglages shows exactly the sections and rows o
 - **Bouton +.** `reply_button_behavior` defaults to `quick` again, legacy's (`Common.swift:261-281`); a stored value is kept.
 - **Every launch** (operator, #1921). The purge has no done flag: a synchronizable copy that a device still on an older build writes again is deleted the next time any updated device of the Apple ID starts, so no copy of the credentials outlives the feature for long. A device on an older build sees the copy vanish. Keys no longer read stay in `UserDefaults` and in iCloud KVS, ignored.
 
+## Amendment 11 — 2026-12-19: the iCloud key-value sync is removed (#1949)
+
+Parity reset #1911, issue #1949: legacy @ `87fe0d1c` syncs nothing through iCloud (audit E §2), and the SwiftHFR sync (LOT-172, Amendments 1, 2, 4, 6, 7) was never wired in the app (#447 never landed). `HFRStorage/Sync/` goes: `SyncedSettingsStore`, `SyncedListsStore`, the `SyncedKeyValueStore` protocol and its `NSUbiquitousKeyValueStore` and in-memory implementations, the envelopes, the device state and the change feeds the local stores sent for it. Nothing has ever been written to the iCloud key-value store, so nothing is purged. The tier « iCloud key-value store » of §1 and the `synced` column of the appendix now describe no running code; `Setting.scope` and `SettingKey.syncedKeys` stay as the matrix's record until a later cleanup.
+
 ## Alternatives rejected
 
 | Option | Why not |
