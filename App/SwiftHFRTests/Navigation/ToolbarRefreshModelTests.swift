@@ -4,22 +4,14 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// A reply held until `open()`, counting its calls, so a test can look at a list while its load is in flight.
-private final class Gate: @unchecked Sendable {
+/// Counts the calls a fake source received.
+private final class CallCount: @unchecked Sendable {
     private let lock = NSLock()
     private var calls = 0
-    private var isOpen = false
+    var value: Int { lock.withLock { calls } }
 
-    var callCount: Int { lock.withLock { calls } }
-
-    func open() { lock.withLock { isOpen = true } }
-
-    /// Counts the call, then returns once the gate is open (the first call, the list's own load, passes at once).
-    func pass(holding: Bool) async {
-        lock.withLock { calls += 1 }
-        guard holding else { return }
-        while !lock.withLock({ isOpen }) { await Task.yield() }
-    }
+    /// Counts one more call and gives its number, from 1.
+    func next() -> Int { lock.withLock { calls += 1; return calls } }
 }
 
 /// The pages a fake source was asked for, in order.
@@ -41,39 +33,47 @@ struct ToolbarRefreshModelTests {
         return (HapticFeedback(store: InMemorySettingsStore([:])) { box.played.append($0) }, { box.played })
     }
 
-    private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<10_000 where !condition() { await Task.yield() }
+    /// Taps « Actualiser » and returns once the source holds the call (`CheckGate`, a signal: no yield or time budget a slow
+    /// machine can exhaust); a tap that never reaches the source fails the test instead of hanging it.
+    private func tapHeld(by held: CheckGate, _ refresh: @escaping @MainActor () async -> Bool) async -> Task<Bool, Never> {
+        let tap = Task {
+            let refreshed = await refresh()
+            await held.finish()
+            return refreshed
+        }
+        #expect(await held.entered(), "the tap never reached the source")
+        return tap
     }
 
     @Test func theCategoriesTapReloadsAndTheIconSpinsMeanwhile() async {
-        let gate = Gate()
+        let calls = CallCount()
+        let held = CheckGate()
         let source = FakeDataSource()
         source.forumHandler = { () async throws(ListLoadError) -> ForumListPage in
-            await gate.pass(holding: gate.callCount > 0)
+            // The first call, the list's own load, passes at once.
+            if calls.next() > 1 { await held.wait() }
             return ForumListPage(forums: [ForumCategory(categoryID: .forum(1), title: "Hardware", path: "/hfr/Hardware/liste_sujet-1.htm")])
         }
         let model = ForumListModel(dataSource: source)
         await model.loadIfNeeded()
-        #expect(!model.isRefreshing && gate.callCount == 1)
+        #expect(!model.isRefreshing && calls.value == 1)
         let (haptics, played) = silent()
-        let tap = Task { await model.refreshFromToolbar(haptics: haptics) }
-        await waitUntil { model.isRefreshing && gate.callCount == 2 }
+        let tap = await tapHeld(by: held) { await model.refreshFromToolbar(haptics: haptics) }
         #expect(model.isRefreshing)
         // Disabled while it loads: a second tap starts nothing.
         #expect(await model.refreshFromToolbar(haptics: haptics) == false)
-        #expect(gate.callCount == 2)
-        gate.open()
+        #expect(calls.value == 2)
+        await held.open()
         #expect(await tap.value)
         #expect(!model.isRefreshing)
         #expect(played() == [.impact(.light), .impact(.light)])
     }
 
     @Test func aFailedCategoriesLoadIsRetriedByTheTap() async {
-        let gate = Gate()
+        let calls = CallCount()
         let source = FakeDataSource()
         source.forumHandler = { () async throws(ListLoadError) -> ForumListPage in
-            await gate.pass(holding: false)
-            if gate.callCount == 1 { throw .offline }
+            if calls.next() == 1 { throw .offline }
             return ForumListPage(forums: [ForumCategory(categoryID: .forum(1), title: "Hardware", path: "/hfr/Hardware/liste_sujet-1.htm")])
         }
         let model = ForumListModel(dataSource: source)
@@ -85,43 +85,45 @@ struct ToolbarRefreshModelTests {
     }
 
     @Test func theTopicListTapReloadsThePageOnScreen() async {
-        let gate = Gate()
+        let calls = CallCount()
+        let held = CheckGate()
         let source = FakeDataSource()
         source.topicHandler = { _, page async throws(ListLoadError) -> TopicListPage in
-            await gate.pass(holding: gate.callCount > 0)
+            // The first call, the list's own load, passes at once.
+            if calls.next() > 1 { await held.wait() }
             return topicPage(page: page)
         }
         let model = TopicListModel(source: .forum(.forum(1), title: "Hardware"), dataSource: source, isLoggedIn: { true })
         await model.loadIfNeeded()
-        #expect(!model.isRefreshing && gate.callCount == 1)
+        #expect(!model.isRefreshing && calls.value == 1)
         let (haptics, _) = silent()
-        let tap = Task { await model.refreshFromToolbar(haptics: haptics) }
-        await waitUntil { model.isRefreshing && gate.callCount == 2 }
+        let tap = await tapHeld(by: held) { await model.refreshFromToolbar(haptics: haptics) }
         #expect(model.isRefreshing)
         #expect(await model.refreshFromToolbar(haptics: haptics) == false)
-        #expect(gate.callCount == 2)
-        gate.open()
+        #expect(calls.value == 2)
+        await held.open()
         _ = await tap.value
         #expect(!model.isRefreshing)
     }
 
     @Test func theMessagesTapReloadsThePageOnScreen() async {
-        let gate = Gate()
+        let calls = CallCount()
+        let held = CheckGate()
         let source = FakePrivateMessages()
         source.handler = { page async throws(ListLoadError) -> PrivateMessageListPage in
-            await gate.pass(holding: gate.callCount > 0)
+            // The first call, the list's own load, passes at once.
+            if calls.next() > 1 { await held.wait() }
             return messagePage(page: page)
         }
         let model = MessageListModel(source: source, isLoggedIn: { true })
         await model.onAppear()
-        #expect(!model.isRefreshing && gate.callCount == 1)
+        #expect(!model.isRefreshing && calls.value == 1)
         let (haptics, _) = silent()
-        let tap = Task { await model.refreshFromToolbar(haptics: haptics) }
-        await waitUntil { model.isRefreshing && gate.callCount == 2 }
+        let tap = await tapHeld(by: held) { await model.refreshFromToolbar(haptics: haptics) }
         #expect(model.isRefreshing)
         #expect(await model.refreshFromToolbar(haptics: haptics) == false)
-        #expect(gate.callCount == 2)
-        gate.open()
+        #expect(calls.value == 2)
+        await held.open()
         _ = await tap.value
         #expect(!model.isRefreshing)
     }

@@ -40,19 +40,28 @@ extension TopicListModel {
     /// Favoris and Drapeaux without an account (legacy `if !isLoggedIn`, `Favorites.swift:667`); nil on forum lists, which
     /// keep their own wall, once an account is signed in, and while an account is current (`SignInPrompt.make`).
     ///
-    /// After a failed load, the same: legacy tests the account before the error, so the prompt shows alone
-    /// (`Favorites.swift:666-681`), a first load included; with an account the error row shows (#1309).
-    func signInPrompt(current: AccountRow?) -> SignInPrompt? {
+    /// Without an account it shows at once, alone, whatever the load does: legacy tests the account before any load state
+    /// (`Favorites.swift:476-478`, `:666-681`, #1309). With an account a failed load shows the error row.
+    ///
+    /// - Parameter accountsAreRead: false until the stored accounts are read: no `current` account then says nothing yet, so a
+    ///   signed-in member never sees the prompt flash at launch.
+    func signInPrompt(current: AccountRow?, accountsAreRead: Bool = true) -> SignInPrompt? {
         guard source.isFavoritesList else { return nil }
-        if loader.error != nil {
-            guard current == nil, !isSignedIn else { return nil }
+        if current == nil, accountsAreRead {
+            // Never over rows: a page read without an account has none.
+            guard !isSignedIn, !showsRows || loader.value?.isEmpty == true else { return nil }
         } else {
-            guard case .signInRequired? = loader.value?.emptyReason else { return nil }
+            guard loader.error == nil, case .signInRequired? = loader.value?.emptyReason else { return nil }
         }
         return SignInPrompt.make(
             current: current, title: "Connecte-toi pour accéder aux favoris", systemImage: "star.slash",
             loading: "tes favoris et tes drapeaux"
         )
+    }
+
+    /// The prompt for the app's accounts; without an account model (tests, previews) only the page says a login is needed.
+    func signInPrompt(accounts: AccountsModel?) -> SignInPrompt? {
+        signInPrompt(current: accounts?.current, accountsAreRead: accounts?.hasRestored ?? false)
     }
 
     /// The note under the filter picker when it cannot be used: legacy's two lines when logged out
