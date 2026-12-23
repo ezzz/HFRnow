@@ -12,6 +12,7 @@
 | SwiftHFR | Legacy @ 2440d79 |
 |---|---|
 | `Polls/PollModel.swift` | `PollView.swift` (`PollViewModel`: selection, `submitVote`) |
+| `Polls/PollToolbarButton.swift` (#1702) | `PollView.swift:89-121` (`PollToolbarButton`) @ 87fe0d1c |
 | `Polls/PollSheet.swift` (`ReaderPollFlow`, `PollSheet`) | `PollView.swift` (`PollToolbarButton`, `PollSheet`, `PollContentView`, `PollResultRow`); `MessagesView.swift:4675-4680` |
 | `Polls/PollVoting.swift` | none (legacy called `PollVoteSubmitter` directly) |
 
@@ -19,14 +20,14 @@
 
 ## UX evolutions
 GAP-059 (port, ezzz Swift layer).
-- The "Sondage" button shows for a results poll too; legacy showed it only for a poll not yet voted (`MessagesView.swift:4675`). `b` (optional, small).
+- The button shows for a results poll too, as legacy @ 87fe0d1c (`MessagesView.swift:3296-3302`); at `2440d79` legacy showed it only for a poll not yet voted.
 - HFR's closed / multi-pseudo notice and total line are shown (LOT-026 `Poll.notice`, `Poll.footer`). `b·needed`: it explains why a poll cannot be voted.
 - After a vote the topic page is reloaded and the sheet shows the results from it; legacy closed the sheet and called `onVoteSucceeded`.
 - A vote that may have been counted (`unconfirmed`) or that HFR says is already given reloads the topic and **cannot be sent again** from that sheet.
 
 ## Behaviour
 - `ReaderPage.poll` is `PollParser.poll(in:)` of the page when `TopicPageMetadata.hasPoll`; a poll shape the parser refuses gives `nil` (LOT-026 "Callers": it never fails the page).
-- `ReaderPollFlow` adds the "Sondage" toolbar button when the page has a poll, and the sheet.
+- `ReaderPollFlow` adds the poll button when the page has a poll, and the sheet. `PollToolbarButton` (#1702, legacy `PollView.swift:89-121` @ 87fe0d1c): a filled glass circle while a vote is open (« Sondage, vote disponible »), a plain accent symbol for results only (« Sondage, résultats »).
 - `PollModel` holds the choice and the phase (`idle`, `sending`, `voted`, `settled`, `failed`). Single choice only; choosing the chosen answer again clears it (legacy `toggle`).
 - Vote = `PollVoting.vote` = engine `PollVoteFlow.vote(_:in:session:)` in the current account's session (`LivePollVoter`, from `ComposerServices.pollVoter`; nil logged out: answers shown, no button, "Connectez-vous pour voter.").
 - Outcomes: `PollVoteResult` → "voted" with HFR's sentence, topic reloaded. `unconfirmed`, `alreadyVoted` → "settled", topic reloaded, no new vote. Everything else (`network`, `sessionNotConfirmed`, `loginChanged`, `missingToken`, `rejected`, `notLoggedIn`, `unsupportedPoll`, `invalidChoice`) → "failed", sheet stays, another try allowed; HFR's own sentence is shown for `rejected`.

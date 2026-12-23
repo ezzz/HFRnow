@@ -18,6 +18,14 @@ enum ProminentLabel {
     }
 }
 
+extension ThemeAppearance {
+    /// The label colour of a control filled with the accent (`ProminentLabel`), resolved in light and dark.
+    var prominentLabelColor: Color {
+        let (day, night) = (dayAccent, nightAccent)
+        return Color(uiColor: UIColor { ProminentLabel.color(on: $0.userInterfaceStyle == .dark ? night : day).uiColor })
+    }
+}
+
 private struct ReaderProminentStyle: ViewModifier {
     let isProminent: Bool
     @Environment(\.themeAppearance) private var appearance
@@ -26,9 +34,7 @@ private struct ReaderProminentStyle: ViewModifier {
         if !isProminent {
             content
         } else {
-            let (day, night) = (appearance.dayAccent, appearance.nightAccent)
-            let label = UIColor { ProminentLabel.color(on: $0.userInterfaceStyle == .dark ? night : day).uiColor }
-            content.buttonStyle(AccentProminentButtonStyle(fill: appearance.accentColor, label: Color(uiColor: label)))
+            content.buttonStyle(AccentProminentButtonStyle(fill: appearance.accentColor, label: appearance.prominentLabelColor))
         }
     }
 }
