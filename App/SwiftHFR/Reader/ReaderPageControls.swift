@@ -3,10 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom bar :5639-5690, `shouldShowBottomRefreshButton` and
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
-// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the page's end are ported (#1830)
-// as an opaque capsule labelled black or white by
-// contrast (legacy: `.glassProminent`, white label, :7372-7386), see `ReaderProminentStyle`;
-// no "N / M" page bubble, as legacy's bar (#1898); the bottom refresh comes at
+// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the page's end are legacy's
+// (#1830, #545, `ReaderProminentStyle`); no "N / M" page bubble, as legacy's bar (#1898); the bottom refresh comes at
 // the end of the page, the top refresh stays and the bottom one is the same button (`ReaderRefreshButton`); "Page …" opens the page
 // sheet (`ReaderPageSheet`); under a visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's
 // readers since #431 hid it in the others, #649) the controls are a strip above it, as the lists' pager (#565); ‹ › and
