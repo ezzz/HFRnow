@@ -41,10 +41,13 @@ struct ReaderComposerGuard: ViewModifier {
     let controller: ReaderWebController?
     /// "Editer" has its composer open.
     let isEditing: Bool
+    /// A sheet of the reader's screen is open: a filter's batch waits for it (#2031).
+    let isCovered: Bool
 
     func body(content: Content) -> some View {
         content
             .onChange(of: isEditing, initial: true) { _, isOpen in model.composer(.edit, isOpen: isOpen) }
+            .onChange(of: isCovered, initial: true) { _, isOpen in model.cover(.sheet, isOpen: isOpen) }
             .onChange(of: model.suspendsPageInteractions) { _, suspended in
                 controller?.ignoresPageTaps = suspended
                 controller?.offersSelectionQuote = model.offersSelectionQuote

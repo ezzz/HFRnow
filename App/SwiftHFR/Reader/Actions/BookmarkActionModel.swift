@@ -29,7 +29,7 @@ final class BookmarkActionModel {
 
     /// The draft whose title is asked (the sheet).
     var prompt: Draft?
-    /// A pick is running (reading the document): a second pick waits, and the reader keeps this
+    /// A pick or a creation is running (reading the document, writing it): a second pick waits, and the reader keeps this
     /// model, so the prompt it ends with is shown.
     private(set) var isWorking = false
 
@@ -96,6 +96,8 @@ final class BookmarkActionModel {
     func create(_ draft: Draft, title: String) async {
         prompt = nil
         guard Self.titleProblem(title) == nil, let mpStorage else { return }
+        isWorking = true
+        defer { isWorking = false }
         let bookmark = draft.bookmark(label: title.trimmingCharacters(in: .whitespacesAndNewlines))
         let changed = await mpStorage.edit(.bookmarks) { document, stamp in try document.addBookmark(bookmark, stamp: stamp) }
         if changed {

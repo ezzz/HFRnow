@@ -54,7 +54,9 @@ struct FilteredPostsBanner: View {
             } else {
                 Image(systemName: "info.circle").font(.footnote).foregroundStyle(.secondary)
             }
-            Text(model.bannerText ?? "").font(.footnote).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1).monospacedDigit()
+            Text(model.bannerText ?? "").font(.footnote).monospacedDigit()
+                // The sentence of a batch that waits takes two lines in a list column.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : model.statusMessage == nil ? 1 : 2)
             Spacer(minLength: 8)
             if model.statusMessage == nil {
                 Button("Annuler") { model.cancel() }.bannerButton()

@@ -10,7 +10,7 @@ final class NavigationModel {
     var selectedSource: TopicSource? {
         didSet {
             guard selectedSource != oldValue else { return }
-            heldBatch = nil
+            leaveHeldBatch()
             // Another source starts from a fresh reader: a cached one could still hold a followed link's reader (CodeRabbit, #389).
             selectedTopic = nil
             readerSlot.reset()
@@ -37,7 +37,7 @@ final class NavigationModel {
             if selectedTopic?.id != oldValue?.id {
                 selectedOpening = selectedTopic.flatMap { defaultOpening(of: $0) }
                 // Another topic was chosen instead of the batch that waits; none (back to the list) lets it open.
-                if selectedTopic != nil { heldBatch = nil }
+                if selectedTopic != nil { leaveHeldBatch() }
             }
             selectionCount += 1
             readerSlot.selectionChanged(to: selectedTopic?.id)
@@ -55,6 +55,9 @@ final class NavigationModel {
 
     /// The batch of a run that ended while something was being written in the column's readers (`openFiltered`).
     @ObservationIgnored private var heldBatch: HeldBatch?
+    /// How long what held the batch must be over before it opens: a sheet that closes may lead to another (the profile to its MP, a
+    /// question to its answer). Tests set zero.
+    @ObservationIgnored var heldBatchDelay = Duration.milliseconds(500)
 
     private let dataSource: any ForumDataSource
     /// The flag writes the lists offer (LOT-125); nil when logged out.
@@ -90,7 +93,12 @@ final class NavigationModel {
         self.forums = forums ?? ForumListModel(dataSource: dataSource)
         // `didSet` does not run in `init`; no topic is chosen yet anyway.
         selectedSource = startupSource
-        filtering.onStart = { [weak self] in self?.readerSlot.model?.forgetWriteOutcomes() }
+        filtering.onStart = { [weak self] in
+            // One batch at a time: the new run replaces the one that waits.
+            self?.heldBatch = nil
+            self?.readerSlot.model?.forgetWriteOutcomes()
+        }
+        filtering.onReopen = { [weak self] topic in self?.reopenHeldBatch(of: topic) ?? false }
         filtering.onResult = { [weak self] topic, filter in self?.openFiltered(topic, filter) }
         filtering.isShowing = { [weak self] id in self?.readerSlot.showsFilter(id: id) ?? false }
         filtering.onRowTap = { [weak self] topic in self?.leaveFilter(of: topic) }
@@ -206,8 +214,8 @@ final class NavigationModel {
 
     /// Opens the batch `filter` holds as the reader of `topic`: in the detail column, or pushed over the list where the split is
     /// collapsed, as a row's tap (legacy `onSelectTopic` and `navigateToFavoritePostFilter`, `Favorites.swift:1012-1036, 879-898`
-    /// @ 87fe0d1c, #2031). While a composer is open over a reader of the column, or a write is on its way or left to check, the batch
-    /// waits: opening it would destroy that reader with its composer.
+    /// @ 87fe0d1c, #2031). While a composer or another sheet is open over a reader of the column, or a write is on its way or left to
+    /// check, the batch waits: opening it would destroy that reader with what is typed.
     private func openFiltered(_ topic: TopicSummary, _ filter: ReaderPostFilter) {
         heldBatch = HeldBatch(topic: topic, filter: filter)
         openHeldBatch()
@@ -216,22 +224,57 @@ final class NavigationModel {
     /// Opens the batch that waits once nothing holds the column, and says there how the write it waited for ended. Called again at each
     /// change of what holds it.
     private func openHeldBatch() {
-        guard let held = heldBatch else { return }
+        guard let held = heldBatch, !held.isLeft else { return }
         let waits = withObservationTracking {
             selectedTopic != nil && readerSlot.model?.holdsColumn == true
         } onChange: { [weak self] in
             // After the change: `onChange` runs before it.
-            Task { @MainActor [weak self] in self?.openHeldBatch() }
+            Task { @MainActor [weak self] in await self?.openHeldBatchAfterDelay() }
         }
         guard !waits else {
             heldBatch?.waited = true
+            // Two columns have no way back to the list: what the member does next opens it, so it is said.
+            if readerSlot.model?.hasWriteToCheck == true { sayHeldBatchWaits() }
             return
         }
         heldBatch = nil
-        let outcome = held.waited ? readerSlot.model?.latestOutcome : nil
+        filtering.dismissStatus()
+        // What the reader it replaces was saying: HFR's sentence, or the end of an alert, an AQ, a bookmark, a private message.
+        let last = held.waited ? readerSlot.model?.onScreen : nil
+        let (outcome, notice) = (last?.writeOutcome, last?.menuFeedback)
         readerSlot.open(id: held.topic.id, title: held.topic.title, filter: held.filter)
         selectedTopic = held.topic
         if let outcome { readerSlot.model?.show(outcome) }
+        if let notice { readerSlot.model?.showMenuFeedback(notice) }
+    }
+
+    private func openHeldBatchAfterDelay() async {
+        if heldBatchDelay > .zero { try? await Task.sleep(for: heldBatchDelay) }
+        openHeldBatch()
+    }
+
+    /// Something else was opened while the batch waited: it stays, no longer opens by itself, and the list says how to open it.
+    private func leaveHeldBatch() {
+        guard heldBatch != nil else { return }
+        heldBatch?.isLeft = true
+        heldBatch?.isSaid = false
+        sayHeldBatchWaits()
+    }
+
+    /// Once for each reason to say it.
+    private func sayHeldBatchWaits() {
+        guard heldBatch?.isSaid == false else { return }
+        heldBatch?.isSaid = true
+        filtering.sayBatchWaits()
+    }
+
+    /// « Filtrer les posts » on the row whose batch waits opens it, with no page read again; false when it has none.
+    private func reopenHeldBatch(of topic: TopicSummary) -> Bool {
+        guard heldBatch?.topic.id == topic.id else { return false }
+        heldBatch?.isLeft = false
+        readerSlot.model?.forgetWriteOutcomes()
+        openHeldBatch()
+        return true
     }
 
     /// A tap on the row whose filtered posts are on screen opens the topic itself: the selection does not change, so the tap says it.
@@ -251,7 +294,7 @@ final class NavigationModel {
     /// Opens `topic` at `opening` (a row menu's "Première page", "Dernière page"…, LOT-125): a new reader, even for the topic
     /// on screen.
     func open(_ topic: TopicSummary, at opening: TopicOpening) {
-        heldBatch = nil
+        leaveHeldBatch()
         readerSlot.open(id: topic.id, at: opening)
         selectedTopic = topic
     }
@@ -263,6 +306,10 @@ private struct HeldBatch {
     let filter: ReaderPostFilter
     /// It did wait: what it waited for has an end to tell.
     var waited = false
+    /// The member opened something else meanwhile: it opens only when asked.
+    var isLeft = false
+    /// The list said that it waits.
+    var isSaid = false
 }
 
 /// A topic page source that has no forum behind it (previews and tests that never open a topic).

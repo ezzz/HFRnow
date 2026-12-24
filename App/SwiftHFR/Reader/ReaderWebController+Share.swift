@@ -31,6 +31,9 @@ extension ReaderWebController {
     /// Opens the share sheet of `permalink` over the page; nothing while the page is in no window.
     func share(_ permalink: URL) {
         guard webView.window != nil, let owner = MessageLinkShare.owner(of: webView) else { return }
-        owner.present(MessageLinkShare.sheet(for: permalink, over: webView), animated: true)
+        let sheet = MessageLinkShare.sheet(for: permalink, over: webView)
+        let report = events.sharing
+        sheet.completionWithItemsHandler = { _, _, _, _ in report(false) }
+        owner.present(sheet, animated: true) { report(true) }
     }
 }
