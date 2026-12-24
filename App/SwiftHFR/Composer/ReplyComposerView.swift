@@ -6,14 +6,14 @@ import SwiftUI
 // GIF panel (`GifPanel`, LOT-155, GAP-089), smiley picker as a sheet from the toolbar (LOT-104, GAP-087);
 // draft per topic (GAP-092, UXD);
 // the formatting bar is
-// pinned to the keyboard safe area and off while the recipient or subject has focus (#599, GAP-085).
+// pinned to the keyboard safe area and off while the subject has focus (#599, GAP-085).
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
 // "Aa" bar under it (#653, `ComposerControlRow`), in a full-height sheet or, in the reader, legacy's full-screen cover (#855,
 // `ComposerPlacement`); the send's toast at the top (`:576-583`, #2032).
 /// The composer, a sheet or a full-screen cover: a plain text editor, close and Send; a new topic adds
-/// its subject and sub-category (LOT-089); a new private message adds its recipient and subject (LOT-128, legacy "À :" field,
-/// `QuoteMessageViewController.m:306-330` @ 21173e77). Thin: every rule is in `ReplyComposerModel`.
+/// its subject and sub-category (LOT-089); a new private message shows its recipient and adds its subject (LOT-128, #2034).
+/// Thin: every rule is in `ReplyComposerModel`.
 ///
 /// The editor is SwiftUI's own `TextEditor` with the system keyboard type, so third-party keyboards work (legacy backlog
 /// HFR-001) and the text is never rewritten under the cursor; the keyboard safe area (the sheet's or the cover's) keeps the caret
@@ -73,7 +73,7 @@ struct ReplyComposerView: View {
                 .padding(Self.cardInsets)
             // Just under the editor, so it moves with the card and the keyboard (#653); one view kept across focus changes,
             // after the fields, so moving between them never moves it (#599). Not `.keyboard` placement: that is an input
-            // accessory rebuilt for each focused field (recipient, subject, text), and gone without an on-screen keyboard.
+            // accessory rebuilt for each focused field (subject, text), and gone without an on-screen keyboard.
             controls
                 .composerProbe(.controls)
         }
@@ -176,14 +176,7 @@ struct ReplyComposerView: View {
     private var messageFields: some View {
         VStack(spacing: 0) {
             if model.isNewMessage {
-                TextField("Destinataire", text: Binding(get: { model.recipient }, set: { model.update(recipient: $0) }))
-                    .focused($focused, equals: .recipient)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                    .onSubmit { focused = .subject }
-                    .accessibilityLabel("Pseudo du destinataire")
-                    .padding(.vertical, 10)
+                ComposerRecipientRow(recipient: model.recipient)
                 Divider()
             }
             if model.offersSubcategories, ComposerSubcategoryRow.shows(model.picker) {
@@ -227,7 +220,7 @@ extension ReplyComposerView {
         .animation(.easeInOut(duration: 0.2), value: formatting.isBarShown)
     }
 
-    /// Off while the recipient or subject has focus; a tap never takes focus from them (`ComposerBarFocus`, #599).
+    /// Off while the subject has focus; a tap never takes focus from them (`ComposerBarFocus`, #599).
     private var formattingBar: some View {
         let allowsBar = ComposerBarFocus.allowsBar(focused: focused)
         // `.plain` buttons draw no disabled state: the bar dims itself, as `FormattingToolbar` does for `isEnabled`.
@@ -241,7 +234,6 @@ extension ReplyComposerView {
     /// Where typing starts: the first field of a new private message still empty, else the text.
     private var firstEmptyField: Field {
         guard model.hasSubjectField else { return .text }
-        if model.isNewMessage, model.recipient.isEmpty { return .recipient }
         return model.subject.isEmpty ? .subject : .text
     }
 }

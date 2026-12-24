@@ -14,13 +14,13 @@ struct MessagesRootView: View {
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {
-            MessageListView(model: model, composer: composer).accountMenuToolbarItem().appScreenBackground()
+            MessageListView(model: model).accountMenuToolbarItem().appScreenBackground()
         } detail: {
             MessageReaderColumn(model: model, reader: reader, composer: composer).appScreenBackground()
         }
         // A landscape Pro Max reads full width, as legacy's stack (#431).
         .modifier(TabSplitWidth())
-        // A conversation selected by the model (the thread of a new MP) is shown on a compact width too, as a tap would; one it
+        // A conversation selected by the model (a notification's) is shown on a compact width too, as a tap would; one it
         // closed (marked unread, LOT-127) goes back to the list, as legacy pops.
         .onChange(of: model.selected) { _, selected in
             column = selected == nil ? .sidebar : .detail
@@ -32,14 +32,12 @@ struct MessagesRootView: View {
 /// (`MessageReaderColumn`), the Favoris shape. It owns its navigation stack.
 struct MessagesListColumn: View {
     let model: MessageListModel
-    /// The current account's composer (new private message); nil when logged out.
-    let composer: ComposerServices?
     /// The account button, top left (`SidebarAccountMenu`, #1147).
     let showsAccountMenu: Bool
 
     var body: some View {
         ThemedNavigationStack {
-            MessageListView(model: model, composer: composer).accountMenuToolbarItem(isShown: showsAccountMenu)
+            MessageListView(model: model).accountMenuToolbarItem(isShown: showsAccountMenu)
         }
     }
 }

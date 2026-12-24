@@ -39,7 +39,7 @@ struct ComposerEditorCard: View {
             .onChange(of: formatting.cursorRevision) {
                 // The edit already changed the text: place the caret where the engine says, never at the end.
                 let text = model.text
-                // Focus is not taken here: `start()` places the caret too, and a new message opens on its recipient field.
+                // Focus is not taken here: `start()` places the caret too, and a new message opens on its subject field.
                 selection = Self.selection(formatting.selectedRange, in: text)
             }
     }

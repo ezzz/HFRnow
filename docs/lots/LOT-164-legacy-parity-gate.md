@@ -56,10 +56,10 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Reader](#reader) | 66 | 42 | 18 | 4 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
-| [Composer](#composer) | 59 | 49 | 7 | 3 | 0 |
+| [Composer](#composer) | 59 | 50 | 6 | 3 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 19 | 3 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 37 | 4 | 0 | 0 |
-| **Total** | **333** | **270** | **52** | **9** | **2** |
+| **Total** | **333** | **271** | **51** | **9** | **2** |
 
 ### Issues opened by this gate
 
@@ -126,7 +126,7 @@ The [FEATURES](../FEATURES.md#not-to-lose-legacy-features-missing-from-the-propo
 
 ### Not inventoried
 
-- **SwiftHFR additions** with no legacy counterpart (the MP list's « Nouveau message » button…): they are `new` rows of the GAP report, not parity items.
+- **SwiftHFR additions** with no legacy counterpart (the MP list's pager…): they are `new` rows of the GAP report, not parity items.
 - **The `SuperHFRplus` target**, and `HFRswift/Wrapped/MessagesTableViewController.m`, which the `HFRswift` target does not compile (`project.pbxproj` @ `87fe0d1c`): its action sheet, `UIMenuController` menu, MWPhotoBrowser gallery and search panel are not reachable in the app users run. Rows cite it only as a second source next to the Swift code that replaced it.
 - Internal mechanics with no user-visible effect (tab-selection workarounds, logging).
 
@@ -471,7 +471,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-266 | Moderator alert: prepare from the alert link ("Alerte déjà envoyée." toast when already alerted; "Alerte impossible" alert) | MessagesView.swift:4587-4609, 5542-5546; ReplyService.swift:1463-1500, 1564-1571 | GAP-070 | ModeratorAlertModel, LiveModeratorAlerter | ported | ModeratorAlertModelTests/alreadyAlertedShowsHFRsSentenceOrLegacysText, aFailedPreparationSaysWhyAndThatNothingWasSent; ModeratorAlertPrepareTests/alreadyAlerted, differential; #719 |
 | LP-267 | "Alerte Modération" sheet: warning text, reason editor with placeholder, Annuler / Envoyer, "Envoi de l'alerte..." progress, error alert, success toast | MessagesView.swift:7415-7524; ReplyService.swift:1502-1540 | GAP-070 | ModeratorAlertComposerView/Model | ported | #2033: success only on HFR's sentence, any failure is « Alerte impossible » over the sheet, the reason kept; nothing is asked on « Annuler ». ModeratorAlertComposerModelTests/envoyerNeedsAReasonThatIsNotBlank, aFailureKeepsTheSheetAndTheReason; LegacyAlertsTests/nothingIsAsked; ModeratorAlertSubmitTests/differential, crlf |
 | LP-268 | Alert by mail when the message has no alert link ("Alerter les modérateurs par email ?" Non/Oui, mailto) | MessagesView.swift:4568-4585, 5534-5541 | GAP-070 | ModeratorAlertModel.pendingMail, ReaderAlertFlow | ported | #2033: « Non » / « Oui »; the address is injected at build time (Q-10). LegacyAlertsTests/deletingAMessageAndTheModeratorsMailAskNonOui; ModeratorAlertModelTests/withoutAnAlertLinkTheConfiguredMailIsAskedThenOpened |
-| LP-269 | New MP from the message/author menu: "MP à X", read-only recipient, subject, no draft; toast "Message privé envoyé" | MessagesView.swift:4308-4323, 3063-3070; AnswerView.swift:826-831 | GAP-114 | AuthorActionHandlers, ReplyComposerModel (.newPrivateMessage) | intentional difference | GAP-114 UX change: one or several recipients (editable), a draft per recipient. AuthorActionHandlerTests/profilOpensTheLinkAndMPTheComposerTarget; PrivateMessageFeedbackTests/sentShowsHFRsSentenceOrTheLegacyOne; NewMessageComposerTests/aConfirmedMessageSendsTheThreeFieldsOnceAndClearsTheDraft |
+| LP-269 | New MP from the message/author menu: "MP à X", read-only recipient, subject, no draft; toast "Message privé envoyé" | MessagesView.swift:4308-4323, 3063-3070; AnswerView.swift:826-831 | GAP-114 | AuthorActionHandlers, ReplyComposerModel (.newPrivateMessage), ComposerRecipientRow | ported | #2034. NewMessageComposerTests/aConfirmedMessageSendsTheThreeFieldsOnce, aNewMessageKeepsNoDraftAndIgnoresAStoredOne; ComposerTitleTests/aNewMessageNamesItsRecipient; PrivateMessageClosedTests/aConfirmedMessageShowsLegacysToastAndLeavesThePageAlone; MessageComposerEntryTests/theMessagesListOffersNoNewMessage; AuthorActionHandlerTests/profilOpensTheLinkAndMPTheComposerTarget |
 | LP-271 | Subject field with a live "N/70" counter and truncation at 70 | AnswerView.swift:832-845, 444-446, 1381-1384 | — | ComposerSubjectRow, ReplyComposerModel+Subject | ported | Counter above the field, cut in `onChange` as legacy; the send-time check stays. ComposerSubjectLimitTests/theCounterFollowsTheSubjectAndStopsAtTheLimit, aSubjectPastTheLimitIsCut, aServedTitlePastTheLimitIsNoEdit (#1720, PR #1994) |
 | LP-272 | Sub-category picker ("Chargement..." until the form is read) | AnswerView.swift:846-872, 933-938; ReplyService.swift:430-505 | GAP-098 | ComposerSubcategoryRow, NewTopicSubcategories | ported | NewTopicComposerTests/aChoiceIsSentAndOnlyAnOfferedOneCanBeChosen, aFailedReadWarnsLetsSendAndRetryReadsTheOptions, aChoiceHFRNoLongerOffersIsReadAgainAndNothingIsResent |
 | LP-273 | Poll row: "Ajouter/Modifier le sondage", "Retirer", loading / unavailable / error with "Réessayer", question summary + "Le sondage sera créé lors de l'envoi du message." | AnswerView.swift:873-909 | GAP-099 | ComposerPollRow, ComposerPoll | intentional difference | GAP-099 ported with changes; the "Réessayer" retry moved to the sub-category row. PollComposerTests/aPublicFirstPostAddsAPollWithItsEdit, aRemovedPollIsNotSent, aNewTopicShowsThePollOff, aFailedReadTurnsThePollOffUntilRetried; #1101 |

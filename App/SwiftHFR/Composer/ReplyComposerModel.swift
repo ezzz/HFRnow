@@ -25,7 +25,7 @@ final class ReplyComposerModel: Identifiable {
         case sent(PostingResult)
         /// Closed with the text kept as the topic's draft.
         case keptDraft
-        /// Closed on an emptied text: the draft was removed.
+        /// Closed on an emptied text: the draft was removed; or a new private message, which keeps none (#2034).
         case discardedDraft
         /// Closed while the draft store refused the write: the text was not kept.
         case closedWithoutSaving
@@ -37,9 +37,10 @@ final class ReplyComposerModel: Identifiable {
     private(set) var text = ""
     /// The editor's text with an insertion the composer refused, until the editor takes the real one back (`editorText`, #437).
     var refused: RefusedInsertion?
-    /// Recipient of a new private message: the link's `dest`, editable; empty for a reply.
-    private(set) var recipient = ""
-    /// Subject of a new private message, kept in its draft; empty for a reply.
+    /// Recipient of a new private message: the link's `dest`, trimmed, read-only as legacy's (`AnswerView.swift:826-831` @ 87fe0d1c,
+    /// #2034); empty for a reply.
+    let recipient: String
+    /// Subject of a new private message, a new topic or a first post; empty for a reply.
     private(set) var subject = ""
     /// The stored draft is being read; the editor waits for it, so typing never races the restore.
     private(set) var isRestoring = false
@@ -96,9 +97,13 @@ final class ReplyComposerModel: Identifiable {
         self.autosaveDelay = autosaveDelay
         if case .reply = target { initialQuote = quote } else { initialQuote = nil }
         self.previousSource = previousSource
-        if let initialQuote { draftSource = initialQuote.source }
         prefill = nil
-        if case .newPrivateMessage(let message) = target { recipient = message.recipient }
+        recipient = if case .newPrivateMessage(let message) = target {
+            message.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            ""
+        }
+        if let initialQuote { draftSource = initialQuote.source }
     }
 
     /// A reply composer for `target`.
@@ -116,6 +121,7 @@ final class ReplyComposerModel: Identifiable {
         self.prefill = prefill
         initialQuote = nil
         previousSource = .quickReply
+        recipient = ""
         if let options = prefill.subcategories { picker.apply(options) }
         poll.apply(offers: prefill.offersPoll)
     }
@@ -128,10 +134,10 @@ final class ReplyComposerModel: Identifiable {
     /// Reads the topic's draft once; the editor shows it.
     func start() async {
         guard !hasRestored, !isRestoring else { return }
+        guard let context = target.draftContext else { return hasRestored = true } // a new private message starts empty
         isRestoring = true
         let drafts = services.drafts
         let account = services.account
-        let context = target.draftContext
         // A legacy draft the import left for this topic becomes its draft first (LOT-158): the reader's own call may not have
         // ended yet when the sheet opens.
         if case .reply(let reply) = target, let legacyDrafts = services.legacyDrafts { await legacyDrafts.resolve(reply.topic) }
@@ -184,12 +190,6 @@ final class ReplyComposerModel: Identifiable {
         guard hasSubjectField, canEdit, newSubject != subject else { return }
         subject = newSubject
         didEdit()
-    }
-
-    /// The user edited the recipient of a new private message. Not part of the draft (LOT-063 keys it, stores no field).
-    func update(recipient newRecipient: String) {
-        guard isNewMessage, canEdit, newRecipient != recipient else { return }
-        recipient = newRecipient
     }
 
     private func didEdit() {
@@ -279,8 +279,9 @@ final class ReplyComposerModel: Identifiable {
     /// Waiting matters: a save landing after the discard would bring the draft back.
     private func discardDraft() async -> Bool {
         await settleAutosave()
+        guard let context = target.draftContext else { return true }
         do {
-            try await services.drafts.discard(for: target.draftContext, account: services.account)
+            try await services.drafts.discard(for: context, account: services.account)
             return true
         } catch {
             draftWarning = Self.draftWarning(for: error)
@@ -344,12 +345,14 @@ final class ReplyComposerModel: Identifiable {
 
     /// The one write path of the draft. Blank text removes it (LOT-063 removes an empty one): a whitespace-only draft
     /// would come back in an editor that looks empty. Returns whether the write succeeded.
+    /// A new private message has no draft: nothing is written, and nothing failed.
     func persist() async -> Bool {
+        guard let context = target.draftContext else { return true }
         do {
             // An edit back to what the form served leaves no draft, so the next opening shows the message as HFR holds it.
             let keeps = differsFromPrefill
             let kept = keeps && hasSubjectField && !Self.isBlank(subject) ? subject : nil
-            try await services.drafts.save(hasText && keeps ? text : "", subject: kept, for: target.draftContext, account: services.account)
+            try await services.drafts.save(hasText && keeps ? text : "", subject: kept, for: context, account: services.account)
             draftWarning = nil
             return true
         } catch {

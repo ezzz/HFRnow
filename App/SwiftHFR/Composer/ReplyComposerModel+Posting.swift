@@ -2,7 +2,7 @@ import Foundation
 import HFRClient
 
 extension ReplyComposerModel {
-    /// A new private message: the sheet shows the recipient and subject fields.
+    /// A new private message: the sheet shows the recipient and the subject field.
     var isNewMessage: Bool {
         if case .newPrivateMessage = target { true } else { false }
     }
@@ -22,15 +22,13 @@ extension ReplyComposerModel {
 
     /// The header's title, legacy's wording @ 87fe0d1c: « Répondre » and « Édition » (`MessagesView.swift:3043-3050`), « MP à <pseudo> »
     /// or « Nouv. MP » (`:4313-4318`), « Nouv. Sujet » (`MainWindow.swift:908`). The pseudo is the one the composer was opened
-    /// for, trimmed: legacy's is fixed at opening, and its recipient is not editable.
+    /// for.
     var title: String {
         switch target {
         case .reply: return "Répondre"
         case .edit: return "Édition"
         case .newTopic: return "Nouv. Sujet"
-        case .newPrivateMessage(let message):
-            let pseudo = message.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
-            return pseudo.isEmpty ? "Nouv. MP" : "MP à \(pseudo)"
+        case .newPrivateMessage: return recipient.isEmpty ? "Nouv. MP" : "MP à \(recipient)"
         }
     }
 
@@ -47,7 +45,7 @@ extension ReplyComposerModel {
     /// (HFR's answer to one is not captured).
     var canSend: Bool {
         guard hasText, canEdit, !picker.isLoading, poll.isSendable else { return false }
-        if isNewMessage { return !Self.isBlank(recipient) && !Self.isBlank(subject) }
+        if isNewMessage { return !recipient.isEmpty && !Self.isBlank(subject) }
         // An edit changing nothing would mark the message edited and lose a leading line break HFR does not serve (`R130b`).
         if let prefill, !differsFromPrefill, picker.selected == prefill.subcategories?.preselected, poll.draft == nil { return false }
         return !hasSubjectField || !Self.isBlank(subject)
@@ -60,7 +58,8 @@ extension ReplyComposerModel {
     }
 
     /// What `persist()` keeps as the draft: some text or subject that differs from what an edit form served.
-    var keepsDraft: Bool { (hasText || !Self.isBlank(subject)) && differsFromPrefill }
+    /// Never for a new private message.
+    var keepsDraft: Bool { target.draftContext != nil && (hasText || !Self.isBlank(subject)) && differsFromPrefill }
 
     /// What the smiley picker needs: the favourites store, the account key and a fresh search (LOT-105).
     var smileyServices: SmileyPanelServices {
@@ -94,15 +93,15 @@ extension ReplyComposerModel {
         }
     }
 
-    /// The write itself, with the fields as they are now. Recipient and subject are trimmed, as legacy Swift did
-    /// (`AnswerView.swift:1474`, `MessagesView.swift:4213` @ 21173e77); a line break inside one is refused by the engine.
+    /// The write itself, with the fields as they are now. The subject is trimmed, as legacy does (`AnswerView.swift:1474` @ 87fe0d1c);
+    /// a line break inside it is refused by the engine.
     private func write() async throws(PostingError) -> PostingResult {
         switch target {
         case .reply(let reply):
             return try await services.poster.reply(text, formURL: reply.formURL)
         case .newPrivateMessage(let message):
             return try await services.poster.newPrivateMessage(
-                to: recipient.trimmingCharacters(in: .whitespacesAndNewlines),
+                to: recipient,
                 subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
                 text: text, formURL: message.formURL
             )

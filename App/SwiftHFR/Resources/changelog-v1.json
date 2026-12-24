@@ -235,11 +235,6 @@
   "summary": "Mode compact : appliqué aux listes de sujets, favoris, drapeaux et MP, avec titre sur deux lignes, une seule ligne d'infos en MP et marqueurs plus petits ; le legacy ne serrait que les favoris et les réglages."
  },
  {
-  "id": 56,
-  "section": "UX",
-  "summary": "Messages privés : nouveau MP avec destinataire modifiable et brouillon (sujet compris) par destinataire ; après l'envoi confirmé, la liste se recharge et ouvre la conversation créée si un seul fil porte ce sujet."
- },
- {
   "id": 58,
   "section": "T",
   "summary": "Stockage MP : une écriture fusionne avec la copie relue juste avant (plus d'écrasement des modifications d'un autre appareil), est relue après envoi, et n'est réussie que sur la phrase de confirmation de HFR ; l'enregistrement asynchrone n'est plus toujours signalé en échec ; le document est lu dans le formulaire d'édition (texte stocké) et le fil n'est créé qu'après une recherche complète."

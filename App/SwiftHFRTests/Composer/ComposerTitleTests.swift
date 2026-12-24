@@ -33,20 +33,9 @@ struct ComposerTitleTests {
         #expect(title(.newTopic(newTopicTarget)) == "Nouv. Sujet")
     }
 
-    /// `MessagesView.swift:4313-4318`: the pseudo trimmed, « Nouv. MP » without one (the MP list's button, `R13a`).
+    /// `MessagesView.swift:4313-4318`: the pseudo trimmed, « Nouv. MP » without one.
     @Test(arguments: [("user1", "MP à user1"), ("%20user1%20", "MP à user1"), ("", "Nouv. MP"), ("%20", "Nouv. MP")])
     func aNewMessageNamesItsRecipient(recipient: String, expected: String) throws {
         #expect(title(try newMessage(to: recipient)) == expected)
-    }
-
-    /// The title names who the composer was opened for: typing in « Destinataire » does not change it.
-    @Test func typingARecipientKeepsTheTitle() async throws {
-        let model = ReplyComposerModel(
-            composing: try newMessage(to: ""), services: ComposerFixture.services(poster: ScriptedPoster([]))
-        )
-        await model.start()
-        model.update(recipient: "user2")
-        #expect(model.recipient == "user2")
-        #expect(model.title == "Nouv. MP")
     }
 }

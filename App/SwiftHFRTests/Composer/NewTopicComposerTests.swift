@@ -173,7 +173,6 @@ struct NewTopicComposerTests {
         #expect(!model.canSend)
         model.update(subject: "Sujet")
         #expect(model.canSend)
-        model.update(recipient: "ignoré")
         #expect(model.recipient.isEmpty)
         await model.send()
         #expect(poster.calls.count == 1)

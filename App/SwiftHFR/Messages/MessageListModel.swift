@@ -30,8 +30,7 @@ final class MessageListModel: PagedList {
 
     /// Page of the last load that was asked for; a retry after a failure goes back to it.
     private(set) var requestedPage = 1
-    /// HFR's confirmation of the private message just sent (LOT-128) or of a conversation marked unread (LOT-127), shown
-    /// until dismissed.
+    /// HFR's confirmation of a conversation marked unread (LOT-127), shown until dismissed.
     private(set) var sentConfirmation: String? {
         didSet { confirmationDidChange() }
     }
@@ -204,31 +203,7 @@ final class MessageListModel: PagedList {
         return (target, false)
     }
 
-    /// The new-MP composer the page on screen links to (legacy `newTopic` on the MP list, `TopicsTableViewController.m:222-245`
-    /// with `forumNewTopicUrl` read from `md_btn_new_topic`, `ObjCTopicListParser.m:133-135` @ 21173e77); nil before a load,
-    /// logged out (no request, no page) or when the page has no such link.
-    var newMessageTarget: NewMessageTarget? {
-        loader.value?.newMessageURL.flatMap(NewMessageTarget.init(link:))
-    }
-
-    /// The new-MP sheet closed. After HFR's confirmation (`W10`: it names no thread and refreshes to the list), page 1 is
-    /// reloaded and the thread opens when exactly one row of it bears the subject sent (`R13a`, the list after `W10`, shows
-    /// the thread under that subject); otherwise the list stays. Any other close changes nothing.
-    func newMessageDidClose(_ reason: ReplyComposerModel.CloseReason, subject: String) async {
-        switch reason {
-        case .sent(let result):
-            sentConfirmation = result.message
-            await load(page: 1)
-            let sent = subject.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard loader.error == nil, let threads = loader.value?.threads else { return }
-            let matches = threads.filter { $0.summary.title == sent }
-            if matches.count == 1, let match = matches.first { selected = match }
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            break
-        }
-    }
-
-    /// Hides the confirmation of the private message just sent.
+    /// Hides the confirmation of the conversation marked unread.
     func clearSentConfirmation() {
         sentConfirmation = nil
     }

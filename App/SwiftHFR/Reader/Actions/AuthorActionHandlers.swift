@@ -63,21 +63,6 @@ struct PrivateMessageActionHandler: MessageActionHandler {
     }
 }
 
-/// What the reader says once the MP composer opened from the author menu closes (legacy: "Message privé envoyé").
-/// Pure, so the mapping is tested without a view.
-enum PrivateMessageFeedback {
-    /// The notice for `reason`, nil when the composer closed without a send to report.
-    static func text(for reason: ReplyComposerModel.CloseReason) -> String? {
-        switch reason {
-        case .sent(let result):
-            let message = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
-            return message.isEmpty ? "Message privé envoyé" : message
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            return nil
-        }
-    }
-}
-
 /// The author's state and handlers for one reader (issues #595, #652): the profile sheet, the MP composer, and the handlers to
 /// register. Blacklist and Whitelist are `PseudoListActionHandler` (LOT-118); the policy is untouched.
 @Observable
@@ -178,19 +163,24 @@ final class AuthorMenuFlow {
     }
 }
 
-/// The MP composer of the author menu (legacy's cover on an iPhone, a sheet on an iPad: `ReaderComposerPresenter`); its close reason
-/// becomes the reader's confirmation.
+/// The MP composer of the author menu and of the profile, legacy's cover (`ReaderComposerPresenter`), and legacy's toast once HFR
+/// confirmed it: « Message privé envoyé », the page left alone (`MessagesView.swift:3054-3070, 5179-5192` @ 87fe0d1c, #2034).
 struct ReaderAuthorMenuSheet: ViewModifier {
     @Bindable var flow: AuthorMenuFlow
     let model: TopicReaderModel
 
     func body(content: Content) -> some View {
-        content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in
-            guard let text = PrivateMessageFeedback.text(for: reason) else { return }
-            model.showMenuFeedback(text) // the toast announces itself
-        })
-        // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
-        // view (a fold) no longer holds, as `ReaderReplyFlow`.
-        .onChange(of: flow.newMessage != nil, initial: true) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
+        content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in model.privateMessageDidClose(reason) })
+            // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
+            // view (a fold) no longer holds, as `ReaderReplyFlow`.
+            .onChange(of: flow.newMessage != nil, initial: true) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
+    }
+}
+
+extension TopicReaderModel {
+    /// The MP composer closed: legacy's toast after a confirmed send, nothing otherwise.
+    func privateMessageDidClose(_ reason: ReplyComposerModel.CloseReason) {
+        guard case .sent = reason else { return }
+        showConfirmation("Message privé envoyé")
     }
 }

@@ -69,17 +69,6 @@ struct ConfirmationAutoDismissTests {
         #expect(reader.replyConfirmation == nil)
     }
 
-    @Test func aConfirmedMessageGoesByItselfToo() async throws {
-        let sleeper = ManualSleeper()
-        let messages = MessageListModel(source: FakePrivateMessages(), isLoggedIn: { true })
-        messages.confirmationTimer.sleep = sleeper.sleep
-        await messages.newMessageDidClose(.sent(newMessageConfirmed), subject: "Sujet")
-        #expect(messages.sentConfirmation != nil)
-        await sleeper.waitUntilAsked(1)
-        await sleeper.finish(0)
-        #expect(messages.sentConfirmation == nil)
-    }
-
     @Test func underVoiceOverTheConfirmationStaysUntilTheCross() async throws {
         let sleeper = ManualSleeper()
         let pages = FakeTopicPages { target in readerPage(page: target.page) }

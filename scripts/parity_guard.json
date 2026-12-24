@@ -1160,6 +1160,21 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2034,
+      "reason": "a new private message is legacy's (parity reset, operator 2026-12-24: legacy @ 87fe0d1c): from a message or a profile, read-only recipient, no draft, toast « Message privé envoyé » (MessagesView.swift:4308-4323, 3063-3070; AnswerView.swift:826-831); the MP list's toolbar has no « Nouveau message » (MPListView.swift:668-700)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "Nouveau message\"|\\b(newMessageDidClose|newMessageURL|PrivateMessageFeedback)\\b|update\\(recipient",
+          "files": [
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/Composer/*.swift",
+            "App/SwiftHFR/Reader/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
