@@ -205,7 +205,7 @@ final class RootModel {
                 dataSource: dataSource, forums: forums, sessionIsLoggedIn: environment.isLoggedIn,
                 topicPages: environment.topicPages, renderOptions: environment.reader.settings.renderOptions,
                 filteredPosts: environment.filteredPosts, startupSource: startup, favorites: favorites,
-                superFavorites: options, flagActions: environment.flagActions, topicFilter: topicFilter
+                flagActions: environment.flagActions, topicFilter: topicFilter
             )
         }
         // The Favoris tab opens on the list the favourites mode names (legacy default: "Drapeaux & Favoris").
@@ -215,8 +215,7 @@ final class RootModel {
             messages: Self.messageList(environment, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
                 source: environment.searchSource, topicPages: environment.topicPages,
-                renderOptions: environment.reader.settings.renderOptions, store: store,
-                flagActions: environment.flagActions, superFavorites: options
+                renderOptions: environment.reader.settings.renderOptions, store: store
             ),
             store: store, initial: initial, favoriteOptions: options, mpStorage: mpStorage, privateMessageCount: count,
             blocklistSync: Self.blocklistSync(environment, mpStorage: mpStorage),

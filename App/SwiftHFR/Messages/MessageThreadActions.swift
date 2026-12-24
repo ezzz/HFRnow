@@ -34,7 +34,7 @@ enum MessageThreadDeletionOutcome: Equatable, Sendable {
 // took any 2xx answer, no second send), and a failure says why in French.
 /// What a row of the Messages list sends for the current account (#676): « Marquer non lu » and « Supprimer ».
 struct MessageThreadActions: Sendable {
-    /// Sends the mark unread (the reader's entry uses the same).
+    /// Sends the mark unread.
     let flags: TopicFlagActions
     let deleter: any MessageThreadDeleting
 

@@ -56,8 +56,6 @@ final class TopicReaderModel {
     var menuFeedbackState = MenuFeedbackState()
     /// Clears that confirmation by itself, and never under VoiceOver (#1541).
     let menuFeedbackTimer = ConfirmationAutoDismiss()
-    /// Where "Marquer comme non lu" stands (LOT-127).
-    var markUnreadState = MarkUnreadState.idle
     /// The reply the reader asks its screen to open: set by "Répondre" and by a quote, taken by `takePendingReply()` (LOT-086).
     var pendingReply: ReplyRequest?
     /// A composer is being prepared (a quote being fetched, or an edit form, #1190): another waits for it, as legacy's

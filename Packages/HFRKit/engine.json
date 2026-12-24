@@ -268,6 +268,24 @@
       "kind": "modified",
       "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
       "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Sources/HFRClient/MPPoll/MPNotificationContent.swift",
+      "kind": "removed",
+      "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
+      "ref": "ezzz/HFRnow#2054"
+    },
+    {
+      "path": "Sources/HFRClient/MPPoll/MPNotificationPlan.swift",
+      "kind": "removed",
+      "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
+      "ref": "ezzz/HFRnow#2054"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPPoll/MPNotificationPlanTests.swift",
+      "kind": "removed",
+      "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
+      "ref": "ezzz/HFRnow#2054"
     }
   ]
 }

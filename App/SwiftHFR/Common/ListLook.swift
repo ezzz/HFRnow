@@ -56,8 +56,8 @@ struct ListRowFill: View {
     }
 }
 
-/// Sets the list's style and margins. The margins and row backgrounds are values (nil for the system's), so a change of density
-/// or palette keeps the list's identity: no reload, no lost scroll position (#1107).
+/// Sets the list's style. The row backgrounds are values (nil for the system's), so a change of palette keeps the list's identity: no
+/// reload, no lost scroll position (#1107).
 private struct ListLookModifier: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
@@ -71,7 +71,6 @@ private struct ListLookModifier: ViewModifier {
             .listStyle(.insetGrouped)
             .scrollContentBackground(legacyBackground != nil ? .hidden : .automatic)
             .background(legacyBackground ?? Color.clear)
-            .densityListMargins()
             .environment(\.listUsesLegacyPalette, legacyPalette)
     }
 }
@@ -145,7 +144,7 @@ struct ListLookRow: ViewModifier {
 }
 
 extension View {
-    /// The look of a list (#1107): the inset-grouped style and its margins. Every list of #572's definition sets it instead of its
+    /// The look of a list (#1107): the inset-grouped style. Every list of #572's definition sets it instead of its
     /// own style.
     /// `legacyPalette` is for the three lists whose legacy screen sets `AppThemePalette` (Catégories, Favoris, the category lists):
     /// in dark, their background, cards and head rows follow the brightness slider (#1846).

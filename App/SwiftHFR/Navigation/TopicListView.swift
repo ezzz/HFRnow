@@ -36,7 +36,8 @@ struct TopicListView: View {
     /// The account button after the back button of a pushed list (`MainWindow.swift:803-818` @ 87fe0d1c, #425); off on the Favoris root.
     var showsAccountMenu = false
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
-    @Environment(\.listDensity) private var density
+    @Environment(\.favoritesDensity) private var favoritesDensity
+    @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
@@ -47,6 +48,24 @@ struct TopicListView: View {
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
     @State private var labelsNow = Date.distantPast
 
+    /// « Mode compact » tightens the Favoris lists alone (`Favorites.swift:484-486` @ 87fe0d1c; `MainWindow.swift:771` is fixed, #2053).
+    private var density: ListDensity { Self.density(for: model.source, favorites: favoritesDensity) }
+
+    /// The density of the list of `source`, `favorites` being the one « Mode compact » asks for.
+    static func density(for source: TopicSource, favorites: ListDensity) -> ListDensity {
+        source.isFavoritesList ? favorites : .regular
+    }
+
+    /// The owner's selection, less the « none » the list may write when the open topic's row leaves it (`keepsSelection`, #2053).
+    private var rowSelection: Binding<TopicSummary?> {
+        Binding(
+            get: { selection },
+            set: { written in
+                if !model.keepsSelection(selection, over: written, inStack: selectionIsTransient) { selection = written }
+            }
+        )
+    }
+
     var body: some View {
         let loader = counting(.body, model.loader, title: titleVisibility)
         // Read here, in the list's body, not in the rows' lazy builders (#1510): the rows' builds read no model property, so a
@@ -54,7 +73,7 @@ struct TopicListView: View {
         let groups = model.showsRows ? model.displayedGroups : []
         let states = model.rowStates(of: groups, selection: selection, now: max(loader.loadedAt, labelsNow))
         let actions = updatedRowActions()
-        List(selection: $selection) {
+        List(selection: rowSelection) {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 if titleStyle == .largeThenInline {
@@ -104,7 +123,6 @@ struct TopicListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .listScreenFooter()
         .pagerBar(Self.isPagerShown(for: model.showsRows ? loader.value : nil, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
@@ -114,7 +132,7 @@ struct TopicListView: View {
                 // Legacy's « show all categories » button and its long-press menu (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only
                 // on the Favoris lists.
                 if let favorites = model.favorites {
-                    FavoritesAllCategoriesButton(options: favorites, page: loader.value?.favoritesPage)
+                    FavoritesAllCategoriesButton(options: favorites, page: model.displayedFavoritesPage)
                 }
                 if model.source.isForumList {
                     let target = model.newTopicTarget
@@ -142,6 +160,7 @@ struct TopicListView: View {
         .refreshable { await UserRefresh.run(model.loader, startsWithHaptic: false) { await model.refresh() } }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
+        .environment(\.listDensity, density) // read by the rows: their insets and pill
         .modifier(RowActionFailureAlert(model: model))
         .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
             model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
@@ -253,8 +272,7 @@ struct TopicListView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(group.isCollapsed ? "Déplier \(title)" : "Plier \(title)")
             }
-        }
-        .densityHeaderMargin())
+        })
     }
 }
 

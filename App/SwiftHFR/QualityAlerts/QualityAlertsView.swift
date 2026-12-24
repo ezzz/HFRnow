@@ -111,7 +111,7 @@ struct QualityAlertRow: View {
 
     private var content: some View {
         // The shared title + info line row (#1551); the alert's comment stays this row's own third line.
-        VStack(alignment: .leading, spacing: density.lineSpacing) {
+        VStack(alignment: .leading, spacing: ListRowMetrics.lineSpacing) {
             TitledInfoRow(
                 title: row.title, titleWeight: row.isNew ? .bold : .regular,
                 titleStyle: row.isNew ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary), titleTextStyle: row.titleStyle,

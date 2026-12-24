@@ -80,13 +80,6 @@ final class ForumSearchModel {
     /// Forums offered by the picker, from the forum list (Apple category already filtered, Q-7).
     private(set) var categories: [SearchCategory] = []
     let loader = ContentLoader<SearchContent>()
-    /// The flag state of the results (#869): the menu and VoiceOver actions go through the topic lists' own mechanism. Never loaded.
-    /// The search runs without cookies (`GlobalSearchFlow`, `AnonymousTransport`), so no result says whether it is already a
-    /// favourite. Results offer only the super favourite (`offersFavoriteWrites`); what a row action confirmed is kept across
-    /// searches once they do.
-    let rowFlags: TopicListModel
-    /// Whether results offer the removal; off: the favourite state of a result is unknown (#869).
-    static let offersFavoriteWrites = false
     /// Result chosen in the list, shown by the reader.
     var selected: TopicSummary? {
         didSet {
@@ -113,18 +106,12 @@ final class ForumSearchModel {
         topicPages: any TopicPageSource = UnavailableTopicPages(),
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() },
         store: (any SettingsStore)? = nil,
-        flagActions: TopicFlagActions? = nil,
-        superFavorites: FavoritesOptionsModel? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         calendar: Calendar = .current,
         haptics: HapticFeedback = .live
     ) {
         self.haptics = haptics
         self.store = store
-        rowFlags = TopicListModel(
-            source: .forum(.forum(13), title: "Recherche"), dataSource: NoListSource(), superFavorites: superFavorites,
-            flagActions: Self.offersFavoriteWrites ? flagActions : nil
-        )
         category = store?.value(for: SettingKey.searchCategory) ?? .forum(13)
         self.source = source
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
@@ -243,14 +230,4 @@ final class ForumSearchModel {
         }
         if arrived { haptics.impact(.light) }
     }
-}
-
-/// The search results are loaded by `ForumSearchModel`, never by its flag state: this source answers nothing.
-private struct NoListSource: ForumDataSource {
-    func forumList() async throws(ListLoadError) -> ForumListPage { throw .unreadable }
-    func topicList(
-        category: CategoryID, subcategory: Int?, filter: TopicListFilter, page: Int
-    ) async throws(ListLoadError) -> TopicListPage { throw .unreadable }
-    func topicList(path: String, page: Int) async throws(ListLoadError) -> TopicListPage { throw .unreadable }
-    func favorites(filter: TopicListFilter) async throws(ListLoadError) -> FavoritesPage { throw .unreadable }
 }

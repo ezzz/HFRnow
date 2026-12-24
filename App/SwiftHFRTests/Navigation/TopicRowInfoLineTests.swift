@@ -11,7 +11,7 @@ struct TopicRowInfoLineTests {
     ) -> TopicSummary {
         TopicSummary(
             title: "t", path: "/p", repliesCount: 40, pageCount: pages, lastPost: last, starterOrInterlocutors: starter,
-            flag: flag, flagPath: flag == nil ? nil : "/f", currentPage: current, isPoll: poll
+            flag: flag, flagPath: flag == nil ? nil : "/f", currentPage: current, readState: .unread, isPoll: poll
         )
     }
 
@@ -46,6 +46,9 @@ struct TopicRowInfoLineTests {
         #expect(TopicRowInfoLine.leading(topic(pages: 5, flag: .blue, current: 2), showsFlag: false) == "5 pages")
         #expect(TopicRowInfoLine.leading(topic(pages: 1)) == "1 page")
         #expect(TopicRowInfoLine.leading(topic(pages: 3, poll: true)) == "3 pages \u{2263}")
+        var read = topic(pages: 237)
+        read.readState = .read
+        #expect(TopicRowInfoLine.leading(read, showsFlag: false) == "⚑ 237 / 237", "read when the page loaded (#2053)")
     }
 
     @Test("Trailing: the last poster, never the starter, and nothing without a dated last post")

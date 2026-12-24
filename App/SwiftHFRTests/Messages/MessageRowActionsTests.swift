@@ -63,9 +63,23 @@ struct MessageRowActionsTests {
         let writer = FakeFlagWriter()
         let actions = MessageThreadActions(flags: TopicFlagActions(writer: writer), deleter: FakeThreadDeleter())
         _ = await actions.markUnread(thread)
-        let conversation = try LiveTopicPageSourceTests.readerPage(of: "RA1-mp-thread-after-create.html")
-        let link = try #require(conversation.markUnreadURL)
+        let conversation = try #require(
+            String(data: try LiveTopicPageSourceTests.capture("RA1-mp-thread-after-create.html"), encoding: .utf8)
+        )
+        let metadata = try TopicPageMetadataParser.parse(
+            html: conversation, pageURL: "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=prive&post=3207033&page=1"
+        )
+        let link = try #require(metadata.markUnreadURL)
         #expect(writer.markedUnread == [link])
+    }
+
+    /// The live writer takes `TopicFlagFlow.markUnread`'s path: a session that never logged in stops at the session gate, which needs
+    /// no request.
+    @Test func theLiveWriterStopsAtTheSessionCheckWithoutARequest() async throws {
+        let actions = TopicFlagActions(writer: LiveTopicFlagWriter(session: HFRSession()))
+        let link = try #require(URL(string: "https://forum.hardware.fr/user/nonlu.php?config=hfr.inc&cat=prive&post=3207033&page=1"))
+        let expected = TopicFlagActions.reason(for: .sessionNotConfirmed(.expired(.noIdentityCookie)))
+        #expect(await actions.markUnread(link: link) == .failed(expected))
     }
 
     @Test func thePageIsTheTitleLinksAsLegacy() {
@@ -270,4 +284,9 @@ final class FakeThreadDeleter: MessageThreadDeleting, @unchecked Sendable {
             refreshURL: url("https://forum.hardware.fr/forum1.php?config=hfr.inc&cat=prive&page=1")
         )
     }
+}
+
+/// The writes of the rows' menus, scripted: HFR confirms each one.
+func scriptedThreadActions() -> MessageThreadActions {
+    MessageThreadActions(flags: TopicFlagActions(writer: FakeFlagWriter()), deleter: FakeThreadDeleter())
 }

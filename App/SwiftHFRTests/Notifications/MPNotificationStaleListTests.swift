@@ -1,5 +1,4 @@
 import Foundation
-import HFRClient
 import HFRModels
 import HFRStorage
 @testable import SwiftHFR
@@ -11,7 +10,6 @@ struct MPNotificationStaleListTests {
     /// A list loaded, then a background check that ran while the app was suspended.
     private struct Setup {
         let messages: MessageListModel
-        let source: FakePrivateMessages
         let check: MPBackgroundCheck
         let delivery: FakeMPDelivery
         let ledger: NotificationLedgerStore
@@ -32,11 +30,12 @@ struct MPNotificationStaleListTests {
         let messages = MessageListModel(
             source: source, isLoggedIn: { true },
             ledgerSeen: { await MPNotificationLedger.recordSeen($0, account: "fakeuser", store: ledger) },
-            ledgerThread: { await MPNotificationLedger.recordThread($0, unread: $1, account: "fakeuser", store: ledger) }
+            ledgerThread: { await MPNotificationLedger.recordThread($0, unread: $1, account: "fakeuser", store: ledger) },
+            threadActions: scriptedThreadActions()
         )
         await messages.onAppear()
         _ = await check.run(now: start.addingTimeInterval(1800)) // the check that ran while the app was suspended
-        return Setup(messages: messages, source: source, check: check, delivery: delivery, ledger: ledger, start: start)
+        return Setup(messages: messages, check: check, delivery: delivery, ledger: ledger, start: start)
     }
 
     /// The thread numbers of the ledger once the unstructured task of a read has reached it.
@@ -60,11 +59,11 @@ struct MPNotificationStaleListTests {
                 MPForumReading(count: 1, page: PrivateMessageListPage(threads: [twelve]))
             ]
         )
-        #expect(await setup.delivery.delivered.map(\.topic) == [12])
+        #expect(await setup.delivery.announcements == 1)
         setup.messages.markOpened(ten, page: 1, of: 1)
         #expect(await unreadThreads(setup.ledger, expecting: [12]) == [12])
         _ = await setup.check.run(now: setup.start.addingTimeInterval(3600))
-        #expect(await setup.delivery.delivered.map(\.topic) == [12]) // not notified a second time
+        #expect(await setup.delivery.announcements == 1) // not announced a second time
     }
 
     @Test("Opening a conversation the stale list shows read still makes its next reply news (#1006 b)")
@@ -79,12 +78,28 @@ struct MPNotificationStaleListTests {
                 MPForumReading(count: 2, page: PrivateMessageListPage(threads: [ten, eleven]))
             ]
         )
-        #expect(await setup.delivery.delivered.map(\.topic) == [11])
+        #expect(await setup.delivery.announcements == 1)
         setup.messages.markOpened(messageThread(11), page: 1, of: 1)
         #expect(await unreadThreads(setup.ledger, expecting: [10]) == [10])
         // The member read it, the other party replied: HFR lists it unread again.
         _ = await setup.check.run(now: setup.start.addingTimeInterval(3600))
-        #expect(await setup.delivery.delivered.map(\.topic) == [11, 11])
+        #expect(await setup.delivery.announcements == 2)
+    }
+
+    /// The list the app shows says what page 1 holds too: an announced conversation it no longer lists stays known (#2054).
+    @Test("A list shown without a conversation still unread keeps it in the ledger; one it shows read leaves it")
+    func aListShownInTheAppKeepsTheConversationsOffPageOne() async {
+        let ledger = NotificationLedgerStore(persistence: InMemorySmallStorePersistence())
+        let announced = MPNotificationLedger.seenSummary(of: mpPage(unread: [5, 9]))
+        await MPNotificationLedger.recordSeen(announced, account: "fakeuser", store: ledger)
+        let source = FakePrivateMessages()
+        source.handler = { _ in mpPage(unread: [6], read: [9]) }
+        let messages = MessageListModel(
+            source: source, isLoggedIn: { true },
+            ledgerSeen: { await MPNotificationLedger.recordSeen($0, account: "fakeuser", store: ledger) }
+        )
+        await messages.onAppear()
+        #expect(await ledger.ledger(for: "fakeuser").unreadThreads == [5, 6])
     }
 
     @Test("Marking a conversation unread from a stale list adds it alone and keeps what the check recorded (#1006)")
@@ -98,12 +113,7 @@ struct MPNotificationStaleListTests {
                 MPForumReading(count: 2, page: PrivateMessageListPage(threads: [ten, twelve]))
             ]
         )
-        // HFR confirmed the write; the reload that follows fails, so the ledger holds only what the write itself recorded.
-        setup.source.handler = { _ async throws(ListLoadError) -> PrivateMessageListPage in throw .other }
-        let reader = TopicReaderModel(
-            target: ReaderTarget(source: .topic(TopicID(category: .privateMessages, topic: 11))), title: "", source: FakeTopicPages()
-        )
-        await setup.messages.markUnreadEnded(messageThread(11), in: reader, .done("Sujet marqué comme non lu"))
+        await setup.messages.markUnread(messageThread(11))
         #expect(await setup.ledger.ledger(for: "fakeuser").unreadThreads == [10, 11, 12])
     }
 }

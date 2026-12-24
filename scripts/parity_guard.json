@@ -1384,6 +1384,66 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2053,
+      "reason": "the lists' own rules where legacy @ 87fe0d1c has another (operator, 2026-12-24): a « Super favoris » section (legacy tints the row in its category, `Favorites.swift:687-715, 1134`), the super favourite outside Favoris and « Retirer des favoris » (`MainWindow.swift:640-656`, `ForumSearchView.swift:346-358`), titles cut to two or three lines (`Common.swift:3625-3627`), « Mode compact » beyond Favoris and Réglages (`Favorites.swift:195-217`, `AppSettingsView.swift:597`)",
+      "paths": [
+        "App/SwiftHFRTests/Search/SearchFlagSwipeTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "superFavoritesSectionID|\"super-favorites\"|superFavoriteOptions|\\bisMarkedSuperFavorite\\b|title: \"Super favoris\"|(Ajouter aux|Retirer des) super favoris\"|removeFlagTitle",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\"Retirer des favoris\"",
+          "files": [
+            "App/SwiftHFR/Navigation/*.swift",
+            "App/SwiftHFR/Search/*.swift"
+          ]
+        },
+        {
+          "regex": "\\btitleLineLimit\\b|\\btitleLines\\b|densityListMargins|\\bouterMargin\\b|\\browSideInset\\b|minimumRowHeight",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2054,
+      "reason": "Messages as legacy @ 87fe0d1c (operator, 2026-12-24): page 1 only (`Classes/ObjCMPTopicsLoaderWorker.m:7-17`), no « Marquer comme non lu » in an open MP (`MessagesView.swift:5575-5607`), the grey silhouette (`MPListView.swift:929-935`), one general notification that names nothing and opens the list (`MPBackgroundService.swift:98-101, 140-160`)",
+      "paths": [
+        "App/SwiftHFR/Messages/ReaderMarkUnreadFlow.swift",
+        "Packages/HFRKit/Sources/HFRClient/MPPoll/MPNotificationPlan.swift",
+        "Packages/HFRKit/Sources/HFRClient/MPPoll/MPNotificationContent.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "pagerBar\\(|PagedList|PagerToolbar|Monogram\\(",
+          "files": [
+            "App/SwiftHFR/Messages/MessageList*.swift",
+            "App/SwiftHFR/Messages/MessageAvatarView.swift",
+            "App/SwiftHFR/Messages/MessageRowView.swift"
+          ]
+        },
+        {
+          "regex": "Marquer comme non lu\"|markUnreadEnded|onMarkUnread|offersMarkUnread: Bool",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "MPNotificationPlan|MPNotificationContent|mpTopic|hiddenPreviewsBodyPlaceholder",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

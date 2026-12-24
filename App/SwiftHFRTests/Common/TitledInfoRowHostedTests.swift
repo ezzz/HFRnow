@@ -1,4 +1,3 @@
-import HFRStorage
 import SwiftUI
 @testable import SwiftHFR
 import Testing
@@ -7,8 +6,8 @@ import UIKit
 @MainActor
 private final class InfoRowSizeBox { var size: CGSize = .zero }
 
-/// #1551: `TitledInfoRow` laid out for real: the density's compact and regular heights, and the stacking of the two sides at an
-/// accessibility size (#1439). Each check compares two rows that differ only by the setting under test.
+/// #1551: `TitledInfoRow` laid out for real: the whole title at every size (#2053), and the stacking of the two sides at an accessibility
+/// size (#1439). Each check compares two rows that differ only by the setting under test.
 @MainActor
 @Suite(.serialized)
 struct TitledInfoRowHostedTests {
@@ -17,20 +16,19 @@ struct TitledInfoRowHostedTests {
     private static let info = RowInfo(leading: "⚑ 12 / 12", trailing: "un posteur au pseudo assez long - 3 min")
 
     private func height(
-        density: ListDensity = .regular, size: DynamicTypeSize = .large, info: RowInfo = Self.info
+        size: DynamicTypeSize = .large, info: RowInfo = Self.info
     ) async throws -> CGFloat {
-        try await height(of: TitledInfoRow(title: Self.title, info: info), density: density, size: size)
+        try await height(of: TitledInfoRow(title: Self.title, info: info), size: size)
     }
 
     /// The height of `row` laid out 402 pt wide.
-    private func height(of row: some View, density: ListDensity = .regular, size: DynamicTypeSize = .large) async throws -> CGFloat {
+    private func height(of row: some View, size: DynamicTypeSize = .large) async throws -> CGFloat {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let box = InfoRowSizeBox()
         let view = row
             .frame(width: Self.width, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGSize.self, of: \.size) { box.size = $0 }
-            .environment(\.listDensity, density)
             .environment(\.dynamicTypeSize, size)
             .frame(maxHeight: .infinity, alignment: .top)
         let window = UIWindow(windowScene: scene)
@@ -45,11 +43,26 @@ struct TitledInfoRowHostedTests {
         return box.size.height
     }
 
-    /// Compact rows take the footnote title, the caption line and no line spacing: shorter than regular ones.
-    @Test func aCompactRowIsShorterThanARegularOne() async throws {
-        let regular = try await height(density: .regular)
-        let compact = try await height(density: .compact)
-        #expect(regular > 0 && compact > 0 && compact < regular, "regular \(regular), compact \(compact)")
+    /// A title far longer than three lines is drawn whole at every text size (`Common.swift:3625-3627` @ 87fe0d1c, #2053): the row is as
+    /// tall as the same title laid out alone in the width the count leaves it, plus the info line; the count keeps its one line.
+    @Test(arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3, .accessibility5])
+    func aLongTitleIsShownWholeBesideItsCount(size: DynamicTypeSize) async throws {
+        let long = Array(repeating: "Un titre de sujet vraiment très long", count: 8).joined(separator: " ")
+        func row(_ title: String) -> some View {
+            TitledInfoRow(
+                title: title, info: Self.info, lead: { EmptyView() }, badge: { UnreadPagesCapsule(text: "237", isVisited: false) }
+            )
+        }
+        func text(_ title: String) -> some View {
+            Text(title).scaledFont(base: ListRowMetrics.titleBaseSize, relativeTo: ListRowMetrics.titleSizeStyle)
+        }
+        let longRow = try await height(of: row(long), size: size), shortRow = try await height(of: row(Self.title), size: size)
+        let longText = try await height(of: text(long), size: size), shortText = try await height(of: text(Self.title), size: size)
+        let added = longRow - shortRow, needed = longText - shortText
+        let line = try await height(of: text("Un"), size: size)
+        #expect(needed > line * 2, "the case needs more than three lines: \(needed) / \(line)")
+        // Half a line of tolerance: the capsule may be a little taller than a one-line title.
+        #expect(added >= needed - line / 2, "the title is cut: \(added) pt added, the whole title needs \(needed)")
     }
 
     /// At an accessibility size the two sides are stacked: the row with both sides is taller than the one with the left side
@@ -72,28 +85,13 @@ struct TitledInfoRowHostedTests {
         #expect(withInfo > without, "with \(withInfo), without \(without)")
     }
 
-    // MARK: The callers that did not follow the density before
+    // MARK: The callers
 
-    /// A bookmark row follows « Mode compact » and stacks its two sides at an accessibility size (the row had neither).
-    @Test func aBookmarkRowFollowsTheDensityAndStacks() async throws {
+    /// A bookmark row stacks its two sides at an accessibility size.
+    @Test func aBookmarkRowStacks() async throws {
         let row = BookmarkRow(bookmark: sampleBookmark())
-        let regular = try await height(of: row, density: .regular)
-        let compact = try await height(of: row, density: .compact)
-        #expect(compact > 0 && compact < regular, "regular \(regular), compact \(compact)")
         let large = try await height(of: row)
         let stacked = try await height(of: row, size: .accessibility3)
-        #expect(stacked > large * 2, "large \(large), accessibility3 \(stacked)")
-    }
-
-    /// An alert row follows « Mode compact » too.
-    @Test func anAlertRowFollowsTheDensity() async throws {
-        let model = QualityAlertsTestSupport.model(
-            source: FakeQualityAlertsSource(items: try QualityAlertsTestSupport.capturedItems()), store: InMemorySettingsStore()
-        )
-        await model.load()
-        let alert = try #require(model.rows.first)
-        let regular = try await height(of: QualityAlertRow(row: alert, now: .now) {}, density: .regular)
-        let compact = try await height(of: QualityAlertRow(row: alert, now: .now) {}, density: .compact)
-        #expect(compact > 0 && compact < regular, "regular \(regular), compact \(compact)")
+        #expect(large > 0 && stacked > large * 2, "large \(large), accessibility3 \(stacked)")
     }
 }

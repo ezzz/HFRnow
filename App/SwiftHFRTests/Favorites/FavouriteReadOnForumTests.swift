@@ -25,12 +25,12 @@ extension TopicRowActionsTests {
         let (model, _) = await favoritesList(rows, writer: writer, source: source)
         let topic = try #require(model.displayedGroups.flatMap(\.topics).first { model.canMarkRead($0) })
         let request = try #require(model.markRead(topic))
-        #expect(model.isMarkedRead(topic), "the row changes at once, before the answer")
+        #expect(!model.displayedGroups.flatMap(\.topics).contains(topic), "the row leaves at once, before the answer")
         await request.value
         #expect(writer.readPages.map(\.absoluteString) == [Self.forum + topic.lastPagePath])
         #expect(topic.lastPagePath.contains("page=\(topic.pageCount)&"))
         #expect(writer.removed.isEmpty && writer.added.isEmpty && writer.markedUnread.isEmpty)
-        #expect(model.markRead(topic) == nil, "a row already marked sends nothing again")
+        #expect(model.markRead(topic) == nil, "a row that left sends nothing again")
         #expect(writer.readPages.count == 1)
         #expect(model.actionFailure == nil)
     }

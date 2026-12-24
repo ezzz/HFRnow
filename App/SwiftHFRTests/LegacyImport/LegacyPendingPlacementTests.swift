@@ -40,7 +40,8 @@ struct LegacyPendingPlacementTests {
         let model = TopicListModel(source: .favorites, dataSource: favoritesSource(), favorites: options)
         await model.loadIfNeeded()
         #expect(options.superFavorites == [TopicID(category: .forum(1), topic: 7), TopicID(category: .forum(2), topic: 7)])
-        #expect(model.displayedGroups.first?.id == "super-favorites")
+        #expect(model.displayedGroups.map(\.id) == ["cat:1", "cat:2"])
+        #expect(model.isSuperFavorite(favoriteTopic(7, category: 2)) && !model.isSuperFavorite(favoriteTopic(8, category: 1)))
         // A number the list does not show waits for a later load.
         #expect(await pending.pendingSuperFavorites(for: "user1") == [99])
     }

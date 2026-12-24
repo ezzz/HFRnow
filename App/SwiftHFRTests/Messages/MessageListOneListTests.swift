@@ -3,24 +3,15 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-private func pageOf(_ threads: [PrivateMessageThread], page: Int, last: Int) -> PrivateMessageListPage {
-    PrivateMessageListPage(
-        threads: threads,
-        navigation: PageNavigation(
-            current: page, last: last, nextPath: page < last ? "/next" : nil, previousPath: page > 1 ? "/prev" : nil
-        )
-    )
-}
-
 // The suite limit is a backstop for a hang only: on a loaded simulator it measures the shared main-actor queue (#366).
-/// The Messages list is one list, as legacy's `MPListView` @ 87fe0d1c: no « Tous / MP / MP multiples » switch, no search
-/// past the page asked for (#1937).
+/// The Messages list is one list, as legacy's `MPListView` @ 87fe0d1c: no « Tous / MP / MP multiples » switch
+/// (#1937).
 @MainActor @Suite(.timeLimit(.minutes(5)))
 struct MessageListOneListTests {
     @Test func everyRowOfThePageShowsInPageOrder() async {
         let source = FakePrivateMessages()
-        source.handler = { page in
-            pageOf([messageThread(1, group: true), messageThread(2), messageThread(3, group: true)], page: page, last: 1)
+        source.handler = { _ in
+            PrivateMessageListPage(threads: [messageThread(1, group: true), messageThread(2), messageThread(3, group: true)])
         }
         let model = MessageListModel(source: source, isLoggedIn: { true })
         await model.onAppear()
@@ -29,16 +20,14 @@ struct MessageListOneListTests {
         #expect(source.requests == [1])
     }
 
-    @Test func everyMoveLoadsExactlyThePageAskedFor() async {
-        let source = FakePrivateMessages()
-        source.handler = { page in pageOf(page == 1 ? [messageThread(1)] : [], page: page, last: 4) }
-        let model = MessageListModel(source: source, isLoggedIn: { true })
-        await model.onAppear()
-        await model.goToNextPage()
-        // Page 2 is empty: it is shown as it is, nothing is searched past it.
-        #expect(source.requests == [1, 2])
-        #expect(model.currentPage == 2 && model.visibleThreads.isEmpty)
-        await model.perform(.next)
-        #expect(source.requests == [1, 2, 3])
+    /// No pager over or under the list (`MPListView.swift:579-624` @ 87fe0d1c, #2054).
+    @Test func theListHasNoPager() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Messages")
+        for file in ["MessageListView.swift", "MessageListModel.swift"] {
+            let text = try String(contentsOf: url.appending(path: file), encoding: .utf8)
+            #expect(!text.contains("pagerBar(") && !text.contains("PagedList") && !text.contains("PagerToolbar"), "\(file)")
+        }
     }
 }

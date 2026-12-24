@@ -68,6 +68,11 @@ struct TopicRowActionsTests {
         #expect(model.canMarkRead(flagged) && model.canRemoveFlag(flagged))
         // Legacy `topicHasFlag` also accepts a flag link alone (an unknown flag image).
         #expect(model.canMarkRead(linkOnly) && model.canRemoveFlag(linkOnly))
+        // Read or not, marked or not (`MainWindow.swift:641-650, 752-760` @ 87fe0d1c, #2053).
+        let read = flaggedTopic(4, read: .read)
+        #expect(model.canMarkRead(read))
+        model.markRead(flagged)
+        #expect(model.canMarkRead(flagged) && titles(model).contains("Sujet 2"), "a forum row stays")
     }
 
     /// A reload that left before the removal brings HFR's page from before it: the row must not come back flagged.
@@ -224,9 +229,9 @@ struct TopicRowActionsTests {
         #expect(titles(model).isEmpty)
     }
 
-    /// #1162: the context menu hides "Supprimer" while the removal runs (the swipe button keeps its disabled state) and shows it
-    /// again after; "Filtrer les posts" stays offered on the flags list and is hidden only while a filter run is busy.
-    @Test(.timeLimit(.minutes(1))) func theContextMenuHidesWhatCannotRunInsteadOfDimmingIt() async {
+    /// The menu keeps « Supprimer » while the removal runs, disabled, as the swipe (`Favorites.swift:1161-1166`, `MainWindow.swift:651-656`
+    /// @ 87fe0d1c, #2053).
+    @Test(.timeLimit(.minutes(1))) func theRemovalStaysOfferedAndDisabledWhileItRuns() async {
         let writer = FakeFlagWriter()
         let gate = AsyncGate()
         writer.removeHandler = { topic in
@@ -235,11 +240,10 @@ struct TopicRowActionsTests {
         }
         let topic = flaggedTopic(1)
         let (model, _) = await favoritesList([topic], writer: writer)
-        #expect(model.menuOffersRemove(topic))
+        #expect(model.flagState(topic).canRemove && !model.flagState(topic).isRemoving)
         let removal = Task { await model.removeFlag(topic) }
         while writer.removed.isEmpty { await Task.yield() }
-        #expect(model.canRemoveFlag(topic), "the swipe button is still built, dimmed")
-        #expect(!model.menuOffersRemove(topic), "the menu entry is gone while it runs")
+        #expect(model.flagState(topic).canRemove && model.flagState(topic).isRemoving)
         await gate.open()
         await removal.value
         #expect(model.menuOffersFilter(flaggedTopic(2), filterIsBusy: false), "offered on Drapeaux & Favoris too (#1709)")

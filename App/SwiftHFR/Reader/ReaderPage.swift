@@ -28,9 +28,6 @@ struct ReaderPage: Equatable, Sendable {
     /// not one it handles (a poll that cannot be read never fails the page). Holds the voting form's hidden fields, token
     /// included: only `PollVoteFlow` reads them.
     var poll: Poll?
-    /// The private conversation's `nonlu.php` link (LOT-058, `https` on the forum, the page's own header link, never a member's);
-    /// nil on a topic page. A state-changing GET: only `TopicFlagActions.markUnread` follows it.
-    var markUnreadURL: URL?
     /// HFR served the page to a logged-in member: the in-topic search form's `hash_check` is non-empty (`R21`, `R122a`), empty
     /// on an anonymous page (`R20`, `R31`), an expired session's included. Only the flag is kept, never the token (#1650).
     var servedLoggedIn = false

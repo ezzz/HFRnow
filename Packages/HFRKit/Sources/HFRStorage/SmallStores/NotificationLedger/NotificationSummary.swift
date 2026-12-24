@@ -10,6 +10,9 @@ public struct NotificationSummary: Sendable, Hashable {
     public var unreadPrivateMessages: Int?
     /// The topic numbers of the unread private conversations, when the check read the list.
     public var unreadThreads: Set<Int>?
+    /// Every conversation the list read holds, read ones included; nil when unknown. A recorded unread conversation that is not in it is
+    /// off page 1, not read: it stays recorded (#2054).
+    public var listedThreads: Set<Int>?
     /// For the unread conversations, their reply count and last-post date as the list row prints them (#571): a reply in
     /// a conversation that is already unread moves only these (HFR-PROTOCOL §6c LOT-140, `R336`-`R338`). Marks of a
     /// conversation not in `unreadThreads` are ignored; nil when the check has none (the set alone is then compared).
@@ -21,10 +24,11 @@ public struct NotificationSummary: Sendable, Hashable {
     public var flaggedTopics: [FlaggedTopicStamp]?
 
     /// Creates a summary; leave a part nil when the check learned nothing about it.
-    public init(unreadPrivateMessages: Int? = nil, unreadThreads: Set<Int>? = nil,
+    public init(unreadPrivateMessages: Int? = nil, unreadThreads: Set<Int>? = nil, listedThreads: Set<Int>? = nil,
                 unreadThreadMarks: [UnreadThreadMark]? = nil, flaggedTopics: [FlaggedTopicStamp]? = nil) {
         self.unreadPrivateMessages = unreadPrivateMessages
         self.unreadThreads = unreadThreads
+        self.listedThreads = listedThreads
         self.unreadThreadMarks = unreadThreadMarks
         self.flaggedTopics = flaggedTopics
     }

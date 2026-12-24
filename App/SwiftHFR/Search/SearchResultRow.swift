@@ -2,7 +2,7 @@ import HFRModels
 import SwiftUI
 
 // Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchTopicRow, :288-360) @ 87fe0d1c. Differences: the title and the footer are the
-// lists' `TitledInfoRow` (text sizes from the density, two title lines, the footer stacked at accessibility sizes); VoiceOver says
+// lists' `TitledInfoRow` (the lists' text sizes, the footer stacked at accessibility sizes); VoiceOver says
 // « Non lu », as in the other lists. The title needs no cleaning: the parser reads the title link alone (LOT-022). GAP-131.
 /// What a search result says, as pure rules (#1716).
 struct SearchResultLines: Equatable {
@@ -50,7 +50,7 @@ struct SearchResultRow: View {
         return Button(action: open) {
             TitledInfoRow(
                 title: topic.displayTitle, titleWeight: lines.isVisited ? .regular : .semibold,
-                titleStyle: AnyShapeStyle(lines.isVisited ? .secondary : .primary), titleLines: 2,
+                titleStyle: AnyShapeStyle(lines.isVisited ? .secondary : .primary),
                 info: lines.info, stacksLead: false,
                 lead: {
                     if topic.isSticky { PinnedTopicIcon() }

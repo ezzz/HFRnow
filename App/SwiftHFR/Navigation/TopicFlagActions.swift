@@ -56,7 +56,7 @@ enum TopicFlagOutcome: Equatable, Sendable {
 // through LOT-051 (a session check first, success only on HFR's own sentence, a write that may have left is reported, never
 // resent), and every failure says why in French instead of legacy's English-tinted texts or "Favori mis à jour" on any answer.
 /// The flag actions of the current account (LOT-125): "Supprimer" on a list row, "Favoris" in the message menu (LOT-087) and
-/// "Marquer comme non lu" on a private conversation (LOT-127).
+/// « Marquer non lu » on a conversation's row (#676).
 struct TopicFlagActions: Sendable {
     let writer: any TopicFlagWriting
 

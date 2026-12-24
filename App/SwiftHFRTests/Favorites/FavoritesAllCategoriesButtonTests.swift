@@ -63,7 +63,7 @@ struct FavoritesAllCategoriesButtonTests {
     /// The long-press « Tout replier » folds every section holding a row, read or not, as legacy's `collapsibleSectionIDs`
     /// (`Favorites.swift:596` @ 87fe0d1c).
     @Test func foldAllTouchesEverySectionWithARow() {
-        #expect(FavoritesPresentation.collapsibleSectionIDs(of: page(), superFavorites: []) == ["cat:1", "cat:2", "cat:3"])
+        #expect(FavoritesPresentation.collapsibleSectionIDs(of: page()) == ["cat:1", "cat:2", "cat:3"])
         let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
         #expect(options.hasCollapsibleSections(in: page()))
         #expect(options.canCollapseMore(in: page()))

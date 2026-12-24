@@ -43,9 +43,9 @@ enum ReaderCover: Hashable, Sendable {
 
 extension TopicReaderModel {
     /// Something is being written or sent from this reader, or a sheet over it may hold typed text: a composer open or being prepared,
-    /// an action of a message menu, a delete, an alert, a bookmark, a vote, « Marquer comme non lu ».
+    /// an action of a message menu, a delete, an alert, a bookmark, a vote.
     private var isWriting: Bool {
-        !composerSlotIsFree || !covers.isEmpty || isPerformingAction || isVoting || markUnreadState == .sending
+        !composerSlotIsFree || !covers.isEmpty || isPerformingAction || isVoting
             || composerProbes.values.contains { $0() }
     }
 

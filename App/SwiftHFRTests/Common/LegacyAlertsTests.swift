@@ -46,7 +46,7 @@ struct LegacyAlertsTests {
     @Test(arguments: [
         ("Settings/PseudoListEditorView.swift", ".alert(AlertTitles.error"), ("Settings/AppIconPickerRow.swift", "AlertTitles.error"),
         ("Navigation/TopicListView+FlagButtons.swift", "AlertTitles.actionFailed"),
-        ("Messages/MessageRowMenu.swift", "AlertTitles.actionFailed"), ("Messages/MessageListView.swift", "AlertTitles.actionFailed")
+        ("Messages/MessageRowMenu.swift", "AlertTitles.actionFailed")
     ])
     func theErrorAlertsHaveLegacysTitle(file: String, title: String) throws {
         #expect(try source(file).contains(title), "\(file)")

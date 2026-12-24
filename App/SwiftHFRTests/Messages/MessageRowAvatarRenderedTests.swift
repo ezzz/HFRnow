@@ -6,10 +6,9 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1465: the avatar of an MP row is drawn, not a bare disc. A foreground style given as primary and secondary only once made
-/// every deeper level (`.quaternary`, `.tertiary`) the same colour: the group icon (`.secondary` on a `.quaternary` disc) vanished on
-/// the disc. Rendered under the app's theme, light and dark, the icon and the monogram stand out from the disc. Invented pseudos
-/// only; with `AVATAR_SHOT_DIR` set it also writes each render as a PNG.
+/// The avatar of an MP row is drawn, not a bare disc (#1465): legacy's group picture and grey silhouette (#2054) are in the asset catalog
+/// for light and dark, and stand out from their ground. Invented pseudos only; with `AVATAR_SHOT_DIR` set it also writes each render as
+/// a PNG.
 @MainActor
 @Suite(.serialized)
 struct MessageRowAvatarRenderedTests {
@@ -30,7 +29,7 @@ struct MessageRowAvatarRenderedTests {
         }
     }
 
-    /// The luminance spread (0...255) inside the disc's centre: a bare disc has none, an icon or initials have a lot.
+    /// The luminance spread (0...255) inside the disc's centre: a bare disc has none, a picture has a lot.
     private func spread(dark: Bool, pseudo: String?, isGroup: Bool) async throws -> Int {
         let model = ThemeSettingsModel(store: InMemorySettingsStore())
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
@@ -79,9 +78,21 @@ struct MessageRowAvatarRenderedTests {
         #expect(spread >= 30, "dark=\(dark): spread \(spread)")
     }
 
-    @Test("A one-to-one row without a cached avatar shows its monogram, light and dark", arguments: [false, true])
-    func monogramIsVisible(dark: Bool) async throws {
+    @Test("A one-to-one row without a cached avatar shows the grey silhouette, light and dark", arguments: [false, true])
+    func silhouetteIsVisible(dark: Bool) async throws {
         let spread = try await spread(dark: dark, pseudo: "user1", isGroup: false)
         #expect(spread >= 30, "dark=\(dark): spread \(spread)")
+        // Legacy's own picture, not a drawing: `avatar_male_gray_on_light_48x48`, `…_on_dark_…` (`MPListView.swift:932-935` @ 87fe0d1c).
+        #expect(MessageAvatarView.placeholder(isGroup: false) == "MPSilhouette")
+        #expect(MessageAvatarView.placeholder(isGroup: true) == "MPGroup")
+    }
+
+    @Test("Legacy's pictures have a light and a dark version", arguments: ["MPSilhouette", "MPGroup"])
+    func bothVersionsAreInTheCatalog(name: String) throws {
+        func data(_ style: UIUserInterfaceStyle) throws -> Data {
+            let image = try #require(UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style)))
+            return try #require(image.pngData())
+        }
+        #expect(try data(.light) != data(.dark))
     }
 }

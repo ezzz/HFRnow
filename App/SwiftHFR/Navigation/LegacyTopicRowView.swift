@@ -44,10 +44,9 @@ struct LegacyTopicRowView: View {
     }
 
     var body: some View {
-        // The shared title + info line row (#1551). The pin and lock stay before the title at every size (`stacksLead: false`), the
-        // title keeps its fixed two lines (`titleLines`: a density difference awaiting the operator, #1551).
+        // The shared title + info line row (#1551). The pin and lock stay before the title at every size (`stacksLead: false`).
         TitledInfoRow(
-            title: topic.displayTitle, titleWeight: Self.titleWeight(for: topic, markedRead: markedRead), titleLines: 2,
+            title: topic.displayTitle, titleWeight: Self.titleWeight(for: topic, markedRead: markedRead),
             info: RowInfo(
                 leading: TopicRowInfoLine.leading(topic, showsFlag: showsFlag),
                 leadingSpoken: TopicRowInfoLine.spokenLeading(topic, showsFlag: showsFlag),
@@ -59,7 +58,7 @@ struct LegacyTopicRowView: View {
                 if topic.isClosed { ClosedTopicIcon() }
             },
             badge: {
-                if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {
+                if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag) {
                     UnreadPagesCapsule(text: "\(pages)", isVisited: Self.titleWeight(for: topic, markedRead: markedRead) == .regular)
                         .accessibilityLabel(TopicRowCues.unreadPagesLabel(pages))
                 }

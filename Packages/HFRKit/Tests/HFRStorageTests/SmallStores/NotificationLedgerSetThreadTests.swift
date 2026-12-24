@@ -34,6 +34,33 @@ import Testing
         #expect(ledger.diff(summary: reply).newThreads == [7])
     }
 
+    /// #2054: a conversation pushed off page 1 is not read. It stays recorded with its mark while the count leaves room for it.
+    @Test func aConversationOffTheListStaysRecordedWhileTheCountLeavesRoomForIt() {
+        func recorded(count: Int?, listed: Set<Int>?) -> NotificationLedger {
+            var ledger = Self.ledger([1, 2], marks: [Self.mark(1, replies: 3, at: 5), Self.mark(2, replies: 0, at: 1)])
+            ledger.record(NotificationSummary(unreadPrivateMessages: count, unreadThreads: [4], listedThreads: listed))
+            return ledger
+        }
+        let kept = recorded(count: 2, listed: [2, 4])
+        #expect(kept.unreadThreads == [1, 4], "2 is on the list, read")
+        #expect(kept.unreadThreadMarks?.first { $0.topic == 1 }?.repliesCount == 3)
+        #expect(recorded(count: nil, listed: [2, 4]).unreadThreads == [1, 4], "a list shown in the app carries no count")
+        #expect(recorded(count: 1, listed: [2, 4]).unreadThreads == [4], "the one unread MP is on the list")
+        #expect(recorded(count: 2, listed: nil).unreadThreads == [4], "nothing said of the list")
+    }
+
+    /// #2054: an MP announced from the count alone; the next list read is a baseline, the count stays.
+    @Test func forgettingTheConversationsKeepsTheCountAndMakesTheNextSetABaseline() {
+        var ledger = Self.ledger([1], marks: [Self.mark(1, replies: 0, at: 1)])
+        ledger.record(NotificationSummary(unreadPrivateMessages: 2))
+        let forgotten = ledger.forgetThreads()
+        #expect(forgotten)
+        #expect(ledger.unreadThreads == nil && ledger.unreadThreadMarks == nil && ledger.unreadPrivateMessages == 2)
+        #expect(ledger.diff(summary: NotificationSummary(unreadThreads: [1, 2])).newThreads.isEmpty)
+        let again = ledger.forgetThreads()
+        #expect(!again)
+    }
+
     @Test func markingOneConversationUnreadAddsItAloneWithoutNews() {
         var ledger = Self.ledger([2], marks: [Self.mark(2, replies: 1, at: 1)])
         let mark = Self.mark(9, replies: 4, at: 3)
