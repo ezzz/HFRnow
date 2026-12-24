@@ -5,7 +5,8 @@
 # cut by the step's time limit, with nothing in the log to say what was stuck. This wrapper watches the test lines
 # (Swift Testing « ◇ Test … started » / « ✔ … passed » / « ✘ … failed », XCTest « Test Case … started/passed/failed »).
 # When none appears for SILENCE_MINUTES (default 10, ci.yml gives 20; FIRST_TEST_MINUTES, default 20, before the first one, which covers
-# the build and the app launch: ci.yml gives 75, for the slow Intel machines), it prints the last test lines and a system
+# the build and the app launch: ci.yml gives 75, for the slow Intel machines;
+# AFTER_TESTS_MINUTES, default 40, once every test has run and only the command's own end is awaited), it prints the last test lines and a system
 # snapshot, samples xcodebuild, the app, the test runner and WebContent so the stuck stacks are in the log, stops the
 # command and exits 124. Otherwise it exits with the command's own status.
 # On the old image (20261123) the longest gap between two test lines was under 40 s. On 20261216 tests have stalled past
@@ -21,6 +22,7 @@ fi
 
 silence=${SILENCE_SECONDS:-$(( ${SILENCE_MINUTES:-10} * 60 ))}
 first=${FIRST_TEST_SECONDS:-$(( ${FIRST_TEST_MINUTES:-20} * 60 ))}
+after=${AFTER_TESTS_SECONDS:-$(( ${AFTER_TESTS_MINUTES:-40} * 60 ))}
 poll=${WATCHDOG_POLL_SECONDS:-30}
 dir=$(mktemp -d)
 log="$dir/output.log"
@@ -47,9 +49,11 @@ while kill -0 "$pid" 2>/dev/null; do
     continue
   fi
   limit=$silence
-  # The longer limit before the first test, and once every test has run: xcodebuild took 9.5 minutes to finish a green run
-  # after its last test line (job 159596427525), and a run whose tests all passed must not be stopped.
-  if [ "$seen" -eq 0 ] || LC_ALL=C grep -aqE '(✔|✘) Test run with ' "$log"; then limit=$first; fi
+  phase=tests
+  # xcodebuild took 9.5 minutes to finish a green run after its last test line (job 159596427525): a run whose tests all
+  # passed must not be stopped, so that phase has its own limit.
+  if [ "$seen" -eq 0 ]; then phase=before limit=$first
+  elif LC_ALL=C grep -aqE '(✔|✘) Test run with ' "$log"; then phase=after limit=$after; fi
   if [ $(( now - last_move )) -ge "$limit" ] && kill -0 "$pid" 2>/dev/null; then
     # Simulator syslog is interleaved mid-line, so a « started » line is often split: take the last test lines as they
     # are, cut to their test part, instead of trusting one « started » match.
@@ -58,9 +62,11 @@ while kill -0 "$pid" 2>/dev/null; do
     printf '\n'
     load=$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{print $1}')
     cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 1)
-    if [ "$seen" -eq 0 ]; then
+    if [ "$phase" = before ]; then
       if LC_ALL=C grep -aq '\*\* BUILD SUCCEEDED \*\*' "$log"; then built="the build succeeded"; else built="the build had not finished"; fi
       echo "::error title=No test started::No test started within $(( limit / 60 )) min $(( limit % 60 )) s; $built. Load average ${load:-?} on ${cores} cores."
+    elif [ "$phase" = after ]; then
+      echo "::error title=Hang after the tests::Every test has run, but the command did not end within $(( limit / 60 )) min $(( limit % 60 )) s. Load average ${load:-?} on ${cores} cores. Last test lines: ${last:-none}"
     else
       echo "::error title=Test hang::No test started or finished for $(( limit / 60 )) min $(( limit % 60 )) s. Load average ${load:-?} on ${cores} cores. Last test lines: ${last:-none}"
     fi
