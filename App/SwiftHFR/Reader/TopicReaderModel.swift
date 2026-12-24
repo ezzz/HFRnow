@@ -60,6 +60,8 @@ final class TopicReaderModel {
     /// A composer is being prepared (a quote being fetched, or an edit form, #1190): another waits for it, as legacy's
     /// `isLoadingQuoteTemplate` (LOT-086).
     var isLoadingQuote = false
+    /// The quote or reply prefill that failed, with what to run again: the screen's alert (#1722).
+    var quoteFailure: QuoteFailure?
     /// The messages of this topic selected for a multi-quote, as last read from the session (the menu reads it again before it opens).
     var quoteSelected: Set<Int> = []
     /// Title until the page gives its own.

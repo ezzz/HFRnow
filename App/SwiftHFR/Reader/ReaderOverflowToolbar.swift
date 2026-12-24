@@ -31,12 +31,13 @@ enum ReaderOverflow {
 }
 
 extension TopicReaderModel {
-    /// The overflow's reply item: the same `requestReply()` as the bottom-bar button, disabled while a quote loads.
+    /// The overflow's reply item: `requestReply(.forum)`, as legacy's menu item (`MessagesView.swift:5589` @ 87fe0d1c), disabled while a
+    /// quote loads.
     func overflowReply(behavior: ReplyButtonBehavior, hasComposer: Bool) -> ReaderOverflow.ReplyItem {
         ReaderOverflow.ReplyItem(
             offered: ReaderOverflow.offersReply(
                 behavior: behavior, hasComposer: hasComposer, hasReplyTarget: replyTarget != nil, suspended: suspendsPageInteractions),
-            busy: isLoadingQuote, action: { Task { await self.requestReply() } })
+            busy: isLoadingQuote, action: { Task { await self.requestReply(.forum) } })
     }
 }
 

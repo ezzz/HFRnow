@@ -43,5 +43,16 @@ struct ReaderReplyFlow: ViewModifier {
             // The page under the composer ignores its taps while it is open (#653). `initial`: a view rebuilt over a
             // kept model (a fold or unfold swaps the roots) starts with no composer, and must free the slot the old one held.
             .onChange(of: reply != nil, initial: true) { _, isOpen in model.composer(.reply, isOpen: isOpen) }
+            // Legacy's alert of a failed prefill (`MessagesView.swift:5511-5520` @ 87fe0d1c, #1722).
+            .alert(
+                model.quoteFailure?.title ?? "",
+                isPresented: Binding(get: { model.quoteFailure != nil }, set: { if !$0 { model.quoteFailure = nil } }),
+                presenting: model.quoteFailure
+            ) { failure in
+                Button("Réessayer") { Task { await model.retryQuote(failure.retry) } }
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(failure.message)
+            }
     }
 }
