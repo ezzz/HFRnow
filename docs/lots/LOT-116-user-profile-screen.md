@@ -21,7 +21,7 @@ sections and fields, personal smileys and the page's link rows. Legacy parity, n
 | `UserProfileView.swift:631-736` (`UserProfileHeaderView`, `UserProfileQuickActionsView`: avatar, pseudo, status, figures, MP / WL / BL buttons) | `ProfileHeaderSection`; MP through `UserProfileModel.onPrivateMessage` (hook) |
 | `UserProfileView.swift:738-780` (`UserProfileAvatarView`, `AsyncImage`) | `ProfileImage` through `ReaderImageFetcher` (difference 3) |
 | `UserProfileView.swift:782-805` (`UserProfileActionsView`, opened by `openLink`) | `ProfileActionRow`, section "Liens" |
-| `UserProfileView.swift:807-892` (`UserProfileSmiliesView`, with a favourite toggle) | `ProfileSmileysSection`, no toggle (difference 4) |
+| `UserProfileView.swift:807-892` (`UserProfileSmiliesView`, with a favourite toggle) | `ProfileSmileysSection`, `ProfileSmileyFavorites` (difference 4) |
 | `UserProfileView.swift:894-958` (`UserProfileSectionView`, `UserProfileFieldRow`: "Non renseigné" for an empty value, a field link opens outside) | `ProfileFieldRow` |
 | `UserProfileView.swift:54-86` (`UserProfileAction.systemImage`), `:245-252` (summary titles and symbols) | `UserProfileAction.Kind.symbol`, `UserProfileSummaryItem.Kind.shortTitle` / `.symbol` (LOT-027 difference 2) |
 | `HFRswift/Swift/MessagesView.swift:3578-3608, 4352-4354` (`openProfile`, `userProfileQuickActions`: sheet from the avatar / message actions, MP hidden for one's own message) | entry from a reader link (below); the avatar and message menu entry is LOT-087's |
@@ -69,7 +69,7 @@ Nothing is inferred for these; the screen shows what the parser returns, or "Pag
 2. **Served URL checked.** A page served at another URL than the profile asked for is refused, never parsed as a profile. A 401 or
    403 is its own state (legacy `accessDenied`); another error status keeps the app's « Erreur du forum » (legacy `httpStatus`).
 3. **Images through the reader's fetcher** (cookie-less, image policy, forum hosts only), not `AsyncImage` on any URL.
-4. **No smiley favourite toggle**: the smiley favourites UI is LOT-104's (store LOT-064); the code is selectable instead.
+4. **Smiley favourites per account**: « Favori » / « Retirer » under each smiley (#1704, `UserProfileView.swift:854-897` @ `87fe0d1c`) writes the current account's list of the picker's store (LOT-064); legacy's list was the device's. Without an account there is no button.
 5. **A grouped list** instead of cards and a grid of figures; same content, Dynamic Type and the app's type scale.
 6. **Opened from a profile link in a topic** (legacy Objective-C reader) rather than only from the avatar menu (legacy Swift reader):
    the avatar and message menu are not ported yet (LOT-087).
