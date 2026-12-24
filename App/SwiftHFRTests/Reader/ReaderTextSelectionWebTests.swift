@@ -34,6 +34,7 @@ struct ReaderTextSelectionWebTests: ReaderWebTesting {
         #expect(controller.contentOwnsDrag, "the page swipe must leave the drag to the selection")
         // A touch on the page keeps it while the text is still selected (the drag of a selection handle).
         try await run("document.body.dispatchEvent(new Event('touchstart', { bubbles: true }));", in: controller)
+        try await run("await new Promise((done) => setTimeout(done, 50));", in: controller) // a wrong report would be here by now
         #expect(controller.isSelectingText)
         try await run("window.getSelection().removeAllRanges();", in: controller)
         #expect(await until { !controller.isSelectingText }, "a cleared selection must give the swipe back")
@@ -58,6 +59,17 @@ struct ReaderTextSelectionWebTests: ReaderWebTesting {
         #expect(await until { controller.isSelectingText })
         try await select("blank", in: controller)
         #expect(await until { !controller.isSelectingText })
+    }
+
+    /// The web process dies with a text selected: the page loaded again has no selection and reports nothing, so the app forgets it.
+    @Test func aPageReloadedAfterItsProcessDiedHasNoSelection() async throws {
+        let (controller, recorder) = await shown()
+        try await select("text", in: controller)
+        #expect(await until { controller.isSelectingText })
+        controller.contentProcessTerminated()
+        #expect(!controller.isSelectingText, "the page swipe would stay dead")
+        #expect(await until { recorder.ready == [1, 1] })
+        #expect(!controller.isSelectingText)
     }
 
     @Test func aNewDocumentStartsWithNoSelection() async throws {

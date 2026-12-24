@@ -33,7 +33,7 @@ final class ReaderWebController: NSObject {
     let messageMenu = ReaderMessageEditMenu()
     var events = Events()
     /// The last touch started inside a block that scrolls sideways (#672): the page swipe ignores its drag. Reset by the next
-    /// touch (legacy) and by a new document, so the first swipe after a page change works.
+    /// touch (legacy) and by a page load, so the first swipe after a page change works.
     private(set) var touchStartedInScroller = false
     private(set) var isSelectingText = false // a text of the page is selected (#534): the page swipe ignores every drag, as legacy
     var ignoresPageTaps = false // a composer is open over the page (#653): it scrolls, its taps (`isTapAction`) do nothing
@@ -169,7 +169,6 @@ final class ReaderWebController: NSObject {
         resetWatch.stop()
         self.document = document
         readyToken = nil
-        (touchStartedInScroller, isSelectingText) = (false, false)
         reloadedAfterFailure = false
         imageRequests.removeAll()
         consented.removeAll()
@@ -179,6 +178,7 @@ final class ReaderWebController: NSObject {
     /// Starts the main-frame navigation of `document`, remembered to tell its failures from those of another navigation.
     func loadPage(_ document: ReaderDocument) {
         pageLoads += 1
+        (touchStartedInScroller, isSelectingText) = (false, false) // a reloaded page (its process died) never says « no longer »
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
         startLoadGuard(for: document)
     }
