@@ -24,6 +24,7 @@ struct ReaderPollFlow: ViewModifier {
                 }
             }
             .sheet(item: $sheet) { poll in PollSheet(model: poll) }
+            .onChange(of: sheet != nil, initial: true) { _, isOpen in model.cover(.poll, isOpen: isOpen) }
     }
 }
 

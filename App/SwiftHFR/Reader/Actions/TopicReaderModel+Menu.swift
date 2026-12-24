@@ -109,6 +109,8 @@ extension TopicReaderModel {
     func perform(_ action: MessageMenuAction, in menu: MessageMenu) async {
         presentedMenu = nil
         guard menu.entries.contains(action) else { return }
+        actionsUnderWay += 1
+        defer { actionsUnderWay -= 1 }
         await registry.perform(action, with: menu.context)
     }
 }

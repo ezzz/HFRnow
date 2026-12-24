@@ -60,6 +60,8 @@ final class FilteredPostsModel {
     private(set) var errorMessage: String?
     /// Title of the topic being filtered.
     private(set) var title = ""
+    /// The menu entry was picked on a row: whether its batch, already read, waits and opens now, with no new run.
+    @ObservationIgnored var onReopen: @MainActor (TopicSummary) -> Bool = { _ in false }
     /// A run starts.
     @ObservationIgnored var onStart: @MainActor () -> Void = {}
     /// Opens the batch a run kept, as the reader of the row it was started from (`NavigationModel.openFiltered`).
@@ -107,6 +109,7 @@ final class FilteredPostsModel {
     /// `topic.curTopicPage` and the `#t<id>` of the favourite link, `FilterPostsQuotes.m:219-243`). Ignored while a run is
     /// going.
     func start(opening topic: TopicSummary) {
+        if !isRunning, onReopen(topic) { return }
         guard let target = ReaderTarget(opening: topic), let id = topic.topicID ?? Self.topicID(of: target) else {
             errorMessage = Self.message(for: .invalidTopic)
             return
@@ -162,6 +165,12 @@ final class FilteredPostsModel {
         isRunning = false
         progress = nil
     }
+
+    /// Says that a batch is ready and does not open by itself (`NavigationModel.openHeldBatch`).
+    func sayBatchWaits() { show(status: Self.batchWaits) }
+
+    /// The words of a batch that waits for the member.
+    static let batchWaits = "Posts filtrés prêts. Pour les ouvrir : « Filtrer les posts »."
 
     /// The information is a result HFR gave: say it, and let it go by itself unless VoiceOver runs; the cross is the other way.
     private func show(status: String) {

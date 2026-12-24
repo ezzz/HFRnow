@@ -75,7 +75,11 @@ final class TopicReaderModel {
     /// The composers open over this reader (#653): while one is, the page still scrolls but its taps and actions do nothing.
     private(set) var openComposers: Set<ReaderComposer> = []
     /// Whether a composer or a write whose state lives outside this model is under way, asked by `holdsColumn` (#2031).
-    @ObservationIgnored var composerProbes: [ReaderComposer: @MainActor () -> Bool] = [:]
+    @ObservationIgnored var composerProbes: [ReaderWriteProbe: @MainActor () -> Bool] = [:]
+    /// The sheets open over this reader, apart from its composers (`cover(_:isOpen:)`, #2031).
+    var covers: Set<ReaderCover> = []
+    /// Actions of a message menu under way: their answer is told on this reader (#2031).
+    var actionsUnderWay = 0
     /// How the latest write ended; nil once another one starts (#2031).
     var writeOutcome: ReaderWriteOutcome?
 
@@ -474,9 +478,14 @@ final class TopicReaderModel {
             return held
         }
         let fresh = PollModel(poll: poll, voter: voter, account: account, reload: { [weak self] in await self?.refresh() })
+        // The member checks the topic, as after an unconfirmed reply (#2031).
+        fresh.onUnconfirmed = { [weak self] in self?.writeOutcome = .toCheck }
         heldPoll = fresh
         return fresh
     }
+
+    /// An action of a message menu is under way.
+    var isPerformingAction: Bool { actionsUnderWay > 0 }
 
     /// A vote is on its way.
     var isVoting: Bool { heldPoll?.isBusy ?? false }

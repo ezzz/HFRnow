@@ -85,7 +85,8 @@ struct TopicReaderView: View {
         .modifier(AuthorActionSheetFlow(
             menu: model.authorSheet, fetcher: services.imageFetcher, close: { model.dismissMenu() },
             perform: { action, menu in await model.perform(action, in: menu) }))
-        .modifier(ReaderComposerGuard(model: model, controller: controller, isEditing: writes?.editor != nil))
+        .modifier(ReaderComposerGuard(
+            model: model, controller: controller, isEditing: writes?.editor != nil, isCovered: isCoveredBySheet))
         .modifier(ReaderAlertFlow(alerts: alerts))
         .modifier(ReaderBookmarkFlow(bookmarks: bookmarks))
         .modifier(ReaderQualityAlertFlow(alerts: qualityAlerts))
@@ -230,6 +231,7 @@ struct TopicReaderView: View {
             },
             smiley: { tapped, _ in smileySheet = ReaderSmileyItem(smiley: tapped) },
             notice: { [model] in model.showMenuFeedback($0) },
+            sharing: { [weak model] in model?.cover(.share, isOpen: $0) },
             // Weak and through bindings, not `self`: the controller stores this closure, and `self`'s `@State` holds the
             // controller (LOT-087).
             left: { [weak controller, model, viewerID, covered = $viewer, settings] in
@@ -256,6 +258,11 @@ struct TopicReaderView: View {
 
 // Out of the struct body, which reached SwiftLint's `type_body_length` with LOT-135's handler.
 extension TopicReaderView {
+    /// A sheet of this view is open: the search, the page number, the login, a smiley, an image, the in-app browser.
+    private var isCoveredBySheet: Bool {
+        search != nil || askingPage || askingSignIn || model.asksLogin || smileySheet != nil || viewer != nil || external != nil
+    }
+
     /// "Réessayer" and "Actualiser" are tapped on screen: the web view shows what they load even if a lifecycle call stopped it
     /// (#643: "Actualiser does not recover it").
     private func retry() async {
@@ -347,6 +354,7 @@ extension TopicReaderView {
             page: { [weak model] in model?.page?.title }, confirm: confirm
         )
         if let qualityAlerts { handlers.append(qualityAlerts.handler) }
+        model.watchWrites(alerts: alerts, bookmarks: bookmarks, qualityAlerts: qualityAlerts)
         if let composer {
             let writes = writes ?? MessageWriteModel(reader: model, services: composer)
             self.writes = writes

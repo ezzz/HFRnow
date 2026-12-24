@@ -37,8 +37,8 @@ final class BookmarkActionModel {
     var prompt: Draft?
     /// The draft waiting for the consent answer (the alert).
     var pendingConsent: Draft?
-    /// A pick or an answer is running (reading the document, switching on): a second pick waits, and the reader keeps this
-    /// model, so the prompt it ends with is shown.
+    /// A pick, an answer or a creation is running (reading the document, switching on, writing it): a second pick waits, and the reader
+    /// keeps this model, so the prompt it ends with is shown.
     private(set) var isWorking = false
 
     @ObservationIgnored private let mpStorage: MPStorageSyncModel?
@@ -128,6 +128,8 @@ final class BookmarkActionModel {
     func create(_ draft: Draft, title: String) async {
         prompt = nil
         guard Self.titleProblem(title) == nil, let mpStorage else { return }
+        isWorking = true
+        defer { isWorking = false }
         let bookmark = draft.bookmark(label: title.trimmingCharacters(in: .whitespacesAndNewlines))
         let changed = await mpStorage.edit(.bookmarks) { document, stamp in try document.addBookmark(bookmark, stamp: stamp) }
         if changed {

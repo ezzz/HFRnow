@@ -40,6 +40,8 @@ final class PollModel: Identifiable {
     /// The account the model votes as (`ComposerServices.account`); nil without one.
     let account: String?
     private let voter: (any PollVoting)?
+    /// Told when a vote may have reached HFR without its answer.
+    @ObservationIgnored var onUnconfirmed: @MainActor () -> Void = {}
     /// Reloads the topic page, which shows the poll's results; called after a vote that may have been counted.
     private let reload: @MainActor () async -> Void
 
@@ -142,6 +144,7 @@ final class PollModel: Identifiable {
     /// failure sent nothing that counted, and another try is allowed.
     private func didFail(_ error: PollVoteError, message text: String) async {
         message = text
+        if case .unconfirmed = error { onUnconfirmed() }
         switch error {
         case .unconfirmed, .alreadyVoted:
             phase = .settled

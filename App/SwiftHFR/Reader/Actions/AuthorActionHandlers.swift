@@ -91,9 +91,12 @@ final class AuthorMenuFlow {
     var profile: UserProfileModel?
     /// What runs once the profile sheet is gone (legacy `dismissUserProfile(then:)`, `MessagesView.swift:4422-4436` @
     /// 87fe0d1c): a sheet cannot open while another closes.
-    @ObservationIgnored private var afterProfile: (@MainActor () -> Void)?
+    private var afterProfile: (@MainActor () -> Void)?
     /// The reader the handlers serve, for its one composer slot (#1190); weak: the registry lives in it.
     @ObservationIgnored private weak var reader: TopicReaderModel?
+
+    /// The profile or the MP composer is open, or one follows the other.
+    private var isOpen: Bool { newMessage != nil || profile != nil || afterProfile != nil }
 
     /// Profil (through `reader`'s link router, LOT-116) and, with a composer, MP. `makeProfile` builds the profile screen's model
     /// of a member (`ReaderServices.profileModel`); `confirm` tells the user the result of a list toggle made on it.
@@ -103,7 +106,7 @@ final class AuthorMenuFlow {
         confirm: @escaping @MainActor (String) -> Void
     ) -> [any MessageActionHandler] {
         self.reader = reader
-        reader.composerProbes[.privateMessage] = { [weak self] in self?.newMessage != nil }
+        reader.composerProbes[.privateMessage] = { [weak self] in self?.isOpen ?? false }
         var handlers: [any MessageActionHandler] = [
             ProfileActionHandler { [weak self, weak reader] url, context in
                 guard let self, case .profile(let id)? = reader?.action(forLink: url, defaultBrowser: false) else { return }
@@ -190,7 +193,6 @@ struct ReaderAuthorMenuSheet: ViewModifier {
     func body(content: Content) -> some View {
         content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in
             guard let text = PrivateMessageFeedback.text(for: reason) else { return }
-            model.writeOutcome = .notice(text)
             model.showMenuFeedback(text) // the toast announces itself
         })
         // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
