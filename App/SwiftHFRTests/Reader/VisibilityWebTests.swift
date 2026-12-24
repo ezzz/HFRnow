@@ -29,9 +29,12 @@ struct VisibilityWebTests: ReaderWebTesting {
     }
 
     private func show(
-        _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false
+        _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false,
+        theme: ThemeAppearance = .standard, style: UIUserInterfaceStyle = .unspecified
     ) async -> (ReaderWebController, ReaderWebRecorder) {
         let (controller, recorder) = makeController(transport: imageTransport())
+        recorder.window?.overrideUserInterfaceStyle = style
+        controller.theme = theme
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
         let options = ReaderRenderOptions(showsSignatures: showsSignatures, visibility: policy)
         controller.show(ReaderDocument(
@@ -202,6 +205,37 @@ struct VisibilityWebTests: ReaderWebTesting {
         #expect(quote?[2] as? String == quote?[3] as? String)
         #expect(quote?[4] as? Bool == true)
         #expect((quote?[5] as? NSNumber)?.intValue == 0)
+    }
+
+    /// #1713: a stored love colour is what the page draws, light and dark: the header and content bars and the quote's in its border
+    /// colour, the quote filled at 30 % of the tint (`MessagesView.swift:2849-2851` @ 87fe0d1c).
+    @Test(arguments: [false, true])
+    func aStoredLoveColourTintsTheAllowlistedAuthorsPostsAndQuotes(dark: Bool) async throws {
+        var theme = ThemeAppearance.standard
+        theme.dayLove = ThemeColor(red: 0.8, green: 1, blue: 0.8)
+        theme.nightLove = ThemeColor(red: 0, green: 0, blue: 0.4)
+        let quoting = try Self.message(in: "R20-topic-p1-anon.html", quoting: "user4")
+        let (controller, _) = await show(
+            [quoting, plain("user4", 1)], policy: VisibilityPolicy(allowlist: ["user4"]), theme: theme,
+            style: dark ? .dark : .light
+        )
+        let tint = dark ? "rgb(0, 0, 102)" : "rgb(204, 255, 204)"
+        let drawn = try await evaluate(
+            """
+            const mix = document.createElement('span');
+            mix.style.backgroundColor = 'color-mix(in srgb, \(tint) 30%, transparent)';
+            document.body.append(mix);
+            const love = document.createElement('span');
+            love.style.backgroundColor = 'var(--love)';
+            document.body.append(love);
+            const of = (selector) => getComputedStyle(document.querySelector(selector));
+            return [String(of('table.quote-allowed').backgroundColor === getComputedStyle(mix).backgroundColor),
+                    getComputedStyle(love).backgroundColor, of('table.quote-allowed').borderLeftColor,
+                    of('.message.whitelist .header').borderLeftColor, of('.message.whitelist .content').borderLeftColor];
+            """, controller
+        ) as? [String]
+        let border = dark ? "rgb(0, 0, 255)" : "rgb(0, 255, 0)"
+        #expect(drawn == ["true", tint, border, border, border])
     }
 
     @Test func aBlockedMessageIsOneClosedLineUntilItsSummaryIsTapped() async throws {

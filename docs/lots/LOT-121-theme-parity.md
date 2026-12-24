@@ -52,5 +52,5 @@ None: no HFR page is read and no HFR fact is added (`HFR-PROTOCOL.md` unchanged)
 ## Not in this lot
 
 - "Style des messages" (`theme_style`): LOT-106 (GAP-052, UXD-09), not here; LOT-119's table is corrected.
-- `theme_*_color_love` and `theme_*_color_superfavori` are read by the lots that draw those rows (reader quotes of my messages, super-favourites); they keep their keys (ADR 0013 §8).
+- `theme_*_color_love` tints an allowlisted author's messages and quotes in the reader (#1713). `theme_*_color_superfavori` is not read, as in legacy's Swift app, whose super-favourite tint is a fixed orange (`Common.swift:901-904` @ 87fe0d1c). All four keep their keys (ADR 0013 §8).
 - iCloud sync of the theme keys (ADR 0013): LOT-172.

@@ -39,7 +39,8 @@ extension ThemeAppearance {
 
     /// The surfaces a body link sits on, light or dark: the page, the placeholder, the visibility fills (`--love`, `--modo`) and the
     /// tints the page composites (quotes nested in tinted quotes add up to about 15 % of the text colour, a header or own message 15 % of
-    /// the accent).
+    /// the accent). `--love` counts at its default: a stored love colour (#1713) tints an allowlisted author's posts only and does not
+    /// move the links of every other post.
     func linkSurfaces(dark: Bool) -> [ThemeColor] {
         let text = dark ? Self.darkText : ThemeColor(hex: 0x1C1C1E)
         let accent = dark ? nightAccent : dayAccent
