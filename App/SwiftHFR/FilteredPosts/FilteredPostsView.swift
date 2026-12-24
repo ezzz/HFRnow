@@ -87,6 +87,7 @@ struct FilteredPostsBanner: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .glassEffect(.regular, in: .rect(cornerRadius: 10))
+        .glassShadow(radius: 12)
         .accessibilityElement(children: .combine)
         // The information goes by itself on the model's timer, never under VoiceOver (#1152; legacy hid it after 3 s).
     }

@@ -225,7 +225,13 @@ extension ReplyComposerView {
     /// The "Aa" bar when shown, above the control row: one view kept across focus changes (#599).
     private var controls: some View {
         VStack(spacing: 0) {
-            if formatting.isBarShown { formattingBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if formatting.isBarShown {
+                // Legacy's insets around the capsule (`AnswerView.swift:942-945` @ 87fe0d1c).
+                formattingBar
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             ComposerControlRow(
                 model: model, formatting: formatting, offersGif: model.gifServices.isAvailable,
                 openSmileys: openSmileys, openGif: { gifRequested = true }, openImages: openImages,

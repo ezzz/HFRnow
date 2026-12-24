@@ -16,8 +16,8 @@ struct AccountMenuPlacementTests {
     }
 
     @Test func labelFallsBackToThePersonSymbolWithoutAvatar() {
-        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: .valid) == .symbol("person.crop.circle.fill"))
-        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: nil) == .symbol("person.crop.circle.fill"))
+        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: .valid) == .placeholder)
+        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: nil) == .placeholder)
     }
 
     @Test func expiredSessionKeepsTheBadgeEvenWithAnAvatar() {

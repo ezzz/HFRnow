@@ -222,7 +222,7 @@ struct GlassLeftoversTests {
         #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == false)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.2)
-        // The bar holds two rows (field, switch). Probe only below the field (its glass capsule reaches about 9 pt below the text
+        // The bar holds two rows (field, switch). Probe only below the field (its glass reaches about 9 pt below the text
         // field): at the right end, where the switch's track is, down to the bar's bottom. A switch hidden by `.opacity(0)` or a
         // condition draws nothing there, whatever the bar's height or safe area.
         let field = try #require(frame(ofViewNamed: "TextField", in: screen.window), "no text field in the bar")

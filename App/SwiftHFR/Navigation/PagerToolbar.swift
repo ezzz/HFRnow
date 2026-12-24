@@ -64,6 +64,7 @@ struct PagerToolbar {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .glassEffect(.regular, in: .rect(cornerRadius: 10))
+        .glassShadow(opacity: 0.16, radius: 10)
         .padding(.horizontal)
     }
 

@@ -45,7 +45,8 @@ struct TopicSearchSheet: View {
             .disabled(model.state == .searching)
             .overlay {
                 if model.state == .searching {
-                    ProgressView("Recherche en cours…").padding(24).floatingCard(.glass)
+                    ProgressView("Recherche en cours…").padding(24)
+                        .floatingCard(.glass, in: FloatingCard.searchPanelShape)
                 }
             }
             .navigationTitle("Rechercher")

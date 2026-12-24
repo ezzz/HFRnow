@@ -1109,6 +1109,18 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 545,
+      "reason": "the opaque bar fill behind the composer's formatting buttons (parity reset: legacy @ 87fe0d1c draws a glass capsule, `AnswerView.swift:1056-1062`)",
+      "patterns": [
+        {
+          "regex": "\\.background\\(\\.bar\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

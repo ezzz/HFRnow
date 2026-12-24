@@ -6,6 +6,9 @@ enum FloatingCard {
     /// The card's shape; the one place the app spells it (the issue's `git grep "RoundedRectangle(cornerRadius: 12)"` finds only it).
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12) }
 
+    /// The topic search's progress panel, legacy's 14 pt (`TopicSearchSheetView.swift:165` @ 87fe0d1c, #545).
+    static var searchPanelShape: RoundedRectangle { RoundedRectangle(cornerRadius: 14) }
+
     /// What the card is made of.
     enum Surface {
         /// A material: the card sits in a list's content layer, where the HIG puts no glass (GAP-222).
@@ -18,11 +21,18 @@ enum FloatingCard {
 extension View {
     /// Puts the view on the floating card; padding stays with the caller (a banner pads 12, a progress panel the default).
     @ViewBuilder
-    func floatingCard(_ surface: FloatingCard.Surface = .material) -> some View {
+    func floatingCard(_ surface: FloatingCard.Surface = .material, in shape: RoundedRectangle = FloatingCard.shape) -> some View {
         switch surface {
-        case .material: background(.regularMaterial, in: FloatingCard.shape)
-        case .glass: glassEffect(.regular, in: FloatingCard.shape)
+        case .material: background(.regularMaterial, in: shape)
+        case .glass: glassEffect(.regular, in: shape).glassShadow(radius: 12)
         }
+    }
+
+    /// The soft shadow legacy draws under its glass surfaces (`hfrGlassSurface`, `HFRswift/Swift/LiquidGlass.swift:31-44` @ 87fe0d1c):
+    /// black, 4 pt down. 18 % on a panel or a banner (radius 12, `hfrLoadingPanel` `:70-72`) and on a toast (radius 10,
+    /// `hfrToastSurface` `:74-76`), 16 % under a list's pager (radius 10, the default).
+    func glassShadow(opacity: Double = 0.18, radius: CGFloat) -> some View {
+        shadow(color: .black.opacity(opacity), radius: radius, y: 4)
     }
 }
 
