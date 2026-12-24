@@ -5,7 +5,8 @@ import WebKit
 
 // Port of HFRswift/Swift/MessagesView.swift (WebView.Coordinator `contextMenuConfigurationForElement`, :1692-1730, and
 // `imageURLForContextMenuElementInfo` / `saveImageToPhotoLibrary`, :2637-2665) and Common.swift (`MessageImageViewerURLResolver`,
-// :2229-2272) @ 87fe0d1c. As legacy, a plain link gets WebKit's own menu with its preview (#2029) and only an image link the app's.
+// :2229-2272) @ 87fe0d1c. As legacy, only an image link has a menu; a plain link has none, and no
+// preview (#2029): the delegate answers nil, which WebKit reads as « show no context menu » (`WKUIDelegate.h`).
 // Differences: « Save to Photos » is titled « Enregistrer dans Photos » (#615), the copy says « Lien copié », and an image address the
 // policy blocks can only be copied.
 // A picture that is not a link has no entry: WebKit gives the menu no image URL, and the reader's own images are `hfrreader:` ones.
@@ -55,7 +56,7 @@ enum ReaderLinkMenu {
         )
     }
 
-    /// The entries for `url`: legacy's three for an image link, none for any other, whose menu is WebKit's.
+    /// The entries for `url`: legacy's three for an image link, none for any other, which has no menu.
     static func entries(for url: URL) -> [Entry] {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", namesImage(url) else { return [] }
         return isImageLink(url) ? [.openImage, .saveImage, .copy] : [.copy]
@@ -103,12 +104,11 @@ enum ReaderLinkMenu {
 }
 
 extension ReaderWebController {
-    /// The app's menu of the link under the finger, or nil for WebKit's own: a plain link (with its preview), or no link at all. Under
-    /// an open composer (#653) the menu is ours and empty.
+    /// The menu of the link under the finger, or nil for none: a plain link, no link at all, or an open composer over the page (#653).
     func linkMenuConfiguration(for url: URL?) -> UIContextMenuConfiguration? {
-        guard let url else { return nil }
-        let entries = ignoresPageTaps ? [] : ReaderLinkMenu.entries(for: url)
-        guard ignoresPageTaps || !entries.isEmpty else { return nil }
+        guard let url, !ignoresPageTaps else { return nil }
+        let entries = ReaderLinkMenu.entries(for: url)
+        guard !entries.isEmpty else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             UIMenu(title: "", children: entries.map { entry in
                 UIAction(title: entry.title, image: UIImage(systemName: entry.symbol)) { _ in

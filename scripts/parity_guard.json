@@ -1137,11 +1137,11 @@
     },
     {
       "issue": 2029,
-      "reason": "the reader's own menus where legacy @ 87fe0d1c has another: an app menu on a plain link (legacy: WebKit's, `MessagesView.swift:1692-1701`), « Link » as a copy (legacy: the share sheet, `:2455-2475`), « Répondre » tied to « Bouton + » (legacy: whenever the page has an answer form, `:5587`)",
+      "reason": "the reader's own menus where legacy @ 87fe0d1c has another: « Link » as a copy (legacy: the share sheet, `:2455-2475`), « Répondre » tied to « Bouton + » (legacy: whenever the page has an answer form, `:5587`)",
       "paths": [],
       "patterns": [
         {
-          "regex": "\"Ouvrir dans Safari\"|\"Ouvrir dans l'app\"|LinkActionHandler\\(copy:|offersReply\\(behavior:",
+          "regex": "LinkActionHandler\\(copy:|offersReply\\(behavior:",
           "files": [
             "App/SwiftHFR/Reader/*",
             "App/SwiftHFR/FilteredPosts/*"
@@ -1161,6 +1161,19 @@
           "regex": "\\bFilteredPostsView\\b|\\bFilteredPostsMenuModel\\b|\\bNextBatchBar\\b",
           "files": [
             "App/SwiftHFR/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2029,
+      "reason": "the app's own menu on a plain link (legacy @ 87fe0d1c has none, `MessagesView.swift:1692-1701`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\"Ouvrir dans Safari\"|\"Ouvrir dans l'app\"",
+          "files": [
+            "App/SwiftHFR/Reader/*"
           ]
         }
       ]

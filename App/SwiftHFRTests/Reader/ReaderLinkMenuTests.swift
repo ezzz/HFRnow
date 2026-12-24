@@ -6,7 +6,7 @@ import Testing
 private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
 private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
 
-/// The long press on a link (#2029): WebKit's own menu for a plain link, legacy's three entries for an image link.
+/// The long press on a link (#2029): nothing for a plain link, legacy's three entries for an image link.
 @MainActor
 @Suite(.serialized)
 struct ReaderLinkMenuTests: ReaderWebTesting {
@@ -16,18 +16,18 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         MockTransport { request in HTTPResponse(statusCode: 404, url: request.url) }
     }
 
-    /// Legacy answers nil for a link that is no image (`MessagesView.swift:1697-1700` @ 87fe0d1c): WebKit's menu, with its preview.
+    /// Legacy answers nil for a link that is no image (`MessagesView.swift:1697-1700` @ 87fe0d1c): WebKit then shows no menu, no preview.
     @Test(arguments: [
         "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm",
         "https://forum.hardware.fr/hfr/profil-910002.htm", "https://example.org/page", "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         "https://example.org/photo.jpg.html", "mailto:a@b.c"
     ])
-    func aPlainLinkGetsWebKitsOwnMenu(link: String) throws {
+    func aPlainLinkHasNoMenu(link: String) throws {
         let url = try #require(URL(string: link))
         let (controller, _) = makeController(transport: quietTransport())
         #expect(ReaderLinkMenu.entries(for: url).isEmpty)
         #expect(controller.linkMenuConfiguration(for: url) == nil)
-        #expect(controller.webView.allowsLinkPreview)
+        #expect(controller.webView.allowsLinkPreview, "WebKit consults the delegate only with link previews on")
     }
 
     @Test(arguments: [
@@ -42,7 +42,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         #expect(controller.linkMenuConfiguration(for: url) != nil)
     }
 
-    /// An address the image policy blocks is never fetched, by the app's entries or by a preview: only its copy is offered.
+    /// An address the image policy blocks is never fetched: only its copy is offered.
     @Test(arguments: ["http://192.168.1.1/a.jpg", "http://localhost/a.png"])
     func aBlockedImageLinkCanOnlyBeCopied(link: String) throws {
         let url = try #require(URL(string: link))
