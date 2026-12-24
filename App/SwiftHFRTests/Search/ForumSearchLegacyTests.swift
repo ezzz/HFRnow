@@ -44,6 +44,51 @@ struct ForumSearchLegacyTests {
         #expect(search.loader.error == nil)
     }
 
+    /// A new query runs over the previous one's rows, and leaves them when it is stopped: only a result or a failure replaces them
+    /// (`ForumSearchView.swift:78-99` @ 87fe0d1c).
+    @Test func aNewQueryStoppedKeepsThePreviousRows() async {
+        let source = FakeSearchSource()
+        let search = ForumSearchModel(source: source)
+        search.text = "ssd"
+        await search.search()
+        let rows = search.loader.value
+        let started = TestEvent()
+        source.searchHandler = { _ throws(ListLoadError) in
+            started.fire()
+            try? await Task.sleep(for: .seconds(60))
+            return searchPage(2)
+        }
+        search.text = "nvme"
+        let load = Task { await search.search() }
+        #expect(await started.wait(timeout: .seconds(60)))
+        #expect(rows != nil && search.loader.value == rows)
+        #expect(!search.canGoToNext, "no page of the previous query while the new one runs")
+        search.cancel()
+        await load.value
+        #expect(search.loader.value == rows && search.loader.error == nil && search.canGoToNext)
+    }
+
+    /// The failure of an earlier query goes when a new one starts, and does not come back when that one is stopped (`:82`).
+    @Test func aStoppedQueryDoesNotBringBackAnEarlierFailure() async {
+        let source = FakeSearchSource()
+        source.searchHandler = { _ throws(ListLoadError) in throw .offline }
+        let search = ForumSearchModel(source: source)
+        search.text = "ssd"
+        await search.search()
+        #expect(search.loader.error == .offline)
+        let started = TestEvent()
+        source.searchHandler = { _ throws(ListLoadError) in
+            started.fire()
+            try? await Task.sleep(for: .seconds(60))
+            return searchPage(1)
+        }
+        let load = Task { await search.search() }
+        #expect(await started.wait(timeout: .seconds(60)))
+        search.cancel()
+        await load.value
+        #expect(search.loader.error == nil && search.loader.value == nil)
+    }
+
     @Test func theScreenHasTheMagnifierAndStopsOnLeaving() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "SwiftHFR/Search/ForumSearchView.swift")
