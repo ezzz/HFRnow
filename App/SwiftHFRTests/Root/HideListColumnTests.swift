@@ -10,9 +10,11 @@ struct HideListColumnTests {
         .tab(.categories), .tab(.favorites), .tab(.messages), .plus(.bookmarks), .plus(.qualityAlerts)
     ]
 
+    /// Not `.automatic`: SwiftUI resolves it for the device, and on an iPhone it equals `.detailOnly`. The split root never holds it (it
+    /// starts from a value of its own, and the system writes the resolved one).
     @Test(arguments: lists)
     func offeredBesideAListWithATopicOpen(destination: SidebarDestination) {
-        for visibility in [NavigationSplitViewVisibility.all, .doubleColumn, .automatic] {
+        for visibility in [NavigationSplitViewVisibility.all, .doubleColumn] {
             #expect(HideListColumn.isOffered(visibility: visibility, hasTopic: true, destination: destination), "\(visibility)")
         }
     }
