@@ -65,7 +65,8 @@ extension SyncedListsStoreRehostTests {
             let before = deviceState.saveCount
             erasing.task = Task.detached { await sync.eraseRehostHistory() }
             // The erase counts its generation, then writes the device file: wait for that write, with a deadline.
-            let deadline = Date().addingTimeInterval(10)
+            // Long: on a small runner the parallel run can keep the erase's task waiting for a thread over 10 s (#1740).
+            let deadline = Date().addingTimeInterval(120)
             while deviceState.saveCount == before, Date() < deadline { Thread.sleep(forTimeInterval: 0.001) }
             erasing.sawWrite = deviceState.saveCount != before
         }

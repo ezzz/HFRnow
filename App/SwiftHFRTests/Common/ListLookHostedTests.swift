@@ -71,9 +71,33 @@ struct ListLookHostedTests {
         ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
     }
 
+    private static func tabBarController(in controller: UIViewController?) -> UITabBarController? {
+        guard let controller else { return nil }
+        return controller as? UITabBarController ?? controller.children.lazy.compactMap { tabBarController(in: $0) }.first
+    }
+
+    /// The page of the tab on show, or the whole window without a tab bar. On iOS 26 a tab change fades: the page that leaves stays
+    /// in the window for a moment, transparent, with rows of the same labels (#1740).
+    private static func page(in window: UIWindow) -> UIView {
+        tabBarController(in: window.rootViewController)?.selectedViewController?.viewIfLoaded ?? window
+    }
+
+    /// Waits until the tab bar shows `tab` and the page it left is gone.
+    private func show(_ tab: RootTab, of hosted: HostedRoot) async throws {
+        let controller = try #require(Self.tabBarController(in: hosted.window.rootViewController), "no tab bar")
+        let index = try #require(RootTab.barOrder.firstIndex(of: tab))
+        let left = controller.selectedViewController
+        hosted.model.selectedDestination = .tab(tab)
+        let shown = await until(every: .milliseconds(50)) {
+            hosted.window.layoutIfNeeded()
+            return controller.selectedIndex == index && left?.viewIfLoaded?.window == nil
+        }
+        try #require(shown, "\(tab): the tab bar is on \(controller.selectedIndex)")
+    }
+
     /// The on-screen cell whose accessibility tree has an element labelled `label` (or starting with it).
     private static func cell(_ label: String, in window: UIWindow) -> UICollectionViewCell? {
-        for list in lists(window) where !list.isHidden && list.window != nil {
+        for list in lists(page(in: window)) where !list.isHidden && list.window != nil {
             for cell in list.visibleCells {
                 let frame = cell.convert(cell.bounds, to: window)
                 guard frame.minX >= -1, frame.maxX <= window.bounds.width + 1 else { continue }
@@ -102,7 +126,7 @@ struct ListLookHostedTests {
     /// Taps the row of `label` as the list's delegate gets a tap.
     private func tap(_ label: String, in window: UIWindow) async throws {
         _ = try await frame(of: label, in: window)
-        for list in Self.lists(window) {
+        for list in Self.lists(Self.page(in: window)) {
             for cell in list.visibleCells where HostedAccessibility.elements(under: cell)
                 .contains(where: { $0.accessibilityLabel?.hasPrefix(label) == true }) {
                 guard let path = list.indexPath(for: cell) else { continue }
@@ -161,7 +185,7 @@ struct ListLookHostedTests {
     /// The large-title row of the screen on show: the topmost cell of the list that shows « Hardware ».
     private func titleRow(in window: UIWindow) throws -> Measure {
         let row = try #require(Self.cell("Hardware", in: window), "no Catégories row")
-        let list = try #require(Self.lists(window).first { $0.visibleCells.contains(row) }, "no list")
+        let list = try #require(Self.lists(Self.page(in: window)).first { $0.visibleCells.contains(row) }, "no list")
         let title = try #require(list.visibleCells.min { $0.frame.minY < $1.frame.minY }, "no title")
         let frame = title.convert(title.bounds, to: window)
         let inside = Self.colour(of: window, at: CGPoint(x: frame.maxX - 3, y: frame.midY))
@@ -180,11 +204,11 @@ struct ListLookHostedTests {
         found["title"] = try titleRow(in: hosted.window)
         try await tap("Apple", in: hosted.window)
         found["topics"] = try await measure("Sujet deux", in: hosted.window)
-        hosted.model.selectedDestination = .tab(.favorites)
+        try await show(.favorites, of: hosted)
         found["Favoris"] = try await measure("Sujet deux", in: hosted.window)
-        hosted.model.selectedDestination = .tab(.messages)
+        try await show(.messages, of: hosted)
         found["Messages"] = try await measure("Sujet 13", in: hosted.window)
-        hosted.model.selectedDestination = .tab(.more)
+        try await show(.more, of: hosted)
         found["Plus"] = try await measure("Crédits", in: hosted.window)
         return found
     }
