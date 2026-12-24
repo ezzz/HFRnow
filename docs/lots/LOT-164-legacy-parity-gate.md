@@ -56,10 +56,10 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
 | [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
-| [Composer](#composer) | 59 | 33 | 20 | 6 | 0 |
+| [Composer](#composer) | 59 | 34 | 20 | 5 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 13 | 5 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 33 | 6 | 2 | 0 |
-| **Total** | **333** | **212** | **84** | **35** | **2** |
+| **Total** | **333** | **213** | **84** | **34** | **2** |
 
 ### Issues opened by this gate
 
@@ -86,7 +86,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1718](https://github.com/ezzz/HFRnow/issues/1718) Account menu: each account's avatar in the menu rows | LP-029 | ready |
 | [#1719](https://github.com/ezzz/HFRnow/issues/1719) Image viewer: double-tap zoom checked by hand and by a test | LP-175 | ready |
 | [#1720](https://github.com/ezzz/HFRnow/issues/1720) Composer: live « N/70 » subject counter | LP-271 | ready |
-| [#1721](https://github.com/ezzz/HFRnow/issues/1721) Composer: header titles as legacy | LP-220 | ready |
+| [#1721](https://github.com/ezzz/HFRnow/issues/1721) Composer: header titles as legacy | LP-220 | done (PR #1990) |
 | [#1722](https://github.com/ezzz/HFRnow/issues/1722) Reader: « Réessayer » after a failed quote | LP-261 | ready |
 
 Missing rows already tracked before this gate: #430, #1449, #1309 (needs decision: LP-068, LP-285, LP-286), #675 and #1685, #677, #1682, #534, #678, #491, #111 (capture), #684, #676.
@@ -422,7 +422,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-217 | Header close button (xmark), disabled while sending | AnswerView.swift:774-781, 1376-1379 | — | ComposerHeader.closeButton | ported | ComposerHeaderTests/closeAndDraftsWaitWhileSending; #653 |
 | LP-218 | Close with text: legacy saves the draft silently on dismiss | AnswerView.swift:603-620 | GAP-092 | ReplyComposerModel (close/keep/discard) | intentional difference | GAP-092 UX change: closing with text asks to keep or discard; swipe-down blocked. ReplyComposerDraftTests/closingWithTextAsksAndKeepsTheDraft, closingWithTextCanDiscardTheDraft, closingAnEmptiedTextRemovesTheDraftWithoutAsking |
 | LP-219 | Header send button (arrow.up), greyed when nothing to send, spinner while posting | AnswerView.swift:800-815, 425-436 | — | ComposerHeader.sendButton / SendState | ported | ComposerHeaderTests/sendIsGreyedWithNothingToSendProminentWithTextAndASpinnerWhileSending; ReplyComposerSendTests/blankTextCannotBeSent |
-| LP-220 | Composer title (Répondre / Éditer / MP à X / Nouv. MP / Nouv. Sujet) | AnswerView.swift:765-771; MessagesView.swift:4308-4323; MainWindow.swift:908 | — | ComposerHeader.title (hidden in the modern floating header) | missing | `ReplyComposerView.title`: « Edition », « Nouveau sujet », « Nouveau message », « Répondre » (no recipient name, no `Nouv.` forms); no test, no GAP row. Opened: #1721 |
+| LP-220 | Composer title (Répondre / Édition / MP à X / Nouv. MP / Nouv. Sujet) | AnswerView.swift:765-771; MessagesView.swift:4308-4323; MainWindow.swift:908 | — | ReplyComposerModel.title, ComposerHeader | ported | « Répondre », « Édition » (`MessagesView.swift:3048`; the issue's « Éditer » is not in legacy), « MP à X », « Nouv. MP », « Nouv. Sujet ». ComposerTitleTests, one test per target (#1721, PR #1990) |
 | LP-221 | Reply POST: page form fetched at send, text CRLF, hash_check/pseudo, success only on HFR's success page | ReplyService.swift:144-215 | GAP-080 | HFRClient PostingFlow; ReplyPosting.swift | ported | PostingCaptureTests/reply, replyBrowserSemantics; PostingRefusalTests/capturedRefusals; ReplyComposerSendTests/aConfirmedReplyIsSentOnceThroughTheTopicFormAndClearsTheDraft |
 | LP-222 | Post success: "Hooray" toast, 0.8 s then close; reader reloads the last page keeping the reading position | AnswerView.swift:1493-1517; MessagesView.swift:5120-5193 | GAP-080, GAP-100 | ReplyComposerModel+Posting; TopicReaderModel write follow-up | intentional difference | GAP-080 ported with changes: after a reply the reader opens the topic's latest post. ReplyEntryTests/afterAReplyTheReaderOpensTheLastPageAtItsLastMessage |
 | LP-223 | Send failure: error toast ("Ooops", HFR message, "Session expirée", "Erreur serveur (N)"), text kept | AnswerView.swift:1518-1525; ReplyService.swift:10-47 | GAP-100, GAP-101 | ComposerMessages, ComposerBanner | intentional difference | GAP-100/GAP-101 UX change: a banner says whether something may have been posted and offers "Voir le sujet"; nothing is resent automatically. ReplyComposerSendTests/everyOtherOutcomeKeepsTheTextAndTheDraftAndSaysWhatHappened, checkingTheTopicIsOfferedOnlyAfterAnUnconfirmedSendAndKeepsTheDraft. The FEAT-009 expiry sheet is not seen in code; today the session message shows as a banner |
