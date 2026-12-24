@@ -221,7 +221,7 @@ struct ReaderWebControllerTests: ReaderWebTesting {
 @MainActor
 @Suite(.serialized)
 struct ReaderLandingWebTests: ReaderWebTesting {
-    private func landingDocument(anchor: Int) -> ReaderDocument {
+    private func landingDocument(anchor: Int?) -> ReaderDocument {
         func message(_ number: Int, height: Int) -> ReaderMessage {
             ReaderMessage(
                 numreponse: number, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
@@ -258,6 +258,21 @@ struct ReaderLandingWebTests: ReaderWebTesting {
         let reported = await until { reports.posts.contains(1) }
         let reportedState = await reported ? "" : scrollState(of: controller)
         #expect(reported, "reported: \(reports.posts), \(reportedState)")
+    }
+
+    /// A document that opens at its end shows the end of the page, not the start of a last message taller than the screen (legacy
+    /// `scrollToBottom`, `MessagesView.swift:2681-2718` @ 87fe0d1c, #2032).
+    @Test func aDocumentThatOpensAtItsEndLandsThere() async throws {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        var document = landingDocument(anchor: nil)
+        document.opensAtEnd = true
+        controller.show(document)
+        #expect(await until { recorder.ready == [1] })
+        let below = "return Math.round(document.documentElement.scrollHeight - window.scrollY - window.innerHeight);"
+        let landed = await until(async: { ((try? await self.evaluate(below, in: controller) as? Int) ?? 999) <= 2 })
+        let state = await landed ? "" : scrollState(of: controller)
+        #expect(landed, "\(state)")
+        #expect(await until { controller.isNearPageEnd }, "the scroll view follows the page")
     }
 }
 

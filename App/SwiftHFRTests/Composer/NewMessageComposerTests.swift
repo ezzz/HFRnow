@@ -37,6 +37,34 @@ struct NewMessageComposerTests {
 
     // MARK: Target
 
+    /// The message's author, as legacy (`MessagesView.swift:4313` @ 87fe0d1c), whatever the link's `dest` became on the way: a `+` read
+    /// as a space or not, a raw `&` or `#` that cuts it. What the composer shows is what is sent.
+    @Test(arguments: [
+        ("Jean + Luc", "Jean+%2B+Luc"), ("Jean + Luc", "Jean%20+%20Luc"), ("Zoé & Cie", "Zo%E9%20&%20Cie"), (" Noël\n", "autre")
+    ])
+    func theRecipientIsTheMessagesAuthor(author: String, dest: String) async throws {
+        let link = url("https://forum.hardware.fr/message.php?config=hfr.inc&cat=prive&dest=\(dest)&subcatgroup=0")
+        let context = MessageMenuContext(numreponse: 42, author: author, actions: MessageActions(privateMessageURL: link))
+        let target = try #require(PrivateMessageActionHandler.target(of: context))
+        let pseudo = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        let poster = ScriptedPoster([.success(newMessageConfirmed)])
+        let model = ReplyComposerModel(composing: .newPrivateMessage(target), services: ComposerFixture.services(poster: poster))
+        model.successWait = { _ in }
+        await model.start()
+        #expect(model.recipient == pseudo)
+        #expect(model.title == "MP à \(pseudo)")
+        model.update(subject: "Sujet")
+        model.update(text: "Bonjour")
+        await model.send()
+        #expect(poster.calls.map(\.recipient) == [pseudo])
+        #expect(poster.calls.first?.formURL == link)
+    }
+
+    /// Without an author the link's `dest` stands in.
+    @Test func withoutAnAuthorTheLinkNamesTheRecipient() {
+        #expect(NewMessageTarget(link: newMessageLink, author: " \n")?.recipient == "user1")
+    }
+
     @Test func theLinkNamesTheRecipient() {
         #expect(target.recipient == "user1")
         #expect(target.formURL == newMessageLink)

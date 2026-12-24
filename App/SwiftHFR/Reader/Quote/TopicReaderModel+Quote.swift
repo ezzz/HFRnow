@@ -55,13 +55,14 @@ extension TopicReaderModel {
         pendingReply = request
     }
 
-    /// The alert of a failed quote; under a composer that opened meanwhile, where no alert shows, the short message (#1190).
+    /// The alert of a failed quote or reply; under a composer that opened meanwhile, where no alert shows, the short message (#1190).
     private func show(_ error: QuoteError, retry: QuoteFailure.Retry) {
+        let message = if case .reply = retry { ComposerMessages.reply(error) } else { ComposerMessages.quote(error) }
         guard !suspendsPageInteractions else {
-            showMenuFeedback(ComposerMessages.quote(error))
+            showMenuFeedback(message)
             return
         }
-        quoteFailure = QuoteFailure(message: ComposerMessages.quote(error), retry: retry)
+        quoteFailure = QuoteFailure(message: message, retry: retry)
     }
 
     /// « Réessayer »: the same quote again, whatever page of the topic is shown now, as legacy retries its link. When it cannot run,

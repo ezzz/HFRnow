@@ -16,6 +16,11 @@ extension ReaderWebController {
         }
     }
 
+    /// Lands on the end of the page and keeps it on screen while late images load (a document that `opensAtEnd`).
+    func scrollToEnd() {
+        run("return window.hfrReader.landOnEnd(from);", arguments: ["from": agreementTop])
+    }
+
     /// The scroll view's insets and top edge, set once when the controller is made.
     func configureScrollEdges() {
         // Insets come from the SwiftUI layout (`obscuredInsets`): UIKit's safe area does not see the reader's banners.

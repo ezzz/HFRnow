@@ -1,3 +1,4 @@
+import Foundation
 import HFRClient
 import HFRNetwork
 
@@ -93,6 +94,29 @@ enum ComposerMessages {
         case .otherTopic:
             return "Les messages sélectionnés ne sont pas ceux de ce sujet : rien n’a été cité."
         }
+    }
+
+    /// Why « Répondre » opened nothing: legacy's sentence for the form it fetches (`prefillComposer`, `MessagesView.swift:4356-4361`;
+    /// `ReplyPostingError`, `ReplyService.swift:21-46` @ 87fe0d1c, #2032), the system's own for a request that failed.
+    static func reply(_ error: QuoteError) -> String {
+        switch error {
+        case .form(.network(let failure)): systemSentence(failure) ?? sendNetworkFailure(failure)
+        case .form(let error): sendFailure(error)
+        case .noQuoteLink, .noQuote, .emptySelection, .otherTopic: quote(error)
+        }
+    }
+
+    /// The sentence of the `URLError` legacy shows as is; nil when legacy reads the answer itself (a status, no HTTP answer).
+    private static func systemSentence(_ error: NetworkError) -> String? {
+        let code: URLError.Code? = switch error {
+        case .offline: .notConnectedToInternet
+        case .timedOut: .timedOut
+        case .cancelled: .cancelled
+        case .transport(let code): URLError.Code(rawValue: code)
+        case .invalidRequest, .unscripted: .badURL
+        case .httpStatus, .invalidResponse: nil
+        }
+        return code.map { URLError($0).localizedDescription }
     }
 
     private static func quoteUnreachable(_ error: NetworkError) -> String {

@@ -10,6 +10,8 @@ struct ReaderDocument: Equatable, Sendable {
     let anchor: Int?
     /// Keep the scroll position of the previous document (a refresh of the same page).
     let keepsScrollPosition: Bool
+    /// Open at the end of the page (a reply sent near it, nothing newer on the page, #2032).
+    var opensAtEnd = false
 }
 
 /// A request to scroll the shown document to a message, without reloading it (a link to a post of the same page).

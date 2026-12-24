@@ -289,6 +289,8 @@ final class ReaderWebController: NSObject {
             resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scroll(to: post, landing: true) }
         } else if let anchor = document.anchor {
             resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scroll(to: anchor, landing: true) }
+        } else if document.opensAtEnd {
+            resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scrollToEnd() }
         } else if let readingTop = savedReadingTop {
             resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scroll(toReadingTop: readingTop) }
         }

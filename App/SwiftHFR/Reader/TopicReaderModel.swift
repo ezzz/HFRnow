@@ -496,7 +496,8 @@ final class TopicReaderModel {
 
     /// After a confirmed reply, as legacy's `reloadAfterPostedReply` (`MessagesView.swift:5120-5149` @ 87fe0d1c, #2032), in a topic
     /// and in a private conversation alike: a page before the last one does not move; the last one is loaded again, once. From
-    /// near its end the reader lands on the message that was the last, the new ones below it (nothing new: the end of the page);
+    /// near its end the reader lands on the message that was the last, the new ones below it, or on the end of the page when nothing
+    /// newer is on it (HFR opened a page for the reply);
     /// from higher up it stays where it is. Legacy's line of the new messages follows the former last message in both cases. Near
     /// the end, a page HFR opened for the reply only lengthens the pager (`maybeProbeNextPageAfterRefresh`, `:3735-3773`).
     func reloadAfterReply(nearPageEnd: Bool) async {
@@ -506,7 +507,7 @@ final class TopicReaderModel {
         var target = shown.atPage(shown.page)
         target.anchor = last
         let delivered = await load(
-            target, keepsScrollPosition: !atEnd, anchor: atEnd ? .target : .position, followUp: .reply(nearPageEnd: nearPageEnd)
+            target, keepsScrollPosition: !atEnd, anchor: atEnd ? .afterReply : .position, followUp: .reply(nearPageEnd: nearPageEnd)
         )
         guard delivered, error == nil else { return }
         probeNextPage(after: before, atPageEnd: atEnd)
@@ -608,6 +609,9 @@ final class TopicReaderModel {
     private enum AnchorRule: Equatable {
         /// At the target's own anchor, when the page holds it.
         case target
+        /// At the target's anchor, the former last message, when a newer one follows it, else at the end of the page (a reply sent near
+        /// the end; legacy `resolvedRestoration`, `MessagesView.swift:3713-3733` @ 87fe0d1c).
+        case afterReply
         /// Where the reader was; the target's anchor only places the line of the new messages (after a reply).
         case position
         /// At the page's last message.
@@ -649,7 +653,7 @@ final class TopicReaderModel {
         // (`applyDisplaySettings()` waits for `isLoading`, a superseded load never delivers), so this is the token `finish` takes.
         let build = DocumentBuild(
             token: nextToken + 1, options: currentRenderOptions(),
-            separatorAfter: rule == .target || rule == .position ? target.anchor : nil
+            separatorAfter: [.target, .afterReply, .position].contains(rule) ? target.anchor : nil
         )
         let task = Task { [weak self] in
             let result = await TopicReaderModel.fetch(target, from: source, building: build)
@@ -700,6 +704,24 @@ final class TopicReaderModel {
         if mine == generation { owedFollowUp = nil }
     }
 
+    /// Where `loaded` opens: at a message, at its end, or neither.
+    private static func landing(_ rule: AnchorRule, of target: ReaderTarget, on loaded: ReaderPage) -> (anchor: Int?, atEnd: Bool) {
+        let messages = loaded.messages.lazy.filter { !$0.isContinuation }
+        // A message, or the first one after it when it was deleted (legacy `closePostID`, LOT-111).
+        func atOrAfter(_ number: Int?) -> Int? {
+            number.flatMap { number in messages.first { $0.numreponse >= number }?.numreponse }
+        }
+        switch rule {
+        case .target: return (atOrAfter(target.anchor), false)
+        case .afterReply:
+            let hasNewer = messages.contains { $0.numreponse > (target.anchor ?? 0) }
+            return hasNewer ? (atOrAfter(target.anchor), false) : (nil, true)
+        case .position: return (nil, false)
+        case .lastMessage: return (loaded.messages.last { !$0.isContinuation }?.numreponse, false)
+        case .message(let post): return (atOrAfter(post), false)
+        }
+    }
+
     private func finish(
         _ result: Result<LoadedPage, ListLoadError>, target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule,
         generation mine: Int
@@ -731,19 +753,7 @@ final class TopicReaderModel {
             error = nil
             nextToken += 1
             presentedMenu = nil
-            let anchor: Int? = switch rule {
-            case .target:
-                // The flag message, or the first one after it when it was deleted (legacy `closePostID`, LOT-111).
-                target.anchor.flatMap { anchor in
-                    loaded.messages.first { !$0.isContinuation && $0.numreponse >= anchor }?.numreponse
-                }
-            case .position:
-                nil
-            case .lastMessage:
-                loaded.messages.last { !$0.isContinuation }?.numreponse
-            case .message(let post):
-                loaded.messages.first { !$0.isContinuation && $0.numreponse >= post }?.numreponse
-            }
+            let landing = Self.landing(rule, of: target, on: loaded)
             appliedOptions = delivery.build.options
             separatorAfter = delivery.build.separatorAfter
             // The invariant above makes this the document built in the load; were it ever broken, build here rather than
@@ -754,8 +764,9 @@ final class TopicReaderModel {
             document = ReaderDocument(
                 token: nextToken,
                 html: html,
-                anchor: anchor,
-                keepsScrollPosition: keepsScrollPosition && anchor == nil
+                anchor: landing.anchor,
+                keepsScrollPosition: keepsScrollPosition && landing.anchor == nil,
+                opensAtEnd: landing.atEnd
             )
         case .failure(let failure):
             // A cancellation that reaches here was not asked for and came twice: an error, never a screen left waiting with

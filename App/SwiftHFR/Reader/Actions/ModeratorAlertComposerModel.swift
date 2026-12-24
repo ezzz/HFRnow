@@ -23,10 +23,11 @@ final class ModeratorAlertComposerModel: Identifiable {
     private(set) var isFinished = false
 
     private let alert: PreparedModeratorAlert
-    private let finish: @MainActor (String) -> Void
+    private let finish: @MainActor (ModeratorAlertComposerModel, String) -> Void
 
-    /// The sheet of `alert`; `finish` gets HFR's sentence, closes the sheet and tells the reader.
-    init(alert: PreparedModeratorAlert, finish: @escaping @MainActor (String) -> Void) {
+    /// The sheet of `alert`; `finish` gets this sheet's model and HFR's sentence, closes that sheet if it is still the one on screen
+    /// and tells the reader.
+    init(alert: PreparedModeratorAlert, finish: @escaping @MainActor (ModeratorAlertComposerModel, String) -> Void) {
         self.alert = alert
         self.finish = finish
     }
@@ -44,7 +45,7 @@ final class ModeratorAlertComposerModel: Identifiable {
         do throws(ModeratorAlertError) {
             let sentence = try await alert.send(reason).trimmingCharacters(in: .whitespacesAndNewlines)
             isFinished = true
-            finish(sentence.isEmpty ? "Alerte envoyée." : sentence)
+            finish(self, sentence.isEmpty ? "Alerte envoyée." : sentence)
         } catch {
             self.error = ModeratorAlertMessages.failure(error)
         }

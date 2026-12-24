@@ -82,7 +82,7 @@ struct ComposerSubjectLimitTests {
         #expect(model.subject.count == 70)
         #expect(!model.canSend)
         await model.requestClose()
-        #expect(await drafts.draft(for: model.target.draftContext, account: ComposerFixture.account) == nil)
+        #expect(await drafts.draft(for: target.draftContext, account: ComposerFixture.account) == nil)
         #expect(model.closeReason == .discardedDraft)
     }
 
