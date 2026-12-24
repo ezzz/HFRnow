@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Size of the bar's cells (#598): 48 pt in regular density, 40 pt in compact, times Dynamic Type and the app's text scale
+/// Size of the bar's cells (#598): 48 pt (40 in the compact density, which no longer reaches the composer, #2053), times Dynamic Type
+/// and the app's text scale
 /// (LOT-169: the percentage multiplies the system size, so accessibility sizes still grow the bar).
 struct ComposerBarMetrics: Equatable {
     let density: ListDensity

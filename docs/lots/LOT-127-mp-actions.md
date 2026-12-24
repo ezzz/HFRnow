@@ -17,10 +17,10 @@
 At `2440d79` the MP list has no such action (GAP-116). The reason given here, that the list cannot have it because its rows carry no `nonlu.php` link (`R13u1`; the link is on the thread page, `RA1`-`RA4`) and fetching a thread page to get it could mark the thread read, **is no longer true at `2fe43da3`**: legacy builds the URL itself from the row's topic id (`HFRswift/Swift/MPListView.swift:85-111` @ `2fe43da3`, `user/nonlu.php` with `config=hfr.inc&cat=prive&subcat=0&post=<id>&page=<page>&p=1&sondage=0&owntopic=0&new=0`, `page` from the row's links, `:211-217`), the same parameters as the captured header link with `page=1` (`RA1`-`RA4`, HFR-PROTOCOL §6c). Its row context menu (`4a4f493f`) offers "Marquer non lu" on read rows only and "Supprimer" with a confirmation (`:800-826`, alert `:711-722`). That list part is [#676](https://github.com/ezzz/HFRnow/issues/676) (M4, operator decision 2026-11-09), not this lot: this lot shipped the reader entry and adds no list action.
 
 ## Legacy counterpart (app lots)
+No « Marquer comme non lu » in an open conversation since #2054, as legacy @ 87fe0d1c: the entry is in the row's menu only.
+
 | SwiftHFR | Legacy @ 2440d79 |
 |---|---|
-| `Messages/ReaderMarkUnreadFlow.swift` (`markUnread`, entry and alert) | `OnlineMessagesTableViewController.m` (`markUnread`, entry `:805-807`) |
-| `Messages/MessageListModel.swift` (`markUnreadEnded`) | `OnlineMessagesTableViewController.m:900-903` (pop, `fetchContent`) |
 | `Navigation/TopicFlagActions.swift` (`markUnread`) | `OnlineMessagesTableViewController.m:889-899` (the request), through LOT-058 |
 
 ## UX evolutions (app lots)
