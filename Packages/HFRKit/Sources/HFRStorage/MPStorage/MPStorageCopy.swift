@@ -7,6 +7,9 @@ public struct MPStorageCopy: Sendable, Hashable, Codable {
     public var post: Int?
     /// The document text last read or written: the base of LOT-062's three-way merge.
     public var base: String?
+    /// The thread `base` was read from (#2035). Added without a new format version: an older file lacks it (nil: the base is `post`'s), an
+    /// older build ignores it, and drops it at its next save.
+    public var basePost: Int?
     /// The document text with the local edits not yet written; nil when there are none.
     public var pending: String?
     /// The last successful read or write ("Dernier accès").
@@ -15,9 +18,13 @@ public struct MPStorageCopy: Sendable, Hashable, Codable {
     public var lastSearch: Date?
 
     /// Creates a copy.
-    public init(post: Int? = nil, base: String? = nil, pending: String? = nil, lastSync: Date? = nil, lastSearch: Date? = nil) {
+    public init(
+        post: Int? = nil, base: String? = nil, basePost: Int? = nil, pending: String? = nil, lastSync: Date? = nil,
+        lastSearch: Date? = nil
+    ) {
         self.post = post
         self.base = base
+        self.basePost = basePost
         self.pending = pending
         self.lastSync = lastSync
         self.lastSearch = lastSearch

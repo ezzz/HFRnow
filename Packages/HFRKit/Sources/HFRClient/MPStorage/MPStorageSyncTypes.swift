@@ -9,6 +9,9 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     public var post: Int?
     /// The document text last read or written: the merge base (LOT-062).
     public var base: String?
+    /// The thread `base` was read from, which `post` no longer names once the thread was missed or another one found (#2035); nil without
+    /// a base, and in a copy an earlier build stored.
+    public var basePost: Int?
     /// The document text with local edits not yet written; nil when there are none.
     public var pending: String?
     /// The last successful read or write.
@@ -17,9 +20,13 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     public var lastSearch: Date?
 
     /// Creates a copy.
-    public init(post: Int? = nil, base: String? = nil, pending: String? = nil, lastSync: Date? = nil, lastSearch: Date? = nil) {
+    public init(
+        post: Int? = nil, base: String? = nil, basePost: Int? = nil, pending: String? = nil, lastSync: Date? = nil,
+        lastSearch: Date? = nil
+    ) {
         self.post = post
         self.base = base
+        self.basePost = basePost
         self.pending = pending
         self.lastSync = lastSync
         self.lastSearch = lastSearch

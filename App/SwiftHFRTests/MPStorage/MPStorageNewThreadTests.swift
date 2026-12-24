@@ -113,6 +113,68 @@ struct MPStorageNewThreadTests {
     }
 }
 
+/// The same thread missed once, then found again (the MP list did not show it): nothing removed meanwhile comes back.
+extension MPStorageNewThreadTests {
+    enum Between: CaseIterable { case nothing, relaunch, accountSwitch }
+
+    /// Alice's model as a new launch or a switch back builds it, over the same device copies.
+    private static func model(over fixture: MPStorageSyncModelTests.Fixture, account: String = "Alice") -> MPStorageSyncModel {
+        MPStorageSyncModel(
+            account: account,
+            sync: MPStorageSync(
+                remote: account == "Alice" ? fixture.remote : FakeMPStorageRemote(thread: 7),
+                persistence: MPStorageCopyPersistence(store: fixture.copies, account: account)
+            ),
+            appSwitch: fixture.appSwitch, isLoggedIn: { true }, clock: { MPStorageSyncModelTests.now }
+        )
+    }
+
+    private static func after(_ between: Between, _ fixture: MPStorageSyncModelTests.Fixture) async -> MPStorageSyncModel {
+        guard between != .nothing else { return fixture.model }
+        if between == .accountSwitch { await model(over: fixture, account: "Bob").start() }
+        return model(over: fixture)
+    }
+
+    /// `Beta` and the second bookmark removed on another device while the thread was missed here.
+    @Test(arguments: Between.allCases, [true, false])
+    func whatAnotherDeviceRemovedDoesNotComeBack(between: Between, throughOK: Bool) async throws {
+        let fixture = try await BlocklistSyncModelTests.make(
+            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: blocklistDocumentText(["Alpha", "Beta"])),
+            remote: ["Alpha", "Beta"], local: ["Alpha", "Beta"]
+        )
+        await fixture.base.model.start()
+        await fixture.remote.replaceThread(with: nil, text: blocklistDocumentText(["Alpha"]))
+        await fixture.base.model.resync()
+        #expect(fixture.base.model.asksCreation)
+        let model = await Self.after(between, fixture.base)
+        let sync = BlocklistSyncModel(mpStorage: model, store: fixture.store, changes: fixture.changes, refreshLists: {})
+        await fixture.remote.replaceThread(with: 7, text: blocklistDocumentText(["Alpha"]))
+        if throughOK { await model.answerCreation(true) } else { await model.resync() }
+        #expect(try await fixture.remote.blocklist() == ["Alpha"])
+        #expect(await fixture.local() == ["Alpha"])
+        withExtendedLifetime(sync) {}
+    }
+
+    /// A bookmark removed on this device while the thread was missed.
+    @Test(arguments: Between.allCases, [true, false])
+    func aBookmarkRemovedHereDoesNotComeBack(between: Between, throughOK: Bool) async throws {
+        let bookmark = sampleBookmark(label: "Carafe")
+        let text = try bookmarkDocumentText([bookmark])
+        let fixture = try await MPStorageSyncModelTests.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
+        await fixture.remote.mergeOnSave()
+        await fixture.model.start()
+        await fixture.remote.replaceThread(with: nil, text: text)
+        #expect(await fixture.model.edit(.bookmarks) { document, stamp in try document.removeBookmark(id: bookmark.id, stamp: stamp) })
+        #expect(fixture.model.asksCreation)
+        let model = await Self.after(between, fixture)
+        await fixture.remote.replaceThread(with: 7, text: text)
+        if throughOK { await model.answerCreation(true) } else { await model.resync() }
+        #expect(BookmarkList.bookmarks(in: try MPStorageCodec.decode(await fixture.remote.text)).isEmpty)
+        #expect(BookmarkList.bookmarks(in: model.document(for: .bookmarks)).isEmpty)
+        #expect(model.status == .idle)
+    }
+}
+
 extension FakeMPStorageRemote {
     /// The storage thread is gone, or another one (`thread`) is in the MP list; `text` is what the next thread holds.
     func replaceThread(with thread: Int?, text: String) {
