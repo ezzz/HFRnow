@@ -1,0 +1,62 @@
+name: tmp proof 2017
+on:
+  push:
+    branches: [tmp/2017-proof-3]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Pick simulator
+        id: sim
+        run: |
+          id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          for runtime, devices in sorted(runtimes.items()):
+              if runtime.rsplit(".", 1)[-1].startswith("iOS-26-5"):
+                  for device in devices:
+                      if device["name"].startswith("iPhone"):
+                          print(runtime, device["name"], file=sys.stderr)
+                          print(device["udid"])
+                          sys.exit(0)
+          sys.exit("no iPhone simulator on iOS 26.5")
+          ')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Build new, then old
+        timeout-minutes: 45
+        env: { SIMULATOR_ID: "${{ steps.sim.outputs.id }}" }
+        run: |
+          build() {
+            xcodebuild build-for-testing -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -destination "id=$SIMULATOR_ID" \
+              -derivedDataPath "$RUNNER_TEMP/dd-$1" -disableAutomaticPackageResolution -skipPackagePluginValidation \
+              CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES > "build-$1.log" 2>&1 \
+              || { grep -E "error:" "build-$1.log" | sort -u | head -40; tail -30 "build-$1.log"; exit 1; }
+          }
+          build new
+          git apply .github/old-code.patch
+          git diff --stat
+          build old
+      - name: Rounds, old and new in turn, 5 minutes each
+        timeout-minutes: 38
+        env: { SIMULATOR_ID: "${{ steps.sim.outputs.id }}" }
+        run: |
+          set -o pipefail
+          block() {
+            xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -destination "id=$SIMULATOR_ID" \
+              -derivedDataPath "$RUNNER_TEMP/dd-$1" -parallel-testing-enabled NO \
+              -only-testing:"SwiftHFRTests/SidebarDetailHostedTests/$2()" \
+              -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | tee -a test.log | grep -E "D2017|✘|✔|=== "
+          }
+          for turn in 1 2; do
+            echo "=== old, turn $turn"; block old proofOld
+            echo "=== new, turn $turn"; block new proofNew
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with: { name: proof, path: "*.log", if-no-files-found: ignore }
