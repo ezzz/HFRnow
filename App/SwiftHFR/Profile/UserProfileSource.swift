@@ -106,7 +106,8 @@ extension ListLoadError {
     /// HFR refused the profile although the session was sent, an expired session most likely (legacy `accessDenied`,
     /// `HFRswift/Swift/UserProfileLoadingError.swift:24-26` @ bb58131d).
     static let profileAccessDenied = ListLoadError.notAuthenticated(
-        "Le forum a refusé l’accès au profil. Ta session a peut-être expiré : reconnecte-toi puis réessaie."
+        "Le forum a refusé l’accès au profil. Ta session a peut-être expiré : "
+            + "ajoute de nouveau ton compte depuis le menu des comptes, puis réessaie."
     )
     /// The session lacks `md_id`, which HFR requires for profiles and sets at login only (legacy `reloginRequired`,
     /// `HFRswift/Swift/UserProfileLoadingError.swift:30-32` @ 5c0f10db, #1420): an account imported from legacy, or a login
