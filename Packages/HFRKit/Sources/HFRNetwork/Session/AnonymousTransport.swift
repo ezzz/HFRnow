@@ -40,6 +40,6 @@ public struct AnonymousTransport: HTTPTransport {
         configuration.httpCookieAcceptPolicy = .never
         configuration.urlCache = nil
         configuration.urlCredentialStorage = nil
-        return configuration
+        return UserAgent.apply(to: configuration)
     }
 }

@@ -670,7 +670,10 @@ def alias_rest_buckets(text, cats=None, url=None):
 AQ_TEXT_RES = tuple(re.compile(rx, re.I | re.S) for rx in (
     r"(<alerte\b[^>]*?\bnom=\")([^\"]*)(\")",
     r"(<item>\s*<title>)(.*?)(</title>)",
-    r"(<li>\s*\[[^\]<>]*\]\s*<b>[^<>]*</b>\s*:)([^<]*)(</li>)"))
+    r"(<li>\s*\[[^\]<>]*\]\s*<b>[^<>]*</b>\s*:)([^<]*)(</li>)",
+    # A reporter other than the initiator is printed without `<b>` (`toyo@96c0aea:rss.php:111-123`, `T1071a`, #1071): the
+    # comment starts after the first " :", like the name the "AQ RSS reporter" entry of DISCOVER reads.
+    r"(<li>\s*\[[^\]<>]*\]\s*(?!<b>)[^<>]*?\s:)([^<]*)(</li>)"))
 AQ_WORD = "x"
 
 
@@ -872,6 +875,9 @@ DISCOVER = tuple((label, re.compile(rx, re.I | re.S), group, mode) for label, rx
     # attribute of the per-topic list, and every reporting member of an RSS item ("[le …] <b>X (initiateur)</b>").
     ("AQ initiator", r"<alerte\b[^>]*?\bpseudoInitiateur=\"([^\"<>]*)\"", 1, "name"),
     ("AQ RSS member", r"<li>\s*\[[^\]<>]*\]\s*<b>\s*([^<>]{1,80}?)(?:\s+\(initiateur\))?\s*</b>", 1, "name"),
+    # The other reporters of an item, printed without `<b>` ("[le …] X : comment", `T1071a`, #1071): the name ends at the
+    # first " :" (a name holding " : " would leave its end in the comment, which is masked anyway).
+    ("AQ RSS reporter", r"<li>\s*\[[^\]<>]*\]\s*(?!<b>)([^<>]{1,80}?)\s+:\s", 1, "name"),
 ))
 SMILEY_MODES = {"smiley", "smileypath", "smileyparam"}
 # "smilie perso": the fixed alt of the first personal smiley on a public profile (live raw R56c = corpus R56b).
@@ -3335,7 +3341,9 @@ def verify_rest_meta(text):
 # Alertes Qualitaÿ, checked apart from DISCOVER / AQ_TEXT_RES: an XML parse of the document, then the
 # HTML of each RSS description scanned with this verifier's own patterns.
 _V_AQ_MASKED = re.compile(r"(?:x|&#?[0-9A-Za-z]+;|[^\w&])*")
-_V_AQ_REPORTER = re.compile(r"<li>(?:(?!</li>).)*?\]\s*<b>([^<]*)</b>\s*:([^<]*)</li>", re.S)
+# A reporter line: the date in brackets, then the name, in `<b>` for the initiator only (`toyo@96c0aea:rss.php:111-123`), a
+# plain name holding no colon (an alias never does), then " :" and the comment.
+_V_AQ_REPORTER = re.compile(r"<li>\s*\[[^\]<]*\]\s*(?:<b>([^<]*)</b>|([^<:]*?))\s*:([^<]*)</li>", re.S)
 _V_AQ_LI = re.compile(r"<li\b.*?</li>|<li\b.*", re.S | re.I)
 
 
@@ -3369,8 +3377,8 @@ def verify_aq(text):
         # Fail closed: a reporter line of any other shape is neither masked nor checked by the rules above.
         if any(not _V_AQ_REPORTER.fullmatch(li) for li in _V_AQ_LI.findall(description)):
             bad("RSS item %d reporter line of an unknown shape" % n)
-        for who, comment in _V_AQ_REPORTER.findall(description):
-            if not _v_aq_alias(who):
+        for bold, plain, comment in _V_AQ_REPORTER.findall(description):
+            if not _v_aq_alias(bold or plain):
                 bad("RSS item %d reporter not aliased" % n)
             if not _V_AQ_MASKED.fullmatch(comment.strip()):
                 bad("RSS item %d comment not masked" % n)
