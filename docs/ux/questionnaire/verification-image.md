@@ -31,7 +31,7 @@ docker image inspect ux-survey:local --format '{{.Size}}'
 | Shell, curl | aucun (`docker run --entrypoint /bin/sh` échoue : `/bin/sh` n'existe pas) |
 | Architecture | celle de l'hôte (`TARGETARCH`) : arm64 ici ; à reconstruire sur le VPS, pas d'image exportée |
 | Contexte de construction | `.dockerignore` est une **liste d'autorisation** (`go.mod`, `go.sum`, `embed.go`, `cmd`, `internal`, `web`, `contenu`) : ni base, ni `.env`, ni export laissé dans le dossier ne peut entrer dans le contexte ni dans le cache de construction. (La première version de ce document affirmait que l'ancienne liste d'exclusion suffisait ; la revue de sécurité a montré que `deploy/donnees/`, `deploy/.env` et `deploy/autre.env` y entraient : corrigé.) |
-| Images de base | `golang:1.27.4` et `gcr.io/distroless/static:nonroot` épinglées par condensat sha256 (index multi-architecture) |
+| Images de base | `golang:1.27.5` et `gcr.io/distroless/static:nonroot` épinglées par condensat sha256 (index multi-architecture) |
 
 ## Conteneur lancé par Compose
 
