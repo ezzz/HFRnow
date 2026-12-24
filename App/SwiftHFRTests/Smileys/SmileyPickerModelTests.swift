@@ -147,7 +147,7 @@ struct SmileyPickerModelTests {
         let store = AppSmileyFavoritesStore(persistence: UnreadableFavoritesPersistence())
         let model = picker(store: store)
         await model.loadFavorites()
-        #expect(model.notice?.contains("illisibles") == true)
+        #expect(model.notice?.contains("illisibles") == true && model.toast?.isSuccess == false, "the app's own failure: ⚠")
         #expect(model.favorites.isEmpty)
         await model.setFavorite(favorite("[:fav]"), true)
         #expect(model.notice == "Erreur :/")
