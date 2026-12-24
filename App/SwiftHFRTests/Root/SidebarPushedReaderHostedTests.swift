@@ -113,7 +113,8 @@ extension SidebarDetailHostedTests {
                 // Not on screen yet: its pushed reader has loaded nothing.
                 reader.follow(ReaderTarget(source: .topic(topic), page: 40))
             }
-            linked[entry] = try #require(reader.linkedReader)
+            let pushed = try #require(reader.linkedReader)
+            linked[entry] = pushed
         }
         let alerts = try #require(linked[.qualityAlerts])
         try #require(alerts.page == nil)
