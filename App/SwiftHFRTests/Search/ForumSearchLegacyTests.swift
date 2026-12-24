@@ -1,4 +1,5 @@
 import Foundation
+import HFRModels
 @testable import SwiftHFR
 import Testing
 
@@ -21,6 +22,21 @@ struct ForumSearchLegacyTests {
         for text in ["pingouin", "apple", "jail break"] { #expect(ForumSearchModel.sentText(for: text) == text) }
         // The replacement holds none of the words: the engine, which refuses them, lets it through.
         #expect(ForumSearchModel.sentText(for: ForumSearchModel.replacementText) == ForumSearchModel.replacementText)
+    }
+
+    /// « 1 / 12 » between the arrows, the last page HFR's pager links to (`ForumSearchView.swift:390-412` @ 87fe0d1c, #2056).
+    @Test func thePagerSaysThePageAndTheLastOne() throws {
+        let page = TopicListPage(topics: [], navigation: PageNavigation(current: 1, last: 12, nextPath: "/next"))
+        #expect(SearchContent(page: page).pageCount == 12)
+        #expect(PagerPageMenu(current: 1, total: 12).label == "1 / 12")
+        // A pager without numbers still counts the page after this one.
+        let next = TopicListPage(topics: [], navigation: PageNavigation(current: 3, nextPath: "/next"))
+        #expect(SearchContent(page: next).pageCount == 4)
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Search/ForumSearchView.swift")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text.contains("status: .pageOf(content.page, content.pageCount)"))
     }
 
     /// Leaving the screen or « Annuler » stops the search; the rows on screen stay (`ForumSearchView.swift:61-65, 160-162` @ 87fe0d1c).

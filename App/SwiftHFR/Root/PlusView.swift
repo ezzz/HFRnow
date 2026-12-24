@@ -55,9 +55,9 @@ struct PlusEntryView: View {
             ForumSearchView(model: model.search, forums: model.forums, reader: environment.reader, composer: environment.composer)
         case .settings:
             SettingsView(reader: environment.reader, mpStorage: model.mpStorage)
-        // "Crédits": « Nouveautés » and the credits page (LOT-120, #1947).
+        // The page at once, as legacy (`PlusTab.swift:43-47` @ 87fe0d1c, #2056).
         case .credits:
-            AboutView()
+            StaticPageView(page: .credits)
         case .charter:
             StaticPageView(page: .charter)
         case .deleteAccount:

@@ -2,7 +2,7 @@
 
 Registre des problèmes **présents dans l'app legacy** (HFR+ / HFRnow, branche `master`) que SwiftHFR corrige ou change volontairement. Il sert de base au changelog de la **v1** de SwiftHFR, partagé entre legacy et Swift, en deux sections : **T** = technique, **UX** = expérience utilisateur.
 
-Source de l'écran « Nouveautés » de l'app : `python3 tooling/docs/export-app-changelog.py` en exporte la colonne « Résumé (FR) » vers `App/SwiftHFR/Resources/changelog-v1.json`.
+Registre figé : l'écran « Nouveautés » de l'app, qui en montrait la colonne « Résumé (FR) », et son export ont été retirés (#2056, comme legacy). Aucune entrée n'est demandée.
 
 | # | Section | Résumé (FR) | Lot / PR | Preuve legacy |
 |---|---|---|---|---|

@@ -1,9 +1,8 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (`MessageAvatarActionSheetView`, :6321-6407, its avatar :6409-6452, its presentation and
-// `dismissAvatarActionSheet(then:)`, :4415-4490, :5760-5779) @ 87fe0d1c. Differences: the close button is the app's shared one
-// (`SheetCloseToolbarItem`, #1150); logged out, « Connectez-vous pour bloquer » stands for « Blacklist » (LP-137, kept by the
-// operator). GAP-064, #2029.
+// `dismissAvatarActionSheet(then:)`, :4415-4490, :5760-5779) @ 87fe0d1c. Difference: logged out, « Connectez-vous pour
+// bloquer » stands for « Blacklist » (LP-137, kept by the operator). GAP-064, #2029.
 /// The sheet of an author whose message has no profile link: the avatar, then MP, Whitelist and Blacklist.
 struct AuthorActionSheet: View {
     let menu: MessageMenu
@@ -46,7 +45,7 @@ struct AuthorActionSheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .navigationTitle(Self.title(for: menu.context.author))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { SheetCloseToolbarItem { dismiss() } }
+            .toolbar { SheetCloseTextToolbarItem(placement: .topBarTrailing) { dismiss() } }
         }
         .presentationDetents([.medium])
     }

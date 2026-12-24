@@ -37,6 +37,8 @@ enum SearchPeriod: CaseIterable, Hashable, Sendable {
 struct SearchContent: Sendable, Equatable {
     var topics: [TopicSummary]
     var page: Int
+    /// The last page HFR's pager links to.
+    var pageCount: Int
     var firstPath: String?
     var previousPath: String?
     var lastPath: String?
@@ -47,6 +49,9 @@ struct SearchContent: Sendable, Equatable {
     init(page list: TopicListPage) {
         topics = list.topics
         page = list.navigation.current
+        pageCount = PagerPageCount.lowerBound(
+            last: list.navigation.last, current: list.navigation.current, hasNext: list.navigation.nextPath != nil
+        )
         firstPath = list.navigation.firstPath
         previousPath = list.navigation.previousPath
         lastPath = list.navigation.lastPath

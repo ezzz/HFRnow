@@ -41,8 +41,7 @@ struct ThemedSectionSourceTests {
     @Test func noScreenBuildsASectionWithAHeaderOrFooterByHand() throws {
         let exempt: [String: String] = [
             "Common/ThemedList.swift": "ThemedSection itself",
-            "Navigation/TopicListView.swift": "topic list's own grouped header",
-            "Root/RootSidebarView.swift": "sidebar (#572)"
+            "Navigation/TopicListView.swift": "topic list's own grouped header"
         ]
         let offenders = try Self.sources().filter { exempt[$0.file] == nil }
             .flatMap { source in Self.handBuiltSections(in: source.text).map { "\(source.file):\($0)" } }

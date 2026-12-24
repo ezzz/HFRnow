@@ -3,8 +3,9 @@ import SwiftUI
 
 // Port of HFRswift/Swift/UserProfileView.swift (GAP-167: UserProfileView, UserProfileHeaderView, UserProfileQuickActionsView,
 // UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79 (the smileys' button @
-// 87fe0d1c, #1704). Differences: images through the reader's cookie-less fetcher and image policy, not `AsyncImage`; a list instead
-// of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy (#1312): the toolbar's
+// 87fe0d1c, #1704). Differences: images through the reader's cookie-less fetcher and image policy, not `AsyncImage`; the app's type scale.
+// The cards, the three figures side by side, the fields' value on the right, the title « Profil » and « Fermer » are legacy's
+// (`:516-560, 603-610, 636-690, 812-955` @ 87fe0d1c, #2056). No pull to refresh, as legacy (#1312): the toolbar's
 // « Actualiser » reloads, like legacy's button. #1309: « Chargement du profil... » and « Profil indisponible » with « Réessayer » are
 // legacy's (`UserProfileView.swift:520-529`, `:569-590` @ 87fe0d1c); a failed reload keeps the profile and says nothing, as legacy
 // (`:521-522`). The quick actions and the « Actions » are legacy's glass buttons (`:692-741`, `:787-810`), on its sheet background (#545).
@@ -20,10 +21,10 @@ struct UserProfileView: View {
     var body: some View {
         ThemedNavigationStack {
             content
-                .navigationTitle(model.title)
+                .navigationTitle("Profil")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    SheetCloseToolbarItem { dismiss() }
+                    SheetCloseTextToolbarItem(placement: .topBarLeading) { dismiss() }
                     ToolbarItem(placement: .primaryAction) {
                         Button { Task { await model.reload() } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
                             .disabled(model.isLoading)
@@ -40,36 +41,22 @@ struct UserProfileView: View {
 
     @ViewBuilder private var content: some View {
         if let profile = model.profile {
-            List {
-                // #1107: every row of the list takes its look, once for the whole content.
-                Group {
-                    ProfileHeaderSection(profile: profile, fetcher: services.imageFetcher, model: model).densityRowMargin()
-                    ForEach(profile.sections) { section in
-                        ThemedSection {
-                            ForEach(section.fields) { field in ProfileFieldRow(field: field, open: open).densityRowMargin() }
-                        } header: {
-                            Text(section.title).densityHeaderMargin()
-                        }
-                    }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 18) {
+                    ProfileHeader(profile: profile, fetcher: services.imageFetcher, model: model)
+                    ForEach(profile.sections) { ProfileFieldsSection(section: $0, open: open) }
                     if !profile.personalSmilies.isEmpty {
                         ProfileSmileysSection(
                             smileys: profile.personalSmilies, fetcher: services.imageFetcher, generation: model.loadGeneration,
                             favorites: model.smileyFavorites
                         )
-                        .densityRowMargin()
                     }
-                    if !profile.actions.isEmpty {
-                        ThemedSection {
-                            ProfileActionsGrid(actions: profile.actions, open: open).densityRowMargin()
-                        } header: {
-                            Text("Actions").densityHeaderMargin()
-                        }
-                    }
+                    if !profile.actions.isEmpty { ProfileActionsSection(actions: profile.actions, open: open) }
                 }
-                .listLookRows()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 18)
             }
-            .scrollContentBackground(.hidden) // the sheet's material shows behind the cards
-            .listLook()
+            .background(Color(uiColor: .systemGroupedBackground))
         } else {
             ScreenStateView(
                 state: ScreenLoadState(error: model.error, isLoading: model.isLoading || model.error == nil), style: .profile,
@@ -84,42 +71,37 @@ struct UserProfileView: View {
     }
 }
 
-/// Avatar, pseudo, status, the three figures and the quick actions.
-private struct ProfileHeaderSection: View {
+/// Avatar, pseudo, status, the three figures and the quick actions (`UserProfileHeaderView`, `UserProfileView.swift:636-690`).
+private struct ProfileHeader: View {
     let profile: UserProfile
     let fetcher: ReaderImageFetcher
     let model: UserProfileModel
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 16) {
                 ProfileImage(
                     url: profile.avatarURL, fetcher: fetcher, placeholder: "person.crop.circle.fill", generation: model.loadGeneration
                 )
                     .frame(width: 98, height: 70)
+                    .background(Color.secondary.opacity(0.12))
                     .clipShape(.rect(cornerRadius: 12)) // an avatar clip, not a card (#693)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: profile.pseudo).scaledFont(.title2).bold().textSelection(.enabled)
+                    Text(verbatim: profile.pseudo).scaledFont(.title2).fontWeight(.semibold).textSelection(.enabled)
                     if let status = profile.status {
                         Label { Text(verbatim: status) } icon: { Image(systemName: "person.text.rectangle") }
                             .scaledFont(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+                Spacer(minLength: 0)
             }
             // The buttons flip their label; VoiceOver hears the result as it does from the message menu's toast. On the header row
             // (always there, once): the feedback `Text` appears already holding the first sentence, which no change reports.
             .onChange(of: model.listFeedbackCount) {
                 if let text = model.listFeedback { AccessibilityNotification.Announcement(text).post() }
             }
-            ForEach(profile.summary) { item in
-                LabeledContent {
-                    Text(verbatim: item.value).textSelection(.enabled)
-                } label: {
-                    Label(item.kind.shortTitle, systemImage: item.kind.symbol)
-                }
-                .scaledFont(.body)
-            }
+            if !profile.summary.isEmpty { ProfileFigures(items: profile.summary) }
             if ProfileQuickActions.hasActions(model) { ProfileQuickActions(model: model) }
             if model.offersSignInToBlock {
                 Button { model.requestSignIn() } label: { Label(SignInToBlock.title, systemImage: "person.crop.circle.badge.plus") }
@@ -127,6 +109,36 @@ private struct ProfileHeaderSection: View {
             }
             if let feedback = model.listFeedback {
                 Text(feedback).scaledFont(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .profileCard(radius: 18)
+    }
+}
+
+/// The figures, three cards side by side: Messages, Arrivée, Dernier (`UserProfileView.swift:654-672` @ 87fe0d1c).
+private struct ProfileFigures: View {
+    let items: [UserProfileSummaryItem]
+
+    var body: some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: min(items.count, 3)), alignment: .leading, spacing: 10
+        ) {
+            ForEach(items) { item in
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(item.kind.shortTitle, systemImage: item.kind.symbol)
+                        .scaledFont(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Text(verbatim: item.value)
+                        .scaledFont(.callout).fontWeight(.semibold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.68)
+                        .textSelection(.enabled)
+                }
+                .frame(maxWidth: .infinity, minHeight: 58, alignment: .topLeading)
+                .padding(10)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 8))
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -179,46 +191,8 @@ private struct ProfileQuickActions: View {
     }
 }
 
-/// One labelled field; a member's link opens in a browser.
-private struct ProfileFieldRow: View {
-    let field: UserProfileField
-    let open: (URL) -> Void
-
-    var body: some View {
-        if let url = field.url {
-            // The row itself is the button, labelled with its title and value, so VoiceOver activates the link directly.
-            let value = field.value.isEmpty ? url.absoluteString : field.value
-            Button { open(url) } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: field.title).scaledFont(.subheadline).foregroundStyle(.secondary)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(verbatim: value).multilineTextAlignment(.leading)
-                        Image(systemName: "arrow.up.forward").scaledFont(.caption2).accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.tint)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .scaledFont(.body)
-            .accessibilityLabel(Text(verbatim: "\(field.title), \(value)"))
-        } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: field.title).scaledFont(.subheadline).foregroundStyle(.secondary)
-                if field.isPlaceholder {
-                    Text("Non renseigné").foregroundStyle(.tertiary)
-                } else {
-                    Text(verbatim: field.value).textSelection(.enabled)
-                }
-            }
-            .scaledFont(.body)
-            .accessibilityElement(children: .combine)
-        }
-    }
-}
-
-/// The member's personal smileys with their codes and, for a logged-in account, legacy's « Favori » / « Retirer » button.
+/// The member's personal smileys, a card each with its code and, for a logged-in account, legacy's « Favori » / « Retirer » button
+/// (`UserProfileSmiliesView`, `UserProfileView.swift:812-875` @ 87fe0d1c).
 private struct ProfileSmileysSection: View {
     let smileys: [UserProfileSmiley]
     let fetcher: ReaderImageFetcher
@@ -226,26 +200,33 @@ private struct ProfileSmileysSection: View {
     let favorites: ProfileSmileyFavorites?
 
     var body: some View {
-        ThemedSection {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Smilies persos", systemImage: "face.smiling").scaledFont(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(smileys.count, format: .number).scaledFont(.caption).fontWeight(.semibold).foregroundStyle(.secondary)
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
                 ForEach(smileys) { smiley in
                     VStack(spacing: 8) {
                         ProfileImage(url: smiley.imageURL, fetcher: fetcher, placeholder: "photo", generation: generation)
                             .frame(height: 42)
+                            .frame(maxWidth: .infinity)
                             .accessibilityHidden(true)
                         Text(verbatim: smiley.code)
-                            .scaledFont(.caption2).monospaced().multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                            .scaledFont(.caption2).monospaced()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .textSelection(.enabled)
                         if let favorites { ProfileSmileyFavoriteButton(smiley: smiley, favorites: favorites) }
                     }
+                    .padding(10)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
+                    .profileCard(radius: 8)
                 }
             }
-            .task(id: smileys) { await favorites?.refresh(smileys) }
-        } header: {
-            Text("Smilies persos (\(smileys.count))")
         }
+        .task(id: smileys) { await favorites?.refresh(smileys) }
     }
 }
 
@@ -259,7 +240,6 @@ private struct ProfileSmileyFavoriteButton: View {
         Button { Task { await favorites.toggle(smiley) } } label: {
             Label(title, systemImage: favorites.symbol(for: smiley)).scaledFont(.caption2).fontWeight(.semibold)
         }
-        // Each button of the grid keeps its own tap: a list row would take them all.
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(verbatim: "\(title), \(smiley.code)"))
     }
@@ -267,20 +247,23 @@ private struct ProfileSmileyFavoriteButton: View {
 
 /// The page's links (MP, all messages, transactions, configuration) as legacy's glass buttons, opened in a browser
 /// (`UserProfileActionsView`, `UserProfileView.swift:787-810` @ 87fe0d1c).
-private struct ProfileActionsGrid: View {
+private struct ProfileActionsSection: View {
     let actions: [UserProfileAction]
     let open: (URL) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-            ForEach(actions) { action in
-                Button { open(action.url) } label: {
-                    Label { Text(verbatim: action.title) } icon: { Image(systemName: action.kind.symbol) }
-                        .scaledFont(.callout).fontWeight(.semibold)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Actions").scaledFont(.headline).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                ForEach(actions) { action in
+                    Button { open(action.url) } label: {
+                        Label { Text(verbatim: action.title) } icon: { Image(systemName: action.kind.symbol) }
+                            .scaledFont(.callout).fontWeight(.semibold)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.glass)
                 }
-                .buttonStyle(.glass)
             }
         }
     }
@@ -328,7 +311,7 @@ extension UserProfileSummaryItem.Kind {
         switch self {
         case .messageCount: "Messages"
         case .joinDate: "Arrivée"
-        case .lastMessageDate: "Dernier message"
+        case .lastMessageDate: "Dernier"
         }
     }
 

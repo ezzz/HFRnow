@@ -4,11 +4,6 @@ import HFRNetwork
 /// User-facing texts of the poll sheet (French). Each says whether the vote was counted and what to do next; HFR's own
 /// sentence is shown when it gave one. Never a token or a cookie.
 enum PollMessages {
-    /// Shown when HFR confirmed the vote: HFR's sentence, else ours.
-    static func confirmed(_ result: PollVoteResult) -> String {
-        result.message.isEmpty ? "Votre vote a bien été pris en compte." : result.message
-    }
-
     /// What to tell the user about a vote that did not end with HFR's confirmation. The sheet
     /// reloads the topic when the vote may have been counted (`PollModel`).
     static func message(for error: PollVoteError) -> String {

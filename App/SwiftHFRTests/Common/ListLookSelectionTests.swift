@@ -9,7 +9,7 @@ struct ListLookSelectionTests {
     typealias Selection = ListLookRow.Selection
 
     private func fill(_ selection: Selection, card: Color? = nil) -> ListRowFill? {
-        ListLookRow.fill(selection, scheme: .light, contrast: .standard, cardFill: card)
+        ListLookRow.fill(selection, cardFill: card)
     }
 
     @Test func theOpenTopicsRowDrawsTheSolidRectangleOverItsCard() {
@@ -34,22 +34,13 @@ struct ListLookSelectionTests {
         #expect(fill(.none, card: warm) == ListRowFill(card: warm))
     }
 
-    @Test func theSidebarKeepsALightDestination() {
-        #expect(ListLook.destinationStrength(scheme: .light, contrast: .standard) == 0.20)
-        #expect(ListLook.destinationStrength(scheme: .light, contrast: .increased) == 0.30)
-        #expect(ListLook.destinationStrength(scheme: .dark, contrast: .standard) == 0.30)
-        #expect(ListLook.destinationStrength(scheme: .dark, contrast: .increased) == 0.30)
-        #expect(fill(.destination) == ListRowFill(card: Color.accentColor.opacity(0.20)))
-    }
-
     /// #1679: the tap of a stack is the moment before the push, not a row that stays selected: a light press fill. A category's row
     /// always pushes, in the split too, and legacy never marks it.
     @Test func onlyATopicOpenBesideTheListIsMarked() {
         #expect(Selection.of(isSelected: true, transient: false) == .openTopic)
         #expect(Selection.of(isSelected: true, transient: true) == .pressed)
         #expect(Selection.of(isSelected: true, transient: false, role: .category) == .pressed)
-        #expect(Selection.of(isSelected: true, transient: false, role: .destination) == .destination)
-        for role in [ListLookRow.Role.topic, .category, .destination] {
+        for role in [ListLookRow.Role.topic, .category] {
             #expect(Selection.of(isSelected: false, transient: true, role: role) == .none)
             #expect(Selection.of(isSelected: false, transient: false, role: role) == .none)
         }

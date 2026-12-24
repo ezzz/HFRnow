@@ -66,28 +66,9 @@ struct TopicsSettingsModelTests {
         #expect(TopicsSettingsModel(store: store).hidesBlocklisted)
     }
 
-    /// #1062: one sentence per « Bouton + » choice in the info bubble, as the code does (#2032): `quick` opens the draft, `forum` the
-    /// forum's reply with the selected quotes, the draft archived.
-    @Test func everyReplyButtonChoiceHasItsOwnExplanation() {
-        let texts = ReplyButtonBehavior.allCases.map(\.explanation)
-        #expect(texts.allSatisfy { !$0.isEmpty })
-        #expect(Set(texts).count == texts.count)
-        #expect(ReplyButtonBehavior.quick.explanation.contains("brouillon"))
-        #expect(!ReplyButtonBehavior.quick.explanation.contains("citations"))
-        #expect(ReplyButtonBehavior.forum.explanation.contains("citations sélectionnées"))
-        #expect(ReplyButtonBehavior.forum.explanation.contains("brouillons archivés"))
-        #expect(ReplyButtonBehavior.hidden.explanation.contains("« Citer »"))
-    }
-
-    /// The bubble marks the default, and only it: the one a fresh install stores (« Réponse rapide », legacy's, #1903).
-    @Test func theBubbleMarksTheDefaultChoiceAndOnlyIt() {
-        #expect(ReplyButtonBehavior.allCases.filter(\.isDefault) == [.quick])
+    /// A fresh install stores « Réponse rapide » (legacy's, #1903), and the choices have legacy's names.
+    @Test func theReplyButtonStartsOnTheQuickReply() {
         #expect(TopicsSettingsModel(store: InMemorySettingsStore()).replyButton == .quick)
-    }
-
-    /// Pins the wording of the button's accessibility label (the operator's text). It does not prove that the row draws the
-    /// button: that needs the device check (no view-inspection tool, and a hosted test could not be run without a Mac).
-    @Test func theInfoButtonLabelIsThePinnedWording() {
-        #expect(ReplyButtonRow.infoLabel == "À propos du bouton +")
+        #expect(ReplyButtonBehavior.allCases.map(\.title) == ["Réponse rapide", "Répondre comme le forum", "Pas d’icône"])
     }
 }

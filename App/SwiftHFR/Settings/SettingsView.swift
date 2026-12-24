@@ -2,7 +2,8 @@ import HFRModels
 import HFRStorage
 import SwiftUI
 
-// Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 87fe0d1c: legacy's sections, rows and order (`:374-596`, #1903).
+// Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 87fe0d1c: legacy's sections, rows and order (`:374-596`, #1903),
+// no ⓘ (#2056).
 // Differences: the rows are built from the app's models; « Liste noire » and « Liste blanche » need the reader's lists.
 /// The settings screen (LOT-119), legacy's « Réglages »: Général, Thème, Sujets, Filtrer les posts, Notifications MP, Stockage MP,
 /// Maintenance and À propos, in that order.
@@ -74,7 +75,9 @@ struct SettingsView: View {
                 }
                 Toggle("Masquer les pseudos blacklistés", isOn: $topics.hidesBlocklisted)
                 Toggle("Swipe changement de page", isOn: $topics.swipesPages)
-                ReplyButtonRow(topics: topics)
+                Picker("Bouton +", selection: $topics.replyButton) {
+                    ForEach(ReplyButtonBehavior.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
                 if let lists = reader?.pseudoLists {
                     NavigationLink { PseudoListEditorView(kind: .blocklist, manager: lists) } label: {
                         Label("Liste noire", systemImage: "hand.raised")
@@ -89,7 +92,9 @@ struct SettingsView: View {
                 }
             }
             ThemedSection("Filtrer les posts") {
-                FilterMinimumQuotesRow(general: general)
+                Picker("Minimum de citations", selection: $general.filterMinimumQuotes) {
+                    ForEach(general.filterMinimumQuoteOptions, id: \.self) { Text("\($0)").tag($0) }
+                }
                 Toggle("Inclure les pseudos whitelistés", isOn: $general.filterIncludesAllowlist)
             }
             MPNotificationSettingsSection(model: notifications)

@@ -51,12 +51,6 @@ final class UserProfileModel: Identifiable {
     /// Failure of the latest load; cleared by the next success.
     var error: ListLoadError? { loader.error }
 
-    /// Title of the screen: the member's pseudo once known.
-    var title: String {
-        guard let pseudo = profile?.pseudo, !pseudo.isEmpty else { return "Profil" }
-        return pseudo
-    }
-
     /// The pseudo the "MP" button writes to: shown only when a composer is wired and the page named the member.
     var privateMessageRecipient: String? {
         guard onPrivateMessage != nil, origin?.isOwnMessage != true, let pseudo = profile?.pseudo, !pseudo.isEmpty else { return nil }

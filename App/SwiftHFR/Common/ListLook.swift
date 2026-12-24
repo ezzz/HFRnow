@@ -4,18 +4,9 @@ import SwiftUI
 // palette (`Favorites.swift:666`, `MainWindow.swift:663` @ 87fe0d1c); the look is #803's rounded block per section, the Favoris card.
 /// The look of every list: one rounded grey card per section, the system's wide side margins (the Favoris look, #803).
 enum ListLook {
-    /// The opacity of the sidebar's selected destination: the accent at twice `RowTint.strength`, held at
-    /// `maxDestinationStrength`. The lists of topics draw legacy's solid row instead (`SelectedTopicRow`, #2036).
-    static func destinationStrength(scheme: ColorScheme, contrast: ColorSchemeContrast) -> Double {
-        min(RowTint.strength(scheme: scheme, contrast: contrast) * 2, maxDestinationStrength)
-    }
-
     /// The light fill of a row being tapped in a stack (#1679): the system's own fill colour, so a custom row background
     /// (legacy's palette) does not hide the tap's feedback.
     static let pressedRowBackground = Color(uiColor: .systemFill)
-
-    /// The most opaque the sidebar's selection gets: 30 %, dark mode and Increase Contrast included.
-    static let maxDestinationStrength = 0.30
 }
 
 extension EnvironmentValues {
@@ -104,8 +95,6 @@ struct ListLookRow: ViewModifier {
         case topic
         /// A category: its topics are pushed over the list. Legacy never marks it (`MainWindow.swift:170-189` @ 87fe0d1c, plain rows).
         case category
-        /// A destination of the split's sidebar.
-        case destination
     }
 
     let isSelected: Bool
@@ -113,7 +102,6 @@ struct ListLookRow: ViewModifier {
     @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.backgroundProminence) private var backgroundProminence
     @Environment(\.listUsesLegacyPalette) private var legacyPalette
 
@@ -121,7 +109,7 @@ struct ListLookRow: ViewModifier {
     /// `Common.swift:3395-3397` @ 87fe0d1c), never by the tap: where the tap pushes a screen (the tab root's stack, `TabSplitWidth`;
     /// a category's row) the row shows the system's light press fill until the push (#1679).
     enum Selection: Equatable {
-        case none, openTopic, destination, pressed
+        case none, openTopic, pressed
 
         /// The rule, apart from the view: `transient` is `\.rowSelectionIsTransient`.
         static func of(isSelected: Bool, transient: Bool, role: Role = .topic) -> Selection {
@@ -129,20 +117,15 @@ struct ListLookRow: ViewModifier {
             return switch role {
             case .category: .pressed
             case .topic: transient ? .pressed : .openTopic
-            case .destination: transient ? .pressed : .destination
             }
         }
     }
 
     /// The row's background; nil keeps the card's own. A selected row always sets one, or the list would draw its own selection.
-    static func fill(
-        _ selection: Selection, scheme: ColorScheme, contrast: ColorSchemeContrast, cardFill: Color?
-    ) -> ListRowFill? {
+    static func fill(_ selection: Selection, cardFill: Color?) -> ListRowFill? {
         switch selection {
         case .none: cardFill.map { ListRowFill(card: $0) }
         case .openTopic: ListRowFill(card: cardFill ?? Color(uiColor: .secondarySystemGroupedBackground), showsOpenTopic: true)
-        case .destination:
-            ListRowFill(card: Color.accentColor.opacity(ListLook.destinationStrength(scheme: scheme, contrast: contrast)))
         case .pressed: ListRowFill(card: ListLook.pressedRowBackground)
         }
     }
@@ -156,10 +139,7 @@ struct ListLookRow: ViewModifier {
             .environment(\.isOnSelectedTopicRow, selection == .openTopic)
             .animation(nil, value: isSelected) // `Common.swift:3690` @ 87fe0d1c
             .listRowBackground(
-                Self.fill(
-                    selection, scheme: scheme, contrast: contrast,
-                    cardFill: legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil
-                )
+                Self.fill(selection, cardFill: legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
             )
     }
 }
@@ -175,7 +155,7 @@ extension View {
     /// .listLookRows() }`). A row's own `listRowBackground` (a selected row's accent) wins over it.
     func listLookRows() -> some View { modifier(ListLookRows()) }
 
-    /// The background of a row of a list with a selection (Catégories, the topic lists, Messages, the Plus lists, the sidebar), and
+    /// The background of a row of a list with a selection (Catégories, the topic lists, Messages, the Plus lists), and
     /// the colours of what it holds.
     func listLookRow(isSelected: Bool, role: ListLookRow.Role = .topic) -> some View {
         modifier(ListLookRow(isSelected: isSelected, role: role))

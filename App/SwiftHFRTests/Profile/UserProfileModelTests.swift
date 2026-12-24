@@ -34,12 +34,10 @@ struct UserProfileModelTests {
         let profile = try Self.captured("R56b-profile-other-member-anon.html")
         let source = FakeUserProfiles([.success(profile)])
         let model = UserProfileModel(memberID: 910_002, source: source)
-        #expect(model.title == "Profil")
         await model.onAppear()
         await model.onAppear()
         #expect(source.requests == [910_002])
         #expect(model.profile == profile)
-        #expect(model.title == profile.pseudo)
         #expect(model.error == nil)
     }
 

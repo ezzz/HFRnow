@@ -1,14 +1,15 @@
 import Foundation
 import Testing
 
-/// #1150: a sheet closes with the system close button (`SheetCloseToolbarItem`), never with a text « Fermer » in a toolbar, and never
-/// on the confirm side. HIG › Toolbars: "don't use a text label that says Back or Close".
+/// #1150: a sheet closes with the system close button (`SheetCloseToolbarItem`), or with the word « Fermer » where legacy writes it
+/// (`SheetCloseTextToolbarItem`, #2056); no screen builds its own.
 struct SheetCloseSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "SwiftHFR")
 
     private static let sharedFile = "Common/SheetCloseToolbarItem.swift"
+    private static let sharedTextFile = "Common/SheetCloseTextToolbarItem.swift"
 
     private static func sources() throws -> [(file: String, text: String)] {
         let root = appSources.standardizedFileURL.path
@@ -41,7 +42,7 @@ struct SheetCloseSourceTests {
     }
 
     @Test func noToolbarBuildsATextCloseButtonOutsideTheSharedItem() throws {
-        let offenders = try Self.sources().filter { $0.file != Self.sharedFile }
+        let offenders = try Self.sources().filter { ![Self.sharedFile, Self.sharedTextFile].contains($0.file) }
             .flatMap { source in Self.textCloseButtons(in: source.text).map { "\(source.file):\($0)" } }
         #expect(offenders.isEmpty, "use SheetCloseToolbarItem: \(offenders)")
     }
@@ -55,12 +56,11 @@ struct SheetCloseSourceTests {
     }
 
     /// The image viewer is no longer one of them: it has no bar, and legacy's close button comes with a tap (#1927).
-    /// The filtered posts are none either: they open as a reader (#2031). The author's sheet is one (#2029).
-    @Test func theEightSheetsUseTheSharedItem() throws {
+    /// The filtered posts are none either: they open as a reader (#2031).
+    @Test func theSheetsWithLegacysCrossUseTheSharedItem() throws {
         let sheets = [
-            "Polls/PollSheet.swift", "Reader/Actions/AuthorActionSheet.swift",
             "Smileys/SmileyPickerView.swift", "Composer/Gif/GifPickerView.swift",
-            "Composer/ArchivedDraftsView.swift", "Profile/UserProfileView.swift", "Composer/ImageUpload/ImageUploadView.swift",
+            "Composer/ArchivedDraftsView.swift", "Composer/ImageUpload/ImageUploadView.swift",
             "Reader/ReaderPageSheet.swift"
         ]
         let all = try Self.sources()
@@ -68,5 +68,15 @@ struct SheetCloseSourceTests {
             let source = try #require(all.first { $0.file == sheet }, "\(sheet) not found")
             #expect(source.text.contains("SheetCloseToolbarItem"), "\(sheet)")
         }
+    }
+
+    /// Where legacy writes the word (`PollView.swift:148-150`, `UserProfileView.swift:534-538`, `MessagesView.swift:6399-6403` @ 87fe0d1c).
+    @Test(arguments: ["Polls/PollSheet.swift", "Profile/UserProfileView.swift", "Reader/Actions/AuthorActionSheet.swift"])
+    func theSheetsWithLegacysWordSayFermer(sheet: String) throws {
+        let all = try Self.sources()
+        let source = try #require(all.first { $0.file == sheet }, "\(sheet) not found")
+        #expect(source.text.contains("SheetCloseTextToolbarItem(") && !source.text.contains("SheetCloseToolbarItem"))
+        let shared = try #require(all.first { $0.file == Self.sharedTextFile })
+        #expect(shared.text.contains("Button(\"Fermer\", action: action)"))
     }
 }

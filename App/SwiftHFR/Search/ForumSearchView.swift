@@ -129,7 +129,8 @@ struct ForumSearchView: View {
                 last: .init(enabled: model.canGoToNext && content.lastPath != nil) {
                     Task { await model.goToLastPage() }
                 },
-                status: .page(content.page)
+                // « 1 / 12 », the last page the pager links to, as legacy (`ForumSearchView.swift:390-412` @ 87fe0d1c, #2056).
+                status: .pageOf(content.page, content.pageCount)
             )
         }
         return nil

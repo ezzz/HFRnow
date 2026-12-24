@@ -28,8 +28,8 @@ struct ReaderPollFlow: ViewModifier {
     }
 }
 
-/// The poll: question, answers to choose or results, HFR's notice and total, "Voter", and « Voir les résultats » under the answers,
-/// which asks first (#684).
+/// The poll: question, numbered answers to choose or results, HFR's notice and total, "Voter", and « Voir les résultats » under the
+/// answers, which asks first (#684); an error is an alert, a counted vote shows the results and says nothing more, as legacy (#2056).
 struct PollSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: PollModel
@@ -48,15 +48,17 @@ struct PollSheet: View {
                 if let footer = model.poll.footer {
                     Section { ThemedRows { Text(footer).font(.footnote).foregroundStyle(.secondary) } }
                 }
-                if let message = model.message {
-                    Section { ThemedRows { Label(message, systemImage: icon).foregroundStyle(color) } }
-                        .accessibilityElement(children: .combine)
-                }
+            }
+            // Legacy's alert (`PollView.swift:218-225` @ 87fe0d1c, #2056).
+            .alert(AlertTitles.error, isPresented: hasError, presenting: model.message) { _ in
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: $0)
             }
             .navigationTitle("Sondage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                SheetCloseToolbarItem(isDisabled: model.phase == .sending) { dismiss() }
+                SheetCloseTextToolbarItem(isDisabled: model.phase == .sending) { dismiss() }
                 if model.offersVote {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Voter") { Task { await model.vote() } }.disabled(!model.canVote)
@@ -71,29 +73,18 @@ struct PollSheet: View {
                     ProgressView().padding(20).floatingCard(.glass)
                 }
             }
-            .alert(AlertTitles.pollResultsQuestion, isPresented: $model.asksToShowResults) {
-                Button(AlertVerbs.cancel, role: .cancel) {}
-                Button(AlertVerbs.showPollResults, role: .destructive) { Task { await model.showResults() } }
-            } message: {
-                Text(PollMessages.showResultsWarning)
-            }
+        }
+        .alert(AlertTitles.pollResultsQuestion, isPresented: $model.asksToShowResults) {
+            Button(AlertVerbs.cancel, role: .cancel) {}
+            Button(AlertVerbs.showPollResults, role: .destructive) { Task { await model.showResults() } }
+        } message: {
+            Text(PollMessages.showResultsWarning)
         }
     }
 
-    private var icon: String {
-        switch model.phase {
-        case .voted: "checkmark.circle.fill"
-        case .settled: "info.circle.fill"
-        default: "exclamationmark.triangle.fill"
-        }
-    }
-
-    private var color: AnyShapeStyle {
-        switch model.phase {
-        case .voted: AnyShapeStyle(Color.green)
-        case .settled: AnyShapeStyle(Color.orange)
-        default: AnyShapeStyle(Color.red)
-        }
+    /// The error is on screen; « OK » forgets it.
+    private var hasError: Binding<Bool> {
+        Binding(get: { model.message != nil }, set: { if !$0 { model.forgetMessage() } })
     }
 
     @ViewBuilder
@@ -110,7 +101,8 @@ struct PollSheet: View {
                             Image(systemName: symbol(isSelected: isSelected))
                                 .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                 .accessibilityHidden(true)
-                            Text(option.text).foregroundStyle(.primary).multilineTextAlignment(.leading)
+                            // Numbered, as legacy (`PollView.swift:250` @ 87fe0d1c, #2056).
+                            Text(verbatim: "\(option.id). \(option.text)").foregroundStyle(.primary).multilineTextAlignment(.leading)
                         }
                     }
                     .buttonStyle(.plain)
