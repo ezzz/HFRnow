@@ -13,9 +13,12 @@ import SwiftUI
 struct RootSidebarView: View {
     @Bindable var model: RootModel
     let environment: AppEnvironment
-    /// All columns at launch and not persisted: an intentional difference (legacy defaults to two columns and persists the
-    /// choice, `MainWindow.swift:1351`, `:1434-1505`).
+    /// The columns of the destinations that list topics: two at the first launch, then what was last shown (`RootModel.splitColumns`,
+    /// `MainWindow.swift:1378, 1489-1562` @ 87fe0d1c, #2036).
     @State private var visibility: NavigationSplitViewVisibility
+    /// The columns of the destinations without a list (Réglages…): all of them each time one opens, not saved
+    /// (`iPadDirectSidebarVisibility`, `:1366, 2134` @ 87fe0d1c).
+    @State private var directVisibility = NavigationSplitViewVisibility.all
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -29,7 +32,8 @@ struct RootSidebarView: View {
         // An unfold builds this root with the topic already open: its first frame shows the topic alone in portrait, not three
         // columns first (legacy keeps `isPortraitLayout` in the root that survives the swap, `MainWindow.swift:1361`).
         _visibility = State(initialValue: DuoSplitColumns.visibility(
-            .all, detailOnlyTopic: detailOnlyTopic, wasDetailOnlyTopic: detailOnlyTopic, hasTopic: model.splitDetailTopic != nil
+            model.splitColumns.visibility, detailOnlyTopic: detailOnlyTopic, wasDetailOnlyTopic: detailOnlyTopic,
+            hasTopic: model.splitDetailTopic != nil
         ))
     }
 
@@ -40,22 +44,23 @@ struct RootSidebarView: View {
             // The system writes `.detailOnly` itself when the sidebar overlay of the Duo's portrait closes over a destination with no
             // topic: a placeholder alone, full width, with nothing to follow it up (#1872).
             .onChange(of: visibility) { _, _ in ensureVisibleList() }
+            // Saved whoever wrote it: the system's column control, « Masquer la liste », a topic opened in the Duo's portrait.
+            .onChange(of: visibility, initial: true) { _, shown in model.splitColumns = SplitColumns(shown) }
             // Legacy re-runs `ensureVisibleIPadListIfNeeded` on both size classes and on appear (`MainWindow.swift:1727, 1743, 2515`
             // @ 87fe0d1c).
-            .onChange(of: horizontalSizeClass) { _, _ in ensureVisibleList() }
-            .onChange(of: verticalSizeClass) { _, _ in ensureVisibleList() }
-            .onAppear { ensureVisibleList() }
+            .onChange(of: horizontalSizeClass) { _, _ in ensureVisibleList(always: true) }
+            .onChange(of: verticalSizeClass) { _, _ in ensureVisibleList(always: true) }
+            .onAppear { ensureVisibleList(always: true) }
             .onChange(of: detailLayout) { old, new in
-                visibility = DuoSplitColumns.visibility(
-                    visibility, detailOnlyTopic: new.detailOnlyTopic, wasDetailOnlyTopic: old.detailOnlyTopic, hasTopic: new.hasTopic,
-                    destinationChanged: old.destination != new.destination
-                )
+                if old.destination != new.destination, !DuoSplitColumns.usesList(new.destination) { directVisibility = .all }
+                visibility = DuoSplitColumns.visibility(visibility, from: old, to: new)
             }
     }
 
-    private func ensureVisibleList() {
+    /// `always` false (a write of the columns, #1872): only where the list is an overlay, so a hide-all on an iPad stays.
+    private func ensureVisibleList(always: Bool = false) {
         let next = DuoSplitColumns.listEnsured(
-            visibility, hasTopic: detailLayout.hasTopic, destination: model.sidebarDestination, detailOnlyTopic: detailOnlyTopic
+            visibility, hasTopic: detailLayout.hasTopic, destination: model.sidebarDestination, listIsOverlay: always || detailOnlyTopic
         )
         if next != visibility { visibility = next }
     }
@@ -82,7 +87,7 @@ struct RootSidebarView: View {
         if case .plus(let entry) = model.sidebarDestination, !entry.usesTopicList {
             // Legacy: these Plus entries have no list, so a two-column split with the entry in a stack in the detail column
             // (`MainWindow.swift:1326-1333`, `:1865-1872` @ 87fe0d1c).
-            NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
+            NavigationSplitView(columnVisibility: $directVisibility, preferredCompactColumn: $compactColumn) {
                 SidebarList(model: model).appScreenBackground()
             } detail: {
                 // A new identity per entry, so the stack drops what the previous entry had pushed.
@@ -135,7 +140,7 @@ struct RootSidebarView: View {
         case .tab(.favorites): ReaderColumn(navigation: model.favorites, reader: environment.reader, composer: environment.composer)
         case .tab(.messages): MessageReaderColumn(model: model.messages, reader: environment.reader, composer: environment.composer)
         case .plus(let entry): PlusDetailColumn(entry: entry, model: model, environment: environment)
-        default: ContentUnavailableView("Choisissez un élément", systemImage: "sidebar.left")
+        case .tab(.more): EmptyView() // Unreachable, as in `content`.
         }
     }
 
@@ -186,7 +191,7 @@ struct SidebarList: View {
                             .densityRowMargin()
                             .badge(badge(of: destination))
                             .tag(destination)
-                            .listLookRow(isSelected: destination == model.sidebarDestination)
+                            .listLookRow(isSelected: destination == model.sidebarDestination, role: .destination)
                     }
                 } header: {
                     Text(section.title).densityHeaderMargin()
@@ -259,9 +264,7 @@ private struct PlusDetailColumn: View {
                 .hideListColumnToolbarItem()
             }
         } else if let placeholder = entry.detailPlaceholder {
-            ContentUnavailableView(
-                placeholder.title, systemImage: placeholder.symbol, description: Text(placeholder.description)
-            )
+            DetailPlaceholderView(placeholder: placeholder)
         }
     }
 }
@@ -305,6 +308,10 @@ enum DuoSplitColumns {
         /// The selections made so far (`RootModel.splitSelectionCount`): a tap on the topic already open changes nothing else, yet
         /// legacy's `selectTopic` closes the list column on it (`MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
         var selections = 0
+        /// The category listed on Catégories (`RootModel.splitCategory`).
+        var category: String?
+        /// `RootModel.splitListRequests`.
+        var listRequests = 0
 
         var hasTopic: Bool { topic != nil }
 
@@ -313,15 +320,20 @@ enum DuoSplitColumns {
         init(model: RootModel, detailOnlyTopic: Bool) {
             self.init(
                 detailOnlyTopic: detailOnlyTopic, topic: model.splitDetailTopic, destination: model.sidebarDestination,
-                selections: model.splitSelectionCount
+                selections: model.splitSelectionCount, category: model.splitCategory, listRequests: model.splitListRequests
             )
         }
 
-        init(detailOnlyTopic: Bool, topic: String?, destination: SidebarDestination, selections: Int = 0) {
+        init(
+            detailOnlyTopic: Bool, topic: String?, destination: SidebarDestination, selections: Int = 0, category: String? = nil,
+            listRequests: Int = 0
+        ) {
             self.detailOnlyTopic = detailOnlyTopic
             self.topic = topic
             self.destination = destination
             self.selections = selections
+            self.category = category
+            self.listRequests = listRequests
         }
     }
 
@@ -330,15 +342,15 @@ enum DuoSplitColumns {
         idiom == .phone && isPortrait
     }
 
-    /// `current` with the list column back when the Duo's portrait split shows a list destination's empty detail: a placeholder is
-    /// never shown alone, whoever wrote the visibility, the user or the system (legacy `ensureVisibleIPadListIfNeeded`,
-    /// `:2281-2290`; #1872). Only there: where the list is an overlay (`detailOnlyTopic`) and the destination has a list (not
-    /// Réglages, Crédits…, whose detail is the screen itself). On an iPad and in landscape the columns are tiled and a hide-all
-    /// stays the user's until the next destination change (`visibility(_:…destinationChanged:)`).
+    /// `current` with the list column back when a list destination's detail is empty: a placeholder is never shown alone (legacy
+    /// `ensureVisibleIPadListIfNeeded`, `:2281-2290`, when the split appears and when a size class changes). `listIsOverlay` false keeps
+    /// `current`: a hide-all the user just made where the columns are tiled stays theirs until then, while the Duo's portrait overlay
+    /// brings the list back at once, the system writing that value itself (#1872). Not for Réglages, Crédits…, whose detail is the
+    /// screen itself.
     static func listEnsured(
-        _ current: NavigationSplitViewVisibility, hasTopic: Bool, destination: SidebarDestination, detailOnlyTopic: Bool
+        _ current: NavigationSplitViewVisibility, hasTopic: Bool, destination: SidebarDestination, listIsOverlay: Bool
     ) -> NavigationSplitViewVisibility {
-        current == .detailOnly && !hasTopic && detailOnlyTopic && usesList(destination) ? .doubleColumn : current
+        current == .detailOnly && !hasTopic && listIsOverlay && usesList(destination) ? .doubleColumn : current
     }
 
     /// Whether the destination's content column is a list that the detail's placeholder asks a choice from.
@@ -350,19 +362,30 @@ enum DuoSplitColumns {
         }
     }
 
-    /// The visibility after a change of the layout, from `current`. A topic opened, still open after a rotation to portrait or a
-    /// change of destination, under the Duo portrait rule: the topic alone (`selectTopic`, `:2215-2217`; `onChange(of:
-    /// prefersDetailOnlyTopic)`, `:1755-1762`; `setIPadSidebarDestination`, `:2128-2135`). The topic alone with no topic left, or
-    /// after the rule stopped applying (landscape): list and topic (`ensureVisibleIPadListIfNeeded`, `:2281-2290`). Anything
-    /// else keeps the user's choice, except that a change of destination brings the list back over a hide-all the user made
-    /// (`setIPadSidebarDestination`, `:2128-2135`; the new destination's list is what they come to see). `hasTopic` means the
-    /// detail shows a reader, never a placeholder (`RootModel.splitDetailTopic`).
+    /// The visibility after the layout went from `old` to `new`. A destination without a list leaves it: its split has its own columns.
+    /// Another list, a category opened or left, or a list asked for by a notification: list and topic, whatever was shown
+    /// (`setIPadSidebarDestination`, `:2114-2138`; `showTopicsForForum`, `showCategoriesRoot`, `:2221-2241`; `showMessagesList`,
+    /// `:1641-1643`).
+    static func visibility(
+        _ current: NavigationSplitViewVisibility, from old: Layout, to new: Layout
+    ) -> NavigationSplitViewVisibility {
+        guard usesList(new.destination) else { return current }
+        return visibility(
+            current, detailOnlyTopic: new.detailOnlyTopic, wasDetailOnlyTopic: old.detailOnlyTopic, hasTopic: new.hasTopic,
+            listChanged: old.destination != new.destination || old.category != new.category || old.listRequests != new.listRequests
+        )
+    }
+
+    /// The rule: with a topic open under the Duo portrait rule, the topic alone (`selectTopic`, `:2215-2217`; `onChange(of:
+    /// prefersDetailOnlyTopic)`, `:1755-1762`; `:2128-2131`). Another list, or the rule no longer applying to an open topic (landscape):
+    /// list and topic. The topic alone with no topic left: the list again (`ensureVisibleIPadListIfNeeded`, `:1750-1754`). Anything else
+    /// keeps the user's choice. `hasTopic` means the detail shows a reader, never a placeholder (`RootModel.splitDetailTopic`).
     static func visibility(
         _ current: NavigationSplitViewVisibility, detailOnlyTopic: Bool, wasDetailOnlyTopic: Bool, hasTopic: Bool,
-        destinationChanged: Bool = false
+        listChanged: Bool = false
     ) -> NavigationSplitViewVisibility {
         if detailOnlyTopic && hasTopic { return .detailOnly }
-        guard current == .detailOnly else { return current }
-        return !hasTopic || destinationChanged || (wasDetailOnlyTopic && !detailOnlyTopic) ? .doubleColumn : current
+        if listChanged || (hasTopic && wasDetailOnlyTopic) { return .doubleColumn }
+        return current == .detailOnly && !hasTopic ? .doubleColumn : current
     }
 }

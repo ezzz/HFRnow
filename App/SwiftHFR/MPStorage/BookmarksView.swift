@@ -84,7 +84,6 @@ struct BookmarksView: View {
                     .contextMenu { rowMenu(bookmark).menuItemsInLabelColor() }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
-                    // #1073 (the light selection tint), as the other lists.
                     .listLookRow(isSelected: isSelected(bookmark))
                     .accessibilityAddTraits(isSelected(bookmark) ? .isSelected : [])
             }
@@ -119,9 +118,9 @@ struct BookmarksView: View {
         openInDetail?(opening.target, title: BookmarkList.title(of: bookmark))
     }
 
-    /// Selected only while it shows beside the list.
+    /// Selected only while its topic shows beside the list.
     private func isSelected(_ bookmark: MPStorageBookmark) -> Bool {
-        openInDetail?.besideTheList == true && model.selectedID == bookmark.id
+        openInDetail?.besideTheList == true && BookmarkList.isSelected(bookmark, openID: model.selectedID, in: model.bookmarks)
     }
 
     private func open(_ bookmark: MPStorageBookmark) {

@@ -1,3 +1,4 @@
+import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
@@ -40,12 +41,14 @@ extension DuoLayoutHostedTests {
         #expect(split.maximumSupplementaryColumnWidth == 480)
     }
 
-    /// At the Duo's inner landscape size, the sidebar shown (at launch, and again after a hide and a show as the toolbar button
+    /// At the Duo's inner landscape size, the sidebar shown (saved so, #2036, and again after a hide and a show as the toolbar button
     /// does) tiles beside the list and the topic: UIKit's `twoBesideSecondary`, not `twoOverSecondary` over the list. Measured on
     /// the iPad idiom: the phone-idiom simulator cannot unfold (its scene is the cover screen's, LOT-147).
     @Test(.enabled { await TestDevice.isPad })
     func theSidebarOpensBesideTheListOnTheInnerScreenInLandscape() async throws {
-        let hosted = try host()
+        let store = InMemorySettingsStore()
+        store.set("all", for: SettingKey.splitColumnVisibility)
+        let hosted = try host(store: store)
         defer { hosted.window.isHidden = true }
         let window = hosted.window
         unfoldInLandscape(window, host: hosted.host)
@@ -60,6 +63,7 @@ extension DuoLayoutHostedTests {
         let columns = try #require(split(in: window))
         columns.hide(.primary)
         #expect(await settle(window) { columns.displayMode == .oneBesideSecondary }, "hidden: \(mode())")
+        #expect(await settle(window) { store.value(for: SettingKey.splitColumnVisibility) == "doubleColumn" }, "the choice was not saved")
         columns.show(.primary)
         #expect(await settle(window) { tiled() }, "shown again: \(mode())")
     }

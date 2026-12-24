@@ -13,6 +13,7 @@ struct StaticPageView: View {
     @State private var html: String?
     @State private var external: ExternalLink?
     @Environment(\.openURL) private var openURL
+    @Environment(\.themeAppearance) private var appearance
 
     /// A view of `page`.
     init(page: StaticPage, store: any SettingsStore = UserDefaultsSettingsStore()) {
@@ -23,13 +24,14 @@ struct StaticPageView: View {
     var body: some View {
         Group {
             if let html {
-                StaticPageWebView(html: html, onLink: open)
+                StaticPageWebView(html: html, background: StaticPage.background(appearance), onLink: open)
             } else {
                 // A child must exist for `.task` to run.
                 ProgressView()
             }
         }
-        .task { if html == nil { html = page.html() } }
+        // Again when « Luminosité du thème sombre » changes; light and dark are the page's own media query.
+        .task(id: appearance) { html = page.html(appearance: appearance) }
         .navigationTitle(page.title)
         .navigationBarTitleDisplayMode(.inline)
         .webLinkOpener($external)
@@ -41,9 +43,10 @@ struct StaticPageView: View {
     }
 }
 
-/// Hosts the `WKWebView`: no page script, a transparent background over the app's, links handed to `onLink`.
+/// Hosts the `WKWebView`: no page script, legacy's page background behind it, links handed to `onLink`.
 struct StaticPageWebView: UIViewRepresentable {
     let html: String
+    var background = UIColor.systemGroupedBackground
     let onLink: (URL) -> Void
 
     /// The configuration of the page's web view: the page runs no script (the pages are static text).
@@ -58,8 +61,8 @@ struct StaticPageWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let webView = WKWebView(frame: .zero, configuration: Self.makeConfiguration())
         webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.scrollView.backgroundColor = .clear
+        webView.backgroundColor = background
+        webView.scrollView.backgroundColor = background
         // #1120: a UIKit scroll view does not read SwiftUI's `scrollEdgeEffectStyle`: same soft top edge as every screen.
         webView.scrollView.topEdgeEffect.style = .soft
         webView.navigationDelegate = context.coordinator
@@ -71,6 +74,8 @@ struct StaticPageWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.onLink = onLink
+        webView.backgroundColor = background
+        webView.scrollView.backgroundColor = background
         guard context.coordinator.loadedHTML != html else { return }
         context.coordinator.loadedHTML = html
         webView.loadHTMLString(html, baseURL: nil)

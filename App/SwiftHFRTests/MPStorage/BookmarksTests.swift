@@ -185,6 +185,17 @@ struct BookmarksModelTests {
         #expect(selection.id == nil)
     }
 
+    /// #2036: legacy's selection is the topic's id, so the topic's other bookmarks are marked too (`Common.swift:3395-3397` @ 87fe0d1c).
+    @Test func theOpenTopicsBookmarksAreSelected() {
+        let open = sampleBookmark()
+        let (sibling, other) = (sampleBookmark(message: 59_533_900), sampleBookmark(topic: 5))
+        #expect(BookmarkList.isSelected(open, openID: open.id, in: [open, sibling, other]))
+        #expect(BookmarkList.isSelected(sibling, openID: open.id, in: [open, sibling, other]))
+        #expect(!BookmarkList.isSelected(other, openID: open.id, in: [open, sibling, other]))
+        #expect(!BookmarkList.isSelected(open, openID: nil, in: [open]))
+        #expect(!BookmarkList.isSelected(open, openID: "gone", in: [open]))
+    }
+
     @Test func aFailedRefreshSaysWhy() async throws {
         let fixture = try await fixture(state: .on)
         let model = BookmarksModel(mpStorage: fixture.model)

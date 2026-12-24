@@ -56,9 +56,7 @@ struct LegacyTopicRowView: View {
             stacksLead: false,
             lead: {
                 if topic.isSticky { PinnedTopicIcon() }
-                if topic.isClosed {
-                    Image(systemName: "lock.fill").legacyMarkFont().foregroundStyle(.secondary).accessibilityLabel("Fermé")
-                }
+                if topic.isClosed { ClosedTopicIcon() }
             },
             badge: {
                 if let pages = TopicRowCues.unreadBadge(topic, showsFlag: showsFlag, markedRead: markedRead) {

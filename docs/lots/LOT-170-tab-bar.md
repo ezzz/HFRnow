@@ -36,8 +36,9 @@ None: view-model logic only (`RootModelTests`: tab order, titles, icons; start t
 ## Intentional differences from legacy
 - No `nb_mp` counter: the badge is the home page count, refreshed with the home page.
 - Flags reachable by a picker in Favoris instead of the merged list (until LOT-124).
-- iPad: the columns are all shown at launch and the choice is not persisted (legacy defaults to two columns and persists it, `MainWindow.swift:1351`, `:1434-1505`).
 - iPad: Catégories opens topics in a pushed list in the content column (legacy used a forum picker).
+
+iPad columns: saved as legacy since #2036 (two at the first launch, `MainWindow.swift:1336-1342, 1489-1562` @ `87fe0d1c`).
 
 ## Follow-ups (not in this lot)
 - Home-screen quick actions (Catégories, Favoris, Messages; legacy `SuperHFRplus-Info.plist:235-255`, `HFRplusAppDelegate.m:314`): **dropped on record** (UXD-23, 2026-11-02): they are declared in the legacy Info.plist but the handler is commented out, so they never worked.

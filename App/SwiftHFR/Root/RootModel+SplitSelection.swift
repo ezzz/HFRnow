@@ -15,6 +15,14 @@ extension RootModel {
         }
     }
 
+    /// The category whose list the content column shows on Catégories, nil on the category list and on another destination. Opening a
+    /// category or going back shows two columns again; one of its sub-forums is the same list (`showTopicsForForum`,
+    /// `showCategoriesRoot`, `MainWindow.swift:2221-2241` @ 87fe0d1c).
+    var splitCategory: String? {
+        guard sidebarDestination == .tab(.categories), let source = categories.selectedSource else { return nil }
+        return categories.forums.loader.value?.section(containing: source)?.title ?? source.title
+    }
+
     /// How many topic selections the destination's list made, the topic already open included: what lets the Duo's portrait split
     /// close its list column on a re-tap, which `splitDetailTopic` does not see change (legacy `selectTopic`,
     /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).

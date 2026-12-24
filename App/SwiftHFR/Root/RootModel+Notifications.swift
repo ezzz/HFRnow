@@ -16,6 +16,7 @@ extension RootModel {
     /// (legacy reloaded the list).
     func open(_ destination: MPNotificationDestination) async {
         selectedDestination = .tab(.messages)
+        splitListRequests += 1
         switch destination {
         case .thread(let topic): await messages.open(topic: topic)
         case .list: await messages.showFirstPage()

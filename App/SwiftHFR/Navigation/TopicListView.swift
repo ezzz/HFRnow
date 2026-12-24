@@ -5,8 +5,7 @@ import SwiftUI
 // (FavoritesListView) @ 2440d79; the section title opens its category (`Favorites.swift:344-372` @ 87fe0d1c). Differences: « page x / y »
 // (« y+ » while HFR's pager gives a lower bound, no « last » then; GAP-024, #980); the sub-forum menu and the filter are `ForumScopeBar`
 // (GAP-022, 023). LOT-185: the pager is legacy's glass row (`PagerToolbar`, #1953), the store-problem strip a `safeAreaBar`;
-// GAP row pending #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842`
-// @ 87fe0d1c); the pull
+// GAP row pending #545. "+" is greyed when the account cannot post (`.disabled`, `MainWindow.swift:842` @ 87fe0d1c, #2036); the pull
 // is the system's `.refreshable`, top only, with legacy's completion haptic (`refreshCompleted`, `:99-100`, pull `:791-792`; #1904).
 // #1309: « Actualiser » is legacy's toolbar button (`:835-852`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c), beside the pull.
 // List look (#803): one rounded block per section, flat rows, highlights as pills (`RowTint`), as legacy (`Favorites.swift:429, 738`,
@@ -23,7 +22,7 @@ struct TopicListView: View {
     @Binding var selection: TopicSummary?
     /// The post filter, offered on a favourite's context menu (LOT-114); nil hides the entry.
     var filtering: FilteredPostsModel?
-    /// The current account's composer (LOT-089); nil when logged out, which hides "Nouveau sujet".
+    /// The current account's composer (LOT-089); nil when logged out, which greys "Nouveau sujet".
     var composer: ComposerServices?
     /// Opens a row's topic at a page its menu names (LOT-125); nil hides those entries.
     var open: ((TopicSummary, TopicOpening) -> Void)?
@@ -114,10 +113,13 @@ struct TopicListView: View {
                 if let favorites = model.favorites {
                     FavoritesAllCategoriesButton(options: favorites, page: loader.value?.favoritesPage)
                 }
-                if let composer, let target = model.newTopicTarget {
-                    Button { newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer) } label: {
-                        Label("Nouveau sujet", systemImage: "plus")
+                if model.source.isForumList {
+                    let target = model.newTopicTarget
+                    Button("Nouveau sujet", systemImage: "plus") {
+                        guard let composer, let target else { return }
+                        newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer)
                     }
+                    .disabled(composer == nil || target == nil) // `MainWindow.swift:842` @ 87fe0d1c
                 }
                 if !phoneDisplayKind.placesThumbActionsAtBottom { refreshButton }
             }
@@ -166,8 +168,8 @@ struct TopicListView: View {
     /// Whether a flagged row is a pill: not in Favoris and Drapeaux, legacy's one Favoris view (`Favorites.swift:1134` @ 87fe0d1c).
     static func flagPills(for source: TopicSource) -> Bool { !source.isFavoritesList }
 
-    /// The tint of a row: the super favourite's orange or the flag's colour, nil when nothing is highlighted. The selected row keeps
-    /// its pill over the selection tint (#1073).
+    /// The tint of a row: the super favourite's orange or the flag's colour, nil when nothing is highlighted. The open topic's row
+    /// draws legacy's solid rectangle instead (`RowPill`).
     /// `flagPills` false (Favoris) leaves only the super favourite a pill: legacy tints no other row there (`Favorites.swift:1134`
     /// @ 87fe0d1c); the default row shows no flag colour there.
     static func rowTint(

@@ -1121,6 +1121,43 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2036,
+      "reason": "iPad columns, lists, account button and static pages are legacy's (operator, 2026-12-24; legacy @ 87fe0d1c): the open topic's row is a solid accent rectangle with white texts (Common.swift:3371-3393, 3668-3676), not a light tint; the split's columns are saved (MainWindow.swift:1336-1342, 1489-1562); « + » is greyed, not hidden (:836-842); the empty detail says « Aucun topic sélectionné » (:2048-2091); logged out the account button is the same menu (:272-293) and Plus has none (PlusTab.swift:16-76); the static pages take the theme's colours (StaticInfoPageView.swift:38-47, 140-161)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(selectedStrength|maxSelectedStrength|selectedRowOverridesColours)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "Choisissez un (sujet|forum|élément)\"|\"Choisissez une conversation\"",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\"Se connecter\"",
+          "files": [
+            "App/SwiftHFR/Accounts/AccountMenuButton.swift"
+          ]
+        },
+        {
+          "regex": "accountMenuToolbarItem",
+          "files": [
+            "App/SwiftHFR/Root/PlusView.swift"
+          ]
+        },
+        {
+          "regex": "if let composer, let target = model\\.newTopicTarget",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListView.swift"
+          ]
+        }
+      ]
     }
   ]
 }
