@@ -83,7 +83,7 @@ struct FilteredPostsLinkTests {
     /// What decides that the sheet coming back from the reader keeps its document: the batch it drew, not another one.
     @Test func theBatchDrawnIsNotDrawnAgain() async throws {
         let result = try #require(await shown().result)
-        let menus = FilteredPostsMenuModel(services: filteredPostsReaderServices(), copy: { _ in }, openMail: { _ in })
+        let menus = FilteredPostsMenuModel(services: filteredPostsReaderServices(), openMail: { _ in })
         #expect(!menus.hasDrawn(result))
         _ = menus.document(for: result, token: 1, keepsScrollPosition: false)
         #expect(menus.hasDrawn(result))
