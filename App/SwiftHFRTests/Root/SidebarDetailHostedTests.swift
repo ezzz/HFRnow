@@ -285,19 +285,29 @@ extension SidebarDetailHostedTests {
         return Hosted(window: window, root: root, pages: pages, environment: environment)
     }
 
-    /// The title stacks of the navigation controllers on screen, outermost first: a pushed reader is a second title.
-    func stacks(in window: UIWindow) -> [[String]] {
-        var result: [[String]] = []
+    /// The navigation controllers on screen, outermost first.
+    private func navigations(in window: UIWindow) -> [UINavigationController] {
+        var result: [UINavigationController] = []
         var queue: [UIViewController] = window.rootViewController.map { [$0] } ?? []
         while !queue.isEmpty {
             let controller = queue.removeFirst()
             if let navigation = controller as? UINavigationController, navigation.viewIfLoaded?.window != nil {
-                result.append(navigation.viewControllers.map { $0.navigationItem.title ?? "" })
+                result.append(navigation)
             }
             queue.append(contentsOf: controller.children)
             if let presented = controller.presentedViewController { queue.append(presented) }
         }
         return result
+    }
+
+    /// The title stacks of the navigation controllers on screen, outermost first: a pushed reader is a second title.
+    func stacks(in window: UIWindow) -> [[String]] {
+        navigations(in: window).map { $0.viewControllers.map { $0.navigationItem.title ?? "" } }
+    }
+
+    /// No stack on screen is in a push or a pop.
+    func isIdle(_ window: UIWindow) -> Bool {
+        navigations(in: window).allSatisfy { $0.transitionCoordinator == nil }
     }
 
     /// The stack whose top shows `title`, nil when no stack on screen shows it on top.
