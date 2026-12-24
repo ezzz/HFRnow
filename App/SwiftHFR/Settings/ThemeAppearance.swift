@@ -63,9 +63,19 @@ struct ThemeAppearance: Equatable, Sendable {
         return zip(names, palette).map { ($0, ThemeColor(hex: $1)) }
     }
 
-    /// The CSS variables `reader.css` reads: both accents, the dark surfaces at `darkBrightness` and the link colours.
+    /// The dark grey of the classic style's message header at brightness 100 % (`messageClassicHeaderBackgroundCSS`,
+    /// `Common.swift:875-884` @ 87fe0d1c).
+    static let darkClassicHeader = ThemeColor(hex: 0x1E1F22)
+
+    /// The CSS variables `reader.css` reads: both accents, the dark surfaces and the classic header at `darkBrightness`, and the link
+    /// colours. The header is scaled exactly as legacy scales it (`adjustedSurfaceColor`, minimum 0, `Common.swift:886-892`), with no cap:
+    /// at 150 % it only reaches the page's own grey.
     var readerVariables: [(name: String, value: String)] {
-        [("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB)]
+        let classicHeader = adjustedDark(Self.darkClassicHeader).cssRGB
+        return [
+            ("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB),
+            ("--app-dark-classic-header", classicHeader)
+        ]
             + readerSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + readerLinkVariables
     }
