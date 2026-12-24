@@ -39,7 +39,8 @@ final class AccountsModel {
     /// whether the account is signed in (#1195).
     private(set) var currentSessionChanges = 0
 
-    @ObservationIgnored let store: any CredentialStore // internal: CaptureModeTests reads what is stored
+    // Internal: CaptureModeTests reads what is stored.
+    @ObservationIgnored let store: any CredentialStore
     @ObservationIgnored private let loginService: any AccountLoggingIn
     @ObservationIgnored private let checker: any SessionChecking
     @ObservationIgnored private let avatars: any AvatarLoading
