@@ -62,7 +62,9 @@ final class TopicReaderModel {
     var pendingReply: ReplyRequest?
     /// A composer is being prepared (a quote being fetched, or an edit form, #1190): another waits for it, as legacy's
     /// `isLoadingQuoteTemplate` (LOT-086).
-    var isLoadingQuote = false
+    var isLoadingQuote = false {
+        didSet { if isLoadingQuote { writeOutcome = nil } }
+    }
     /// The quote or reply prefill that failed, with what to run again: the screen's alert (#1722).
     var quoteFailure: QuoteFailure?
     /// The messages of this topic selected for a multi-quote, as last read from the session (the menu reads it again before it opens).
@@ -76,6 +78,10 @@ final class TopicReaderModel {
     @ObservationIgnored var replyDraftSource = ArchivedDraftSource.quickReply
     /// The composers open over this reader (#653): while one is, the page still scrolls but its taps and actions do nothing.
     private(set) var openComposers: Set<ReaderComposer> = []
+    /// Whether a composer or a write whose state lives outside this model is under way, asked by `holdsColumn` (#2031).
+    @ObservationIgnored var composerProbes: [ReaderComposer: @MainActor () -> Bool] = [:]
+    /// How the latest write ended; nil once another one starts (#2031).
+    var writeOutcome: ReaderWriteOutcome?
 
     /// The page last asked for (shown, or failed): what "Réessayer" asks again.
     private(set) var requested: ReaderTarget
@@ -133,7 +139,7 @@ final class TopicReaderModel {
 
     /// The longest a page is waited for before « Le chargement du topic a expiré. » and "Réessayer": legacy's 10 s, from the start of
     /// the load to the page's answer (`beginTopicLoad` / `completeTopicLoad`, `MessagesView.swift:3668-3704` @ 87fe0d1c, #2030). The
-    /// web view's own time is not in it, as legacy.
+    /// web view's own time is not in it, as legacy, which bounds it apart (`ReaderWebController.revealLimit`).
     nonisolated static let waitLimit = Duration.seconds(10)
     /// How the wait is timed; tests replace it with a clock they drive.
     @ObservationIgnored var waitClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
@@ -423,6 +429,7 @@ final class TopicReaderModel {
     /// A composer over this reader opened or closed (#653): its presenter reports it, from the sheet's own state.
     /// The last one closing runs a write's reload that waited for it (#908) while the reader is on screen.
     func composer(_ composer: ReaderComposer, isOpen: Bool) {
+        if isOpen, !openComposers.contains(composer) { writeOutcome = nil }
         if isOpen { openComposers.insert(composer) } else { openComposers.remove(composer) }
         // Legacy's label of the draft on disk after an edit or an MP (`MessagesView.swift:4311, 4351` @ 87fe0d1c); a reply sets its own.
         switch composer {
@@ -446,7 +453,8 @@ final class TopicReaderModel {
     }
 
     /// The reply composer closed: after a confirmed reply, legacy's « Hooray » and `reloadAfterReply`. Any other close changes
-    /// nothing. `nearPageEnd`: the end of the page is less than a screen below what the reader shows.
+    /// nothing.
+    /// A filter's batch follows the same rule: it stays unless it ends the topic.
     func composerDidClose(_ reason: ReplyComposerModel.CloseReason, nearPageEnd: Bool = false) async {
         guard case .sent = reason else { return }
         showConfirmation(ReplyComposerModel.sentToast)
@@ -466,6 +474,9 @@ final class TopicReaderModel {
         heldPoll = fresh
         return fresh
     }
+
+    /// A vote is on its way.
+    var isVoting: Bool { heldPoll?.isBusy ?? false }
 
     /// Hides the reply confirmation.
     func clearReplyConfirmation() {

@@ -57,7 +57,7 @@ public struct FilteredPostsFlow: Sendable {
             case .page(let read, let last, let url):
                 (blocks, maxPage, served) = (read, last, url)
             }
-            posts += try Self.kept(blocks, page: page, after: page == startPage ? message : nil, criteria: criteria)
+            posts += try Self.kept(blocks, page: page, servedAt: served, after: page == startPage ? message : nil, criteria: criteria)
             await progress(FilteredPostsProgress(page: page, maxPage: maxPage, resultCount: posts.count))
             if page >= maxPage || posts.count >= Self.batchSize {
                 return FilteredPostsBatch(
@@ -70,7 +70,7 @@ public struct FilteredPostsFlow: Sendable {
 
     /// The messages of `page` that `criteria` keeps, the continuation block and the messages up to `after` left out.
     private static func kept(
-        _ blocks: [ReadBlock], page: Int, after message: Int?, criteria: FilteredPostsCriteria
+        _ blocks: [ReadBlock], page: Int, servedAt: URL?, after message: Int?, criteria: FilteredPostsCriteria
     ) throws(FilteredPostsError) -> [FilteredPost] {
         var kept: [FilteredPost] = []
         for (block, actions) in blocks where !block.isContinuation && block.numreponse > (message ?? 0) {
@@ -86,7 +86,7 @@ public struct FilteredPostsFlow: Sendable {
                 }
             }
             if criteria.keeps(block, quotes: quotes) {
-                kept.append(FilteredPost(page: page, block: block, quotes: quotes, actions: actions))
+                kept.append(FilteredPost(page: page, block: block, quotes: quotes, actions: actions, servedAt: servedAt))
             }
         }
         return kept

@@ -100,7 +100,7 @@ UGC entries:
 - author menu: "Blacklist" and "Whitelist" (for an account; the allowlist logged out too, as LOT-118); logged out,
   « Connectez-vous pour bloquer » stands in for "Blacklist" and opens the login (D3).
 
-The posts are read cookie-less (LOT-093), so they carry no toolbar link: no alert link, no edit link. Hence:
+The posts are read cookie-less (LOT-093), so they carry a visitor's links only: no alert link, no edit link. Hence:
 
 - the permalink of a message is built from the page it was read on: `HFREndpoint.topicPage(topic:page:anchor:)`
   (`forum2.php?config=hfr.inc&cat=…&post=…&page=…#t<numreponse>`, HFR-PROTOCOL R5), the URL legacy's `permalinkURLForPostID`
@@ -116,7 +116,7 @@ The posts are read cookie-less (LOT-093), so they carry no toolbar link: no aler
   posts are then masked (the `blocked` collapsed block « Message masqué »);
 - the confirmations (the lists' sentences) show in the reader's banner and are announced to VoiceOver, as in the reader.
 
-"Citer" is not offered there: such a page has no answer form (LOT-114, difference 1).
+"Citer" replies through the post's own quote link (LOT-114).
 
 ## Edge cases
 

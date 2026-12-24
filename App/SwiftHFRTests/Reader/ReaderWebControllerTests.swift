@@ -64,6 +64,32 @@ struct ReaderWebControllerTests: ReaderWebTesting {
             == "https://example.com/x")
     }
 
+    /// #2030: a page that never says ready is shown after 5 s and its spinner ends after 10 s (`scheduleLoadGuards`,
+    /// `MessagesView.swift:1417-1440` @ 87fe0d1c). The clock runs out at once here, long before WebKit can answer.
+    @Test func aPageThatNeverSaysReadyIsShownAfterLegacysLimits() async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let waits = Locked<[Duration]>([])
+        controller.loadGuardClock = { waits.set(waits.value + [$0]) }
+        controller.show(document(token: 1))
+        await controller.loadGuard?.value
+        #expect(waits.value == [.seconds(5), .seconds(5)])
+        #expect(recorder.ready == [1] && recorder.loaded == [1])
+    }
+
+    /// A page that is ready ends the watch: nothing is reported twice.
+    @Test func aReadyPageEndsTheWatch() async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let clock = ReaderGate()
+        controller.loadGuardClock = { _ in await clock.wait() }
+        controller.show(document(token: 1))
+        let watch = controller.loadGuard
+        #expect(await until { recorder.ready == [1] })
+        #expect(controller.loadGuard == nil)
+        await clock.open()
+        await watch?.value
+        #expect(recorder.ready == [1])
+    }
+
     /// A loopback server stands for the provider: the embed and source URLs of one video point at it, so any request WebKit
     /// itself makes for them (frame, preload, prefetch, link) is a connection it counts. A second video names the real
     /// providers, for the page text.

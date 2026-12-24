@@ -36,7 +36,11 @@ final class MessageWriteModel {
     init(reader: TopicReaderModel, services: ComposerServices) {
         self.reader = reader
         self.services = services
+        reader.composerProbes[.edit] = { [weak self] in self?.isUnderWay ?? false }
     }
+
+    /// An edit or a delete is being prepared, written, sent, or has a failure to read.
+    private var isUnderWay: Bool { editor != nil || progress != nil || failure != nil }
 
     /// The target of `context`, read from the reader's page; nil unless the page and the edit link agree.
     private func target(of context: MessageMenuContext) -> EditTarget? {
@@ -86,6 +90,11 @@ final class MessageWriteModel {
     /// Said when a composer opened while the edit form loaded (#1190).
     static let editDropped = "Edition abandonnée : un autre message est en cours d’écriture."
 
+    /// The composer is closing for `reason`: told before it goes, so what waits for it (#2031) knows how it ended.
+    func editorIsClosing(_ reason: ReplyComposerModel.CloseReason) {
+        reader?.writeOutcome = ReaderWriteOutcome(closing: reason)
+    }
+
     /// The composer closed: legacy's « Hooray » and the page at the message after a confirmed edit (`reloadAfterEditedMessage`,
     /// `MessagesView.swift:5101-5118` @ 87fe0d1c). Any other close changes nothing.
     func editorDidClose(_ reason: ReplyComposerModel.CloseReason, post: Int) async {
@@ -110,15 +119,21 @@ final class MessageWriteModel {
         pendingDelete = nil
         guard progress == nil else { return }
         progress = "Suppression du message…"
+        reader?.writeOutcome = nil
         defer { progress = nil }
         do throws(PostingError) {
             let result = try await services.poster.delete(target)
-            let sentence = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
-            reader?.showConfirmation(sentence.isEmpty ? "Message supprimé" : sentence) // `MessagesView.swift:4616-4618` @ 87fe0d1c
+            let served = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sentence = served.isEmpty ? "Message supprimé" : served // `MessagesView.swift:4616-4618` @ 87fe0d1c
+            reader?.writeOutcome = .confirmed(sentence)
+            reader?.showConfirmation(sentence)
             await reader?.reloadPage(at: nil)
         } catch {
             failure = Failure(title: "Suppression impossible", message: ComposerMessages.deletion(error))
-            if case .unconfirmed = error { await reader?.reloadPage(at: nil) }
+            if case .unconfirmed = error {
+                reader?.writeOutcome = .toCheck
+                await reader?.reloadPage(at: nil)
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 import Foundation
 import HFRClient
 import HFRModels
+import HFRParsing
 import HFRStorage
 
 /// A request to open the reply composer, with what to put in it.
@@ -9,6 +10,8 @@ struct ReplyRequest: Equatable, Identifiable, Sendable {
     let id = UUID()
     /// What takes the topic's draft's place; nil opens the draft as it is.
     var quote: ReplyQuote?
+    /// The form it is posted through; nil for the answer form of the page on screen.
+    var target: ReplyTarget?
 }
 
 // Port of HFRswift/Swift/MessagesView.swift (`openQuoteComposer`, `openTextQuoteComposer`, `openReplyComposer`, `toggleQuoteSelection`)
@@ -72,18 +75,20 @@ extension TopicReaderModel {
             showMenuFeedback(Self.replyDropped)
             return
         }
-        guard let quoting, let target = replyTarget else {
-            showMenuFeedback(Self.retryUnavailable)
-            return
-        }
         switch retry {
         case .quote(let request):
-            guard request.topic == target.topic else {
+            // A filtered post's quote has its own form, whatever is on screen now.
+            guard let quoting, (request.target ?? replyTarget)?.topic == request.topic else {
                 showMenuFeedback(Self.retryUnavailable)
                 return
             }
             await fetch(request, with: quoting)
-        case .reply(let behavior): await requestReply(behavior)
+        case .reply(let behavior):
+            guard quoting != nil, replyTarget != nil else {
+                showMenuFeedback(Self.retryUnavailable)
+                return
+            }
+            await requestReply(behavior)
         }
     }
 
@@ -95,17 +100,39 @@ extension TopicReaderModel {
 
     /// "Citer": the message's own quote, in the draft's place. A failure opens nothing, says why and offers « Réessayer ».
     func quoteMessage(post: Int) async {
-        guard composerSlotIsFree, let quoting, let target = replyTarget, let actions = actions(of: post) else { return }
-        await fetch(QuoteRequest(actions: actions, pageURL: page?.pageURL, topic: target.topic), with: quoting)
+        guard composerSlotIsFree, let quoting, let request = quoteRequest(of: post) else { return }
+        await fetch(request, with: quoting)
     }
 
     /// "Citer extrait" / "Citer gras": the selection `text` of message `post`, narrowed or bolded by LOT-049's formatter. A
     /// selection from another document (a page loaded since) is dropped, like every message of the page.
     func quoteSelection(post: Int, text: String, bold: Bool, token: Int) async {
-        guard composerSlotIsFree, token == document?.token, let quoting, let target = replyTarget,
-              let actions = actions(of: post) else { return }
-        let passage = QuoteRequest.Passage(text: text, bold: bold)
-        await fetch(QuoteRequest(actions: actions, pageURL: page?.pageURL, topic: target.topic, passage: passage), with: quoting)
+        guard composerSlotIsFree, token == document?.token, let quoting,
+              let request = quoteRequest(of: post, passage: QuoteRequest.Passage(text: text, bold: bold)) else { return }
+        await fetch(request, with: quoting)
+    }
+
+    /// The quote of message `post` of the page on screen, into the page's reply; into the message's own on a filtered post, whose page
+    /// has no answer form. Nil for a continuation copy, a message the page lacks, or without a reply to put it in.
+    private func quoteRequest(of post: Int, passage: QuoteRequest.Passage? = nil) -> QuoteRequest? {
+        guard let message = page?.messages.first(where: { !$0.isContinuation && $0.numreponse == post }) else { return nil }
+        let own = ownReplyTarget(of: message)
+        guard let target = replyTarget ?? own else { return nil }
+        return QuoteRequest(
+            actions: message.actions, pageURL: message.servedAt ?? page?.pageURL, topic: target.topic, passage: passage,
+            target: replyTarget == nil ? own : nil
+        )
+    }
+
+    /// The reply form behind a filtered post's quote link (legacy `submitURL: topicAnswerURL ?? url`, `MessagesView.swift:4279-4283` @
+    /// 87fe0d1c, #2031): HFR serves there the topic's ordinary reply form, with the account's session. Nil unless the link is the
+    /// forum's and names the topic filtered, in either shape HFR writes it.
+    private func ownReplyTarget(of message: ReaderMessage) -> ReplyTarget? {
+        guard showsFilteredBatch, let topic = page?.topicID, let link = message.actions.quoteURL,
+              link.host() == HFRURL.forumHost, link.port == nil || link.port == 443 else { return nil }
+        let named = HFRURL.topicID(in: link.absoluteString) == topic
+            || HFRURL.rewrittenQuoteLink(link.absoluteString, numreponse: message.numreponse, servedAt: message.servedAt?.absoluteString)
+        return named ? ReplyTarget(formURL: link, topic: topic) : nil
     }
 
     /// Fetches `request`'s quote and hands it to the composer; a failure offers to run the same request again.
@@ -115,7 +142,7 @@ extension TopicReaderModel {
         do throws(QuoteError) {
             var text = try await quoting.quote(request.actions, servedAt: request.pageURL)
             if let passage = request.passage { text = QuoteSelectionFormatter.format(text, selection: passage.text, bold: passage.bold) }
-            hand(ReplyRequest(quote: ReplyQuote(text: text, release: await currentRelease())))
+            hand(ReplyRequest(quote: ReplyQuote(text: text, release: await currentRelease()), target: request.target))
         } catch {
             show(error, retry: .quote(request))
         }
@@ -156,11 +183,6 @@ extension TopicReaderModel {
         return pendingReply
     }
 
-    /// The quote links of the page on screen's message `post`; nil for a continuation copy or a message the page lacks.
-    private func actions(of post: Int) -> MessageActions? {
-        page?.messages.first { !$0.isContinuation && $0.numreponse == post }?.actions
-    }
-
     /// Any message's selection token names the topic's cookie, so the first one the page gives will do.
     private func selectionToken(on page: ReaderPage?) -> QuoteSelectionToken? {
         page?.messages.lazy.compactMap(\.actions.quoteSelection).first
@@ -169,30 +191,39 @@ extension TopicReaderModel {
     /// The quote entries of the message menu, for the registry: "Citer" and "Citer ☐/☑" (LOT-086).
     func quoteHandlers(confirm: @escaping @MainActor (String) -> Void) -> [any MessageActionHandler] {
         [
-            QuoteActionHandler(canQuote: { [weak self] in self?.canQuote ?? false }, quote: { [weak self] post in
+            QuoteActionHandler(canQuote: { [weak self] in self?.canQuote(post: $0) ?? false }, quote: { [weak self] post in
                 await self?.quoteMessage(post: post)
             }),
-            QuoteSelectionHandler(canSelect: { [weak self] in self?.canQuote ?? false }, toggle: { [weak self] context in
+            QuoteSelectionHandler(canSelect: { [weak self] in self?.canSelectQuotes ?? false }, toggle: { [weak self] context in
                 if let text = await self?.toggleQuoteSelection(context) { confirm(text) }
             })
         ]
     }
 
-    /// Quoting needs an account (the engine's session) and an answer form to put the quote in.
-    var canQuote: Bool { quoting != nil && replyTarget != nil }
+    /// Quoting needs an account (the engine's session) and an answer form to put the quote in: the page's, or a filtered post's own.
+    var canQuote: Bool {
+        guard quoting != nil else { return false }
+        return replyTarget != nil || page?.messages.contains { ownReplyTarget(of: $0) != nil } == true
+    }
+
+    /// The multi-quote goes into the page's own answer form alone.
+    private var canSelectQuotes: Bool { quoting != nil && replyTarget != nil }
+
+    /// Whether message `post` can be quoted now.
+    private func canQuote(post: Int) -> Bool { quoting != nil && (replyTarget != nil || quoteRequest(of: post) != nil) }
 }
 
 /// "Citer": the message's quote into the reply.
 @MainActor
 struct QuoteActionHandler: MessageActionHandler {
-    /// Whether the reader can quote now.
-    let canQuote: @MainActor () -> Bool
+    /// Whether the reader can quote message `post` now.
+    let canQuote: @MainActor (Int) -> Bool
     /// Quotes message `post`.
     let quote: @MainActor (Int) async -> Void
 
     var kind: MessageMenuAction.Kind { .quote }
 
-    func isAvailable(for context: MessageMenuContext) -> Bool { canQuote() }
+    func isAvailable(for context: MessageMenuContext) -> Bool { canQuote(context.numreponse) }
 
     func perform(with context: MessageMenuContext) async { await quote(context.numreponse) }
 }

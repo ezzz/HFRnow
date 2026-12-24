@@ -23,7 +23,7 @@ struct ReaderPostFilterTests {
         #expect(reader.showsFilteredBatch && reader.page == filter.result.page)
         #expect(reader.document?.anchor == nil && reader.document?.keepsScrollPosition == false)
         #expect(ReaderTitleLine.subtitle(page: reader.page, filtered: reader.postFilter?.result) == "2 posts | 3 à 5")
-        #expect(reader.replyTarget == nil && !reader.canQuote, "a visitor's page has no answer form")
+        #expect(reader.replyTarget == nil && !reader.canQuote, "no answer form on a visitor's page, and no account to quote with")
     }
 
     /// « Résultats suivants » goes on from the page after the last one read, and the new batch takes the page's place, at its top.

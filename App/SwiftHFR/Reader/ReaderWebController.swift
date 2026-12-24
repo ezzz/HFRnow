@@ -14,8 +14,8 @@ import WebKit
 ///   Policy (header and `<meta>`) allows nothing else, and content JavaScript is off;
 /// - the only script is `reader.js`, a user script in the app's own content world, which the page cannot reach;
 /// - images go through policy C and the cookie-less client (`ReaderImageFetcher`), decided per URL here;
-/// - the web view never navigates away: link taps are handed to the app, new windows are refused; a plain link's
-///   long-press menu and its preview are WebKit's, as legacy (#2029), an image link's the app's own;
+/// - the web view never navigates away: link taps are handed to the app, new windows are refused, and a link's long-press
+///   menu is the app's own, without preview;
 /// - the data store is non-persistent: no cookie, cache or storage outlives the reader.
 @MainActor
 final class ReaderWebController: NSObject {
@@ -93,6 +93,9 @@ final class ReaderWebController: NSObject {
     /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
     /// restore lands (#1421, `+RefreshCover`; tests set the limit).
     var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
+    /// Bounds a load that never reports ready (`+LoadGuard`, #2030), and how it is timed (tests drive it).
+    var loadGuard: Task<Void, Never>?
+    var loadGuardClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -131,7 +134,7 @@ final class ReaderWebController: NSObject {
         messages.owner = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        // True for WebKit's link menu with its preview, and for `contextMenuConfigurationForElement` (an image link's menu).
+        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview).
         webView.allowsLinkPreview = true
         webView.isInspectable = false
         webView.isOpaque = false
@@ -176,6 +179,7 @@ final class ReaderWebController: NSObject {
     func loadPage(_ document: ReaderDocument) {
         pageLoads += 1
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
+        startLoadGuard(for: document)
     }
 
     /// Scrolls to a message of the shown document, once per request.
@@ -195,6 +199,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        endLoadGuard()
         uncoverRefresh()
         stopped = true
         stoppedDocument = document
@@ -273,14 +278,6 @@ final class ReaderWebController: NSObject {
         events.position(post, token)
     }
 
-    /// The user tapped a placeholder: consent for that exact URL, third-party only, in this document only.
-    private func recordTap(_ text: String?) -> Bool {
-        guard let text, let url = URL(string: text), ImagePolicy.classify(url) == .thirdParty,
-              consented.count < Self.maximumImages else { return false }
-        consented.insert(text)
-        return true
-    }
-
     private func documentIsReady(_ document: ReaderDocument, token: Int) {
         // A size or a colour changed while this document was loading reached the previous one: set them again.
         applyDisplayState()
@@ -297,6 +294,7 @@ final class ReaderWebController: NSObject {
         savedReadingTop = nil
         relandingPost = nil
         readyToken = token
+        endLoadGuard()
         ReaderLog.debug("ready accepted token=\(token)")
         events.ready(token)
     }
@@ -350,6 +348,7 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
         uncoverRefresh()
+        endLoadGuard()
         events.failed(document.token)
     }
 }
@@ -462,6 +461,16 @@ extension ReaderWebController {
 
     private func fail(_ task: any WKURLSchemeTask) {
         task.didFailWithError(URLError(.resourceUnavailable))
+    }
+}
+
+extension ReaderWebController {
+    /// The user tapped a placeholder: consent for that exact URL, third-party only, in this document only.
+    fileprivate func recordTap(_ text: String?) -> Bool {
+        guard let text, let url = URL(string: text), ImagePolicy.classify(url) == .thirdParty,
+              consented.count < Self.maximumImages else { return false }
+        consented.insert(text)
+        return true
     }
 }
 

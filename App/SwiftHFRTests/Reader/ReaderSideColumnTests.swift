@@ -45,7 +45,7 @@ struct ReaderSideColumnTests {
     }
 }
 
-/// The wiring the helper's tests cannot see: both hosts of the reader's web view attach the modifier, and it paints through every
+/// The wiring the helper's tests cannot see: the reader attaches the modifier, and it paints through every
 /// container safe area (the column's corners beside the top inset and the bubble strip too, #1808).
 struct ReaderSideColumnSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
@@ -56,8 +56,7 @@ struct ReaderSideColumnSourceTests {
         try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
     }
 
-    /// The reader is the web view's one host since the filtered posts open in it (#2031).
-    @Test func theHostOfTheReadersWebViewAttachesTheSideColumnBackground() throws {
+    @Test func theReaderAttachesTheSideColumnBackground() throws {
         #expect(try Self.text("Reader/TopicReaderView.swift").contains(".modifier(ReaderSideColumnBackground())"))
     }
 

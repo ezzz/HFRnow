@@ -68,7 +68,9 @@ func filterMode(_ source: FakeFilteredSource, isFinished: Bool = false) async th
     let posts = [(3, 301, "auteur"), (5, 502, "moi")].map { page, number, author in
         FilteredPost(
             page: page, block: MessageBlock(numreponse: number, author: author, dateText: "", contentHTML: "<p>texte</p>"), quotes: [],
-            actions: MessageActions(profileURL: number == 301 ? url("https://forum.hardware.fr/hfr/profil-1234.htm") : nil)
+            actions: MessageActions(
+                quoteURL: quoteLink(number), profileURL: number == 301 ? url("https://forum.hardware.fr/hfr/profil-1234.htm") : nil
+            )
         )
     }
     let batch = FilteredPostsBatch(posts: posts, startPage: 3, endPage: 5, maxPage: 9, isFinished: isFinished)

@@ -86,6 +86,7 @@ final class AuthorMenuFlow {
         confirm: @escaping @MainActor (String) -> Void
     ) -> [any MessageActionHandler] {
         self.reader = reader
+        reader.composerProbes[.privateMessage] = { [weak self] in self?.newMessage != nil }
         var handlers: [any MessageActionHandler] = [
             ProfileActionHandler { [weak self, weak reader] url, context in
                 guard let self, case .profile(let id)? = reader?.action(forLink: url, defaultBrowser: false) else { return }
@@ -181,6 +182,8 @@ extension TopicReaderModel {
     /// The MP composer closed: legacy's toast after a confirmed send, nothing otherwise.
     func privateMessageDidClose(_ reason: ReplyComposerModel.CloseReason) {
         guard case .sent = reason else { return }
-        showConfirmation("Message privé envoyé")
+        let text = "Message privé envoyé"
+        writeOutcome = .confirmed(text)
+        showConfirmation(text)
     }
 }
