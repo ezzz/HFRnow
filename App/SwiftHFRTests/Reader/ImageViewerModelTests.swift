@@ -77,6 +77,17 @@ struct ImageViewerModelTests {
         #expect(model.state == .failed)
     }
 
+    /// #678: an SVG WebKit cannot draw is a failed load, with « Réessayer ».
+    @Test func anImageThatCannotBeDrawnIsAFailedLoad() async throws {
+        let model = ImageViewerModel(image: try image(), services: services())
+        model.renderingFailed()
+        #expect(model.state == .idle)
+        model.prefetch()
+        await model.settle()
+        model.renderingFailed()
+        #expect(model.state == .failed)
+    }
+
     @Test func closingTheViewerLeavesNoImageStuckOnTheSpinner() throws {
         let model = ImageViewerModel(image: try image(), services: services())
         model.prefetch()

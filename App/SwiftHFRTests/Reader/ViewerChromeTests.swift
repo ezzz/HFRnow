@@ -49,6 +49,12 @@ struct ViewerChromeTests {
         #expect(!chrome.showsCloseButton(for: loaded, isVoiceOverRunning: false))
     }
 
+    /// The web view of an SVG takes the taps, so the button is there from the start (`:6749`, #678).
+    @Test func anSVGAlwaysShowsTheCloseButton() {
+        let image = ViewerImage(data: Data("<svg/>".utf8), mimeType: "image/svg+xml")
+        #expect(ViewerChrome().showsCloseButton(for: .loaded(image), isVoiceOverRunning: false))
+    }
+
     @Test func aFailedLoadAndVoiceOverAlwaysShowTheCloseButton() {
         let chrome = ViewerChrome()
         #expect(chrome.showsCloseButton(for: .failed, isVoiceOverRunning: false))

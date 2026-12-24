@@ -37,8 +37,10 @@ struct ViewerChrome: Equatable {
         isCloseButtonToggled.toggle()
     }
 
-    /// Whether « Fermer » is shown: after a tap, when the picture could not be loaded (`:6749`), and always with VoiceOver.
+    /// Whether « Fermer » is shown: after a tap, when the picture could not be loaded or is an SVG (`:6749`:
+    /// the web view that draws it takes the taps and the swipes), and always with VoiceOver.
     func showsCloseButton(for state: ViewerImageState, isVoiceOverRunning: Bool) -> Bool {
-        isCloseButtonToggled || state == .failed || isVoiceOverRunning
+        if case .loaded(let image) = state, image.isSVG { return true }
+        return isCloseButtonToggled || state == .failed || isVoiceOverRunning
     }
 }

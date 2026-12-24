@@ -10,6 +10,7 @@ struct ImageViewerCheckTests {
     }
 
     @Test func bytesThatAreNotAnImageAreRefused() {
+        // The bitmap check, which saving to Photos uses too: an SVG has its own path (`ViewerSVG`, #678).
         #expect(ViewerImageCheck.isShowable(Data("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".utf8)) == false)
         #expect(ViewerImageCheck.isShowable(Data([1, 2, 3])) == false)
         #expect(ViewerImageCheck.isShowable(Data()) == false)
