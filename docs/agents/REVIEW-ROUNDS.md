@@ -26,7 +26,7 @@ CodeRabbit can skip a review ("Review skipped") or pause on a branch: after push
 - A last verdict of CHANGES REQUESTED is never merged: one more round, or the operator's decision written on the PR.
 
 **Quarantine of flaky app tests** (#1571, operator 2026-11-30: a PR is blocked only by tests that concern it). The list is `.github/flaky-tests.txt`: one `<Target>/<Suite>/<function>(labels:)  #<issue>` per line, validated by `scripts/flaky_tests.py check` (unit test `scripts/tests/test_flaky_tests.py`).
-- The required App job skips the listed tests (`-skip-testing`); the next step of the same job, **Quarantined tests**, runs only them from the same build products (`test-without-building`, 15 min limit, `continue-on-error`): a failure is a warning annotation plus a job summary, never a red check. No second build, no change to the ruleset.
+- « App tests (part 2 of 2) » skips the listed tests (`-skip-testing`; part 1 never holds a suite with one, #2044); the next step of the same job, **Quarantined tests**, runs only them from the same build products (`test-without-building`, 15 min limit, `continue-on-error`): a failure is a warning annotation plus a job summary, never a red check. No second build, no change to the ruleset.
 - **Enter** when a test fails on a PR that does not touch it, with an open issue naming the cause (an entry without an issue is refused). The same PR adds the line. A test the PR touches is never quarantined. A real stuck state is quarantined too (it stays on its issue), but never explained away as "flaky".
 - **Leave** only after its fix and 10 green runs in a row under load, in the PR that removes the line. No longer timeout, no retry as a substitute: a hosted wait gets a `.timeLimit` and a named failure (#851).
 

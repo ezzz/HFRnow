@@ -218,11 +218,14 @@ jobs:
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
           PART: ${{ matrix.part }}
-        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
+        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here (part 2 holds them all), so a known flake cannot block a PR; the next
         # step runs them from the same build products and reports them.
         run: |
           set -euo pipefail
-          list=$(python3 scripts/flaky_tests.py skip)
+          # Part 1 lists its suites, none with a quarantined test: `-only-testing` would win over the skip (app_test_parts.py).
+          list=""
+          if [ "$PART" = 2 ]; then list=$(python3 scripts/flaky_tests.py skip); fi
+          python3 scripts/app_test_parts.py check
           skips=()
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
           selection=$(python3 scripts/app_test_parts.py "$PART")

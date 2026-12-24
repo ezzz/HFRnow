@@ -15,7 +15,7 @@ Both start with the same autonomy contract (§0 below, already included in each 
 ## Why this shape
 
 - **Captures run one at a time.** HFR traffic goes through `tooling/fixtures/flows.py` (a shared 3 s delay, a request budget and per-account cookie jars). Parallel captures would break politeness and the jars. The work that can run in parallel is everything around them: anonymization checks, oracles, follow-up issues and Mac app lots.
-- **The CI budget limits parallel PRs.** 5 macOS jobs run at once. An app PR uses 2 (macOS engine tests, then the simulator build), and a fixture or engine PR uses 1. So at most **2 app PRs + 1 capture PR** are in CI at a time.
+- **The CI budget limits parallel PRs.** 5 macOS jobs run at once. An app PR uses 2 (the two parts of the app tests, #2044), 3 when it touches `Packages/` (macOS engine tests), and a fixture PR uses those 3. So at most **2 app PRs** are in CI at a time.
 - **Captures and code are decoupled.** A capture PR holds fixtures, the manifest and the protocol facts only. Whatever code the capture calls for goes into a new issue without `host: mac`, so a cloud session or an outside contributor can take it. The Mac does only what needs a Mac.
 - **Context lives on GitHub.** Every result is a comment on its issue. The session's final report goes on #368, where the orchestrator reads it.
 
