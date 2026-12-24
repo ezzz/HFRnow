@@ -59,7 +59,7 @@ struct PrivateMessageActionHandler: MessageActionHandler {
 
     /// The composer's target; nil for a message without link or whose link leaves the forum or is not a private message.
     static func target(of context: MessageMenuContext) -> NewMessageTarget? {
-        context.actions.privateMessageURL.flatMap { NewMessageTarget(link: $0) }
+        context.actions.privateMessageURL.flatMap { NewMessageTarget(link: $0, author: context.author) }
     }
 }
 

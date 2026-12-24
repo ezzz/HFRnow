@@ -41,7 +41,7 @@ struct AuthorActionHandlerTests {
         #expect(await registry.perform(.profile, with: context))
         #expect(await registry.perform(.privateMessage, with: context))
         #expect(opened == [profile])
-        #expect(targets.map(\.recipient) == ["user1"] && targets.first?.formURL == mpLink)
+        #expect(targets.map(\.recipient) == ["auteur"] && targets.first?.formURL == mpLink)
     }
 
     @Test func entriesFollowTheMessagesLinks() {

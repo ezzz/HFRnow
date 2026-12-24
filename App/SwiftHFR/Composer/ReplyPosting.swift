@@ -22,23 +22,25 @@ struct ReplyTarget: Hashable, Sendable {
     static func draftContext(of topic: TopicID) -> DraftContext { .reply(topic: topic, page: 1) }
 }
 
-// Port of HFRswift/Swift/MessagesView.swift:4308-4323 (openPrivateMessageComposer) @ 87fe0d1c. Differences: the recipient is the link's
-// `dest`, which HFR's form also shows (`R45b`), instead of the message's author.
-/// A new private message (LOT-128): the new-MP composer's link and the recipient it names. No draft, as legacy
+// Port of HFRswift/Swift/MessagesView.swift:4308-4323 (openPrivateMessageComposer) @ 87fe0d1c. Differences: the link's `dest`
+// when the message gives no author.
+/// A new private message (LOT-128): the new-MP composer's link and its recipient. No draft, as legacy
 /// (`composerPersistsDraft = false`, #2034).
 struct NewMessageTarget: Hashable, Sendable {
     /// The new-MP composer (`/message.php?…cat=prive…&dest=<pseudo>`, `R45b`).
     let formURL: URL
-    /// The link's `dest` value, empty when it names nobody. HFR fills the form's `dest`
-    /// with it (`R45b`: `dest=user1` gives `value="user1"`), so the composer starts with it.
+    /// Who it goes to: the message's author, trimmed, as legacy (`:4313`), since how HFR writes a pseudo with a space or a `+` in a
+    /// `dest=` link is not captured; the link's `dest` when there is no author. Empty when neither names anybody.
     let recipient: String
 
-    /// The link's target, or nil unless it is an `https` page of the forum (default port) for a private message.
-    init?(link: URL) {
+    /// The target of `link`, addressed to `author`; nil unless it is an `https` page of the forum (default port) for a private message.
+    init?(link: URL, author: String = "") {
         guard link.scheme == "https", link.host == HFRURL.forumHost, link.port == nil || link.port == 443,
               link.user == nil, HFRURL.category(in: link.absoluteString) == .privateMessages else { return nil }
         formURL = link
-        recipient = HFRURL.queryValue(named: "dest", in: link.absoluteString) ?? ""
+        let name = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        let named = HFRURL.queryValue(named: "dest", in: link.absoluteString) ?? ""
+        recipient = name.isEmpty ? named.trimmingCharacters(in: .whitespacesAndNewlines) : name
     }
 }
 

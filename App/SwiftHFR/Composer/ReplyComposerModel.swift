@@ -37,7 +37,7 @@ final class ReplyComposerModel: Identifiable {
     private(set) var text = ""
     /// The editor's text with an insertion the composer refused, until the editor takes the real one back (`editorText`, #437).
     var refused: RefusedInsertion?
-    /// Recipient of a new private message: the link's `dest`, trimmed, read-only as legacy's (`AnswerView.swift:826-831` @ 87fe0d1c,
+    /// Recipient of a new private message (`NewMessageTarget.recipient`), read-only as legacy's (`AnswerView.swift:826-831` @ 87fe0d1c,
     /// #2034); empty for a reply.
     let recipient: String
     /// Subject of a new private message, a new topic or a first post; empty for a reply.
@@ -99,7 +99,7 @@ final class ReplyComposerModel: Identifiable {
         self.previousSource = previousSource
         prefill = nil
         recipient = if case .newPrivateMessage(let message) = target {
-            message.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+            message.recipient
         } else {
             ""
         }
