@@ -156,13 +156,12 @@ struct ReaderColumn: View {
 
     var body: some View {
         if let topic = navigation.selectedTopic, let model = navigation.reader(for: topic) {
-            // Its own stack, for the readers a followed link pushes (LOT-137); a new topic starts a new stack.
-            ThemedNavigationStack {
-                TopicReaderView(model: model, services: reader, composer: composer)
+            // Its own stack, for the readers a followed link pushes (LOT-137). A row menu's page (LOT-125) is a new reader even for the
+            // topic on screen, which `columnID` tells.
+            ReaderColumnStack(id: navigation.readerSlot.columnID(for: topic.id), model: model, services: reader, composer: composer) {
+                TopicReaderView(model: model, services: reader, composer: composer, linksPushOnColumn: true)
                     .hideListColumnToolbarItem()
             }
-            // A row menu's page (LOT-125) is a new reader even for the topic on screen.
-            .id(navigation.readerSlot.columnID(for: topic.id))
         } else {
             MessagePlaceholderView(topic: navigation.selectedTopic)
         }

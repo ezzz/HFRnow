@@ -255,7 +255,7 @@ final class RootModel {
     /// The badge of the Plus tab: what its entries announce.
     var plusBadge: Int { badge(for: .qualityAlerts) }
 
-    /// Shows `reader` as the reader of `entry`, a topic-list Plus entry, in place of what it showed (a new stack: what a link had
+    /// Shows `reader` as the reader of `entry`, a topic-list Plus entry, in place of what it showed (a new root: what a link had
     /// pushed there goes). Another entry is ignored: it has no detail column for a topic.
     func openInDetail(_ reader: TopicReaderModel, for entry: PlusEntry) {
         guard entry.usesTopicList else { return }
