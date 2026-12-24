@@ -136,6 +136,8 @@ final class QualityAlertActionModel {
             // « Données AQ incomplètes » is legacy's sentence, with legacy's ✓; the others are the app's own.
             let sentence = QualityAlertMessages.problem(problem)
             if sentence == QualityAlertMessages.incomplete { confirm(sentence) } else { warn(sentence) }
+        case .tooSoon:
+            warn(QualityAlertMessages.tooSoon)
         case .unconfirmed:
             // The POST may have been recorded and no answer is a refusal: read the topic's list before saying anything (LOT-055).
             switch await recorded(draft) {
@@ -196,6 +198,11 @@ enum QualityAlertMessages {
     /// No invitation to retry: every attempt e-mails the AQ operator and a refusal may be the anti-flood ban (HFR-PROTOCOL §8).
     static let notRecorded = "L'Alerte Qualitay n'a pas été enregistrée : le service a refusé ou n'a pas répondu."
     static let unverified = "Alerte Qualitay non confirmée par le service. Vérifiez la liste avant de réessayer."
+    /// Nothing sent (#1066): the device's write limit keeps it under the service's anti-flood ban, which blocks every user of the
+    /// same network address. No invitation to retry: the limit, not the member, decides when the next one may leave.
+    static let tooSoon =
+        "Rien n'a été envoyé : deux Alertes Qualitay au plus en une minute et demie depuis cet appareil, "
+            + "pour ne pas faire bloquer le service."
 
     /// Why a report was refused before anything was sent.
     static func problem(_ problem: AQReportProblem) -> String {
