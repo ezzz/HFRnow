@@ -57,6 +57,7 @@ struct TopicReaderWriteFollowUpTests {
         #expect(fixture.pages.requests.map(\.page) == [3, 3, 4])
         let document = try #require(fixture.reader.document)
         #expect(document.anchor == 301)
+        #expect(!document.opensAtEnd)
         #expect(document.html.contains("the-reply"))
         #expect(document.html.contains("separator1"))
         #expect(fixture.reader.page?.currentPage == 3)
@@ -89,7 +90,8 @@ struct TopicReaderWriteFollowUpTests {
         #expect(fixture.reader.owedFollowUp == nil)
     }
 
-    /// The reply opened page 4: the reader stays on page 3 and its pager names the new page, as legacy.
+    /// The reply opened page 4: the reader stays on page 3, at its end since nothing newer is on it, and its pager names the new page,
+    /// as legacy (`resolvedRestoration`, `MessagesView.swift:3713-3733` @ 87fe0d1c).
     @Test(arguments: Kind.allCases)
     func aReplyThatOpenedAPageOnlyLengthensThePager(_ thread: Kind) async {
         let fixture = await followUpFixture(thread, onPage: 3)
@@ -99,7 +101,9 @@ struct TopicReaderWriteFollowUpTests {
         #expect(fixture.pages.requests.map(\.page) == [3, 3])
         #expect(fixture.reader.page?.currentPage == 3)
         #expect(fixture.reader.page?.maxPage == 4)
-        #expect(fixture.reader.document?.anchor == 301)
+        #expect(fixture.reader.document?.anchor == nil)
+        #expect(fixture.reader.document?.opensAtEnd == true)
+        #expect(fixture.reader.document?.keepsScrollPosition == false)
     }
 
     /// The reload failed: « Réessayer » asks for the same page at the same place.

@@ -142,6 +142,29 @@ struct ModeratorAlertModelTests {
         #expect(await sheet.reasons == ["Spam"])
     }
 
+    /// The sheet is swiped away during the send and another message's alert opened: HFR's late confirmation is told, and leaves the
+    /// sheet on screen and its reason alone, as legacy.
+    @Test func aLateConfirmationLeavesAnotherSheetAlone() async throws {
+        let told = Told()
+        let sheet = ScriptedAlertForm(.success("Un message a été envoyé avec succès aux modérateurs"), holds: true)
+        let alerts = model(ScriptedAlerter(.success(.form(sheet.prepared))), told: told)
+        await alerts.start(alertContext())
+        let first = try #require(alerts.composer)
+        first.reason = "Spam"
+        let sending = Task { await first.send() }
+        #expect(await eventually { await sheet.isHolding })
+        alerts.composer = nil // the swipe-down
+        await alerts.start(alertContext(post: 2666650))
+        let second = try #require(alerts.composer)
+        second.reason = "Insultes"
+        await sheet.release()
+        await sending.value
+        #expect(told.confirmations == ["Un message a été envoyé avec succès aux modérateurs"])
+        #expect(alerts.composer === second)
+        #expect(second.reason == "Insultes" && second.canSend)
+        #expect(await sheet.reasons == ["Spam"])
+    }
+
     // MARK: Mail fallback
 
     @Test func withoutAnAlertLinkTheConfiguredMailIsAskedThenOpened() async throws {
