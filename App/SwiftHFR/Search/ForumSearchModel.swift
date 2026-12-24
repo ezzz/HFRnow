@@ -200,10 +200,9 @@ final class ForumSearchModel {
     /// `topic` was opened from this screen: its row reads as visited.
     func isOpened(_ topic: TopicSummary) -> Bool { openedIDs.contains(topic.id) }
 
-    /// The matching message when the row names one, else what a topic row opens.
+    /// The matching message when the row names one, else the row's title link (`TopicOpenPolicy`, legacy `.globalSearch`).
     static func target(of topic: TopicSummary) -> ReaderTarget? {
-        if let hit = topic.searchHit, let target = ReaderTarget(link: hit.postPath, fallbackTopic: topic.topicID) { return target }
-        return ReaderTarget(opening: topic)
+        TopicOpenPolicy.opening(of: topic, in: .globalSearch)?.target
     }
 
     /// Start date of the period (legacy `legacyDictionary`, `ForumSearchService.swift:104-127`).

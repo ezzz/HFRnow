@@ -17,14 +17,16 @@ Legacy app: `master` of ezzz/HFRnow (read-only), functional reference only; no l
 | `ObjCTopicHTMLRenderer.m:40`, `style-liste-light.css:130` (`swap_spoiler_states`, `div.masque { visibility: hidden }`) | spoiler toggle in `reader.js` (LOT-034 hand-off) |
 | `Wrapped/LinkItem.m:169-226` (`display_images` modes, forced to `yes`) | policy C (`ImagePolicy`, `ImageDecision`) |
 | `Wrapped/LinkItem.m:265` (`color:blue` → action colour on `olcode`) | `reader.css` rule on `ol.olcode span[style="color:blue"]` |
-| `HFRswift/Swift/Common.swift:2593-2635` (`TopicOpenPolicy`: a flagged row opens at its flag, else at its link) | `ReaderTarget(opening:)` |
+| `HFRswift/Swift/Common.swift:2674-2750` @ 87fe0d1c (`TopicOpenPolicy`: the flag, the last post or the row's link, by list) | `TopicOpenPolicy` over `ReaderTarget(opening:)` (#1715) |
 | `MessagesView.swift:2492` (external links in `SFSafariViewController`) | same, from `TopicReaderView` |
 
 ## Behaviour
 
 **Opening.** Selecting a row in the middle column shows `TopicReaderView` in the detail column (replacing `MessagePlaceholderView`, which
 stays for "nothing selected" and rows whose link names no topic page). `ReaderTarget(opening:)` takes the row's flag link (last read
-position, with its `#t<numreponse>`) or else its own link (favourites rows already hold their resume link, LOT-024). A link with `cat`
+position, with its `#t<numreponse>`) or else its own link (favourites rows already hold their resume link, LOT-024). `TopicOpenPolicy`
+sends to the end of the last page instead, as legacy, a category row read when the list was loaded, a row without a flag link under
+Favoris, Suivis or Lus, and a « Favoris uniquement » row opened or marked « Lu » since the load (#1715). A link with `cat`
 and `post` becomes `forum2.php` through `PageFetcher.topicPage`; a canonical `…-sujet_<post>_<page>.htm` path without a category is
 fetched as a path only (forum host, `https`, default port, query and fragment dropped, LESSONS 37/43), and the page's own `TopicID` is
 used from then on. A page without any message is classified like a list page (LOT-022): maintenance and login walls are errors with
