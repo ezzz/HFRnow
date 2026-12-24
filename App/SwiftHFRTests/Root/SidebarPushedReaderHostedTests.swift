@@ -215,10 +215,11 @@ extension SidebarDetailHostedTests {
         while clock.now - start < .seconds(5 * 60) {
             DiagColumn.drawn = []
             let setup = ["failing-run idle", "failing-run load", "pull-request"][round % 3]
-            let result = switch round % 3 {
-            case 0: try await roundOfTheFailingRun(loaded: false)
-            case 1: try await roundOfTheFailingRun(loaded: true)
-            default: try await roundOfThePullRequest()
+            let result: String
+            switch round % 3 {
+            case 0: result = try await roundOfTheFailingRun(loaded: false)
+            case 1: result = try await roundOfTheFailingRun(loaded: true)
+            default: result = try await roundOfThePullRequest()
             }
             let drawn = DiagColumn.drawn.sorted()
             print("[D2017] round \(round) \(setup) drew \(drawn): \(result)")
