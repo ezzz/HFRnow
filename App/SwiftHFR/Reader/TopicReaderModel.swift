@@ -125,7 +125,7 @@ final class TopicReaderModel {
 
     /// The longest a page is waited for before « Le chargement du topic a expiré. » and "Réessayer": legacy's 10 s, from the start of
     /// the load to the page's answer (`beginTopicLoad` / `completeTopicLoad`, `MessagesView.swift:3668-3704` @ 87fe0d1c, #2030). The
-    /// web view's own time is not in it, as legacy.
+    /// web view's own time is not in it, as legacy, which bounds it apart (`ReaderWebController.revealLimit`).
     nonisolated static let waitLimit = Duration.seconds(10)
     /// How the wait is timed; tests replace it with a clock they drive.
     @ObservationIgnored var waitClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
