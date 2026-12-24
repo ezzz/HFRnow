@@ -11,12 +11,14 @@ import WebKit
 // the bar, the only way to switch tabs there. The full-screen Plus search and offline readers keep it in regular width too (see GAP-008).
 /// The detail column: one topic page in a web view, page navigation, refresh, links, video players on tap and the composers
 /// (`ReaderComposerPresenter`). A followed forum link pushes another reader (legacy `MessagesView.openInternalTopic`); its
-/// host wraps it in a `NavigationStack` (`ReaderColumn`, `MessageReaderColumn`).
+/// host wraps it in a stack (`ReaderColumnStack` in a detail column).
 struct TopicReaderView: View {
     let model: TopicReaderModel
     let services: ReaderServices
     /// The current account's composer; nil when logged out.
     var composer: ComposerServices?
+    /// The root of a `ReaderColumnStack`, which pushes the readers of its links itself (#2017).
+    var linksPushOnColumn = false
     /// Starts the post filter on this topic (LOT-114); nil hides the menu entry.
     var onFilterPosts: (() -> Void)?
     /// A filter run is reading pages: the menu entry is disabled meanwhile.
@@ -138,10 +140,7 @@ struct TopicReaderView: View {
             model.applyDisplaySettings()
             authorMenu.profileDidClose() // the MP composer or the toast a quick action asked for (#652)
         }, content: { UserProfileView(model: $0, services: services) })
-        .navigationDestination(item: LinkedReader.binding(of: model)) { linked in
-            // A private conversation too: it answers through its own page, as when opened from Messages (LOT-128, #1189).
-            TopicReaderView(model: linked.model, services: services, composer: composer)
-        }
+        .modifier(LinkedReaderDestination(model: model, services: services, composer: composer, isAttached: !linksPushOnColumn))
         .appScreenBackground().onAppear(perform: makeController)
         // A view that comes back hands the document again: its load may have been stopped before it was ready (issue #566).
         .onAppear {
