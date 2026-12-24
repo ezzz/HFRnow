@@ -4,8 +4,8 @@ import SwiftUI
 // doc comment and the specs LOT-104 (GAP-087) and LOT-105 (GAP-088) in docs/lots/.
 // LOT-185: the notice capsule is glass (GAP-221).
 // #1684, #1692, #2055 (operator; reverses #600's field in the navigation bar and its long press): the search bar is legacy's, at the
-// bottom (`AnswerView.swift:2154-2240` @ 87fe0d1c), a glass field in a `safeAreaBar` with the suggestions above it and « Tous les
-// mots clés » under it, off by default (`SmileySearchOptions`); the sections are legacy's three (`:2342-2378`).
+// bottom (`AnswerView.swift:2154-2241` @ 87fe0d1c), a glass field in a `safeAreaBar` with the suggestions above it and « Tous les
+// mots clés » under it, off by default (`SmileySearchOptions`); the sections are legacy's three (`:2342-2375`).
 /// The smiley panel of the reply sheet (legacy `CombinedSmileyPickerView`, `HFRswift/Swift/AnswerView.swift:1051` @ 2440d79).
 ///
 /// Section collapse states keep legacy's `@AppStorage` keys. A smiley's detail is legacy's glass card over the dimmed panel
@@ -19,7 +19,7 @@ struct SmileyPickerView: View {
     @AppStorage("AnswerView.smileys.forumFavorites.expanded") private var forumExpanded = true
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
     @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
-    /// Where the panel is scrolled: back to the top with each outcome of a search (legacy `:2098-2102`).
+    /// Where the panel is scrolled: back to the top with each outcome of a search (legacy `:2095-2099`).
     @State private var position = ScrollPosition(edge: .top)
     /// The field's focus, owned here so a history chip can drop the keyboard as legacy's `performSearch` does (#1684).
     @FocusState private var searchFocused: Bool

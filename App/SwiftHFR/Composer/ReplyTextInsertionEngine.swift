@@ -7,7 +7,7 @@ struct ReplyTextInsertionResult: Equatable {
 }
 
 // Port of HFRswift/Swift/ReplyComposer.swift (BBCodeTag) @ origin/master 21173e7 (GAP-085). Differences: none.
-/// What a tag's button shows: legacy's letters or a symbol (`formattingLabel(for:)`, `AnswerView.swift:1148-1184` @ 87fe0d1c, #2055).
+/// What a tag's button shows: legacy's letters or a symbol (`formattingLabel(for:)`, `AnswerView.swift:1148-1180` @ 87fe0d1c, #2055).
 enum BBCodeGlyph: Equatable, Sendable {
     /// Letters, with their point size where a symbol has 17.
     case letters(String, size: Double)

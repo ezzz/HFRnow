@@ -53,7 +53,7 @@ struct PickerSmiley: Identifiable, Hashable, Sendable {
 
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView state, updateFavoriteSmiley) @ 2440d79. Differences: search in
 // SmileySearchModel (LOT-105, GAP-088), favourites from LOT-064's store, the forum section is read from the composer's form (#600,
-// GAP-087). The three sections, their words and the favourite button off for a forum favourite are legacy's (`:2112`, `:2342-2378` @
+// GAP-087). The three sections, their words and the favourite button off for a forum favourite are legacy's (`:2119`, `:2342-2375` @
 // 87fe0d1c, #2055).
 /// State of the smiley picker (LOT-104): the editor's catalogue, the account's app favourites, and what the user chose.
 ///
@@ -149,9 +149,9 @@ final class SmileyPickerModel: Identifiable {
         ]
     }
 
-    /// The app favourites section while it is empty (legacy `:2372`).
+    /// The app favourites section while it is empty (legacy `:2369`).
     static let noFavoritesText = "Aucun favori dans l’app pour le moment."
-    /// The forum section while it is empty (legacy `:2362`).
+    /// The forum section while it is empty (legacy `:2359`).
     static let noForumSmileysText = "Aucun smiley forum disponible."
 
     private var favoritesSection: PickerSection {
@@ -206,7 +206,7 @@ final class SmileyPickerModel: Identifiable {
         favorites.contains { $0.code == smiley.code }
     }
 
-    /// Whether the detail may add or remove `smiley`: not for a forum favourite, as legacy (`allowsFavoriteToggle`, `:2112`).
+    /// Whether the detail may add or remove `smiley`: not for a forum favourite, as legacy (`allowsFavoriteToggle`, `:2119`).
     func allowsFavoriteToggle(_ smiley: PickerSmiley) -> Bool {
         forum?.contains(smiley) != true
     }

@@ -25,7 +25,7 @@ Legacy app `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional re
   ` code ` (the code between two spaces, as legacy) over the editor's selection, at the end when there is none, puts the
   caret after it and gives the editor focus back. The insertion goes through `ReplyComposerModel.update`, so the draft
   autosave and every composer rule apply; nothing is inserted before the draft was read.
-- Layout (operator decision of 2026-12-24, #2055: legacy's, `AnswerView.swift:2154-2240, 2342-2378` @ `87fe0d1c`; it replaces #600's
+- Layout (operator decision of 2026-12-24, #2055: legacy's, `AnswerView.swift:2154-2241, 2342-2375` @ `87fe0d1c`; it replaces #600's
   and #1684's): the sections "Smileys basiques" (seven columns), "Smileys du forum", "Favoris de l’app", and at the bottom a glass
   search field in a `safeAreaBar` with the suggestions above it and « Tous les mots clés » under it. The switch reads legacy's key
   `AnswerView.smileys.search.allKeywords`; unset, it is off. "Mes smileys" (#414) is gone; its stored fold
@@ -37,7 +37,7 @@ Legacy app `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional re
   *Pending capture*: the public-topic reply, new-topic and edit forms of an account **with** favourites (only the MP reply form
   `R47u1` is captured with some); legacy read them on every form fetch (`ReplyService.swift:249-252` @ 2440d79).
 - No long press, as legacy (#2055): the detail adds or removes an app favourite; its button is off for a forum favourite
-  (`allowsFavoriteToggle`, `AnswerView.swift:2112`). Favourites added before by the context menu stay listed and removable.
+  (`allowsFavoriteToggle`, `AnswerView.swift:2119`). Favourites added before by the context menu stay listed and removable.
 - "Smileys basiques": catalogue entries with `isEditorSmiley`, catalogue order; a tap inserts and closes.
 - "Favoris de l’app": the account's LOT-064 favourites, oldest first; a tap opens the detail (preview, code, "Insérer",
   "Retirer des favoris"). A removal closes the detail. Notices (2.5 s) use legacy's texts.

@@ -29,7 +29,7 @@ Legacy `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional refere
 
 ## Behaviour
 
-- The picker sheet has a search bar at the bottom, always on screen (`SmileySearchBar`, legacy `AnswerView.swift:2154-2243` @ `87fe0d1c`,
+- The picker sheet has a search bar at the bottom, always on screen (`SmileySearchBar`, legacy `AnswerView.swift:2154-2241` @ `87fe0d1c`,
   #2055): the suggestions while the catalogue shows, the field and its magnifier button, « Tous les mots clés » (off until the member
   turns it on). Below `HFREndpoint.smileySearchMinimumLength` (3, trimmed) the button is off and a submit does nothing, as legacy. The
   panel has no search bar when the composer has no account (`ComposerServices.smileyLookups` is nil; HFR shows no answer form logged out

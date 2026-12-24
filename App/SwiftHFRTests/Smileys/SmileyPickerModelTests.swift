@@ -155,7 +155,7 @@ struct SmileyPickerModelTests {
 
     // MARK: Sections and favourites (#600)
 
-    /// #2055: legacy's three sections, in its order and words (`AnswerView.swift:2342-2378` @ 87fe0d1c).
+    /// #2055: legacy's three sections, in its order and words (`AnswerView.swift:2342-2375` @ 87fe0d1c).
     @Test func theSectionsAreLegacysThree() async {
         let listed = [forumSmiley("[:forum]")]
         let model = picker(forumLoader: { listed })
@@ -207,7 +207,7 @@ struct SmileyPickerModelTests {
         #expect(appFavorites(of: picker()).state == .empty("Aucun favori dans l’app pour le moment."))
     }
 
-    /// #2055: the detail's favourite button is off for a forum favourite only (`allowsFavoriteToggle`, `AnswerView.swift:2112` @
+    /// #2055: the detail's favourite button is off for a forum favourite only (`allowsFavoriteToggle`, `AnswerView.swift:2119` @
     /// 87fe0d1c); a smiley already stored, basic ones included, stays listed and can be removed.
     @Test func aForumFavouriteIsNotAddedToTheAppsFavourites() async {
         let listed = [forumSmiley("[:forum]")]

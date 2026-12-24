@@ -69,7 +69,7 @@ struct PickerLayersStructureTests {
     }
 
     /// #2055: the magnifier button after the field, off under three characters, and the suggestions above the field, over the catalogue
-    /// only (`AnswerView.swift:2085-2093, 2214-2226` @ 87fe0d1c).
+    /// only (`AnswerView.swift:2089-2094, 2215-2227` @ 87fe0d1c).
     @Test func theBarHasLegacysMagnifierAndTheSuggestionsAboveTheField() throws {
         let bar = try source("Smileys/SmileySearchBar.swift")
         let start = try #require(bar.range(of: "var body: some View"))

@@ -26,7 +26,7 @@ struct SmileySearchModelTests {
 
     // MARK: Minimum length
 
-    /// As legacy (`performSearch`, `AnswerView.swift:2258-2259` @ 87fe0d1c, #2055): nothing is sent, said or changed.
+    /// As legacy (`performSearch`, `AnswerView.swift:2262` @ 87fe0d1c, #2055): nothing is sent, said or changed.
     @Test func aTextUnderTheMinimumLengthDoesNothing() async {
         let lookups = ScriptedLookups(search: ["chat": .success([smiley("[:a]")])])
         let search = model(lookups)
@@ -106,7 +106,7 @@ struct SmileySearchModelTests {
         #expect(search.text == "chat", "the text stays in the field, as legacy")
     }
 
-    /// Emptying the field leaves the results until the way back is tapped (legacy « Effacer », `AnswerView.swift:2202-2205` @ 87fe0d1c).
+    /// Emptying the field leaves the results until the way back is tapped (legacy « Effacer », `AnswerView.swift:2202-2209` @ 87fe0d1c).
     @Test func emptyingTheFieldLeavesTheResults() async {
         let search = model(ScriptedLookups(search: ["chat": .success([smiley("[:a]")])]))
         await search.search("chat", requireAll: false)

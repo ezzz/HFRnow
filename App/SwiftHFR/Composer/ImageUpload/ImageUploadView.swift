@@ -70,10 +70,11 @@ struct ImageUploadView: View {
         ThemedSection("Upload") {
             if model.canUpload {
                 HStack(spacing: 12) {
-                    PhotosPicker(selection: $photo, matching: .images) { sourceLabel("Photos", symbol: "photo.on.rectangle") }
-                    Button { isShowingCamera = true } label: { sourceLabel("Caméra", symbol: "camera") }
+                    PhotosPicker(selection: $photo, matching: .images) { Label("Photos", systemImage: "photo.on.rectangle") }
+                    Button { isShowingCamera = true } label: { Label("Caméra", systemImage: "camera") }
                         .disabled(!canUseCamera)
                 }
+                .labelStyle(SourceLabelStyle(isWhite: colorScheme == .light))
                 .modifier(SourceButtonStyle(isProminent: colorScheme == .light))
                 .controlSize(.large)
                 .disabled(model.isUploading)
@@ -102,13 +103,6 @@ struct ImageUploadView: View {
                     .font(.footnote)
             }
         }
-    }
-
-    /// « Photos » and « Caméra »: white on the prominent glass of the light theme (`AnswerView.swift:2810, 2820-2856` @ 87fe0d1c).
-    private func sourceLabel(_ title: String, symbol: String) -> some View {
-        Label(title, systemImage: symbol)
-            .frame(maxWidth: .infinity)
-            .foregroundStyle(colorScheme == .light ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
     }
 
     private var historySection: some View {
@@ -149,6 +143,18 @@ struct ImageUploadView: View {
             .foregroundStyle(.primary)
             .disabled(ImageUploadModel.manualURL(manualURL) == nil)
         }
+    }
+}
+
+/// « Photos » and « Caméra »: half the width each, white on the prominent glass of the light theme (`AnswerView.swift:2810, 2820-2856`
+/// @ 87fe0d1c). A style, not a helper of the view: the label closure of `PhotosPicker` is not on the main actor.
+private struct SourceLabelStyle: LabelStyle {
+    let isWhite: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Label(configuration)
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(isWhite ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
     }
 }
 
