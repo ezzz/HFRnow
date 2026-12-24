@@ -40,16 +40,6 @@
   "summary": "Images des messages : plus aucun chargement vers des adresses du réseau local / privées, ni vers des pages HFR qui ne sont pas des images ; images chargées sans cookies ni Referer."
  },
  {
-  "id": 9,
-  "section": "UX",
-  "summary": "Images tierces : chargement auto en Wi-Fi, au tap en cellulaire (réglage jamais / Wi-Fi / toujours) au lieu de \"toujours\"."
- },
- {
-  "id": 10,
-  "section": "UX",
-  "summary": "Vidéos intégrées : une vignette, le lecteur tiers ne se charge qu'au tap (plus de lecteurs auto avec scripts tiers)."
- },
- {
   "id": 11,
   "section": "T",
   "summary": "Le lecteur de sujet n'exécute aucun script du contenu (CSP stricte, scripts de page désactivés)."
@@ -115,11 +105,6 @@
   "summary": "Images d'hébergeurs : l'hébergeur est reconnu par son nom d'hôte analysé (pas par une sous-chaîne), le Referer du forum n'est envoyé qu'à reho.st et n'est jamais recopié sur une redirection."
  },
  {
-  "id": 24,
-  "section": "UX",
-  "summary": "Réglages : la taille du texte devient un curseur de 70 % à 130 % (pas de 5 %), au lieu du choix 100 / 110 / 120 / 130 % ; on peut donc réduire le texte, la valeur est enregistrée comme un décalage destiné à s'ajouter à la taille dynamique iOS ; son application aux écrans arrive avec LOT-169 (#295)."
- },
- {
   "id": 25,
   "section": "UX",
   "summary": "Le moteur ne déclare un nombre de pages de liste exact que quand HFR le donne vraiment (pager court 1…N sous 10, ou liste sans pager sur la page 1 ; déduit de la forme de la fenêtre, capture de confirmation en attente) ; le dernier lien d'un pager à fenêtre n'est plus pris pour le total (l'app s'appuiera dessus pour désactiver « Dernière page »)."
@@ -128,11 +113,6 @@
   "id": 26,
   "section": "T",
   "summary": "Favoris et drapeaux : l'ajout aux favoris, le retrait d'un drapeau et le retrait depuis la liste ne partent que si la session est confirmée juste avant. Avec une session expirée, l'app ne dit plus « Favori positionné avec succès » alors que rien n'a changé (HFR renvoie la même page de succès sans session)."
- },
- {
-  "id": 27,
-  "section": "UX",
-  "summary": "Réglages de contenu, liste blanche, super-favoris, smileys favoris de l'app et position de lecture fine suivent l'identifiant Apple (stockage clé-valeur iCloud, NSUbiquitousKeyValueStore) ; les comptes restent sur l'appareil sauf activation explicite du trousseau iCloud."
  },
  {
   "id": 28,
@@ -197,7 +177,7 @@
  {
   "id": 40,
   "section": "UX",
-  "summary": "Liste des MP : le point « non lu » indique que vous n'avez pas lu la conversation (icône HFR), plus le marqueur [non lu], qui signifie que l'autre n'a pas lu."
+  "summary": "Liste des MP : la pastille « non lu » signifie que l'autre n'a pas lu ; une conversation que vous n'avez pas lue a son titre en gras."
  },
  {
   "id": 41,
@@ -232,7 +212,7 @@
  {
   "id": 47,
   "section": "T",
-  "summary": "Stockage MP : la page lue doit être le fil de stockage (sujet vérifié, première page), le mot « destiné » n'est cherché que dans l'avis d'une page sans message, et un JSON invalide est une erreur typée au lieu de désactiver la fonction pour tous les comptes."
+  "summary": "Stockage MP : la page lue doit être le fil de stockage (sujet vérifié, première page), le mot « destiné » n'est cherché que dans l'avis d'une page sans message, et un JSON invalide désactive le stockage pour ce compte seulement, avec un avertissement, au lieu de tous les comptes."
  },
  {
   "id": 48,
@@ -250,11 +230,6 @@
   "summary": "Notifications de MP : un compteur « déjà notifié » par compte (le legacy en gardait un seul pour tous les comptes) ; un compte avec plus de 1000 MP non lus n'est plus notifié à chaque vérification."
  },
  {
-  "id": 51,
-  "section": "UX",
-  "summary": "Vidéos YouTube : l'heure de départ d'un lien est juste (t=1h2m3s démarre à 1 h 2 min 3 s ; le legacy comptait les minutes en heures) et un lien en secondes seules (t=706) démarre aussi au bon moment ; le legacy l'ignorait."
- },
- {
   "id": 52,
   "section": "T",
   "summary": "Recherche de smileys : la réponse est lue en UTF-8 (le legacy essayait d'abord le Latin-1, ce qui abîme les accents d'une page UTF-8) ; une erreur du serveur n'est plus présentée comme « aucun smiley » ; un cookie posé par la réponse ne peut plus arriver dans le compte (risque supprimé, aucune capture n'en pose)."
@@ -265,11 +240,6 @@
   "summary": "Liens dans un sujet : seuls les liens vers une page de sujet ou de MP s'ouvrent dans l'app (lecteur empilé : le retour revient au message d'où l'on vient) ; listes, profils, recherches, liens de réponse, vues « citer seulement » ou impression, page illisible et forums inconnus s'ouvrent dans le navigateur (intégré ou par défaut selon le réglage) au lieu d'un faux sujet ; les liens file: ne font plus rien."
  },
  {
-  "id": 54,
-  "section": "UX",
-  "summary": "Taille du texte : un curseur de 70 % à 130 % (pas de 5) au lieu de Standard / +10 / +20 / +30 %, donc plus petit que le défaut possible ; il s'applique à tous les écrans et au sujet ouvert sans rechargement, en plus de Dynamic Type."
- },
- {
   "id": 55,
   "section": "UX",
   "summary": "Mode compact : appliqué aux listes de sujets, favoris, drapeaux et MP, avec titre sur deux lignes, une seule ligne d'infos en MP et marqueurs plus petits ; le legacy ne serrait que les favoris et les réglages."
@@ -278,11 +248,6 @@
   "id": 56,
   "section": "UX",
   "summary": "Messages privés : nouveau MP avec destinataire modifiable et brouillon (sujet compris) par destinataire ; après l'envoi confirmé, la liste se recharge et ouvre la conversation créée si un seul fil porte ce sujet ; la réponse dans une conversation ouvre sa dernière page sans jamais demander une page au-delà."
- },
- {
-  "id": 57,
-  "section": "UX",
-  "summary": "Thème : un seul choix « Automatique (iOS) / Clair / Sombre » au lieu de « Changement de thème » puis « Luminosité du thème » (mêmes clés) ; la luminosité du thème sombre s'applique aux fonds sombres du sujet, les écrans natifs gardent les fonds sombres du système (LOT-122)."
  },
  {
   "id": 58,
@@ -310,11 +275,6 @@
   "summary": "Menu d'un message : « Supprimer » n'est masqué que sur le premier message du sujet (le legacy le masquait sur le premier message de chaque page) ; la règle s'applique dès qu'un lot enregistre l'action de suppression : LOT-087 ne branche que « Link », donc « Supprimer » n'apparaît encore sur aucun message."
  },
  {
-  "id": 63,
-  "section": "UX",
-  "summary": "Menu d'un message : « Link » copie le lien du message dans le presse-papiers (le legacy ouvrait la feuille de partage)."
- },
- {
   "id": 64,
   "section": "T",
   "summary": "Envoi d'image dans le compositeur : les métadonnées de la photo (position GPS, EXIF) ne sont plus envoyées à l'hébergeur (réencodage ImageIO sans métadonnées) ; un avis explique la première fois qui reçoit l'image et qu'elle devient publique, et rien ne part avant son acceptation ; une réponse perdue n'est jamais renvoyée toute seule."
@@ -332,7 +292,7 @@
  {
   "id": 67,
   "section": "UX",
-  "summary": "Lecteur : les messages et les citations de l'utilisateur (Egopost / Egoquote) ne sont pas mis en évidence dans les messages privés, comme le commentaire du legacy l'annonçait (son paramètre isMP: n'était jamais lu, donc le legacy les surlignait aussi) ; un message de l'utilisateur lui-même n'est jamais replié, même s'il est dans sa propre liste noire."
+  "summary": "Lecteur : un message de l'utilisateur lui-même n'est jamais replié, même s'il est dans sa propre liste noire."
  },
  {
   "id": 68,
@@ -342,7 +302,7 @@
  {
   "id": 69,
   "section": "UX",
-  "summary": "Visionneuse d'image : balayage entre les images de la page, bouton Fermer toujours visible (iPad), partager ; les téléchargements passent par le client sans cookie, redirection par redirection."
+  "summary": "Visionneuse d'image : un appui affiche le bouton Fermer, un balayage vers le bas ferme ; les téléchargements passent par le client sans cookie, redirection par redirection."
  },
  {
   "id": 70,
@@ -368,11 +328,6 @@
   "id": 74,
   "section": "T",
   "summary": "Visionneuse d'images : le Referer envoyé à reho.st est https://forum.hardware.fr/ (avec la barre finale), la valeur relevée avec une vraie image (403 sans Referer, 200 avec) ; le legacy l'envoyait sans la barre."
- },
- {
-  "id": 75,
-  "section": "UX",
-  "summary": "Lecture hors ligne : le stockage des pages est prêt (l'enregistrement et l'ouverture dans l'app viennent avec LOT-139). Dans le legacy, le téléchargement était en commentaire et la liste était inatteignable. Les pages vont dans le cache de l'appareil (non sauvegardé), une par fichier, sans liste à part. Une page qui contient le jeton de session du compte n'est jamais écrite sur le disque. Les sujets sont reconnus par leur catégorie et leur numéro ; 50 pages par sujet, 200 Mo en tout."
  },
  {
   "id": 76,
@@ -415,11 +370,6 @@
   "summary": "Composer : la couleur du texte s'écrit [#rrggbb], la balise que HFR reconnaît ; le legacy écrivait [rrggbb], sans le # (rendu de cette forme non capturé)."
  },
  {
-  "id": 84,
-  "section": "UX",
-  "summary": "Lecture hors ligne : « Enregistrer cette page hors ligne » (et les 4 suivantes) dans le menu du lecteur, liste « Sujets enregistrés » dans Réglages avec suppression et espace utilisé, lecture des pages enregistrées sans réseau. Le legacy n'avait ni écran ni téléchargement actif. Toutes les pages sont lues sans les cookies du compte, la page affichée comprise, donc les drapeaux ne bougent pas ; une page qui contient des données de session est refusée avec sa raison ; une page qui n'est pas une page de sujet (maintenance, connexion) n'est jamais enregistrée."
- },
- {
   "id": 85,
   "section": "T",
   "summary": "Alertes Qualitay : une alerte du flux à la date illisible ne compte plus comme nouvelle (le legacy la datait de « maintenant », elle restait nouvelle à chaque relevé et le badge ne se remettait jamais à zéro) ; les requêtes AQ ne suivent plus de redirection (une redirection vers le forum partait avec la session) et passent par un transport sans cookie."
@@ -437,7 +387,7 @@
  {
   "id": 88,
   "section": "UX",
-  "summary": "Lecteur iOS 27 (Liquid Glass) : les messages défilent sous les barres en verre ; ‹ › et « Répondre » sont des boutons système de la barre du bas, qui passent sur le côté sur l'écran externe de l'iPhone Duo ; le choix de page (page 1, « Page… », dernières pages, « Dernier post ») est un menu « N / M » de la barre du bas, affiché en fin de page avec un second « Actualiser » (#820), que les règles Apple réservent au débordement pour le « … » (les mêmes choix sont aussi dans le « … » du haut, voir 96) ; « Répondre » reste visible en paysage (le système le range dans le menu de débordement s'il manque de place)."
+  "summary": "Lecteur iOS 27 (Liquid Glass) : les messages défilent sous les barres en verre ; ‹ › et « Répondre » sont des boutons système de la barre du bas, qui passent sur le côté sur l'écran externe de l'iPhone Duo ; le choix de page (page 1, « Page… », dernières pages, « Dernier post ») est un menu « N / M » de la barre du bas, affiché en fin de page avec un second « Actualiser » (#820), que les règles Apple réservent au débordement pour le « … » (les mêmes choix sont aussi dans le « … » du haut, voir 96)."
  },
  {
   "id": 89,
@@ -455,34 +405,19 @@
   "summary": "MP : « Marquer comme non lu » revient dans le lecteur (absent du menu du lecteur SwiftUI legacy) ; un échec est affiché (le legacy ne disait rien et restait sur la conversation) et, confirmé par HFR, le retour à la liste affiche sa phrase et la ligne reste non lue même si le rechargement échoue."
  },
  {
-  "id": 92,
-  "section": "UX",
-  "summary": "MP : une conversation non lue se détache de la liste par une légère teinte d'accent sur la ligne, en plus du titre en gras et du point (le legacy n'avait qu'un titre en gras et une pastille grise « non lu »)."
- },
- {
   "id": 93,
   "section": "UX",
   "summary": "Icône de l'app identique au legacy (Icon-RedFace3D, icône à calques portée telle quelle)."
  },
  {
-  "id": 94,
-  "section": "UX",
-  "summary": "Lecteur : les messages sont mieux séparés — un message sur deux est teinté (dérivé du thème : clair, sombre, luminosité, contraste renforcé) et le trait entre messages est plus marqué ; le legacy ne traçait qu'un filet de 1 px."
- },
- {
   "id": 95,
   "section": "UX",
-  "summary": "MP : l'avatar du correspondant s'affiche enfin dans la liste (le cache d'avatars n'était jamais rempli côté Swift : il se remplit à chaque page lue, sans cookie, depuis l'hébergeur d'images du forum seulement, quel que soit le réglage « Images externes » : ce sont des avatars du forum) ; sans avatar, un monogramme coloré (initiales) remplace le disque gris."
+  "summary": "MP : l'avatar du correspondant s'affiche enfin dans la liste (le cache d'avatars n'était jamais rempli côté Swift : il se remplit à chaque page lue, sans cookie, depuis l'hébergeur d'images du forum seulement : ce sont des avatars du forum) ; sans avatar, un monogramme coloré (initiales) remplace le disque gris."
  },
  {
   "id": 96,
   "section": "UX",
   "summary": "Menu de pages : les libellés du legacy sont repris (« Page 1 », « Page … », les dernières pages, « Dernier post ») ; le même menu est dans le « … » du haut et dans le « N / M » du bas."
- },
- {
-  "id": 589,
-  "section": "UX",
-  "summary": "Thème sombre : choix « Standard » (inchangé) / « Plus sombre » (#0B0B0C) / « Noir OLED » (#000) dans Réglages › Thème, avec aperçu et sur chaque colonne iPad ; le legacy n'avait qu'un fond sombre fixe (#17181A) mis à l'échelle par la luminosité."
  },
  {
   "id": 590,
@@ -505,29 +440,14 @@
   "summary": "Réponse : le sélecteur de smileys montre les sections « Smileys de base », « Smileys du forum » (favoris du compte HFR, lus dans le formulaire), « Favoris de l’app » ; la recherche est le champ de recherche du système en haut ; un appui long sur n’importe quel smiley propose « Ajouter aux favoris » / « Retirer des favoris » (le legacy ne l’offrait que depuis la fiche d’un smiley)."
  },
  {
-  "id": 607,
-  "section": "UX",
-  "summary": "Lecteur : un appui long sur un lien propose Ouvrir, Copier le lien, Ouvrir dans Safari et, pour tout lien qui n'est ni un sujet, ni un MP, ni un profil du forum, Ouvrir dans l'app (ou dans YouTube, Vimeo, Streamable), sans aperçu : rien n'est chargé ; le legacy affichait le menu de WebKit avec aperçu de la destination (menu propre aux seuls liens d'image, repris dans #615)."
- },
- {
   "id": 622,
   "section": "T",
-  "summary": "Le choix d'icône n'est enregistré qu'après acceptation par le système : un changement refusé ne laisse plus la clé icon en désaccord avec l'icône affichée, et la case cochée suit l'icône réellement affichée."
- },
- {
-  "id": 622,
-  "section": "UX",
-  "summary": "Nouvelle icône alternative « REDFACE 3D Big » (Icon-RedFace3DBig)."
+  "summary": "Le choix d'icône n'est enregistré qu'après acceptation par le système : un changement refusé ne laisse plus la clé icon en désaccord avec l'icône affichée, et l'option sélectionnée suit l'icône réellement affichée."
  },
  {
   "id": 623,
   "section": "UX",
   "summary": "Sept icônes alternatives en .icon, cinq redessinées en vectoriel pour rester nettes (LOT-123)"
- },
- {
-  "id": 638,
-  "section": "UX",
-  "summary": "Un appui sur l'avatar (ou le pseudo) ouvre le menu du membre (Profil, MP) ; sans avatar, un monogramme remplace l'image absente."
  },
  {
   "id": 640,
@@ -543,11 +463,6 @@
   "id": 690,
   "section": "T",
   "summary": "Pages de sujet en cache : supprimées après 1 jour et au-delà de 20 Mo, au lieu de 7 jours et 50 Mo dans le legacy."
- },
- {
-  "id": 705,
-  "section": "UX",
-  "summary": "Lecteur : un appui long sur un lien d'image propose aussi Ouvrir l'image (visionneuse) et Enregistrer dans Photos, comme le legacy, sans cookie de session."
  },
  {
   "id": 718,
@@ -578,21 +493,6 @@
   "id": 744,
   "section": "UX",
   "summary": "Catégories : liste plate avec icônes et « N sous-forums », filtre Tous / Favoris / Suivis / Lus mémorisé ; un titre de catégorie dans Favoris l'ouvre sur Favoris. Écarts voulus : filtre désactivé sur un sous-forum (le lien n'a pas d'identifiant, legacy perdait le sous-forum), choix mémorisé conservé hors connexion, « 1 sous-forum » au singulier."
- },
- {
-  "id": 749,
-  "section": "UX",
-  "summary": "Sur iPhone, l'éditeur de réponse est une carte posée sur le clavier, qui grandit avec le texte : le sujet reste visible et défilable au-dessus, avec un bouton plein écran et les images insérées en vignettes ; la barre de contrôle de l'app d'origine revient (vider le texte, annuler, rétablir, smileys, image, Aa pour les styles)."
- },
- {
-  "id": 761,
-  "section": "UX",
-  "summary": "La vidéo YouTube se lit dans la feuille du lecteur (l'application s'identifie auprès du lecteur YouTube, et de lui seul) ; une vidéo indisponible (Vimeo refusée, lecteur en erreur) affiche « Vidéo indisponible » et « Ouvrir le lien » au lieu d'une feuille vide."
- },
- {
-  "id": 805,
-  "section": "UX",
-  "summary": "L'icône « REDFACE 3D Big » a un liseré noir dans tous les modes (le legacy dessine un liseré rouge en clair)."
  },
  {
   "id": 806,
@@ -627,17 +527,12 @@
  {
   "id": 994,
   "section": "UX",
-  "summary": "Notifications de MP : une notification par conversation (interlocuteur et titre, ou titre du MP de groupe) au lieu d'un texte fixe, qui ouvre la conversation ; au-delà de 5, un résumé. Intervalle de vérification réglable (15 min à 4 h, Jamais)."
+  "summary": "Notifications de MP : une notification par conversation (interlocuteur et titre, ou titre du MP de groupe) au lieu d'un texte fixe, qui ouvre la conversation ; au-delà de 5, un résumé."
  },
  {
   "id": 994,
   "section": "UX",
   "summary": "Le badge de l'icône est aussi mis à jour par la vérification en arrière-plan, pas seulement quand l'app est ouverte."
- },
- {
-  "id": 999,
-  "section": "UX",
-  "summary": "Réglages > Maintenance : « Pages HTML » compte et pèse les pages enregistrées pour la lecture hors ligne ; le pied de page donne leur règle (conservées quel que soit leur âge, limite de 200 Mo)."
  },
  {
   "id": 999,
@@ -648,11 +543,6 @@
   "id": 1009,
   "section": "T",
   "summary": "Les délais réseau passent à 10 s sans donnée reçue (limite d'inactivité, comme l'app publiée) : une page lente mais qui continue d'arriver n'est plus coupée. La recherche globale garde en plus un plafond de 10 s sur tout le transfert ; le contrôle MP en arrière-plan reste à 5 s."
- },
- {
-  "id": 1018,
-  "section": "UX",
-  "summary": "Le bouton « + » répond comme le forum par défaut (« Répondre comme le forum »); un choix déjà enregistré est conservé."
  },
  {
   "id": 1020,
@@ -667,12 +557,12 @@
  {
   "id": 1042,
   "section": "UX",
-  "summary": "« MP multiples → dark topic » devient une option de Réglages › Expérimental, description sous l'interrupteur et sans ⓘ; Réglages › Stockage MP garde l'unique interrupteur; la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
+  "summary": "Stockage MP : la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
  },
  {
   "id": 1059,
   "section": "UX",
-  "summary": "Le bouton du compte est en haut à gauche, avec l'avatar, sur Catégories, Favoris, Messages, Recherche et Plus."
+  "summary": "Le bouton du compte est en haut à gauche, avec l'avatar, sur Catégories, Favoris, Messages et Plus."
  },
  {
   "id": 1069,
@@ -683,16 +573,6 @@
   "id": 1080,
   "section": "UX",
   "summary": "Favoris : un bouton « Non lus / Tous » dans la barre du haut filtre les sujets selon leurs pages non lues (nouveau, absent de l'app d'origine)."
- },
- {
-  "id": 1097,
-  "section": "UX",
-  "summary": "Réglages › Notifications MP : un interrupteur « Notifications » (activé par défaut) coupe les notifications de MP sans toucher au badge, et une alerte signale quand un réglage de l'app est contredit par les réglages de notifications d'iOS, avec un lien vers ces réglages."
- },
- {
-  "id": 1099,
-  "section": "UX",
-  "summary": "Comptes : sous un compte confirmé par le forum, la date où sa session expire sans visite, et une explication (HFR garde un compte connecté 30 jours, prolongés chaque fois que l’app ouvre le forum avec ce compte) ; « Session expirée : reconnectez-vous »."
  },
  {
   "id": 1099,
@@ -720,16 +600,6 @@
   "summary": "Les boutons fermer, brouillons et envoyer du composer prennent le diamètre, la taille et la graisse des outils de la carte."
  },
  {
-  "id": 1132,
-  "section": "UX",
-  "summary": "Réglage Vidéos : intégrée (par défaut, lecture au tap) ou lien."
- },
- {
-  "id": 1142,
-  "section": "UX",
-  "summary": "« AQ » dans le menu d'un message : on peut plussoyer une AQ d'un autre membre (au lieu d'un refus), notice avant la première création."
- },
- {
   "id": 1202,
   "section": "T",
   "summary": "Un MP d'un autre membre portant le sujet MPStorage n'est plus pris pour le stockage du compte : il reste visible dans la liste, et la synchronisation trouve le vrai fil."
@@ -737,7 +607,7 @@
  {
   "id": 1239,
   "section": "UX",
-  "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; aucune liste n'y a de bouton « Actualiser » (le tirer rafraîchit, #1206 ; décision sur #1239), là où HFR+ en a un sur les quatre listes (en bas sur la liste d'un forum et Favoris, en haut sur Catégories et Messages : défaut signalé sur #372)."
+  "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; « Actualiser » y est aussi en bas sur les listes."
  },
  {
   "id": 1248,
@@ -747,7 +617,7 @@
  {
   "id": 1254,
   "section": "UX",
-  "summary": "Notifications : l'autorisation n'est plus demandée au premier lancement, avant toute connexion, mais quand un compte devient actif (connexion, compte restauré ou changé), une seule fois et seulement si une option de notification ou de pastille est active ; Réglages la demande toujours quand on active les notifications ou la pastille."
+  "summary": "Notifications : l'autorisation n'est plus demandée au premier lancement, avant toute connexion, mais quand un compte devient actif (connexion, compte restauré ou changé), une seule fois."
  },
  {
   "id": 1260,
@@ -817,51 +687,11 @@
  {
   "id": 1427,
   "section": "T",
-  "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande désormais une nouvelle connexion pour afficher les profils », avec « Se reconnecter », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte. La synchronisation iCloud des comptes ne retire plus le md_id d'un appareil quand un autre appareil, qui ne l'a pas, envoie une copie plus récente de la même connexion."
+  "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande une nouvelle connexion pour afficher les profils », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte."
  },
  {
   "id": 1470,
   "section": "UX",
   "summary": "La note « édité par … » d'un message perd le mot « Message », passe en italique, alignée à droite et pas plus grande que la signature (0,7 em du texte, jamais sous le plancher de lisibilité)."
- },
- {
-  "id": 1735,
-  "section": "UX",
-  "summary": "Version minimale d'iOS abaissée de 27 à 26 : SwiftHFR fonctionne sur iOS 26 (Liquid Glass compris)."
- },
- {
-  "id": 1751,
-  "section": "UX",
-  "summary": "Les lignes Bookmarks et Alerte Qualitay suivent la densité (mode compact), empilent leurs deux côtés aux tailles d'accessibilité et prennent les couleurs du thème ; titre limité à 3 lignes (2 en compact), ligne d'info en .caption."
- },
- {
-  "id": 1773,
-  "section": "UX",
-  "summary": "L'en-tête des messages du style « Moderne » garde une très légère teinte d'accent (1 %), là où l'ancienne app n'en a aucune."
- },
- {
-  "id": 1774,
-  "section": "UX",
-  "summary": "Une seule ligne avant le premier message nouveau : la ligne « Nouveau » remplace le filet du message précédent au lieu de le doubler."
- },
- {
-  "id": 1821,
-  "section": "UX",
-  "summary": "Listes de sujets : une ligne ouverte (ou marquée « Lu ») s'affiche en poids normal jusqu'au prochain chargement, les autres restent en gras."
- },
- {
-  "id": 1835,
-  "section": "UX",
-  "summary": "L'en-tête des messages du style « Moderne » n'a plus aucune teinte sous le thème Legacy (comme l'ancienne app) ; le thème Swift repasse à 3 %, les autres thèmes gardent 1 %."
- },
- {
-  "id": 1837,
-  "section": "UX",
-  "summary": "Favoris : le bouton de la barre du haut affiche les catégories repliées et vides (comme l'app d'origine) ; le filtre « Non lus » passe dans le menu « Options » (« Non lus seulement »)."
- },
- {
-  "id": 1860,
-  "section": "UX",
-  "summary": "Réglages: espacement de 14 pt entre les sections sous le thème Legacy (mode normal), comme l'app d'origine."
  }
 ]
