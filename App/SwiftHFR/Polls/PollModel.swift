@@ -137,7 +137,7 @@ final class PollModel: Identifiable {
     }
 
     /// Reloads the page for the results of a confirmed request; only a page without them says so (`handleSubmission`,
-    /// `PollView.swift:66-86` @ 87fe0d1c).
+    /// `PollView.swift:65-84` @ 87fe0d1c).
     private func loadResults() async {
         isLoadingResults = true
         await reload()

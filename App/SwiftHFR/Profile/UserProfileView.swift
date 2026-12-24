@@ -5,7 +5,7 @@ import SwiftUI
 // UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79 (the smileys' button @
 // 87fe0d1c, #1704). Differences: images through the reader's cookie-less fetcher and image policy, not `AsyncImage`; the app's type scale.
 // The cards, the three figures side by side, the fields' value on the right, the title « Profil » and « Fermer » are legacy's
-// (`:516-560, 603-610, 636-690, 812-955` @ 87fe0d1c, #2056). No pull to refresh, as legacy (#1312): the toolbar's
+// (`:518-567, 591-612, 636-690, 812-963` @ 87fe0d1c, #2056). No pull to refresh, as legacy (#1312): the toolbar's
 // « Actualiser » reloads, like legacy's button. #1309: « Chargement du profil... » and « Profil indisponible » with « Réessayer » are
 // legacy's (`UserProfileView.swift:520-529`, `:569-590` @ 87fe0d1c); a failed reload keeps the profile and says nothing, as legacy
 // (`:521-522`). The quick actions and the « Actions » are legacy's glass buttons (`:692-741`, `:787-810`), on its sheet background (#545).
@@ -86,6 +86,7 @@ private struct ProfileHeader: View {
                     .frame(width: 98, height: 70)
                     .background(Color.secondary.opacity(0.12))
                     .clipShape(.rect(cornerRadius: 12)) // an avatar clip, not a card (#693)
+                    .profileHairline(radius: 12)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: profile.pseudo).scaledFont(.title2).fontWeight(.semibold).textSelection(.enabled)
@@ -116,7 +117,7 @@ private struct ProfileHeader: View {
     }
 }
 
-/// The figures, three cards side by side: Messages, Arrivée, Dernier (`UserProfileView.swift:654-672` @ 87fe0d1c).
+/// The figures, three cards side by side: Messages, Arrivée, Dernier (`UserProfileView.swift:658-677` @ 87fe0d1c).
 private struct ProfileFigures: View {
     let items: [UserProfileSummaryItem]
 
@@ -192,7 +193,7 @@ private struct ProfileQuickActions: View {
 }
 
 /// The member's personal smileys, a card each with its code and, for a logged-in account, legacy's « Favori » / « Retirer » button
-/// (`UserProfileSmiliesView`, `UserProfileView.swift:812-875` @ 87fe0d1c).
+/// (`UserProfileSmiliesView`, `UserProfileView.swift:812-897` @ 87fe0d1c).
 private struct ProfileSmileysSection: View {
     let smileys: [UserProfileSmiley]
     let fetcher: ReaderImageFetcher

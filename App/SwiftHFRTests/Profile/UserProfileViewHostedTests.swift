@@ -14,7 +14,7 @@ struct UserProfileViewHostedTests {
         return view.subviews.lazy.compactMap { scrollView(in: $0) }.first
     }
 
-    /// Legacy's screen (`UserProfileView.swift:532-560, 654-672, 928-960` @ 87fe0d1c, #2056): « Profil » and « Fermer » in the bar, three
+    /// Legacy's screen (`UserProfileView.swift:533-556, 658-677, 926-963` @ 87fe0d1c, #2056): « Profil » and « Fermer » in the bar, three
     /// figures side by side, a field's value on the right of its title.
     @Test func theProfileIsLegacysCards() throws {
         #expect(UserProfileSummaryItem.Kind.messageCount.shortTitle == "Messages")
@@ -25,6 +25,7 @@ struct UserProfileViewHostedTests {
         let view = try String(contentsOf: folder.appending(path: "UserProfileView.swift"), encoding: .utf8)
         #expect(view.contains(".navigationTitle(\"Profil\")"))
         #expect(view.contains("count: min(items.count, 3)"))
+        #expect(view.contains(".profileHairline(radius: 12)"), "the avatar has legacy's border")
         #expect(!view.contains("List {"))
         let fields = try String(contentsOf: folder.appending(path: "ProfileFieldsSection.swift"), encoding: .utf8)
         #expect(fields.contains("HStack(alignment: .firstTextBaseline, spacing: 12)"))

@@ -79,7 +79,7 @@ struct PollModelTests {
         #expect(voter.choices == [[2]])
         #expect(reloads.calls == 1)
         #expect(model.phase == .voted)
-        // The page came back without results: the only thing legacy says after a counted vote (`PollView.swift:66-83` @ 87fe0d1c).
+        // The page came back without results: the only thing legacy says after a counted vote (`PollView.swift:65-84` @ 87fe0d1c).
         #expect(model.message == PollMessages.resultsNotLoaded)
         #expect(!model.offersVote && !model.isBusy)
     }

@@ -8,7 +8,7 @@ import UIKit
 /// (`AppSettingsView.swift:402-409` @ 87fe0d1c). It replaces the ⓘ rows this suite measured (#1495).
 @MainActor
 @Suite(.serialized)
-struct SettingsInfoRowInlineRenderedTests {
+struct DefaultBrowserRowRenderedTests {
     /// The height `view` takes in a row 340 pt wide at `size`.
     private func height(_ view: some View, _ size: DynamicTypeSize) -> CGFloat {
         let host = UIHostingController(rootView: view.dynamicTypeSize(size))

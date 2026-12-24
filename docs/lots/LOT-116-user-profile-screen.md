@@ -70,7 +70,7 @@ Nothing is inferred for these; the screen shows what the parser returns, or "Pag
    403 is its own state (legacy `accessDenied`); another error status keeps the app's « Erreur du forum » (legacy `httpStatus`).
 3. **Images through the reader's fetcher** (cookie-less, image policy, forum hosts only), not `AsyncImage` on any URL.
 4. **Smiley favourites per account**: « Favori » / « Retirer » under each smiley (#1704, `UserProfileView.swift:854-897` @ `87fe0d1c`) writes the current account's list of the picker's store (LOT-064); legacy's list was the device's. Without an account there is no button.
-5. Legacy's cards since #2056 (operator, 2026-12-24): the header with its three figures side by side, the fields with their value on the right, a card per smiley (`UserProfileView.swift:603-610, 636-690, 812-960` @ `87fe0d1c`); only the app's type scale differs.
+5. Legacy's cards since #2056 (operator, 2026-12-24): the header with its three figures side by side, the fields with their value on the right, a card per smiley (`UserProfileView.swift:591-612, 636-690, 812-963` @ `87fe0d1c`); only the app's type scale differs.
 6. **Opened from a profile link in a topic** (legacy Objective-C reader) rather than only from the avatar menu (legacy Swift reader):
    the avatar and message menu are not ported yet (LOT-087).
 7. **`md_id` checked before sending** (#1420). HFR refuses a profile without `md_id` (`R1420c`), which only the login sets, for 30 days

@@ -1356,7 +1356,7 @@
     },
     {
       "issue": 2056,
-      "reason": "« Nouveautés » and the screen between Plus and the credits, the ⓘ of Réglages, the profile as a list, a poll's inline error, the sidebar's cards (legacy @ 87fe0d1c: `PlusTab.swift:43-47`, `AppSettingsView.swift:402-409`, `UserProfileView.swift:603-960`, `PollView.swift:148-150, 218-250`, `MainWindow.swift:1877-1904, 2365-2382`)",
+      "reason": "« Nouveautés » and the screen between Plus and the credits, the ⓘ of Réglages, the profile as a list, a poll's inline error, the sidebar's cards (legacy @ 87fe0d1c: `PlusTab.swift:43-47`, `AppSettingsView.swift:402-409`, `UserProfileView.swift:591-963`, `PollView.swift:148-150, 218-250`, `MainWindow.swift:1877-1904, 2365-2382`)",
       "paths": [
         "App/SwiftHFR/Resources/changelog-v1.json",
         "App/SwiftHFR/Settings/AboutView.swift",

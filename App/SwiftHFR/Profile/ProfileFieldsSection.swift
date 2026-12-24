@@ -3,7 +3,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/UserProfileView.swift (UserProfileSectionView, UserProfileFieldRow) @ 87fe0d1c (#2056). Difference: the app's
 // type scale.
-/// One section of the page: its title over a card of fields (`UserProfileSectionView`, `UserProfileView.swift:899-925` @ 87fe0d1c).
+/// One section of the page: its title over a card of fields (`UserProfileSectionView`, `UserProfileView.swift:899-924` @ 87fe0d1c).
 struct ProfileFieldsSection: View {
     let section: UserProfileSection
     let open: (URL) -> Void
@@ -12,7 +12,7 @@ struct ProfileFieldsSection: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: section.title).scaledFont(.headline).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                ForEach(Array(section.fields.enumerated()), id: \.offset) { index, field in
+                ForEach(section.fields.enumerated(), id: \.offset) { index, field in
                     ProfileFieldRow(field: field, open: open)
                     if index < section.fields.count - 1 { Divider().padding(.leading, 16) }
                 }
@@ -22,7 +22,7 @@ struct ProfileFieldsSection: View {
     }
 }
 
-/// One field, its title on the left and its value on the right (`UserProfileFieldRow`, `UserProfileView.swift:928-960` @ 87fe0d1c); a
+/// One field, its title on the left and its value on the right (`UserProfileFieldRow`, `UserProfileView.swift:926-963` @ 87fe0d1c); a
 /// member's link opens in a browser.
 private struct ProfileFieldRow: View {
     let field: UserProfileField
@@ -73,6 +73,11 @@ extension View {
     /// Legacy's card of the profile: the system's background and a hairline, rounded at `radius`.
     func profileCard(radius: CGFloat) -> some View {
         background(.background, in: .rect(cornerRadius: radius))
-            .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(.quaternary, lineWidth: 1) }
+            .profileHairline(radius: radius)
+    }
+
+    /// Legacy's 1 pt border of the cards and of the avatar (`UserProfileView.swift:685-688, 772-775` @ 87fe0d1c).
+    func profileHairline(radius: CGFloat) -> some View {
+        overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(.quaternary, lineWidth: 1) }
     }
 }
