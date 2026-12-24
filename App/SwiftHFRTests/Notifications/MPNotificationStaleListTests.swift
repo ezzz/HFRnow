@@ -86,6 +86,22 @@ struct MPNotificationStaleListTests {
         #expect(await setup.delivery.announcements == 2)
     }
 
+    /// The list the app shows says what page 1 holds too: an announced conversation it no longer lists stays known (#2054).
+    @Test("A list shown without a conversation still unread keeps it in the ledger; one it shows read leaves it")
+    func aListShownInTheAppKeepsTheConversationsOffPageOne() async {
+        let ledger = NotificationLedgerStore(persistence: InMemorySmallStorePersistence())
+        let announced = MPNotificationLedger.seenSummary(of: mpPage(unread: [5, 9]))
+        await MPNotificationLedger.recordSeen(announced, account: "fakeuser", store: ledger)
+        let source = FakePrivateMessages()
+        source.handler = { _ in mpPage(unread: [6], read: [9]) }
+        let messages = MessageListModel(
+            source: source, isLoggedIn: { true },
+            ledgerSeen: { await MPNotificationLedger.recordSeen($0, account: "fakeuser", store: ledger) }
+        )
+        await messages.onAppear()
+        #expect(await ledger.ledger(for: "fakeuser").unreadThreads == [5, 6])
+    }
+
     @Test("Marking a conversation unread from a stale list adds it alone and keeps what the check recorded (#1006)")
     func markUnreadFromAStaleListKeepsTheCheckSLedger() async {
         let ten = messageThread(10, unread: true)

@@ -57,10 +57,14 @@ struct MPBackgroundCheck: Sendable {
     }
 
     /// Whether an MP is new since `before`: a conversation that became unread, when the list was read now and before; else the count
-    /// that went up from a recorded one, legacy's rule (`:93-101`). A reply in a conversation still unread is no news: legacy's count
-    /// does not move. A first check has nothing to compare with and says nothing.
+    /// that went up from a recorded one, legacy's rule (`:93-101`). A reply in a conversation recorded unread, on page 1 or pushed off
+    /// it since, is news only if the count went up too: still unread, legacy's count does not move. A first check has nothing to compare
+    /// with and says nothing.
     static func announces(_ news: NotificationNews, after before: NotificationLedger, listWasRead: Bool) -> Bool {
-        if listWasRead, let known = before.unreadThreads { return news.newThreads.contains { !known.contains($0) } }
+        if listWasRead, let known = before.unreadThreads {
+            if news.newThreads.contains(where: { !known.contains($0) }) { return true }
+            return !news.newThreads.isEmpty && news.newPrivateMessages > 0
+        }
         return before.unreadPrivateMessages != nil && news.newPrivateMessages > 0
     }
 }

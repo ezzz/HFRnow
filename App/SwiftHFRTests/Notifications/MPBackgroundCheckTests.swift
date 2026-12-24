@@ -175,6 +175,31 @@ struct MPBackgroundCheckTests {
         #expect(await ready.delivery.announcements == 2)
     }
 
+    /// Conversation 5 is announced, newer ones push it off page 1, then it is answered and comes back. Still unread, legacy's count does
+    /// not move and it says nothing (`MPBackgroundService.swift:99` @ 87fe0d1c).
+    @Test("A conversation still unread, pushed off page 1 then answered, is not announced again")
+    func anUnreadConversationThatComesBackToPageOne() async {
+        let ready = ready([
+            MPForumReading(count: 0, page: mpPage(unread: [], read: [5])),
+            MPForumReading(count: 1, page: Self.unreadPage(replies: 0, minutes: 1)),
+            MPForumReading(count: 2, page: mpPage(unread: [6], read: [7, 8])),
+            MPForumReading(count: 2, page: Self.unreadPage(replies: 1, minutes: 90))
+        ])
+        #expect(await run(ready, times: 4) == [0, 1, 1, 0].map(MPCheckOutcome.checked(notifications:)))
+    }
+
+    @Test("Read elsewhere while off page 1, then answered: announced, as the count went down and up", arguments: [1, 2])
+    func aConversationReadOffPageOneThenAnswered(unreadElsewhere: Int) async {
+        // The count without conversation 5: with one unread left outside the list, 5 stays recorded and the count tells the news.
+        let ready = ready([
+            MPForumReading(count: 0, page: mpPage(unread: [], read: [5])),
+            MPForumReading(count: unreadElsewhere, page: Self.unreadPage(replies: 0, minutes: 1)),
+            MPForumReading(count: unreadElsewhere - 1, page: mpPage(unread: [], read: [7, 8])),
+            MPForumReading(count: unreadElsewhere, page: Self.unreadPage(replies: 1, minutes: 90))
+        ])
+        #expect(await run(ready, times: 4) == [0, 1, 0, 1].map(MPCheckOutcome.checked(notifications:)))
+    }
+
     @Test("The list was read and no conversation became unread: nothing, even when the count rose (review r3 #1)")
     func countRoseWithoutNewConversation() async {
         let ready = ready([

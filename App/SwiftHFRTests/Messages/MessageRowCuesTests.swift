@@ -8,14 +8,14 @@ import UIKit
 struct MessageRowCuesTests {
     @Test("VoiceOver says « Non lu » on an unread row, with no dot to carry it, before the group state")
     func unreadIsSpoken() {
-        #expect(MessageRowView.accessibilityValue(of: thread(unread: true), isUnread: true) == "Non lu")
-        #expect(MessageRowView.accessibilityValue(of: thread(unread: false), isUnread: false).isEmpty)
+        #expect(MessageRowView.accessibilityValue(of: thread(unread: true), isUnread: true, showsFlag: false) == "Non lu")
+        #expect(MessageRowView.accessibilityValue(of: thread(unread: false), isUnread: false, showsFlag: false).isEmpty)
         let summary = TopicSummary(
             topicID: TopicID(category: .privateMessages, topic: 3_207_034), title: "subject",
             path: "/forum2.php?config=hfr.inc&cat=prive&post=3207034", starterOrInterlocutors: "Interlocuteurs multiples"
         )
         let group = PrivateMessageThread(summary: summary, unreadBy: [], isUnreadByOthers: false)
-        #expect(MessageRowView.accessibilityValue(of: group, isUnread: true) == "Non lu, Conversation de groupe")
+        #expect(MessageRowView.accessibilityValue(of: group, isUnread: true, showsFlag: true) == "Non lu, Conversation de groupe")
     }
 
     /// Legacy's `nonLuBadge` (`MPListView.swift:761-772` @ 87fe0d1c), read off the pixels: the capsule's flat part, between its edge

@@ -18,7 +18,7 @@ extension MessageListModel {
     /// carries none, and the badge's may be stale (review r3). Nothing for the signed-out content.
     func recordReadState() async {
         guard let ledgerSeen, let content = loader.value, content != .signedOut else { return }
-        await ledgerSeen(MPNotificationLedger.seenSummary(of: content.threads.filter(isUnread)))
+        await ledgerSeen(MPNotificationLedger.seenSummary(of: content.threads.filter(isUnread), in: content.threads))
     }
 
     /// The row the list holds now for `thread`'s conversation, else `thread`: the reader keeps the value of the tap, which a

@@ -71,7 +71,8 @@ public struct NotificationLedger: Sendable, Hashable, Codable {
         if let count = summary.unreadPrivateMessages {
             unreadPrivateMessages = count
         }
-        if let threads = summary.unreadThreads {
+        if let listed = summary.unreadThreads {
+            let threads = listed.union(stillUnreadOffPage(summary))
             unreadThreads = threads.sorted()
             // Marks follow the unread set: a conversation read here drops its mark; one with no mark in this summary keeps
             // the one it had. The highest count and latest date win, as flags do, so a stale list shown in the app (the
@@ -144,6 +145,14 @@ public struct NotificationLedger: Sendable, Hashable, Codable {
     }
 
     // MARK: Internals
+
+    /// The recorded unread conversations a list read does not hold: pushed off page 1, still unread as far as anyone knows (#2054). None
+    /// when the summary does not say what the list holds, or when its count leaves no unread conversation outside the list.
+    private func stillUnreadOffPage(_ summary: NotificationSummary) -> Set<Int> {
+        guard let known = unreadThreads, let listed = summary.listedThreads, let unread = summary.unreadThreads else { return [] }
+        if let count = summary.unreadPrivateMessages, count <= unread.count { return [] }
+        return Set(known).subtracting(listed)
+    }
 
     /// One mark per topic: the highest reply count and the latest date among the marks given for it.
     private static func highest(_ marks: [UnreadThreadMark]) -> [Int: UnreadThreadMark] {
