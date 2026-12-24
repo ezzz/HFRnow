@@ -19,12 +19,15 @@ struct FavoritesAllCategoriesButton: View {
         }
         // Legacy's long-press menu (`Favorites.swift:822-837` @ 87fe0d1c), with its empty preview.
         .contextMenu {
-            Button("Tout replier", systemImage: "rectangle.compress.vertical") {
-                if let page { Task { await options.collapseAll(in: page) } }
+            Group {
+                Button("Tout replier", systemImage: "rectangle.compress.vertical") {
+                    if let page { Task { await options.collapseAll(in: page) } }
+                }
+                .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
+                Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
+                    .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
             }
-            .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
-            Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
-                .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
+            .menuItemsInLabelColor()
         } preview: {
             Color.clear.frame(width: 1, height: 1)
         }
