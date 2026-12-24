@@ -34,6 +34,9 @@ struct ReaderPage: Equatable, Sendable {
     /// HFR served the page to a logged-in member: the in-topic search form's `hash_check` is non-empty (`R21`, `R122a`), empty
     /// on an anonymous page (`R20`, `R31`), an expired session's included. Only the flag is kept, never the token (#1650).
     var servedLoggedIn = false
+    /// The last page HFR's pager prints (LOT-033), nil when unknown. `maxPage` is never under `currentPage`, which comes from the URL
+    /// alone and can be past the end, so a page asked for past the end is told from a new one by this value (#1700).
+    var pagerMaxPage: Int?
 }
 
 /// One message of a `ReaderPage`.

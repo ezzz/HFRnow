@@ -53,7 +53,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Lists](#lists) | 38 | 33 | 3 | 2 | 0 |
 | [Forum search](#forum-search) | 13 | 10 | 3 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 66 | 39 | 20 | 5 | 2 |
+| [Reader](#reader) | 66 | 40 | 20 | 4 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 7 | 0 | 1 | 0 |
 | [Composer](#composer) | 59 | 37 | 19 | 3 | 0 |
@@ -66,7 +66,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | Issue | Rows | Status |
 |---|---|---|
 | [#1699](https://github.com/ezzz/HFRnow/issues/1699) Reader and topic list: « N / M » page subtitle under the title | LP-098, LP-148 | ready |
-| [#1700](https://github.com/ezzz/HFRnow/issues/1700) Reader: a refresh at the end of the last page finds a new page | LP-154 | blocked (capture) |
+| [#1700](https://github.com/ezzz/HFRnow/issues/1700) Reader: a refresh at the end of the last page finds a new page | LP-154 | decided (as legacy), ported |
 | [#1701](https://github.com/ezzz/HFRnow/issues/1701) Filtered posts: « Voir dans le sujet non filtré – page N » link | LP-165 | done (PR #2012) |
 | [#1702](https://github.com/ezzz/HFRnow/issues/1702) Poll button: votable vs results-only style and VoiceOver labels | LP-209 | done (PR #1989) |
 | [#1703](https://github.com/ezzz/HFRnow/issues/1703) In-topic search: keep the last query, « Effacer » buttons | LP-188, LP-192 | done (PR #2002) |
@@ -345,7 +345,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-151 | No page swipe while a text selection is active | MessagesView.swift:1055-1100, 1645-1657 | — | none | missing | `ReaderPageSwipe.swift` header: not ported. Tracked: #534 |
 | LP-152 | Opens at the right place: message anchor (#tN or flag), the page bottom (last post) or the top; anchor read from the topic URL | MessagesView.swift:1497-1579, 2681-2798, 3431-3435 | GAP-063 | TopicReaderModel, ReaderWebController+Scroll | ported | TopicReaderModelTests/theDocumentScrollsToTheAnchorOnlyWhenThePostIsOnThePage, aDeletedFlagMessageLandsOnTheNextOneWithoutSeparator; ReaderWebControllerTests/aDocumentLandsOnItsAnchorAndReportsTheTopmostMessageOnceScrollingStops; #257 |
 | LP-153 | New-messages separator line after the flag message | MessagesView.swift:3106 (separatorNewMessages); style-liste-light.css:134-136 | GAP-807, GAP-063, UXD-11 | TopicHTMLBuilder, reader.css | ported | Legacy's 2 px solid line in both looks, no label (#1832). TopicHTMLBuilderTests/theFlagMessageIsFollowedByTheLegacySeparatorUnlessLast; ReaderSeparatorStyleTests/bothLooksDrawLegacysTwoPixelSolidLine, theLineHasNoChip; #1112 |
-| LP-154 | After a refresh at the bottom of the last page, legacy probes page max+1 to find a new page (the › arrow and the page count update) | MessagesView.swift:3736-3775; Common.swift:1935-1956 (TopicPageRefreshProbePolicy) | — | none | missing | No probe in `App/SwiftHFR/Reader`; whether HFR serves a stale page count on a refresh is *pending capture*. Opened: #1700 (blocked by that capture) |
+| LP-154 | After a refresh at the bottom of the last page, legacy probes page max+1 to find a new page (the › arrow and the page count update) | MessagesView.swift:3736-3775; Common.swift:1935-1956 (TopicPageRefreshProbePolicy) | — | TopicPageRefreshProbePolicy, TopicReaderModel.refresh(atPageEnd:) | ported | TopicPageRefreshProbePolicyTests, one test per branch; TopicPageRefreshProbeTests: theNewPageIsFoundAndNothingElseChanges, aFailedProbeIsSilentAndNotRepeated, anAnswerThatComesAfterThePageChangedIsDropped… (#1700, ported as legacy has it, no capture: operator, 2026-12-24) |
 | LP-155 | Topic load timeout: 10 s, then "Le chargement du topic a expiré. Réessaie." | MessagesView.swift:3668-3704 | GAP-750 | TopicReaderModel wait limit | intentional difference | 30 s for the whole load (fetch and web view) with Réessayer. TopicReaderModelWaitTests/aFetchThatNeverEndsTurnsIntoATimeoutWithRetry, theWaitLimitIsIndependentOfTheRequestTimeout; #786 |
 | LP-157 | Message highlighting: Modération, own posts (Egopost), whitelisted, blacklisted | HFRswift/Wrapped/LinkItem.m:41-55 | GAP-066 | VisibilityPolicy, TopicHTMLBuilder | ported | VisibilityPolicyTests/aMessageIsClassifiedModerationOwnBlockedAllowedOrNormal, ownAllowlistedModerationAndBlockedMessagesCarryTheirClass; VisibilityWebTests/ownAndAllowlistedMessagesAreTintedBarredAndRingedWithTheirColours; #473 |
 | LP-158 | Own-post and quote-of-me highlights applied on private messages too (legacy's isMP argument is never read) | HFRswift/Wrapped/MessagesTableViewController.m:1399-1403; HFRswift/Wrapped/LinkItem.m:22 | GAP-066 (CHANGELOG-LEGACY row 67) | VisibilityPolicy.withoutOwnHighlights | intentional difference | Turned off on MPs, following legacy's comment (LOT-117 spec). VisibilityPolicyTests/ownHighlightsAreOffOnPrivateMessagesButTheListsStayOn, aQuoteOfMeIsMarkedOnForumPagesOnly |

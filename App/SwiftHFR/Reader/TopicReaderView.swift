@@ -260,7 +260,7 @@ extension TopicReaderView {
     }
 
     private func refresh() async {
-        await ReaderRefresh.run(model: model, controller: controller)
+        await ReaderRefresh.run(model: model, controller: controller, atPageEnd: atPageEnd)
     }
 
     /// The bottom bar's buttons, for both placements.

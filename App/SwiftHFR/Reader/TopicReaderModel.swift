@@ -15,7 +15,7 @@ import Observation
 /// Loading rules (LOTS "Issues to open" #6 and #7, issues #107 and #108): one load at a time, a newer load or `cancel()`
 /// supersedes the older one, whose result is dropped; the page on screen stays while a load runs and after it fails; a
 /// refresh reloads the page on screen. The page the user opens is fetched with the session exactly once (E25); nothing
-/// is prefetched.
+/// is prefetched, but a refresh at the end of the last page asks for the page after it once, as legacy (`probeNextPage`, #1700).
 @MainActor
 @Observable
 // The reader's state is one class (LOT-083); LOT-086 adds the quote request to it. Splitting it is a refactor of its own.
@@ -115,6 +115,8 @@ final class TopicReaderModel {
     private var nextToken = 0
     private var nextScrollID = 0
     private var task: Task<Void, Never>?
+    /// The last probe for a new page (`probeNextPage`, tests await it).
+    @ObservationIgnored private(set) var probeTask: Task<Void, Never>?
     /// The viewer on screen when the web view reported `readyToken`: another view has its own web view, which has not shown
     /// that document yet (issue #750).
     private var readyViewer: Int?
@@ -209,14 +211,50 @@ final class TopicReaderModel {
     private var debugID: Int { ObjectIdentifier(self).hashValue & 0xFFFF }
 
     /// Reloads the page on screen (not page 1, not the page first opened); the content stays while it runs and after a
-    /// failure. Before anything is shown, retries the first load.
-    func refresh() async {
+    /// failure. Before anything is shown, retries the first load. `atPageEnd`: the end of the page was on screen; on the last page
+    /// the refresh then also looks for a page HFR opened meanwhile (`probeNextPage`, #1700), without waiting for it.
+    func refresh(atPageEnd: Bool = false) async {
         guard !suspendsPageInteractions else { return }
         guard let shown else {
             await load(requested, keepsScrollPosition: false, anchor: requestedAnchor)
             return
         }
-        await load(shown.atPage(shown.page), keepsScrollPosition: true)
+        let before = page
+        let delivered = await load(shown.atPage(shown.page), keepsScrollPosition: true)
+        guard delivered, error == nil, let before else { return }
+        probeNextPage(after: before, atPageEnd: atPageEnd)
+    }
+
+    /// Asks once for the page after the last one when `TopicPageRefreshProbePolicy` says so: `before` is the page as it was before
+    /// the refresh that just delivered. Only the page count follows (the › arrow, « N / M »): the page shown, its document and its
+    /// place stay, and a failure is silent. A newer load cancels it, as legacy's fetch does (`cancelTopicPageFetch`). It is the
+    /// request the member's › would send, with the session: the page it finds is read for HFR, as with legacy's probe.
+    private func probeNextPage(after before: ReaderPage, atPageEnd: Bool) {
+        // The quote view (#1039) has no pager: another page of it cannot be asked for.
+        guard let shown, let page, case .topic = shown.source else { return }
+        let policy = TopicPageRefreshProbePolicy(
+            previousPage: before.currentPage, previousMaxPage: before.maxPage,
+            loadedPage: page.currentPage, loadedMaxPage: page.maxPage,
+            // Legacy opens at the bottom, which the policy asks for, only a page that had a message (`MessagesView.swift:5080-5090`).
+            atPageEnd: atPageEnd && !before.messages.isEmpty
+        )
+        guard let number = policy.nextPageToProbe else { return }
+        let source = self.source
+        let target = shown.atPage(number)
+        probeTask = Task { [weak self] in
+            guard let answer = try? await source.page(for: target), !Task.isCancelled else { return }
+            self?.probeDidAnswer(answer, askedFrom: shown)
+        }
+    }
+
+    /// The probe's answer, dropped when a load runs or the page on screen is no longer the one it was asked from.
+    private func probeDidAnswer(_ answer: ReaderPage, askedFrom asked: ReaderTarget) {
+        guard !isLoading, shown == asked, let page else { return }
+        let maxPage = TopicPageRefreshProbePolicy.mergedMaxPage(
+            currentMaxPage: page.maxPage, probeCurrentPage: answer.currentPage, probeMaxPage: answer.pagerMaxPage
+        )
+        guard maxPage > page.maxPage else { return }
+        self.page?.maxPage = maxPage
     }
 
     /// Asks again for the page that failed; a conversation's latest page still follows its pager (`showLatestPost`).
@@ -553,6 +591,7 @@ final class TopicReaderModel {
         followUp: WriteFollowUp? = nil, settles: Bool = true
     ) async -> Bool {
         task?.cancel()
+        probeTask?.cancel()
         generation += 1
         let mine = generation
         if let followUp { owedFollowUp = followUp }

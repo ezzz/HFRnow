@@ -6,7 +6,8 @@ import HFRParsing
 /// What the reader needs from the forum: one topic page, fetched and parsed.
 protocol TopicPageSource: Sendable {
     /// The page `target` names, fetched with the account session: the user is reading it, so its flags are marked read
-    /// (HFR-PROTOCOL §7 E25). Never call it for prefetch.
+    /// (HFR-PROTOCOL §7 E25). Never call it for prefetch; the one request for a page not asked for is legacy's probe after a
+    /// refresh (`TopicReaderModel.refresh(atPageEnd:)`, #1700).
     func page(for target: ReaderTarget) async throws(ListLoadError) -> ReaderPage
 }
 
@@ -104,7 +105,8 @@ struct LiveTopicPageSource: TopicPageSource {
                 pageURL: ReaderTarget.forumURL(pageURL.absoluteString),
                 poll: parsed.poll,
                 markUnreadURL: metadata.markUnreadURL,
-                servedLoggedIn: !(metadata.searchFormFields?["hash_check"] ?? "").isEmpty
+                servedLoggedIn: !(metadata.searchFormFields?["hash_check"] ?? "").isEmpty,
+                pagerMaxPage: metadata.maxPage
             )
         } catch {
             throw .unreadable
