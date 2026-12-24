@@ -4,21 +4,25 @@ import Testing
 import UIKit
 
 /// #2017: the scenarios of `SidebarDetailHostedTests` where a new reader takes the detail column while a link's reader is pushed there,
-/// over and over in one window. The pushed reader stayed about one time in four on iOS 26 once the push had ended, as for a user, so
-/// a single round passed most of the time.
+/// several times over, each in a new window. On iOS 26 the pushed reader stayed about one time in four, so a single round passed most
+/// of the time. A new window matters: ten rounds in one window passed on the code that had the defect.
 extension SidebarDetailHostedTests {
-    private static let rounds = 2...9
-
-    /// What a round leaves over the root before the new reader is opened.
-    private enum Pushed: CaseIterable {
+    /// What is over the root before the new reader is opened.
+    enum Pushed {
         /// One reader, its push ended.
         case one
         /// One reader, its push maybe still in flight.
         case oneInFlight
         /// The reader of a link of the pushed reader too, both pushes ended.
         case two
+    }
 
-        static func of(round: Int) -> Pushed { allCases[round % allCases.count] }
+    /// One list, its reader on screen, and what opens the next reader from the list.
+    private struct Column {
+        let topic: TopicID
+        let reader: TopicReaderModel
+        let nextTitle: String
+        let openNext: () -> Void
     }
 
     /// Follows a link of `reader`, which shows `title`, to page 40 (and from there to page 41), as `pushed` says.
@@ -39,60 +43,54 @@ extension SidebarDetailHostedTests {
         }
     }
 
-    @Test(arguments: [RootTab.favorites, .categories])
-    func everyRowMenuPageDropsThePushedReader(tab: RootTab) async throws {
-        let hosted = try host(initial: .tab(tab))
-        defer { hosted.window.isHidden = true }
-        let (window, root) = (hosted.window, hosted.root)
-        let navigation = tab == .favorites ? root.favorites : root.categories
-        if tab == .categories {
-            navigation.selectedSource = .forum(.forum(13), title: "Catégorie 13")
-        }
-        let topic = try #require(favoriteTopic(1).topicID)
-        navigation.selectedTopic = favoriteTopic(1)
-        var title = "Sujet 1 p1"
-        for page in Self.rounds {
-            let reader = try #require(navigation.reader(for: favoriteTopic(1)))
-            try await push(.of(round: page), over: reader, titled: title, of: topic, in: window)
-            navigation.open(favoriteTopic(1), at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: page)))
-            title = "Sujet 1 p\(page)"
-        }
-        #expect(await settle(window) { stack(topped: title, in: window) == [title] }, "\(stacks(in: window))")
-    }
-
-    @Test func everyMPRowMenuPageDropsThePushedReader() async throws {
-        let hosted = try host(initial: .tab(.messages))
-        defer { hosted.window.isHidden = true }
-        let (window, messages) = (hosted.window, hosted.root.messages)
-        let topic = TopicID(category: .privateMessages, topic: 4242)
-        let thread = messageThread(4242)
-        messages.selected = thread
-        var title = "Sujet 4242 p1"
-        for page in Self.rounds {
-            let reader = try #require(messages.reader(for: thread))
-            try await push(.of(round: page), over: reader, titled: title, of: topic, in: window)
-            messages.open(thread, at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: page)))
-            title = "Sujet 4242 p\(page)"
-        }
-        #expect(await settle(window) { stack(topped: title, in: window) == [title] }, "\(stacks(in: window))")
-    }
-
-    @Test(arguments: [PlusEntry.qualityAlerts, .bookmarks])
-    func everyRowBesideTheListDropsThePushedReader(entry: PlusEntry) async throws {
-        let hosted = try host(initial: .plus(entry))
-        defer { hosted.window.isHidden = true }
-        let (window, root) = (hosted.window, hosted.root)
-        let open = RootSidebarView.detailOpener(model: root, environment: hosted.environment, entry: entry)
-        var topic = TopicID(category: .forum(13), topic: 1)
-        open(ReaderTarget(source: .topic(topic)), title: "Sujet 1")
-        for number in Self.rounds {
+    /// Shows topic 1 (its page 1) in `list`; the next reader is its page 2, from the row's menu, or topic 2 beside the list.
+    private func column(of list: SidebarDestination, in hosted: Hosted) throws -> Column {
+        let root = hosted.root
+        switch list {
+        case .tab(.messages):
+            let topic = TopicID(category: .privateMessages, topic: 1)
+            let thread = messageThread(1)
+            root.messages.selected = thread
+            let reader = try #require(root.messages.reader(for: thread))
+            return Column(topic: topic, reader: reader, nextTitle: "Sujet 1 p2") {
+                root.messages.open(thread, at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: 2)))
+            }
+        case .plus(let entry):
+            let open = RootSidebarView.detailOpener(model: root, environment: hosted.environment, entry: entry)
+            let topic = TopicID(category: .forum(13), topic: 1)
+            open(ReaderTarget(source: .topic(topic)), title: "Sujet 1")
             let reader = try #require(root.detailReaders[entry])
-            try await push(.of(round: number), over: reader, titled: "Sujet \(topic.topic) p1", of: topic, in: window)
-            topic = TopicID(category: .forum(13), topic: number)
-            open(ReaderTarget(source: .topic(topic)), title: "Sujet \(number)")
+            return Column(topic: topic, reader: reader, nextTitle: "Sujet 2 p1") {
+                open(ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 2))), title: "Sujet 2")
+            }
+        default:
+            let navigation = root.categories
+            navigation.selectedSource = .forum(.forum(13), title: "Catégorie 13")
+            let topic = try #require(favoriteTopic(1).topicID)
+            navigation.selectedTopic = favoriteTopic(1)
+            let reader = try #require(navigation.reader(for: favoriteTopic(1)))
+            return Column(topic: topic, reader: reader, nextTitle: "Sujet 1 p2") {
+                navigation.open(favoriteTopic(1), at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: 2)))
+            }
         }
-        let title = "Sujet \(topic.topic) p1"
-        #expect(await settle(window) { stack(topped: title, in: window) == [title] }, "\(stacks(in: window))")
+    }
+
+    @Test(arguments: [
+        (SidebarDestination.tab(.categories), [Pushed.one, .one, .one, .oneInFlight, .two]),
+        (.tab(.messages), [.one, .one, .oneInFlight]),
+        (.plus(.bookmarks), [.one, .oneInFlight, .oneInFlight])
+    ])
+    func aNewReaderIsAloneInTheColumnEveryTime(list: SidebarDestination, rounds: [Pushed]) async throws {
+        for (round, pushed) in rounds.enumerated() {
+            let hosted = try host(initial: list)
+            defer { hosted.window.isHidden = true }
+            let window = hosted.window
+            let shown = try column(of: list, in: hosted)
+            try await push(pushed, over: shown.reader, titled: "Sujet 1 p1", of: shown.topic, in: window)
+            shown.openNext()
+            let alone = await settle(window) { stack(topped: shown.nextTitle, in: window) == [shown.nextTitle] }
+            #expect(alone, "\(list) round \(round), \(pushed): \(stacks(in: window))")
+        }
     }
 
     /// Bookmarks and Alertes Qualitay share the detail column's stack. With a link's reader pushed in both, a switch goes from one
@@ -113,7 +111,8 @@ extension SidebarDetailHostedTests {
                 // Not on screen yet: its pushed reader has loaded nothing.
                 reader.follow(ReaderTarget(source: .topic(topic), page: 40))
             }
-            linked[entry] = try #require(reader.linkedReader)
+            let pushed = try #require(reader.linkedReader)
+            linked[entry] = pushed
         }
         let alerts = try #require(linked[.qualityAlerts])
         try #require(alerts.page == nil)
