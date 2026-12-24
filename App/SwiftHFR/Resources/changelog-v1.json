@@ -290,6 +290,11 @@
   "summary": "Citation d'une sélection : le texte choisi est cherché dans le texte cité seulement, et les balises [quotemsg=…] restent celles d'HFR. Le legacy cherchait aussi dans la balise (choisir un chiffre pouvait y mettre du gras) et la reconstruisait ; l'ObjC passait les numéros par int, qui déborde sur les grands numéros."
  },
  {
+  "id": 73,
+  "section": "UX",
+  "summary": "Favoris : les super favoris forment une section en tête (le legacy ne les teintait que) ; le bouton « sections repliées / vides » reste utilisable en liste à plat (le legacy le désactivait)."
+ },
+ {
   "id": 74,
   "section": "T",
   "summary": "Visionneuse d'images : le Referer envoyé à reho.st est https://forum.hardware.fr/ (avec la barre finale), la valeur relevée avec une vraie image (403 sans Referer, 200 avec) ; le legacy l'envoyait sans la barre."
@@ -338,16 +343,6 @@
   "id": 86,
   "section": "T",
   "summary": "Listes et menu des messages : « Supprimer » (drapeau ou favori) n'est plus annoncé réussi sur n'importe quelle réponse 2xx, et « Favoris » n'affiche plus « Favori mis à jour » sur n'importe quelle réponse : la session est vérifiée avant l'envoi, seule la phrase de confirmation de HFR vaut succès, une réponse incertaine est signalée sans renvoi, et la ligne reste affichée avec la raison en français."
- },
- {
-  "id": 87,
-  "section": "UX",
-  "summary": "Barres et boutons de la liste des sujets, des MP, de la recherche, des posts filtrés, du sélecteur de smileys et de la visionneuse d'images : pagination en barre système du bas (Liquid Glass, déplacée sur le côté sur l'écran externe de l'iPhone Duo), bandeaux du haut sans fond opaque, toasts et bandeau flottant en verre, symboles de barre sans cercle."
- },
- {
-  "id": 88,
-  "section": "UX",
-  "summary": "Lecteur iOS 27 (Liquid Glass) : les messages défilent sous les barres en verre ; ‹ › et « Répondre » sont des boutons système de la barre du bas, qui passent sur le côté sur l'écran externe de l'iPhone Duo ; le choix de page (page 1, « Page… », dernières pages, « Dernier post ») est un menu « N / M » de la barre du bas, affiché en fin de page avec un second « Actualiser » (#820), que les règles Apple réservent au débordement pour le « … » (les mêmes choix sont aussi dans le « … » du haut, voir 96)."
  },
  {
   "id": 89,
