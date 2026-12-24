@@ -173,9 +173,9 @@ jobs:
     runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'xcode-27' }}
     # Least privilege: the checkout only.
     permissions: { contents: read }
-    # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
+    # The test step's 120 minutes plus the Release build (3 to 8 minutes, over 30 on a slow Intel machine), the quarantine step (15 at most, #1571) and the setup (under 3); kept tight because a stalled
     # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
-    timeout-minutes: 115
+    timeout-minutes: 175
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -211,10 +211,11 @@ jobs:
         # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
-        # (#801, PR #810): fail it at 85 minutes instead. Those times are the whole suite's; a part runs half of it (#2044).
+        # (#801, PR #810): fail it at 120 minutes instead. Those times are the whole suite's; a part runs half of it (#2044). It was 85 minutes
+        # until a slow Intel machine took 33 to build, 29 to launch the simulator, and was cut with 1684 tests passed and none failed (job 159540335174).
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
-        timeout-minutes: 85
+        timeout-minutes: 120
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
           PART: ${{ matrix.part }}
@@ -245,7 +246,7 @@ jobs:
         # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
         # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
         continue-on-error: true
-        timeout-minutes: 15  # counted in the job's 115 minutes above
+        timeout-minutes: 15  # counted in the job's 175 minutes above
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         shell: bash
