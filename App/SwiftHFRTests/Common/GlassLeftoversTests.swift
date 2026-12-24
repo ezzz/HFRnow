@@ -200,9 +200,9 @@ struct GlassLeftoversTests {
             content.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
         }
         #expect(drawn, "nothing drawn in the bar \(bar) against the page \(page)")
-        // The margin left of the content (12 pt padding): no fill. Beside the switch's row only: a fill covers the whole bar, and higher
-        // up the margin can have the soft shadow of the glass field and suggestions (legacy's, #545).
-        for fraction in [0.7, 0.75, 0.8] {
+        // The margin left of the content (12 pt padding): no fill. At the bottom of the bar only: a fill covers the whole bar, and higher
+        // up the margin has the soft shadow of the glass field (legacy's, #545): 3 levels at 0.7, 2 at 0.75 in light on iOS 26.
+        for fraction in [0.8, 0.85, 0.9] {
             let margin = pixel(screen.window, at: CGPoint(x: bar.minX + 4, y: bar.minY + bar.height * fraction))
             #expect(zip(margin, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(fraction): \(margin) against the page \(page)")
         }
