@@ -53,7 +53,8 @@ struct LinkedReaderDestination: ViewModifier {
 ///
 /// The stack stays when the reader changes, and the pushed readers are declared on it, not inside the root that is replaced (#2017).
 /// With the identity on the stack itself, closing the pushed reader and replacing the view that had declared it came in the same
-/// update: on iOS 26 the second sometimes won, and the split view's column kept the pushed reader above the new root.
+/// update: on iOS 26 the pop was sometimes lost, and the split view's column kept the pushed reader above the new root (15 rounds out
+/// of 47 in Catégories, none out of 51 since). Keep it a view of its own: that alone already stopped the defect in the test runs.
 struct ReaderColumnStack<ID: Hashable, Root: View>: View {
     let id: ID
     let model: TopicReaderModel

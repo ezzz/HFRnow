@@ -4,8 +4,8 @@ import Testing
 import UIKit
 
 /// #2017: the scenarios of `SidebarDetailHostedTests` where a new reader takes the detail column while a link's reader is pushed there,
-/// several times over, each in a new window. On iOS 26 the pushed reader stayed about one time in four, so a single round passed most
-/// of the time. Every failure seen on CI was the first round in a new window.
+/// several times over, each in a new window. On iOS 26 the pushed reader stayed about one time in three (6 rounds of this test out of
+/// 15, in Catégories), so a single round passed most of the time.
 extension SidebarDetailHostedTests {
     /// What is over the root before the new reader is opened.
     enum Pushed {
