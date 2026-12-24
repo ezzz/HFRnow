@@ -24,9 +24,9 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`. Audit: [B9](../
 - `question`: text of the `s2` element, `&nbsp;` as space, whitespace collapsed.
 - **Mode rule** (from the captures): `li` rows holding an input make a voting form; otherwise `div.sondageLeft` bars make results; neither is `missingElement`.
   (Legacy: any `<input` means voting, `PollData.swift:115-141`.)
-- **Voting form** (`R32a/b`): `options` one per `li` with a radio, `id` = 1-based position and the radio `value` must be that integer
+- **Voting form** (`R32a/b`): `options` one per `li` with an input, `id` = 1-based position and a radio's `value` must be that integer
   (else `invalidValue(field: "poll answer value")`, since the server receives the `value`; captured values are 1...10), `fieldName` = input `name` (`reponse`);
-  a non-radio input is `invalidValue(field: "poll answer input type")`, an `li` without input is `missingElement("input in poll answer")` (no answer is silently dropped). `hiddenFields` = every `input[type=hidden]` **inside** the block (`cat, p, page, sondage, owntopic, subcat, numeropost, hash_check`;
+  an input that is not the form's (radio, or checkbox when several choices are possible) is `invalidValue(field: "poll answer input type")`, an `li` without input is `missingElement("input in poll answer")` (no answer is silently dropped). `hiddenFields` = every `input[type=hidden]` **inside** the block (`cat, p, page, sondage, owntopic, subcat, numeropost, hash_check`;
   `hash_check` is `""` logged out; the form also prints one before the block, same value). `footer`, `notice` nil.
 - **Results** (`R33a/b`): the block holds, per answer, `div.sondageLeft` (a `div.barre` whose width is not the percentage, then two `div.sondageTop`: `65.2&nbsp;%` and `&nbsp;116 votes`),
   then `div.sondageRight` (`1.&nbsp; Hugo Lloris`) and a `div.spacer`; a `<div><b>Total : 194 votes</b>&nbsp;(16 votes blancs)</div>` closes the block.
@@ -34,7 +34,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`. Audit: [B9](../
   `footer` = the Total line ("Total : 194 votes (16 votes blancs)", blank votes are not in the answers). `notice` = text HFR adds: the text directly inside the block
   (R33b: "(Multipseudo detecté, vous ne pourrez pas voter à ce sondage avec vos autres pseudos)") or else the `b.s1Ext` right after the block
   (R33a: "Ce sondage est clos, vous ne pouvez plus voter"). A bar not followed by its `sondageRight`, an unlabelled bar, an unreadable number or a percentage outside 0...100 is `invalidValue(field: "poll results")`.
-- `maxChoices` is 1 (no capture shows a multi-choice hint).
+- `maxChoices` (#2018): the N of « Sondage à N choix possibles. », printed directly in the block of a voting form (`R111a`; legacy `extractMaxChoices`, `PollData.swift:200-225` @ 87fe0d1c), else 1. Above 1 every answer must be a checkbox of value `1`, `fieldName` = its `name` (`reponseN`); at 1 every answer must be a radio. Any other pairing is `invalidValue(field: "poll answer input type")`. Results keep 1.
 
 **Model change (HFRModels, justified by R33a/R33b):** `Poll.notice: String?` (default nil, optional in stored data). Both results captures print a status line the reader needs to understand why
 the poll cannot be voted; neither fits `footer`. Closed and already-voted polls look the same (`Poll.Kind.results`); the notice tells them apart for display.
@@ -66,7 +66,7 @@ that fails if `oracle-map.json` gains a `poll` case the suite does not run. `Top
 ## Pending (not captured, left out)
 
 - **A plain "already voted" page without the multi-pseudo notice** (poll voted from the account itself): searched on the Mac, not found (`MANIFEST.md`). It is probably the R33b markup without the notice; not assumed.
-- **Multi-choice polls**: the hint text between the question and the answers (`extractMaxChoices`, `PollData.swift:185-206`), checkbox inputs and their field names (`reponse<N>`, E11), vote value `"1"` per field. Refused with `invalidValue(field: "poll answer input type")`. **Captured** since (`R111a` form, #111; results as a run observation, HFR-PROTOCOL §6c LOT-026): "Sondage à N choix possibles." between the question and the list, checkboxes `name="reponseK"` `value="1"`; in results the hint closes the total line. Reading them (and their legacy oracle) is left to a follow-up.
+- **Multi-choice polls**: the vote form is captured logged out (`R111a`, #111) and read since #2018 (`PollMultiChoiceParserTests`; no legacy oracle for it). Still not captured: the logged-in form (assumed the same with its token, as `R32a` and `R32b` differ) and a results page (run observation only, HFR-PROTOCOL §6c LOT-026: the hint closes the total line, so it is part of `footer`).
 - **`div.sondageFooter`** (legacy footer, `PollData.swift:164-181`; ObjC takes the last child of the block): no capture has it, so it is not read. Not found in 34 poll topics (#113, 2026-11-27).
 - Vote response parsing (N05, `PollData.swift:79-98`): LOT-054.
 

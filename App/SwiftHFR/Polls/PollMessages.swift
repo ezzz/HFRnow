@@ -38,6 +38,11 @@ enum PollMessages {
         }
     }
 
+    /// How many answers a multi-choice poll takes, legacy's words (`PollView.swift:232` @ 87fe0d1c); nil for a single choice.
+    static func choicesHint(maxChoices: Int) -> String? {
+        maxChoices > 1 ? "\(maxChoices) choix possibles" : nil
+    }
+
     /// What « Voir les résultats » costs, legacy's words (`PollView.swift:173` @ 87fe0d1c).
     static let showResultsWarning = "Le forum indique qu'après cette action, vous ne pourrez plus voter à ce sondage."
     /// The request was confirmed but the reloaded page shows no results, legacy's words (`PollView.swift:79` @ 87fe0d1c).
