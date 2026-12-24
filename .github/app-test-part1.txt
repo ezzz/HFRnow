@@ -1,0 +1,14 @@
+# The app tests run in two parts on two machines (#2044): part 1 runs the suites below and nothing else, part 2 runs every other test.
+# So a new suite is in part 2 without a change here, and no test is in both or in neither. One suite (a type of App/SwiftHFRTests)
+# per line: the slowest ones, about half of the test time. Read by scripts/app_test_parts.py; its test checks each name exists.
+DuoLayoutHostedTests
+FavorisHeaderTapHostedTests
+FloatingCardSourceTests
+ListLookHostedTests
+ReaderAllowlistContrastWebTests
+ReaderContrastAccentAndNestingWebTests
+ReaderLinkContrastWebTests
+ReaderTextFloorWebTests
+SettingsInfoRowInlineRenderedTests
+SidebarDetailHostedTests
+TopicFilterListHostedTests
