@@ -264,7 +264,7 @@ struct MPStorageSyncModelTests {
         let fixture = try await Self.make(thread: 7, state: .off)
         fixture.login.value = false
         await fixture.model.setEnabled(true)
-        #expect(fixture.model.status == .failed("Connecte-toi pour activer le stockage MP."))
+        #expect(fixture.model.status == .failed("Vous devez être identifié sur le forum pour activer le MP storage."))
         #expect(await fixture.remote.calls.isEmpty)
     }
 

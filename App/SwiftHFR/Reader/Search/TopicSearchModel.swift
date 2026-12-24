@@ -122,7 +122,7 @@ final class TopicSearchModel: Identifiable {
         switch error {
         case .network(.cancelled): .cancelled
         case .network: .failed("Impossible de joindre le forum.")
-        case .missingToken, .notLoggedIn: .failed("Connecte-toi pour rechercher dans ce sujet.")
+        case .missingToken, .notLoggedIn: .failed("Connectez-vous pour rechercher dans ce sujet.")
         case .rejected(let message): .failed(message ?? "Le forum a refusé la recherche.")
         case .invalidLocation, .unrecognizedAnswer: .failed("Réponse inattendue du forum.")
         }

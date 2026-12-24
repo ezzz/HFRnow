@@ -142,7 +142,7 @@ struct TopicsColumn: View {
                 .appScreenBackground()
             }
         } else {
-            ContentUnavailableView("Choisis un forum", systemImage: "list.bullet")
+            ContentUnavailableView("Choisissez un forum", systemImage: "list.bullet")
         }
     }
 }

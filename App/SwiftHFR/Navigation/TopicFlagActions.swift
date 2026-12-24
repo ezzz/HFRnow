@@ -137,37 +137,37 @@ struct TopicFlagActions: Sendable {
             session(.unconfirmed(.sessionChanged))
         case .favoriteLinkMissing:
             "La dernière page du sujet ne propose pas l’ajout aux favoris : rien n’a été envoyé. "
-                + "Actualise la liste puis réessaie."
+                + "Actualisez la liste puis réessayez."
         case .missingToken:
-            "Session incomplète : rien n’a été envoyé. Actualise la liste puis réessaie."
+            "Session incomplète : rien n’a été envoyé. Actualisez la liste puis réessayez."
         case .notLoggedIn:
-            WriteFailureText.sessionExpired(then: "réessaie")
+            WriteFailureText.sessionExpired(then: "réessayez")
         case .rejected(let message):
             message.map { "Le forum a refusé : \($0)" } ?? "Le forum a refusé l’action."
         case .unconfirmed:
-            "Le forum n’a pas confirmé l’action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
+            "Le forum n’a pas confirmé l’action, qui a pu être faite. Actualisez pour vérifier avant de recommencer."
         case .network(let failure):
             WriteFailureText.network(failure, cancelled: "Action annulée")
         }
     }
 
-    /// The session check said no (LOT-044): « Ajoute de nouveau ton compte » only when HFR proved the session logged out; otherwise
+    /// The session check said no (LOT-044): « Ajoutez de nouveau votre compte » only when HFR proved the session logged out; otherwise
     /// it could not tell, and the reason names which check failed, so a report from a device says it (#1056).
     static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired(.noIdentityCookie):
-            WriteFailureText.sessionExpired(then: "réessaie")
+            WriteFailureText.sessionExpired(then: "réessayez")
         case .expired(.credentialsRefused):
             "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. "
-                + "Ajoute de nouveau ton compte depuis le menu des comptes, puis réessaie."
+                + "Ajoutez de nouveau votre compte depuis le menu des comptes, puis réessayez."
         case .unconfirmed(.sessionChanged):
-            "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessaie."
+            "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessayez."
         case .unconfirmed(.unrecognizedPage):
-            "Session non vérifiée (page de profil inattendue) : rien n’a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (page de profil inattendue) : rien n’a été envoyé. Réessayez dans quelques instants."
         case .unconfirmed(.identityNotConfirmed):
-            "Session non vérifiée (identité non confirmée par le forum) : rien n’a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (identité non confirmée par le forum) : rien n’a été envoyé. Réessayez dans quelques instants."
         case .valid:
-            "Session non vérifiée : rien n’a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée : rien n’a été envoyé. Réessayez dans quelques instants."
         }
     }
 }

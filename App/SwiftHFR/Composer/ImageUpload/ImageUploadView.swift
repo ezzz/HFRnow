@@ -113,7 +113,7 @@ struct ImageUploadView: View {
                     .labelsHidden()
                 }
             } else {
-                Text("L'envoi d'images n'est pas disponible dans cette version. Tu peux insérer un lien.")
+                Text("L'envoi d'images n'est pas disponible dans cette version. Vous pouvez insérer un lien.")
                     .foregroundStyle(.secondary)
             }
             if model.isUploading { ProgressView("Upload en cours...") }

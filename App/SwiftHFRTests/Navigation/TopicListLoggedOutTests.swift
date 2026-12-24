@@ -26,8 +26,8 @@ struct TopicListLoggedOutTests {
         let list = model(source, loggedIn: false, dataSource: dataSource)
         await list.loadIfNeeded()
         #expect(list.signInPrompt(current: nil) == SignInPrompt(
-            title: "Connecte-toi pour accéder aux favoris",
-            message: "Ajoute un pseudo pour charger tes favoris et tes drapeaux.",
+            title: "Connectez-vous pour accéder aux favoris",
+            message: "Ajoutez un pseudo pour charger vos favoris et vos drapeaux.",
             systemImage: "star.slash",
             action: "Ajouter un pseudo",
             target: .newAccount
@@ -117,7 +117,7 @@ struct TopicListLoggedOutTests {
         await list.loadIfNeeded()
         #expect(list.filterNote == FilterNote(
             title: "Connexion requise pour Favoris, Suivis et Lus",
-            subtitle: "Tu peux consulter \"Tous\" sans compte.",
+            subtitle: "Vous pouvez consulter \"Tous\" sans compte.",
             systemImage: "person.crop.circle.badge.exclamationmark"
         ))
     }

@@ -55,7 +55,7 @@ struct LoginView: View {
                 } footer: {
                     Group {
                         if case .existing = model.target {
-                            Text("Saisis le mot de passe de ce compte pour renouveler sa session.")
+                            Text("Saisissez le mot de passe de ce compte pour renouveler sa session.")
                         }
                     }
                 }

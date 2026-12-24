@@ -110,7 +110,7 @@ enum ReaderLinkMenu {
             return "Photo enregistrée"
         } catch {
             switch error {
-            case .permissionDenied: return "Autorise l'accès aux Photos pour enregistrer l'image."
+            case .permissionDenied: return "Autorisez l'accès aux Photos pour enregistrer l'image."
             case .invalidImage: return "Impossible d'enregistrer cette image."
             case .system: return "L'enregistrement dans Photos a échoué."
             }

@@ -32,7 +32,7 @@ struct BookmarksView: View {
                 case .notSyncing:
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Stockage MP désactivé", systemImage: "tray").scaledFont(.headline)
-                        Text("Active « Activer le stockage MP » dans Réglages pour récupérer tes bookmarks.")
+                        Text("Activez \"Activer le stockage MP\" dans Réglages pour récupérer vos bookmarks.")
                             .scaledFont(.footnote).foregroundStyle(.secondary)
                     }
                     ForEach(model.stateRows) { ListStateRowView(row: $0) }

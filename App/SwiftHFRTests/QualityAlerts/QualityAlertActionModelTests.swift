@@ -66,7 +66,7 @@ struct QualityAlertActionModelTests {
         await rig.model.create(Support.draft(), title: "Titre")
         #expect(await rig.transport.posts == 1)
         #expect(rig.messages == [QualityAlertMessages.notRecorded])
-        #expect(!QualityAlertMessages.notRecorded.contains("Réessaie"))
+        #expect(!QualityAlertMessages.notRecorded.contains("Réessayez"))
     }
 
     @Test func aSecondPickWaitsWhileTheFirstRuns() async throws {

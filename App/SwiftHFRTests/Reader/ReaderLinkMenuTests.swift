@@ -101,7 +101,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
     }
 
     @Test(arguments: [
-        (ImageSaveError.permissionDenied, "Autorise l'accès aux Photos pour enregistrer l'image."),
+        (ImageSaveError.permissionDenied, "Autorisez l'accès aux Photos pour enregistrer l'image."),
         (ImageSaveError.invalidImage, "Impossible d'enregistrer cette image."),
         (ImageSaveError.system, "L'enregistrement dans Photos a échoué.")
     ])

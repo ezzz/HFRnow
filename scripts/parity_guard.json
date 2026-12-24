@@ -958,7 +958,7 @@
       "paths": [],
       "patterns": [
         {
-          "regex": "Se reconnecter|reconnecte-toi pour charger|Reconnecte-toi pour charger|\\.existing\\(",
+          "regex": "Se reconnecter|[Rr]econnecte(-toi|z-vous) pour charger|\\.existing\\(",
           "files": [
             "App/SwiftHFR/Navigation/TopicListLoggedOut.swift",
             "App/SwiftHFR/Navigation/TopicListStateViews.swift",

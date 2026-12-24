@@ -79,13 +79,13 @@ struct QualityAlertsLoaderTests {
         #expect(model.rows.count == 25)
         let failure = try #require(model.failure)
         #expect(failure == .offline)
-        #expect(model.stateRows == [.error("Erreur : Vérifie ta connexion puis réessaie.")])
+        #expect(model.stateRows == [.error("Erreur : Vérifiez votre connexion puis réessayez.")])
     }
 
     @Test func theServiceTimeoutNamesTheServiceNotTheForum() {
         let failure = ListLoadError(AQError.network(.timedOut))
         #expect(failure.title == "Le service ne répond pas")
-        #expect(failure.detail == "Le service des Alertes Qualitay n'a pas répondu à temps. Réessaie dans un moment.")
+        #expect(failure.detail == "Le service des Alertes Qualitay n'a pas répondu à temps. Réessayez dans un moment.")
         #expect(ListLoadError(AQError.http(statusCode: 503)) == .other)
         // Not `.server` (« Erreur du forum »): the service is not the forum.
         #expect(ListLoadError(AQError.network(.httpStatus(code: 503, url: URL(filePath: "/")))) == .other)

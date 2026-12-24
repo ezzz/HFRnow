@@ -56,8 +56,8 @@ struct SecondaryListsSourceTests {
     @Test func bookmarksSignedOutOffersTheSignInPrompt() {
         let model = BookmarksModel(mpStorage: nil)
         #expect(model.signInPrompt(current: nil) == SignInPrompt(
-            title: "Connecte-toi pour voir tes bookmarks",
-            message: "Ajoute un pseudo pour charger tes bookmarks.",
+            title: "Connectez-vous pour voir vos bookmarks",
+            message: "Ajoutez un pseudo pour charger vos bookmarks.",
             systemImage: "bookmark",
             action: "Ajouter un pseudo",
             target: .newAccount

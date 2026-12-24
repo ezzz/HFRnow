@@ -88,7 +88,7 @@ struct MessageThreadActions: Sendable {
         case .rejected(let message):
             TopicFlagActions.reason(for: .rejected(message: message))
         case .unconfirmed:
-            "Le forum n’a pas confirmé la suppression, qui a pu être faite. Vérifie dans la liste avant de recommencer."
+            "Le forum n’a pas confirmé la suppression, qui a pu être faite. Vérifiez dans la liste avant de recommencer."
         case .network(let failure):
             WriteFailureText.network(failure, cancelled: "Suppression annulée")
         }

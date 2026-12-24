@@ -184,12 +184,12 @@ enum QualityAlertMessages {
     static let created = "Alerte Qualitay créée."
     /// No invitation to retry: every attempt e-mails the AQ operator and a refusal may be the anti-flood ban (HFR-PROTOCOL §8).
     static let notRecorded = "L'Alerte Qualitay n'a pas été enregistrée : le service a refusé ou n'a pas répondu."
-    static let unverified = "Alerte Qualitay non confirmée par le service. Vérifie la liste avant de réessayer."
+    static let unverified = "Alerte Qualitay non confirmée par le service. Vérifiez la liste avant de réessayer."
 
     /// Why a report was refused before anything was sent.
     static func problem(_ problem: AQReportProblem) -> String {
         switch problem {
-        case .missing(.title): "Donne un titre à l'alerte."
+        case .missing(.title): "Donnez un titre à l'alerte."
         case .tooLong(.title): "Le titre de l'alerte est trop long."
         case .unsupportedCharacters: "Le titre ou le sujet contient un caractère que le service ne garde pas (la plupart des emoji)."
         case .tooLong, .missing, .outOfRange, .notForumPermalink: incomplete

@@ -101,9 +101,10 @@ struct ModeratorAlertModelTests {
             (.formUnavailable(message: nil),
              "Le forum ne propose pas d’alerter les modérateurs sur ce message. Rien n’a été envoyé."),
             (.notLoggedIn,
-             "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis alerte à nouveau."),
+             "Votre session a expiré : rien n’a été envoyé. "
+                + "Ajoutez de nouveau votre compte depuis le menu des comptes, puis alertez à nouveau."),
             (.invalidLink, "Le lien d’alerte de ce message ne mène pas au forum : rien n’a été envoyé."),
-            (.network(.offline), "Pas de connexion à internet : rien n’a été envoyé. Réessaie une fois connecté.")
+            (.network(.offline), "Pas de connexion à internet : rien n’a été envoyé. Réessayez une fois connecté.")
         ]
         for (error, text) in cases {
             let alerts = model(ScriptedAlerter(.failure(error)))
@@ -154,7 +155,7 @@ struct ModeratorAlertModelTests {
         #expect(alerts.composer == nil)
         #expect(alerts.failure?.title == "Alerte impossible")
         #expect(alerts.failure?.message
-            == "Le compte connecté a changé depuis l’ouverture de l’alerte : rien n’a été envoyé. Alerte à nouveau.")
+            == "Le compte connecté a changé depuis l’ouverture de l’alerte : rien n’a été envoyé. Alertez à nouveau.")
     }
 
     // MARK: Mail fallback

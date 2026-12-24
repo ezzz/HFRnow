@@ -30,7 +30,7 @@ struct TopicSearchSheet: View {
                             .onSubmit(submit)
                     }
                 } footer: {
-                    Text("Renseigne un mot-clé, un pseudo, ou les deux.")
+                    Text("Renseignez un mot-clé, un pseudo, ou les deux.")
                 }
                 if case .failed(let message) = model.state {
                     Section {

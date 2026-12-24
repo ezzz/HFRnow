@@ -59,13 +59,13 @@ enum ListLoadError: Error, Equatable, Sendable {
     /// One-line explanation; never contains a URL, a cookie or a token.
     var detail: String {
         switch self {
-        case .offline: "Vérifie ta connexion puis réessaie."
-        case .timedOut: "Réessaie dans un instant."
-        case .serviceTimedOut(let service): "\(service) n'a pas répondu à temps. Réessaie dans un moment."
+        case .offline: "Vérifiez votre connexion puis réessayez."
+        case .timedOut: "Réessayez dans un instant."
+        case .serviceTimedOut(let service): "\(service) n'a pas répondu à temps. Réessayez dans un moment."
         case .server(let status): "Le serveur a répondu avec le code \(status)."
         case .maintenance(let message), .notAuthenticated(let message): message
         case .unreadable: "HFR a renvoyé une page inattendue."
-        case .cancelled, .other: "Réessaie."
+        case .cancelled, .other: "Réessayez."
         }
     }
 

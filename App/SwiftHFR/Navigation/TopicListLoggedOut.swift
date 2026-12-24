@@ -23,7 +23,7 @@ extension SignInPrompt {
     static func make(current: AccountRow?, title: String, systemImage: String, loading: String) -> SignInPrompt? {
         guard current == nil else { return nil }
         return SignInPrompt(
-            title: title, message: "Ajoute un pseudo pour charger \(loading).", systemImage: systemImage,
+            title: title, message: "Ajoutez un pseudo pour charger \(loading).", systemImage: systemImage,
             action: "Ajouter un pseudo", target: .newAccount
         )
     }
@@ -54,8 +54,8 @@ extension TopicListModel {
             guard loader.error == nil, case .signInRequired? = loader.value?.emptyReason else { return nil }
         }
         return SignInPrompt.make(
-            current: current, title: "Connecte-toi pour accéder aux favoris", systemImage: "star.slash",
-            loading: "tes favoris et tes drapeaux"
+            current: current, title: "Connectez-vous pour accéder aux favoris", systemImage: "star.slash",
+            loading: "vos favoris et vos drapeaux"
         )
     }
 
@@ -71,12 +71,12 @@ extension TopicListModel {
         guard isSignedIn else {
             return FilterNote(
                 title: "Connexion requise pour Favoris, Suivis et Lus",
-                subtitle: "Tu peux consulter \"Tous\" sans compte.",
+                subtitle: "Vous pouvez consulter \"Tous\" sans compte.",
                 systemImage: "person.crop.circle.badge.exclamationmark"
             )
         }
         return FilterNote(
-            title: "Le filtre n'est pas disponible pour cette liste : choisis « Tous les sous-forums ».",
+            title: "Le filtre n'est pas disponible pour cette liste : choisissez « Tous les sous-forums ».",
             subtitle: nil,
             systemImage: "info.circle"
         )

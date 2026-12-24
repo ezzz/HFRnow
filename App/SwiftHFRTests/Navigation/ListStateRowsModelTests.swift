@@ -14,7 +14,7 @@ private final class FailsAfterFirst: @unchecked Sendable {
     func next() -> Bool { lock.withLock { calls += 1; return calls > 1 } }
 }
 
-private let offlineRow = ListStateRow.error("Erreur : Vérifie ta connexion puis réessaie.")
+private let offlineRow = ListStateRow.error("Erreur : Vérifiez votre connexion puis réessayez.")
 
 @MainActor private let expiredAccount = AccountRow(id: "user1", displayName: "User1", isMain: true, avatar: nil, status: .expired)
 

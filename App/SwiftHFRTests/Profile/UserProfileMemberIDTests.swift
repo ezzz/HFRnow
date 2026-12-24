@@ -67,7 +67,7 @@ struct UserProfileMemberIDTests {
         #expect(state.title == "Connexion requise")
         #expect(state.detail.hasPrefix("Le forum demande une nouvelle connexion pour afficher les profils"))
         // #1952: no re-login button any more; the text says where to log in again.
-        #expect(state.detail.hasSuffix("ajoute de nouveau ton compte depuis le menu des comptes."))
+        #expect(state.detail.hasSuffix("ajoutez de nouveau votre compte depuis le menu des comptes."))
         #expect(!state.detail.contains("appuie longuement"))
     }
 

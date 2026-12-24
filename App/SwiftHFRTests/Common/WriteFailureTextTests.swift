@@ -8,13 +8,13 @@ import Testing
 struct WriteFailureTextTests {
     private static let url = URL(string: "https://forum.hardware.fr/")!
     private static let cases: [(NetworkError, String)] = [
-        (.offline, "Pas de connexion à internet : rien n’a été envoyé. Réessaie une fois connecté."),
-        (.timedOut, "Le forum ne répond pas : rien n’a été envoyé. Réessaie dans quelques instants."),
+        (.offline, "Pas de connexion à internet : rien n’a été envoyé. Réessayez une fois connecté."),
+        (.timedOut, "Le forum ne répond pas : rien n’a été envoyé. Réessayez dans quelques instants."),
         (.cancelled, "Vote annulé : rien n’a été envoyé."),
-        (.httpStatus(code: 503, url: Self.url), "Le forum a renvoyé l’erreur 503 : rien n’a été envoyé. Réessaie plus tard."),
-        (.invalidRequest(reason: "x"), "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."),
-        (.invalidResponse, "La connexion au forum a échoué : rien n’a été envoyé. Réessaie."),
-        (.unscripted, "La connexion au forum a échoué : rien n’a été envoyé. Réessaie.")
+        (.httpStatus(code: 503, url: Self.url), "Le forum a renvoyé l’erreur 503 : rien n’a été envoyé. Réessayez plus tard."),
+        (.invalidRequest(reason: "x"), "La connexion au forum a échoué : rien n’a été envoyé. Réessayez."),
+        (.invalidResponse, "La connexion au forum a échoué : rien n’a été envoyé. Réessayez."),
+        (.unscripted, "La connexion au forum a échoué : rien n’a été envoyé. Réessayez.")
     ]
 
     @Test func everyNetworkCaseHasItsSentence() {
@@ -31,15 +31,15 @@ struct WriteFailureTextTests {
     /// The login sentences say what failed without « rien n’a été envoyé ».
     @Test func withoutConsequenceTheSentencesStayShort() {
         func short(_ error: NetworkError) -> String { WriteFailureText.network(error, cancelled: "", consequence: nil) }
-        #expect(short(.offline) == "Pas de connexion à internet. Vérifie le réseau puis réessaie.")
-        #expect(short(.timedOut) == "Le forum ne répond pas. Réessaie dans quelques instants.")
-        #expect(short(.httpStatus(code: 500, url: Self.url)) == "Le forum a renvoyé l’erreur 500. Réessaie plus tard.")
-        #expect(short(.transport(code: -1)) == "La connexion au forum a échoué. Réessaie.")
+        #expect(short(.offline) == "Pas de connexion à internet. Vérifiez le réseau puis réessayez.")
+        #expect(short(.timedOut) == "Le forum ne répond pas. Réessayez dans quelques instants.")
+        #expect(short(.httpStatus(code: 500, url: Self.url)) == "Le forum a renvoyé l’erreur 500. Réessayez plus tard.")
+        #expect(short(.transport(code: -1)) == "La connexion au forum a échoué. Réessayez.")
     }
 
     @Test func theExpiredSessionSentenceNamesTheNextStep() {
-        #expect(WriteFailureText.sessionExpired(then: "vote")
-            == "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis vote.")
+        #expect(WriteFailureText.sessionExpired(then: "votez")
+            == "Votre session a expiré : rien n’a été envoyé. Ajoutez de nouveau votre compte depuis le menu des comptes, puis votez.")
     }
 }
 
@@ -67,7 +67,7 @@ struct WriteFailureTextSourceTests {
         "Le forum ne répond pas : rien n’a été envoyé",
         "Le forum a renvoyé l’erreur \\(code) : rien n’a été envoyé",
         "La connexion au forum a échoué : rien n’a été envoyé",
-        "Ta session a expiré : rien n’a été envoyé"
+        "Votre session a expiré : rien n’a été envoyé"
     ]
 
     @Test func onlyTheSharedTableWritesTheNetworkAndSessionSentences() throws {

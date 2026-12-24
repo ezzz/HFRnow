@@ -78,7 +78,7 @@ struct ToolbarRefreshModelTests {
         }
         let model = ForumListModel(dataSource: source)
         await model.loadIfNeeded()
-        #expect(model.stateRows == [.error("Erreur : Vérifie ta connexion puis réessaie.")])
+        #expect(model.stateRows == [.error("Erreur : Vérifiez votre connexion puis réessayez.")])
         let (haptics, _) = silent()
         #expect(await model.refreshFromToolbar(haptics: haptics))
         #expect(model.stateRows.isEmpty && model.showsRows)

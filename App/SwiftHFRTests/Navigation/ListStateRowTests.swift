@@ -39,9 +39,9 @@ struct ListStateRowTests {
     }
 
     @Test func aFailureIsALegacyErrorRowWhateverTheList() {
-        #expect(rows(error: .offline, hasLoaded: false) == [.error("Erreur : Vérifie ta connexion puis réessaie.")])
+        #expect(rows(error: .offline, hasLoaded: false) == [.error("Erreur : Vérifiez votre connexion puis réessayez.")])
         // The rows stay, the error sits above them, as legacy's `if let errorMessage` before the `ForEach`.
-        #expect(rows(error: .timedOut, isEmpty: false) == [.error("Erreur : Réessaie dans un instant.")])
+        #expect(rows(error: .timedOut, isEmpty: false) == [.error("Erreur : Réessayez dans un instant.")])
     }
 
     @Test func aStateThatOwnsTheEmptyListHidesTheRow() {

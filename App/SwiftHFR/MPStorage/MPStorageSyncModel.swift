@@ -44,7 +44,7 @@ final class MPStorageSyncModel {
     }
 
     /// The legacy question (`MPStorage.m:91`), asked before the thread is created.
-    static let creationQuestion = "Le MP de stockage n'a pas été trouvé. Veux-tu qu'il soit créé ?"
+    static let creationQuestion = "Le MP de stockage n'a pas été trouvé. Voulez-vous qu'il soit créé ?"
     /// The warning of an unreadable storage message (`MPStorage.m:889`, its two misspellings corrected).
     static let unreadableWarning = "Le MP de stockage semble être erroné. La fonctionnalité va être désactivée."
     /// How long a search that found no thread is trusted before `start()` searches again: the search walks the MP list.
@@ -171,7 +171,7 @@ final class MPStorageSyncModel {
             return
         }
         guard await isLoggedIn() else {
-            status = .failed("Connecte-toi pour activer le stockage MP.")
+            status = .failed("Vous devez être identifié sur le forum pour activer le MP storage.")
             return
         }
         await run(switchingOn: true) { [self] () async throws(MPStorageSyncError) in
@@ -366,7 +366,7 @@ final class MPStorageSyncModel {
         case .posting(.unconfirmed), .notVerified:
             "Écriture non confirmée : elle sera vérifiée à la prochaine synchronisation."
         case .posting(.notLoggedIn), .list(.notAuthenticated):
-            "Connecte-toi pour synchroniser le stockage MP."
+            "Connectez-vous pour synchroniser le stockage MP."
         default:
             "La synchronisation du stockage MP a échoué."
         }

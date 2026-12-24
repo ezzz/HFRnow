@@ -47,9 +47,9 @@ struct ModeratorAlertComposerModelTests {
         let refusals: [(ModeratorAlertError, String)] = [
             (.rejected(message: "Merci de patienter avant de poster à nouveau."), "Merci de patienter avant de poster à nouveau."),
             (.rejected(message: nil), "Le forum a refusé l’alerte : rien n’a été envoyé."),
-            (.emptyReason, "Décris le problème avant d’envoyer."),
+            (.emptyReason, "Décrivez le problème avant d’envoyer."),
             (.unsupportedCharacters(["😀", "🚀"]),
-             "Le forum ne peut pas enregistrer ces caractères : 😀 🚀. Retire-les puis envoie."),
+             "Le forum ne peut pas enregistrer ces caractères : 😀 🚀. Retirez-les puis envoyez."),
             (.network(.cancelled), "Alerte annulée : rien n’a été envoyé.")
         ]
         for (error, text) in refusals {
@@ -88,10 +88,11 @@ struct ModeratorAlertComposerModelTests {
     @Test func aFormThatCannotBeSentAnyMoreEndsTheSheet() async {
         let cases: [(ModeratorAlertError, String)] = [
             (.notLoggedIn,
-             "Ta session a expiré : rien n’a été envoyé. Ajoute de nouveau ton compte depuis le menu des comptes, puis alerte à nouveau."),
+             "Votre session a expiré : rien n’a été envoyé. "
+                + "Ajoutez de nouveau votre compte depuis le menu des comptes, puis alertez à nouveau."),
             (.unsupportedForm(reason: "select"),
              "Le formulaire d’alerte du forum n’est pas pris en charge : rien n’a été envoyé. "
-                + "Actualise le sujet puis réessaie.")
+                + "Actualisez le sujet puis réessayez.")
         ]
         for (error, text) in cases {
             let ended = Ended()

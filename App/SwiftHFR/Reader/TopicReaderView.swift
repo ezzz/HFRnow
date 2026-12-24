@@ -99,7 +99,7 @@ struct TopicReaderView: View {
             Button("Annuler", role: .cancel) {}
             Button("Se connecter") { model.asksLogin = true }
         } message: {
-            Text("Connecte-toi pour rechercher dans un sujet.")
+            Text("Connectez-vous pour rechercher dans un sujet.")
         }
         .signInToBlockSheet(isPresented: Bindable(model).asksLogin)
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))

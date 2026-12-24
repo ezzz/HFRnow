@@ -83,7 +83,7 @@ struct MessageReaderColumn: View {
             // A row whose link names no thread page: not the "choose" instruction, which the list beside it could not answer (#1872).
             ReaderUnavailableView(title: "Cette conversation ne peut pas être ouverte : son lien n'est pas reconnu.")
         } else {
-            ContentUnavailableView("Choisis une conversation", systemImage: "envelope")
+            ContentUnavailableView("Choisissez une conversation", systemImage: "envelope")
         }
     }
 }
