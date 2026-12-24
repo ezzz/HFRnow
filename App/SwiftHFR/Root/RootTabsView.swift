@@ -114,9 +114,10 @@ struct TopicsColumn: View {
     var openCategory: ((TopicSource) -> Void)?
     /// A column that is a pushed screen (a category's topics) shows the account button after its back button (#425).
     var showsAccountMenu = false
-    /// `TabSplitWidth` keeps `.regular` on a foldable's inner screen: all three columns show and the category list already has the
-    /// button, so a second one beside it would double it (legacy carries it on its list column only, `MainWindow.swift:1932-1938`
-    /// @ 87fe0d1c). Not tested at that width: the foldable check is on #893.
+    /// The button is for the collapsed split, where this column is a screen pushed over the category list. At a regular width that
+    /// list, which has the button, would stand beside this one: a second button would double it. No tab root is shown at that width
+    /// today: a regular-width iPad and a foldable's inner screen have the sidebar root (LOT-147), whose list column carries the
+    /// button (`SidebarAccountMenu`, #1147), and a large iPhone in landscape collapses (`TabSplitWidth`).
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
