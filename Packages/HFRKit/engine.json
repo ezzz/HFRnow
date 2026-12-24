@@ -1,5 +1,5 @@
 {
-  "version": "0.9.0",
+  "version": "1.0.0",
   "core": [
     "Package.swift",
     "Package.resolved",
@@ -268,6 +268,18 @@
       "kind": "modified",
       "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
       "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/URLSessionTransportTests.swift",
+      "kind": "modified",
+      "reason": "Test only: a longer request time limit, so that only the cancellation ends the request on a small runner",
+      "ref": "ezzz/HFRnow#1985"
+    },
+    {
+      "path": "Tests/HFRParsingTests/BBCode/HFRBBCodeWriterTests.swift",
+      "kind": "modified",
+      "reason": "Test only: the scan test measures CPU time, not the wall clock, for a small runner",
+      "ref": "ezzz/HFRnow#1985"
     }
   ]
 }
