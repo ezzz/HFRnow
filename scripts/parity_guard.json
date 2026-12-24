@@ -1164,19 +1164,6 @@
           ]
         }
       ]
-    },
-    {
-      "issue": 2029,
-      "reason": "the app's own menu on a plain link (legacy @ 87fe0d1c has none, `MessagesView.swift:1692-1701`)",
-      "paths": [],
-      "patterns": [
-        {
-          "regex": "\"Ouvrir dans Safari\"|\"Ouvrir dans l'app\"",
-          "files": [
-            "App/SwiftHFR/Reader/*"
-          ]
-        }
-      ]
     }
   ]
 }
