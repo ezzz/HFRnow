@@ -20,11 +20,12 @@
      ThemeAppearance+LinkColor). */
   --link: var(--app-link-light, var(--action));
   --placeholder: #e5e5ea;
-  /* Visibility (LOT-117): legacy defaults of the "love" colour, `theme_day_color_love` hsb(0.9, 0.1, 1) and
-     `theme_night_color_love` hsb(0.9, 0.9, 0.3) (Common.swift:438-441 @ 2440d79); the border is the same colour at full
-     saturation and brightness (`MessagesView.swift:2402`); the moderation background is `messageModoBackgroundColor`. */
-  --love: #ffe6f5;
-  --love-border: #ff0099;
+  /* Visibility (LOT-117): the "love" colour stored by an older version (#1713), sent by the app as --app-love-*; the fallbacks are
+     legacy's defaults, `theme_day_color_love` hsb(0.9, 0.1, 1) and `theme_night_color_love` hsb(0.9, 0.9, 0.3)
+     (`Common.swift:578-581` @ 87fe0d1c); the border is the same colour at full saturation and brightness
+     (`MessagesView.swift:2851` @ 87fe0d1c); the moderation background is `messageModoBackgroundColor`. */
+  --love: var(--app-love-light, #ffe6f5);
+  --love-border: var(--app-love-border-light, #ff0099);
   --modo: #ffeeee;
   /* `textColor2`, legacy's `--color-text2` (the rule at the top of each message, below): rgb(224, 224, 224) in light, rgb(60, 60, 60)
      in dark (`ThemeColors.m:251-257`). */
@@ -86,7 +87,8 @@
     --action: var(--app-action-dark, #0a84ff);
     --link: var(--app-link-dark, var(--action));
     --placeholder: var(--app-dark-placeholder, #35363b);
-    --love: #4d0831;
+    --love: var(--app-love-dark, #4d0831);
+    --love-border: var(--app-love-border-dark, #ff0099);
     --modo: #4a2e3c;
     --color-text2: rgb(60, 60, 60);
     --color-background-bars: var(--background);
@@ -101,8 +103,8 @@
   .style-classic .message .date { color: var(--text); }
 }
 
-/* --app-* are the "Thème" settings (LOT-121): both accents and the dark surfaces at the chosen brightness, set on <html> by the
-   app (ReaderWebController.theme), live; the fallbacks are the defaults before the app sets them. */
+/* --app-* are the "Thème" settings (LOT-121): both accents, the dark surfaces at the chosen brightness and the stored
+   love colours (#1713), set on <html> by the app (ReaderWebController.theme), live; the fallbacks are the defaults before the app sets them. */
 
 /* -apple-system-body follows the user's Dynamic Type size inside WKWebView; --text-scale is the in-app text size (LOT-169),
    set on <html> by the app (ReaderWebController.textScale), live. Everything below sizes in em, so it all follows. */

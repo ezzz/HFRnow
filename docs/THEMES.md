@@ -31,7 +31,7 @@ The rule (operator, 2026-12-09, #1829, #1832): the app looks like ezzz's app at 
 - In dark, « Luminosité du thème sombre » also scales the background, cards and head rows of Catégories, Favoris and the category lists, as legacy's `AppThemePalette` does (floors 0 / 12 / 20, `Common.swift:833-843, 693-730` @ `87fe0d1c`; #1846; Plus, Réglages, Messages, search, Signets and quality alerts have no palette in legacy and stay the system's).
 - The smiley picker's cells (#1683) are the system's card on the grouped background, with a 1 pt edge in the system's gray under Increase Contrast, which holds 3:1 on the page.
 
-The reader receives the accents, the dark surfaces at the chosen brightness and the link colours as CSS variables on the root element (`ThemeAppearance.readerScript`, LOT-121). User colours of the reader (`theme_*_color_love`, `_superfavori`) remain user settings.
+The reader receives the accents, the dark surfaces at the chosen brightness and the link colours as CSS variables on the root element (`ThemeAppearance.readerScript`, LOT-121). A « love » colour stored by an older version (`theme_*_color_love`) goes the same way; there is no setting for it, as in legacy (#1713).
 
 ## 4. Illustration style
 
