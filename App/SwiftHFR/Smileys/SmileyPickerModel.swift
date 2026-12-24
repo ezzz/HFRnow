@@ -278,7 +278,7 @@ final class SmileyPickerModel: Identifiable {
     /// The detail's "Insérer": the smiley goes to the composer.
     func insertPresented() {
         chosen = presented
-        // The detail goes away with the choice, so the panel never closes over a pushed detail (#1177).
+        // The detail goes away with the choice, so the panel never closes over it (#1177).
         presented = nil
     }
 

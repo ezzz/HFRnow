@@ -382,7 +382,7 @@
  {
   "id": 87,
   "section": "UX",
-  "summary": "Barres et boutons de la liste des sujets, des MP, de la recherche, des posts filtrés, du sélecteur de smileys et de la visionneuse d'images : pagination en barre système du bas (Liquid Glass, déplacée sur le côté sur l'écran externe de l'iPhone Duo), bandeaux du haut sans fond opaque, toasts et bandeau flottant en verre, symboles de barre sans cercle. Les cartes d'information restent en matière (couche de contenu, HIG). Le legacy dessinait sa propre capsule de verre."
+  "summary": "Barres et boutons de la liste des sujets, des MP, de la recherche, des posts filtrés, du sélecteur de smileys et de la visionneuse d'images : pagination en barre système du bas (Liquid Glass, déplacée sur le côté sur l'écran externe de l'iPhone Duo), bandeaux du haut sans fond opaque, toasts et bandeau flottant en verre, symboles de barre sans cercle."
  },
  {
   "id": 88,

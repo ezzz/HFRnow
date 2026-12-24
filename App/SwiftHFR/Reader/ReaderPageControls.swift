@@ -230,7 +230,7 @@ struct ReaderPageButtons {
         .disabled(!state.canGoPrevious || blocked)
     }
 
-    /// Greyed and disabled on the last page (#965). The filled one (#1830) has no foreground style of its own: its pill draws the label.
+    /// Greyed and disabled on the last page (#965). The filled one (#1830) has no foreground style of its own: its glass draws the label.
     @ViewBuilder
     func next(_ page: ReaderPage, state: ReaderBottomBar.State) -> some View {
         let button = Button("Page suivante", systemImage: "chevron.forward") {
@@ -243,7 +243,7 @@ struct ReaderPageButtons {
         }
     }
 
-    /// The arrow's colour (#965): accent when its move exists. A filled pill (`.readerProminent`) draws its own label colour, so a
+    /// The arrow's colour (#965): accent when its move exists. The filled one (`.readerProminent`) draws its own label colour, so a
     /// foreground style here would override it: none on the prominent one.
     private static func color(_ tint: ReaderBottomBar.ArrowTint, enabled: Bool) -> Color {
         tint == .accent && enabled ? .accentColor : .secondary

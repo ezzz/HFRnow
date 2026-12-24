@@ -1,3 +1,4 @@
+import Foundation
 @testable import SwiftHFR
 import Testing
 
@@ -34,12 +35,12 @@ struct ReaderBottomBarProminentTests {
         #expect(last.bar.trailing.contains(.refresh) && last.prominent == .refresh)
     }
 
-    /// #1830: the label on the filled pill holds 4.5:1 on the Legacy accent, whatever the hue and the appearance (the system's white
-    /// label did not: 1.4:1 on the default day tint).
-    @Test(arguments: [0.0, 0.1, 0.25, 0.4, 0.5, 190.0 / 360, 0.6, 0.7, 0.85, 1.0])
-    func theLabelOnTheLegacyAccentHoldsFourPointFive(hue: Double) {
-        for fill in [ThemeAppearance.dayTint(hue: hue), ThemeAppearance.nightTint(hue: hue)] {
-            #expect(ProminentLabel.color(on: fill).contrast(with: fill) >= 4.5, "hue \(hue)")
-        }
+    /// The filled action is the system's prominent glass, as legacy (`MessagesView.swift:7371-7403` @ 87fe0d1c, #545): no fill or label
+    /// colour of the app's own.
+    @Test func theFilledActionIsLegacysProminentGlass() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Reader/ReaderProminentStyle.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        #expect(source.contains("if isProminent { buttonStyle(.glassProminent) } else { self }"))
     }
 }

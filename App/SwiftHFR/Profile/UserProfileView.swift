@@ -7,7 +7,7 @@ import SwiftUI
 // of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy (#1312): the toolbar's
 // « Actualiser » reloads, like legacy's button. #1309: « Chargement du profil... » and « Profil indisponible » with « Réessayer » are
 // legacy's (`UserProfileView.swift:520-529`, `:569-590` @ 87fe0d1c); a failed reload keeps the profile and says nothing, as legacy
-// (`:521-522`).
+// (`:521-522`). The quick actions and the « Actions » are legacy's glass buttons (`:692-741`, `:787-810`), on its sheet background (#545).
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
@@ -35,6 +35,7 @@ struct UserProfileView: View {
                 .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
                 .webLinkOpener($external)
         }
+        .glassSheetBackground()
     }
 
     @ViewBuilder private var content: some View {
@@ -59,14 +60,15 @@ struct UserProfileView: View {
                     }
                     if !profile.actions.isEmpty {
                         ThemedSection {
-                            ForEach(profile.actions) { action in ProfileActionRow(action: action, open: open).densityRowMargin() }
+                            ProfileActionsGrid(actions: profile.actions, open: open).densityRowMargin()
                         } header: {
-                            Text("Liens").densityHeaderMargin()
+                            Text("Actions").densityHeaderMargin()
                         }
                     }
                 }
                 .listLookRows()
             }
+            .scrollContentBackground(.hidden) // the sheet's material shows behind the cards
             .listLook()
         } else {
             ScreenStateView(
@@ -118,28 +120,62 @@ private struct ProfileHeaderSection: View {
                 }
                 .scaledFont(.body)
             }
-            if let recipient = model.privateMessageRecipient {
-                Button { model.writePrivateMessage() } label: { Label("Écrire un MP", systemImage: "message") }
-                    .accessibilityHint("Message privé à \(recipient)")
-            }
-            if model.offers(.blocklist) {
-                Button { Task { await model.toggle(.blocklist) } } label: {
-                    Label(model.isBlocked ? "Retirer de la liste noire" : "Ajouter à la liste noire", systemImage: "hand.raised")
-                }
-            }
+            if ProfileQuickActions.hasActions(model) { ProfileQuickActions(model: model) }
             if model.offersSignInToBlock {
                 Button { model.requestSignIn() } label: { Label(SignInToBlock.title, systemImage: "person.crop.circle.badge.plus") }
                     .accessibilityHint(SignInToBlock.hint)
-            }
-            if model.offers(.allowlist) {
-                Button { Task { await model.toggle(.allowlist) } } label: {
-                    Label(model.isAllowed ? "Retirer de la love list" : "Ajouter à la love list", systemImage: "heart")
-                }
             }
             if let feedback = model.listFeedback {
                 Text(feedback).scaledFont(.footnote).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// Legacy's row of glass buttons, « MP », « Ajouter WL », « Ajouter BL » (`UserProfileQuickActionsView`, `UserProfileView.swift:692-741`
+/// @ 87fe0d1c). VoiceOver hears the lists' names in full.
+private struct ProfileQuickActions: View {
+    let model: UserProfileModel
+
+    static func hasActions(_ model: UserProfileModel) -> Bool {
+        model.privateMessageRecipient != nil || model.offers(.allowlist) || model.offers(.blocklist)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let recipient = model.privateMessageRecipient {
+                button("MP", symbol: "message") { model.writePrivateMessage() }
+                    .accessibilityHint("Message privé à \(recipient)")
+            }
+            if model.offers(.allowlist) {
+                button(model.isAllowed ? "Retirer WL" : "Ajouter WL", symbol: model.isAllowed ? "heart.slash" : "heart") {
+                    Task { await model.toggle(.allowlist) }
+                }
+                .accessibilityLabel(model.isAllowed ? "Retirer de la love list" : "Ajouter à la love list")
+            }
+            if model.offers(.blocklist) {
+                button(
+                    model.isBlocked ? "Retirer BL" : "Ajouter BL", symbol: model.isBlocked ? "hand.raised.slash" : "hand.raised",
+                    role: model.isBlocked ? nil : .destructive
+                ) {
+                    Task { await model.toggle(.blocklist) }
+                }
+                .accessibilityLabel(model.isBlocked ? "Retirer de la liste noire" : "Ajouter à la liste noire")
+            }
+        }
+    }
+
+    private func button(
+        _ title: String, symbol: String, role: ButtonRole? = nil, action: @escaping () -> Void
+    ) -> some View {
+        Button(role: role, action: action) {
+            Label(title, systemImage: symbol)
+                .scaledFont(.caption).fontWeight(.semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+                .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.glass)
     }
 }
 
@@ -229,25 +265,24 @@ private struct ProfileSmileyFavoriteButton: View {
     }
 }
 
-/// A link row of the page (MP, all messages, transactions, configuration), opened in a browser as legacy did.
-private struct ProfileActionRow: View {
-    let action: UserProfileAction
+/// The page's links (MP, all messages, transactions, configuration) as legacy's glass buttons, opened in a browser
+/// (`UserProfileActionsView`, `UserProfileView.swift:787-810` @ 87fe0d1c).
+private struct ProfileActionsGrid: View {
+    let actions: [UserProfileAction]
     let open: (URL) -> Void
 
     var body: some View {
-        Button { open(action.url) } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: action.title)
-                    if let subtitle = action.subtitle, !subtitle.isEmpty {
-                        Text(verbatim: subtitle).scaledFont(.caption).foregroundStyle(.secondary)
-                    }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+            ForEach(actions) { action in
+                Button { open(action.url) } label: {
+                    Label { Text(verbatim: action.title) } icon: { Image(systemName: action.kind.symbol) }
+                        .scaledFont(.callout).fontWeight(.semibold)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
-            } icon: {
-                Image(systemName: action.kind.symbol)
+                .buttonStyle(.glass)
             }
         }
-        .scaledFont(.body)
     }
 }
 

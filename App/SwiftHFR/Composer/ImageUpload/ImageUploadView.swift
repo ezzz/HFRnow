@@ -10,7 +10,8 @@ import UIKit
 // Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; a tapped thumbnail opens the reader's own viewer
 // (legacy `FullScreenPhotoViewer`, `AnswerView.swift:2933-2935`, `previewImage` :2945-2952, the row's button :2989-3002 @ 87fe0d1c);
 // no "Preview" rendition (the engine has none); the first-use notice N1 before any upload. Legacy's wording and structure
-// (`AnswerView.swift:2812-2915` @ 87fe0d1c, #1958): « Insérer image », sections « Upload », « Images uploadées », « URL manuelle ».
+// (`AnswerView.swift:2812-2915` @ 87fe0d1c, #1958): « Insérer image », sections « Upload », « Images uploadées », « URL manuelle »; its
+// glass buttons and sheet background (`:2820-2856, 2909-2913, 2936, 3012-3021`, #545).
 /// The panel "Insérer image": photos or camera, the size and BBCode choices, the uploaded images and a manual link. Thin: every
 /// rule is in `ImageUploadModel`.
 struct ImageUploadView: View {
@@ -22,6 +23,7 @@ struct ImageUploadView: View {
     @State private var isShowingCamera = false
     @State private var manualURL = ""
     @State private var viewer: ImageViewerModel?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ThemedNavigationStack {
@@ -70,6 +72,7 @@ struct ImageUploadView: View {
         }
         .task { await model.load() }
         .presentationDetents([.large])
+        .glassSheetBackground()
     }
 
     private func submit(_ data: Data?) async {
@@ -92,16 +95,13 @@ struct ImageUploadView: View {
     private var uploadSection: some View {
         ThemedSection("Upload") {
             if model.canUpload {
-                HStack {
-                    PhotosPicker(selection: $photo, matching: .images) {
-                        Label("Photos", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity)
-                    }
-                    Button { isShowingCamera = true } label: {
-                        Label("Caméra", systemImage: "camera").frame(maxWidth: .infinity)
-                    }
-                    .disabled(!canUseCamera)
+                HStack(spacing: 12) {
+                    PhotosPicker(selection: $photo, matching: .images) { sourceLabel("Photos", symbol: "photo.on.rectangle") }
+                    Button { isShowingCamera = true } label: { sourceLabel("Caméra", symbol: "camera") }
+                        .disabled(!canUseCamera)
                 }
-                .buttonStyle(.bordered)
+                .modifier(SourceButtonStyle(isProminent: colorScheme == .light))
+                .controlSize(.large)
                 .disabled(model.isUploading)
                 // Legacy's caption over a segmented picker (`AnswerView.swift:2857-2865` @ 87fe0d1c).
                 VStack(alignment: .leading) {
@@ -128,6 +128,13 @@ struct ImageUploadView: View {
                     .font(.footnote)
             }
         }
+    }
+
+    /// « Photos » and « Caméra »: white on the prominent glass of the light theme (`AnswerView.swift:2810, 2820-2856` @ 87fe0d1c).
+    private func sourceLabel(_ title: String, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(colorScheme == .light ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
     }
 
     private var historySection: some View {
@@ -168,8 +175,19 @@ struct ImageUploadView: View {
             Button("Insérer") {
                 if let snippet = model.manualSnippet(for: manualURL) { onInsert(snippet) }
             }
+            .buttonStyle(.glass)
+            .foregroundStyle(.primary)
             .disabled(ImageUploadModel.manualURL(manualURL) == nil)
         }
+    }
+}
+
+/// Prominent glass in light, glass in dark (`prefersProminentPrimaryButtons`, `AnswerView.swift:2810` @ 87fe0d1c).
+private struct SourceButtonStyle: ViewModifier {
+    let isProminent: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isProminent { content.buttonStyle(.glassProminent) } else { content.buttonStyle(.glass) }
     }
 }
 
@@ -211,12 +229,13 @@ private struct UploadedImageRow: View {
                     Text(image.fullURL.absoluteString).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            HStack {
+            HStack(spacing: 8) {
                 ForEach(image.availableVariants, id: \.self) { variant in
-                    Button(Self.title(variant)) { onInsert(variant) }.frame(maxWidth: .infinity)
+                    Button { onInsert(variant) } label: { Text(Self.title(variant)).frame(maxWidth: .infinity) }
                 }
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.glass)
+            .foregroundStyle(.primary)
             .controlSize(.small)
         }
     }

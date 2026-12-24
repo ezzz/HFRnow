@@ -35,7 +35,16 @@ struct ForumSearchView: View {
         }
         .listLook()
         .screenTitle("Recherche", style: .largeThenInline, visibility: titleVisibility)
-        .pagerBar(pager, hidden: fieldFocused)
+        .pagerBar(model.loader.isLoading ? nil : pager, hidden: fieldFocused)
+        // Legacy's banner in the pager's place while a search or a page loads (`ForumSearchView.swift:252-259` @ 87fe0d1c, #545).
+        .safeAreaInset(edge: .bottom) {
+            if model.loader.isLoading {
+                ForumSearchStatusBanner(cancel: cancel)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ForumSearchToolbarButton(model: model, submit: submit, cancel: cancel) }
         }
@@ -87,11 +96,13 @@ struct ForumSearchView: View {
             }
         }
         if loader.isLoading {
-            Section {
-                ThemedRows {
-                    HStack { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
-                        .accessibilityElement(children: .combine)
-                    Button("Annuler", action: cancel)
+            // Under rows already on screen the banner alone says it (`ForumSearchView.swift:216-222` @ 87fe0d1c).
+            if loader.value?.topics.isEmpty != false {
+                Section {
+                    ThemedRows {
+                        HStack(spacing: 10) { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
+                            .accessibilityElement(children: .combine)
+                    }
                 }
             }
         } else if let error = loader.error {
@@ -139,6 +150,28 @@ struct ForumSearchView: View {
         guard model.loader.isLoading else { return }
         cancelledLoad = true
         model.cancel()
+    }
+}
+
+/// « Recherche en cours » with « Annuler » on a glass banner (`ForumSearchStatusBanner`, `ForumSearchView.swift:362-381` @ 87fe0d1c).
+private struct ForumSearchStatusBanner: View {
+    let cancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+            Text("Recherche en cours").font(.footnote)
+            Spacer(minLength: 8)
+            Button("Annuler", action: cancel)
+                .font(.footnote.weight(.semibold))
+                .controlSize(.small)
+                .buttonBorderShape(.capsule)
+                .buttonStyle(.glass)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .rect(cornerRadius: 10))
+        .glassShadow(opacity: 0.16, radius: 10)
     }
 }
 

@@ -1177,6 +1177,35 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 545,
+      "reason": "Liquid Glass everywhere legacy has it (operator, 2026-12-24, which reverses GAP-222, 223, 226 and #1830; legacy @ 87fe0d1c): the login card and « Valider » (AddAccountView.swift:67-70), the search banner (ForumSearchView.swift:362-381), the poll's panel (PollView.swift:210-216), the image panel's, smiley's and profile's glass buttons (AnswerView.swift:2526-2539, 2829-3021; MessagesView.swift:6177-6191; UserProfileView.swift:739, 805), the thin material behind their sheets (LiquidGlass.swift:20-29), the smiley's card in the panel (AnswerView.swift:2106-2142) and the reader's prominent glass (MessagesView.swift:7371-7403)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(ProminentLabel|AccentProminentButtonStyle|prominentLabelColor)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\\.buttonStyle\\(\\.bordered",
+          "files": [
+            "App/SwiftHFR/Composer/ImageUpload/ImageUploadView.swift",
+            "App/SwiftHFR/Reader/ReaderSmileySheet.swift",
+            "App/SwiftHFR/Smileys/*.swift",
+            "App/SwiftHFR/Profile/UserProfileView.swift",
+            "App/SwiftHFR/Accounts/LoginView.swift"
+          ]
+        },
+        {
+          "regex": "navigationDestination\\(item: \\$model\\.presented",
+          "files": [
+            "App/SwiftHFR/Smileys/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }
