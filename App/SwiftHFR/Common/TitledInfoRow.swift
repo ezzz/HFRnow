@@ -2,20 +2,27 @@ import SwiftUI
 
 /// What a row's info line says: `leading` on the left, `trailing` on the right (#1551).
 struct RowInfo: Equatable {
+    /// One side of the line.
+    enum Side { case leading, trailing }
+
     /// The left side; nil draws none.
     var leading: String?
     /// What VoiceOver says for `leading`, when it is not the text itself.
     var leadingSpoken: String?
     /// The right side (« last poster - date »); nil draws none.
     var trailing: String?
+    /// The side cut short when both do not fit on the line: the right one on the lists (« last poster - date »), the left one where
+    /// the right is a short count (a search result's « N pages », #1716).
+    var yields = Side.trailing
 }
 
 /// The one « title + two-sided info line » row of the lists (#1551, #836 family L3): topics, conversations, bookmarks, quality
 /// alerts. It owns what they used to copy by hand: the title's text style and line limit from `ListDensity`, the info line's font
 /// and colours, the stacking of the two sides at accessibility sizes (#1439, HIG: content laid out side by side is stacked). A
 /// caller keeps what is its own: the marks around the title, the tint, the avatar, the date format, `listRowInsets` and the
-/// accessibility value.
-struct TitledInfoRow<Lead: View, Badge: View>: View {
+/// accessibility value. `detail` sits between the title and the info line (legacy `TopicListRowView.detailContent`,
+/// `Common.swift:3657-3665` @ 87fe0d1c: the excerpt of a search result, #1716).
+struct TitledInfoRow<Lead: View, Badge: View, Detail: View>: View {
     let title: String
     var titleWeight = Font.Weight.regular
     /// The title's colour; nil inherits the row's.
@@ -31,6 +38,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
     var stacksLead = true
     @ViewBuilder let lead: Lead
     @ViewBuilder let badge: Badge
+    @ViewBuilder let detail: Detail
 
     @Environment(\.listDensity) private var density
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -38,7 +46,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
     init(
         title: String, titleWeight: Font.Weight = .regular, titleStyle: AnyShapeStyle? = nil, titleTextStyle: Font.TextStyle? = nil,
         titleLines: Int? = nil, info: RowInfo, stacksLead: Bool = true,
-        @ViewBuilder lead: () -> Lead, @ViewBuilder badge: () -> Badge
+        @ViewBuilder lead: () -> Lead, @ViewBuilder badge: () -> Badge, @ViewBuilder detail: () -> Detail
     ) {
         self.title = title
         self.titleWeight = titleWeight
@@ -49,11 +57,13 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
         self.stacksLead = stacksLead
         self.lead = lead()
         self.badge = badge()
+        self.detail = detail()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: density.lineSpacing) {
             titleLine
+            detail
             infoLine
         }
     }
@@ -101,9 +111,9 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
             .fixedSize(horizontal: false, vertical: true)
         } else {
             HStack(spacing: 6) {
-                if let leading = info.leading { leadingText(leading).lineLimit(1) }
+                if let leading = info.leading { leadingText(leading).lineLimit(1).layoutPriority(info.yields == .leading ? -1 : 0) }
                 Spacer(minLength: 0)
-                if let trailing = info.trailing { trailingText(trailing).lineLimit(1).layoutPriority(-1) }
+                if let trailing = info.trailing { trailingText(trailing).lineLimit(1).layoutPriority(info.yields == .trailing ? -1 : 0) }
             }
         }
     }
@@ -129,7 +139,21 @@ private struct RowTitleFont: ViewModifier {
     }
 }
 
-extension TitledInfoRow where Lead == EmptyView, Badge == EmptyView {
+extension TitledInfoRow where Detail == EmptyView {
+    /// A row with nothing between its title and its info line (every list row but a search result).
+    init(
+        title: String, titleWeight: Font.Weight = .regular, titleStyle: AnyShapeStyle? = nil, titleTextStyle: Font.TextStyle? = nil,
+        titleLines: Int? = nil, info: RowInfo, stacksLead: Bool = true,
+        @ViewBuilder lead: () -> Lead, @ViewBuilder badge: () -> Badge
+    ) {
+        self.init(
+            title: title, titleWeight: titleWeight, titleStyle: titleStyle, titleTextStyle: titleTextStyle, titleLines: titleLines,
+            info: info, stacksLead: stacksLead, lead: lead, badge: badge, detail: { EmptyView() }
+        )
+    }
+}
+
+extension TitledInfoRow where Lead == EmptyView, Badge == EmptyView, Detail == EmptyView {
     /// A row with no mark before the title and no badge after it (a bookmark, a quality alert).
     init(
         title: String, titleWeight: Font.Weight = .regular, titleStyle: AnyShapeStyle? = nil, titleTextStyle: Font.TextStyle? = nil,
@@ -142,7 +166,7 @@ extension TitledInfoRow where Lead == EmptyView, Badge == EmptyView {
     }
 }
 
-extension TitledInfoRow where Badge == EmptyView {
+extension TitledInfoRow where Badge == EmptyView, Detail == EmptyView {
     /// A row with a mark before the title and no badge (a conversation's « non lu » capsule).
     init(
         title: String, titleWeight: Font.Weight = .regular, titleStyle: AnyShapeStyle? = nil, info: RowInfo,

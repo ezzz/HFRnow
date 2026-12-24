@@ -86,8 +86,13 @@ final class ForumSearchModel {
     static let offersFavoriteWrites = false
     /// Result chosen in the list, shown by the reader.
     var selected: TopicSummary? {
-        didSet { readerSlot.selectionChanged(to: selected?.id) }
+        didSet {
+            readerSlot.selectionChanged(to: selected?.id)
+            if let selected { openedIDs.insert(selected.id) }
+        }
     }
+    /// The results opened from this screen, across its searches (legacy `visitedURLs`, `ForumSearchView.swift:235-243` @ 87fe0d1c, #1716).
+    private(set) var openedIDs: Set<TopicSummary.ID> = []
 
     private let source: any ForumSearchSource
     private let store: (any SettingsStore)?
@@ -191,6 +196,9 @@ final class ForumSearchModel {
         readerSlot.open(id: topic.id, at: opening)
         selected = topic
     }
+
+    /// `topic` was opened from this screen: its row reads as visited.
+    func isOpened(_ topic: TopicSummary) -> Bool { openedIDs.contains(topic.id) }
 
     /// The matching message when the row names one, else what a topic row opens.
     static func target(of topic: TopicSummary) -> ReaderTarget? {
