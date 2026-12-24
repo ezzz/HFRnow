@@ -196,6 +196,18 @@
       "kind": "modified",
       "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
       "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Tests/HFRClientTests/Posting/QuoteLinkReplyTests.swift",
+      "kind": "added",
+      "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Tests/HFRClientTests/Support/ScriptedPostingSession.swift",
+      "kind": "modified",
+      "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
+      "ref": "ezzz/HFRnow#2031"
     }
   ]
 }

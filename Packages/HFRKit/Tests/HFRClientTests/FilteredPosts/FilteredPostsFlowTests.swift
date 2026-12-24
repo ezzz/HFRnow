@@ -92,7 +92,7 @@ struct FilteredPostsFlowTests {
         #expect(outcome.progress == [FilteredPostsProgress(page: 2201, maxPage: 2201, resultCount: blocks.count - 1)])
     }
 
-    @Test("Each kept message carries the links a visitor's page gives it: the author's profile, never an edit or an alert link")
+    @Test("Each kept message carries a visitor's links: the author's profile and the quote link, never an edit or an alert link")
     func visitorLinks() async throws {
         let outcome = await Self.run([try Self.served("R20")], from: 1, criteria: try Self.everyone("R20"))
         let batch = try #require(outcome.batch)
@@ -100,6 +100,11 @@ struct FilteredPostsFlowTests {
         let expected = try TopicPageParser.parse(html: page, pageURL: "https://forum.hardware.fr/forum2.php").actions
         #expect(batch.posts.map(\.actions) == expected)
         #expect(batch.posts.contains { $0.actions.profileURL != nil })
+        // The quote link names the topic, and the page it was served at comes along (#2031).
+        let links = batch.posts.compactMap(\.actions.quoteURL)
+        #expect(links.count == batch.posts.count)
+        #expect(links.allSatisfy { HFRURL.topicID(in: $0.absoluteString) == TopicID(category: .forum(13), topic: 28563) })
+        #expect(batch.posts.allSatisfy { $0.servedAt != nil })
         #expect(batch.posts.allSatisfy { $0.actions.editURL == nil && $0.actions.alertURL == nil && $0.actions.quoteSelection == nil })
     }
 

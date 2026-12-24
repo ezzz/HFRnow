@@ -29,15 +29,18 @@ struct ReaderReplyFlow: ViewModifier {
             .onChange(of: model.pendingReply) { _, request in
                 guard request != nil, let taken = model.takePendingReply() else { return }
                 guard reply == nil else { return } // a composer is open: the request was a double tap
-                guard let composer, let target = model.replyTarget else {
+                guard let composer, let target = taken.target ?? model.replyTarget else {
                     // The answer form went away while the quote was fetched: say so instead of dropping the quote silently.
                     model.showMenuFeedback("Réponse indisponible : la page a changé, réessayez.")
                     return
                 }
                 reply = ReplyComposerModel(target: target, services: composer, quote: taken.quote)
+                // Now, not at the next update: nothing may take the reader's place in between (#2031).
+                model.composer(.reply, isOpen: true)
             }
             // Legacy's full-screen cover on an iPhone (#855), a sheet on an iPad.
             .modifier(ReaderComposerPresenter(composer: $reply) { _, reason in
+                model.writeOutcome = ReaderWriteOutcome(closing: reason)
                 Task { await model.composerDidClose(reason) }
             })
             // The page under the composer ignores its taps while it is open (#653). `initial`: a view rebuilt over a

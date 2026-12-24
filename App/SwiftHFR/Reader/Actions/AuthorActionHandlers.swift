@@ -103,6 +103,7 @@ final class AuthorMenuFlow {
         confirm: @escaping @MainActor (String) -> Void
     ) -> [any MessageActionHandler] {
         self.reader = reader
+        reader.composerProbes[.privateMessage] = { [weak self] in self?.newMessage != nil }
         var handlers: [any MessageActionHandler] = [
             ProfileActionHandler { [weak self, weak reader] url, context in
                 guard let self, case .profile(let id)? = reader?.action(forLink: url, defaultBrowser: false) else { return }
@@ -189,6 +190,7 @@ struct ReaderAuthorMenuSheet: ViewModifier {
     func body(content: Content) -> some View {
         content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in
             guard let text = PrivateMessageFeedback.text(for: reason) else { return }
+            model.writeOutcome = .notice(text)
             model.showMenuFeedback(text) // the toast announces itself
         })
         // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt

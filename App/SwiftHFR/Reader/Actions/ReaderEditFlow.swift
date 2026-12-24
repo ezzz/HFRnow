@@ -21,6 +21,7 @@ struct ReaderEditFlow: ViewModifier {
             // Legacy's full-screen cover on an iPhone (#855), a sheet on an iPad (`ReaderComposerPresenter`).
             .modifier(ReaderComposerPresenter(composer: editor) { composer, reason in
                 guard case .edit(let target) = composer.target else { return }
+                writes?.editorIsClosing(reason)
                 Task { await writes?.editorDidClose(reason, post: target.post) }
             })
             .alert(

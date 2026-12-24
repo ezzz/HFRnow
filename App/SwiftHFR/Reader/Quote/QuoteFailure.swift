@@ -21,6 +21,8 @@ struct QuoteRequest: Equatable {
     let topic: TopicID
     /// The passage to quote; nil for the whole message.
     var passage: Passage?
+    /// The reply the quote goes into when it is not the page's: a filtered post's own (#2031).
+    var target: ReplyTarget?
 }
 
 /// A quote or a reply prefill that failed: what the alert says and what « Réessayer » runs.

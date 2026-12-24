@@ -63,6 +63,9 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     var quotes: [MessageQuote] = []
     /// The action links of the message's toolbar (LOT-031); nothing offered when HFR gave none (logged out).
     var actions = MessageActions()
+    /// Where the page of a filtered post was served (#2031): its rewritten quote link is checked against it. Nil on a page of the
+    /// topic, whose own `pageURL` says it.
+    var servedAt: URL?
     /// The `quote_only=1` link of "Message cité N fois" as HFR wrote it (#1039): what a tap on the count bubble opens.
     var quotedByURL: URL?
     /// Set on a filtered post only (#1701): drawn above its text.

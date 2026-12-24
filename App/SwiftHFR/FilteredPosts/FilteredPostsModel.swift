@@ -60,6 +60,8 @@ final class FilteredPostsModel {
     private(set) var errorMessage: String?
     /// Title of the topic being filtered.
     private(set) var title = ""
+    /// A run starts.
+    @ObservationIgnored var onStart: @MainActor () -> Void = {}
     /// Opens the batch a run kept, as the reader of the row it was started from (`NavigationModel.openFiltered`).
     @ObservationIgnored var onResult: @MainActor (TopicSummary, ReaderPostFilter) -> Void = { _, _ in }
     /// Whether the row's reader on screen is in the filter mode: opening it reads nothing on HFR, so the row stays unread.
@@ -122,6 +124,7 @@ final class FilteredPostsModel {
         topic: TopicID, title: String, page: Int, after message: Int?, knownMaxPage: Int? = nil, row: TopicSummary? = nil
     ) {
         guard !isRunning else { return }
+        onStart()
         clearStatus()
         errorMessage = nil
         self.title = title
@@ -220,7 +223,7 @@ final class FilteredPostsModel {
                 numreponse: block.numreponse, author: block.author, isDeleted: block.isDeleted, isContinuation: false,
                 avatarURL: block.avatarURL, dateText: block.dateText, editNote: block.editNote,
                 quotedByCount: block.quotedByCount, content: content, quotes: ReaderMessage.quotes(of: content),
-                actions: post.actions,
+                actions: post.actions, servedAt: post.servedAt,
                 unfilteredLink: FilteredPostsResult.permalink(of: block.numreponse, page: post.page, in: topic)
                     .map { UnfilteredPostLink(url: $0, page: post.page) }
             ))

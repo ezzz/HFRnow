@@ -61,7 +61,9 @@ final class TopicReaderModel {
     var pendingReply: ReplyRequest?
     /// A composer is being prepared (a quote being fetched, or an edit form, #1190): another waits for it, as legacy's
     /// `isLoadingQuoteTemplate` (LOT-086).
-    var isLoadingQuote = false
+    var isLoadingQuote = false {
+        didSet { if isLoadingQuote { writeOutcome = nil } }
+    }
     /// The quote or reply prefill that failed, with what to run again: the screen's alert (#1722).
     var quoteFailure: QuoteFailure?
     /// The messages of this topic selected for a multi-quote, as last read from the session (the menu reads it again before it opens).
@@ -72,6 +74,10 @@ final class TopicReaderModel {
     let initialTitle: String
     /// The composers open over this reader (#653): while one is, the page still scrolls but its taps and actions do nothing.
     private(set) var openComposers: Set<ReaderComposer> = []
+    /// Whether a composer or a write whose state lives outside this model is under way, asked by `holdsColumn` (#2031).
+    @ObservationIgnored var composerProbes: [ReaderComposer: @MainActor () -> Bool] = [:]
+    /// How the latest write ended; nil once another one starts (#2031).
+    var writeOutcome: ReaderWriteOutcome?
 
     /// The page last asked for (shown, or failed): what "Réessayer" asks again.
     private(set) var requested: ReaderTarget
@@ -423,6 +429,7 @@ final class TopicReaderModel {
     /// A composer over this reader opened or closed (#653): its presenter reports it, from the sheet's own state.
     /// The last one closing runs a write's reload that waited for it (#908) while the reader is on screen.
     func composer(_ composer: ReaderComposer, isOpen: Bool) {
+        if isOpen, !openComposers.contains(composer) { writeOutcome = nil }
         if isOpen { openComposers.insert(composer) } else { openComposers.remove(composer) }
         guard !isOpen, let owedFollowUp, canRunOwed else { return }
         owedTask = Task { [weak self] in await self?.runOwedIfStillDue(owedFollowUp) }
@@ -446,6 +453,9 @@ final class TopicReaderModel {
         switch reason {
         case .sent(let result):
             replyConfirmation = result.message
+            // The filtered posts stay unless they end the topic, as any page before the last one (`reloadAfterPostedReply`,
+            // `MessagesView.swift:5120-5121` @ 87fe0d1c).
+            if showsFilteredBatch, let page, page.currentPage < page.maxPage { return }
             await showLatestPost()
         case .checkTopic:
             await showLatestPost()
@@ -467,6 +477,9 @@ final class TopicReaderModel {
         heldPoll = fresh
         return fresh
     }
+
+    /// A vote is on its way.
+    var isVoting: Bool { heldPoll?.isBusy ?? false }
 
     /// Hides the reply confirmation.
     func clearReplyConfirmation() {
