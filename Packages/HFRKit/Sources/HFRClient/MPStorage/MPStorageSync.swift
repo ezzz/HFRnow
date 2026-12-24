@@ -80,8 +80,15 @@ public actor MPStorageSync {
 
     // MARK: Steps
 
-    private func performDetect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
+    /// The stored copy. One an earlier build stored does not name its base's thread: it is the thread that copy names, if any.
+    private func stored() async throws(MPStorageSyncError) -> MPStorageSyncCopy {
         var copy = try await persistence.load()
+        if copy.base != nil, copy.basePost == nil { copy.basePost = copy.post }
+        return copy
+    }
+
+    private func performDetect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
+        var copy = try await stored()
         do throws(MPStorageSyncError) {
             guard let snapshot = try await locate(&copy) else {
                 copy.lastSearch = now
@@ -99,7 +106,7 @@ public actor MPStorageSync {
     }
 
     private func performSync(now: Date) async throws(MPStorageSyncError) -> MPStorageSyncOutcome {
-        var copy = try await persistence.load()
+        var copy = try await stored()
         do throws(MPStorageSyncError) {
             guard let snapshot = try await locate(&copy) else {
                 try await persistence.save(copy)
@@ -108,10 +115,13 @@ public actor MPStorageSync {
             var wrote = false
             if let pendingText = copy.pending {
                 guard let ours = try Self.decode(pendingText) else { throw .unreadableCopy }
-                let base = try? Self.decode(copy.base)
+                // A base read from another thread says nothing about this one: merged against it, every item this thread lacks would
+                // read as deleted there, and be deleted here (#2035). Without a base, both sides' items are kept.
+                let base = copy.basePost == copy.post ? try? Self.decode(copy.base) : nil
                 let result = try await write(ours, base: base, at: snapshot.location, now: now)
                 wrote = result.wrote
                 copy.base = result.snapshot.text
+                copy.basePost = copy.post
                 copy.pending = nil
                 copy.lastSync = now
             } else {
@@ -125,7 +135,7 @@ public actor MPStorageSync {
     }
 
     private func performCreate(now: Date) async throws(MPStorageSyncError) -> Bool {
-        var copy = try await persistence.load()
+        var copy = try await stored()
         do throws(MPStorageSyncError) {
             let snapshot: MPStorageSnapshot
             do throws(MPStorageTransportError) {
@@ -145,7 +155,7 @@ public actor MPStorageSync {
     private func performEdit(
         now: Date, _ change: (inout MPStorageDocument, MPStorageStamp) throws -> Bool
     ) async throws(MPStorageSyncError) -> Bool {
-        var copy = try await persistence.load()
+        var copy = try await stored()
         guard let current = try Self.decode(copy.currentText) else { throw .notLoaded }
         var edited = current
         let text: String
@@ -164,7 +174,7 @@ public actor MPStorageSync {
 
     /// The forum copy: the cached thread, or, when it is unknown or not this account's (`notAddressed`; `editLinkMissing`,
     /// another member's thread with the storage subject, #1200 P1), the thread the MP list shows, cached in `copy`. Nil
-    /// when the list ends without one (the cached id is then dropped).
+    /// when the list ends without one: the cached id is then dropped, not the base nor its thread, which may be found again later.
     private func locate(_ copy: inout MPStorageSyncCopy) async throws(MPStorageSyncError) -> MPStorageSnapshot? {
         do throws(MPStorageTransportError) {
             if let post = copy.post {
@@ -185,15 +195,15 @@ public actor MPStorageSync {
         }
     }
 
-    /// `copy` goes to thread `post`. A base read from another thread says nothing about this one: merged against it, every item the new
-    /// thread lacks would read as deleted there, and be deleted here (#2035). So the document the device shows becomes edits without a
-    /// base, which the next write adds to what the thread holds: nothing of either side is lost. A base that is not a document is dropped.
+    /// `copy` goes to thread `post`. When its base is that thread's, found again after a miss, nothing else changes: what was
+    /// removed since, on either side, stays removed. For another thread, the document the device shows becomes edits, which the
+    /// next write adds to what the thread holds; the base and its thread are kept until then, for a return to that thread. A base
+    /// that is no document adds nothing.
     private static func move(_ copy: inout MPStorageSyncCopy, to post: Int) {
         copy.lastSearch = nil
-        guard copy.post != post else { return }
         copy.post = post
-        if copy.pending == nil, let base = copy.base, (try? decode(base)) != nil { copy.pending = base }
-        copy.base = nil
+        guard copy.basePost != post, copy.pending == nil, let base = copy.base, (try? decode(base)) != nil else { return }
+        copy.pending = base
     }
 
     /// LOT-052's save; a concurrent write between its merge and its read-back (`notVerified(readBack: nil)`) is merged
@@ -215,7 +225,10 @@ public actor MPStorageSync {
     /// The forum copy read becomes the base, unless local edits wait: they were made on the stored base, which must stay
     /// their merge base until they are written.
     private func adopt(_ snapshot: MPStorageSnapshot, into copy: inout MPStorageSyncCopy, now: Date) {
-        if copy.pending == nil { copy.base = snapshot.text }
+        if copy.pending == nil {
+            copy.base = snapshot.text
+            copy.basePost = copy.post
+        }
         copy.lastSync = now
     }
 
