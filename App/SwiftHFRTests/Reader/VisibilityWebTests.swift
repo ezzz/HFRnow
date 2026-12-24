@@ -239,44 +239,52 @@ struct VisibilityWebTests: ReaderWebTesting {
         #expect(drawn == ["true", tint, border, border, border])
     }
 
-    @Test func aBlockedMessageIsOneClosedLineUntilItsSummaryIsTapped() async throws {
+    /// #2052, legacy's folded message (`LinkItem.m:270-287` @ 87fe0d1c): the avatar, the pseudo and ▼ alone; ▼ opens the ordinary
+    /// message and takes the line away; ▲ folds it again. The rest of the line does nothing.
+    @Test func aBlockedMessageIsOneLineThatItsArrowsOpenAndFold() async throws {
         let policy = VisibilityPolicy(blocklist: ["Troll"])
         let (controller, _) = await show([plain("Troll", 1, "<p>message masqué</p>"), plain("Inconnu", 2)], policy: policy)
-        let hidden = "return document.querySelector('article.blocked .content').checkVisibility();"
-        #expect(try await evaluate(hidden, controller) as? Bool == false)
-        let summary = try await evaluate("return document.querySelector('article.blocked summary').textContent;", controller) as? String
-        #expect(summary == "TrollMessage masqué")
-        _ = try await evaluate("document.querySelector('article.blocked summary').click(); return true;", controller)
-        #expect(try await evaluate(hidden, controller) as? Bool == true)
-        #expect((try await evaluate("return document.querySelectorAll('details').length;", controller) as? NSNumber)?.intValue == 1)
+        let state = """
+            const article = document.querySelector('article.blocked');
+            return ['.blocked-line', '.blocked-avatar', '.header', '.content'].map((s) => article.querySelector(s).checkVisibility());
+            """
+        #expect(try await evaluate(state, controller) as? [Bool] == [true, true, false, false])
+        let line = try await evaluate("return document.querySelector('.blocked-line').textContent;", controller) as? String
+        #expect(line == "Troll\u{25BC}")
+        _ = try await evaluate("document.querySelector('.blocked-author').click(); return true;", controller)
+        #expect(try await evaluate(state, controller) as? [Bool] == [true, true, false, false], "only the arrow opens")
+        _ = try await evaluate("document.querySelector('[data-blocked=open]').click(); return true;", controller)
+        #expect(try await evaluate(state, controller) as? [Bool] == [false, false, true, true])
+        _ = try await evaluate("document.querySelector('[data-blocked=close]').click(); return true;", controller)
+        #expect(try await evaluate(state, controller) as? [Bool] == [true, true, false, false])
     }
 
-    @Test func anOpenedBlockedMessageKeepsItsMarginsAndItsBottomPadding() async throws {
-        let policy = VisibilityPolicy(blocklist: ["Troll"])
-        var message = plain("Troll", 1)
-        message.editNote = "Troll le 27-10-2026"
-        message.content.signatureHTML = "<i>signature</i>"
-        let (controller, _) = await show([message], policy: policy, showsSignatures: true)
-        _ = try await evaluate("document.querySelector('article.blocked summary').click(); return true;", controller)
+    /// Once open, a blocked message is laid out like any other.
+    @Test func anOpenedBlockedMessageIsLaidOutLikeTheOthers() async throws {
+        let messages = ["Troll", "Inconnu"].enumerated().map { index, author in
+            var message = plain(author, index + 1)
+            message.editNote = "\(author) le 27-10-2026"
+            message.content.signatureHTML = "<i>signature</i>"
+            return message
+        }
+        let (controller, _) = await show(messages, policy: VisibilityPolicy(blocklist: ["Troll"]), showsSignatures: true)
+        _ = try await evaluate("document.querySelector('[data-blocked=open]').click(); return true;", controller)
         let layout = try await evaluate(
             """
-            const open = document.querySelector('.blocked-post');
-            const left = (element) => element.getBoundingClientRect().left - open.getBoundingClientRect().left;
-            return [left(open.querySelector('.header')), left(open.querySelector('.content')),
-                    left(open.querySelector('.trailer')), left(open.querySelector('.signature')),
-                    parseFloat(getComputedStyle(open).paddingBottom)];
+            return Array.from(document.querySelectorAll('article')).flatMap((article) =>
+                ['.header', '.content', '.content p', '.trailer', '.signature'].map((s) =>
+                    article.querySelector(s).getBoundingClientRect().left));
             """, controller
         ) as? [Double]
         let measured = try #require(layout)
-        #expect(measured.prefix(4).allSatisfy { $0 > 8 })
-        #expect(measured[4] > 4)
+        #expect(measured.count == 10 && Array(measured.prefix(5)) == Array(measured.suffix(5)), "\(measured)")
     }
 
     @Test func hidingThePseudoRemovesItFromTheCollapsedLine() async throws {
         var policy = VisibilityPolicy(blocklist: ["Troll"])
         policy.hidesBlockedPseudo = true
         let (controller, _) = await show([plain("Troll", 1)], policy: policy)
-        let summary = try await evaluate("return document.querySelector('article.blocked summary').textContent;", controller) as? String
-        #expect(summary == "Message masqué")
+        let line = try await evaluate("return document.querySelector('.blocked-line').textContent;", controller) as? String
+        #expect(line == "\u{25BC}")
     }
 }

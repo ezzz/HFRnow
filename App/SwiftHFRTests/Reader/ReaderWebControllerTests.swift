@@ -7,7 +7,7 @@ import UIKit
 import WebKit
 
 private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
-private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
+private let rehostThumb = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.th.jpg"
 
 /// The real web view, driven end to end: what the page may run, request and navigate to.
 ///
@@ -209,28 +209,20 @@ struct ReaderWebControllerTests: ReaderWebTesting {
 
     /// The page's own forum images (avatar) always load: only the rendition's host tells what these tests are about.
     private func renditionPage() -> ReaderDocument {
-        document(token: 1, content: "<p><img class=\"hfrplusimg\" src=\"\(rehostMedium)\" alt=\"capture\"></p>")
+        document(token: 1, content: """
+            <p><img class="hfrplusimg" src="\(rehostThumb)" alt="capture"><img class="hfrplusimg" src="\(rehostMedium)" alt="capture"></p>
+            """)
     }
 
-    @Test func aPageImageIsLoadedAtItsFullSizeAddress() async throws {
+    /// #2052: a thumbnail and a medium are shown as posted, as legacy, which rewrites no `src` (`LinkItem.m:172-181` @ 87fe0d1c).
+    @Test func aPageImageIsLoadedAsPosted() async throws {
         let transport = imageTransport()
         let (controller, recorder) = makeController(transport: transport, autoLoad: true)
         controller.show(renditionPage())
         #expect(await until { recorder.ready == [1] })
-        #expect(await until(async: { await transport.rehostRequests().count >= 1 }))
-        #expect(await transport.rehostRequests() == [rehostFull])
-    }
-
-    @Test func aFailingFullSizeFetchLoadsThePostedAddressInstead() async throws {
-        let transport = MockTransport { request in
-            if request.url.absoluteString == rehostFull { return HTTPResponse(statusCode: 404, headers: [:], url: request.url) }
-            return HTTPResponse(statusCode: 200, headers: ["Content-Type": "image/png"], url: request.url, body: readerTestPixel)
-        }
-        let (controller, recorder) = makeController(transport: transport, autoLoad: true)
-        controller.show(renditionPage())
-        #expect(await until { recorder.ready == [1] })
         #expect(await until(async: { await transport.rehostRequests().count >= 2 }))
-        #expect(await transport.rehostRequests() == [rehostFull, rehostMedium])
+        #expect(await settled(controller))
+        #expect(Set(await transport.rehostRequests()) == [rehostThumb, rehostMedium])
     }
 
     @Test func withoutATapNothingIsFetchedForARendition() async throws {

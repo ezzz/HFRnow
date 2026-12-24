@@ -3,7 +3,7 @@ import HFRNetwork
 @testable import SwiftHFR
 import Testing
 
-private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
+private let rehostThumb = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.th.jpg"
 private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
 
 /// The long-press menu of a link: the app's own on a plain one (#596, kept in #2029), legacy's three entries on an image link, what
@@ -213,7 +213,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         let (controller, _) = makeController(transport: quietTransport())
         let spy = EnvironmentSpy()
         controller.linkMenuEnvironment = spy.environment
-        controller.performLinkEntry(.copy, url: try #require(URL(string: rehostMedium)))
+        controller.performLinkEntry(.copy, url: try #require(URL(string: rehostThumb)))
         #expect(spy.copied.map(\.absoluteString) == [rehostFull])
     }
 }

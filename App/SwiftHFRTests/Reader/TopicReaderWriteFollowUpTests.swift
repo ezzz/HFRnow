@@ -36,6 +36,19 @@ struct TopicReaderWriteFollowUpTests {
         #expect(fixture.reader.replyConfirmation == "Hooray")
     }
 
+    /// #2052: the message repeated at the top of the page can be edited too: the page opens at its top, where it is.
+    @Test(arguments: Kind.allCases)
+    func aConfirmedEditOfTheRepeatedMessageOpensThePageAtItsTop(_ thread: Kind) async throws {
+        let fixture = await followUpFixture(thread, onPage: 2)
+        var page = followUpPage(thread, 2, text: "own")
+        page.messages[0].isContinuation = true
+        let (served, repeated) = (page, page.messages[0].numreponse)
+        fixture.pages.handler = { _ in served }
+        await fixture.writes.editorDidClose(.sent(Self.edited), post: repeated)
+        let document = try #require(fixture.reader.document)
+        #expect(document.anchor == nil && !document.keepsScrollPosition && !document.opensAtEnd)
+    }
+
     /// Page 3 of 3 of `thread` once a reply numbered 302 was added to it.
     nonisolated private static func pageWithReply(_ thread: Kind) -> ReaderPage {
         var page = followUpPage(thread, 3, text: "before")

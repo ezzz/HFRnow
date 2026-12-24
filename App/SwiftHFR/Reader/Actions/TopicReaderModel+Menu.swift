@@ -53,17 +53,16 @@ extension TopicReaderModel {
 
     /// What the menu policy reads about message `post` of the page on screen; nil when the page does not hold it.
     func menuContext(post: Int) -> MessageMenuContext? {
-        guard let page, let index = page.messages.firstIndex(where: { !$0.isContinuation && $0.numreponse == post })
-        else { return nil }
+        guard let page, let index = page.index(of: post) else { return nil }
         let message = page.messages[index]
-        // The first message of a topic is the first block of page 1 (a continuation copy opens the later pages). Legacy hid
-        // the deletion on the first message of every page (`messageIndex != 0`): see the spec, difference 4.
+        // The first message of a topic is the first block of page 1 (a repeated message opens the later pages). Legacy hides
+        // the deletion on the first message of every page (`messageIndex != 0`), so on the repeated one: see the spec, difference 4.
         let isFirst = page.currentPage == 1 && !page.messages[..<index].contains { !$0.isContinuation }
         return MessageMenuContext(
             numreponse: post, author: message.author, actions: message.actions,
             // A filtered post is linked to the page it was read on, not to the batch.
             permalinkURL: message.unfilteredLink?.url ?? Self.permalink(of: post, on: page), topic: page.topicID ?? shownTopic,
-            isFirstPostOfTopic: isFirst,
+            isFirstPostOfTopic: isFirst, isRepeated: message.isContinuation,
             isQuoteSelectionEnabled: message.actions.quoteSelection.map { quoteSelected.contains($0.numreponse) } ?? false,
             isByOwnPseudo: message.unfilteredLink != nil && renderOptions().visibility.post(by: message.author) == .own,
             avatarURL: message.avatarURL

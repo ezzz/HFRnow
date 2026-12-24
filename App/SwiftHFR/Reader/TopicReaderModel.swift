@@ -744,6 +744,8 @@ final class TopicReaderModel {
             return hasNewer ? (atOrAfter(target.anchor), false) : (nil, true)
         case .position: return (nil, false)
         case .lastMessage: return (loaded.messages.last { !$0.isContinuation }?.numreponse, false)
+        // The edited message is the one repeated at the top of the page: the page opens there (#2052).
+        case .message(let post) where loaded.messages.contains(where: { $0.isContinuation && $0.numreponse == post }): return (nil, false)
         case .message(let post): return (atOrAfter(post), false)
         }
     }

@@ -268,6 +268,24 @@
       "kind": "modified",
       "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
       "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/ImageHostRule.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/ImageHostTable.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/ImageHostTableTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
     }
   ]
 }

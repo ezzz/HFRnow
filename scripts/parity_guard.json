@@ -1348,6 +1348,22 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2052,
+      "reason": "the reader's own messages where legacy @ 87fe0d1c has another: a repeated message faded and without menus (legacy draws it like the others, `LinkItem.m:22-68`), a blocked message as « Message masqué » (legacy: avatar, pseudo, ▼, `:270-287`), a thumbnail swapped for its full size in the page, a picture's link followed (`:172-181`), links in a derived colour (`style-liste-light.css:339-341`)",
+      "paths": [
+        "App/SwiftHFR/Settings/ThemeAppearance+LinkColor.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\.continuation \\{ opacity|blocked-post|blocked-note|--app-link|readerLinkVariables|\\blinkedFull\\(|markers: \\[\"\\.th\\.\", \"\\.md\\.\"\\]",
+          "files": [
+            "App/SwiftHFR/*",
+            "Packages/HFRKit/Sources/HFRNetwork/ImageHosts/*"
+          ]
+        }
+      ]
     }
   ]
 }

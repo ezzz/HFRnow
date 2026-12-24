@@ -28,8 +28,8 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case quote(post: Int, text: String, bold: Bool)
 
     /// The user tapped a posted picture: the `src` of the pictures the page shows (in order) and the tapped one's position
-    /// among them (LOT-109), and the `href` of the link around the tapped one, nil when it is in none (#912). The app re-checks
-    /// every entry and decides what the link means; the page's list and link are claims.
+    /// among them (LOT-109), and the `href` of the link around the tapped one when it is a small picture (#2052), nil otherwise.
+    /// The app re-checks every entry and decides what the link means; the page's list and link are claims.
     case image(urls: [String], index: Int, link: String? = nil)
 
     /// The user tapped a personal smiley (#1682): its `alt` and the `src` the page loaded it from. Both are claims; the app checks

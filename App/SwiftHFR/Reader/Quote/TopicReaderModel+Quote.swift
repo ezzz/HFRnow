@@ -114,13 +114,14 @@ extension TopicReaderModel {
     }
 
     /// The quote of message `post` of the page on screen, into the page's reply; into the message's own on a filtered post, whose page
-    /// has no answer form. Nil for a continuation copy, a message the page lacks, or without a reply to put it in.
+    /// has no answer form. Nil for a message the page lacks, or without a reply to put it in.
     private func quoteRequest(of post: Int, passage: QuoteRequest.Passage? = nil) -> QuoteRequest? {
-        guard let message = page?.messages.first(where: { !$0.isContinuation && $0.numreponse == post }) else { return nil }
+        guard let page, let index = page.index(of: post) else { return nil }
+        let message = page.messages[index]
         let own = ownReplyTarget(of: message)
         guard let target = replyTarget ?? own else { return nil }
         return QuoteRequest(
-            actions: message.actions, pageURL: message.servedAt ?? page?.pageURL, topic: target.topic, passage: passage,
+            actions: message.actions, pageURL: message.servedAt ?? page.pageURL, topic: target.topic, passage: passage,
             target: replyTarget == nil ? own : nil
         )
     }

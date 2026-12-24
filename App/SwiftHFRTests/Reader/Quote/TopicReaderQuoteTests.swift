@@ -68,13 +68,13 @@ struct TopicReaderQuoteTests {
         #expect(!model.isLoadingQuote)
     }
 
-    @Test func aContinuationCopyAndAMessageTheTopicLacksAreNotQuoted() async {
+    /// #2052: the message repeated at the top of a page is quoted through its own link; a message the page lacks is not.
+    @Test func aRepeatedMessageIsQuotedAndOneThePageLacksIsNot() async {
         let quoter = ScriptedQuoter()
-        let model = await reader(quoter: quoter, page: quotablePage(numbers: [100, 101], continuation: 150))
-        await model.quoteMessage(post: 150)
-        await model.quoteMessage(post: 999)
-        #expect(quoter.quoteLinks.isEmpty)
-        #expect(model.pendingReply == nil)
+        quoter.scriptQuote(.success(prefill))
+        let model = await reader(quoter: quoter, page: quotablePage(numbers: [100, 101], continuation: 99))
+        for post in [999, 99] { await model.quoteMessage(post: post) }
+        #expect(quoter.quoteLinks == [quoteLink(99)])
     }
 
     @Test func aSecondTapDuringTheFirstReadOfTheSelectionStartsNoSecondFetch() async {

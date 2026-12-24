@@ -42,8 +42,8 @@ struct ReaderSearchLoggedOutTests {
         }
     }
 
-    private func offered(topic: Bool = true, isPrivate: Bool = false, suspended: Bool = false) -> Bool {
-        ReaderSearchFlow.isOffered(hasTopic: topic, isPrivate: isPrivate, suspended: suspended)
+    private func offered(topic: Bool = true, suspended: Bool = false) -> Bool {
+        ReaderSearchFlow.isOffered(hasTopic: topic, suspended: suspended)
     }
 
     @Test func theEntryIsInTheMenuWithoutAnAccount() {
@@ -51,8 +51,16 @@ struct ReaderSearchLoggedOutTests {
         #expect(ReaderOverflow.entries(search: offered(), pages: true) == [.search, .pages])
     }
 
-    @Test func theEntryStaysOutOfPrivateConversationsAndUnderAnOpenComposer() {
-        #expect(!offered(isPrivate: true))
+    /// #2052: a private conversation has it too, as legacy (`MessagesView.swift:5576-5585` @ 87fe0d1c).
+    @Test func aPrivateConversationHasTheEntry() async {
+        let topic = TopicID(category: .privateMessages, topic: 77)
+        let pages = FakeTopicPages { _ in ReaderPage(topicID: topic, title: "MP", currentPage: 1, maxPage: 1, messages: []) }
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(topic)), source: pages)
+        await reader.onAppear()
+        #expect(ReaderSearchFlow.isOffered(model: reader))
+    }
+
+    @Test func theEntryStaysOutUnderAnOpenComposer() {
         #expect(!offered(suspended: true))
         #expect(!offered(topic: false))
     }

@@ -12,18 +12,11 @@ extension ReaderWebController {
         return nil
     }
 
-    /// A tap on a loaded picture, with the link around it when there is one (#912): a link to an image opens that image in the
-    /// viewer; a link to anything else opens as any tapped link (`route(link:)`), with no prompt, as legacy. Nothing is answered.
+    /// A tap on a loaded picture, with the link around it when it is a small one: the viewer, as legacy (`ReaderPictureTap`, #2052).
+    /// Nothing is answered.
     func pictureTapped(urls: [String], index: Int, link: String?, token: Int) -> Any? {
         let shown = urls.indices.contains(index) ? urls[index] : nil
-        switch ReaderPictureTap.decide(
-            shown: shown, link: link, consented: consented, autoLoadsThirdParty: autoLoadsThirdPartyImages()
-        ) {
-        case .viewer: return openViewer(urls: urls, index: index, token: token)
-        case .linkedImage(let target): return openViewer(urls: urls, index: index, linked: target, token: token)
-        case .link(let url): route(link: url)
-        }
-        return nil
+        return openViewer(urls: urls, index: index, linked: ReaderPictureTap.linkedImage(shown: shown, link: link), token: token)
     }
 
     /// One decision per image `src`, in order; a third-party image tapped in this document loads (the page asks again after a

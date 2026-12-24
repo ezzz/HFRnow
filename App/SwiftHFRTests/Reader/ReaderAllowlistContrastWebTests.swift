@@ -7,8 +7,9 @@ import UIKit
 /// Secondary text on the tinted allowlist surfaces keeps WCAG AA (4.5:1) in the real reader (#644): the classic whitelist header's
 /// date (`--love`) and the folded blocked quote header inside a whitelisted author's message (a tint over `--love`), modern and
 /// classic, light and dark; and (#1358) the folded quote header of a moderation message and the date and folded quote header of a
-/// continuation (75 % opacity); and (#1360) its ordinary quote header, signature, trailer and count bubble; and (#1362) every other
-/// secondary text of a message on its own surface (allowlisted, moderation, own, plain): the ordinary, allowlisted and own quote headers
+/// repeated message (drawn like the others since #2052); and (#1360) its ordinary quote header, signature, trailer and
+/// count bubble; and (#1362) every other secondary text of a message on its own surface (allowlisted, moderation, own, plain): the
+/// ordinary, allowlisted and own quote headers
 /// in the content. The background under the text is composited from the element's ancestors, as the engine paints it.
 @MainActor
 @Suite(.serialized)
@@ -101,7 +102,7 @@ struct ReaderAllowlistContrastWebTests: ReaderWebTesting {
         #expect(seen[1] >= 4.5, "blocked quote header in a moderation message: \(seen[1])")
     }
 
-    /// #1358: the date of an allowlisted continuation (75 % opacity), light and dark, both looks.
+    /// #1358: the date of an allowlisted repeated message, light and dark, both looks.
     private func checkContinuation(style: UIUserInterfaceStyle, theme: ThemeStyle, token: Int) async {
         let seen = await read(style: style, theme: theme, token: token, isContinuation: true)
         guard let seen else { Issue.record("the reader did not answer"); return }
@@ -132,7 +133,7 @@ struct ReaderAllowlistContrastWebTests: ReaderWebTesting {
     @Test func plainContinuationInClassicLightHoldsAA() async { await checkPlainContinuation(style: .light, theme: .classic, token: 15) }
     @Test func plainContinuationInClassicDarkHoldsAA() async { await checkPlainContinuation(style: .dark, theme: .classic, token: 16) }
 
-    /// #1360: the other secondary texts of a continuation (75 % opacity): the ordinary quote header, the signature and the trailer, on
+    /// #1360: the other secondary texts of a repeated message: the ordinary quote header, the signature and the trailer, on
     /// the plain, allowlisted and moderation surfaces, light and dark, both looks.
     private enum Surface: String {
         case plain, allowlisted, moderation, own

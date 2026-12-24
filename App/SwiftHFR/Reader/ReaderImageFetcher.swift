@@ -81,14 +81,12 @@ struct ReaderImageFetcher: Sendable {
     }
 
     /// The full-size file of `url` (`ImageGallery.fullSize`, #1035), or `url` itself when that fetch fails (a 404 or a non-image
-    /// for the rewritten address), so no image disappears. Same policy, same limits and same hop checks for both requests.
+    /// for the rewritten address), so nothing is lost: what « Enregistrer dans Photos » saves. The page itself
+    /// shows every picture as posted, as legacy (#2052). Same policy, same limits and same hop checks for both requests.
     func imagePreferringFullSize(
         at url: URL, allowsThirdParty: Bool, hostTable: ImageHostTable? = nil
     ) async throws(Failure) -> (data: Data, mimeType: String) {
-        var full = ImageGallery.fullSize(of: url)
-        // A page image carries no `Referer` (R3) and `reho.st` answers 403 without one (T30-T33): its full size could not load
-        // here, so the second request would only waste a round trip. The viewer and save pass the host table and do rewrite it.
-        if hostTable == nil, ImageHostTable.standard.rule(for: url)?.referer != nil { full = url }
+        let full = ImageGallery.fullSize(of: url)
         guard full != url else { return try await image(at: url, allowsThirdParty: allowsThirdParty, hostTable: hostTable) }
         if let result = try? await image(at: full, allowsThirdParty: allowsThirdParty, hostTable: hostTable) { return result }
         // A cancelled load must not start the second request.

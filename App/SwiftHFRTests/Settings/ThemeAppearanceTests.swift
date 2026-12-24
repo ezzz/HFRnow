@@ -82,11 +82,6 @@ struct ThemeAppearanceTests {
         #expect(variables["--app-love-border-light"] == "rgb(0, 255, 0)")
         #expect(variables["--app-love-dark"] == "rgb(51, 51, 51)")
         #expect(variables["--app-love-border-dark"] == "rgb(255, 0, 0)")
-        #expect(appearance.readerLinkVariables.map(\.value) == {
-            var links = ThemeAppearance.standard
-            links.darkBrightness = 0
-            return links.readerLinkVariables.map(\.value)
-        }())
     }
 
     /// #1845: the classic header's dark grey is `adjustedSurfaceColor(rgb(30, 31, 34))` (`Common.swift:875-892` @ 87fe0d1c): the slider
@@ -207,25 +202,6 @@ struct ThemeAppearanceTests {
     @Test func contrastMatchesWCAGReferenceValues() {
         #expect(abs(ThemeColor(hex: 0x000000).contrast(with: ThemeColor(hex: 0xFFFFFF)) - 21) < 1e-9)
         #expect(abs(ThemeColor(hex: 0x777777).contrast(with: ThemeColor(hex: 0xFFFFFF)) - 4.48) < 0.01)
-    }
-
-    /// A continuation message is drawn at 75 % opacity over the page (`.continuation`), its header tinted with 3 % of the accent:
-    /// its date, `--secondary` text, keeps 4.5:1 on that header at every brightness (CodeRabbit on #589 measured 4.46:1 at 150 %).
-    @Test(arguments: [0.0, 0.5, 1.0, 1.25, 1.5])
-    func aContinuationDateKeepsItsContrastAtEveryBrightness(brightness: Double) throws {
-        var appearance = ThemeAppearance.standard
-        appearance.darkBrightness = brightness
-        let value = try #require(appearance.readerVariables.first { $0.name == "--app-dark-background" }?.value)
-        let channels = value.dropFirst(4).dropLast().split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
-        func mix(_ lhs: [Double], _ rhs: [Double], _ weight: Double) -> [Double] { zip(lhs, rhs).map { $0 * (1 - weight) + $1 * weight } }
-        func colour(_ rgb: [Double]) -> ThemeColor { ThemeColor(red: rgb[0] / 255, green: rgb[1] / 255, blue: rgb[2] / 255) }
-        let accent = [appearance.nightAccent.red, appearance.nightAccent.green, appearance.nightAccent.blue].map { $0 * 255 }
-        let header = mix(channels, accent, 0.03)
-        // Opacity 0.75 blends the header and the text toward the page behind them. The date is the page text colour in dark since
-        // #1210 (`.message.continuation .date`): secondary text at 75 % measured 3.45:1 on the legacy grey.
-        let shownHeader = mix(channels, header, 0.75)
-        let shownText = mix(channels, [242, 242, 247], 0.75)
-        #expect(colour(shownText).contrast(with: colour(shownHeader)) >= 4.5, "\(brightness): \(channels)")
     }
 
     /// The secondary text keeps 4.5:1 on the quote surface (`--placeholder`) at every brightness. The alternating message tint
