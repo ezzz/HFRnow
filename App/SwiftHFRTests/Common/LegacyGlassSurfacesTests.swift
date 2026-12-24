@@ -59,7 +59,7 @@ struct LegacyGlassSurfacesTests {
 
     /// Legacy's shadow under each floating surface (`LiquidGlass.swift:31-44, 70-76`): opacity 18 % but for a pager's 16 %.
     @Test(arguments: [
-        ("Common/FloatingCard.swift", ".glassShadow(radius: 12)"), ("Common/ToastCapsule.swift", ".glassShadow(radius: 10)"),
+        ("Common/FloatingCard.swift", ".glassShadow(radius: 12)"),
         ("Common/ResultToast.swift", ".glassEffect(.regular, in: .capsule)"), ("Common/ResultToast.swift", ".glassShadow(radius: 10)"),
         ("FilteredPosts/FilteredPostsBanner.swift", ".glassShadow(radius: 12)"),
         ("Navigation/PagerToolbar.swift", ".glassShadow(opacity: 0.16, radius: 10)"),

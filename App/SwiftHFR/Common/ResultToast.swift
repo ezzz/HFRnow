@@ -3,7 +3,7 @@ import SwiftUI
 // Port of HFRswift/Swift/AnswerView.swift (`ToastBanner`, :3445-3460; `presentToast`, :1643-1651) and HFRswift/Swift/MessagesView.swift
 // (`PostSuccessToastBanner`, :7524-7545; `showSuccessToast`, :5162-5176) @ 87fe0d1c (#2032), on `hfrToastSurface`
 // (`LiquidGlass.swift:74-76`). Differences: under VoiceOver it stays until a tap or « Fermer » (`ConfirmationAutoDismiss`).
-/// What a send's toast says, and whether it is good news.
+/// What a toast says after an action or a send, and whether it is good news.
 struct ResultToastState: Equatable, Sendable {
     /// How long it stays (legacy's 1.6 s).
     static let delay: Duration = .milliseconds(1_600)
@@ -12,7 +12,17 @@ struct ResultToastState: Equatable, Sendable {
     let isSuccess: Bool
 }
 
-/// Legacy's toast at the top of the composer and of the reader: a glass capsule with its symbol.
+extension ResultToastState {
+    /// A sentence of the reader's or a smiley panel's, judged as legacy does (`isError`, `MessagesView.swift:7527-7530`): « erreur » or
+    /// « impossible » in it makes it a warning, anything else has the ✓. A failure legacy has no sentence for says so itself
+    /// (`isSuccess`).
+    init(sentence: String) {
+        let lowercased = sentence.lowercased()
+        self.init(text: sentence, isSuccess: !lowercased.contains("erreur") && !lowercased.contains("impossible"))
+    }
+}
+
+/// The app's one toast: legacy's, at the top of the composer, of the reader and of the smiley panels, a glass capsule with its symbol.
 struct ResultToast: View {
     let toast: ResultToastState
     /// Hides the toast; reached by a tap and by VoiceOver's « Fermer ».

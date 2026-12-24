@@ -34,15 +34,19 @@ final class QualityAlertActionModel {
     @ObservationIgnored private let services: QualityAlertServices
     @ObservationIgnored private let topicTitle: @MainActor () -> String?
     @ObservationIgnored private let confirm: @MainActor (String) -> Void
+    /// `confirm` for a failure legacy has no sentence for: the toast's ⚠.
+    @ObservationIgnored private let warn: @MainActor (String) -> Void
 
-    /// An AQ entry over `services`; `topicTitle` reads the title of the page on screen, `confirm` shows the outcome.
+    /// An AQ entry over `services`; `topicTitle` reads the title of the page on screen, `confirm` shows the outcome,
+    /// `warn` a failure (`confirm` when nil).
     init(
         services: QualityAlertServices, topicTitle: @escaping @MainActor () -> String?,
-        confirm: @escaping @MainActor (String) -> Void
+        confirm: @escaping @MainActor (String) -> Void, warn: (@MainActor (String) -> Void)? = nil
     ) {
         self.services = services
         self.topicTitle = topicTitle
         self.confirm = confirm
+        self.warn = warn ?? confirm
     }
 
     /// Nothing is asked or running: the model can be replaced by one with fresher services.
@@ -124,13 +128,13 @@ final class QualityAlertActionModel {
         case .invalidBaseURL:
             confirm(QualityAlertMessages.impossible)
         case .invalidReport(let problem):
-            confirm(QualityAlertMessages.problem(problem))
+            warn(QualityAlertMessages.problem(problem))
         case .unconfirmed:
             // The POST may have been recorded and no answer is a refusal: read the topic's list before saying anything (LOT-055).
             switch await recorded(draft) {
             case true?: confirm(QualityAlertMessages.created)
-            case false?: confirm(QualityAlertMessages.notRecorded)
-            case nil: confirm(QualityAlertMessages.unverified)
+            case false?: warn(QualityAlertMessages.notRecorded)
+            case nil: warn(QualityAlertMessages.unverified)
             }
         }
     }

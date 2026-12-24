@@ -19,9 +19,9 @@ struct ReaderBottomBarProminentTests {
         for page in [1, 3, 5] { #expect(prominent(page, of: 5, atEnd: false) == nil, "mid-page \(page)") }
         // Beside a tab bar the strip holds the same controls.
         #expect(prominent(3, of: 5, atEnd: true, .inset) == .next && prominent(5, of: 5, atEnd: true, .inset) == .refresh)
-        // Side rail: › is filled at the end of a middle page; the last page has no second refresh there (#1418), so nothing is.
+        // The side rail too: it is the only « Actualiser » (#2051).
         #expect(prominent(3, of: 5, atEnd: true, .rail) == .next)
-        #expect(prominent(5, of: 5, atEnd: true, .rail) == nil)
+        #expect(prominent(5, of: 5, atEnd: true, .rail) == .refresh)
     }
 
     /// The filled control is one the bar draws; the side rail keeps one layout mid-page and at the end (#1418), so there › stays in

@@ -13,7 +13,7 @@ struct FilteredPostQuoteTests {
     private func reader(_ quoter: ScriptedQuoter?, pages: FakeTopicPages = FakeTopicPages()) async throws -> TopicReaderModel {
         let reader = filteredReader(try await filterMode(FakeFilteredSource { _, _, _ in filteredBatch(start: 6, end: 6) }), pages: pages)
         reader.quoting = quoter
-        reader.install(MessageActionRegistry(reader.quoteHandlers(confirm: { _ in })))
+        reader.install(MessageActionRegistry(reader.quoteHandlers(announce: { _ in })))
         await reader.onAppear()
         return reader
     }

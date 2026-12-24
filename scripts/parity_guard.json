@@ -1333,6 +1333,21 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2051,
+      "reason": "the reader's own bars and notices where legacy @ 87fe0d1c has another: « Actualiser » in the top bar (legacy: the end of the last page only, `MessagesView.swift:4972-4974, 5666-5678`), a second toast style at the bottom (legacy: one at the top with ✓ or ⚠, `:5782-5788, 7524-7545`), a progress card on an undimmed page (`:5358-5385`)",
+      "paths": [
+        "App/SwiftHFR/Common/ToastCapsule.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bToastCapsule\\b|ReaderMenuFeedbackBanner|ToolbarItem\\(placement: \\.primaryAction\\) \\{ ReaderRefreshButton|ProgressView\\(progress\\)\\.padding\\(\\)\\.floatingCard",
+          "files": [
+            "App/SwiftHFR/*"
+          ]
+        }
+      ]
     }
   ]
 }

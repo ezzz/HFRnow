@@ -52,7 +52,7 @@ final class TopicReaderModel {
     /// « Connectez-vous pour bloquer » was picked in the author menu (LOT-159 D3), or « Se connecter » in the search entry's
     /// sign-in alert (#821, #1951): the reader opens the login.
     var asksLogin = false
-    /// Short confirmation of the last menu action (the lists' sentences), through `MenuFeedbackShowing`.
+    /// The toast of the last menu action (the lists' sentences), through `showMenuFeedback`.
     var menuFeedbackState = MenuFeedbackState()
     /// Clears that confirmation by itself, and never under VoiceOver (#1541).
     let menuFeedbackTimer = ConfirmationAutoDismiss()
@@ -63,8 +63,13 @@ final class TopicReaderModel {
     /// A composer is being prepared (a quote being fetched, or an edit form, #1190): another waits for it, as legacy's
     /// `isLoadingQuoteTemplate` (LOT-086).
     var isLoadingQuote = false {
-        didSet { if isLoadingQuote { writeOutcome = nil } }
+        didSet {
+            if isLoadingQuote { writeOutcome = nil } else { composerLoading = nil }
+        }
     }
+    /// What the notice over the page says while a quote or a reply form loads; nil shows none. It lives as long as `isLoadingQuote` at
+    /// most, so a failure, a cancel or a dropped quote never leaves it on screen (#2051).
+    var composerLoading: ComposerLoading?
     /// The quote or reply prefill that failed, with what to run again: the screen's alert (#1722).
     var quoteFailure: QuoteFailure?
     /// The messages of this topic selected for a multi-quote, as last read from the session (the menu reads it again before it opens).
@@ -500,6 +505,7 @@ final class TopicReaderModel {
 
     /// Shows the toast of a confirmed write.
     func showConfirmation(_ sentence: String) {
+        clearMenuFeedback(serial: menuFeedbackSerial)
         replyConfirmation = sentence
     }
 

@@ -108,7 +108,7 @@ final class AuthorMenuFlow {
     /// open): one composer at a time over the page (#1190); the member is told.
     private func openMessage(to target: NewMessageTarget, composer: ComposerServices) {
         if let reader, !reader.composerSlotIsFree {
-            reader.showMenuFeedback(Self.slotHeld)
+            reader.showFailure(Self.slotHeld)
             return
         }
         newMessage = ReplyComposerModel(composing: .newPrivateMessage(target), services: composer)

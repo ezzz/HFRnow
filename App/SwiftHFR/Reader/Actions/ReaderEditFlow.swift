@@ -1,6 +1,7 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/MessagesView.swift (the `ProgressView` of a prefill, `:4472`; the alerts "Edition impossible", "Supprimer ce
+// Port of HFRswift/Swift/MessagesView.swift (the notices of a prefill and of a delete, `:5358-5385` @ 87fe0d1c;
+// the alerts "Edition impossible", "Supprimer ce
 // message ?" and "Suppression impossible", `:4618-4640`; the composer's full-screen cover) @ 2440d79. Differences: GAP-096, GAP-097;
 // the composer is the reader's, as a reply's (LOT-084).
 /// The screens of "Editer" and "Supprimer" (LOT-088), all driven by `MessageWriteModel`. No branch on `writes`: it arrives after the
@@ -10,12 +11,7 @@ struct ReaderEditFlow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if let progress = writes?.progress {
-                    // Floats over the page (LOT-185: glass for floating elements).
-                    ProgressView(progress).padding().floatingCard(.glass)
-                }
-            }
+            .loadingPanel(writes?.progress)
             // The reader suspends its page's taps while `editor` is set (`TopicReaderView`, #653).
             // Legacy's full-screen cover (`ReaderComposerPresenter`).
             .modifier(ReaderComposerPresenter(composer: editor) { composer, reason in

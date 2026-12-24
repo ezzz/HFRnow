@@ -3,8 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: reply action, composer cover, :5429-5443; the toast of a sent reply,
 // :5782-5788) and HFRswift/Swift/AnswerView.swift (AnswerView, "Répondre" title) @ 87fe0d1c. Differences: none.
-/// The reader's reply entry (LOT-084): the composer (`ReaderComposerPresenter`), and legacy's toast at the top of the page once a
-/// write is confirmed (#2032).
+/// The reader's reply entry (LOT-084): the composer (`ReaderComposerPresenter`), legacy's notice while a quote or a reply form loads
+/// (`:5358-5366`, #2051), and the reader's one toast at the top of the page (#2032, #2051).
 /// The "Répondre" button is in the reader's bottom bar (`ReaderPageControls`, LOT-186), as legacy's was.
 struct ReaderReplyFlow: ViewModifier {
     let model: TopicReaderModel
@@ -16,9 +16,8 @@ struct ReaderReplyFlow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .resultToast(
-                model.replyConfirmation.map { ResultToastState(text: $0, isSuccess: true) }, dismiss: model.clearReplyConfirmation
-            )
+            .loadingPanel(model.composerLoading?.label)
+            .resultToast(model.toast, dismiss: model.dismissToast)
             .task(id: model.replyConfirmation) {
                 guard model.replyConfirmation != nil else { return }
                 ReaderAccessibility.announce(model.replyConfirmation)
@@ -30,7 +29,7 @@ struct ReaderReplyFlow: ViewModifier {
                 guard reply == nil else { return } // a composer is open: the request was a double tap
                 guard let composer, let target = taken.target ?? model.replyTarget else {
                     // The answer form went away while the quote was fetched: say so instead of dropping the quote silently.
-                    model.showMenuFeedback("Réponse indisponible : la page a changé, réessayez.")
+                    model.showFailure("Réponse indisponible : la page a changé, réessayez.")
                     return
                 }
                 let opened = ReplyComposerModel(

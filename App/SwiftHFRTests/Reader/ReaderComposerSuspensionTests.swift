@@ -17,7 +17,7 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
             target: ReaderTarget(source: .topic(readerTopic), page: 1), title: "Sujet", source: pages
         )
         model.quoting = quoter
-        model.install(MessageActionRegistry(model.quoteHandlers(confirm: { _ in })))
+        model.install(MessageActionRegistry(model.quoteHandlers(announce: { _ in })))
         await model.onAppear()
         return model
     }

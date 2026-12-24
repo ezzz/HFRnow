@@ -70,7 +70,7 @@ final class MessageWriteModel {
     func openEditor(_ target: EditTarget) async {
         guard progress == nil, editor == nil, let reader, reader.composerSlotIsFree else { return }
         reader.isLoadingQuote = true
-        progress = "Chargement de l’édition…"
+        progress = ComposerLoading.edit.label
         defer {
             progress = nil
             reader.isLoadingQuote = false
@@ -78,7 +78,7 @@ final class MessageWriteModel {
         do throws(PostingError) {
             let prefill = try await services.poster.editPrefill(target)
             guard !reader.suspendsPageInteractions, reader.pendingReply == nil else {
-                reader.showMenuFeedback(Self.editDropped)
+                reader.showFailure(Self.editDropped)
                 return
             }
             editor = ReplyComposerModel(editing: target, prefill: prefill, services: services)
@@ -118,7 +118,7 @@ final class MessageWriteModel {
     func confirmDelete(_ target: EditTarget) async {
         pendingDelete = nil
         guard progress == nil else { return }
-        progress = "Suppression du message…"
+        progress = "Suppression..." // `MessagesView.swift:5380` @ 87fe0d1c
         reader?.writeOutcome = nil
         defer { progress = nil }
         do throws(PostingError) {

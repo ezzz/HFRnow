@@ -85,6 +85,8 @@ final class SmileyPickerModel: Identifiable {
     var presented: PickerSmiley?
     /// A short French message after a favourite change or a store failure; nil when nothing to say.
     private(set) var notice: String?
+    /// The notice as legacy's toast (`presentToast`, `AnswerView.swift:1643-1651` @ 87fe0d1c, #2051): « Erreur :/ » has the ⚠.
+    var toast: ResultToastState? { notice.map(ResultToastState.init(sentence:)) }
     /// Clears the notice by itself, and never under VoiceOver (#1541).
     let noticeTimer = ConfirmationAutoDismiss()
     /// Grows with every notice, so the same text twice is announced twice (the timer no longer clears it under VoiceOver).
@@ -306,7 +308,7 @@ final class SmileyPickerModel: Identifiable {
     private func say(_ text: String) {
         notice = text
         noticeSerial += 1
-        noticeTimer.arm(delay: MenuFeedbackState.noticeDelay) { [weak self] in self?.clearNotice() }
+        noticeTimer.arm(delay: ResultToastState.delay) { [weak self] in self?.clearNotice() }
     }
 
     /// Clears the notice once shown.

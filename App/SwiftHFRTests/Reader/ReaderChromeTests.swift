@@ -43,8 +43,8 @@ struct ReaderChromeTests {
     }
 
     /// #1419, #1418: where iOS lays the bars in its side column (the Duo's cover screen, its inner screen in landscape) the
-    /// controls are a rail. The rail's items are the same mid page and at the end of the page (‹ › in one pill, reply; no second
-    /// « Actualiser », the top one is in the same column). A visible tab bar still takes the strip (#649).
+    /// controls are a rail. The rail's items are the same mid page and at the end of a page that has a next one (‹ › in one pill,
+    /// reply); « Actualiser » joins them at the end of the last page (#2051). A visible tab bar still takes the strip (#649).
     @Test func inASideColumnTheRailKeepsItsItems() {
         #expect(ReaderBottomBar.placement(rootHasTabBar: true, tabBar: .hidden, sideColumn: true) == .rail)
         #expect(ReaderBottomBar.placement(rootHasTabBar: false, tabBar: .automatic, sideColumn: true) == .rail)
@@ -57,8 +57,10 @@ struct ReaderChromeTests {
         let (mid, end) = (state(false, .rail), state(true, .rail))
         #expect(mid.leading == end.leading && mid.trailing == end.trailing && mid.separatesArrows == end.separatesArrows)
         #expect(end.trailing == [.reply] && !end.separatesArrows)
-        // Elsewhere the end of the page keeps its own refresh and two arrow pills (#820, #965).
-        #expect(state(true, .bottomBar).trailing == [.refresh, .reply] && state(true, .bottomBar).separatesArrows)
+        let last = ReaderBottomBar.state(currentPage: 3, maxPage: 3, atPageEnd: true, placement: .rail)
+        #expect(last.leading == mid.leading && last.trailing == [.refresh, .reply] && !last.separatesArrows)
+        // Elsewhere the end of the page has two arrow pills (#965).
+        #expect(state(true, .bottomBar).trailing == [.reply] && state(true, .bottomBar).separatesArrows)
     }
 
     /// #1419: one place says which container holds what at the end of the page, for every placement. The renderers
@@ -69,7 +71,9 @@ struct ReaderChromeTests {
             ReaderBottomBar.state(currentPage: 2, maxPage: 3, atPageEnd: atEnd, placement: placement)
         }
         // A plain bottom bar: everything in the bar, no strip.
-        #expect(state(true, .bottomBar).bar == Pills(leading: [.previous, .next], trailing: [.refresh, .reply]))
+        #expect(state(true, .bottomBar).bar == Pills(leading: [.previous, .next], trailing: [.reply]))
+        let last = ReaderBottomBar.state(currentPage: 3, maxPage: 3, atPageEnd: true)
+        #expect(last.bar == Pills(leading: [.previous, .next], trailing: [.refresh, .reply]) && last.strip.isEmpty)
         #expect(state(true, .bottomBar).strip.isEmpty && state(false, .bottomBar).strip.isEmpty)
         // A side column: the same bar mid page and at the end, no strip.
         #expect(state(true, .rail).bar == state(false, .rail).bar)

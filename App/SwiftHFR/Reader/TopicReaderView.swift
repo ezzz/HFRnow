@@ -3,8 +3,8 @@ import SwiftUI
 import WebKit
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
-// end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
-// end, the page runs under the glass bars
+// end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: the page runs under the
+// glass bars
 // (GAP-060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
 // Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
 // landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
@@ -77,8 +77,6 @@ struct TopicReaderView: View {
         .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab), for: .tabBar)
-        // At the bottom of the reader, above its page (#853).
-        .overlay(alignment: .bottom) { ReaderMenuFeedbackBanner(model: model) }
         .modifier(ReaderReplyFlow(model: model, composer: composer, controller: controller))
         .modifier(ReaderEditFlow(writes: writes))
         .modifier(ReaderAuthorMenuSheet(flow: authorMenu, model: model))
@@ -99,10 +97,6 @@ struct TopicReaderView: View {
                 depth: model.depth, title: model.title,
                 subtitle: ReaderTitleLine.subtitle(page: model.page, filtered: model.postFilter?.result), isLoading: model.isContentLoading)
             ReaderPageControls(buttons: pageButtons)
-            // None in the filter mode: a refresh would read a page of the topic over the filtered posts.
-            if model.postFilter == nil {
-                ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
-            }
             overflowToolbar
         }
         .coverScreenBottomBackButton(on: .reader) // `MessagesView.swift:5696` @ 87fe0d1c, GAP-713
@@ -322,20 +316,24 @@ extension TopicReaderView {
         let confirm: @MainActor (String) -> Void = { [weak model] text in
             model?.showMenuFeedback(text) // announced by `ReaderAnnouncements`
         }
+        // The same with the ⚠: a failure legacy has no sentence for.
+        let warn: @MainActor (String) -> Void = { [weak model] text in model?.showFailure(text) }
         // Weak, declared once out here: a `[weak model]` inside another closure would clash with the outer implicit strong capture.
         let rebuild: @MainActor () -> Void = { [weak model] in model?.applyDisplaySettings() }
         model.quoting = composer?.quoting
         var handlers: [any MessageActionHandler] = [
             LinkActionHandler(share: { [weak controller = self.controller] in controller?.share($0) })
         ]
-        handlers += model.quoteHandlers(confirm: confirm)
+        handlers += model.quoteHandlers()
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).
         let services = self.services
         handlers += authorMenu.handlers(
             reader: model, composer: composer, makeProfile: { services.profileModel(memberID: $0, listsChanged: rebuild) },
             confirm: confirm
         )
-        if let flagActions = services.flagActions { handlers.append(FavoriteActionHandler(actions: flagActions, confirm: confirm)) }
+        if let flagActions = services.flagActions {
+            handlers.append(FavoriteActionHandler(actions: flagActions, confirm: confirm, warn: warn))
+        }
         handlers += model.pseudoListHandlers(lists: services.pseudoLists, confirm: confirm, rebuild: rebuild)
         let openURL = self.openURL
         // Each appearance installs again: a fresh model with the current services, unless an alert is in progress.
@@ -346,12 +344,12 @@ extension TopicReaderView {
         self.alerts = alerts
         handlers.append(alerts.handler)
         let bookmarks = self.bookmarks.flatMap { $0.isIdle ? nil : $0 }
-            ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm)
+            ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm, warn: warn)
         self.bookmarks = bookmarks
         handlers.append(bookmarks.handler)
         qualityAlerts = QualityAlertActionModel.reusing(
             qualityAlerts, services: services.qualityAlerts,
-            page: { [weak model] in model?.page?.title }, confirm: confirm
+            page: { [weak model] in model?.page?.title }, confirm: confirm, warn: warn
         )
         if let qualityAlerts { handlers.append(qualityAlerts.handler) }
         model.watchWrites(alerts: alerts, bookmarks: bookmarks, qualityAlerts: qualityAlerts)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the AQ prompt `:4506-4543`, MessagePopupPromptSheet `:453-530`, the AQ sheet `:5445-5473`)
-// @ 87fe0d1c. Difference: the sheet closes at once and the reader's banner says how it went. GAP-069.
+// @ 87fe0d1c. Difference: the sheet closes at once and the reader's toast says how it went. GAP-069.
 /// The question of « AQ » (LOT-134): the title of a new alert.
 struct ReaderQualityAlertFlow: ViewModifier {
     let alerts: QualityAlertActionModel?
@@ -33,10 +33,10 @@ extension QualityAlertActionModel {
     /// services; nil without services.
     static func reusing(
         _ current: QualityAlertActionModel?, services: QualityAlertServices?, page title: @escaping @MainActor () -> String?,
-        confirm: @escaping @MainActor (String) -> Void
+        confirm: @escaping @MainActor (String) -> Void, warn: @escaping @MainActor (String) -> Void
     ) -> QualityAlertActionModel? {
         guard let services else { return nil }
         if let current, !current.isIdle { return current }
-        return QualityAlertActionModel(services: services, topicTitle: title, confirm: confirm)
+        return QualityAlertActionModel(services: services, topicTitle: title, confirm: confirm, warn: warn)
     }
 }

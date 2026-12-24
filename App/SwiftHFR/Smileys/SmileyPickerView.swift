@@ -2,7 +2,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView, FavoriteSmileyDetailView) @ 2440d79. Differences: see the
 // doc comment and the specs LOT-104 (GAP-087) and LOT-105 (GAP-088) in docs/lots/.
-// LOT-185: the notice capsule is glass (GAP-221).
+// LOT-185: the notice is the glass toast (`ResultToast`, GAP-221, #2051).
 // #600: the forum favourites are a section, and any smiley has a favourite action in its context menu.
 // #1684, #1692 (operator, 2026-12-07; reverses #600's field in the navigation bar): the search field is back at the bottom, as
 // legacy (`AnswerView.swift:2180-2240` @ 87fe0d1c), a glass field in a `safeAreaBar` with « Tous les mots clés » under it, so the
@@ -61,7 +61,7 @@ struct SmileyPickerView: View {
             .toolbar {
                 SheetCloseToolbarItem { dismiss() }
             }
-            .overlay(alignment: .top) { noticeBanner }
+            .resultToast(model.toast, dismiss: model.clearNotice)
         }
         .allowsHitTesting(model.presented == nil)
         .accessibilityHidden(model.presented != nil)
@@ -86,14 +86,6 @@ struct SmileyPickerView: View {
             guard let chosen else { return }
             onInsert(chosen.code)
             dismiss()
-        }
-    }
-
-    @ViewBuilder
-    private var noticeBanner: some View {
-        if let notice = model.notice {
-            ToastCapsule(text: notice) { model.clearNotice() }
-                .padding(.top, 8)
         }
     }
 

@@ -11,6 +11,8 @@ struct FavoriteActionHandler: MessageActionHandler {
     let actions: TopicFlagActions
     /// Tells the user HFR's sentence, or why nothing is confirmed.
     let confirm: @MainActor (String) -> Void
+    /// Tells why nothing is confirmed, with the toast's ⚠; `confirm` when nil.
+    var warn: (@MainActor (String) -> Void)?
 
     var kind: MessageMenuAction.Kind { .favorite }
 
@@ -19,7 +21,8 @@ struct FavoriteActionHandler: MessageActionHandler {
     func perform(with context: MessageMenuContext) async {
         guard let link = context.actions.favoriteURL else { return }
         switch await actions.addFavorite(link: link) {
-        case .done(let message), .failed(let message): confirm(message)
+        case .done(let message): confirm(message)
+        case .failed(let message): (warn ?? confirm)(message)
         }
     }
 }

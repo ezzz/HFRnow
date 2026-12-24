@@ -70,9 +70,7 @@ struct ReaderSmileySheet: View {
                 }
                 SheetCloseToolbarItem { dismiss() }
             }
-            .overlay(alignment: .top) {
-                if let notice = picker?.notice { ToastCapsule(text: notice) { picker?.clearNotice() }.padding(.top, 8) }
-            }
+            .resultToast(picker?.toast) { picker?.clearNotice() }
         }
         .presentationDetents([.medium])
         // The result of the favourite is read out (the toast is never cleared under VoiceOver), as the picker does.

@@ -18,7 +18,7 @@ struct TopicReaderQuoteTests {
             target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: FakeTopicPages { _ in page }
         )
         model.quoting = quoter
-        if registered { model.install(MessageActionRegistry(model.quoteHandlers(confirm: { _ in }))) }
+        if registered { model.install(MessageActionRegistry(model.quoteHandlers(announce: { _ in }))) }
         await model.onAppear()
         return model
     }
@@ -189,12 +189,12 @@ struct TopicReaderQuoteTests {
         let quoter = ScriptedQuoter()
         let model = await reader(quoter: quoter, registered: false)
         var told: [String] = []
-        model.install(MessageActionRegistry(model.quoteHandlers(confirm: { told.append($0) })))
+        model.install(MessageActionRegistry(model.quoteHandlers(announce: { told.append($0) })))
         let token = try #require(model.document?.token)
         await model.openMenu(post: 100, source: .message, token: token)
         let menu = try #require(model.presentedMenu)
         await model.perform(.quoteSelection(isSelected: false), in: menu)
-        #expect(told == ["Ajouté aux citations (1)"])
+        #expect(told == ["Ajouté aux citations (1)"] && model.toast == nil, "spoken by VoiceOver, nothing on screen as legacy (#2051)")
         #expect(quoter.selected == [100])
     }
 
