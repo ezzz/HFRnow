@@ -16,7 +16,7 @@
 | `Polls/PollSheet.swift` (`ReaderPollFlow`, `PollSheet`) | `PollView.swift` (`PollSheet`, `PollContentView`, `PollResultRow`); `MessagesView.swift:4675-4680` |
 | `Polls/PollVoting.swift` | none (legacy called `PollVoteSubmitter` directly) |
 
-**Legacy at `2fe43da3`** (catch-up of #655): the poll button shows only for a usable poll and the sheet switches to the results after a vote (`9ec06a2b`, `HFRswift/Swift/MessagesView.swift:3232-3240`, `PollView.swift:43`): parity with this lot. `c7693a88` adds "Voir les résultats" on a votable poll, confirmed first because it forfeits the vote (`PollView.swift:167-174, 258`; POST `sondage_submit=Voir les résultats`, `PollData.swift:45-80`): not in this lot, [#684](https://github.com/ezzz/HFRnow/issues/684) (M4, pending capture). Poll creation is LOT-100.
+**Legacy at `2fe43da3`** (catch-up of #655): the poll button shows only for a usable poll and the sheet switches to the results after a vote (`9ec06a2b`, `HFRswift/Swift/MessagesView.swift:3232-3240`, `PollView.swift:43`): parity with this lot. `c7693a88` adds "Voir les résultats" on a votable poll, confirmed first because it forfeits the vote (`PollView.swift:167-174, 258`; POST `sondage_submit=Voir les résultats`, `PollData.swift:45-80`): ported by [#684](https://github.com/ezzz/HFRnow/issues/684). Poll creation is LOT-100.
 
 ## UX evolutions
 GAP-059 (port, ezzz Swift layer).
@@ -31,6 +31,7 @@ GAP-059 (port, ezzz Swift layer).
 - `PollModel` holds the choice and the phase (`idle`, `sending`, `voted`, `settled`, `failed`). Single choice only; choosing the chosen answer again clears it (legacy `toggle`).
 - Vote = `PollVoting.vote` = engine `PollVoteFlow.vote(_:in:session:)` in the current account's session (`LivePollVoter`, from `ComposerServices.pollVoter`; nil logged out: answers shown, no button, "Connectez-vous pour voter.").
 - Outcomes: `PollVoteResult` → "voted" with HFR's sentence, topic reloaded. `unconfirmed`, `alreadyVoted` → "settled", topic reloaded, no new vote. Everything else (`network`, `sessionNotConfirmed`, `loginChanged`, `missingToken`, `rejected`, `notLoggedIn`, `unsupportedPoll`, `invalidChoice`) → "failed", sheet stays, another try allowed; HFR's own sentence is shown for `rejected`.
+- « Voir les résultats » (#684, legacy `PollView.swift:54-86, 167-174, 258` @ 87fe0d1c), the last row of the answers while the vote is open: it only raises legacy's question « Voir les résultats ? » (« Annuler » / destructive « Voir les résultats », « Le forum indique qu'après cette action, vous ne pourrez plus voter à ce sondage. »). The destructive button sends it once (`PollVoting.viewResults`), then the topic reloads and the sheet shows the results. HFR's vote sentence is not shown (no vote was cast); a page without results says legacy's « Action envoyée, mais les résultats n'ont pas pu être chargés. ». Its failures end as the vote's: `unconfirmed` and `alreadyVoted` settle the poll and nothing is sent again; after any other failure the user may ask again, through the question. Not offered when the vote is not (logged out, a form not captured).
 - The reload is the reader's `refresh()` of the page on screen, not HFR's refresh URL (`PollVoteResult.refreshURL`, page 1 in `W42`; whether it echoes another form page is pending capture, LOT-054 spec).
 - The held model follows every loaded page's poll (`TopicReaderModel` → `PollModel.pageDidReload`): after the reload it shows the results. The sheet cannot be closed while sending; a reopened sheet reuses the held model while it holds a vote (`sending`, `voted`, `settled`), so a possibly-counted vote is never offered from a fresh form.
 - Cost: when the page has a poll, `PollParser` parses the page a second time (whether HFR prints the poll beyond page 1 is not asserted, so no page-1 shortcut); polls are rare, measured: not.
@@ -48,6 +49,8 @@ Reused: `R32b` (voting form, logged in), `R33a` (closed), `R20` (no poll), read 
 
 ## Tests
 `App/SwiftHFRTests/Polls/PollModelTests.swift` (every `PollVoteError` case (and the session-health variants), reload counts; reopen keeps a vote in flight or possibly counted (`holdsVote`, `TopicReaderModel.pollModel`), one send, reload counts, no account, results/multi-choice), `LiveTopicPageSourceTests` (poll reaches `ReaderPage`; none on `R20`).
+
+`PollShowResultsTests` (#684: the button only asks, one send, never again, the results replace the form, the only caller is the confirm button).
 
 ## Intentional differences from legacy
 Success only on HFR's confirmation and a body that is the captured one (LOT-054); no multi-choice checkboxes (legacy offered up to `maxChoices`, never captured).

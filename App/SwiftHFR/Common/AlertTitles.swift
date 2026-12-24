@@ -36,6 +36,8 @@ enum AlertTitles {
     static let mpStorageRefusalQuestion = "Continuer sans stockage MP ?"
     /// The first image upload: send images to the host?
     static let imageHostQuestion = "Envoyer les images à l’hébergeur ?"
+    /// « Voir les résultats » of a poll not voted yet: go on, knowing it forfeits the vote (`PollView.swift:167` @ 87fe0d1c, #684)?
+    static let pollResultsQuestion = "Voir les résultats ?"
     /// The first GIF search: go through Giphy?
     static let gifServiceQuestion = "Chercher des GIF via Giphy ?"
 }

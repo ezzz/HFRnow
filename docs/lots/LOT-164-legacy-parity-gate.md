@@ -116,7 +116,7 @@ The [FEATURES](../FEATURES.md#not-to-lose-legacy-features-missing-from-the-propo
 | Edit / delete own posts | LP-131, LP-262 | ported with recorded differences (GAP-096, GAP-097) |
 | Moderator alert | LP-266 to LP-268 | ported (GAP-070) |
 | AQ creation | LP-134 | ported (GAP-069) |
-| Poll vote and poll draft | LP-208 to LP-215, LP-273 to LP-275 | vote ported for single choice; multi-choice #111, « Voir les résultats » #684; button style ported (#1702); poll draft ported |
+| Poll vote and poll draft | LP-208 to LP-215, LP-273 to LP-275 | vote ported for single choice; multi-choice #111, « Voir les résultats » ported (#684); button style ported (#1702); poll draft ported |
 | Archived drafts | LP-254 to LP-258 | ported (GAP-093) |
 | « + » button modes | LP-174, LP-316 | ported, legacy's default again since #1903 (GAP-102) |
 | Giphy | LP-245 | ported with our own picker (GAP-089) |
@@ -410,7 +410,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-210 | Poll sheet: question, single-choice selection (tap again clears), footer, Fermer | PollView.swift:126-160, 180-257, 29-41 | GAP-059 | PollSheet, PollModel | ported | PollModelTests: choosingTwiceClearsAndVoteNeedsAChoice, anIdThatIsNoAnswerIsIgnored (#462); also shows HFR's notice |
 | LP-211 | Multi-choice poll: "N choix possibles", checkboxes capped at maxChoices | PollView.swift:29-41, 230-254 | GAP-059 | PollSheet ("Ce sondage à choix multiples n'est pas encore pris en charge : vote depuis le site.") | missing | « Ce sondage à choix multiples n'est pas encore pris en charge : vote depuis le site. » (`PollModelTests/resultsAndMultiChoicePollsOfferNoVote`); *pending capture*. Tracked: #111 (capture) |
 | LP-212 | "Voter" (disabled without a choice) sends the vote, reloads the page's poll and shows results | PollView.swift:43-52, 65-86, 152-159; MessagesView.swift:3866-3890, 5705-5709 | GAP-059 | PollModel / PollVoteFlow | ported | PollModelTests: aConfirmedVoteSendsTheChoiceOnceReloadsAndLocks, anUnconfirmedVoteReloadsAndIsNeverSentAgain, alreadyVotedReloadsToShowTheResults |
-| LP-213 | "Voir les résultats" with confirmation alert (forfeits the vote) | PollView.swift:54-63, 167-175, 258-259 | GAP-059 | none | missing | No « Voir les résultats » in `App/` or `HFRKit`. Tracked: #684 |
+| LP-213 | "Voir les résultats" with confirmation alert (forfeits the vote) | PollView.swift:54-63, 167-175, 258-259 | GAP-059 | PollModel.askToShowResults / showResults, PollSheet, PollVoteFlow.viewResults | ported | PollShowResultsTests: theButtonOnlyAsksAndNothingIsSent, confirmedItSendsOnceAndShowsTheResultsWithoutClaimingAVote, theQuestionIsLegacys, onlyTheConfirmButtonSendsTheRequest; PollViewResultsTests: viewResultsIsW684Request (#684, PR #2008) |
 | LP-214 | Results rows (label, percentage, vote count) | PollView.swift:262-320 | GAP-059 | PollSheet.resultsSection | ported | PollModelTests: theReloadedPollReplacesTheOneShownAndAnUnreadablePageKeepsIt (#462) |
 | LP-215 | Vote error shown in an "Erreur" alert | PollView.swift:80-84, 218-225 | GAP-059 | PollSheet inline message section | ported | PollModelTests: aRefusalShowsHFRsOwnSentence, aVoteThatDidNotCountKeepsTheSheetOpenForAnotherTry (message inline instead of alert; logged out: withoutAnAccountTheAnswersAreShownButNotOffered) |
 

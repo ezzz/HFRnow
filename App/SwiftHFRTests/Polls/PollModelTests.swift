@@ -19,6 +19,8 @@ private final class ScriptedVoter: PollVoting, @unchecked Sendable {
         lock.withLock { asked.append(choice) }
         return try outcome.get()
     }
+
+    func viewResults(of poll: Poll) async throws(PollVoteError) -> PollVoteResult { try outcome.get() }
 }
 
 /// Counts reloads of the topic page.
@@ -232,4 +234,6 @@ private final class GatedVoter: PollVoting, @unchecked Sendable {
         await gate.wait()
         return result
     }
+
+    func viewResults(of poll: Poll) async throws(PollVoteError) -> PollVoteResult { result }
 }

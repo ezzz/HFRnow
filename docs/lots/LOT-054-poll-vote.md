@@ -22,6 +22,9 @@
 
 The vote sentence is a success under `.pollVote` only; under `.write` `W42` stays `unrecognized` and the write confirmations are `unrecognized` under `.pollVote` (corpus sweeps in `HopResponseParserTests` and `HopResponsePollVoteTests`).
 
+### « Voir les résultats » (#684)
+`PollVoteFlow.viewResults(of poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult` (legacy `PollVoteSubmitter.Action.viewResults`, `PollData.swift:48-51, 71-73` @ 87fe0d1c): the same four steps with the form's second submit. The body is exactly `W684`'s: the same fields, no `reponse`, `sondage_submit=Voir les résultats`. HFR answers with the vote's sentence, so the result's `choice` is nil and the client knows which submit it sent. It **forfeits the vote** (`R684a`, `R684b`): the app asks the user first, and nothing sends it again.
+
 ## Edge cases
 - Cancelled task: `network(.cancelled)` before the check and before the POST; nothing sent.
 - Results page (closed `R33a`, already voted `R33b`): `notVotable`.
@@ -37,7 +40,7 @@ The vote sentence is a success under `.pollVote` only; under `.write` `W42` stay
 - A vote on a closed poll by a stale form, a body without `sondage_submit`, another field order: not tried; the flow sends only `W42`'s body.
 
 ## Fixtures
-`R83` (own topic, vote form, logged in), `R32b` (other poll, 10 answers), `R33a`/`R33b` (results), `W42` (vote accepted), `W43`/`W44` (already voted), `W45` (vote without cookies, same page as `W42`), `W17b`, `W17c`, `W20a`, `W30` (other answers), `R55-p1`/`W00` (session check). Tests: `PollVoteFlowTests`, `PollVoteSessionGateTests` (extension), `HopResponsePollVoteTests`.
+`R83` (own topic, vote form, logged in), `R32b` (other poll, 10 answers), `R33a`/`R33b` (results), `W42` (vote accepted), `W43`/`W44` (already voted), `W45` (vote without cookies, same page as `W42`), `W17b`, `W17c`, `W20a`, `W30` (other answers), `R55-p1`/`W00` (session check), `R684a`/`W684`/`R684b` (« Voir les résultats »). Tests: `PollVoteFlowTests`, `PollVoteSessionGateTests` and `PollViewResultsTests` (extensions), `HopResponsePollVoteTests`.
 
 ## Intentional differences from legacy
 - The body is `W42`'s (document order, both tokens, the "Voter" button `sondage_submit`) instead of a dictionary without the button.
