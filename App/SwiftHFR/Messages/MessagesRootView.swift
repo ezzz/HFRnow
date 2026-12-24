@@ -51,14 +51,14 @@ struct MessageReaderColumn: View {
 
     var body: some View {
         if let thread = model.selected, let readerModel = model.reader(for: thread) {
-            // Its own stack, for the readers a followed link pushes (LOT-137); a new conversation starts a new stack.
-            ThemedNavigationStack {
+            // Its own stack, for the readers a followed link pushes (LOT-137); a new conversation is a new root with nothing above it.
+            let column = model.readerSlot.columnID(for: thread.id)
+            ReaderColumnStack(id: column, model: readerModel, services: reader, composer: composer) {
                 TopicReaderView(
-                    model: readerModel, services: reader, composer: composer,
+                    model: readerModel, services: reader, composer: composer, linksPushOnColumn: true,
                     onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) }
                 )
             }
-                .id(model.readerSlot.columnID(for: thread.id))
                 // Shown read only once the conversation's last page was fetched: a failed or abandoned load, or an earlier page
                 // with newer messages unseen, leaves the row unread.
                 .onChange(of: readerModel.page.map { $0.currentPage >= $0.maxPage } ?? false, initial: true) { _, onLastPage in
