@@ -147,7 +147,7 @@
  {
   "id": 34,
   "section": "UX",
-  "summary": "Réponse : le brouillon est enregistré pendant la frappe (par sujet et par compte) et survit à un kill ; fermer demande garder / supprimer, le glissement vers le bas ne perd plus le texte."
+  "summary": "Réponse : le brouillon est enregistré pendant la frappe (par sujet et par compte) et survit à un kill."
  },
  {
   "id": 35,
@@ -320,14 +320,9 @@
   "summary": "Citation d'une sélection : le texte choisi est cherché dans le texte cité seulement, et les balises [quotemsg=…] restent celles d'HFR. Le legacy cherchait aussi dans la balise (choisir un chiffre pouvait y mettre du gras) et la reconstruisait ; l'ObjC passait les numéros par int, qui déborde sur les grands numéros."
  },
  {
-  "id": 72,
-  "section": "UX",
-  "summary": "Recherche globale : une aide s'affiche pour les mots de moins de 4 lettres (le legacy n'en avait pas)."
- },
- {
   "id": 73,
   "section": "UX",
-  "summary": "Favoris : choisir « Drapeaux & Favoris » ou « Favoris uniquement » dans le menu de l'onglet change aussi le réglage (le legacy ne l'avait que dans Réglages) ; les super favoris forment une section en tête (le legacy ne les teintait que) ; le bouton « sections repliées / vides » reste utilisable en liste à plat (le legacy le désactivait)."
+  "summary": "Favoris : les super favoris forment une section en tête (le legacy ne les teintait que) ; le bouton « sections repliées / vides » reste utilisable en liste à plat (le legacy le désactivait)."
  },
  {
   "id": 74,
@@ -385,16 +380,6 @@
   "summary": "Listes et menu des messages : « Supprimer » (drapeau ou favori) n'est plus annoncé réussi sur n'importe quelle réponse 2xx, et « Favoris » n'affiche plus « Favori mis à jour » sur n'importe quelle réponse : la session est vérifiée avant l'envoi, seule la phrase de confirmation de HFR vaut succès, une réponse incertaine est signalée sans renvoi, et la ligne reste affichée avec la raison en français."
  },
  {
-  "id": 87,
-  "section": "UX",
-  "summary": "Barres et boutons de la liste des sujets, des MP, de la recherche, des posts filtrés, du sélecteur de smileys et de la visionneuse d'images : pagination en barre système du bas (Liquid Glass, déplacée sur le côté sur l'écran externe de l'iPhone Duo), bandeaux du haut sans fond opaque, toasts et bandeau flottant en verre, symboles de barre sans cercle. Les cartes d'information restent en matière (couche de contenu, HIG). Le legacy dessinait sa propre capsule de verre."
- },
- {
-  "id": 88,
-  "section": "UX",
-  "summary": "Lecteur iOS 27 (Liquid Glass) : les messages défilent sous les barres en verre ; ‹ › et « Répondre » sont des boutons système de la barre du bas, qui passent sur le côté sur l'écran externe de l'iPhone Duo ; le choix de page (page 1, « Page… », dernières pages, « Dernier post ») est un menu « N / M » de la barre du bas, affiché en fin de page avec un second « Actualiser » (#820), que les règles Apple réservent au débordement pour le « … » (les mêmes choix sont aussi dans le « … » du haut, voir 96) ; « Répondre » reste visible en paysage (le système le range dans le menu de débordement s'il manque de place)."
- },
- {
   "id": 89,
   "section": "T",
   "summary": "Éditer et supprimer ses messages : le premier message d'un sujet retrouve son titre et sa sous-catégorie (perdus par la couche Swift), un brouillon par message, et une suppression n'est annoncée qu'avec la phrase de confirmation du forum (non confirmée : le message le dit, sans renvoi) ; le formulaire d'un premier message est refusé localement."
@@ -418,11 +403,6 @@
   "id": 95,
   "section": "UX",
   "summary": "MP : l'avatar du correspondant s'affiche enfin dans la liste (le cache d'avatars n'était jamais rempli côté Swift : il se remplit à chaque page lue, sans cookie, depuis l'hébergeur d'images du forum seulement : ce sont des avatars du forum) ; sans avatar, un monogramme coloré (initiales) remplace le disque gris."
- },
- {
-  "id": 96,
-  "section": "UX",
-  "summary": "Menu de pages : les libellés du legacy sont repris (« Page 1 », « Page … », les dernières pages, « Dernier post ») ; le même menu est dans le « … » du haut et dans le « N / M » du bas."
  },
  {
   "id": 590,
@@ -485,11 +465,6 @@
   "summary": "Lecteur : un appui long sur un lien d'image propose aussi Ouvrir l'image (visionneuse) et Enregistrer dans Photos, comme le legacy, sans cookie de session."
  },
  {
-  "id": 718,
-  "section": "UX",
-  "summary": "Crédits : les liens vers les sujets [TU] Super HFR+ et bêta s'ouvrent dans l'app (lecteur), par identifiants, et non dans Safari."
- },
- {
   "id": 719,
   "section": "T",
   "summary": "Alerte modérateur : une alerte que HFR n'a pas confirmée (réponse inattendue, coupure après l'envoi) ferme la feuille avec « Alerte non confirmée » et n'est jamais renvoyée ; le legacy gardait la feuille ouverte avec le motif, prête à renvoyer."
@@ -540,11 +515,6 @@
   "summary": "L'heure du dernier message d'un MP s'affiche « x min » (moins de 2 h), « x h » (moins de 24 h), puis la date."
  },
  {
-  "id": 964,
-  "section": "UX",
-  "summary": "La liste des MP a un pager « page x / y » avec un menu (Première page, Précédente, Suivante, Dernière page, Aller à la page…), visible en fin de liste."
- },
- {
   "id": 994,
   "section": "UX",
   "summary": "Notifications de MP : une notification par conversation (interlocuteur et titre, ou titre du MP de groupe) au lieu d'un texte fixe, qui ouvre la conversation ; au-delà de 5, un résumé."
@@ -590,11 +560,6 @@
   "summary": "Le « + » du message a la taille de celui de l'app legacy : une croix de 16 pt aux traits de 2 pt, dans une zone de toucher de 44 pt."
  },
  {
-  "id": 1080,
-  "section": "UX",
-  "summary": "Favoris : un bouton « Non lus / Tous » dans la barre du haut filtre les sujets selon leurs pages non lues (nouveau, absent de l'app d'origine)."
- },
- {
   "id": 1099,
   "section": "UX",
   "summary": "Multi-citation : chaque compte garde sa propre sélection ; changer de compte ne la perd plus et ne la passe jamais à l’autre compte."
@@ -632,7 +597,7 @@
  {
   "id": 1248,
   "section": "T",
-  "summary": "Vignettes de l'historique d'envoi d'images et des images insérées dans la réponse : chargées par le chargeur d'images sans cookies et sa politique, depuis l'hébergeur configuré seulement, au lieu d'AsyncImage (toute adresse, cookies et cache partagés)."
+  "summary": "Vignettes de l'historique d'envoi d'images : chargées par le chargeur d'images sans cookies et sa politique, depuis l'hébergeur configuré seulement, au lieu d'AsyncImage (toute adresse, cookies et cache partagés)."
  },
  {
   "id": 1254,
@@ -652,7 +617,7 @@
  {
   "id": 1263,
   "section": "UX",
-  "summary": "« Alerte Modération », « Créer un sondage » et les feuilles de titre AQ et Bookmark : le texte saisi n'est plus perdu sans prévenir ; tant qu'un texte est tapé ou que le sondage a changé, le glissement vers le bas ne ferme plus la feuille et « Annuler » demande « Abandonner » ou « Continuer la saisie », comme l'éditeur de réponse."
+  "summary": "« Alerte Modération », « Créer un sondage » et les feuilles de titre AQ et Bookmark : le texte saisi n'est plus perdu sans prévenir ; tant qu'un texte est tapé ou que le sondage a changé, le glissement vers le bas ne ferme plus la feuille et « Annuler » demande « Abandonner » ou « Continuer la saisie »."
  },
  {
   "id": 1265,
@@ -672,7 +637,7 @@
  {
   "id": 1279,
   "section": "UX",
-  "summary": "Une image placée dans un lien ouvre l'image liée en grand dans la visionneuse quand le lien mène à une image, et demande confirmation (« Ce lien ouvre une page externe », avec le domaine) avant d'ouvrir toute autre page ; un lien du forum s'ouvre dans l'app sans avertissement."
+  "summary": "Une image placée dans un lien ouvre l'image liée en grand dans la visionneuse quand le lien mène à une image ; un lien du forum s'ouvre dans l'app."
  },
  {
   "id": 1303,
