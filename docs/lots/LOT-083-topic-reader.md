@@ -32,7 +32,8 @@ HFR's text, a `.hop` notice is shown in place of the messages.
 
 **Fetching (E25).** The page the user opens is fetched **once, with the account session** (`.authenticated`): `NavigationModel` keeps
 one `TopicReaderModel` per selected topic and `onAppear()` loads only when nothing is shown, loading or failed, so view updates,
-rotation and column changes refetch nothing. Nothing is prefetched. Parsing (LOT-033 metadata, LOT-030 blocks, LOT-034 normalizer per
+rotation and column changes refetch nothing. Nothing is prefetched; only a refresh at the end of the last page asks once for the page
+after it, as legacy's probe, and moves nothing but the page count (`TopicPageRefreshProbePolicy`, #1700). Parsing (LOT-033 metadata, LOT-030 blocks, LOT-034 normalizer per
 block) runs off the main actor.
 
 **Loading rules (issues #107, #108).** One load at a time; a newer load or `cancel()` (the view disappears) supersedes the older one,
