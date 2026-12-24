@@ -474,6 +474,32 @@
       ]
     },
     {
+      "issue": 1309,
+      "reason": "lists, profile and reader loading / empty / failure states are legacy's (parity reset: legacy @ 87fe0d1c): in-line list rows « Erreur : … » (red), « Aucune categorie / Aucun topic / Aucun favori / Aucun message / Aucun bookmark / Aucune AQ » (grey), « Chargement... » on Alertes Qualitay (MainWindow.swift:160-169, :711-719; Favorites.swift:682-694; MPListView.swift:595-602; BookmarksPlusView.swift:180-188; AQPlusView.swift:381-400), « Chargement du profil... » / « Profil indisponible » (UserProfileView.swift:520-529, :569-590), « Chargement... » / « Erreur : … » + « Réessayer » in place of the page in the reader (MessagesView.swift:3358-3370, :5198-5207); no full-screen state or retry banner over kept content on a list, no banner over a kept page or profile, no empty-state page per reason",
+      "paths": [
+        "App/SwiftHFRTests/Navigation/EmptyReasonViewTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(LoadFailureBanner|EmptyReasonView|EmptyReasonTexts)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "AGENTS.md"
+          ]
+        },
+        {
+          "regex": "\\bScreenStateView\\(",
+          "files": [
+            "App/SwiftHFR/Navigation/ForumListView.swift",
+            "App/SwiftHFR/Navigation/TopicListView.swift",
+            "App/SwiftHFR/Messages/MessageListView.swift",
+            "App/SwiftHFR/MPStorage/BookmarksView.swift",
+            "App/SwiftHFR/QualityAlerts/QualityAlertsView.swift"
+          ]
+        }
+      ]
+    },
+    {
       "issue": 1909,
       "reason": "Documentation and diagrams after the parity reset (umbrella #1911): the PR-body ledger and its fragments and the changelog fold (tooling/docs/ledger.py, fold.py), the GAP report staying as a frozen record; the mirror workflow's leftovers (archive job, ruleset); the TestFlight release script; the iOS 26 smoke job; the .excalidraw diagram sources (the SVGs embed or are rendered from their scene); the seasonal Blender renders, the style-charter board and the board code that drew them; the specs of removed or not-planned work (lot specs 107, 122, 161, 166, 173, 175-178, 180-184, 187, 188; FEAT-007, 008, 010, 011) and the executed cutover runbook; the once-only flag of the delete-links purge, which now runs at every launch; the unused upload-limit and delete-link engine (FEAT-022) and the per-function MPStorage switch writer (#859). The first beta is the legacy app @ 87fe0d1c 1:1, and the docs describe only what ships",
       "paths": [

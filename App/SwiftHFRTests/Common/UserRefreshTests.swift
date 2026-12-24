@@ -80,6 +80,34 @@ struct UserRefreshTests {
         #expect(recorder.played == [.impact(.light)])
     }
 
+    /// A load stopped by the loader (`suspend()` on a scene change) plays no completion even with `completesOnFailure`: legacy
+    /// drops it silently (`MainWindow.swift:82`, `:85-88`; `MPListView.swift:276-284` @ 87fe0d1c).
+    @Test func aLoadTheLoaderDroppedPlaysNoCompletionEvenWithCompletesOnFailure() async {
+        let recorder = Recorder()
+        let loader = ContentLoader<Int>()
+        await UserRefresh.run(loader, haptics: make(recorder), completesOnFailure: true) {
+            let load = Task {
+                await loader.load { () async throws(ListLoadError) -> Int in
+                    do { try await Task.sleep(for: .seconds(30)) } catch { throw .cancelled }
+                    return 1
+                }
+            }
+            while !loader.isLoading { await Task.yield() }
+            _ = loader.suspend()
+            _ = await load.value
+        }
+        #expect(recorder.played == [.impact(.light)])
+    }
+
+    @Test func aFailureTheLoaderAppliedPlaysTheCompletionWithCompletesOnFailure() async {
+        let recorder = Recorder()
+        let loader = ContentLoader<Int>()
+        await UserRefresh.run(loader, haptics: make(recorder), completesOnFailure: true) {
+            await loader.load { () async throws(ListLoadError) -> Int in throw .offline }
+        }
+        #expect(recorder.played == [.impact(.light), .impact(.light)])
+    }
+
     /// A page applied and then a failure inside one refresh (the topic list's filter re-ask): the list shows the failure, so no
     /// completion.
     @Test func anAppliedLoadFollowedByAFailureInTheSameRefreshPlaysNoCompletion() async {

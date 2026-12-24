@@ -53,7 +53,7 @@ HIG: [Materials](https://developer.apple.com/design/human-interface-guidelines/m
 | `MessageListView` segment switch | converted: `safeAreaBar(edge: .top)`, fill dropped; superseded by #1013: a clear list row under the large title that scrolls away | Layout |
 | `SmileyPickerView` search bar | converted: `safeAreaBar(edge: .bottom)`, fill dropped (a bottom bar, not a top strip as #548 says) | Layout |
 | `SmileyPickerView` notice capsule | converted: `glassEffect(in: .capsule)` | floats over the grid |
-| Notice cards `LoadFailureView:36`, `TopicSentBanner`, `MessageSentBanner`, `LoadFailureBanner` | **kept** `regularMaterial` | content layer: they push the list down |
+| Notice cards `TopicSentBanner`, `MessageSentBanner` | **kept** `regularMaterial` | content layer: they push the list down. The failure card kept with them was removed by #1309: a failed load is a row of the list, as legacy |
 | Cards of `ReaderReplyFlow`, `ReplyComposerView`, `TopicSearchSheet` | not touched | LOT-186 / LOT-174 |
 | Buttons `LoadFailureView:15`, `SmileyPickerView:261`, `ImageUploadView:98,193`, `AccountsView:149` (removed by #1951) | **kept** | content-layer buttons, not floating |
 | `RootTabsView` `ellipsis.circle` | converted: `ellipsis` | Toolbars |

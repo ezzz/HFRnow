@@ -7,9 +7,10 @@ import SwiftUI
 // paged (legacy shows page 1 only); the conversation opens
 // in the reader column (GAP-110); one list, as legacy (the Tous / MP / MP multiples switch was removed by #1937).
 // LOT-185: the pager (legacy shows page 1 only, no counterpart) is legacy's glass button row of the lists (`PagerToolbar`, #1953); GAP-221.
-// GAP-713: no « Actualiser » button, on the iPhone Duo cover screen either (legacy puts one at the bottom of the toolbar column there,
-// `MPListView.swift:676` @ 87fe0d1c, drawn at the top, a defect): the list refreshes on legacy's system pull
-// (`MPListView.swift:625`, #1904); the Messages root is never pushed, so the cover screen adds nothing to it.
+// #1309: « Actualiser » is legacy's toolbar button (`MPListView.swift:668-676` @ 87fe0d1c, `ToolbarRefreshButton`) beside the system
+// pull (`MPListView.swift:625`, #1904); on the iPhone Duo cover screen it is at the bottom of the toolbar column, as legacy
+// (`refreshToolbarPlacement`, GAP-713).
+// #1309: failure and empty are legacy's rows of the list (`MPListView.swift:595-602`, `ListStateRow`), no full-screen state.
 /// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
 /// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
 struct MessageListView: View {
@@ -24,6 +25,8 @@ struct MessageListView: View {
     @State private var rowActions = TopicListRowActions()
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
     @State private var labelsNow = Date.distantPast
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
+    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
 
     var body: some View {
         let loader = model.loader
@@ -31,7 +34,7 @@ struct MessageListView: View {
         // them through their values only.
         let actions = updatedRowActions()
         let now = max(loader.loadedAt, labelsNow)
-        let rows = loader.value == nil ? [] : model.visibleThreads.map { thread in
+        let rows = !model.showsRows ? [] : model.visibleThreads.map { thread in
             MessageListRow(
                 thread: thread, isUnread: model.isUnread(thread), flagLabel: model.flagLabel(for: thread),
                 isSelected: model.selected == thread, now: now, model: model,
@@ -42,7 +45,8 @@ struct MessageListView: View {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 ScreenLargeTitle(title: "Messages", visibility: titleVisibility)
-                if loader.value != nil {
+                ForEach(model.stateRows(current: accounts?.current)) { ListStateRowView(row: $0) }
+                if model.showsRows {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the selection
                         // highlight was lost on a later layout pass (#1572).
@@ -58,11 +62,14 @@ struct MessageListView: View {
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Messages", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
-        .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
-        )
-        .pagerBar(loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
+        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
+        .pagerBar((model.showsRows ? loader.value : nil).map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
+            ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) {
+                ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
+                    Task { await model.refreshFromToolbar() }
+                }
+            }
             if let composer, let target = model.newMessageTarget {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -107,15 +114,9 @@ struct MessageListView: View {
 
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<MessageListContent>) -> some View {
-        if let content = loader.value {
-            if model.visibleThreads.isEmpty {
-                EmptyReasonView(
-                    reason: content.emptyReason ?? .nothing,
-                    texts: .messages, prompt: model.signInPrompt(current:), refresh: model.refresh
-                )
-            }
-        } else {
-            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
+        if model.showsRows, model.visibleThreads.isEmpty, let prompt = model.signInPrompt(current: accounts?.current) {
+            // Logged out: legacy's prompt (`MPListView.swift:580-593` @ 87fe0d1c), not a row.
+            SignInPromptView(prompt: prompt, refresh: model.refresh)
         }
     }
 }
