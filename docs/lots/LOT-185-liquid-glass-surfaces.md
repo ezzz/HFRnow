@@ -57,10 +57,24 @@ HIG: [Materials](https://developer.apple.com/design/human-interface-guidelines/m
 | Cards of `ReaderReplyFlow`, `ReplyComposerView`, `TopicSearchSheet` | not touched | LOT-186 / LOT-174 |
 | Buttons `LoadFailureView:15`, `SmileyPickerView:261`, `ImageUploadView:98,193`, `AccountsView:149` (removed by #1951) | **kept** | content-layer buttons, not floating |
 | `RootTabsView` `ellipsis.circle` | converted: `ellipsis` | Toolbars |
-| `FormattingToolbar` `.background(.bar)` | **kept** | composer bar: LOT-174 |
+| `FormattingToolbar` `.background(.bar)` | **kept** here (LOT-174), then legacy's glass capsule (below, #545) | composer bar |
 | `LOT-115` glass buttons dropped without a UXD | reversed for the search pager only through the system bar | operator 2026-11-07 |
 
-Acceptance grep: `.background(.bar)` outside `Reader/` leaves only `Composer/FormattingToolbar.swift:16` (LOT-174).
+Acceptance grep: `.background(.bar)` appears nowhere in the app since #545 (`scripts/parity_guard.json`).
+
+### Legacy's surfaces, 1:1 (#545, 2026-12-24)
+Scope « Liquid Glass surfaces as legacy's » (#545, 2026-12-13), every glass use of legacy @ 87fe0d1c compared with the app. Brought back, each citation in `HFRswift/Swift/`:
+
+| Site | Legacy |
+|---|---|
+| `FormattingToolbar`: a glass capsule, 16 pt from the sides | `AnswerView.swift:942-945, 1056-1062` |
+| `ComposerSubjectRow`: the field in a glass rectangle (corner 10) | `AnswerView.swift:914-921` |
+| `SmileySearchBar`: the field in a glass rectangle (corner 10), the way back a glass circle | `AnswerView.swift:2183-2213, 1763-1779` |
+| `smileyChip()`: suggested searches and keywords in glass capsules | `AnswerView.swift:2154-2171, 2553-2566, 1786-1788` |
+| `AccountMenuButton`: the avatar on a glass circle | `MainToolbar.swift:74-78` |
+| `glassShadow`: the shadow under toasts, glass panels, the filter banner and the pager | `LiquidGlass.swift:31-44, 70-76` |
+
+Kept as decided by the operator: no glass on content cards (GAP-222), no forced sheet background (GAP-223), glass buttons on floating controls only (GAP-226), the reader's filled button as an opaque capsule (#1830).
 
 ## Edge cases
 - A pager appears only when the old strip did (paged source with content; MP page > 1 or next; search with a previous or next path).

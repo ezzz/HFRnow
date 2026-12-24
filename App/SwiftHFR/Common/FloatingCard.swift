@@ -21,8 +21,15 @@ extension View {
     func floatingCard(_ surface: FloatingCard.Surface = .material) -> some View {
         switch surface {
         case .material: background(.regularMaterial, in: FloatingCard.shape)
-        case .glass: glassEffect(.regular, in: FloatingCard.shape)
+        case .glass: glassEffect(.regular, in: FloatingCard.shape).glassShadow(radius: 12)
         }
+    }
+
+    /// The soft shadow legacy draws under its glass surfaces (`hfrGlassSurface`, `HFRswift/Swift/LiquidGlass.swift:31-44` @ 87fe0d1c):
+    /// black, 4 pt down. 18 % on a panel or a banner (radius 12, `hfrLoadingPanel` `:70-72`) and on a toast (radius 10,
+    /// `hfrToastSurface` `:74-76`), 16 % under a list's pager (radius 10, the default).
+    func glassShadow(opacity: Double = 0.18, radius: CGFloat) -> some View {
+        shadow(color: .black.opacity(opacity), radius: radius, y: 4)
     }
 }
 

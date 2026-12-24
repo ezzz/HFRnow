@@ -41,6 +41,7 @@ struct ToastCapsule: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .glassEffect(.regular, in: .capsule)
+            .glassShadow(radius: 10)
             .onTapGesture(perform: dismiss)
             .accessibilityAction(named: "Fermer", dismiss)
     }

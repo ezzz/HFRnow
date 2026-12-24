@@ -87,6 +87,7 @@ struct AccountMenuButton: View {
         switch AccountMenuLabelContent.content(hasAvatar: accounts.current?.avatar != nil, status: accounts.current?.status) {
         case .avatar:
             AccountAvatarView(image: accounts.current?.avatar, size: 32)
+                .glassEffect(.regular, in: .circle) // `MainToolbar.swift:74-78` @ 87fe0d1c (#545)
                 .accessibilityHidden(true)
         case .symbol(let name):
             Image(systemName: name)
