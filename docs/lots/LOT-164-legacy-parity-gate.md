@@ -58,8 +58,8 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Polls](#polls) | 8 | 7 | 0 | 1 | 0 |
 | [Composer](#composer) | 59 | 37 | 19 | 3 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 19 | 3 | 0 | 0 |
-| [Settings and themes](#settings-and-themes) | 41 | 36 | 4 | 1 | 0 |
-| **Total** | **333** | **253** | **66** | **12** | **2** |
+| [Settings and themes](#settings-and-themes) | 41 | 37 | 4 | 0 | 0 |
+| **Total** | **333** | **255** | **66** | **10** | **2** |
 
 ### Issues opened by this gate
 
