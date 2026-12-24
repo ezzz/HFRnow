@@ -76,7 +76,7 @@ final class ImageViewerModel: Identifiable {
         start()
     }
 
-    /// The downloaded image could not be drawn (an SVG WebKit refuses).
+    /// The page of an SVG did not load, or its process ended. A file that is broken inside is no failure: it is a black picture, as legacy.
     func renderingFailed() {
         guard case .loaded = state else { return }
         state = .failed
