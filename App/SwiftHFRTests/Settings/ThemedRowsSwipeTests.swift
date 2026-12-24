@@ -5,7 +5,9 @@ import UIKit
 
 /// #1462: `ThemedRows` and `ThemedSection` rebuild their rows through `Group(subviews:)`. A row's own `swipeActions` and a
 /// `ForEach`'s `onDelete` must survive that (the liste noire editor, the accounts, the image history). The swipe
-/// reaches VoiceOver as custom actions of the row; `onDelete` shows one delete control per row in edit mode: these tests read both.
+/// reaches VoiceOver as custom actions of the row on iOS 27; on iOS 26 SwiftUI's accessibility tree holds none, for a plain row either
+/// (measured on 26.5, #1740), so the tests ask the list's layout for the row's swipe, as UIKit does when a finger pulls the row.
+/// `onDelete` shows one delete control per row in edit mode.
 @MainActor
 @Suite(.serialized)
 struct ThemedRowsSwipeTests {
@@ -25,6 +27,7 @@ struct ThemedRowsSwipeTests {
 
     private struct Root: View {
         let variant: Variant
+        var editMode = EditMode.active
         var body: some View {
             List {
                 switch variant {
@@ -41,7 +44,7 @@ struct ThemedRowsSwipeTests {
                 }
             }
             .listStyle(.insetGrouped)
-            .environment(\.editMode, .constant(.active))
+            .environment(\.editMode, .constant(editMode))
         }
 
         private func plain(_ index: Int) -> some View { Text(verbatim: "row \(index)") }
@@ -89,9 +92,45 @@ struct ThemedRowsSwipeTests {
         return (found.count, labels)
     }
 
-    /// How many of the rows expose a custom action (their swipe) to the accessibility tree.
+    private static func collectionView(in view: UIView) -> UICollectionView? {
+        view as? UICollectionView ?? view.subviews.lazy.compactMap { collectionView(in: $0) }.first
+    }
+
+    /// The titles of the trailing swipe buttons of each row, as the list's layout gives them to UIKit. A private method: an iOS 26
+    /// update that drops it makes the test fail.
+    private static func trailingSwipes(of list: UICollectionView) throws -> [[String?]] {
+        let layout = list.collectionViewLayout
+        let selector = Selector(("_trailingSwipeActionsConfigurationForIndexPath:"))
+        try #require(layout.responds(to: selector), "\(type(of: layout)) has no \(selector)")
+        return (0..<list.numberOfSections).flatMap { section in
+            (0..<list.numberOfItems(inSection: section)).map { item in
+                let made = layout.perform(selector, with: IndexPath(item: item, section: section))?.takeUnretainedValue()
+                return (made as? UISwipeActionsConfiguration)?.actions.map(\.title) ?? []
+            }
+        }
+    }
+
+    /// The rows of the variant's list that UIKit can swipe to « Retirer » (iOS 26), read until there are `rows` or the deadline passes.
+    private func swipeableRows(_ variant: Variant) async throws -> Int {
+        let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+        window.rootViewController = UIHostingController(rootView: Root(variant: variant, editMode: .inactive))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        var list: UICollectionView?
+        await until(every: .milliseconds(100)) {
+            window.layoutIfNeeded()
+            list = Self.collectionView(in: window)
+            return list?.visibleCells.count ?? 0 >= Self.rows
+        }
+        return try Self.trailingSwipes(of: #require(list, "no list")).count { $0 == ["Retirer"] }
+    }
+
+    /// How many of the rows keep their swipe: their custom action in the accessibility tree (iOS 27), or the swipe itself (iOS 26).
     private func rowsWithActions(_ variant: Variant) async throws -> Int {
-        Self.actionRows(in: try await nodes(variant) { Self.actionRows(in: $0) == Self.rows })
+        guard #available(iOS 27, *) else { return try await swipeableRows(variant) }
+        return Self.actionRows(in: try await nodes(variant) { Self.actionRows(in: $0) == Self.rows })
     }
 
     /// How many rows have a delete control (the label « Supprimer, row 0 » of the French UI, or « Delete, row 0 »).

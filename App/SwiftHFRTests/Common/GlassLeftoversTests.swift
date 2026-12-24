@@ -142,6 +142,11 @@ struct GlassLeftoversTests {
     // fail (never pass by accident); re-capture the names with `TEST_RUNNER_SHOT_DIR` (see `record`) and update them then.
     private static let glass = "UIPlatformGlassInteractionView"
     private static let backdrop = "CABackdropLayer"
+    /// The glass of a navigation bar's button: the app's own kind on iOS 27, UIKit's platter on iOS 26 (measured on 26.5, #1740).
+    /// The panel is `glass` on both, and adds the same 11 backdrop layers.
+    private static var barButtonGlass: String {
+        if #available(iOS 27, *) { glass } else { "PlatterGlassView" }
+    }
 
     /// The panel adds one glass view to the sheet (a material adds none: the buttons of the bar are the only other glass), and
     /// nothing else under it: a material kept under the glass adds backdrop layers (11 with glass alone, 13 with both). The exact
@@ -150,8 +155,10 @@ struct GlassLeftoversTests {
     func theTopicSearchProgressPanelIsGlass(scheme: ColorScheme) async throws {
         let idleScreen = try topicSheet(scheme: scheme, searching: false)
         defer { idleScreen.stop() }
-        let idleReady = try await eventually(idleScreen.window) { count(Self.glass, in: classes(of: idleScreen.window)) >= 2 }
-        #expect(idleReady)
+        let idleReady = try await eventually(idleScreen.window) {
+            count(Self.barButtonGlass, in: classes(of: idleScreen.window)) >= 2
+        }
+        #expect(idleReady, "the bar's two buttons have no glass")
         let idle = classes(of: idleScreen.window)
         idleScreen.stop()
 
