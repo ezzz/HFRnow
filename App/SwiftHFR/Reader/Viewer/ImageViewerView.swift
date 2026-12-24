@@ -53,6 +53,7 @@ struct ImageViewerView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+        .background { ViewerEscapeKey { dismiss() } }
         .statusBarHidden()
         .accessibilityAction(.escape) { dismiss() }
         .onAppear { model.prefetch() }
@@ -90,6 +91,20 @@ private struct ViewerFailureView: View {
             Button("Réessayer", action: retry).buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Escape on a hardware keyboard closes the viewer whether or not the close button is shown (#1927): a shortcut needs a button in the
+/// view, this one is invisible and takes no touch. VoiceOver has its own escape gesture and « Fermer ».
+private struct ViewerEscapeKey: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Text("Fermer") }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
