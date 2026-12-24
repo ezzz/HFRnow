@@ -2,7 +2,7 @@
 # Runs a test command and stops it when its tests stop moving (#1932).
 #   Usage: scripts/test_watchdog.sh -- xcodebuild build test ...
 # Since the macOS runner image 20261216, the simulator test step hangs mid-test in a different test each run and was only
-# cut by the step's 85-minute limit, with nothing in the log to say what was stuck. This wrapper watches the test lines
+# cut by the step's time limit, with nothing in the log to say what was stuck. This wrapper watches the test lines
 # (Swift Testing « ◇ Test … started » / « ✔ … passed » / « ✘ … failed », XCTest « Test Case … started/passed/failed »).
 # When none appears for SILENCE_MINUTES (default 10, ci.yml gives 20; FIRST_TEST_MINUTES, default 20, before the first one, which covers
 # the build and the app launch: ci.yml gives 75, for the slow Intel machines), it prints the last test lines and a system
@@ -47,7 +47,9 @@ while kill -0 "$pid" 2>/dev/null; do
     continue
   fi
   limit=$silence
-  [ "$seen" -eq 0 ] && limit=$first
+  # The longer limit before the first test, and once every test has run: xcodebuild took 9.5 minutes to finish a green run
+  # after its last test line (job 159596427525), and a run whose tests all passed must not be stopped.
+  if [ "$seen" -eq 0 ] || LC_ALL=C grep -aqE '(✔|✘) Test run with ' "$log"; then limit=$first; fi
   if [ $(( now - last_move )) -ge "$limit" ] && kill -0 "$pid" 2>/dev/null; then
     # Simulator syslog is interleaved mid-line, so a « started » line is often split: take the last test lines as they
     # are, cut to their test part, instead of trusting one « started » match.
@@ -72,7 +74,7 @@ while kill -0 "$pid" 2>/dev/null; do
     # and at most 6 WebContent processes: the stalls seen so far came with « WebProcessProxy::didBecomeUnresponsive »,
     # and on a stalled runner each sample can take close to a minute.
     # Each sample is bounded (45 s), and so is the whole phase (180 s): on a saturated runner one sample of xcodebuild
-    # once took 57 minutes (job 155020111213), which kept the runner as long as the 85-minute backstop would have. Above
+    # once took 57 minutes (job 155020111213), which kept the runner as long as the step's own limit would have. Above
     # 4 times the core count of load average, the samples are skipped: the snapshot above already says why.
     if awk -v l="${load:-0}" -v c="$cores" 'BEGIN { exit !(l > 4 * c) }'; then
       echo "Samples skipped: load average ${load} is above 4 x ${cores} cores."
