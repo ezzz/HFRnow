@@ -20,6 +20,8 @@ import Testing
         "mp_badge_enabled": .device,
         "display_images": .device,
         "recherche_categorie": .device,
+        // #2036: the columns the split root shows on this screen.
+        "HFRswiftIPadSplitColumnVisibilityV3": .device,
         "FavoritesShowCollapsedSections": .device, "HFRswiftGlobalTopicListFlag": .device,
         // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `mpstorage_active` is the
         // app's one switch again (#2035), `mpstorage_last_rw` is this device's last sync. (`embedded_videos`, synced by #1148, is no

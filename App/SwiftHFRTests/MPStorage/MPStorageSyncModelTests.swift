@@ -13,6 +13,8 @@ actor FakeMPStorageRemote: MPStorageRemote {
     var thread: Int?
     var text: String
     var failure: MPStorageTransportError?
+    /// What `save` alone answers.
+    var saveFailure: MPStorageTransportError?
     /// Whether `save` merges with the forum's copy, as LOT-052's transport does (off: `ours` is written as is).
     var merges = false
 
@@ -45,7 +47,7 @@ actor FakeMPStorageRemote: MPStorageRemote {
         _ ours: MPStorageDocument, base: MPStorageDocument?, at location: MPStorageLocation, stamp: MPStorageStamp
     ) async throws(MPStorageTransportError) -> MPStorageSaveResult {
         calls.append(.save)
-        if let failure { throw failure }
+        if let failure = failure ?? saveFailure { throw failure }
         do {
             // LOT-052 merges with the forum's copy before writing (LOT-131's tests turn it on).
             let written = try merges

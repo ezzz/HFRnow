@@ -211,15 +211,15 @@ struct MPStorageSyncTests {
 
 extension MPStorageSyncTests {
 
-    @Test("#1395: a creation right after a search that found nothing does not search again")
+    /// #2035: even right after a search that found nothing, `create` is LOT-052's, which searches again before it posts.
     func creationStoresTheNewThread() async throws {
         let remote = ScriptedMPStorageRemote(
             finds: [.success(nil)], creations: [.success(.created(try Fixture.snapshot(post: 42)))]
         )
         let (sync, persistence) = Self.make(remote: remote)
         #expect(try await sync.detect(now: Fixture.now) == .notFound)
-        try await sync.create(now: Fixture.now.addingTimeInterval(5))
-        #expect(await remote.calls == [.find, .createAfterFreshSearch])
+        #expect(try await !sync.create(now: Fixture.now.addingTimeInterval(5)), "nothing waits to be written")
+        #expect(await remote.calls == [.find, .create])
         let stored = await persistence.stored
         #expect(stored.post == 42)
         #expect(stored.base == (try Fixture.text()))
@@ -227,62 +227,11 @@ extension MPStorageSyncTests {
         #expect(stored.lastSync == Fixture.now.addingTimeInterval(5))
     }
 
-    @Test("#1395: a creation after a detect that hit its limit searches first")
-    func creationAfterALimitSearchesFirst() async throws {
-        let remote = ScriptedMPStorageRemote(
-            finds: [.failure(.searchLimitReached(pages: 50))],
-            creations: [.success(.created(try Fixture.snapshot(post: 42)))]
-        )
-        let (sync, _) = Self.make(remote: remote)
-        await #expect(throws: MPStorageSyncError.transport(.searchLimitReached(pages: 50))) {
-            try await sync.detect(now: Fixture.now)
-        }
-        try await sync.create(now: Fixture.now.addingTimeInterval(5))
-        #expect(await remote.calls == [.find, .create])
-    }
-
-    @Test("#1395: the fresh-search window is 0 to 120 s after a not-found detect", arguments: [
-        (0.0, true), (120.0, true), (121.0, false), (-60.0, false)
-    ])
-    func freshSearchWindowBounds(offset: TimeInterval, skips: Bool) async throws {
-        let remote = ScriptedMPStorageRemote(
-            finds: [.success(nil)], creations: [.success(.created(try Fixture.snapshot(post: 42)))]
-        )
-        let (sync, _) = Self.make(remote: remote)
-        #expect(try await sync.detect(now: Fixture.now) == .notFound)
-        try await sync.create(now: Fixture.now.addingTimeInterval(offset))
-        #expect(await remote.calls == [.find, skips ? .createAfterFreshSearch : .create])
-    }
-
-    @Test("#1395: a creation with no recent search still searches first", arguments: [
-        MPStorageSyncCopy(), MPStorageSyncCopy(lastSearch: MPStorageSyncFixture.now.addingTimeInterval(-3_600))
-    ])
-    func creationSearchesWhenNoFreshSearch(copy: MPStorageSyncCopy) async throws {
-        let remote = ScriptedMPStorageRemote(creations: [.success(.created(try Fixture.snapshot(post: 42)))])
-        let (sync, _) = Self.make(copy, remote: remote)
-        try await sync.create(now: Fixture.now)
-        #expect(await remote.calls == [.create])
-    }
-
-    @Test func creationThenWritesThePendingEdits() async throws {
-        let base = try Fixture.text()
-        let pending = try Fixture.text(blocking: ["user9"])
-        let remote = ScriptedMPStorageRemote(
-            reads: [.success(try Fixture.snapshot())],
-            saves: [.success(try Fixture.saved(blocking: ["user9"]))],
-            creations: [.success(.existing(try Fixture.snapshot()))]
-        )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(base: base, pending: pending), remote: remote)
-        try await sync.create(now: Fixture.now)
-        #expect(await remote.calls == [.create, .read(Self.post), .save(ours: pending, base: base, post: Self.post)])
-        #expect(await persistence.stored.pending == nil)
-    }
-
     @Test func aFailedCreationChangesNothing() async throws {
         let remote = ScriptedMPStorageRemote(creations: [.failure(.posting(.rejected(message: nil)))])
         let (sync, persistence) = Self.make(remote: remote)
         await #expect(throws: MPStorageSyncError.transport(.posting(.rejected(message: nil)))) {
-            try await sync.create(now: Fixture.now)
+            _ = try await sync.create(now: Fixture.now)
         }
         #expect(await persistence.stored == MPStorageSyncCopy())
     }

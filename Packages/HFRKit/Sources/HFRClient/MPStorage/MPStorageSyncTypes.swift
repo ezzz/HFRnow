@@ -49,18 +49,8 @@ public protocol MPStorageRemote: Sendable {
     func save(
         _ ours: MPStorageDocument, base: MPStorageDocument?, at location: MPStorageLocation, stamp: MPStorageStamp
     ) async throws(MPStorageTransportError) -> MPStorageSaveResult
-    /// Creates the thread unless one exists.
+    /// Creates the thread unless one exists: the MP list is searched first.
     func create(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation
-    /// Creates the thread without searching the MP list first: the caller's own search found none seconds ago (#1395).
-    /// The search after the creation stays. The default is `create(stamp:)`, which searches.
-    func createAfterFreshSearch(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation
-}
-
-extension MPStorageRemote {
-    /// A remote with no cheaper path searches as `create(stamp:)` does.
-    public func createAfterFreshSearch(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
-        try await create(stamp: stamp)
-    }
 }
 
 /// `MPStorageTransport` in the session of the account whose storage it is.
@@ -93,11 +83,6 @@ public struct LiveMPStorageRemote: MPStorageRemote {
     /// See `MPStorageTransport.create(stamp:in:)`.
     public func create(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
         try await transport.create(stamp: stamp, in: session)
-    }
-
-    /// See `MPStorageTransport.create(stamp:searching:in:)`.
-    public func createAfterFreshSearch(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
-        try await transport.create(stamp: stamp, searching: false, in: session)
     }
 }
 

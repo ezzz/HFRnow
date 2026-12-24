@@ -287,3 +287,16 @@ import Testing
         #expect(result.document.data[1].blocklist?.list.map(\.username) == ["Spam", "Troll"])
     }
 }
+
+extension MPStorageMergeTests {
+    /// #2035: a new storage thread takes what the device holds, items this app cannot read included.
+    @Test func undecodableItemsOfBothSidesAreKeptWithoutBase() throws {
+        let ours = try Fixtures.document(#"{"data":[{"version":"0.1","bookmarks":{"list":["both",{"weird":true}]}}]}"#)
+        let theirs = try Fixtures.document(#"{"data":[{"version":"0.1","bookmarks":{"list":["both","another"]}}]}"#)
+        let result = try MPStorageMerge.merge(base: nil, ours: ours, theirs: theirs, stamp: late)
+        #expect(result.needsWrite)
+        #expect(result.document.primary.bookmarks?.undecodableItems == [
+            .string("both"), .string("another"), .object(["weird": .bool(true)])
+        ])
+    }
+}
