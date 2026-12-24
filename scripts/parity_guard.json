@@ -1444,6 +1444,37 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2051,
+      "reason": "the reader's own bars and notices where legacy @ 87fe0d1c has another: « Actualiser » in the top bar (legacy: the end of the last page only, `MessagesView.swift:4972-4974, 5666-5678`), a second toast style at the bottom (legacy: one at the top with ✓ or ⚠, `:5782-5788, 7524-7545`), a progress card on an undimmed page (`:5358-5385`)",
+      "paths": [
+        "App/SwiftHFR/Common/ToastCapsule.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bToastCapsule\\b|ReaderMenuFeedbackBanner|ToolbarItem\\(placement: \\.primaryAction\\) \\{ ReaderRefreshButton|ProgressView\\(progress\\)\\.padding\\(\\)\\.floatingCard",
+          "files": [
+            "App/SwiftHFR/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2052,
+      "reason": "the reader's own messages where legacy @ 87fe0d1c has another: a repeated message faded and without menus (legacy draws it like the others, `LinkItem.m:22-68`), a blocked message as « Message masqué » (legacy: avatar, pseudo, ▼, `:270-287`), a thumbnail swapped for its full size in the page, a picture's link followed (`:172-181`), links in a derived colour (`style-liste-light.css:339-341`)",
+      "paths": [
+        "App/SwiftHFR/Settings/ThemeAppearance+LinkColor.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\.continuation \\{ opacity|blocked-post|blocked-note|--app-link|readerLinkVariables|\\blinkedFull\\(|markers: \\[\"\\.th\\.\", \"\\.md\\.\"\\]",
+          "files": [
+            "App/SwiftHFR/*",
+            "Packages/HFRKit/Sources/HFRNetwork/ImageHosts/*"
+          ]
+        }
+      ]
     }
   ]
 }

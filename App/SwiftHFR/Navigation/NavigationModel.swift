@@ -236,11 +236,11 @@ final class NavigationModel {
         filtering.dismissStatus()
         // What the reader it replaces was saying: HFR's sentence, or the end of an alert, an AQ, a bookmark, a private message.
         let last = held.waited ? readerSlot.model?.onScreen : nil
-        let (outcome, notice) = (last?.writeOutcome, last?.menuFeedback)
+        let (outcome, notice) = (last?.writeOutcome, last?.menuFeedbackState.toast)
         readerSlot.open(id: held.topic.id, title: held.topic.title, filter: held.filter)
         selectedTopic = held.topic
         if let outcome { readerSlot.model?.show(outcome) }
-        if let notice { readerSlot.model?.showMenuFeedback(notice) }
+        if let notice { readerSlot.model?.showToast(notice) }
     }
 
     private func openHeldBatchAfterDelay() async {

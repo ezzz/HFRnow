@@ -273,10 +273,17 @@ struct TopicHTMLBuilderMenuTests {
         #expect(!html.contains("<b>x</b>"))
     }
 
-    @Test func theContinuationCopyHasNoMenu() {
+    /// #2052: the message repeated at the top of a page is legacy's ordinary one (`LinkItem.m`): the same markup, menus included, but for
+    /// the anchor, which stays the original's.
+    @Test func theRepeatedMessageIsDrawnLikeTheOthers() throws {
         let options = ReaderRenderOptions(showsMessageMenus: true, showsAuthorMenus: true)
-        let html = TopicHTMLBuilder.document(for: page(continuation: true), token: 1, options: options)
-        #expect(!html.contains("data-menu"))
+        let copy = try #require(page(continuation: true).messages.first)
+        let original = try #require(page().messages.first)
+        let repeated = TopicHTMLBuilder.article(for: copy, options: options)
+        let ordinary = TopicHTMLBuilder.article(for: original, options: options)
+        #expect(repeated.contains("data-menu=\"message\"") && repeated.contains("data-menu=\"avatar\""))
+        #expect(!repeated.contains("id=\"t42\""))
+        #expect(repeated.replacing(" continuation", with: "") == ordinary.replacing(" id=\"t42\"", with: ""))
     }
 
     @Test func theTwoMenusAreDrawnIndependently() {

@@ -10,11 +10,7 @@ struct ReaderAlertFlow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if let progress = alerts?.progress {
-                    ProgressView(progress).padding().floatingCard(.glass)
-                }
-            }
+            .loadingPanel(alerts?.progress)
             .sheet(item: Binding(get: { alerts?.composer }, set: { alerts?.composer = $0 })) { composer in
                 ModeratorAlertComposerView(model: composer).presentationDetents([.large])
             }

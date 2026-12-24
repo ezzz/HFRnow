@@ -109,6 +109,9 @@ struct MessageMenuContext: Equatable, Sendable {
     var topic: TopicID?
     /// The topic's first message: legacy never offers its deletion, and on HFR it deletes the whole topic (HFR-PROTOCOL §3.1).
     var isFirstPostOfTopic = false
+    /// The previous page's last message, repeated at the top of this one: legacy offers no deletion there (`payload.messageIndex > 0`,
+    /// `MessagesView.swift:2278-2279` @ 87fe0d1c, #2052).
+    var isRepeated = false
     /// The message is in the multi-quote selection (legacy cookie `quotes…`): the reader sets it from `quoteSelected` (LOT-086,
     /// `TopicReaderModel+Menu`), false when the message has no selection link.
     var isQuoteSelectionEnabled = false
@@ -118,8 +121,9 @@ struct MessageMenuContext: Equatable, Sendable {
     var isOwnMessage: Bool { actions.editURL != nil || isByOwnPseudo }
     /// The flag link of the topic is present (legacy `canBeFavorite`, derived: LOT-031 drops the flag).
     var canBeFavorite: Bool { actions.favoriteURL != nil }
-    /// Deleting is the edit form with `delete=1`: needs the edit link, never offered on the topic's first message.
-    var canDelete: Bool { actions.editURL != nil && !isFirstPostOfTopic }
+    /// Deleting is the edit form with `delete=1`: needs the edit link, never offered on the topic's first message nor on a
+    /// repeated one.
+    var canDelete: Bool { actions.editURL != nil && !isFirstPostOfTopic && !isRepeated }
     /// Set by the AQ handler (LOT-134); false without one.
     var canQualityAlert = false
     /// Set by the bookmark handler (LOT-132); false without one.

@@ -17,7 +17,7 @@ public struct ImageHostTable: Sendable, Equatable {
         ),
         ImageHostRule(
             host: "img3.super-h.fr", includesSubdomains: false, servesExtensionlessImages: true,
-            thumbnailRewrite: .fileNameMarkers(pathPrefix: "/images/", markers: [".th.", ".md."])
+            thumbnailRewrite: .fileNameMarkers(pathPrefix: "/images/", markers: [".th."])
         ),
         ImageHostRule(
             host: "rehost.diberie.com", includesSubdomains: false, servesExtensionlessImages: true,

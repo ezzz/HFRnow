@@ -102,9 +102,10 @@
       const index = pictures.indexOf(picture);
       if (index >= 0) {
         event.preventDefault();
-        // The link around the picture goes along (#912): `href` is the resolved address, or null outside a link. The page never
-        // navigates; the app decides between the viewer, the forum and a confirmation.
-        const anchor = picture.closest("a[href]");
+        // The link around a small thumbnail goes along: legacy's size rule (`linkedViewerURLForImage`, `MessagesView.swift:1190-1208`
+        // @ 87fe0d1c, #2052), 200 px at most. The page never navigates; the app says whether the link is the picture's full size.
+        const isSmall = picture.naturalWidth > 0 && picture.naturalHeight > 0 && picture.naturalWidth <= 200 && picture.naturalHeight <= 200;
+        const anchor = isSmall ? picture.closest("a[href]") : null;
         channel.postMessage({ type: "image", token, urls: pictures.map((img) => img.dataset.viewerSrc), index, link: anchor ? anchor.href : null });
         return;
       }
@@ -118,14 +119,29 @@
       channel.postMessage({ type: "smiley", token, code: smiley.getAttribute("alt") || "", src: smiley.dataset.viewerSrc });
       return;
     }
-    const menu = target.closest("button[data-menu]");
+    // A blocklisted author's message: ▼ opens it, ▲ folds it (`LinkItem.m:270-287` @ 87fe0d1c, #2052). The focus follows the arrow.
+    const fold = target.closest("article.blocked button[data-blocked]");
+    if (fold) {
+      event.preventDefault();
+      const article = fold.closest("article.blocked");
+      const opens = fold.dataset.blocked === "open";
+      article.classList.toggle("open", opens);
+      const other = article.querySelector(opens ? "button[data-blocked=close]" : "button[data-blocked=open]");
+      if (other) { other.focus({ preventScroll: true }); }
+      return;
+    }
+    // The date and the empty part of the header are the "+" too (`touchHeaderMessage(this,'message')`, `templatev2.htm:6-8`, #2052); the
+    // avatar and the pseudo have their own menu, or none.
+    const header = target.closest(".message > .header");
+    const inHeader = header !== null && target.closest("button, a, .author, .avatar-wrap") === null;
+    const menu = target.closest("button[data-menu]") || (inHeader ? header.querySelector("button[data-menu=message]") : null);
     if (menu) {
       event.preventDefault();
       // Only numbers and one of two names leave the page: the app decodes them and ignores anything else. The rectangle
       // (viewport coordinates) is where the app anchors the menu, as legacy's edit menu at the tapped point (issue #594).
       // After a pinch zoom `getBoundingClientRect` is in layout (CSS) coordinates: the visual viewport's offset and scale
       // bring it to what the user sees (both are 0 and 1 without zoom).
-      const box = menu.getBoundingClientRect();
+      const box = (inHeader ? target.closest(".date") || header : menu).getBoundingClientRect();
       const vv = window.visualViewport;
       const scale = vv && vv.scale > 0 ? vv.scale : 1;
       const offsetX = vv ? vv.offsetLeft : 0;
@@ -336,7 +352,7 @@
       if (text.trim().length === 0) { return false; }
       const messageOf = (node) => {
         const element = node instanceof Element ? node : (node ? node.parentElement : null);
-        return element ? element.closest("article[data-post]:not(.continuation)") : null;
+        return element ? element.closest("article[data-post]") : null;
       };
       const article = messageOf(selection.anchorNode);
       if (article === null || article !== messageOf(selection.focusNode)) { return false; }

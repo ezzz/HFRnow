@@ -2,20 +2,21 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (`toolbarStackIndicatorView`, `toolbarTitleView`) @ 87fe0d1c (`3476-3488`; `3410-3440`
 // @ 2fe43da3, `602b900e`). Differences: the capsule is filled and labelled with the app's badge colours (4.5:1), not
-// legacy's palette tint with white text; its sizes follow the app's type scale; the title keeps the system inline
-// title's size (legacy sets it in caption2 bold); the "back to root"
+// legacy's palette tint with white text; its sizes follow the app's type scale; the "back to root"
 // button legacy dropped at `602b900e` is not ported (#682). Legacy's « x / y » line sits under it (`toolbarSubtitleView`,
 // `MessagesView.swift:3461-3472, 3514-3521, 5553-5559` @ 87fe0d1c); the title is not tappable, the page choice is in « … » (#1954).
 /// The title of a reader: a capsule with the stack depth when a followed link pushed it, the topic title, then the spinner's place.
 struct ReaderTitleWithDepth: View {
     let depth: Int
     let title: String
+    /// Legacy's small bold title (`caption2`, `MessagesView.swift:3496-3503`), of a reader and of a category list.
+    var isSmall = false
     var spinner = TitleSpinner.none
 
     var body: some View {
         HStack(spacing: 4) {
             ReaderStackDepthCapsule(depth: depth)
-            Text(title).scaledFont(.headline).lineLimit(1).truncationMode(.tail)
+            Text(title).scaledFont(isSmall ? .caption2 : .headline).bold(isSmall).lineLimit(1).truncationMode(.tail)
             if spinner != .none {
                 // Hidden, it keeps its place: the title does not move when a load starts or ends (legacy's `opacity`).
                 ProgressView()
@@ -51,7 +52,7 @@ struct ReaderTitleToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            BarTitle(title: title, subtitle: subtitle, depth: depth, spinner: isLoading ? .spinning : .idle)
+            BarTitle(title: title, subtitle: subtitle, isSmall: true, depth: depth, spinner: isLoading ? .spinning : .idle)
         }
         .sharedBackgroundVisibility(.hidden)
     }

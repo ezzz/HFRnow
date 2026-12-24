@@ -94,14 +94,18 @@ struct TopicReaderMenuTests {
         #expect(reader.presentedMenu?.entries == [.edit, .link, .delete])
     }
 
-    @Test func aLaterPageHasNoFirstPostAndItsContinuationCopyOpensNoMenu() async throws {
-        let reader = await loaded(page: 2, messages: [message(100, continuation: true), message(101, own: true)])
+    /// #2052: the message repeated at the top of a later page has its own menu, on its own number, without « Supprimer »
+    /// (`payload.messageIndex > 0`, `MessagesView.swift:2278-2279` @ 87fe0d1c).
+    @Test func aLaterPageHasNoFirstPostAndItsRepeatedMessageHasItsMenu() async throws {
+        let reader = await loaded(page: 2, messages: [message(100, continuation: true, own: true), message(101, own: true)])
         let token = try #require(reader.document?.token)
         reader.requestMenu(post: 101, source: .message, token: token)
         #expect(reader.presentedMenu?.entries.contains(.delete) == true)
         reader.dismissMenu()
         reader.requestMenu(post: 100, source: .message, token: token)
-        #expect(reader.presentedMenu == nil, "the copy of 100 is no menu target")
+        let menu = try #require(reader.presentedMenu)
+        #expect(menu.post == 100 && menu.entries == [.edit, .link])
+        #expect(menu.context.actions.editURL == Self.edit && menu.context.permalinkURL?.fragment() == "t100")
     }
 
     @Test func aStaleTokenAnUnknownMessageOrNoEntryOpensNothing() async throws {

@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 /// The contrast arithmetic of the reader's hosted tests: the background under a text is composited from its ancestors, as the
-/// engine paints it, and a continuation's opacity fades text and surface toward the page.
+/// engine paints it, and an element's opacity fades text and surface toward the page.
 enum ContrastProbe {
     static let helpers = """
     const rgba = (c) => {
@@ -25,7 +25,7 @@ enum ContrastProbe {
         for (const l of layers.reverse()) { base = base.map((v, i) => l[i] * l[3] + v * (1 - l[3])); }
         return base;
     };
-    // A continuation's `opacity` fades the whole message (text and surfaces) toward the page white/black: composite both ends.
+    // An `opacity` fades text and surfaces toward the page white/black: composite both ends.
     const fade = (el, c) => {
         let o = 1;
         for (let e = el; e; e = e.parentElement) { o *= Number(getComputedStyle(e).opacity); }
@@ -139,7 +139,7 @@ struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {
         case plain = "inconnu", allowlisted = "ami", moderation = "Modération", own = "moi"
     }
 
-    /// The header of every nested quote, on a message and on its continuation (75 % opacity).
+    /// The header of every nested quote, on a message and on a repeated one.
     @Test(arguments: Author.allCases, [false, true])
     func nestedQuoteHeadersHoldAA(author: Author, isContinuation: Bool) async {
         let probes = ["bb", "mb", "ab", "bm", "ba", "b3", "bbb"]

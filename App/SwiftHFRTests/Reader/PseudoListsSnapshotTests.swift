@@ -57,7 +57,7 @@ struct PseudoListsSnapshotTests {
         await model.onAppear()
         let html = try #require(model.document?.html)
         #expect(html.contains("<article class=\"message blocked\""))
-        #expect(html.contains("<details class=\"blocked-post\">"))
+        #expect(html.contains("<div class=\"blocked-line\">"))
     }
 
     @Test func aChangeOfTheListsRebuildsTheShownPageWithoutARequest() async throws {

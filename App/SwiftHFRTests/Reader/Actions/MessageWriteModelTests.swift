@@ -135,11 +135,13 @@ struct MessageWriteModelTests {
         let target = try target(fixture)
         let editing = Task { await fixture.writes.openEditor(target) }
         await gate.untilArrived()
+        #expect(fixture.writes.progress == "Chargement de l'edition...")
         fixture.reader.composer(.privateMessage, isOpen: true)
         await gate.open()
         await editing.value
         #expect(fixture.writes.editor == nil)
         #expect(fixture.reader.menuFeedback == MessageWriteModel.editDropped)
+        #expect(fixture.writes.progress == nil)
     }
 
     @Test func aFailedReadOpensNothingAndOffersToReadAgain() async throws {

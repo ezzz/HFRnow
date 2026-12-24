@@ -5,7 +5,7 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
+private let rehostThumb = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.th.jpg"
 private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
 
 /// Images go through the cookie-less client, with the policy applied to every redirect hop (LOT-071 R1, R3, edge cases).
@@ -204,12 +204,12 @@ struct ReaderImageFetcherTests {
         #expect(settings.opensLinksInDefaultBrowser())
     }
 
-    // MARK: Full size first (#1035)
+    // MARK: Full size first, what « Enregistrer dans Photos » saves (#1035)
 
-    @Test func aRenditionIsFetchedAtItsFullSizeAddress() async throws {
+    @Test func aThumbnailIsFetchedAtItsFullSizeAddress() async throws {
         let transport = MockTransport { request in self.image(request.url) }
         let fetcher = ReaderImageFetcher(transport: transport)
-        _ = try await fetcher.imagePreferringFullSize(at: url(rehostMedium), allowsThirdParty: true)
+        _ = try await fetcher.imagePreferringFullSize(at: url(rehostThumb), allowsThirdParty: true)
         #expect(await transport.requests.map(\.url.absoluteString) == [rehostFull])
     }
 
@@ -219,9 +219,9 @@ struct ReaderImageFetcherTests {
             return self.image(request.url)
         }
         let fetcher = ReaderImageFetcher(transport: transport)
-        let result = try await fetcher.imagePreferringFullSize(at: url(rehostMedium), allowsThirdParty: true)
+        let result = try await fetcher.imagePreferringFullSize(at: url(rehostThumb), allowsThirdParty: true)
         #expect(result.data == Data([1, 2, 3]))
-        #expect(await transport.requests.map(\.url.absoluteString) == [rehostFull, rehostMedium])
+        #expect(await transport.requests.map(\.url.absoluteString) == [rehostFull, rehostThumb])
     }
 
     @Test func aNonImageAnswerForTheFullSizeAddressAlsoFallsBack() async throws {
@@ -229,7 +229,7 @@ struct ReaderImageFetcherTests {
             request.url.absoluteString == rehostFull ? self.image(request.url, type: "text/html") : self.image(request.url)
         }
         let fetcher = ReaderImageFetcher(transport: transport)
-        _ = try await fetcher.imagePreferringFullSize(at: url(rehostMedium), allowsThirdParty: true)
+        _ = try await fetcher.imagePreferringFullSize(at: url(rehostThumb), allowsThirdParty: true)
         #expect(await transport.requests.count == 2)
     }
 
@@ -238,7 +238,7 @@ struct ReaderImageFetcherTests {
         let fetcher = ReaderImageFetcher(transport: transport)
         // Third parties not allowed yet ("Jamais (au toucher)"): nothing is requested, for either address.
         await #expect(throws: ReaderImageFetcher.Failure.refused) {
-            _ = try await fetcher.imagePreferringFullSize(at: url(rehostMedium), allowsThirdParty: false)
+            _ = try await fetcher.imagePreferringFullSize(at: url(rehostThumb), allowsThirdParty: false)
         }
         #expect(await transport.requests.isEmpty)
     }
@@ -248,12 +248,5 @@ struct ReaderImageFetcherTests {
         let fetcher = ReaderImageFetcher(transport: transport)
         _ = try await fetcher.imagePreferringFullSize(at: url("https://i.imgur.com/a.png"), allowsThirdParty: true)
         #expect(await transport.requests.count == 1)
-    }
-
-    @Test func aPageImageOfAHostThatNeedsARefererKeepsItsPostedAddress() async throws {
-        let transport = MockTransport { request in self.image(request.url) }
-        let fetcher = ReaderImageFetcher(transport: transport)
-        _ = try await fetcher.imagePreferringFullSize(at: url("https://reho.st/thumb/ab/cd.png"), allowsThirdParty: true)
-        #expect(await transport.requests.map(\.url.absoluteString) == ["https://reho.st/thumb/ab/cd.png"])
     }
 }

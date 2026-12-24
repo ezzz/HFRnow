@@ -2,7 +2,7 @@ import Foundation
 @testable import SwiftHFR
 import Testing
 
-private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
+private let rehostThumb = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.th.jpg"
 private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
 
 /// Which image of a page the viewer may open (LOT-109): the page's list is a claim, policy C decides.
@@ -46,11 +46,11 @@ struct ImageGalleryTests {
         #expect(image.allowsThirdParty)
     }
 
-    @Test func anImg3MediumImageAsksForTheFullSizeImageAndKeepsTheMediumAsFallback() throws {
+    /// Legacy's viewer rewrites `.th.` only (`Common.swift:2258-2263` @ 87fe0d1c, #2052).
+    @Test func anImg3MediumImageOpensAsPosted() throws {
         let medium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
         let image = try #require(build([medium], selected: 0, consented: [medium]))
-        #expect(image.full.absoluteString == "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg")
-        #expect(image.shown.absoluteString == medium)
+        #expect(image.full.absoluteString == medium && image.shown.absoluteString == medium)
     }
 
     @Test func aHostWithoutRewriteRuleKeepsItsURL() throws {
@@ -66,7 +66,7 @@ struct ImageGalleryTests {
     }
 
     @Test func theFullSizeResolverRewritesARenditionAndLeavesOtherURLsAlone() throws {
-        #expect(ImageGallery.fullSize(of: try #require(URL(string: rehostMedium))).absoluteString == rehostFull)
+        #expect(ImageGallery.fullSize(of: try #require(URL(string: rehostThumb))).absoluteString == rehostFull)
         let plain = try #require(URL(string: "https://i.imgur.com/a.jpg"))
         #expect(ImageGallery.fullSize(of: plain) == plain)
     }

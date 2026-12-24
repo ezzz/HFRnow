@@ -18,7 +18,7 @@ struct TopicReaderQuoteTests {
             target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: FakeTopicPages { _ in page }
         )
         model.quoting = quoter
-        if registered { model.install(MessageActionRegistry(model.quoteHandlers(confirm: { _ in }))) }
+        if registered { model.install(MessageActionRegistry(model.quoteHandlers(announce: { _ in }))) }
         await model.onAppear()
         return model
     }
@@ -68,13 +68,13 @@ struct TopicReaderQuoteTests {
         #expect(!model.isLoadingQuote)
     }
 
-    @Test func aContinuationCopyAndAMessageTheTopicLacksAreNotQuoted() async {
+    /// #2052: the message repeated at the top of a page is quoted through its own link; a message the page lacks is not.
+    @Test func aRepeatedMessageIsQuotedAndOneThePageLacksIsNot() async {
         let quoter = ScriptedQuoter()
-        let model = await reader(quoter: quoter, page: quotablePage(numbers: [100, 101], continuation: 150))
-        await model.quoteMessage(post: 150)
-        await model.quoteMessage(post: 999)
-        #expect(quoter.quoteLinks.isEmpty)
-        #expect(model.pendingReply == nil)
+        quoter.scriptQuote(.success(prefill))
+        let model = await reader(quoter: quoter, page: quotablePage(numbers: [100, 101], continuation: 99))
+        for post in [999, 99] { await model.quoteMessage(post: post) }
+        #expect(quoter.quoteLinks == [quoteLink(99)])
     }
 
     @Test func aSecondTapDuringTheFirstReadOfTheSelectionStartsNoSecondFetch() async {
@@ -189,12 +189,12 @@ struct TopicReaderQuoteTests {
         let quoter = ScriptedQuoter()
         let model = await reader(quoter: quoter, registered: false)
         var told: [String] = []
-        model.install(MessageActionRegistry(model.quoteHandlers(confirm: { told.append($0) })))
+        model.install(MessageActionRegistry(model.quoteHandlers(announce: { told.append($0) })))
         let token = try #require(model.document?.token)
         await model.openMenu(post: 100, source: .message, token: token)
         let menu = try #require(model.presentedMenu)
         await model.perform(.quoteSelection(isSelected: false), in: menu)
-        #expect(told == ["Ajouté aux citations (1)"])
+        #expect(told == ["Ajouté aux citations (1)"] && model.toast == nil, "spoken by VoiceOver, nothing on screen as legacy (#2051)")
         #expect(quoter.selected == [100])
     }
 

@@ -286,6 +286,30 @@
       "kind": "removed",
       "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
       "ref": "ezzz/HFRnow#2054"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/ImageHostRule.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/ImageHostTable.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/ImageHostTableTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/RehostClientCaptureTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
     }
   ]
 }

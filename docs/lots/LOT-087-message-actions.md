@@ -26,13 +26,13 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
   `image` since LOT-109 and `edge` since #820) into
   `ReaderBridgeMessage`; an unknown name, a body that is not an object, a non-integer or boolean number, a missing field, a post
   below 1 or an unknown `source` is rejected whole (nothing is partly read). The page never supplies code or a selector.
-- **Menu button.** Each non-continuation message draws a `+` button (`data-menu="message"`) when an action of the message menu has
+- **Menu button.** Each message, the one repeated at the top of a page included (#2052), draws a `+` button (`data-menu="message"`) when an action of the message menu has
   a handler, and its author becomes a button (`data-menu="avatar"`, legacy: the avatar tap) when an action of the author menu
-  (profile, MP, BL, WL) has one; a menu that could never open draws nothing. The button is legacy's "+" (`templatev2.htm:6` @ 87fe0d1c) in the accent colour again: the `⋯` of GAP-051 is withdrawn (operator, #594, 2026-11-15). The page sends `menu` with the number and one of those
+  (profile, MP, BL, WL) has one; a menu that could never open draws nothing. The button is legacy's "+" (`templatev2.htm:6` @ 87fe0d1c) in the accent colour again: the `⋯` of GAP-051 is withdrawn (operator, #594, 2026-11-15). A tap on the date or on the empty part of the header is a tap on the « + » (#2052). The page sends `menu` with the number and one of those
   two names; the model checks the document token and that the page holds the message, then asks the registry.
 - **Policy** (pure, `MessageMenuPolicy`): ported from legacy, same order and titles (`Link` stays `Link`). `isOwnMessage`,
   `canBeFavorite` and `canDelete` are derived from `MessageActions` as LOT-031 decides (edit link ⇒ own; flag link ⇒ favourite; edit
-  link and not the topic's first message ⇒ delete). The first message is the first non-continuation block of page 1.
+  link and not the topic's first message, nor a repeated one ⇒ delete). The first message is the first non-continuation block of page 1.
 - **Registry.** `MessageActionRegistry` holds `MessageActionHandler`s by `MessageMenuAction.Kind`. An action without handler, or
   whose handler declines (`isAvailable`), is hidden. `canAQ` and `canBookmark` are the AQ / bookmark handlers' answer. A later lot adds
   its handler in `TopicReaderView.installMenuActions()`; the policy is untouched.
@@ -43,7 +43,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 ## Edge cases
 
 - Logged out: LOT-031 gives only quote and profile links, so only Link (and Alerter, which needs the handler of its lot) can show.
-- Stale token, unknown or continuation message, empty entry list: nothing opens.
+- Stale token, unknown message, empty entry list: nothing opens.
 - Own message: no MP, BL/WL, alert. First message of the topic: no delete.
 - The dialog closes before the action runs, so `perform(_:in:)` takes the menu the user saw.
 

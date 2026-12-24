@@ -19,8 +19,8 @@ enum ReaderAccessibility {
     }
 }
 
-/// Speaks what the reader shows without moving VoiceOver's focus (LOT-163): the feedback toast, whoever set it (each call to
-/// `showMenuFeedback` grows the serial, so the same text twice is said twice), and a page change.
+/// Speaks what the reader shows without moving VoiceOver's focus (LOT-163): the toast of an action, whoever set it (each call to
+/// `showToast` grows the serial, so the same text twice is said twice), and a page change.
 struct ReaderAnnouncements: ViewModifier {
     let model: TopicReaderModel
 

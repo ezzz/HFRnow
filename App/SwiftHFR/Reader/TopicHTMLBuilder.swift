@@ -97,7 +97,8 @@ enum TopicHTMLBuilder {
     }
 
     /// One message. The anchor id `t<numreponse>` is set on the original message only: the continuation block repeats the
-    /// number, and the content keeps no `id` of its own (LOT-034 drops them), so ids cannot collide.
+    /// number, and the content keeps no `id` of its own (LOT-034 drops them), so ids cannot collide. Everything else is the same on both:
+    /// legacy draws the repeated message like the others, « + » and profile included (`LinkItem.m`, #2052).
     static func article(for message: ReaderMessage, options: ReaderRenderOptions) -> String {
         let author = HTMLEscaping.text(message.author)
         let date = HTMLEscaping.text(message.dateText)
@@ -112,8 +113,8 @@ enum TopicHTMLBuilder {
         if hidesAuthor { label = "Message masqué" }
         var html = "<article class=\"\(classes.joined(separator: " "))\"\(anchor) data-post=\"\(message.numreponse)\""
         html += " aria-label=\"\(label)\">\n"
-        if visibility == .blocked { html += Self.blockedSummary(author: author, hidesAuthor: hidesAuthor) }
-        html += header(of: message, author: author, date: date, options: options)
+        if visibility == .blocked { html += Self.blockedLine(author: hidesAuthor ? nil : author) }
+        html += header(of: message, author: author, date: date, isBlocked: visibility == .blocked, options: options)
         // No « Reprise du message précédent » line of ours (#1678): the copied block opens with HFR's own bold one, as in legacy.
         if message.isDeleted { html += "<p class=\"deleted-note\">Message supprimé</p>\n" }
         // Body markup context only (LOT-034 contract).
@@ -123,7 +124,6 @@ enum TopicHTMLBuilder {
             html += "<div class=\"signature\">\(signature)</div>\n"
         }
         html += trailer(of: message)
-        if visibility == .blocked { html += "</details>\n" }
         html += "</article>\n"
         return html
     }
@@ -145,11 +145,13 @@ enum TopicHTMLBuilder {
 
     /// The message header: avatar, author (a button when the author menu is on), date and the `+` button (legacy
     /// `templatev2.htm:6` @ 87fe0d1c, operator decision of 2026-11-15 on #594: "+" again instead of "⋯").
-    private static func header(of message: ReaderMessage, author: String, date: String, options: ReaderRenderOptions) -> String {
+    private static func header(
+        of message: ReaderMessage, author: String, date: String, isBlocked: Bool, options: ReaderRenderOptions
+    ) -> String {
         var html = ""
         html += "<header class=\"header\">"
-        let showsMessageMenu = options.showsMessageMenus && !message.isContinuation
-        let opensAuthorMenu = options.showsAuthorMenus && !message.isContinuation
+        let showsMessageMenu = options.showsMessageMenus
+        let opensAuthorMenu = options.showsAuthorMenus
         html += avatar(of: message, opensMenu: opensAuthorMenu)
         // The author is the message's heading (LOT-163): the web rotor's "Titres" steps from message to message.
         html += "<span class=\"byline\" role=\"heading\" aria-level=\"2\">"
@@ -167,6 +169,7 @@ enum TopicHTMLBuilder {
             html += "<button type=\"button\" class=\"menu-button\" data-menu=\"message\" data-post=\"\(message.numreponse)\""
             html += " aria-haspopup=\"menu\" aria-label=\"Actions du message de \(author)\">\(plusIcon)</button>"
         }
+        if isBlocked { html += blockedToggle("close", arrow: "&#9650;", isOpen: true, label: "Masquer le message") }
         html += "</header>\n"
         return html
     }
@@ -203,11 +206,20 @@ enum TopicHTMLBuilder {
         }
     }
 
-    /// A native disclosure: no script is needed to read it, and the message menu (alert included) stays in the body.
-    private static func blockedSummary(author: String, hidesAuthor: Bool) -> String {
-        var html = "<details class=\"blocked-post\"><summary class=\"blocked-summary\">"
-        if !hidesAuthor { html += "<span class=\"blocked-author\">\(author)</span>" }
-        return html + "<span class=\"blocked-note\">Message masqué</span></summary>\n"
+    // Port of HFRswift/Wrapped/LinkItem.m:270-287 @ 87fe0d1c. Difference: the ▲ that folds the message again shows beside the « + »; legacy
+    // writes it in the place of the « + », but the text it looks for is not in `templatev2.htm:6`, so it never shows there.
+    /// The one line of a blocklisted author's message (#2052): the grey avatar, the pseudo (nil when « blacklist_hide_pseudo » hides it)
+    /// and ▼. The message itself follows, hidden until ▼ is tapped (reader.js).
+    private static func blockedLine(author: String?) -> String {
+        let label = author.map { "Afficher le message de \($0)" } ?? "Afficher le message"
+        return "<div class=\"blocked-line\"><span class=\"avatar avatar-default blocked-avatar\" aria-hidden=\"true\"></span>"
+            + "<span class=\"blocked-author\">\(author ?? "")</span>"
+            + blockedToggle("open", arrow: "&#9660;", isOpen: false, label: label) + "</div>\n"
+    }
+
+    private static func blockedToggle(_ action: String, arrow: String, isOpen: Bool, label: String) -> String {
+        "<button type=\"button\" class=\"blocked-toggle\" data-blocked=\"\(action)\" aria-expanded=\"\(isOpen)\""
+            + " aria-label=\"\(label)\">\(arrow)</button>"
     }
 
     // Port of HFRswift/Wrapped/LinkItem.m:241, SuperHFRplus/Assets/HTML/style-liste-light.css:465-473 @ 87fe0d1c.

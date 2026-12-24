@@ -35,11 +35,17 @@ final class BookmarkActionModel {
 
     @ObservationIgnored private let mpStorage: MPStorageSyncModel?
     @ObservationIgnored private let confirm: @MainActor (String) -> Void
+    /// `confirm` for a failure legacy has no sentence for: the toast's ⚠.
+    @ObservationIgnored private let warn: @MainActor (String) -> Void
 
-    /// Bookmarks through `mpStorage` (nil logged out and in the saved-copy reader: no entry); `confirm` shows the outcome.
-    init(mpStorage: MPStorageSyncModel?, confirm: @escaping @MainActor (String) -> Void) {
+    /// Bookmarks through `mpStorage` (nil logged out and in the saved-copy reader: no entry); `confirm` shows the outcome,
+    /// `warn` a failure (`confirm` when nil).
+    init(
+        mpStorage: MPStorageSyncModel?, confirm: @escaping @MainActor (String) -> Void, warn: (@MainActor (String) -> Void)? = nil
+    ) {
         self.mpStorage = mpStorage
         self.confirm = confirm
+        self.warn = warn ?? confirm
     }
 
     /// Nothing is asked: the model can be replaced by one with fresher services.
@@ -71,7 +77,7 @@ final class BookmarkActionModel {
         }
         mpStorage.reloadSwitch()
         guard mpStorage.isOn else {
-            confirm(Self.notSyncing)
+            warn(Self.notSyncing)
             return
         }
         await offer(draft)
@@ -102,13 +108,17 @@ final class BookmarkActionModel {
         let changed = await mpStorage.edit(.bookmarks) { document, stamp in try document.addBookmark(bookmark, stamp: stamp) }
         if changed {
             // Local first (GAP-183): the edit stays pending when its write failed; LOT-130's sentence says what follows.
-            confirm(Self.failure(of: mpStorage).map { "Bookmark créé sur cet appareil. \($0)" } ?? "Bookmark créé")
+            if let failure = Self.failure(of: mpStorage) {
+                warn("Bookmark créé sur cet appareil. \(failure)")
+            } else {
+                confirm("Bookmark créé")
+            }
         } else if BookmarkList.contains(bookmark.id, in: mpStorage.document(for: .bookmarks)) {
             confirm("Post déjà dans les bookmarks")
         } else if !mpStorage.isOn {
-            confirm(Self.notSyncing)
+            warn(Self.notSyncing)
         } else {
-            confirm(Self.failure(of: mpStorage) ?? "Erreur à la création du bookmark")
+            warn(Self.failure(of: mpStorage) ?? "Erreur à la création du bookmark")
         }
     }
 
@@ -126,7 +136,7 @@ final class BookmarkActionModel {
         if mpStorage.document(for: .bookmarks) == nil { await mpStorage.resync() }
         // Still nothing read (offline, logged out): the edit would be refused, so no prompt.
         guard mpStorage.document(for: .bookmarks) != nil else {
-            confirm(Self.failure(of: mpStorage) ?? MPStorageSyncModel.message(for: .notLoaded))
+            warn(Self.failure(of: mpStorage) ?? MPStorageSyncModel.message(for: .notLoaded))
             return
         }
         guard !BookmarkList.contains(draft.id, in: mpStorage.document(for: .bookmarks)) else {

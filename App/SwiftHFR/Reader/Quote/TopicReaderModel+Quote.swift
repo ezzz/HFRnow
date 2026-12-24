@@ -37,6 +37,7 @@ extension TopicReaderModel {
             hand(ReplyRequest(quote: release.map { ReplyQuote(text: "", source: .quickReply, release: $0) }))
             return
         }
+        composerLoading = .forumReply
         do throws(QuoteError) {
             if let token = selectionToken(on: page), !(await quoting.selectedNumbers(for: token)).isEmpty {
                 hand(ReplyRequest(quote: try await quoting.selectionQuote(token, answerFormURL: answerURL)))
@@ -52,7 +53,7 @@ extension TopicReaderModel {
     /// time (#1190); the member is told.
     private func hand(_ request: ReplyRequest) {
         guard !suspendsPageInteractions else {
-            showMenuFeedback(Self.replyDropped)
+            showFailure(Self.replyDropped)
             return
         }
         pendingReply = request
@@ -62,7 +63,7 @@ extension TopicReaderModel {
     private func show(_ error: QuoteError, retry: QuoteFailure.Retry) {
         let message = if case .reply = retry { ComposerMessages.reply(error) } else { ComposerMessages.quote(error) }
         guard !suspendsPageInteractions else {
-            showMenuFeedback(message)
+            showFailure(message)
             return
         }
         quoteFailure = QuoteFailure(message: message, retry: retry)
@@ -72,20 +73,20 @@ extension TopicReaderModel {
     /// the member is told: a composer is open or being prepared, or the reader shows another topic or no longer has an answer form.
     func retryQuote(_ retry: QuoteFailure.Retry) async {
         guard composerSlotIsFree else {
-            showMenuFeedback(Self.replyDropped)
+            showFailure(Self.replyDropped)
             return
         }
         switch retry {
         case .quote(let request):
             // A filtered post's quote has its own form, whatever is on screen now.
             guard let quoting, (request.target ?? replyTarget)?.topic == request.topic else {
-                showMenuFeedback(Self.retryUnavailable)
+                showFailure(Self.retryUnavailable)
                 return
             }
             await fetch(request, with: quoting)
         case .reply(let behavior):
             guard quoting != nil, replyTarget != nil else {
-                showMenuFeedback(Self.retryUnavailable)
+                showFailure(Self.retryUnavailable)
                 return
             }
             await requestReply(behavior)
@@ -113,13 +114,14 @@ extension TopicReaderModel {
     }
 
     /// The quote of message `post` of the page on screen, into the page's reply; into the message's own on a filtered post, whose page
-    /// has no answer form. Nil for a continuation copy, a message the page lacks, or without a reply to put it in.
+    /// has no answer form. Nil for a message the page lacks, or without a reply to put it in.
     private func quoteRequest(of post: Int, passage: QuoteRequest.Passage? = nil) -> QuoteRequest? {
-        guard let message = page?.messages.first(where: { !$0.isContinuation && $0.numreponse == post }) else { return nil }
+        guard let page, let index = page.index(of: post) else { return nil }
+        let message = page.messages[index]
         let own = ownReplyTarget(of: message)
         guard let target = replyTarget ?? own else { return nil }
         return QuoteRequest(
-            actions: message.actions, pageURL: message.servedAt ?? page?.pageURL, topic: target.topic, passage: passage,
+            actions: message.actions, pageURL: message.servedAt ?? page.pageURL, topic: target.topic, passage: passage,
             target: replyTarget == nil ? own : nil
         )
     }
@@ -138,6 +140,7 @@ extension TopicReaderModel {
     /// Fetches `request`'s quote and hands it to the composer; a failure offers to run the same request again.
     private func fetch(_ request: QuoteRequest, with quoting: any QuoteOpening) async {
         isLoadingQuote = true
+        composerLoading = .quote
         defer { isLoadingQuote = false }
         do throws(QuoteError) {
             var text = try await quoting.quote(request.actions, servedAt: request.pageURL)
@@ -159,8 +162,9 @@ extension TopicReaderModel {
         }
     }
 
-    /// "Citer ☐/☑": adds the message to the topic's selection or removes it, and returns what to tell the user (nil when
-    /// there is nothing to toggle). The selection is the session's cookie (LOT-042): nothing is requested.
+    /// "Citer ☐/☑": adds the message to the topic's selection or removes it, and returns what VoiceOver says (nil when there is nothing
+    /// to toggle). On screen nothing is said, as legacy (`MessagesView.swift:2126-2135` @ 87fe0d1c, #2051). The selection is the
+    /// session's cookie (LOT-042): nothing is requested.
     func toggleQuoteSelection(_ context: MessageMenuContext) async -> String? {
         guard let quoting, let token = context.actions.quoteSelection else { return nil }
         let selected = await quoting.toggle(token)
@@ -188,14 +192,17 @@ extension TopicReaderModel {
         page?.messages.lazy.compactMap(\.actions.quoteSelection).first
     }
 
-    /// The quote entries of the message menu, for the registry: "Citer" and "Citer ☐/☑" (LOT-086).
-    func quoteHandlers(confirm: @escaping @MainActor (String) -> Void) -> [any MessageActionHandler] {
+    /// The quote entries of the message menu, for the registry: "Citer" and "Citer ☐/☑" (LOT-086). `announce` speaks the
+    /// toggle's result to VoiceOver only.
+    func quoteHandlers(
+        announce: @escaping @MainActor (String) -> Void = { ReaderAccessibility.announce($0) }
+    ) -> [any MessageActionHandler] {
         [
             QuoteActionHandler(canQuote: { [weak self] in self?.canQuote(post: $0) ?? false }, quote: { [weak self] post in
                 await self?.quoteMessage(post: post)
             }),
             QuoteSelectionHandler(canSelect: { [weak self] in self?.canSelectQuotes ?? false }, toggle: { [weak self] context in
-                if let text = await self?.toggleQuoteSelection(context) { confirm(text) }
+                if let text = await self?.toggleQuoteSelection(context) { announce(text) }
             })
         ]
     }

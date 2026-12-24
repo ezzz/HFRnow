@@ -34,6 +34,12 @@ struct ReaderPage: Equatable, Sendable {
     /// The last page HFR's pager prints (LOT-033), nil when unknown. `maxPage` is never under `currentPage`, which comes from the URL
     /// alone and can be past the end, so a page asked for past the end is told from a new one by this value (#1700).
     var pagerMaxPage: Int?
+
+    /// Where message `post` is: the page's own message, or the previous page's last one repeated at the top, whose menus work like the
+    /// others' (#2052). Nil when the page does not hold it.
+    func index(of post: Int) -> Int? {
+        messages.firstIndex { !$0.isContinuation && $0.numreponse == post } ?? messages.firstIndex { $0.numreponse == post }
+    }
 }
 
 /// One message of a `ReaderPage`.

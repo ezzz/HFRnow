@@ -6,7 +6,6 @@
 SwiftHFRTests/ReaderCoverRailHostedTests/theBarsAndThePageStayStillAtTheEnd(layout:move:)  #1570
 SwiftHFRTests/QualityAlertActionModelTests/aDoubleTapOnCreateSendsOneReport()  #1481
 SwiftHFRTests/ConfirmationAutoDismissTests/theCrossClearsItAtOnceAndTheTimerThenChangesNothing()  #1629
-SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue(hue:)  #1629
 SwiftHFRTests/RegularWidthListStyleTests/favorisShowsTheBlockOfCategoriesAndMessages()  #1629
 SwiftHFRTests/AccessibilitySizeRowTests/aMessageRowIsSpokenInTheSameOrderAtEverySize()  #1736
 SwiftHFRTests/ConfirmationAutoDismissTests/aConfirmedReplyClearsItselfOnceTheDelayHasPassed()  #1629

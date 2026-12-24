@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagePopupPromptSheet `:453-530`, the bookmark sheet `:5475-5496`) @ 87fe0d1c.
-// Difference: the sheet closes at once and the reader's banner says how the creation went (the write is local first, GAP-183). GAP-068.
+// Difference: the sheet closes at once and the reader's toast says how the creation went (the write is local first, GAP-183). GAP-068.
 /// The question of « Bookmark » (LOT-132): the title sheet. Nothing shows without a model.
 struct ReaderBookmarkFlow: ViewModifier {
     let bookmarks: BookmarkActionModel?
