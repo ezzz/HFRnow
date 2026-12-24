@@ -203,7 +203,12 @@
   // send no touch, wheel or key event (VoiceOver, status-bar tap).
   let pinY = 0;
   let scheduleReport = () => {};
-  const pinNow = () => { pinned.scrollIntoView({ block: "start" }); pinY = window.scrollY; };
+  // The landing is on the end of the page (`landOnEnd`): the end is what stays on screen while images load.
+  let pinsEnd = false;
+  const pinNow = () => {
+    if (pinsEnd) { window.scrollTo(0, document.documentElement.scrollHeight); } else { pinned.scrollIntoView({ block: "start" }); }
+    pinY = window.scrollY;
+  };
   const releasePin = () => {
     if (pinned === null) { return; }
     pinned = null;
@@ -332,11 +337,23 @@
       const element = document.getElementById("t" + number);
       if (element) {
         afterAgreement(from, () => {
+          pinsEnd = false;
           element.scrollIntoView({ block: "start" });
           if (settled()) { pinned = null; scheduleReport(); } else { pinned = element; pinY = window.scrollY; }
         });
       }
       return element !== null;
+    },
+    // Scrolls to the end of the page and keeps it on screen while the page settles (legacy `scrollToBottom`,
+    // MessagesView.swift:2681-2718 @ 87fe0d1c, #2032). `from` as for `restoreScroll`.
+    landOnEnd: (from) => {
+      afterAgreement(from, () => {
+        pinsEnd = true;
+        pinned = document.documentElement;
+        pinNow();
+        if (settled()) { pinned = null; scheduleReport(); }
+      });
+      return true;
     }
   };
 

@@ -259,14 +259,22 @@ struct TopicReaderQuoteTests {
         #expect(model.pendingReply?.quote == ReplyQuote(text: "", source: .forumReply))
     }
 
-    /// A form that cannot be read opens nothing, under legacy's alert.
-    @Test func aForumReplyWhoseFormFailsOpensNothing() async {
+    /// A form that cannot be read opens nothing, under legacy's alert and its sentences for the reply form, not a citation's.
+    @Test(arguments: [
+        (PostingError.notLoggedIn, "Session expirée. Merci de vous reconnecter."),
+        (.formUnavailable(message: "Sujet verrouillé"), "Impossible de charger le formulaire de réponse."),
+        (.network(.httpStatus(code: 503, url: replyFormURL)), "Erreur serveur (503)."),
+        (.network(.offline), URLError(.notConnectedToInternet).localizedDescription),
+        (.network(.transport(code: URLError.cannotFindHost.rawValue)), URLError(.cannotFindHost).localizedDescription)
+    ])
+    func aForumReplyWhoseFormFailsOpensNothing(_ error: PostingError, _ sentence: String) async {
         let quoter = ScriptedQuoter()
-        quoter.scriptAnswer(.failure(.form(.network(.offline))))
+        quoter.scriptAnswer(.failure(.form(error)))
         let model = await reader(quoter: quoter)
         await model.requestReply(.forum)
         #expect(model.pendingReply == nil)
         #expect(model.quoteFailure?.title == "Réponse impossible")
+        #expect(model.quoteFailure?.message == sentence)
         #expect(model.quoteFailure?.retry == .reply(.forum))
     }
 
