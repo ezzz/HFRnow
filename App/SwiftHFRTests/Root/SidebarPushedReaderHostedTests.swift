@@ -10,7 +10,8 @@ extension SidebarDetailHostedTests {
     private static let rounds = 2...11
 
     /// Follows a link of `reader`, which shows `title`, to page 40, and waits until the push has ended.
-    private func pushLinkedReader(over reader: TopicReaderModel, titled title: String, of topic: TopicID, in window: UIWindow) async throws {
+    private func pushLinkedReader(over reader: TopicReaderModel, titled title: String, of topic: TopicID, in window: UIWindow)
+    async throws {
         let isAlone = await settle(window) { reader.page != nil && stack(topped: title, in: window) == [title] }
         try #require(isAlone, "\(title) is not alone: \(stacks(in: window))")
         reader.follow(ReaderTarget(source: .topic(topic), page: 40))
