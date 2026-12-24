@@ -1158,6 +1158,25 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2037,
+      "reason": "the forum search is legacy's (operator, 2026-12-24; legacy @ 87fe0d1c): a text with a banned word is replaced without a word (ObjCForumSearchWorker.m:150-156), not refused with a warning; the bar has the magnifier (ForumSearchView.swift:135-151) and leaving stops the search (:160-162)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "ne peut pas être recherché|\\bmodel\\.bannedWord\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "un mot interdit",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
     }
   ]
 }

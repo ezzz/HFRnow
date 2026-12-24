@@ -26,7 +26,7 @@ Code in `Sources/HFRClient/Search/`, tests in `Tests/HFRClientTests/Search/`.
 ### `GlobalSearchFlow`
 
 - `search(_:hashCheck:)`: refuses a text holding a banned word, then builds the LOT-041 POST, sends it, reads the waiting page's refresh (`SearchRedirectParser`), GETs that URL and reads the page with `TopicListParser`. Returns `GlobalSearchResult` (`url` served, `page`).
-- **Banned words** (`bannedWords`: `jailbreak`, `cydia`, `pengu`, `apple jb`), matched as substrings of the lower-cased text, as legacy did (`:149-152`): `bannedWord(<word>)` before any request. The query is never replaced (Q-7); the app shows the warning.
+- **Banned words** (`bannedWords`: `jailbreak`, `cydia`, `pengu`, `apple jb`), matched as substrings of the lower-cased text, as legacy did (`:149-152`): `bannedWord(<word>)` before any request. The engine never replaces the query (Q-7); since #2037 (operator, 2026-12-24) the app replaces the text as legacy before calling it, so this refusal is a backstop.
 - **Cookie-less**: the public `init()` sends everything through its own `AnonymousTransport` (no cookie sent, none stored; `R50b` and `R50c` answer `Set-Cookie: p`, which is dropped).
 - **`hash_check`**: the caller passes the account's token when one is logged in, else an empty string, as legacy sent its app-wide value on the same cookie-less request. What HFR does with either on a cookie-less POST is not captured (Pending capture).
 - **The POST never follows a redirect** (`doNotFollow`): it is the only request carrying `hash_check`, and a followed 307 or 308 would resend body and token wherever it points. A 3xx answer is `noResultsPage(.invalidValue("search answer redirect"))`.
@@ -75,7 +75,7 @@ Shown to fail with the behaviour removed (each mutation caught): no banned-word 
 
 - **Results by GET** instead of a second POST of the same body (`ObjCForumSearchWorker.m:211-240`): HFR serves them to a cookie-less GET (`R50b`), and a GET is never a second submission. [CHANGELOG-LEGACY](../CHANGELOG-LEGACY.md) row 43.
 - **Accented text percent-encoded in UTF-8** (`:194-199` left letters raw); done by LOT-041's builder, recorded here as the issue asks. Row 44.
-- **Banned words refuse the search** with a warning instead of searching for a replacement text (`:150-156`, Q-7). Row 45.
+- **Banned words refuse the search** with a warning instead of searching for a replacement text (`:150-156`, Q-7). Row 45. The app no longer reaches it: see #2037 above.
 - **Intra-topic**: only HFR's "aucune réponse" sentence, or a redirect without `Location`, is "no match"; a refused token, an expired session or an unknown page is reported (legacy: any answer without `Location`, `ObjCTopicSearchWorker.m:46-51`). The `Location` is returned only for a forum page of the searched topic (legacy returned any `Location`). Row 46.
 
 ## Learnings

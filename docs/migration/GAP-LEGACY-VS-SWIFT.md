@@ -179,9 +179,9 @@ Visual comparison (mock-ups, not captures): iPhone 16 and 18 Pro Max · iPhone D
 | Id | Feature | Legacy behaviour | Legacy ref | SwiftHFR final | Lot/Feat | Gap | Source | H.1 |
 |---|---|---|---|---|---|---|---|---|
 | GAP-130 | Entry points | "Rechercher sur le forum" in Plus; topic search in the reader menu. | PlusTab.swift:26-28; MessagesView.swift:4710-4716 | Same entries. | LOT-170, LOT-115, LOT-113 | same | port: ezzz Swift layer | a |
-| GAP-131 | Forum search form | Keywords, category, type, scope, period. | ForumSearchView.swift:167-200 | Forum search screen; « Annuler » sits in the results row and there is no toolbar magnifier, and leaving the screen does not cancel a search (LOT-115 spec, intentional differences). A result row is legacy's (`ForumSearchView.swift:288-360` @ 87fe0d1c, #1716) with the lists' text sizes, two title lines, the footer stacked at accessibility sizes and VoiceOver's « Non lu ». | LOT-115, LOT-046 | UX change | new UX: spec | b |
+| GAP-131 | Forum search form | Keywords, category, type, scope, period. | ForumSearchView.swift:167-200 | Forum search screen, with legacy's magnifier in the bar (« Annuler » while it runs) and the search stopped on leaving (#2037). A result row is legacy's (`ForumSearchView.swift:288-360` @ 87fe0d1c, #1716) with the lists' text sizes, two title lines, the footer stacked at accessibility sizes and VoiceOver's « Non lu ». | LOT-115, LOT-046 | UX change | new UX: spec | b |
 | GAP-132 | Search options | All / any / advanced; title / content; since / 5 years / 1 year. | ForumSearchService.swift:11-75 | Same options, field order fixed by the protocol. | LOT-046, LOT-115 | same | port: ezzz Swift layer | a |
-| GAP-133 | Banned words | "jailbreak", "cydia"… silently replace the query. | ObjCForumSearchWorker.m:150-156 | Search refused with a warning. | LOT-046 | UX change | new UX: operator | b·needed |
+| GAP-133 | Banned words | "jailbreak", "cydia"… silently replace the query. | ObjCForumSearchWorker.m:150-156 | As legacy: the same fixed text is searched, nothing said (#2037, operator 2026-12-24; it replaces Q-7 for this point). | LOT-046, #2037 | same | port: ezzz Swift layer | a |
 | GAP-134 | Results paging | Meta-refresh then first / previous / next / last URLs. | ForumSearchService.swift:129-135 | Cookie-less result GETs, paging per LOT-046. | LOT-046, LOT-115 | ported with changes | port: ezzz Swift layer | a |
 | GAP-135 | Search in a topic | Sheet: words, pseudo, filter, from the start. | TopicSearchSheetView.swift:96-141; TopicSearchService.swift:1-45 | No-redirect flow; only HFR's "no answer" is "no result". | LOT-113, LOT-046 | ported with changes | port: ezzz Swift layer | a |
 | GAP-136 | Next results in a topic | "Résultats suivants" at the end of the page. | ObjCTopicToolbarHTMLBuilder.m:12 | « Résultats suivants » as legacy, brought by #491 once its captures are in; LOT-113's sheet does not have it yet. | LOT-113 | same | port: legacy ObjC | a |
@@ -366,13 +366,13 @@ Decisions the UX review (H.1) has to make; each names its rows.
 
 Directive H.1 of [#368](https://github.com/ezzz/HFRnow/issues/368), `cloud/ui-convergence`, 2026-11-01. Four Sonnet agents classified the rows, one per group of screens, with legacy symbols checked at `2440d79`; Opus consolidated them. The per-row class is the `H.1` column above.
 
-### GAP rows of type `ported with changes`, `UX change` or `new` (180)
+### GAP rows of type `ported with changes`, `UX change` or `new` (179)
 
 | H.1 | Rows | Count |
 |---|---|---|
 | a | 004, 005, 007, 020, 021, 022, 023, 026, 027, 032, 033, 035, 037, 038, 040, 050, 053, 054, 055, 064, 067, 071, 080, 081, 082, 087, 090, 096, 098, 100, 111, 115, 116, 119, 134, 135, 144, 145, 151, 160, 164, 165, 170, 182, 183, 186, 201, 216, 220, 221, 228, 230, 595, 1420, 1678, 1682, 1832 | 57 |
 | a·master | 002, 093, 117, 150, 152, 210, 217, 219, 682, 713, 1450 | 11 |
-| b·needed | 024, 036, 056, 058, 070, 089, 133, 181, 192 | 9 |
+| b·needed | 024, 036, 056, 058, 070, 089, 181, 192 | 8 |
 | b·operator | 011, 013, 016, 025, 065, 068, 069, 084, 088, 091, 099, 102, 110, 112, 140, 141, 147, 148, 168, 169, 184, 185, 190, 191, 200, 222, 225, 226, 227, 246, 596, 653, 655, 703, 729, 732, 735, 750, 799, 807, 858, 903, 978, 1035, 1037, 1039, 1058, 1172, 1178, 1207, 1213, 1297, 1374, 1650, 1663, 1680, 1681, 1686, 1711, 1848 | 60 |
 | b | 008, 012, 014, 015, 028, 029, 034, 051, 057, 060, 061, 062, 063, 072, 073, 083, 085, 092, 094, 095, 097, 101, 113, 114, 118, 131, 146, 161, 163, 166, 193, 194, 195, 202, 203, 204, 209, 229, 912, 1073, 1074, 1107, 1831 | 43 |
 

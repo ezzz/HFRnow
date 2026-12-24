@@ -51,7 +51,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Accounts](#accounts) | 12 | 10 | 2 | 0 | 0 |
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 23 | 1 | 0 | 0 |
 | [Lists](#lists) | 38 | 35 | 1 | 2 | 0 |
-| [Forum search](#forum-search) | 13 | 10 | 3 | 0 | 0 |
+| [Forum search](#forum-search) | 13 | 13 | 0 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
 | [Reader](#reader) | 66 | 40 | 20 | 4 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
@@ -59,7 +59,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Composer](#composer) | 59 | 37 | 19 | 3 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 19 | 3 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 37 | 4 | 0 | 0 |
-| **Total** | **333** | **262** | **60** | **9** | **2** |
+| **Total** | **333** | **265** | **57** | **9** | **2** |
 
 ### Issues opened by this gate
 
@@ -285,10 +285,10 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-101 | Form: text field (submit on return), Catégorie picker from cached forums, persisted (recherche_categorie, default 13) | ForumSearchView.swift:105-114, 157-159, 165-180, 436-467 | GAP-131 | Search/ForumSearchView.swift, ForumSearchModel | ported | ForumSearchModelTests.swift: categoriesComeFromTheForumListAndKeepTheChoiceOrFallBackToDiscussions, theChosenCategoryIsKeptBetweenLaunches, theAppleCategoryIsNotOfferedLoggedOutOrToTheReviewAccount |
 | LP-102 | Type (Tous les mots / Au moins un mot / Avancé), Dans (Titre et contenu / Titre / Contenu), Période (Début / 5 ans / 1 an) | ForumSearchView.swift:182-201; ForumSearchService.swift:11-123 | GAP-132 | ForumSearchView form | ported | ForumSearchModelTests.swift: theFormReachesTheQueryWithLegacyDefaults, thePeriodIsAStartDateRelativeToToday (« Dans » is a default picker, not segmented) |
 | LP-103 | « Rechercher » button and keyboard submit; blank query refused | ForumSearchView.swift:72-75, 116-118, 203-208, 273-279 | GAP-131 | ForumSearchView.submit | ported | ForumSearchModelTests.swift: blankTextSendsNothing (#487) |
-| LP-104 | Toolbar magnifier « Lancer la recherche » (turns into « Annuler » while loading) | ForumSearchView.swift:135-151 | GAP-131 | none | intentional difference | LOT-115 spec « Intentional differences »: « Annuler » in the row and bar, no toolbar item; the form button and the return key search. Recorded in GAP-131 by this PR's ledger |
-| LP-105 | Banned words (jailbreak, cydia…) silently replace the query | ObjCForumSearchWorker.m:150-156 | GAP-133 | ForumSearchModel.bannedWord | intentional difference | Refused with a warning (GAP-133); ForumSearchModelTests.swift: aBannedWordIsRefusedWithAWarningAndSendsNothing |
+| LP-104 | Toolbar magnifier « Lancer la recherche » (turns into « Annuler » while loading) | ForumSearchView.swift:135-151 | GAP-131 | ForumSearchToolbarButton | ported | Magnifier « Lancer la recherche », « Annuler » while a search or a page loads (#2037). ForumSearchModelTests/theScreenHasTheMagnifierAndStopsOnLeaving; ForumSearchKeystrokeHostedTests (typing still rebuilds no result) |
+| LP-105 | Banned words (jailbreak, cydia…) silently replace the query | ObjCForumSearchWorker.m:150-156 | GAP-133 | ForumSearchModel.sentText | ported | Legacy's fixed text is searched instead, nothing said (#2037); the engine lower-cases it as every text. ForumSearchModelTests/aTextWithABannedWordIsReplacedWithoutAWord |
 | LP-106 | « Recherche en cours » banner with « Annuler » | ForumSearchView.swift:216-222, 254-259, 362-381, 61-65 | GAP-222 | ForumSearchView resultsSection (inline row + « Annuler ») | ported | Inline row instead of floating glass banner (LOT-115 spec); ContentLoaderTests.swift: cancelStopsTheLoadAndDropsItsResult (model.cancel → loader.cancel); #487 |
-| LP-107 | Leaving the screen cancels the search | ForumSearchView.swift:160-162 | GAP-131 | none (deliberately kept running) | intentional difference | LOT-115 spec: leaving the screen does not cancel the search. Recorded in GAP-131 by this PR's ledger |
+| LP-107 | Leaving the screen cancels the search | ForumSearchView.swift:160-162 | GAP-131 | ForumSearchView `.onDisappear` | ported | Leaving stops the search, a result opened over the list included, as legacy (#2037). ForumSearchModelTests/aCancelledSearchStopsAndKeepsTheRows, /theScreenHasTheMagnifierAndStopsOnLeaving |
 | LP-108 | Results header « N résultats - p.X », « Aucun résultat », error row; light haptic on results | ForumSearchView.swift:37-44, 92, 224-249 | GAP-134 | ForumSearchView.summary, ForumSearchModel | ported | ForumSearchModelTests.swift: noResultKeepsHFRsSentence, aFailedSearchIsReportedAndRetriedAsAWholeSearch; LegacyHapticsTests.swift: resultsArrivingPlayOneLightImpactPerPage; error row adds « Réessayer » |
 | LP-109 | Result row: cleaned title, « Dernier message correspondant » snippet (3 lines), « author - date », « N pages » | ForumSearchView.swift:288-360 | GAP-131 | SearchResultRow, SearchResultLines | ported | SearchResultRowTests: aResultCarriesTheCaptionTheExcerptAndThePageCount, theFooterSaysWhoPostedLastAndWhen, aResultReadOrOpenedReadsAsVisited, openingAResultMarksItsRow (#1716); VoiceOver keeps « Non lu » |
 | LP-110 | Tap result opens topic at the matching message | Common.swift:2728-2733 (globalSearch) | GAP-130 | ForumSearchModel.target, ReaderSlot | ported | ForumSearchModelTests.swift: aResultOpensAtTheMatchingMessage |

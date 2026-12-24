@@ -3,8 +3,8 @@ import HFRNetwork
 import SwiftUI
 
 // Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchView, ForumSearchViewModel) @ 2440d79.
-// Differences: GAP-130..134. A banned word is refused with a warning instead of a silent substitution (Q-7,
-// CHANGELOG-LEGACY 45); the pager follows LOT-046's paths. The result row is `SearchResultRow` (#1716).
+// Differences: GAP-130, 132, 134; the pager follows LOT-046's paths. The result row is `SearchResultRow` (#1716). The magnifier of
+// the bar and the search stopped on leaving are legacy's (`:135-151, 160-162` @ 87fe0d1c, #2037).
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is legacy's glass button row (`PagerToolbar`, #1953); GAP-221.
 // #869, #1691: the super favourite of a result is in its menu (`ForumSearchModel.rowFlags`); no swipe on a result, as legacy (#1904).
@@ -36,6 +36,11 @@ struct ForumSearchView: View {
         .listLook()
         .screenTitle("Recherche", style: .largeThenInline, visibility: titleVisibility)
         .pagerBar(pager, hidden: fieldFocused)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ForumSearchToolbarButton(model: model, submit: submit, cancel: cancel) }
+        }
+        // A result opened over the list stops a page load too, as legacy's `.onDisappear` (`ForumSearchView.swift:160-162` @ 87fe0d1c).
+        .onDisappear(perform: cancel)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
                 TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerSlot.columnID(for: topic.id))
@@ -44,6 +49,7 @@ struct ForumSearchView: View {
             }
         }
         .onChange(of: model.loader.isLoading) { wasLoading, isLoading in
+            if isLoading { cancelledLoad = false } // One left with the screen has no announcement to skip any more.
             // The results land below the focused field: announce them (a search is a wait with no other cue).
             guard wasLoading, !isLoading else { return }
             guard !cancelledLoad else { cancelledLoad = false; return }
@@ -85,7 +91,7 @@ struct ForumSearchView: View {
                 ThemedRows {
                     HStack { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
                         .accessibilityElement(children: .combine)
-                    Button("Annuler") { cancelledLoad = true; model.cancel() }
+                    Button("Annuler", action: cancel)
                 }
             }
         } else if let error = loader.error {
@@ -128,10 +134,33 @@ struct ForumSearchView: View {
         fieldFocused = false
         Task { await model.search() }
     }
+
+    private func cancel() {
+        guard model.loader.isLoading else { return }
+        cancelledLoad = true
+        model.cancel()
+    }
 }
 
-/// The form of the search (#1510): its own view, so the text and what derives from it (the banned word notice, the
-/// submit button's state) are read here and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
+/// The bar's button: a magnifier that starts the search, « Annuler » while it runs (`ForumSearchView.swift:135-151` @ 87fe0d1c). Its own
+/// view, as the form: it reads the text, so a keystroke must not rebuild the results (#1510).
+private struct ForumSearchToolbarButton: View {
+    let model: ForumSearchModel
+    let submit: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        if model.loader.isLoading {
+            Button("Annuler", action: cancel)
+        } else {
+            Button("Lancer la recherche", systemImage: "magnifyingglass", action: submit)
+                .disabled(!model.canSubmit)
+        }
+    }
+}
+
+/// The form of the search (#1510): its own view, so the text and what derives from it (the submit button's state) are read here
+/// and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
 private struct ForumSearchFormSection: View {
     @Bindable var model: ForumSearchModel
     var fieldFocused: FocusState<Bool>.Binding
@@ -146,12 +175,6 @@ private struct ForumSearchFormSection: View {
                     .submitLabel(.search)
                     .focused(fieldFocused)
                     .onSubmit(submit)
-                if let word = model.bannedWord {
-                    StatusLabel(
-                        text: "Le mot « \(word) » ne peut pas être recherché.", symbol: "exclamationmark.triangle.fill", tint: .orange
-                    )
-                        .font(.footnote)
-                }
                 if !model.categories.isEmpty {
                     Picker("Catégorie", selection: $model.category) {
                         ForEach(model.categories) { Text($0.title).tag($0.id) }
