@@ -167,7 +167,7 @@ struct TopicReaderView: View {
                   let swipe = PageSwipe.of(
                       translation: value.translation, predictedEnd: value.predictedEndTranslation,
                       page: page.currentPage, maxPage: page.maxPage,
-                      startedInHorizontalScroller: controller?.touchStartedInScroller ?? false
+                      contentOwnsDrag: controller?.contentOwnsDrag ?? false
                   )
             else { return }
             Task { await model.swipe(swipe) }

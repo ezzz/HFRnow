@@ -43,6 +43,10 @@ extension ReaderWebController {
         if let smiley = ReaderSmileyTap.checked(code: code, src: src) { events.smiley(smiley, token) }
     }
 
+    /// A drag now belongs to what is under the finger, not to the page swipe: a block that scrolls sideways (#672), a text
+    /// selection (#534).
+    var contentOwnsDrag: Bool { touchStartedInScroller || isSelectingText }
+
     /// `reader.js` says whether the page's end is on screen (#820); the page gets no answer.
     func pageEndReported(_ atEnd: Bool, token: Int) -> Any? {
         events.pageEnd(atEnd, token)

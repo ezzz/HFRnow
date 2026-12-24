@@ -35,6 +35,7 @@ final class ReaderWebController: NSObject {
     /// The last touch started inside a block that scrolls sideways (#672): the page swipe ignores its drag. Reset by the next
     /// touch (legacy) and by a new document, so the first swipe after a page change works.
     private(set) var touchStartedInScroller = false
+    private(set) var isSelectingText = false // a text of the page is selected (#534): the page swipe ignores every drag, as legacy
     var ignoresPageTaps = false // a composer is open over the page (#653): it scrolls, its taps (`isTapAction`) do nothing
     /// What the link menu does outside the web view (`ReaderWebController+LinkMenu`); tests replace it.
     var linkMenuEnvironment = ReaderLinkMenu.Environment.live
@@ -168,7 +169,7 @@ final class ReaderWebController: NSObject {
         resetWatch.stop()
         self.document = document
         readyToken = nil
-        touchStartedInScroller = false
+        (touchStartedInScroller, isSelectingText) = (false, false)
         reloadedAfterFailure = false
         imageRequests.removeAll()
         consented.removeAll()
@@ -226,12 +227,13 @@ final class ReaderWebController: NSObject {
         return handle(decoded.message, in: document)
     }
 
-    /// What the page says of itself: its end on screen (#820), whether the last touch began in a sideways block (#672), and its
-    /// pictures loaded (#2030).
+    /// What the page says of itself: its end on screen (#820), whether the last touch began in a sideways block (#672), whether a
+    /// text is selected (#534), and its pictures loaded (#2030).
     private func flagReported(_ message: ReaderBridgeMessage, token: Int) -> Any? {
         switch message {
         case .edge(let atBottom): return pageEndReported(atBottom, token: token)
         case .scroller(let inside): touchStartedInScroller = inside
+        case .selecting(let active): isSelectingText = active
         case .loaded: events.loaded(token)
         default: break
         }
@@ -253,7 +255,7 @@ final class ReaderWebController: NSObject {
         case .position(let post):
             positionReported(post, token: document.token)
             return nil
-        case .edge, .scroller, .loaded: return flagReported(message, token: document.token)
+        case .edge, .scroller, .selecting, .loaded: return flagReported(message, token: document.token)
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
