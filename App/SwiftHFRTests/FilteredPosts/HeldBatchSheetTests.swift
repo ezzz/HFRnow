@@ -49,6 +49,26 @@ struct HeldBatchSheetTests {
         #expect(await actions.form.reasons == ["Insulte"])
     }
 
+    /// The sheet swiped away during the send: the send goes on, and the batch still waits for HFR's sentence.
+    @Test func anAlertSwipedAwayDuringItsSendHoldsTheBatch() async throws {
+        let column = try await HeldBatchColumn.make()
+        let actions = try install(on: column.reader)
+        await actions.alerts.start(alertContext())
+        let sheet = try #require(actions.alerts.composer)
+        sheet.reason = "Insulte"
+        let sending = Task { await sheet.send() }
+        #expect(await eventually { await actions.form.isHolding })
+        actions.alerts.composer = nil // the swipe-down
+        await column.finishRun()
+        #expect(await column.isHeld())
+        #expect(!actions.alerts.isIdle)
+        await actions.form.release()
+        await sending.value
+        #expect(actions.alerts.isIdle)
+        #expect(await column.opened())
+        #expect(column.model.readerSlot.model?.menuFeedback == "Votre alerte a été envoyée")
+    }
+
     /// An alert that may have left says so in an alert of its own, which the member reads first.
     @Test func theAlertsFailureIsReadBeforeTheBatchOpens() async throws {
         let column = try await HeldBatchColumn.make()

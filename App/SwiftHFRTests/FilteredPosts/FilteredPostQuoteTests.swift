@@ -51,7 +51,7 @@ struct FilteredPostQuoteTests {
         let text = composer.text
         #expect(text.contains("[quotemsg=301,1,900001]"))
         await composer.send()
-        #expect(composer.closeReason == nil && composer.errorMessage != nil && composer.text == text)
+        #expect(composer.closeReason == nil && composer.toast?.isSuccess == false && composer.text == text)
         #expect(poster.calls.map(\.formURL) == [quoteLink(301)], "never sent again by itself")
     }
 

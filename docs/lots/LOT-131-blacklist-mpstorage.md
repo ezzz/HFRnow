@@ -1,6 +1,6 @@
 # LOT-131 — Blacklist sync with MPStorage
 
-- **Module:** App (`MPStorage/`: `BlocklistSyncPlan`, `BlocklistChangeLog`, `BlocklistSyncModel`, `BlocklistSyncQuestions`; hooks in `MPStorageSyncModel`, `PseudoListManager`, `AppEnvironment`, `RootModel`, `RootNavigationView`, `UserProfileView`)
+- **Module:** App (`MPStorage/`: `BlocklistSyncPlan`, `BlocklistChangeLog`, `BlocklistSyncModel`; hooks in `MPStorageSyncModel`, `PseudoListManager`, `AppEnvironment`, `RootModel`, `RootNavigationView`, `UserProfileView`)
 - **Difficulty / model:** medium (Opus 5.5 author → Fable 5.2 reviewer)
 - **Issue:** [#221](https://github.com/ezzz/HFRnow/issues/221)
 - **Depends on:** LOT-130 (`MPStorageSyncModel`: state record, `writeConsent`, `edit`, `document(for:)`), LOT-061/072 (`PseudoListStore`, `PseudoNormalizer`), LOT-118 (`PseudoListManager`: the editors, the menu entries, the profile buttons), LOT-062 (`addBlocklistEntry`, `removeBlocklistEntry`, merge), all done.
@@ -20,7 +20,7 @@
 ## Legacy counterpart (app lots)
 - `App/SwiftHFR/MPStorage/BlocklistSyncModel.swift`: `Classes/BlackList.m (addToBlackList:andSave:, removeFromBlackList:andSave:)` and `Classes/MPStorage.m (updateBlackList:, addBlackListSynchronous:, removeBlackListSynchronous:)` @ `87fe0d1c`, GAP-182.
 - `App/SwiftHFR/MPStorage/BlocklistSyncPlan.swift`: `Classes/MPStorage.m (updateBlackList:)` @ `87fe0d1c`, GAP-182.
-- `App/SwiftHFR/MPStorage/BlocklistSyncQuestions.swift`: `Classes/MPStorage.m (initOrResetMP:fromView:, the creation alert)` @ `87fe0d1c`, GAP-182.
+- `App/SwiftHFR/MPStorage/MPStorageAlerts.swift`: `Classes/MPStorage.m (initOrResetMP:fromView:, the creation alert)` @ `87fe0d1c`, GAP-182.
 
 ## UX evolutions (app lots)
 - **GAP-182** (`a`, ported with changes): local first, merged at each sync, never emptied by an empty remote list; the device's own entries are written to the document.
