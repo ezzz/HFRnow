@@ -1,5 +1,9 @@
 # LOT-135 — Moderator alert screen
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** « Annuler » and the swipe-down close the sheet at once. Any
+> failure, an alert HFR did not confirm included, is « Alerte impossible » with legacy's sentence over the sheet, which keeps the
+> reason; the app never sends it again by itself. The mail question answers « Non » / « Oui ».
+
 - **Module:** App
 - **Difficulty / model:** easy (Opus 5.5 → Fable)
 - **Issue:** ezzz/HFRnow#225

@@ -102,7 +102,7 @@ struct TopicListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
+        .listScreenFooter()
         .pagerBar(Self.isPagerShown(for: model.showsRows ? loader.value : nil, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }

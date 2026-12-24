@@ -28,7 +28,7 @@ struct ComposerHapticsTests {
         let recorder = HapticRecorder()
         let model = await model(.failure(.network(.offline)), recorder)
         await model.send()
-        #expect(model.errorMessage != nil)
+        #expect(model.toast?.isSuccess == false)
         #expect(recorder.played == [.notification(.error), .impact(.rigid)])
     }
 
@@ -36,7 +36,7 @@ struct ComposerHapticsTests {
         let recorder = HapticRecorder()
         let model = await model(.failure(.unconfirmed(.transport(.timedOut))), recorder)
         await model.send()
-        #expect(model.mayHavePosted)
+        #expect(model.toast?.isSuccess == false)
         #expect(recorder.played == [.notification(.error), .impact(.rigid)])
     }
 

@@ -47,7 +47,7 @@ struct ReaderImageFetcher: Sendable {
     /// the next host. The page's own images (nil) carry none (LOT-071 R3).
     ///
     /// `hostFilter` (the GIF panel, LOT-155) is asked about the URL and about every redirect hop: a hop it refuses stops there, so a
-    /// CDN that redirects elsewhere is never followed off the host the member accepted in notice N1.
+    /// CDN that redirects elsewhere is never followed off the host the member chose.
     func image(
         at url: URL, allowsThirdParty: Bool, hostTable: ImageHostTable? = nil, hostFilter: (@Sendable (URL) -> Bool)? = nil
     ) async throws(Failure) -> (data: Data, mimeType: String) {

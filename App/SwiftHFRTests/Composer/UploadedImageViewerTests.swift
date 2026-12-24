@@ -5,10 +5,10 @@ import HFRModels
 import Testing
 import UIKit
 
-/// #1869: the history's swipe says what it does, and a thumbnail opens its image full size from the upload host only (legacy
-/// `AnswerView.swift:2933-2935, 2989-3002` @ 87fe0d1c).
+/// #1869: a thumbnail of the history opens its image full size from the upload host only (legacy `AnswerView.swift:2933-2935,
+/// 2989-3002` @ 87fe0d1c).
 @MainActor
-struct UploadHistoryActionsTests {
+struct UploadedImageViewerTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func image(mini: Bool = true) -> RehostedImage {
@@ -16,18 +16,6 @@ struct UploadHistoryActionsTests {
             fullURL: URL(string: "https://img.example/images/a.jpg") ?? URL(fileURLWithPath: "/"),
             miniURL: mini ? URL(string: "https://img.example/mini/a.jpg") : nil, uploadedAt: start
         )
-    }
-
-    @Test func theSwipeButtonSaysOnlyTheListEntryGoes() {
-        #expect(UploadHistoryActions.removeTitle == "Retirer de la liste")
-        #expect(UploadHistoryActions.removeTitle != "Retirer" && UploadHistoryActions.removeTitle != "Supprimer")
-        #expect(UploadHistoryActions.removeAccessibilityLabel.contains("reste en ligne"))
-    }
-
-    @Test func removalSaysTheImageStaysOnline() {
-        #expect(UploadHistoryActions.removalDialogTitle == "Retirer de la liste ?")
-        #expect(ImageUploadModel.removalMessage.contains("reste en ligne"))
-        #expect(ImageUploadModel.removedNotice.contains("reste en ligne"))
     }
 
     @Test func aThumbnailOpensItsImageFullSizeFromTheHostedURL() {

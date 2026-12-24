@@ -147,22 +147,12 @@
  {
   "id": 34,
   "section": "UX",
-  "summary": "Réponse : le brouillon est enregistré pendant la frappe (par sujet et par compte) et survit à un kill ; fermer demande garder / supprimer, le glissement vers le bas ne perd plus le texte."
- },
- {
-  "id": 35,
-  "section": "UX",
-  "summary": "Réponse : un échec garde toujours le texte et dit si le message a pu partir ; « peut-être posté » invite à vérifier le sujet au lieu de renvoyer."
+  "summary": "Réponse : le brouillon est enregistré pendant la frappe (par sujet et par compte) et survit à un kill."
  },
  {
   "id": 36,
   "section": "UX",
   "summary": "Réponse : les emoji hors BMP sont refusés avant l'envoi avec la liste (HFR coupait le message au premier)."
- },
- {
-  "id": 37,
-  "section": "UX",
-  "summary": "Après une réponse, le lecteur ouvre la dernière page du sujet sur le dernier message, où que l'on lise (legacy : rechargement seulement si la dernière page était affichée)."
  },
  {
   "id": 38,
@@ -245,11 +235,6 @@
   "summary": "Mode compact : appliqué aux listes de sujets, favoris, drapeaux et MP, avec titre sur deux lignes, une seule ligne d'infos en MP et marqueurs plus petits ; le legacy ne serrait que les favoris et les réglages."
  },
  {
-  "id": 56,
-  "section": "UX",
-  "summary": "Messages privés : nouveau MP avec destinataire modifiable et brouillon (sujet compris) par destinataire ; après l'envoi confirmé, la liste se recharge et ouvre la conversation créée si un seul fil porte ce sujet ; la réponse dans une conversation ouvre sa dernière page sans jamais demander une page au-delà."
- },
- {
   "id": 58,
   "section": "T",
   "summary": "Stockage MP : une écriture fusionne avec la copie relue juste avant (plus d'écrasement des modifications d'un autre appareil), est relue après envoi, et n'est réussie que sur la phrase de confirmation de HFR ; l'enregistrement asynchrone n'est plus toujours signalé en échec ; le document est lu dans le formulaire d'édition (texte stocké) et le fil n'est créé qu'après une recherche complète."
@@ -267,7 +252,7 @@
  {
   "id": 61,
   "section": "T",
-  "summary": "Nouveau sujet : le brouillon (sujet et texte) est gardé par forum et par compte au lieu d'un texte global perdu au relancement ; la liste des sous-catégories se charge sans bloquer la saisie ; un échec dit si le sujet a pu être créé et n'est jamais renvoyé tout seul."
+  "summary": "Nouveau sujet : le brouillon (sujet et texte) est gardé par forum et par compte au lieu d'un texte global perdu au relancement ; la liste des sous-catégories se charge sans bloquer la saisie."
  },
  {
   "id": 62,
@@ -282,7 +267,7 @@
  {
   "id": 64,
   "section": "T",
-  "summary": "Envoi d'image dans le compositeur : les métadonnées de la photo (position GPS, EXIF) ne sont plus envoyées à l'hébergeur (réencodage ImageIO sans métadonnées) ; un avis explique la première fois qui reçoit l'image et qu'elle devient publique, et rien ne part avant son acceptation ; une réponse perdue n'est jamais renvoyée toute seule."
+  "summary": "Envoi d'image dans le compositeur : les métadonnées de la photo (position GPS, EXIF) ne sont plus envoyées à l'hébergeur (réencodage ImageIO sans métadonnées) ; une réponse perdue n'est jamais renvoyée toute seule."
  },
  {
   "id": 65,
@@ -338,11 +323,6 @@
   "id": 76,
   "section": "UX",
   "summary": "Recherche de smileys : une saisie de moins de 3 caractères explique pourquoi rien n'est envoyé ; une recherche en échec (réseau, réponse illisible) le dit au lieu d'afficher « Aucun smiley trouvé » ; un smiley servi deux fois par HFR n'est listé qu'une fois."
- },
- {
-  "id": 77,
-  "section": "UX",
-  "summary": "Citation multiple : le bouton « + » (Réponse rapide comme « Répondre comme le forum ») reprend les messages sélectionnés, dans l'ordre du sujet. Le legacy ne les reprenait qu'en mode forum, et rien n'était fusionné avec le brouillon. Les citations sont ajoutées au brouillon après une ligne vide, jamais deux fois."
  },
  {
   "id": 78,
@@ -402,7 +382,7 @@
  {
   "id": 90,
   "section": "UX",
-  "summary": "GIF Giphy : un avis (service tiers, seuls les mots recherchés sont envoyés, le GIF choisi est publié par son adresse) avant la première recherche, et rien n'est contacté avant ; recherche par l'API REST de Giphy (plus de SDK fermé, clé injectée : sans clé le bouton « GIF » disparaît) ; les GIF hors du CDN de Giphy ne sont ni affichés ni insérés ; pas d'onglet « récents »."
+  "summary": "GIF Giphy : recherche par l'API REST de Giphy (plus de SDK fermé, clé injectée : sans clé le bouton « GIF » disparaît) ; les GIF hors du CDN de Giphy ne sont ni affichés ni insérés ; pas d'onglet « récents »."
  },
  {
   "id": 91,
@@ -437,7 +417,7 @@
  {
   "id": 598,
   "section": "UX",
-  "summary": "Composer : la barre de mise en forme suit la densité et la taille du texte (cellules de 48 pt, 40 pt en mode compact, multipliées par l'échelle de texte) ; [url] sans sélection propose les deux formes, [url=…][/url] (curseur entre les balises) et [url]…[/url], quand le presse-papiers contient un texte non vide pas encore utilisé (sinon les balises vides [url][/url] sont insérées sans choix) ; le bouton d'envoi d'image du haut a son icône (photo.badge.plus), distincte de la balise [img]."
+  "summary": "Composer : la barre de mise en forme suit la densité et la taille du texte (cellules de 48 pt, 40 pt en mode compact, multipliées par l'échelle de texte) ; le bouton d'envoi d'image du haut a son icône (photo.badge.plus), distincte de la balise [img]."
  },
  {
   "id": 604,
@@ -488,11 +468,6 @@
   "id": 718,
   "section": "UX",
   "summary": "Crédits : les liens vers les sujets [TU] Super HFR+ et bêta s'ouvrent dans l'app (lecteur), par identifiants, et non dans Safari."
- },
- {
-  "id": 719,
-  "section": "T",
-  "summary": "Alerte modérateur : une alerte que HFR n'a pas confirmée (réponse inattendue, coupure après l'envoi) ferme la feuille avec « Alerte non confirmée » et n'est jamais renvoyée ; le legacy gardait la feuille ouverte avec le motif, prête à renvoyer."
  },
  {
   "id": 719,
@@ -640,26 +615,6 @@
   "summary": "Notifications : l'autorisation n'est plus demandée au premier lancement, avant toute connexion, mais quand un compte devient actif (connexion, compte restauré ou changé), une seule fois."
  },
  {
-  "id": 1260,
-  "section": "UX",
-  "summary": "« Vider » (brouillons archivés) demande confirmation avant de supprimer tous les brouillons du topic."
- },
- {
-  "id": 1261,
-  "section": "UX",
-  "summary": "Les alertes « Supprimer ce message ? » et « Alerter les modérateurs par email ? » nomment l’action sur leurs boutons (Annuler / Supprimer, Annuler / Préparer l’email) au lieu de Non / Oui."
- },
- {
-  "id": 1263,
-  "section": "UX",
-  "summary": "« Alerte Modération », « Créer un sondage » et les feuilles de titre AQ et Bookmark : le texte saisi n'est plus perdu sans prévenir ; tant qu'un texte est tapé ou que le sondage a changé, le glissement vers le bas ne ferme plus la feuille et « Annuler » demande « Abandonner » ou « Continuer la saisie », comme l'éditeur de réponse."
- },
- {
-  "id": 1265,
-  "section": "UX",
-  "summary": "La question « Utiliser le presse-papiers ? » du composer propose des boutons nommés (Coller le lien, Insérer…) et un vrai « Annuler » qui n'insère rien, au lieu de Non / Oui dont le bouton d'annulation insérait la balise."
- },
- {
   "id": 1268,
   "section": "T",
   "summary": "Le compteur « Message cité N fois » ouvre les messages qui citent celui-ci (page quote_only=1) dans un lecteur de l'app ; la bulle est légèrement remontée, avec une zone de toucher de 44 pt."
@@ -678,11 +633,6 @@
   "id": 1303,
   "section": "UX",
   "summary": "Déconnecté, les menus d'auteur et la fiche profil proposent « Connectez-vous pour bloquer », qui ouvre la connexion, au lieu de « Blacklist » qui affichait un succès sans rien enregistrer."
- },
- {
-  "id": 1333,
-  "section": "UX",
-  "summary": "Les alertes disent ce qui a échoué ou ce qu'on demande (« Ajout impossible », « Activer le stockage MP ? ») au lieu de « Erreur » et « Stockage MP »."
  },
  {
   "id": 1342,

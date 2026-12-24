@@ -22,14 +22,14 @@ struct ReplyTarget: Hashable, Sendable {
     static func draftContext(of topic: TopicID) -> DraftContext { .reply(topic: topic, page: 1) }
 }
 
-// Port of HFRswift/Swift/MessagesView.swift:4208-4224 (openPrivateMessageComposer) and Classes/QuoteMessageViewController.m:254-256,
-// 306-330 (the "À :" field filled with the form's `dest`) @ 21173e77. Differences: the recipient stays editable (legacy Swift showed
-// it read-only); drafts are kept (legacy Swift: `composerPersistsDraft = false`).
-/// A new private message (LOT-128): the new-MP composer's link and the recipient it names.
+// Port of HFRswift/Swift/MessagesView.swift:4308-4323 (openPrivateMessageComposer) @ 87fe0d1c. Differences: the recipient is the link's
+// `dest`, which HFR's form also shows (`R45b`), instead of the message's author.
+/// A new private message (LOT-128): the new-MP composer's link and the recipient it names. No draft, as legacy
+/// (`composerPersistsDraft = false`, #2034).
 struct NewMessageTarget: Hashable, Sendable {
-    /// The new-MP composer (`/message.php?…cat=prive…&dest=<pseudo>`, `R45b`; the MP list's `md_btn_new_topic`, `R13a`).
+    /// The new-MP composer (`/message.php?…cat=prive…&dest=<pseudo>`, `R45b`).
     let formURL: URL
-    /// The link's `dest` value, empty when it names nobody (the MP list's button, `R13a`). HFR fills the form's `dest`
+    /// The link's `dest` value, empty when it names nobody. HFR fills the form's `dest`
     /// with it (`R45b`: `dest=user1` gives `value="user1"`), so the composer starts with it.
     let recipient: String
 
@@ -40,10 +40,6 @@ struct NewMessageTarget: Hashable, Sendable {
         formURL = link
         recipient = HFRURL.queryValue(named: "dest", in: link.absoluteString) ?? ""
     }
-
-    /// One draft per recipient named by the link and account (LOT-063 `privateMessage`): the subject and the text are
-    /// kept, a recipient typed in the composer is not (a draft has no recipient field).
-    var draftContext: DraftContext { .privateMessage(recipient: recipient) }
 }
 
 // Port of HFRswift/Swift/MainWindow.swift:745-757,812-835 (the "+" button and the `AnswerView(requiresSubject:requiresSubcategory:)` sheet)
@@ -101,11 +97,11 @@ enum ComposerTarget: Hashable, Sendable {
         }
     }
 
-    /// The draft this composer restores and saves.
-    var draftContext: DraftContext {
+    /// The draft this composer restores and saves; nil for a new private message, which keeps none.
+    var draftContext: DraftContext? {
         switch self {
         case .reply(let target): target.draftContext
-        case .newPrivateMessage(let target): target.draftContext
+        case .newPrivateMessage: nil
         case .newTopic(let target): target.draftContext
         case .edit(let target): target.draftContext
         }
@@ -257,7 +253,7 @@ struct ComposerServices: Sendable {
     var smileySearchHistory: SmileySearchHistoryStore = liveSmileySearchHistory
     /// The image panel's services (LOT-102): built with the struct, nothing is read or written until the panel is used.
     var imageUpload: ImageUploadServices = .live()
-    /// The GIF panel's services (LOT-155): built with the struct, nothing is contacted until the panel is opened and N1 accepted.
+    /// The GIF panel's services (LOT-155): built with the struct, nothing is contacted until the panel is opened.
     var gif: GifServices = .live()
     /// Places the legacy reply draft the import left pending for a topic (LOT-158); nil in tests that do not need it.
     var legacyDrafts: LegacyDraftResolver?

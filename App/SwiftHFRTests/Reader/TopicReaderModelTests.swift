@@ -245,8 +245,9 @@ struct TopicReaderModelTests {
         #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 2, servedPage: served))
         await reader.refresh()
         #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 2, servedPage: served))
-        await reader.showLatestPost()
-        #expect(pages.requests.last?.page == 6)
+        await reader.goToPage(5)
+        await reader.reloadAfterReply(nearPageEnd: false)
+        #expect(pages.requests.map(\.page) == [1, 2, 2, 5, 5])
         #expect(pages.requests.last?.servedPage == served)
     }
 

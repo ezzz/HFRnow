@@ -21,7 +21,7 @@ struct AppIconPickerRow: View {
         }
         .disabled(!model.isAvailable)
         .alert(
-            AlertTitles.iconChangeFailed,
+            AlertTitles.error,
             isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
         ) {
             Button("OK", role: .cancel) {}

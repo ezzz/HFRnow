@@ -1,11 +1,11 @@
-/// The composer's text fields, in the order a new private message visits them.
+/// The composer's text fields, in the order they are visited.
 enum ComposerField: Hashable {
-    case recipient, subject, text
+    case subject, text
 }
 
 /// When the formatting bar may act, and where focus goes after it did (#599).
 ///
-/// Every bar action edits the text: while the recipient or subject field has focus, a tap would insert into a text the member
+/// Every bar action edits the text: while the subject field has focus, a tap would insert into a text the member
 /// is not looking at and move focus (and the keyboard, whose height differs between fields) to the editor. So the bar is off
 /// while another field has focus and on otherwise. "No field" stays on, as before #599, so a reply whose keyboard went away
 /// (a sheet took focus and closed without inserting) keeps a working bar: a tap brings focus back to the text.
@@ -14,7 +14,7 @@ enum ComposerBarFocus {
     static func allowsBar(focused: ComposerField?) -> Bool {
         switch focused {
         case .text, nil: true
-        case .recipient, .subject: false
+        case .subject: false
         }
     }
 

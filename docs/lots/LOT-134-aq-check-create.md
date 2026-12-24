@@ -1,5 +1,8 @@
 # LOT-134 — AQ check and creation from a message
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** « Annuler » and the swipe-down close the title sheet at once; the sheet has
+> legacy's words (« Alerte Qualitay », « Ajoutez un titre »).
+
 - **Module:** App
 - **Difficulty / model:** easy · Sonnet → Opus (author → reviewer, orchestrator's assignment; `docs/LOTS.md` says Opus → Fable)
 - **Issue:** [#224](https://github.com/ezzz/HFRnow/issues/224). Depends on [LOT-055](LOT-055-aq-client.md) (AQ client),

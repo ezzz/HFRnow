@@ -96,14 +96,6 @@ final class TopicListModel: PagedList {
 
     /// Page of the last load that was asked for; a retry after a failure goes back to it.
     private(set) var requestedPage = 1
-    /// HFR's confirmation of the topic just created (LOT-089), shown above the list until hidden.
-    private(set) var sentConfirmation: String? {
-        didSet { confirmationDidChange() }
-    }
-
-    /// Clears a success confirmation by itself after `ConfirmationAutoDismiss.delay` (#864).
-    let confirmationTimer = ConfirmationAutoDismiss()
-
     /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists.
     let favorites: FavoritesOptionsModel?
     /// The super-favourites of the current account, in every list (#869): on a forum list they offer the menu and VoiceOver
@@ -126,10 +118,6 @@ final class TopicListModel: PagedList {
     var removingFlags: Set<TopicSummary.ID> = []
     /// Why the last row action did not end as asked, in French; the row stays as it was.
     var actionFailure: String?
-    /// Which row action `actionFailure` is about: its alert's title and « Réessayer » follow it.
-    var actionFailureKind = RowActionFailure.flagRemoval
-    /// The row whose removal failed with nothing sent and may work if sent again: the failure offers « Réessayer » (#1056).
-    var retryableRemoval: TopicSummary?
 
     /// The Tous / Favoris / Suivis / Lus choice shared by the lists that offer it; nil where there is none.
     let topicFilter: TopicFilterModel?
@@ -205,31 +193,11 @@ final class TopicListModel: PagedList {
         return NewTopicTarget(path: content.newTopicPath, forum: content.categoryID)
     }
 
-    /// The new-topic sheet closed. After HFR's confirmation (it refreshes to the category list and names no topic, `W40`, so
-    /// the new topic is not opened) page 1 is reloaded, where it appears. After an
-    /// unconfirmed send page 1 is reloaded too, so the user sees whether it went. Closing with or without the draft changes
-    /// nothing.
+    /// The new-topic sheet closed. After a confirmed send page 1 is reloaded, where the topic appears, and the list says nothing
+    /// more: the composer showed « Hooray » (`MainWindow.swift:914-917` @ 87fe0d1c, #2032). Any other close changes nothing.
     func newTopicDidClose(_ reason: ReplyComposerModel.CloseReason) async {
-        switch reason {
-        case .sent(let result):
-            sentConfirmation = result.message
-            await load(page: 1)
-        case .checkTopic:
-            await load(page: 1)
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            break
-        }
-    }
-
-    /// Hides the confirmation of the topic just created.
-    func clearSentConfirmation() {
-        sentConfirmation = nil
-    }
-
-    /// A shown confirmation is a success HFR confirmed: it goes by itself; the cross is the other way (#864).
-    private func confirmationDidChange() {
-        guard sentConfirmation != nil else { return confirmationTimer.cancel() }
-        confirmationTimer.arm { [weak self] in self?.clearSentConfirmation() }
+        guard case .sent = reason else { return }
+        await load(page: 1)
     }
 
     /// In-place changes of the session so far, and the one the page on screen was loaded under (#1195).

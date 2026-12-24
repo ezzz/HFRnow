@@ -89,7 +89,7 @@ final class ModeratorAlertModel {
     /// One preparation at a time, never while a sheet is open (legacy `isPreparingModerationAlert`).
     private func prepare(link: URL, with alerter: any ModeratorAlerting) async {
         guard progress == nil, composer == nil else { return }
-        progress = "Chargement de l’alerte…"
+        progress = "Chargement de l'alerte..."
         defer { progress = nil }
         do throws(ModeratorAlertError) {
             switch try await alerter.prepare(link: link) {
@@ -97,21 +97,17 @@ final class ModeratorAlertModel {
                 let sentence = message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 confirm(sentence.isEmpty ? "Alerte déjà envoyée." : sentence)
             case .form(let alert):
-                composer = ModeratorAlertComposerModel(alert: alert) { [weak self] outcome in self?.composerDidFinish(outcome) }
+                composer = ModeratorAlertComposerModel(alert: alert) { [weak self] sentence in self?.composerDidFinish(sentence) }
             }
         } catch {
-            failure = Failure(title: "Alerte impossible", message: ModeratorAlertMessages.prepare(error))
+            failure = Failure(title: "Alerte impossible", message: ModeratorAlertMessages.failure(error))
         }
     }
 
-    /// The sheet ended: it closes, and the reader says how.
-    private func composerDidFinish(_ outcome: ModeratorAlertComposerModel.Outcome) {
+    /// HFR confirmed: the sheet closes and the reader shows its sentence.
+    private func composerDidFinish(_ sentence: String) {
         composer = nil
-        switch outcome {
-        case .sent(let sentence): confirm(sentence)
-        case .closed(let message): failure = Failure(title: "Alerte impossible", message: message)
-        case .unconfirmed(let message): failure = Failure(title: "Alerte non confirmée", message: message)
-        }
+        confirm(sentence)
     }
 }
 

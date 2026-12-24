@@ -1,23 +1,17 @@
 import Foundation
 import HFRNetwork
-import HFRStorage
 import Observation
 
 // Port of HFRswift/Swift/AnswerView.swift (GiphyPanel, GiphyViewController delegate :2294-2340) @ 2440d79 (GAP-089). Differences: our own
-// panel over Giphy's REST API instead of the closed SDK (LOT-098), the first-use notice N1 (LOT-071) before any request, no "recents".
-/// State of the GIF panel of the composer (LOT-155): the notice, trending or search results, the page being loaded and the
+// panel over Giphy's REST API instead of the closed SDK (LOT-098), no "recents".
+/// State of the GIF panel of the composer (LOT-155): trending or search results, the page being loaded and the
 /// choice. The panel only produces a snippet: inserting it at the caret is the composer's.
-///
-/// Nothing is requested before the notice N1 was accepted: `start`, `submitSearch` and `loadMore` all stop at that gate.
 @MainActor
 @Observable
 final class GifPickerModel: Identifiable {
-    /// Settings key of the first-use notice N1 (LOT-071): accepted once per device.
-    nonisolated static let noticeKey = "giphy_notice_accepted"
-
     /// What the grid shows.
     enum Phase: Equatable {
-        /// Nothing asked yet (notice pending).
+        /// Nothing asked yet.
         case idle
         /// The first page is on its way.
         case loading
@@ -56,37 +50,14 @@ final class GifPickerModel: Identifiable {
     /// This build can search (a key was injected).
     var isAvailable: Bool { services.isAvailable }
 
-    /// The notice N1 was accepted on this device.
-    var isNoticeAccepted: Bool { services.settings.rawValue(forKey: Self.noticeKey) == .bool(true) }
-
-    /// The notice is on screen: available, not yet accepted.
-    var isAskingNotice: Bool { isAvailable && !isNoticeAccepted }
-
-    /// The text of notice N1: who runs the host, what is sent, what becomes public (LOT-071 T5).
-    var noticeMessage: String {
-        let host = services.hostName.map { "le service Giphy (\($0))" } ?? "le service Giphy"
-        return "La recherche de GIF passe par \(host), exploité par la société Giphy, un tiers qui n'est ni HFR ni cette application. "
-            + "Seuls vos mots de recherche sont envoyés, sans votre pseudo ni vos cookies. "
-            + "Le GIF choisi est publié par son adresse : chaque lecteur du message le chargera depuis ce service. "
-            + "Les conditions du service s'appliquent."
-    }
-
-    /// Opens the panel: loads trending when the notice was already accepted, else waits for it. Never contacts anyone before.
+    /// Opens the panel: loads trending, once.
     func start() async {
-        guard phase == .idle, isAvailable, isNoticeAccepted else { return }
-        await reload(query: nil)
-    }
-
-    /// The member accepted N1: it is remembered, then trending loads.
-    func acceptNotice() async {
-        guard isAskingNotice else { return }
-        services.settings.setRawValue(.bool(true), forKey: Self.noticeKey)
+        guard phase == .idle, isAvailable else { return }
         await reload(query: nil)
     }
 
     /// Submits the search field: an empty text goes back to trending.
     func submitSearch() async {
-        guard isNoticeAccepted else { return }
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         await reload(query: text.isEmpty ? nil : text)
     }
@@ -105,7 +76,7 @@ final class GifPickerModel: Identifiable {
 
     /// Loads the next page; a failure keeps the list and sets `moreFailed`.
     func loadMore() async {
-        guard phase == .loaded, !isLoadingMore, isNoticeAccepted, hasMore, let client = services.client else { return }
+        guard phase == .loaded, !isLoadingMore, hasMore, let client = services.client else { return }
         let (stamp, text, offset) = (generation, activeQuery, nextOffset)
         isLoadingMore = true
         moreFailed = false
@@ -141,7 +112,7 @@ final class GifPickerModel: Identifiable {
     }
 
     private func reload(query text: String?) async {
-        guard isNoticeAccepted, let client = services.client else { return }
+        guard let client = services.client else { return }
         generation += 1
         let stamp = generation
         activeQuery = text

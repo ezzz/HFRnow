@@ -1,5 +1,8 @@
 # LOT-089 — New topic composer
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A confirmed topic shows « Hooray » in the composer, then the
+> list reloads page 1 with no banner; a failure is legacy's toast ("Voir les sujets" is gone).
+
 - **Module:** App (`App/SwiftHFR/Composer/`, entry point in `App/SwiftHFR/Navigation/TopicListView.swift`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
 - **Issue:** [#181](https://github.com/ezzz/HFRnow/issues/181) (post-MVP, legacy parity)

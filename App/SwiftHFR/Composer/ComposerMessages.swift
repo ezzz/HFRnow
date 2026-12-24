@@ -1,67 +1,42 @@
 import HFRClient
 import HFRNetwork
 
-/// User-facing texts of the composer (French). Each one says whether anything was posted and what to do next; HFR's own
-/// sentence is shown when it gave one (a refusal, a missing form). Never the user's text, a token or a cookie.
+/// User-facing texts of the composer (French): legacy's sentences for a failed send, and what to do next for the rest. HFR's own
+/// sentence is shown when it gave one. Never the user's text, a token or a cookie.
 enum ComposerMessages {
-    /// What to tell the user about a failed reply, or a failed new private message, new topic or edit when the flag is set.
-    /// The text is always kept in the composer and its draft.
-    static func message(for error: PostingError, newMessage: Bool = false, newTopic: Bool = false, edit: Bool = false) -> String {
-        if edit, let text = editMessage(for: error) { return text }
-        if let text = pollMessage(for: error) { return text }
-        return sharedMessage(for: error, newMessage: newMessage, newTopic: newTopic, edit: edit)
-    }
-
-    private static func sharedMessage(for error: PostingError, newMessage: Bool, newTopic: Bool, edit: Bool) -> String {
-        let what = newTopic ? "le sujet" : newMessage ? "le message" : edit ? "la modification" : "la réponse"
+    /// Legacy's sentence for a failed send, whatever was being written (`AnswerView.postMessage`, `AnswerView.swift:1518-1525`;
+    /// `ReplyPostingError`, `ReplyService.swift:10-47` @ 87fe0d1c, #2032). A send HFR did not confirm says what legacy says of
+    /// the answer it got: HFR's own sentence, the server's error, or « Ooops ».
+    static func sendFailure(_ error: PostingError) -> String {
         switch error {
-        case .formUnavailable(let message):
-            return message ?? unavailable(newMessage: newMessage, newTopic: newTopic)
-        case .notLoggedIn:
-            return WriteFailureText.sessionExpired(then: "renvoyez \(what)")
-        case .sessionChanged:
-            return "Le compte connecté a changé depuis l’ouverture du formulaire : rien n’a été envoyé. Renvoyez \(what)."
-        case .rejected(let message):
-            return message ?? "Le forum a refusé \(what) : rien n’a été envoyé. Réessayez."
-        case .unconfirmed(let uncertainty):
-            return unconfirmed(uncertainty, newMessage: newMessage, newTopic: newTopic)
-        case .network(let error):
-            return network(error)
+        case .notLoggedIn, .sessionChanged:
+            "Session expirée. Merci de vous reconnecter."
+        case .rejected(let message), .unconfirmed(.unrecognizedAnswer(let message)), .unconfirmed(.unexpectedConfirmation(let message)):
+            message.flatMap { $0.isEmpty ? nil : $0 } ?? "Le serveur a refusé le message."
+        case .network(let failure), .unconfirmed(.transport(let failure)):
+            sendNetworkFailure(failure)
+        case .pollNotOffered:
+            "Ce formulaire ne permet plus de créer un sondage sur ce sujet."
+        case .invalidPoll:
+            "Sondage invalide"
         case .emptyInput, .lineBreak, .tooLong:
-            return field(error)
+            field(error)
         case .unsupportedCharacters(_, let characters):
-            return unsupported(characters)
-        case .unknownSubcategory where newTopic || edit:
-            return "Le forum n’offre plus cette sous-catégorie : choisissez-la à nouveau. Rien n’a été envoyé."
-        case .invalidFormURL, .missingAction, .unsupportedForm, .formMismatch, .unknownSubcategory, .subjectNotEditable,
-             .optionNotOffered, .deleteNotOffered, .wholeTopicDeletionNotConfirmed, .pollNotOffered, .invalidPoll:
-            return unsupportedForm(newMessage: newMessage, newTopic: newTopic)
+            unsupported(characters)
+        case .unknownSubcategory:
+            "Le forum n’offre plus cette sous-catégorie : choisissez-la à nouveau."
+        case .invalidFormURL, .formUnavailable, .missingAction, .unsupportedForm, .formMismatch, .subjectNotEditable,
+             .optionNotOffered, .deleteNotOffered, .wholeTopicDeletionNotConfirmed:
+            "Impossible de charger le formulaire de réponse."
         }
     }
 
-    /// The texts of a poll that could not be sent (LOT-100); nil for any other error.
-    private static func pollMessage(for error: PostingError) -> String? {
+    /// The request failed: legacy reads the status itself, and any `URLError` is « Ooops ».
+    private static func sendNetworkFailure(_ error: NetworkError) -> String {
         switch error {
-        case .pollNotOffered: pollNotOffered
-        case .invalidPoll(let problem): "Sondage invalide : " + poll(problem) + " Rien n’a été envoyé."
-        default: nil
-        }
-    }
-
-    /// The texts of an edit that differ from a reply's; nil when the shared one fits.
-    private static func editMessage(for error: PostingError) -> String? {
-        switch error {
-        case .formUnavailable(nil):
-            "Le forum ne propose plus de modifier ce message. Rien n’a été envoyé."
-        case .invalidFormURL, .missingAction, .unsupportedForm, .formMismatch, .subjectNotEditable, .optionNotOffered, .deleteNotOffered,
-             .wholeTopicDeletionNotConfirmed:
-            "Le formulaire de modification du forum n’est pas pris en charge : rien n’a été envoyé. "
-                + "Actualisez le sujet puis réessayez."
-        case .unconfirmed(let uncertainty):
-            "Le forum n’a pas confirmé la modification : votre message a peut-être été modifié. "
-                + "Vérifiez le sujet avant de renvoyer ; le texte est gardé." + answer(of: uncertainty)
-        default:
-            nil
+        case .httpStatus(let code, _): "Erreur serveur (\(code))."
+        case .invalidResponse: "Réponse serveur invalide."
+        case .offline, .timedOut, .cancelled, .invalidRequest, .transport, .unscripted: "Ooops"
         }
     }
 
@@ -130,23 +105,9 @@ enum ComposerMessages {
         }
     }
 
-    /// HFR served no composer and said nothing: what the user can expect.
-    private static func unavailable(newMessage: Bool, newTopic: Bool) -> String {
-        if newTopic { return "Le forum ne propose pas de créer un sujet ici. Rien n’a été envoyé." }
-        if newMessage { return "Le forum ne propose pas d’écrire ce message privé. Rien n’a été envoyé." }
-        return "Le forum ne propose pas de répondre à ce sujet (sujet fermé ?). Rien n’a été envoyé."
-    }
-
-    /// The composer's form has a shape the engine refuses.
-    private static func unsupportedForm(newMessage: Bool, newTopic: Bool) -> String {
-        if newTopic {
-            return "Le formulaire de nouveau sujet du forum n’est pas pris en charge : rien n’a été envoyé. Réessayez plus tard."
-        }
-        if newMessage {
-            return "Le formulaire de message privé du forum n’est pas pris en charge : rien n’a été envoyé. Réessayez plus tard."
-        }
-        return "Le formulaire de réponse du forum n’est pas pris en charge : rien n’a été envoyé. Actualisez le sujet puis réessayez."
-    }
+    /// The new-topic form has a shape the engine refuses.
+    private static let unsupportedTopicForm = "Le formulaire de nouveau sujet du forum n’est pas pris en charge : rien n’a été envoyé. "
+        + "Réessayez plus tard."
 
     /// The new-topic form could not be read for its sub-categories; nothing is lost, the topic can still be sent.
     static func subcategoriesUnavailable(_ error: PostingError) -> String {
@@ -156,7 +117,7 @@ enum ComposerMessages {
         case .formUnavailable(let message?):
             message
         case .formUnavailable, .formMismatch, .invalidFormURL, .missingAction, .unsupportedForm:
-            unsupportedForm(newMessage: false, newTopic: true)
+            unsupportedTopicForm
         default:
             "La liste des sous-catégories n’a pas pu être chargée : le forum appliquera son choix par défaut. Vous pouvez réessayer."
         }
@@ -168,9 +129,9 @@ enum ComposerMessages {
         case .emptyInput(.text): "Le message est vide."
         case .emptyInput(.subject): "Indiquez un sujet avant d’envoyer."
         case .emptyInput(.recipient): "Indiquez le pseudo du destinataire avant d’envoyer."
-        case .lineBreak(let input): "\(name(of: input)) doit tenir sur une ligne : rien n’a été envoyé."
+        case .lineBreak(let input): "\(name(of: input)) doit tenir sur une ligne."
         case .tooLong(let input, let maximum):
-            "\(name(of: input)) dépasse \(maximum) caractères : raccourcissez-le. Rien n’a été envoyé."
+            "\(name(of: input)) dépasse \(maximum) caractères : raccourcissez-le."
         default: "Rien n’a été envoyé."
         }
     }
@@ -182,14 +143,6 @@ enum ComposerMessages {
         case .recipient: "Le destinataire"
         }
     }
-
-    /// The form no longer adds a poll (legacy `ReplyPostingError.pollCreationUnavailable`, `ReplyService.swift:42-43` @ 87fe0d1c).
-    static let pollNotOffered = "Ce formulaire ne permet plus de créer un sondage sur ce sujet. Rien n’a été envoyé : retirez le sondage, "
-        + "ou créez-le en modifiant le premier message du sujet."
-
-    /// The form fetched at send does not serve a poll field as expected: every retry would fail the same way while the poll is set.
-    static let pollUnsupportedForm = "Le formulaire du forum ne prend pas en charge ce sondage : rien n’a été envoyé. "
-        + "Retirez le sondage pour envoyer la modification."
 
     /// What stops a poll from being sent: legacy's sentences (`TopicPollDraft.swift:16-30` @ 87fe0d1c), plus the one-line and
     /// character rules of the other fields.
@@ -212,22 +165,7 @@ enum ComposerMessages {
     /// (decision Q-3, `W12`), so they are refused before anything is sent.
     static func unsupported(_ characters: [Character]) -> String {
         let list = characters.map(String.init).joined(separator: " ")
-        return "Le forum ne peut pas enregistrer ces caractères et couperait le message au premier : \(list). "
-            + "Retirez-les puis envoyez."
-    }
-
-    /// The write may have been posted: the user checks the topic, or the private messages, before sending again (never
-    /// resent on its own).
-    private static func unconfirmed(_ uncertainty: PostingUncertainty, newMessage: Bool, newTopic: Bool = false) -> String {
-        let base = newTopic
-            ? "Le forum n’a pas confirmé l’envoi : votre sujet a peut-être été créé. "
-                + "Vérifiez la liste des sujets avant de renvoyer ; le texte est gardé."
-            : newMessage
-            ? "Le forum n’a pas confirmé l’envoi : votre message a peut-être été envoyé. "
-                + "Vérifiez vos messages privés avant de renvoyer ; le texte est gardé."
-            : "Le forum n’a pas confirmé l’envoi : votre réponse a peut-être été postée. "
-                + "Vérifiez le sujet avant de renvoyer ; le texte est gardé."
-        return base + answer(of: uncertainty)
+        return "Le forum ne peut pas enregistrer ces caractères : \(list)."
     }
 
     /// HFR's own sentence when it gave one.

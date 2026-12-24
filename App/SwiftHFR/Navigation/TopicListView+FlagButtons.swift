@@ -94,22 +94,17 @@ struct TopicFlagButtons {
     }
 }
 
-/// The alert of a failed row action (removal, addition, super-favourite save), with « Réessayer » when nothing was sent.
+/// The alert of a failed row action, legacy's: « Action impossible », why, « OK » (`Favorites.swift:906-920`,
+/// `MainWindow.swift:939-953` @ 87fe0d1c, #2033).
 struct RowActionFailureAlert: ViewModifier {
     let model: TopicListModel
 
     func body(content: Content) -> some View {
         content.alert(
-            model.actionFailureTitle,
-            isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.clearActionFailure() } })
+            AlertTitles.actionFailed,
+            isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.actionFailure = nil } })
         ) {
-            // The row is captured here: the alert clears the model's state before a button's action runs (LOT-087).
-            if let topic = model.retryableRemoval {
-                Button("Réessayer") { Task { await model.removeFlag(topic) } }
-                Button("Annuler", role: .cancel) {}
-            } else {
-                Button("OK", role: .cancel) {}
-            }
+            Button("OK", role: .cancel) {}
         } message: {
             Text(model.actionFailure ?? "")
         }

@@ -1,5 +1,12 @@
 # LOT-128 — New MP and MP reply composer
 
+> **Replaced in part by [#2034](https://github.com/ezzz/HFRnow/issues/2034) (operator, 2026-12-24: as legacy).** The Messages list
+> has no « Nouveau message » button: a new MP starts from a message or a profile. The recipient is read-only, no draft is kept, the
+> reader says « Message privé envoyé » and nothing is reloaded. Differences D1, D2 and D4 below are gone.
+
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A reply in a conversation reloads as in a topic; an
+> unconfirmed MP shows legacy's toast and keeps the sheet ("Voir les messages" and `.checkTopic` are gone).
+
 - **Module:** App (`App/SwiftHFR/Composer/`, `App/SwiftHFR/Messages/`, latest post in `App/SwiftHFR/Reader/`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
 - **Issue:** [#219](https://github.com/ezzz/HFRnow/issues/219)

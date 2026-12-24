@@ -117,22 +117,20 @@ struct AuthorActionHandlerTests {
     }
 }
 
-/// What the reader says after the MP composer of the author menu closes.
-struct PrivateMessageFeedbackTests {
-    @Test func sentShowsHFRsSentenceOrTheLegacyOne() {
-        #expect(PrivateMessageFeedback.text(for: .sent(newMessageConfirmed)) == "Votre message a été posté avec succès !")
-        var blank = newMessageConfirmed
-        blank.message = "  "
-        #expect(PrivateMessageFeedback.text(for: .sent(blank)) == "Message privé envoyé")
-    }
-
-    @Test func anUnconfirmedSendAsksToCheckTheMPs() {
-        #expect(PrivateMessageFeedback.text(for: .checkTopic)?.contains("vérifiez vos MP") == true)
-    }
-
-    @Test func closingWithoutSendingSaysNothing() {
+/// What the reader says after the MP composer of the author menu or of the profile closes (`MessagesView.swift:3063-3070, 5179-5192` @
+/// 87fe0d1c, #2034).
+@MainActor
+struct PrivateMessageClosedTests {
+    @Test func aConfirmedMessageShowsLegacysToastAndLeavesThePageAlone() async {
+        let pages = FakeTopicPages { target in readerPage(page: target.page) }
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), title: "", source: pages)
+        await reader.onAppear()
         for reason in [ReplyComposerModel.CloseReason.keptDraft, .discardedDraft, .closedWithoutSaving] {
-            #expect(PrivateMessageFeedback.text(for: reason) == nil)
+            reader.privateMessageDidClose(reason)
+            #expect(reader.replyConfirmation == nil)
         }
+        reader.privateMessageDidClose(.sent(newMessageConfirmed))
+        #expect(reader.replyConfirmation == "Message privé envoyé")
+        #expect(pages.requests.count == 1)
     }
 }

@@ -88,23 +88,7 @@ extension TopicListModel {
             rowActionSerial += 1
             removedFlags[topic.id] = rowActionSerial
         case .failed(let reason):
-            fail(.flagRemoval, reason)
-        case .retryable(let reason):
-            fail(.flagRemoval, reason)
-            retryableRemoval = topic
+            actionFailure = reason
         }
-    }
-
-    /// Shows `reason` as the failure of `kind`; the « Réessayer » of another action is dropped (#869 review).
-    func fail(_ kind: RowActionFailure, _ reason: String) {
-        if kind != .flagRemoval { retryableRemoval = nil }
-        actionFailureKind = kind
-        actionFailure = reason
-    }
-
-    /// Hides the failure once read.
-    func clearActionFailure() {
-        actionFailure = nil
-        retryableRemoval = nil
     }
 }

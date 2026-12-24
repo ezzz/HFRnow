@@ -59,7 +59,7 @@ struct PseudoListEditorView: View {
             ToolbarItem(placement: .topBarTrailing) { EditButton().disabled(model.pseudos.isEmpty) }
         }
         .task { await model.load() }
-        .alert(model.errorTitle, isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert(AlertTitles.error, isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")

@@ -44,7 +44,7 @@ struct MessageRowActionAlerts: ViewModifier {
                 Text("La conversation sera effacée du forum.")
             }
             .alert(
-                AlertTitles.messageActionFailed,
+                AlertTitles.actionFailed,
                 isPresented: Binding(get: { model.rowActionFailure != nil }, set: { if !$0 { model.rowActionFailure = nil } })
             ) {
                 Button("OK", role: .cancel) {}

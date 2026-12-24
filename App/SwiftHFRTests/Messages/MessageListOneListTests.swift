@@ -41,15 +41,4 @@ struct MessageListOneListTests {
         await model.perform(.next)
         #expect(source.requests == [1, 2, 3])
     }
-
-    @Test func aSentMessageReloadsPageOneAndOpensItsThread() async {
-        let source = FakePrivateMessages()
-        source.handler = { page in pageOf([messageThread(1, group: true), messageThread(5)], page: page, last: 4) }
-        let model = MessageListModel(source: source, isLoggedIn: { true })
-        await model.onAppear()
-        await model.newMessageDidClose(.sent(newMessageConfirmed), subject: "Sujet 5")
-        #expect(source.requests == [1, 1])
-        #expect(model.selected?.summary.topicID?.topic == 5)
-        #expect(model.visibleThreads.contains { $0.id == model.selected?.id })
-    }
 }

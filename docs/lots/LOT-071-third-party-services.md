@@ -1,5 +1,8 @@
 # LOT-071 — Third-party services: inventory, data sent, notices, configuration
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** The first-use notice N1 before the first image upload and the
+> first GIF search is gone: legacy has none. What is sent, and to whom, does not change.
+
 - **Module:** docs
 - **Difficulty / model:** easy · Opus → Fable (author → reviewer)
 - **Issue:** [#95](https://github.com/ezzz/HFRnow/issues/95); old [francoisgn/ios-app_SwiftHFR#91](https://github.com/francoisgn/ios-app_SwiftHFR/issues/91) (frozen history)

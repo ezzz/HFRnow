@@ -1,5 +1,10 @@
 # LOT-101 — Archived drafts (M4)
 
+> **[#2033](https://github.com/ezzz/HFRnow/issues/2033):** « Vider » empties the archive at once, as legacy.
+
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** Difference 4 below is gone: a quote or a forum reply
+> archives a different non-empty draft before it takes its place (`ReplyComposerModel.replaceDraft`).
+
 - **Module:** App (storage in LOT-063's draft store)
 - **Difficulty / model:** easy (Sonnet → Opus)
 - **Issue:** [#192](https://github.com/ezzz/HFRnow/issues/192) · **Milestone:** M4, backport of legacy evolution (operator, 2026-11-09, [#655](https://github.com/ezzz/HFRnow/issues/655))

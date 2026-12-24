@@ -1,12 +1,13 @@
 import Foundation
 import HFRClient
 import HFRModels
+import HFRStorage
 
 /// A request to open the reply composer, with what to put in it.
 struct ReplyRequest: Equatable, Identifiable, Sendable {
     /// Unique per request, so two quotes of the same text are two requests.
     let id = UUID()
-    /// Quote blocks to merge into the topic's draft; nil opens the draft as it is.
+    /// What takes the topic's draft's place; nil opens the draft as it is.
     var quote: ReplyQuote?
 }
 
@@ -14,35 +15,33 @@ struct ReplyRequest: Equatable, Identifiable, Sendable {
 // @ 21173e7 (`master`; the "+" modes and the selection menu are newer than 2440d79) and HFRswift/Swift/ReplyService.swift:767-841
 // @ 2440d79. Differences: docs/lots/LOT-086-quote-composer.md.
 /// Quoting from the reader (LOT-086): "Citer", the multi-quote toggle, a quote of the text selection, and what the reply
-/// button carries. The reader only asks its screen to open the composer (`pendingReply`); the draft, the merge and the
+/// button carries. The reader only asks its screen to open the composer (`pendingReply`); the draft, its replacement and the
 /// release of the selection after a confirmed send are the composer's.
 extension TopicReaderModel {
-    /// The reply button: opens the composer on the topic's draft, with the multi-quote selection merged into it when the topic
-    /// has one (`quick` and `forum` alike while they can be fetched). Without a selection, or when the quotes cannot be fetched, the
-    /// composer still opens, so a failed quote never blocks a reply; the message says what was not added.
-    ///
-    /// Except where legacy fetches HFR's form first (`openForumReplyComposer`, `MessagesView.swift:4252-4262` @ 87fe0d1c: `forum`, and
-    /// the « … » menu, `:5587-5589`): a failed fetch opens nothing and offers « Réessayer » (#1722).
+    /// The reply button and the « … » menu's « Répondre », each as legacy:
+    /// - `quick` opens the composer on the topic's draft as it is, with nothing fetched (`openQuickReplyComposer`,
+    ///   `MessagesView.swift:4657-4669` @ 87fe0d1c): the messages selected for a multi-quote are not added;
+    /// - `forum` fetches HFR's form first (`openForumReplyComposer`, `:4252-4262`): what it holds, the selected messages' quotes or
+    ///   nothing, takes the draft's place (#2032). A failed fetch opens nothing and offers « Réessayer » (#1722).
     func requestReply(_ behavior: ReplyButtonBehavior = .quick) async {
         guard composerSlotIsFree, replyTarget != nil else { return }
         // Busy before the first await: a second tap meanwhile must not start a second fetch, nor "Editer" a second composer.
         isLoadingQuote = true
         defer { isLoadingQuote = false }
-        guard let quoting, let page, let answerURL = page.answerURL, let token = selectionToken(on: page),
-              !(await quoting.selectedNumbers(for: token)).isEmpty else {
-            hand(ReplyRequest())
+        guard behavior == .forum, let quoting, let page, let answerURL = page.answerURL else {
+            // The draft may quote messages that are still selected: they are released once it is posted.
+            let release = await currentRelease()
+            hand(ReplyRequest(quote: release.map { ReplyQuote(text: "", source: .quickReply, release: $0) }))
             return
         }
         do throws(QuoteError) {
-            hand(ReplyRequest(quote: try await quoting.selectionQuote(token, answerFormURL: answerURL)))
-        } catch {
-            guard behavior == .quick else {
-                show(error, retry: .reply(behavior))
-                return
+            if let token = selectionToken(on: page), !(await quoting.selectedNumbers(for: token)).isEmpty {
+                hand(ReplyRequest(quote: try await quoting.selectionQuote(token, answerFormURL: answerURL)))
+            } else {
+                hand(ReplyRequest(quote: ReplyQuote(text: try await quoting.answerPrefill(formURL: answerURL), source: .forumReply)))
             }
-            showMenuFeedback(ComposerMessages.quote(error))
-            // Still opens, carrying the selection: a draft that quotes it releases it once posted.
-            hand(ReplyRequest(quote: ReplyQuote(text: "", release: await currentRelease())))
+        } catch {
+            show(error, retry: .reply(behavior))
         }
     }
 
@@ -93,7 +92,7 @@ extension TopicReaderModel {
     /// Said when a composer opened while the reply was being prepared (#1190).
     static let replyDropped = "Réponse abandonnée : un autre message est en cours d’écriture."
 
-    /// "Citer": the message's own quote, merged into the draft. A failure opens nothing, says why and offers « Réessayer ».
+    /// "Citer": the message's own quote, in the draft's place. A failure opens nothing, says why and offers « Réessayer ».
     func quoteMessage(post: Int) async {
         guard composerSlotIsFree, let quoting, let target = replyTarget, let actions = actions(of: post) else { return }
         await fetch(QuoteRequest(actions: actions, pageURL: page?.pageURL, topic: target.topic), with: quoting)

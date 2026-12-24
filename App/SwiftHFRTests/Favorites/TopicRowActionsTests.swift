@@ -185,7 +185,7 @@ struct TopicRowActionsTests {
         #expect(model.hasFlag(topic))
         #expect(model.actionFailure == TopicFlagActions.reason(for: error))
         #expect(writer.removed.count == 1)
-        model.clearActionFailure()
+        model.actionFailure = nil
         #expect(model.actionFailure == nil)
     }
 
@@ -304,52 +304,22 @@ extension TopicRowActionsTests {
         #expect(Set((expired + unconfirmed).map(TopicFlagActions.session)).count == expired.count + unconfirmed.count)
     }
 
-    /// #1056: a removal refused by an unconfirmed session check (nothing sent) offers « Réessayer », and the retry sends it.
-    @Test func anUnconfirmedSessionCheckOffersARetryThatSendsAgain() async {
-        let writer = FakeFlagWriter()
-        let attempts = AttemptCounter()
-        writer.removeHandler = { (topic) async throws(TopicFlagError) -> TopicFlagResult in
-            if await attempts.next() == 1 { throw .sessionNotConfirmed(.unconfirmed(.identityNotConfirmed)) }
-            return confirmed(.removeFavoriteFromList, topic, "Drapeaux effacés avec succès")
-        }
-        let topic = flaggedTopic(1)
-        let (model, _) = await favoritesList([topic], writer: writer)
-        await model.removeFlag(topic)
-        #expect(model.retryableRemoval == topic)
-        #expect(model.actionFailure == TopicFlagActions.session(.unconfirmed(.identityNotConfirmed)))
-        await model.removeFlag(topic)
-        #expect(titles(model).isEmpty)
-        #expect(writer.removed.count == 2)
-        model.clearActionFailure()
-        #expect(model.retryableRemoval == nil)
-    }
-
-    /// #1200 P2: a login landing between the check and the write sent nothing, and may not land again: « Réessayer ».
-    @Test func aSessionThatChangedDuringTheCheckOffersARetry() async {
-        let writer = FakeFlagWriter()
-        writer.removeHandler = { (_) async throws(TopicFlagError) -> TopicFlagResult in throw .sessionChanged }
-        let topic = flaggedTopic(1)
-        let (model, _) = await favoritesList([topic], writer: writer)
-        await model.removeFlag(topic)
-        #expect(model.retryableRemoval == topic)
-        #expect(model.actionFailure == TopicFlagActions.session(.unconfirmed(.sessionChanged)))
-    }
-
-    /// A write that may have left, an expired session or HFR's refusal is never offered again from the alert (#1056).
+    /// A failed removal says why and sends nothing more, as legacy's alert (`Favorites.swift:906-920` @ 87fe0d1c, #2033); swiping again
+    /// is the member's own second try.
     @Test(arguments: [
-        TopicFlagError.unconfirmed(.unrecognizedAnswer(message: nil)),
-        TopicFlagError.sessionNotConfirmed(.expired(.credentialsRefused)),
-        TopicFlagError.rejected(message: "Refusé"),
-        TopicFlagError.missingToken
+        TopicFlagError.sessionNotConfirmed(.unconfirmed(.identityNotConfirmed)), .sessionChanged,
+        .unconfirmed(.unrecognizedAnswer(message: nil)), .sessionNotConfirmed(.expired(.credentialsRefused)),
+        .rejected(message: "Refusé"), .missingToken
     ])
-    func onlyANothingSentFailureThatMayPassOffersARetry(error: TopicFlagError) async {
+    func aFailedRemovalSaysWhyAndIsNotSentAgain(error: TopicFlagError) async {
         let writer = FakeFlagWriter()
         writer.removeHandler = { (_) async throws(TopicFlagError) -> TopicFlagResult in throw error }
         let topic = flaggedTopic(1)
         let (model, _) = await favoritesList([topic], writer: writer)
         await model.removeFlag(topic)
-        #expect(model.actionFailure != nil)
-        #expect(model.retryableRemoval == nil)
+        #expect(model.actionFailure == TopicFlagActions.reason(for: error))
+        #expect(writer.removed.count == 1)
+        #expect(titles(model).count == 1)
     }
 }
 
@@ -374,17 +344,6 @@ actor AsyncGate {
 actor CallCounter {
     private(set) var count = 0
 
-    func next() -> Int {
-        count += 1
-        return count
-    }
-}
-
-/// Counts a fake's calls across tasks.
-actor AttemptCounter {
-    private var count = 0
-
-    /// The 1-based number of this call.
     func next() -> Int {
         count += 1
         return count

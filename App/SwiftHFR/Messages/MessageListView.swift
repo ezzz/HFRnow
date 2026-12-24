@@ -12,12 +12,10 @@ import SwiftUI
 // (`refreshToolbarPlacement`, GAP-713).
 // #1309: failure and empty are legacy's rows of the list (`MPListView.swift:595-602`, `ListStateRow`), no full-screen state.
 /// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
-/// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
+/// Its toolbar has « Actualiser » only, as legacy's (`MPListView.swift:668-700` @ 87fe0d1c, #2034): a new MP starts from a message or a
+/// profile (`AuthorMenuFlow`).
 struct MessageListView: View {
     let model: MessageListModel
-    /// The current account's composer; nil when logged out, which hides "Nouveau message".
-    let composer: ComposerServices?
-    @State private var newMessage: ReplyComposerModel?
     @State private var titleVisibility = TitleVisibility()
     /// The row whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
@@ -70,20 +68,6 @@ struct MessageListView: View {
                     Task { await model.refreshFromToolbar() }
                 }
             }
-            if let composer, let target = model.newMessageTarget {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        newMessage = ReplyComposerModel(composing: .newPrivateMessage(target), services: composer)
-                    } label: {
-                        Label("Nouveau message", systemImage: "square.and.pencil")
-                    }
-                }
-            }
-        }
-        .sheet(item: $newMessage) { composer in
-            ReplyComposerView(model: composer) { reason in
-                Task { await model.newMessageDidClose(reason, subject: composer.subject) }
-            }
         }
         .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
             // The prompt's row is a summary: its conversation is the one the page lists.
@@ -96,7 +80,7 @@ struct MessageListView: View {
         // Separate from the list's load, which never waits for MPStorage (LOT-130): the flags appear when the copy is read.
         .task { await model.mpStorage?.start() }
         .alert(
-            AlertTitles.markUnreadFailed,
+            AlertTitles.actionFailed,
             isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.actionFailure = nil } })
         ) {
             Button("OK", role: .cancel) {}

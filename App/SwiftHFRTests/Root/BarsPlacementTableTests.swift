@@ -5,10 +5,10 @@ import SwiftUI
 import Testing
 
 /// #1549: every placement that depends on « where are the bars » in one table, per display and orientation: the reader's controls
-/// (`ReaderBottomBar.placement`), the thumb actions, the account button and the reader's
-/// composer. It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests`
-/// stay): it is the one place where the placements are read side by side, so two of them disagreeing is a line to read, not a
-/// finding for the next device check. The rows marked `DISAGREE` stay as they are, by the operator's decision (2026-12-08, #1549).
+/// (`ReaderBottomBar.placement`), the thumb actions and the account button; the reader's composer is full screen on every one of
+/// them (#2032). It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests` stay): it is the one
+/// place where the placements are read side by side, so two of them disagreeing is a line to read, not a finding for the next
+/// device check. The rows marked `DISAGREE` stay as they are, by the operator's decision (2026-12-08, #1549).
 @MainActor
 struct BarsPlacementTableTests {
     /// What each placement answers on one display.
@@ -77,13 +77,6 @@ struct BarsPlacementTableTests {
         }
     }
 
-    /// The composer's placement per idiom the root decided (#1549: the root's idiom, not the device's): the last column of the
-    /// table, the same on every row of it, whatever the display kind.
-    @Test(arguments: [(UIUserInterfaceIdiom.phone, ComposerPlacement.cover), (.pad, .sheet)])
-    func theComposerPlacementFollowsTheRootsIdiom(idiom: UIUserInterfaceIdiom, expected: ComposerPlacement) {
-        #expect(ComposerPlacement.reader(rootIdiom: idiom) == expected)
-    }
-
     /// The whole grid of the bars' rule against literal answers written before #1549 (the rule itself is untouched by it): a
     /// guard that the signals' refactor, pinned by `PhoneDisplayPolicyTests`, moved no placement. Each answer fails if the rule changes.
     @Test func everyInputOfTheRuleAnswersAsBefore() {
@@ -115,11 +108,6 @@ struct BarsPlacementTableTests {
                 #expect(!PhoneDisplayPolicy.barsInSideColumn(isPhone: false, kind: kind, window: window), "\(window) on a non-phone")
             }
         }
-    }
-
-    /// Outside the roots (a reader hosted alone, a preview) the device's idiom stands in.
-    @Test func withoutARootTheDevicesIdiomStandsIn() {
-        #expect(ComposerPlacement.isPhone(rootIdiom: nil) == (UIDevice.current.userInterfaceIdiom == .phone))
     }
 
     /// #1549: `RootLayout` publishes the idiom it decided, so a descendant reads it and not the device.

@@ -4,17 +4,16 @@ import SwiftUI
 // GAP-096) @ 2440d79; the "Brouillons" button (LOT-101, GAP-093) is `AnswerView.swift:783-796` @ 87fe0d1c.
 // Differences: formatting toolbar (LOT-085, GAP-085); image panel (LOT-102, GAP-090),
 // GIF panel (`GifPanel`, LOT-155, GAP-089), smiley picker as a sheet from the toolbar (LOT-104, GAP-087);
-// errors say whether anything was posted instead of the toast (GAP-100); draft per topic (GAP-092, UXD);
-// the clipboard question is a dialog with verb titles and a real « Annuler » (#1180; legacy: alert, Oui / Non, `AnswerView.swift:530-557`
-// @ 87fe0d1c, its cancel button inserted the tag); the formatting bar is
-// pinned to the keyboard safe area and off while the recipient or subject has focus (#599, GAP-085).
+// draft per topic (GAP-092, UXD);
+// the formatting bar is
+// pinned to the keyboard safe area and off while the subject has focus (#599, GAP-085).
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
-// "Aa" bar under it (#653, `ComposerControlRow`). Differences: legacy's bar and the row under the card, in a full-height sheet or,
-// in an iPhone's reader, legacy's full-screen cover (#855, `ComposerPlacement`).
+// "Aa" bar under it (#653, `ComposerControlRow`), in a full-height sheet or, in the reader, legacy's full-screen cover (#855,
+// `ComposerPlacement`); the send's toast at the top (`:576-583`, #2032).
 /// The composer, a sheet or a full-screen cover: a plain text editor, close and Send; a new topic adds
-/// its subject and sub-category (LOT-089); a new private message adds its recipient and subject (LOT-128, legacy "À :" field,
-/// `QuoteMessageViewController.m:306-330` @ 21173e77). Thin: every rule is in `ReplyComposerModel`.
+/// its subject and sub-category (LOT-089); a new private message shows its recipient and adds its subject (LOT-128, #2034).
+/// Thin: every rule is in `ReplyComposerModel`.
 ///
 /// The editor is SwiftUI's own `TextEditor` with the system keyboard type, so third-party keyboards work (legacy backlog
 /// HFR-001) and the text is never rewritten under the cursor; the keyboard safe area (the sheet's or the cover's) keeps the caret
@@ -74,17 +73,18 @@ struct ReplyComposerView: View {
                 .padding(Self.cardInsets)
             // Just under the editor, so it moves with the card and the keyboard (#653); one view kept across focus changes,
             // after the fields, so moving between them never moves it (#599). Not `.keyboard` placement: that is an input
-            // accessory rebuilt for each focused field (recipient, subject, text), and gone without an on-screen keyboard.
+            // accessory rebuilt for each focused field (subject, text), and gone without an on-screen keyboard.
             controls
                 .composerProbe(.controls)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .appScreenBackground()
+        .resultToast(model.toast, dismiss: model.clearToast)
         .gifPanel(services: model.gifServices, formatting: formatting, request: $gifRequested) { focused = .text }
-        .confirmationDialog(
-            "Utiliser le presse-papiers ?", isPresented: askingClipboard, titleVisibility: .visible, presenting: formatting.pending
-        ) { pending in
-            clipboardButtons(pending)
+        // Legacy's alert (`AnswerView.swift:530-566` @ 87fe0d1c, #2033): its cancel button inserts the plain tags.
+        .alert("Utiliser le presse-papiers ?", isPresented: askingClipboard, presenting: formatting.pending) { pending in
+            Button(pending.declineTitle, role: .cancel) { formatting.declinePending(pending) }
+            Button(pending.acceptTitle) { formatting.acceptPending(pending) }
         } message: { pending in
             Text(pending.message)
         }
@@ -97,7 +97,7 @@ struct ReplyComposerView: View {
             onInsert: { insertImage($0) }
         )
         .modifier(ComposerSheetSettings(
-            isSheet: placement == .sheet, dismissDisabled: model.isSending || model.mayHavePosted
+            isSheet: placement == .sheet, dismissDisabled: model.isSending
         )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
             ArchivedDraftsView(model: model) {
@@ -120,7 +120,7 @@ struct ReplyComposerView: View {
         }
         .task { await model.loadSubcategories() }
         // The banners appear above the editor, away from VoiceOver's focus: say them when they appear (LOT-163).
-        .onChange(of: model.errorMessage) { _, text in ReaderAccessibility.announce(text) }
+        .onChange(of: model.toast) { _, toast in ReaderAccessibility.announce(toast?.text) }
         .onChange(of: model.draftWarning) { _, text in ReaderAccessibility.announce(text) }
         .onChange(of: model.draftsNotice) { _, text in ReaderAccessibility.announce(text) }
         .onChange(of: scenePhase) { _, phase in
@@ -168,31 +168,15 @@ struct ReplyComposerView: View {
 
     @ViewBuilder
     private var banners: some View {
-        if let message = model.errorMessage {
-            ComposerBanner(text: message, symbol: "exclamationmark.triangle.fill", tint: .orange) {
-                if model.mayHavePosted {
-                    Button(checkTitle) { Task { await model.checkTopic() } }
-                }
-            }
-        }
-        if let note = model.draftsNotice { ComposerBanner(text: note, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {} }
-        if let warning = model.draftWarning {
-            ComposerBanner(text: warning, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {}
-        }
+        if let note = model.draftsNotice { ComposerBanner(text: note) }
+        if let warning = model.draftWarning { ComposerBanner(text: warning) }
     }
 
     /// Recipient (private message) or sub-category (topic) and subject, one line each, like HFR's own forms (`R45a`, `R45b`).
     private var messageFields: some View {
         VStack(spacing: 0) {
             if model.isNewMessage {
-                TextField("Destinataire", text: Binding(get: { model.recipient }, set: { model.update(recipient: $0) }))
-                    .focused($focused, equals: .recipient)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                    .onSubmit { focused = .subject }
-                    .accessibilityLabel("Pseudo du destinataire")
-                    .padding(.vertical, 10)
+                ComposerRecipientRow(recipient: model.recipient)
                 Divider()
             }
             if model.offersSubcategories, ComposerSubcategoryRow.shows(model.picker) {
@@ -214,11 +198,6 @@ struct ReplyComposerView: View {
 }
 
 extension ReplyComposerView {
-    /// The error banner's button after a send that may have posted: where to look.
-    private var checkTitle: String {
-        model.isNewTopic ? "Voir les sujets" : model.isNewMessage ? "Voir les messages" : "Voir le sujet"
-    }
-
     /// Around the text card: legacy's 16 pt sides and 8 pt above and below.
     static let cardInsets = EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16)
 
@@ -241,7 +220,7 @@ extension ReplyComposerView {
         .animation(.easeInOut(duration: 0.2), value: formatting.isBarShown)
     }
 
-    /// Off while the recipient or subject has focus; a tap never takes focus from them (`ComposerBarFocus`, #599).
+    /// Off while the subject has focus; a tap never takes focus from it (`ComposerBarFocus`, #599).
     private var formattingBar: some View {
         let allowsBar = ComposerBarFocus.allowsBar(focused: focused)
         // `.plain` buttons draw no disabled state: the bar dims itself, as `FormattingToolbar` does for `isEnabled`.
@@ -255,23 +234,11 @@ extension ReplyComposerView {
     /// Where typing starts: the first field of a new private message still empty, else the text.
     private var firstEmptyField: Field {
         guard model.hasSubjectField else { return .text }
-        if model.isNewMessage, model.recipient.isEmpty { return .recipient }
         return model.subject.isEmpty ? .subject : .text
     }
 }
 
 extension ReplyComposerView {
-    /// The buttons of the clipboard question, by what the tap could use (#1180: verbs and a real « Annuler »).
-    @ViewBuilder
-    fileprivate func clipboardButtons(_ pending: ComposerFormattingModel.Pending) -> some View {
-        ForEach(pending.choices) { choice in
-            Button(choice.title, role: choice.kind == .cancel ? .cancel : nil) {
-                formatting.choose(choice, for: pending)
-                focused = .text
-            }
-        }
-    }
-
     fileprivate func openImages() {
         imageInserted = false
         formatting.beginPick()

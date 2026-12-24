@@ -1,5 +1,7 @@
 # LOT-174 — Composer formatting toolbar (M4)
 
+> **[#2033](https://github.com/ezzz/HFRnow/issues/2033):** the clipboard question is legacy's alert again (« Non » / « Oui », « Sans le presse-papiers » / « Insérer »); see [LOT-085](LOT-085-composer-toolbar.md).
+
 - **Module:** App
 - **Difficulty / model:** medium (Sonnet → Opus)
 - **Issue:** [#414](https://github.com/ezzz/HFRnow/issues/414) · **Milestone:** M4 (moved from M5 by the operator, 2026-11-07, after the beta-test finding [#592](https://github.com/ezzz/HFRnow/issues/592))
@@ -90,7 +92,7 @@ inside the card above the text, the two pills just under the editor so they move
   the legacy UX" ([UX principles](../FEATURES.md#ux-principles-operator)).
 - **The page behind the partial composer (operator, 2026-11-10; #853, 2026-11-13).** It is not dimmed and it scrolls, so the
   message being answered can be read again. Until #1898 removed Réglages › Expérimental (the reader's
-  composers are legacy's cover on an iPhone since #855, a sheet on an iPad: `ReaderComposerPresenter`, `ComposerPlacement`),
+  composers are legacy's cover since #855, on an iPad too since #2032: `ReaderComposerPresenter`, `ComposerPlacement`),
   « Composer moderne » (#904, #903) made the reader's composer on an iPhone a bar docked at the bottom of the page, on the
   keyboard, with a leave guard shielding a live list column beside the reader: a sheet with
   `presentationBackgroundInteraction` left the page inert with the keyboard up, because iOS moves a sheet to its largest detent

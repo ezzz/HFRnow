@@ -87,7 +87,6 @@ struct TopicFlagSwipesTests {
         #expect(writer.removed.count == 1)
         #expect(model.isFavorite(favourite) && model.removeFlagTitle(favourite) == "Retirer des favoris")
         #expect(model.actionFailure == TopicFlagActions.reason(for: .notLoggedIn))
-        #expect(model.actionFailureTitle == AlertTitles.flagRemoveFailed)
     }
 
     // MARK: - Super favourite
@@ -176,38 +175,5 @@ struct TopicFlagSwipesTests {
         #expect(!model.isMarkedSuperFavorite(row))
         #expect(options.storeProblem == FavoritesOptionsModel.superWriteFailure)
         #expect(model.actionFailure == (kind == .forum ? FavoritesOptionsModel.superWriteFailure : nil))
-        if kind == .forum { #expect(model.actionFailureTitle == AlertTitles.superFavoriteSaveFailed) }
     }
-}
-
-extension TopicFlagSwipesTests {
-    /// A refused super-favourite save that lands over a retryable removal's alert takes its « Réessayer » away: that button
-    /// would resend the flag removal under the super favourite's title.
-    @Test func aSuperFavouriteFailureNeverOffersTheRemovalsRetry() async {
-        let writer = FakeFlagWriter()
-        writer.removeHandler = { (_: TopicID) async throws(TopicFlagError) -> TopicFlagResult in throw .sessionChanged }
-        let options = FavoritesOptionsModel(
-            settings: InMemorySettingsStore(),
-            stores: FavoritesStores(
-                layout: FavoritesLayoutStore(persistence: InMemorySmallStorePersistence()),
-                superFavorites: SuperFavoritesStore(persistence: RefusingSuperFavoritesPersistence()), account: "user1"
-            )
-        )
-        let favourite = flaggedTopic(1, flag: .yellow)
-        let model = await list(.forum, [favourite], options: options, writer: writer)
-        await model.removeFlag(favourite)
-        #expect(model.retryableRemoval == favourite)
-        await model.toggleSuperFavorite(favourite)
-        #expect(model.retryableRemoval == nil)
-        #expect(model.actionFailureTitle == AlertTitles.superFavoriteSaveFailed)
-        #expect(writer.removed.count == 1)
-    }
-}
-
-/// A super-favourites persistence whose writes are refused.
-private struct RefusingSuperFavoritesPersistence: SmallStorePersistence {
-    struct Refused: Error {}
-    func load() throws -> SuperFavoritesDocument? { nil }
-    func save(_ document: SuperFavoritesDocument) throws { throw Refused() }
-    func quarantineUnreadableData() throws {}
 }

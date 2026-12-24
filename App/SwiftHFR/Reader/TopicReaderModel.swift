@@ -2,6 +2,7 @@ import Foundation
 import HFRModels
 import HFRNetwork
 import HFRParsing
+import HFRStorage
 import Observation
 
 // One class holds the reader's state (below); its loading rules (#108, #566) stay next to the state they guard.
@@ -36,13 +37,13 @@ final class TopicReaderModel {
     /// The reader a followed link opened, shown above this one; going back clears it and finds this page as it was left
     /// (LOT-137, legacy pushes a reader per link: `MessagesView.swift:3896-3927` at `21173e77`).
     private(set) var linkedReader: TopicReaderModel?
-    /// HFR's confirmation of the reply, edit or delete just sent, shown until dismissed; set only by a confirmed write (LOT-084,
-    /// LOT-088).
+    /// Legacy's toast after a confirmed write (`showSuccessToast`, `MessagesView.swift:5162-5176` @ 87fe0d1c, #2032): « Hooray » for
+    /// a reply or an edit, HFR's sentence for a delete; set only by a confirmed write (LOT-084, LOT-088).
     private(set) var replyConfirmation: String? {
         didSet { confirmationDidChange() }
     }
 
-    /// Clears a success confirmation by itself after `ConfirmationAutoDismiss.delay` (#864).
+    /// Clears that toast by itself after legacy's 1.6 s (#864, #2032).
     let confirmationTimer = ConfirmationAutoDismiss()
     /// The message menu on screen; nil when none.
     var presentedMenu: MessageMenu?
@@ -68,6 +69,9 @@ final class TopicReaderModel {
     var searchCriteria: TopicSearchCriteria?
     /// Title until the page gives its own.
     let initialTitle: String
+    /// Where the topic's draft came from as far as this reader knows, which labels it when a quote takes its place (legacy
+    /// `activeComposerDraftSource`, `MessagesView.swift:3168` @ 87fe0d1c, #2032).
+    @ObservationIgnored var replyDraftSource = ArchivedDraftSource.quickReply
     /// The composers open over this reader (#653): while one is, the page still scrolls but its taps and actions do nothing.
     private(set) var openComposers: Set<ReaderComposer> = []
 
@@ -75,8 +79,6 @@ final class TopicReaderModel {
     private(set) var requested: ReaderTarget
     /// Where the page last asked for opens, kept so "Réessayer" after a failed latest-post load still opens at the end.
     private var requestedAnchor: AnchorRule
-    /// The page last asked for is a conversation's latest page whose pager is followed (LOT-128), kept for "Réessayer".
-    private var requestedFollowsPager = false
     /// The target of the page on screen (topic and page as served), what a refresh reloads.
     private(set) var shown: ReaderTarget?
     /// The reload a confirmed or unconfirmed write asked for and that has not delivered yet (#908): a disappearance that stops
@@ -257,14 +259,10 @@ final class TopicReaderModel {
         self.page?.maxPage = maxPage
     }
 
-    /// Asks again for the page that failed; a conversation's latest page still follows its pager (`showLatestPost`).
+    /// Asks again for the page that failed.
     func retry() async {
         guard !suspendsPageInteractions else { return }
-        if requestedFollowsPager {
-            await loadLatestPage(requested)
-        } else {
-            await load(requested, keepsScrollPosition: false, anchor: requestedAnchor)
-        }
+        await load(requested, keepsScrollPosition: requestedAnchor == .position, anchor: requestedAnchor)
     }
 
     /// Opens page `number` of the topic (clamped to the known pages), at its top or, `atLastMessage`, at its last message
@@ -374,6 +372,12 @@ final class TopicReaderModel {
     /// The last one closing runs a write's reload that waited for it (#908) while the reader is on screen.
     func composer(_ composer: ReaderComposer, isOpen: Bool) {
         if isOpen { openComposers.insert(composer) } else { openComposers.remove(composer) }
+        // Legacy's label of the draft on disk after an edit or an MP (`MessagesView.swift:4311, 4351` @ 87fe0d1c); a reply sets its own.
+        switch composer {
+        case .edit where isOpen: replyDraftSource = .archived
+        case .privateMessage where isOpen: replyDraftSource = .quickReply
+        case .reply, .edit, .privateMessage: break
+        }
         guard !isOpen, let owedFollowUp, canRunOwed else { return }
         owedTask = Task { [weak self] in await self?.runOwedIfStillDue(owedFollowUp) }
     }
@@ -389,19 +393,12 @@ final class TopicReaderModel {
         await runOwed(followUp)
     }
 
-    /// The reply sheet closed: after a confirmed reply, shows HFR's sentence and the topic's latest post; after an
-    /// unconfirmed one, the latest post only, so the user sees whether it was posted. Closing with or without the draft
-    /// changes nothing.
-    func composerDidClose(_ reason: ReplyComposerModel.CloseReason) async {
-        switch reason {
-        case .sent(let result):
-            replyConfirmation = result.message
-            await showLatestPost()
-        case .checkTopic:
-            await showLatestPost()
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            break
-        }
+    /// The reply composer closed: after a confirmed reply, legacy's « Hooray » and `reloadAfterReply`. Any other close changes
+    /// nothing. `nearPageEnd`: the end of the page is less than a screen below what the reader shows.
+    func composerDidClose(_ reason: ReplyComposerModel.CloseReason, nearPageEnd: Bool = false) async {
+        guard case .sent = reason else { return }
+        showConfirmation(ReplyComposerModel.sentToast)
+        await reloadAfterReply(nearPageEnd: nearPageEnd)
     }
 
     /// The model of the page's poll for the sheet; nil when the page has none or a composer is open over it (#653). The held
@@ -423,13 +420,13 @@ final class TopicReaderModel {
         replyConfirmation = nil
     }
 
-    /// A shown confirmation is a success HFR confirmed (errors never reach it): it goes by itself; the cross is the other way.
+    /// A shown confirmation is a success HFR confirmed (errors never reach it): it goes by itself; a tap is the other way.
     private func confirmationDidChange() {
         guard replyConfirmation != nil else { return confirmationTimer.cancel() }
-        confirmationTimer.arm { [weak self] in self?.clearReplyConfirmation() }
+        confirmationTimer.arm(delay: ResultToastState.delay) { [weak self] in self?.clearReplyConfirmation() }
     }
 
-    /// Shows HFR's sentence for a confirmed write on a message of this page (LOT-088).
+    /// Shows the toast of a confirmed write.
     func showConfirmation(_ sentence: String) {
         replyConfirmation = sentence
     }
@@ -445,41 +442,22 @@ final class TopicReaderModel {
         )
     }
 
-    /// After a reply: opens the topic's last page at its last message, where HFR appends a reply (`R61d`). The page after
-    /// the last known one is asked for, since the reply may have opened it; past the end HFR redirects to the last page (`R24`,
-    /// on `forum2.php` and on the canonical path alike).
-    /// HFR's own refresh is not used: after a form fetched at `page=1` it names page 1 (`W30`: `…_1.htm#bas`), and whether
-    /// it echoes another form `page` after a reply is not captured.
-    ///
-    /// A private thread (LOT-128) never asks past its end: what HFR serves for a page after the last one of a `cat=prive`
-    /// thread is not captured (`R24` is a public topic). Its last known page is asked for; when that page's pager says
-    /// the reply opened a new one, that page is asked for next.
-    func showLatestPost() async {
-        guard let page, let current = shown else { return }
-        // A reply written in the quote view (#1039) lands at the end of its topic, not among the quoting posts.
-        var shown = current
-        if case .quotingMessages = current.source, let topic = page.topicID { shown = ReaderTarget(source: .topic(topic)) }
-        guard page.topicID?.category == .privateMessages else {
-            await load(shown.atPage(page.maxPage + 1), keepsScrollPosition: false, anchor: .lastMessage, followUp: .latestPost)
-            return
-        }
-        await loadLatestPage(shown.atPage(page.maxPage), followUp: .latestPost)
-    }
-
-    /// Loads `target` at its last message, then the page its pager names when it is later (a reply opened it). "Réessayer"
-    /// after a failure comes back here, so the follow-up is not lost. `followUp` stays owed until the second load, or the first
-    /// one when no later page is named, has delivered: a stop between the two leaves it owed.
-    private func loadLatestPage(_ target: ReaderTarget, followUp: WriteFollowUp? = nil) async {
+    /// After a confirmed reply, as legacy's `reloadAfterPostedReply` (`MessagesView.swift:5120-5149` @ 87fe0d1c, #2032), in a topic
+    /// and in a private conversation alike: a page before the last one does not move; the last one is loaded again, once. From
+    /// near its end the reader lands on the message that was the last, the new ones below it (nothing new: the end of the page);
+    /// from higher up it stays where it is. Legacy's line of the new messages follows the former last message in both cases. Near
+    /// the end, a page HFR opened for the reply only lengthens the pager (`maybeProbeNextPageAfterRefresh`, `:3735-3773`).
+    func reloadAfterReply(nearPageEnd: Bool) async {
+        guard let before = page, let shown, before.currentPage >= before.maxPage else { return }
+        let last = before.messages.last { !$0.isContinuation }?.numreponse
+        let atEnd = nearPageEnd && last != nil
+        var target = shown.atPage(shown.page)
+        target.anchor = last
         let delivered = await load(
-            target, keepsScrollPosition: false, anchor: .lastMessage, followsPager: true, followUp: followUp, settles: followUp == nil
+            target, keepsScrollPosition: !atEnd, anchor: atEnd ? .target : .position, followUp: .reply(nearPageEnd: nearPageEnd)
         )
-        // Only when that load delivered (not superseded, no failure) and its pager names a later page.
-        guard delivered, error == nil, let served = page, let servedTarget = shown,
-              served.maxPage > served.currentPage else {
-            if delivered, followUp != nil { owedFollowUp = nil }
-            return
-        }
-        await load(servedTarget.atPage(served.maxPage), keepsScrollPosition: false, anchor: .lastMessage, followUp: followUp)
+        guard delivered, error == nil else { return }
+        probeNextPage(after: before, atPageEnd: atEnd)
     }
 
     /// Runs the reload a write still owes (#908): the screen came back, or the last composer closed, after a disappearance
@@ -488,7 +466,7 @@ final class TopicReaderModel {
         ReaderLog.debug("owed follow-up model=\(debugID)")
         switch followUp {
         case .page(let post): await reloadPage(at: post)
-        case .latestPost: await showLatestPost()
+        case .reply(let nearPageEnd): await reloadAfterReply(nearPageEnd: nearPageEnd)
         }
     }
 
@@ -569,26 +547,27 @@ final class TopicReaderModel {
     enum WriteFollowUp: Equatable {
         /// The page on screen, at this message (an edit) or where the user was (a delete).
         case page(message: Int?)
-        /// The latest message of the topic or the conversation (a reply).
-        case latestPost
+        /// The last page, from near its end or not (a reply).
+        case reply(nearPageEnd: Bool)
     }
 
     /// Where a loaded document opens.
     private enum AnchorRule: Equatable {
         /// At the target's own anchor, when the page holds it.
         case target
-        /// At the page's last message (after a reply).
+        /// Where the reader was; the target's anchor only places the line of the new messages (after a reply).
+        case position
+        /// At the page's last message.
         case lastMessage
         /// At this message, or the first one after it (after an edit).
         case message(Int)
     }
 
     /// Returns whether this load delivered its result (false when a newer load or `cancel()` superseded it). `followUp` is
-    /// what this load owes a write (#908); once it delivers, it settles what is owed, unless `settles` is false (a first step).
+    /// what this load owes a write (#908); once it delivers, it settles what is owed.
     @discardableResult
     private func load(
-        _ target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule = .target, followsPager: Bool = false,
-        followUp: WriteFollowUp? = nil, settles: Bool = true
+        _ target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule = .target, followUp: WriteFollowUp? = nil
     ) async -> Bool {
         task?.cancel()
         probeTask?.cancel()
@@ -597,7 +576,6 @@ final class TopicReaderModel {
         if let followUp { owedFollowUp = followUp }
         requested = target
         requestedAnchor = rule
-        requestedFollowsPager = followsPager
         isLoading = true
         failedToken = nil // this load owns `error` now: an old document's ready must not clear its failure
         if waitExpired {
@@ -614,12 +592,13 @@ final class TopicReaderModel {
         // The document is built in the load, off the main actor (#1498). Nothing else bumps `nextToken` while this load runs
         // (`applyDisplaySettings()` waits for `isLoading`, a superseded load never delivers), so this is the token `finish` takes.
         let build = DocumentBuild(
-            token: nextToken + 1, options: currentRenderOptions(), separatorAfter: rule == .target ? target.anchor : nil
+            token: nextToken + 1, options: currentRenderOptions(),
+            separatorAfter: rule == .target || rule == .position ? target.anchor : nil
         )
         let task = Task { [weak self] in
             let result = await TopicReaderModel.fetch(target, from: source, building: build)
             // Delivered, page or failure: what a write owed is settled, in the same turn (a failure shows "Réessayer").
-            if settles { self?.settleFollowUp(generation: mine) }
+            self?.settleFollowUp(generation: mine)
             self?.finish(result, target: target, keepsScrollPosition: keepsScrollPosition, anchor: rule, generation: mine)
         }
         self.task = task
@@ -701,6 +680,8 @@ final class TopicReaderModel {
                 target.anchor.flatMap { anchor in
                     loaded.messages.first { !$0.isContinuation && $0.numreponse >= anchor }?.numreponse
                 }
+            case .position:
+                nil
             case .lastMessage:
                 loaded.messages.last { !$0.isContinuation }?.numreponse
             case .message(let post):

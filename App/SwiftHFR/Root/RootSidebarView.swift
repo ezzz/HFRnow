@@ -116,7 +116,7 @@ struct RootSidebarView: View {
             TopicsColumn(navigation: model.favorites, composer: environment.composer, openCategory: { model.showCategoryFromFavorites($0) })
                 .accountMenuToolbarItem(isShown: showsAccountMenu)
         case .tab(.messages):
-            MessagesListColumn(model: model.messages, composer: environment.composer, showsAccountMenu: showsAccountMenu)
+            MessagesListColumn(model: model.messages, showsAccountMenu: showsAccountMenu)
         case .plus(let entry):
             // Bookmarks and Alertes Qualitay: the list in its own stack; a row opens its topic beside it through `openTopicInDetail`.
             PlusListColumn(entry: entry, opener: Self.detailOpener(model: model, environment: environment, entry: entry)) {

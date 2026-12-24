@@ -43,21 +43,13 @@ extension TopicListModel {
         TopicRowFlagState(isMarkedSuper: isMarkedSuperFavorite(topic)).superTitle
     }
 
-    /// The title of the row-action alert: what failed (HIG › Alerts, #1175).
-    var actionFailureTitle: String {
-        switch actionFailureKind {
-        case .flagRemoval: AlertTitles.flagRemoveFailed
-        case .superFavoriteSave: AlertTitles.superFavoriteSaveFailed
-        }
-    }
-
     /// Adds or removes the row's super-favourite (`SuperFavoritesStore`, local, nothing sent to HFR; the store's add and remove are
     /// idempotent). A refused write leaves the row as it was; a forum list says why in its alert (the favourites lists show
     /// `storeProblem` above the rows already).
     func toggleSuperFavorite(_ topic: TopicSummary) async {
         guard let superFavoriteOptions, canToggleSuperFavorite(topic) else { return }
         if await !superFavoriteOptions.toggleSuperFavorite(topic), favorites == nil {
-            fail(.superFavoriteSave, FavoritesOptionsModel.superWriteFailure)
+            actionFailure = FavoritesOptionsModel.superWriteFailure
         }
     }
 }
@@ -66,12 +58,4 @@ extension TopicListModel {
 enum ConfirmedFlagChange: Equatable {
     /// « Supprimer » / « Retirer des favoris ».
     case flagRemoved
-}
-
-/// Which row action an alert of the topic list is about.
-enum RowActionFailure: Equatable {
-    /// « Supprimer » / « Retirer des favoris ».
-    case flagRemoval
-    /// « Ajouter aux / Retirer des super favoris ».
-    case superFavoriteSave
 }

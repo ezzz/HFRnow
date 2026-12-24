@@ -8,11 +8,11 @@ import Testing
 @MainActor
 struct ModeratorAlertComposerModelTests {
     private final class Ended {
-        var outcomes: [ModeratorAlertComposerModel.Outcome] = []
+        var sentences: [String] = []
     }
 
     private func sheet(_ form: ScriptedAlertForm, ended: Ended = Ended(), reason: String = "Spam") -> ModeratorAlertComposerModel {
-        let model = ModeratorAlertComposerModel(alert: form.prepared) { ended.outcomes.append($0) }
+        let model = ModeratorAlertComposerModel(alert: form.prepared) { ended.sentences.append($0) }
         model.reason = reason
         return model
     }
@@ -32,7 +32,7 @@ struct ModeratorAlertComposerModelTests {
         let form = ScriptedAlertForm(.success(" Un message a été envoyé avec succès aux modérateurs \n"))
         let model = sheet(form, ended: ended, reason: "Spam\nrépété")
         await model.send()
-        #expect(ended.outcomes == [.sent("Un message a été envoyé avec succès aux modérateurs")])
+        #expect(ended.sentences == ["Un message a été envoyé avec succès aux modérateurs"])
         #expect(await form.reasons == ["Spam\nrépété"])
         #expect(!model.canSend)
     }
@@ -40,65 +40,36 @@ struct ModeratorAlertComposerModelTests {
     @Test func aConfirmationWithoutASentenceSaysLegacysText() async {
         let ended = Ended()
         await sheet(ScriptedAlertForm(.success(" \n")), ended: ended).send()
-        #expect(ended.outcomes == [.sent("Alerte envoyée.")])
+        #expect(ended.sentences == ["Alerte envoyée."])
     }
 
-    @Test func aRefusalKeepsTheSheetAndTheReasonForAnotherTry() async {
-        let refusals: [(ModeratorAlertError, String)] = [
-            (.rejected(message: "Merci de patienter avant de poster à nouveau."), "Merci de patienter avant de poster à nouveau."),
-            (.rejected(message: nil), "Le forum a refusé l’alerte : rien n’a été envoyé."),
-            (.emptyReason, "Décrivez le problème avant d’envoyer."),
-            (.unsupportedCharacters(["😀", "🚀"]),
-             "Le forum ne peut pas enregistrer ces caractères : 😀 🚀. Retirez-les puis envoyez."),
-            (.network(.cancelled), "Alerte annulée : rien n’a été envoyé.")
-        ]
-        for (error, text) in refusals {
-            let ended = Ended()
-            let form = ScriptedAlertForm(.failure(error), .success("ok"))
-            let model = sheet(form, ended: ended)
-            await model.send()
-            #expect(ended.outcomes.isEmpty, "\(error)")
-            #expect(model.error == text)
-            #expect(model.reason == "Spam")
-            #expect(model.canSend)
-            await model.send()
-            #expect(ended.outcomes == [.sent("ok")], "the second try goes through")
-        }
-    }
-
-    @Test func anUnconfirmedAlertEndsTheSheetAndIsNeverSentAgain() async {
+    /// Any failure is legacy's sentence over the sheet, which stays with the reason (`MessagesView.swift:7493-7516` @ 87fe0d1c, #2033);
+    /// only the member's own tap sends again.
+    @Test(arguments: [
+        (ModeratorAlertError.rejected(message: "Merci de patienter avant de poster à nouveau."),
+         "Merci de patienter avant de poster à nouveau."),
+        (.rejected(message: nil), "Le serveur a refusé le message."),
+        (.emptyReason, "Le message est vide."),
+        (.unsupportedCharacters(["😀", "🚀"]), "Le forum ne peut pas enregistrer ces caractères : 😀 🚀."),
+        (.notLoggedIn, "Session expirée. Merci de vous reconnecter."),
+        (.sessionChanged, "Session expirée. Merci de vous reconnecter."),
+        (.unsupportedForm(reason: "select"), "Impossible de charger le formulaire de réponse."),
+        (.network(.offline), "Alerte impossible."),
+        (.unconfirmed(.unrecognizedAnswer(message: "Réponse inattendue")), "Réponse inattendue"),
+        (.unconfirmed(.transport(.timedOut)), "Alerte impossible.")
+    ])
+    func aFailureKeepsTheSheetAndTheReason(error: ModeratorAlertError, text: String) async {
         let ended = Ended()
-        let form = ScriptedAlertForm(.failure(.unconfirmed(.unrecognizedAnswer(message: "Réponse inattendue"))))
+        let form = ScriptedAlertForm(.failure(error), .success("ok"))
         let model = sheet(form, ended: ended)
         await model.send()
-        #expect(ended.outcomes == [.unconfirmed(
-            "Le forum n’a pas confirmé l’alerte : elle a peut-être été transmise aux modérateurs, elle n’est donc pas renvoyée."
-                + " Réponse du forum : « Réponse inattendue »"
-        )])
-        #expect(!model.canSend)
+        #expect(ended.sentences.isEmpty)
+        #expect(model.error == text)
+        #expect(model.reason == "Spam")
+        #expect(await form.reasons.count == 1, "never sent again by the app")
+        #expect(model.canSend)
         await model.send()
-        #expect(await form.reasons.count == 1)
-        let silent = Ended()
-        await sheet(ScriptedAlertForm(.failure(.unconfirmed(.transport(.timedOut)))), ended: silent).send()
-        #expect(silent.outcomes == [.unconfirmed(
-            "Le forum n’a pas confirmé l’alerte : elle a peut-être été transmise aux modérateurs, elle n’est donc pas renvoyée."
-        )])
-    }
-
-    @Test func aFormThatCannotBeSentAnyMoreEndsTheSheet() async {
-        let cases: [(ModeratorAlertError, String)] = [
-            (.notLoggedIn,
-             "Votre session a expiré : rien n’a été envoyé. "
-                + "Ajoutez de nouveau votre compte depuis le menu des comptes, puis alertez à nouveau."),
-            (.unsupportedForm(reason: "select"),
-             "Le formulaire d’alerte du forum n’est pas pris en charge : rien n’a été envoyé. "
-                + "Actualisez le sujet puis réessayez.")
-        ]
-        for (error, text) in cases {
-            let ended = Ended()
-            await sheet(ScriptedAlertForm(.failure(error)), ended: ended).send()
-            #expect(ended.outcomes == [.closed(text)])
-        }
+        #expect(ended.sentences == ["ok"])
     }
 
     @Test func aSecondTapWhileSendingSendsNothing() async {
@@ -116,7 +87,7 @@ struct ModeratorAlertComposerModelTests {
         await second.value
         await first.value
         #expect(await form.reasons == ["Spam"])
-        #expect(ended.outcomes == [.sent("ok")])
+        #expect(ended.sentences == ["ok"])
         #expect(!model.isSending)
     }
 }

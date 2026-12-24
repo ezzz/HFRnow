@@ -25,16 +25,29 @@ final class ComposerFormattingModel {
     enum Pending: Equatable {
         case link(url: String, range: NSRange, changeCount: Int)
         case formatting(text: String, target: ReplyFormattingTarget, range: NSRange, changeCount: Int)
-        /// `[url]` with nothing selected and a clipboard text: the two forms are offered (legacy tag 667).
-        case linkChoice(text: String, range: NSRange, changeCount: Int)
 
         /// The question's message (French).
         var message: String {
             switch self {
             case .link(let url, _, _): url
-            case .linkChoice(let text, _, _): ComposerFormattingModel.preview(text)
             case .formatting(let text, let target, _, _):
                 "Insérer « \(ComposerFormattingModel.preview(text)) » avec \(target.label) ?"
+            }
+        }
+
+        /// The cancel button, which inserts the plain tags, as legacy's (`AnswerView.swift:537, 549` @ 87fe0d1c, #2033).
+        var declineTitle: String {
+            switch self {
+            case .link: AlertVerbs.non
+            case .formatting: "Sans le presse-papiers"
+            }
+        }
+
+        /// The button that uses the clipboard (`:541, 553`).
+        var acceptTitle: String {
+            switch self {
+            case .link: AlertVerbs.oui
+            case .formatting: "Insérer"
             }
         }
     }
@@ -69,10 +82,6 @@ final class ComposerFormattingModel {
             pending = .link(url: candidate.text, range: range, changeCount: candidate.changeCount)
             return
         }
-        if case .bbCode(.url) = target, range.length == 0, let candidate = textCandidate() {
-            pending = .linkChoice(text: candidate.text, range: range, changeCount: candidate.changeCount)
-            return
-        }
         if range.length == 0, let candidate = textCandidate() {
             pending = .formatting(text: candidate.text, target: target, range: range, changeCount: candidate.changeCount)
             return
@@ -80,12 +89,8 @@ final class ComposerFormattingModel {
         apply(target, range: range)
     }
 
-    /// The user accepted the clipboard (« Coller le lien » / « Insérer », #1180).
+    /// The user accepted the clipboard (« Oui » / « Insérer »).
     func acceptPending(_ current: Pending) {
-        if case .linkChoice = current {
-            acceptLinkChoice(current, attribute: false)
-            return
-        }
         pending = nil
         switch current {
         case .link(let url, let range, let changeCount):
@@ -94,33 +99,19 @@ final class ComposerFormattingModel {
         case .formatting(let text, let target, let range, let changeCount):
             usedChangeCount = changeCount
             apply(target, range: range, clipboardText: text)
-        case .linkChoice: break
         }
     }
 
-    /// The user picked a form of the empty-selection link: `[url=<clipboard>][/url]` or `[url]<clipboard>[/url]`.
-    func acceptLinkChoice(_ current: Pending, attribute: Bool) {
-        guard case .linkChoice(let text, let range, let changeCount) = current else { return }
-        pending = nil
-        usedChangeCount = changeCount
-        if attribute {
-            commit(ReplyTextInsertionEngine.insertURLAttributeTags(text, in: composer.text, selectedUTF16Range: range))
-        } else {
-            apply(.bbCode(.url), range: range, clipboardText: text)
-        }
-    }
-
-    /// The user refused the clipboard (« Insérer sans le presse-papiers », #1180): the plain tags go in.
+    /// The user refused the clipboard (« Non » / « Sans le presse-papiers »): the plain tags go in.
     func declinePending(_ current: Pending) {
         pending = nil
         switch current {
         case .link(_, let range, _): apply(.bbCode(.url), range: range)
         case .formatting(_, let target, let range, _): apply(target, range: range)
-        case .linkChoice(_, let range, _): apply(.bbCode(.url), range: range)
         }
     }
 
-    /// « Annuler », or the question dismissed (Esc, a tap outside): nothing is inserted.
+    /// The question went away: SwiftUI clears it before the button's action runs, which got the question itself.
     func dismissPending() { pending = nil }
 
     /// Puts the caret at the end of the text (after a draft was restored, as legacy does on appear).

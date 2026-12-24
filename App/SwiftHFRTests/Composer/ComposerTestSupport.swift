@@ -171,7 +171,10 @@ enum ComposerFixture {
         poster: any ReplyPosting, drafts: DraftStore = DraftStore(persistence: InMemoryDraftPersistence()),
         autosaveDelay: Duration = .seconds(60)
     ) -> ReplyComposerModel {
-        ReplyComposerModel(target: replyTarget, services: services(poster: poster, drafts: drafts), autosaveDelay: autosaveDelay)
+        let services = services(poster: poster, drafts: drafts)
+        let model = ReplyComposerModel(target: replyTarget, services: services, autosaveDelay: autosaveDelay)
+        model.successWait = { _ in } // « Hooray » shows no real second in tests
+        return model
     }
 
     /// The stored draft text of the reply context for `account`, nil when there is none.

@@ -19,6 +19,18 @@ struct ReaderChromeTests {
         #expect(ReaderScrollGeometry.offsetY(readingTop: -40, obscuredTop: 100) == -100)
     }
 
+    /// Legacy's `isNearBottomForPostReload` (#2032): less than one visible screen left below. 700 points of view under a 100-point
+    /// bar and over a 50-point one show 550 points of the page.
+    @Test func theEndIsNearLessThanAScreenBelow() {
+        func isNear(_ offsetY: CGFloat) -> Bool {
+            ReaderScrollGeometry.isNearEnd(contentHeight: 3_000, offsetY: offsetY, viewHeight: 700, obscuredTop: 100, obscuredBottom: 50)
+        }
+        #expect(isNear(2_350)) // the end on screen: 2 450 + 550
+        #expect(isNear(1_800))
+        #expect(!isNear(1_799))
+        #expect(!isNear(-100))
+    }
+
     @Test func aBannerShownOrHiddenKeepsTheMessageAtTheBarsEdge() {
         // Reading at content 500 under a 100-point bar; a 60-point banner appears, then goes away.
         #expect(ReaderScrollGeometry.offsetY(keeping: 400, from: 100, to: 160) == 340)

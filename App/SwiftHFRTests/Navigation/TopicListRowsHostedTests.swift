@@ -207,7 +207,7 @@ struct TopicListRowsHostedTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        window.rootViewController = UIHostingController(rootView: NavigationStack { MessageListView(model: model, composer: nil) }
+        window.rootViewController = UIHostingController(rootView: NavigationStack { MessageListView(model: model) }
             .environment(AccountsModel.preview()))
         window.isHidden = false
         defer {

@@ -1,5 +1,9 @@
 # LOT-086 — Quote and multi-quote into the composer
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A quote takes the draft's place and the former text
+> goes to the archived drafts: no merge (`QuoteDraftMerger` is gone, `MultiQuoteOrder` stays). « Réponse rapide » opens the draft
+> as it is, without the selected quotes; « Répondre comme le forum » fetches HFR's form, with or without a selection.
+
 - **Module:** App (`App/SwiftHFR/Reader/Quote/`, `App/SwiftHFR/Composer/`), one setting key in HFRStorage / HFRModels
 - **Difficulty / model:** medium (Opus 5.5 → Fable; coded by a cloud child, `cloud/lot-086`)
 - **Issue:** [#178](https://github.com/ezzz/HFRnow/issues/178) (roadmap [#166](https://github.com/ezzz/HFRnow/issues/166))

@@ -1,5 +1,8 @@
 # LOT-103 — Upload history (local)
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** The swipe « Supprimer » forgets an uploaded image at once, with no
+> question and no sentence about the host.
+
 - **Module:** App · **Difficulty / model:** easy (Sonnet 5.5 in the cloud, reviewed by Opus)
 - **Issue:** [#194](https://github.com/ezzz/HFRnow/issues/194) (host: mac, coded in the cloud, Mac check list in the PR) · **Feature spec:** [FEAT-019](../features/FEAT-019.md) (Bybifok's proposal)
 - **Inputs:** [LOT-102](LOT-102-image-upload.md) (`ImageUploadModel`, the list and the reinsertion already shipped there) · [LOT-064](LOT-064-small-stores.md) (`RehostUploadHistoryStore`)

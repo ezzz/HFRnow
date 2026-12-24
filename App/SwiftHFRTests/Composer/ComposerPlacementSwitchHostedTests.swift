@@ -3,8 +3,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The presenter left to the app's rule (no forced placement): the reader's composer is legacy's full-screen cover on an iPhone
-/// (`MessagesView.swift:5429-5443` @ 87fe0d1c), a sheet on an iPad.
+/// The reader's composer is legacy's full-screen cover on every device (`MessagesView.swift:5429-5443` @ 87fe0d1c, #2032).
 @MainActor
 @Suite(.serialized)
 struct ComposerPlacementSwitchHostedTests {
@@ -19,8 +18,7 @@ struct ComposerPlacementSwitchHostedTests {
         defer { window.isHidden = true }
         await until { host.presentedViewController != nil }
         let presented = try #require(host.presentedViewController, "presented")
-        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
-        #expect(presented.modalPresentationStyle.coversTheScreen == isPhone, "\(presented.modalPresentationStyle.rawValue)")
+        #expect(presented.modalPresentationStyle.coversTheScreen, "\(presented.modalPresentationStyle.rawValue)")
     }
 }
 
@@ -31,7 +29,7 @@ private final class SwitchState {
     init(_ composer: ReplyComposerModel?) { self.composer = composer }
 }
 
-/// The reader's presenter with no forced placement.
+/// The reader's presenter over a stand-in page.
 private struct SwitchHost: View {
     @Bindable var state: SwitchState
 

@@ -86,14 +86,12 @@ final class MessageWriteModel {
     /// Said when a composer opened while the edit form loaded (#1190).
     static let editDropped = "Edition abandonnée : un autre message est en cours d’écriture."
 
-    /// The composer closed: HFR's sentence and the message after a confirmed edit, the message alone after an unconfirmed one,
-    /// so the user sees what the forum holds. Closing with or without the draft changes nothing.
+    /// The composer closed: legacy's « Hooray » and the page at the message after a confirmed edit (`reloadAfterEditedMessage`,
+    /// `MessagesView.swift:5101-5118` @ 87fe0d1c). Any other close changes nothing.
     func editorDidClose(_ reason: ReplyComposerModel.CloseReason, post: Int) async {
         switch reason {
-        case .sent(let result):
-            reader?.showConfirmation(result.message)
-            await reader?.reloadPage(at: post)
-        case .checkTopic:
+        case .sent:
+            reader?.showConfirmation(ReplyComposerModel.sentToast)
             await reader?.reloadPage(at: post)
         case .keptDraft, .discardedDraft, .closedWithoutSaving:
             break
@@ -115,7 +113,8 @@ final class MessageWriteModel {
         defer { progress = nil }
         do throws(PostingError) {
             let result = try await services.poster.delete(target)
-            reader?.showConfirmation(result.message)
+            let sentence = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            reader?.showConfirmation(sentence.isEmpty ? "Message supprimé" : sentence) // `MessagesView.swift:4616-4618` @ 87fe0d1c
             await reader?.reloadPage(at: nil)
         } catch {
             failure = Failure(title: "Suppression impossible", message: ComposerMessages.deletion(error))

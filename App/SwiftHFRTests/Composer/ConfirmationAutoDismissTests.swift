@@ -29,7 +29,8 @@ final class ManualSleeper {
     }
 }
 
-/// A success confirmation goes by itself after 4 s; the cross, an error and a newer confirmation are not undone by it (#864).
+/// A success confirmation goes by itself after 4 s, the reader's toast after legacy's 1.6 s (#2032); the cross,
+/// an error and a newer confirmation are not undone by it (#864).
 @MainActor
 struct ConfirmationAutoDismissTests {
     @Test func theDelayIsWithinTheRangeTheOperatorAsked() {
@@ -39,7 +40,7 @@ struct ConfirmationAutoDismissTests {
 
     @Test func aConfirmedReplyClearsItselfOnceTheDelayHasPassed() async throws {
         let (reader, sleeper) = try await readerWithConfirmation("Votre réponse a été postée avec succès !")
-        #expect(sleeper.asked == [ConfirmationAutoDismiss.delay])
+        #expect(sleeper.asked == [.milliseconds(1_600)])
         #expect(reader.replyConfirmation == "Votre réponse a été postée avec succès !")
         await sleeper.finish(0)
         #expect(reader.replyConfirmation == nil)
@@ -66,39 +67,6 @@ struct ConfirmationAutoDismissTests {
         #expect(reader.replyConfirmation == "Message effacé avec succès !")
         await sleeper.finish(1)
         #expect(reader.replyConfirmation == nil)
-    }
-
-    @Test func aReplyThatHFRDidNotConfirmShowsNothingAndArmsNoTimer() async throws {
-        let sleeper = ManualSleeper()
-        let pages = FakeTopicPages { target in readerPage(page: target.page) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), title: "", source: pages)
-        reader.confirmationTimer.sleep = sleeper.sleep
-        await reader.onAppear()
-        await reader.composerDidClose(.checkTopic)
-        #expect(reader.replyConfirmation == nil)
-        #expect(sleeper.asked.isEmpty)
-    }
-
-    @Test func aConfirmedTopicAndAConfirmedMessageGoByThemselvesToo() async throws {
-        let sleeper = ManualSleeper()
-        let source = FakeDataSource()
-        source.topicHandler = { _, number in topicPage(page: number) }
-        let list = TopicListModel(source: .forum(.forum(13), title: "Discussions"), dataSource: source, isLoggedIn: { true })
-        list.confirmationTimer.sleep = sleeper.sleep
-        await list.loadIfNeeded()
-        await list.newTopicDidClose(.sent(newTopicConfirmed))
-        #expect(list.sentConfirmation != nil)
-        await sleeper.waitUntilAsked(1)
-        await sleeper.finish(0)
-        #expect(list.sentConfirmation == nil)
-
-        let messages = MessageListModel(source: FakePrivateMessages(), isLoggedIn: { true })
-        messages.confirmationTimer.sleep = sleeper.sleep
-        await messages.newMessageDidClose(.sent(newMessageConfirmed), subject: "Sujet")
-        #expect(messages.sentConfirmation != nil)
-        await sleeper.waitUntilAsked(2)
-        await sleeper.finish(1)
-        #expect(messages.sentConfirmation == nil)
     }
 
     @Test func underVoiceOverTheConfirmationStaysUntilTheCross() async throws {

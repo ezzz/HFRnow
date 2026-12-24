@@ -78,7 +78,7 @@ struct TopicReaderView: View {
         .toolbar(ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab), for: .tabBar)
         // At the bottom of the reader, above its page (#853).
         .overlay(alignment: .bottom) { ReaderMenuFeedbackBanner(model: model) }
-        .modifier(ReaderReplyFlow(model: model, composer: composer))
+        .modifier(ReaderReplyFlow(model: model, composer: composer, controller: controller))
         .modifier(ReaderEditFlow(writes: writes))
         .modifier(ReaderAuthorMenuSheet(flow: authorMenu, model: model))
         .modifier(ReaderComposerGuard(model: model, controller: controller, isEditing: writes?.editor != nil))
