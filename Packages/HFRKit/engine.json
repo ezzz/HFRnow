@@ -1,0 +1,123 @@
+{
+  "version": "0.9.0",
+  "core": [
+    "Package.swift",
+    "Package.resolved",
+    "Sources/HFRClient",
+    "Sources/HFRModels",
+    "Sources/HFRNetwork",
+    "Sources/HFRParsing",
+    "Tests/HFRClientTests",
+    "Tests/HFRModelsTests",
+    "Tests/HFRNetworkTests",
+    "Tests/HFRParsingTests"
+  ],
+  "local": [
+    "Sources/HFRModels/Settings",
+    "Sources/HFRModels/Theme",
+    "Sources/HFRStorage",
+    "Tests/HFRModelsTests/Settings",
+    "Tests/HFRModelsTests/Theme",
+    "Tests/HFRStorageTests"
+  ],
+  "meta": [
+    "CHANGELOG.md",
+    "ENGINE.md",
+    "VERSION",
+    "engine.json",
+    "Sources/HFRModels/HFRKitVersion.swift",
+    "Tests/HFRModelsTests/HFRKitVersionTests.swift"
+  ],
+  "deviations": [
+    {
+      "path": "Sources/HFRModels/Rehost/RehostDeleteLink.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Rehost/RehostLifetime.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Rehost/RehostRetention.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Rehost/RehostedImage.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link); JSON format unchanged",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/RehostClient.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/RehostResponse.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRModelsTests/Rehost/RehostDeleteLinkTests.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRModelsTests/Rehost/RehostRetentionTests.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRModelsTests/Rehost/RehostedImageTests.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/RehostClientRetentionTests.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRClient/Posting/PostingFlow.swift",
+      "kind": "modified",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-175)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Accounts/StoredCookie+MemberID.swift",
+      "kind": "modified",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (account sync)",
+      "ref": "ezzz/HFRnow#1921"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/MessageContentOracleTests.swift",
+      "kind": "modified",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-107, LOT-108)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRParsing/Topic/YouTubeLinkDetector.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/YouTubeLinkDetectorTests.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    }
+  ]
+}
