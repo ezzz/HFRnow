@@ -83,7 +83,6 @@ struct TextScaleTests {
         #expect(compact.minimumRowHeight < regular.minimumRowHeight)
         #expect(compact.titleLineLimit < regular.titleLineLimit)
         #expect(compact.lineSpacing < regular.lineSpacing)
-        #expect(compact.markerSize < regular.markerSize)
         #expect(compact.avatarSize < regular.avatarSize)
         #expect(TextScale.standard.pointSize(compact.titleStyle, at: .large)
             < TextScale.standard.pointSize(regular.titleStyle, at: .large))

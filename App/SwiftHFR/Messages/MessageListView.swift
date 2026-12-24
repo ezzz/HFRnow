@@ -134,8 +134,6 @@ struct MessageListRow: View {
 
     var body: some View {
         MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel, now: now)
-            // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
-            .rowPill(MessageRowView.rowTint(isUnread: isUnread))
             // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
             .contextMenu {
                 TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in

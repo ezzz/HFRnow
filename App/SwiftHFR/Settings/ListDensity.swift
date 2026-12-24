@@ -135,14 +135,6 @@ enum ListDensity: Sendable {
         }
     }
 
-    /// Diameter of the unread dot, before Dynamic Type and the type scale.
-    var markerSize: CGFloat {
-        switch self {
-        case .regular: 8
-        case .compact: 6
-        }
-    }
-
     /// Side of a conversation's avatar, before Dynamic Type and the type scale.
     var avatarSize: CGFloat {
         switch self {
