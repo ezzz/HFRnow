@@ -181,6 +181,11 @@ jobs:
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        env:
+          # Swift Testing starts every test at once by default (`defaultParallelizationWidth` is Int.max). On 4 cores about 2400
+          # tests then wait for a thread with their time limit already running, and the 60 s limits fire on tests that did
+          # nothing wrong (#1740: jobs 159268695987, 159306143739). Two per core: a test's limit counts from its real start.
+          SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: "8"
         run: swift test --package-path Packages/HFRKit --parallel
       - name: Build for iOS (simulator SDK of the runner's Xcode)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
