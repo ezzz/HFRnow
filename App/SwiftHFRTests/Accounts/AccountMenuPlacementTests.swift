@@ -141,7 +141,7 @@ struct AccountMenuPlacementTests {
 
     /// The real roots as `RootTabsView` builds them: removing the modifier from one of them fails here. The split root's
     /// list columns are in `SidebarAccountMenuTests` (#1147).
-    @Test(arguments: ["categories", "favorites", "messages", "plus"])
+    @Test(arguments: ["categories", "favorites", "messages"])
     func eachMainRootHasTheAccountButtonOnTheLeft(root: String) async throws {
         let reader = services()
         let view: AnyView
@@ -152,21 +152,35 @@ struct AccountMenuPlacementTests {
             view = AnyView(FavoritesTabView(
                 navigation: NavigationModel(dataSource: FakeDataSource(), startupSource: .favorites), reader: reader, composer: nil
             ))
-        case "messages":
-            view = AnyView(MessagesRootView(model: MessageListModel(source: FakePrivateMessages()), reader: reader, composer: nil))
         default:
-            let data = FakeDataSource()
-            let forums = ForumListModel(dataSource: data)
-            let model = RootModel(
-                forums: forums,
-                categories: NavigationModel(dataSource: data, forums: forums, startupSource: RootModel.categoriesStartupSource),
-                favorites: NavigationModel(dataSource: data, forums: forums, startupSource: TopicSource(mode: .flagsAndFavorites)),
-                messages: MessageListModel(source: FakePrivateMessages()),
-                store: InMemorySettingsStore(), initial: nil, privateMessageCount: PrivateMessageCount()
-            )
-            view = AnyView(NavigationStack { PlusView(model: model) })
+            view = AnyView(MessagesRootView(model: MessageListModel(source: FakePrivateMessages()), reader: reader, composer: nil))
         }
         expectOnTheLeft(try await readBars(of: view), root)
+    }
+
+    /// Plus has no account button, as legacy (`PlusTab.swift:16-76` @ 87fe0d1c, #2036).
+    @Test func plusHasNoAccountButton() async throws {
+        let data = FakeDataSource()
+        let forums = ForumListModel(dataSource: data)
+        let model = RootModel(
+            forums: forums,
+            categories: NavigationModel(dataSource: data, forums: forums, startupSource: RootModel.categoriesStartupSource),
+            favorites: NavigationModel(dataSource: data, forums: forums, startupSource: TopicSource(mode: .flagsAndFavorites)),
+            messages: MessageListModel(source: FakePrivateMessages()),
+            store: InMemorySettingsStore(), initial: nil, privateMessageCount: PrivateMessageCount()
+        )
+        let found = try await readBars(of: NavigationStack { PlusView(model: model) }, timeout: Self.negativeWatch)
+        #expect(!found.isOnTheLeft, "Plus: \(found.diagnostics)")
+    }
+
+    /// Logged out the button is legacy's menu with « Ajouter un pseudo », not a login button (`MainWindow.swift:272-293` @ 87fe0d1c).
+    @Test func loggedOutTheButtonIsTheMenu() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Accounts/AccountMenuButton.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        #expect(source.contains("if !accounts.rows.isEmpty {"))
+        #expect(!source.contains("Se connecter"))
+        #expect(source.contains(".disabled(!AccountMenuLogout.isAvailable(hasCurrentAccount: accounts.current != nil))"))
     }
 
     /// A category's topic list is a pushed screen: legacy puts the account button after its back button (`MainWindow.swift:803-818`

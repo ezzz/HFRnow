@@ -20,7 +20,7 @@ sections and fields, personal smileys and the page's link rows. Legacy parity, n
 | `UserProfileView.swift:492-616` (`UserProfileView`: sheet, "Fermer", "Actualiser", loading and error views, `openLink` by the default-browser setting) | `UserProfileView`, `UserProfileModel.action(forLink:defaultBrowser:)` |
 | `UserProfileView.swift:631-736` (`UserProfileHeaderView`, `UserProfileQuickActionsView`: avatar, pseudo, status, figures, MP / WL / BL buttons) | `ProfileHeaderSection`; MP through `UserProfileModel.onPrivateMessage` (hook) |
 | `UserProfileView.swift:738-780` (`UserProfileAvatarView`, `AsyncImage`) | `ProfileImage` through `ReaderImageFetcher` (difference 3) |
-| `UserProfileView.swift:782-805` (`UserProfileActionsView`, opened by `openLink`) | `ProfileActionRow`, section "Liens" |
+| `UserProfileView.swift:782-805` (`UserProfileActionsView`, opened by `openLink`) | `ProfileActionsGrid`, section "Actions", glass buttons (#545) |
 | `UserProfileView.swift:807-892` (`UserProfileSmiliesView`, with a favourite toggle) | `ProfileSmileysSection`, `ProfileSmileyFavorites` (difference 4) |
 | `UserProfileView.swift:894-958` (`UserProfileSectionView`, `UserProfileFieldRow`: "Non renseigné" for an empty value, a field link opens outside) | `ProfileFieldRow` |
 | `UserProfileView.swift:54-86` (`UserProfileAction.systemImage`), `:245-252` (summary titles and symbols) | `UserProfileAction.Kind.symbol`, `UserProfileSummaryItem.Kind.shortTitle` / `.symbol` (LOT-027 difference 2) |
@@ -39,7 +39,7 @@ sections and fields, personal smileys and the page's link rows. Legacy parity, n
 | Header | avatar (placeholder without one), pseudo, status, then the figures as printed by HFR (Messages, Arrivée, Dernier message) |
 | Fields | one section per page section; an empty value reads "Non renseigné" (legacy); a field link (a member's website) opens in a browser |
 | Smileys | grid of image and code, code selectable; header "Smilies persos (N)" |
-| Links | the page's link rows (MP, all messages, transactions, configuration) in a "Liens" section, opened in a browser like legacy `openLink`: Safari's view, or the default browser when "Navigateur par défaut" is on. Never in the app with the session (LESSONS 43) |
+| Links | the page's link rows (MP, all messages, transactions, configuration) in an "Actions" section, opened in a browser like legacy `openLink`: Safari's view, or the default browser when "Navigateur par défaut" is on. Never in the app with the session (LESSONS 43) |
 | MP button | "Écrire un MP" only when a composer hook is set (`onPrivateMessage`) and the page named the pseudo; it hands the pseudo to the hook. Nothing sets the hook in this lot; the reader sets it on a profile opened from a message's author (#652), from that message's private-message link and never on one's own post, as legacy |
 | Lists | blacklist / whitelist buttons are LOT-118's (#209): it adds its own hook next to `onPrivateMessage` |
 | Text | every member-written text goes through `Text(verbatim:)`: never read as Markdown or HTML |

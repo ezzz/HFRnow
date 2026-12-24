@@ -63,7 +63,13 @@ struct PollSheet: View {
                 }
             }
             .interactiveDismissDisabled(model.phase == .sending)
-            .overlay { if model.isBusy { ProgressView().controlSize(.large) } }
+            .overlay {
+                // Legacy's dimmed sheet and glass panel (`PollView.swift:210-216` @ 87fe0d1c, #545).
+                if model.isBusy {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                    ProgressView().padding(20).floatingCard(.glass)
+                }
+            }
             .alert(AlertTitles.pollResultsQuestion, isPresented: $model.asksToShowResults) {
                 Button(AlertVerbs.cancel, role: .cancel) {}
                 Button(AlertVerbs.showPollResults, role: .destructive) { Task { await model.showResults() } }

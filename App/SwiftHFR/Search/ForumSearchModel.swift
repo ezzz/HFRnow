@@ -55,12 +55,12 @@ struct SearchContent: Sendable, Equatable {
     }
 }
 
-// Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchViewModel) @ 2440d79 (GAP-132, GAP-133). Differences: see
+// Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchViewModel) @ 2440d79 (GAP-132) and of
+// Classes/ObjCForumSearchWorker.m (`forumSearchPostDataForParams:`, `:149-156`) @ 87fe0d1c (GAP-133). Differences: see
 // ForumSearchView.swift and the LOT-115 spec.
 /// State of the forum search screen (LOT-115): the form, the results page on screen, the result opened in the reader.
 ///
-/// A banned word (Q-7) is refused here, before any request, with a warning. Results keep their rows while another page
-/// loads or fails (`ContentLoader`).
+/// Results keep their rows while another page loads or fails (`ContentLoader`).
 @MainActor
 @Observable
 final class ForumSearchModel {
@@ -74,8 +74,6 @@ final class ForumSearchModel {
     var period = SearchPeriod.fromBeginning
     /// Forums offered by the picker, from the forum list (Apple category already filtered, Q-7).
     private(set) var categories: [SearchCategory] = []
-    /// The banned word the last submit was refused for; cleared by the next accepted search.
-    private(set) var bannedWord: String?
     let loader = ContentLoader<SearchContent>()
     /// The flag state of the results (#869): the menu and VoiceOver actions go through the topic lists' own mechanism. Never loaded.
     /// The search runs without cookies (`GlobalSearchFlow`, `AnonymousTransport`), so no result says whether it is already a
@@ -146,20 +144,27 @@ final class ForumSearchModel {
     var canGoToNext: Bool { loader.value?.nextPath != nil && !loader.isLoading }
     var canGoToPrevious: Bool { loader.value?.previousPath != nil && !loader.isLoading }
 
-    /// Submits the form: refuses a banned word without sending anything, else loads the first results page.
+    /// What legacy searches for instead of a text that holds a banned word, without a word to the member
+    /// (`ObjCForumSearchWorker.m:150-156` @ 87fe0d1c, #2037). The engine sends every text in lower case, this one included.
+    static let replacementText = "SSBEb24ndCBXYW50IHRvIExpdmUgb24gVGhpcyBQbGFuZXQgQW55bW9yZQ=="
+
+    /// The text sent for what was typed: the replacement when it holds a banned word, whatever its case.
+    static func sentText(for words: String) -> String {
+        let lowercased = words.lowercased()
+        return GlobalSearchFlow.bannedWords.contains { lowercased.contains($0) } ? replacementText : words
+    }
+
+    /// Submits the form: loads the first results page.
     func search() async {
         let words = trimmedText
         guard !words.isEmpty, !loader.isLoading else { return }
-        if let word = GlobalSearchFlow.bannedWords.first(where: { words.lowercased().contains($0) }) {
-            bannedWord = word
-            return
-        }
-        bannedWord = nil
         selected = nil
         requestedPath = nil
         // A new query drops the previous one's rows and pager, as legacy did on failure (`ForumSearchView.swift:95-98`).
         loader.reset()
-        let query = GlobalSearchQuery(text: words, category: searchedCategory, matchMode: matchMode, scope: scope, dateRange: dateRange())
+        let query = GlobalSearchQuery(
+            text: Self.sentText(for: words), category: searchedCategory, matchMode: matchMode, scope: scope, dateRange: dateRange()
+        )
         let source = source
         // The search starts with a POST that LOT-046 never sends twice: a cancellation nobody asked for is a failure at once
         // ("Réessayer"), not a retry (#1191).
@@ -182,7 +187,7 @@ final class ForumSearchModel {
         if let path = requestedPath { await load(path: path) } else { await search() }
     }
 
-    /// Stops the search in flight (the Annuler button).
+    /// Stops the search in flight (« Annuler », the screen left).
     func cancel() { loader.cancel() }
 
     /// The reader of `topic`, opened at the matching message; the same model while the result stays selected.

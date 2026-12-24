@@ -10,11 +10,10 @@ import SwiftUI
 /// The smiley panel of the reply sheet (legacy `CombinedSmileyPickerView`, `HFRswift/Swift/AnswerView.swift:1051` @ 2440d79).
 ///
 /// Differences: the search field, history and keywords are LOT-105 (the field is a glass bar at the bottom, #1692);
-/// section collapse states keep legacy's `@AppStorage` keys; the detail is pushed inside the panel instead of legacy's in-panel
-/// card (same actions; it was a third sheet over the composer until #1177, with a swipe as the only way out). "Mes smileys"
-/// (the member's own created smileys) is new (#414).
+/// section collapse states keep legacy's `@AppStorage` keys; "Mes smileys" (the member's own created smileys) is new (#414). A
+/// smiley's detail is legacy's glass card over the dimmed panel (`SmileyDetailCard`, #545; pushed from #1177 to then).
 struct SmileyPickerView: View {
-    @Bindable var model: SmileyPickerModel
+    let model: SmileyPickerModel
     /// Called with the code to insert, right before the panel closes.
     let onInsert: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -57,24 +56,17 @@ struct SmileyPickerView: View {
                     SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) }
                 }
             }
-            .background { Color(uiColor: cellLook.page).ignoresSafeArea() }
             .navigationTitle("Smileys")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetCloseToolbarItem { dismiss() }
             }
             .overlay(alignment: .top) { noticeBanner }
-            // Pushed, not a third sheet over the composer (#1177; HIG › Sheets: one sheet at a time): the back button and
-            // the title come with it.
-            .navigationDestination(item: $model.presented) { smiley in
-                SmileyDetailView(model: model, smiley: smiley, requireAll: requireAll)
-                    .navigationTitle(smiley.code)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .appScreenBackground()
-                    // The favourite's notice (« Erreur :/ » included) shows over the detail too: the root's is covered.
-                    .overlay(alignment: .top) { noticeBanner }
-            }
         }
+        .allowsHitTesting(model.presented == nil)
+        .accessibilityHidden(model.presented != nil)
+        .overlay { SmileyDetailLayer(model: model, requireAll: requireAll) }
+        .glassSheetBackground()
         .presentationDetents([.large])
         .task { await model.loadFavorites() }
         .task { await model.loadForum() }
@@ -274,60 +266,5 @@ private struct SmileyCell: View {
                 }
             }
             .contentShape(Rectangle())
-    }
-}
-
-/// The detail of a smiley (favourite or search result): preview, code, insert, add or remove, and the wiki keywords
-/// (legacy `FavoriteSmileyDetailView`, `AnswerView.swift:1473`).
-private struct SmileyDetailView: View {
-    let model: SmileyPickerModel
-    let smiley: PickerSmiley
-    let requireAll: Bool
-
-    var body: some View {
-        VStack(spacing: 16) {
-            SmileyThumbnailView(url: smiley.imageURL, contentMode: .scaleAspectFit)
-                .frame(height: 120)
-                .accessibilityHidden(true)
-            Text(smiley.code).font(.title3.monospaced()).textSelection(.enabled)
-            Button("Insérer", systemImage: "text.insert") { model.insertPresented() }
-                .buttonStyle(.borderedProminent)
-            Button(model.isFavorite(smiley) ? "Retirer des favoris" : "Ajouter aux favoris",
-                   systemImage: model.isFavorite(smiley) ? "star.slash" : "star") {
-                Task { await model.setFavorite(smiley, !model.isFavorite(smiley)) }
-            }
-            if let search = model.search { keywords(search) }
-        }
-        .padding()
-        .task(id: smiley.code) { await model.search?.loadKeywords(for: smiley.code) }
-        .onDisappear { model.search?.resetKeywords() }
-    }
-
-    @ViewBuilder
-    private func keywords(_ search: SmileySearchModel) -> some View {
-        switch search.keywords {
-        case .idle:
-            EmptyView()
-        case .loading:
-            ProgressView("Chargement des mots clés…").font(.footnote)
-        case .failed(let reason):
-            Text(reason).font(.footnote).foregroundStyle(.secondary)
-        case .loaded(let words) where words.isEmpty:
-            EmptyView()
-        case .loaded(let words):
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Mots clés").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(words, id: \.self) { word in
-                            Button(word) { model.searchKeyword(word, requireAll: requireAll) }
-                                .buttonStyle(.plain)
-                                .padding(.horizontal, 10).padding(.vertical, 6)
-                                .smileyChip()
-                        }
-                    }
-                }
-            }
-        }
     }
 }

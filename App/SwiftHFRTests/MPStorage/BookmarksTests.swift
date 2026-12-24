@@ -127,7 +127,7 @@ struct BookmarksModelTests {
         let model = BookmarksModel(mpStorage: fixture.model)
         await model.load()
         model.didOpen(shown)
-        fixture.states.set(.off, for: MPStorageSyncModelTests.account, at: MPStorageSyncModelTests.now)
+        fixture.appSwitch.set(false)
 
         #expect(await model.delete(shown) == false)
         #expect(model.selectedID == shown.id)
@@ -158,7 +158,7 @@ struct BookmarksModelTests {
     // Fable round 2, finding 1: a swiped row leaves the list at once, before the forum exchange ends.
     @Test func aDeletionShowsBeforeTheForumAnswers() async throws {
         let shown = sampleBookmark()
-        let gated = try await GatedBookmarks.make(state: .on, base: try bookmarkDocumentText([shown]))
+        let gated = try await GatedBookmarks.make(isOn: true, base: try bookmarkDocumentText([shown]))
         await gated.sync.loadCopyIfNeeded()
         let model = BookmarksModel(mpStorage: gated.sync)
         #expect(model.bookmarks == [shown])
@@ -183,6 +183,17 @@ struct BookmarksModelTests {
         await again.load()
         #expect(await again.delete(shown))
         #expect(selection.id == nil)
+    }
+
+    /// #2036: legacy's selection is the topic's id, so the topic's other bookmarks are marked too (`Common.swift:3395-3397` @ 87fe0d1c).
+    @Test func theOpenTopicsBookmarksAreSelected() {
+        let open = sampleBookmark()
+        let (sibling, other) = (sampleBookmark(message: 59_533_900), sampleBookmark(topic: 5))
+        #expect(BookmarkList.isSelected(open, openID: open.id, in: [open, sibling, other]))
+        #expect(BookmarkList.isSelected(sibling, openID: open.id, in: [open, sibling, other]))
+        #expect(!BookmarkList.isSelected(other, openID: open.id, in: [open, sibling, other]))
+        #expect(!BookmarkList.isSelected(open, openID: nil, in: [open]))
+        #expect(!BookmarkList.isSelected(open, openID: "gone", in: [open]))
     }
 
     @Test func aFailedRefreshSaysWhy() async throws {

@@ -93,7 +93,7 @@ struct SettingsView: View {
                 Toggle("Inclure les pseudos whitelistés", isOn: $general.filterIncludesAllowlist)
             }
             MPNotificationSettingsSection(model: notifications)
-            MPStorageSettingsSection(model: mpStorage)
+            MPStorageSettingsSection(model: mpStorage, settings: store)
             MaintenanceSection(model: maintenance)
             // Legacy's version row (`AppSettingsView.swift:580-583` @ 87fe0d1c).
             ThemedSection("À propos") {

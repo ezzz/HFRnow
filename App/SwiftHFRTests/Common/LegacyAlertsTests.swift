@@ -26,6 +26,9 @@ struct LegacyAlertsTests {
         #expect(AlertTitles.replyFailed == "Réponse impossible")
         #expect(AlertTitles.pollResultsQuestion == "Voir les résultats ?")
         #expect(AlertTitles.deleteConversationQuestion == "Supprimer ce MP ?")
+        // MP storage (`MPStorage.m:91, 763, 889`, `AppSettingsView.swift:629`, #2035).
+        #expect(AlertTitles.mpStorageCreation == "Stockage MP" && AlertTitles.mpStorageOff == "Oups !")
+        #expect(AlertTitles.mpStorageSwitchFailed == "Erreur")
     }
 
     /// `MessagesView.swift:5521-5541`: « Non » first, « Oui » destructive for a delete.

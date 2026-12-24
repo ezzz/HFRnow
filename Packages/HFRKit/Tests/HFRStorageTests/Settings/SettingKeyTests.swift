@@ -17,7 +17,7 @@ import Testing
             "mp_badge_enabled", "recherche_categorie", "rehost_use_link", "rehost_resize_before_upload",
             "HFRswiftStartupScreen", "open_links_in_default_browser",
             "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "reply_button_behavior",
-            "HFRswiftGlobalTopicListFlag",
+            "HFRswiftGlobalTopicListFlag", "HFRswiftIPadSplitColumnVisibilityV3",
             // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
             "last_check_aq"
         ]

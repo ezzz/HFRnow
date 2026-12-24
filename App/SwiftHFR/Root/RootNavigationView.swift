@@ -58,9 +58,9 @@ struct RootNavigationView: View {
         }
         // The Plus badge: the AQ feed is read about 3 s after the root appears, logged out too (legacy `MainWindow.swift:1178-1192`).
         .task { await model.qualityAlerts.checkAtLaunch() }
-        // The blocklist's MPStorage sync (LOT-131): its changes in order for the session, and its questions.
+        // The blocklist's MPStorage sync (LOT-131): its changes in order for the session; the storage's question and warnings.
         .task { await model.blocklistSync?.run() }
-        .blocklistSyncQuestions()
+        .mpStorageAlerts()
         .environment(model.blocklistSync)
         // The readers' « Bookmark » writes the session's document (LOT-132).
         .environment(model.mpStorage)

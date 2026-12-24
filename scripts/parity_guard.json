@@ -1175,6 +1175,121 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2036,
+      "reason": "iPad columns, lists, account button and static pages are legacy's (operator, 2026-12-24; legacy @ 87fe0d1c): the open topic's row is a solid accent rectangle with white texts (Common.swift:3371-3393, 3668-3676), not a light tint; the split's columns are saved (MainWindow.swift:1336-1342, 1489-1562); « + » is greyed, not hidden (:836-842); the empty detail says « Aucun topic sélectionné » (:2048-2091); logged out the account button is the same menu (:272-293) and Plus has none (PlusTab.swift:16-76); the static pages take the theme's colours (StaticInfoPageView.swift:38-47, 140-161)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(selectedStrength|maxSelectedStrength|selectedRowOverridesColours)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "Choisissez un (sujet|forum|élément)\"|\"Choisissez une conversation\"",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\"Se connecter\"",
+          "files": [
+            "App/SwiftHFR/Accounts/AccountMenuButton.swift"
+          ]
+        },
+        {
+          "regex": "accountMenuToolbarItem",
+          "files": [
+            "App/SwiftHFR/Root/PlusView.swift"
+          ]
+        },
+        {
+          "regex": "if let composer, let target = model\\.newTopicTarget",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListView.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2037,
+      "reason": "the forum search is legacy's (operator, 2026-12-24; legacy @ 87fe0d1c): a text with a banned word is replaced without a word (ObjCForumSearchWorker.m:150-156), not refused with a warning; the bar has the magnifier (ForumSearchView.swift:135-151) and leaving stops the search (:160-162)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "ne peut pas être recherché|\\bmodel\\.bannedWord\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "un mot interdit",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 545,
+      "reason": "Liquid Glass everywhere legacy has it (operator, 2026-12-24, which reverses GAP-222, 223, 226 and #1830; legacy @ 87fe0d1c): the login card and « Valider » (AddAccountView.swift:67-70), the search banner (ForumSearchView.swift:362-381), the poll's panel (PollView.swift:210-216), the image panel's, smiley's and profile's glass buttons (AnswerView.swift:2526-2539, 2829-3021; MessagesView.swift:6177-6191; UserProfileView.swift:739, 805), the thin material behind their sheets (LiquidGlass.swift:20-29), the smiley's card in the panel (AnswerView.swift:2106-2142) and the reader's prominent glass (MessagesView.swift:7371-7403)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(ProminentLabel|AccentProminentButtonStyle|prominentLabelColor)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\\.buttonStyle\\(\\.bordered",
+          "files": [
+            "App/SwiftHFR/Composer/ImageUpload/ImageUploadView.swift",
+            "App/SwiftHFR/Reader/ReaderSmileySheet.swift",
+            "App/SwiftHFR/Smileys/*.swift",
+            "App/SwiftHFR/Profile/UserProfileView.swift",
+            "App/SwiftHFR/Accounts/LoginView.swift"
+          ]
+        },
+        {
+          "regex": "navigationDestination\\(item: \\$model\\.presented",
+          "files": [
+            "App/SwiftHFR/Smileys/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2035,
+      "reason": "one MP storage switch for the app, legacy's question and an ordinary storage thread (operator, 2026-12-24; legacy @ 87fe0d1c): `mpstorage_active`, off by default, nothing turns it on by itself (AppSettingsView.swift:112, 233-256); the creation question is OK / Annuler, and Annuler turns the storage off (MPStorage.m:81-145), with no second confirmation, no question at a first write and no state per account; the MP list has no filter (MPListView.swift)",
+      "paths": [
+        "App/SwiftHFR/MPStorage/MPStorageCreationChoice.swift",
+        "App/SwiftHFR/MPStorage/MPStorageCreationQuestionView.swift",
+        "App/SwiftHFR/MPStorage/BlocklistSyncQuestions.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(MPStorageCreationChoice|MPStorageCreationQuestionView|BlocklistSyncQuestions|WriteConsent|asksConsent|pendingConsent|hidingStorageThread|locatedStoragePost)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "pour ce compte\"|Pas encore choisi pour ce compte|Ne pas créer|Continuer sans stockage MP",
+          "files": [
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFR/Common/*.swift"
+          ]
+        },
+        {
+          "regex": "active d'elle-même quand le compte|présélectionne « Oui »|n'a pas encore choisi le stockage MP",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
     }
   ]
 }

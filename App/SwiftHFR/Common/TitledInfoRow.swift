@@ -42,6 +42,8 @@ struct TitledInfoRow<Lead: View, Badge: View, Detail: View>: View {
 
     @Environment(\.listDensity) private var density
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The open topic's row (`SelectedTopicRow`): the title turns white, whatever its own colour.
+    @Environment(\.isOnSelectedTopicRow) private var isOnSelectedTopicRow
 
     init(
         title: String, titleWeight: Font.Weight = .regular, titleStyle: AnyShapeStyle? = nil, titleTextStyle: Font.TextStyle? = nil,
@@ -89,14 +91,15 @@ struct TitledInfoRow<Lead: View, Badge: View, Detail: View>: View {
             .modifier(RowTitleFont(style: titleTextStyle))
             .fontWeight(titleWeight)
             .lineLimit(isAccessibilitySize ? nil : (titleLines ?? density.titleLineLimit))
-        if let titleStyle { text.foregroundStyle(titleStyle) } else { text }
+        let style = isOnSelectedTopicRow ? AnyShapeStyle(SelectedTopicRow.text) : titleStyle
+        if let style { text.foregroundStyle(style) } else { text }
     }
 
     /// Legacy's footer: the left side and the right side, stacked at accessibility sizes (#1439: side by side, the right side lost
     /// its date to the ellipsis and « 452 / 452 » wrapped).
     @ViewBuilder private var infoLine: some View {
         if info.leading != nil || info.trailing != nil {
-            twoSided.scaledFont(density.infoStyle).foregroundStyle(.secondary)
+            twoSided.scaledFont(density.infoStyle).rowSecondaryStyle()
         }
     }
 

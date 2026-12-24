@@ -1,8 +1,8 @@
 import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/PollView.swift (PollToolbarButton, :89-121) @ 87fe0d1c. Differences: the glyph on the fill is black or white by
-// contrast (`ProminentLabel`, #1830; legacy: the system's white); the bar gives the touch target, not legacy's 32-point frame. GAP-059.
+// Port of HFRswift/Swift/PollView.swift (PollToolbarButton, :89-121) @ 87fe0d1c. Difference: the bar gives the
+// touch target, not legacy's 32-point frame. GAP-059.
 /// What the reader's poll button announces: a vote waits, or only results to read.
 enum PollButtonStyle: Equatable {
     case vote, results
@@ -49,7 +49,6 @@ struct PollToolbarButton: View {
                 Button(action: action) {
                     Label("Sondage", systemImage: style.systemImage)
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(appearance.prominentLabelColor)
                 }
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)

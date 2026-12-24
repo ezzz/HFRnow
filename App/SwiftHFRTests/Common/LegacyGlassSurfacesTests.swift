@@ -17,16 +17,43 @@ struct LegacyGlassSurfacesTests {
         ("Smileys/SmileySearchBar.swift", ".glassEffect(.regular, in: .rect(cornerRadius: 10))"), // AnswerView.swift:1763-1765
         ("Smileys/SmileySearchBar.swift", ".buttonStyle(.glass)"), // AnswerView.swift:1777-1779
         ("Smileys/SmileyChip.swift", "glassEffect(.regular, in: .capsule)"), // AnswerView.swift:1786-1788
-        ("Accounts/AccountMenuButton.swift", ".glassEffect(.regular, in: .circle)") // MainToolbar.swift:78
+        ("Accounts/AccountMenuButton.swift", ".glassEffect(.regular, in: .circle)"), // MainToolbar.swift:78
+        ("Accounts/LoginView.swift", ".glassEffect(.regular, in: .rect(cornerRadius: 24))"), // AddAccountView.swift:70
+        ("Accounts/LoginView.swift", ".buttonStyle(.glassProminent)"), // AddAccountView.swift:67
+        ("Search/ForumSearchView.swift", ".glassEffect(.regular, in: .rect(cornerRadius: 10))"), // ForumSearchView.swift:379
+        ("Polls/PollSheet.swift", "ProgressView().padding(20).floatingCard(.glass)"), // PollView.swift:211-215
+        ("Smileys/SmileyDetailCard.swift", ".buttonStyle(.glassProminent)"), // AnswerView.swift:2522
+        ("Smileys/SmileyDetailCard.swift", ".buttonStyle(.glass)"), // AnswerView.swift:2536
+        ("Composer/ImageUpload/ImageUploadView.swift", "content.buttonStyle(.glassProminent)"), // AnswerView.swift:2830-2855
+        ("Reader/ReaderSmileySheet.swift", "content.buttonStyle(.glassProminent)"), // MessagesView.swift:6187
+        ("Profile/UserProfileView.swift", ".buttonStyle(.glass)") // UserProfileView.swift:739, 805
     ])
     func theSiteIsGlassAsLegacy(file: String, modifier: String) throws {
         #expect(try source(file).contains(modifier), "\(file)")
     }
 
+    /// Legacy's material behind its panels (`presentationGlassBackground`, AnswerView.swift:2145, 2936; MessagesView.swift:5228).
+    @Test(arguments: ["Smileys/SmileyPickerView.swift", "Composer/ImageUpload/ImageUploadView.swift", "Profile/UserProfileView.swift"])
+    func theSheetHasLegacysBackground(file: String) throws {
+        #expect(try source(file).contains(".glassSheetBackground()"), "\(file)")
+        #expect(try source("Common/FloatingCard.swift").contains("presentationBackground(.thinMaterial)"))
+    }
+
+    /// Legacy's glass buttons, not the system's bordered ones: the image panel, the smiley panels, the profile.
+    @Test(arguments: [
+        "Composer/ImageUpload/ImageUploadView.swift", "Reader/ReaderSmileySheet.swift", "Smileys/SmileyDetailCard.swift",
+        "Profile/UserProfileView.swift", "Accounts/LoginView.swift"
+    ])
+    func noBorderedButtonIsLeft(file: String) throws {
+        let text = try source(file)
+        #expect(!text.contains(".buttonStyle(.bordered"), "\(file)")
+    }
+
     /// Both rows of chips (suggested searches, keywords) are the one glass chip.
     @Test func theSmileyChipsShareOneStyle() throws {
         let picker = try source("Smileys/SmileyPickerView.swift")
-        #expect(picker.components(separatedBy: ".smileyChip()").count == 3)
+        #expect(picker.components(separatedBy: ".smileyChip()").count == 2)
+        #expect(try source("Smileys/SmileyDetailCard.swift").contains(".smileyChip()"))
         #expect(!picker.contains(".background(.quaternary"))
     }
 
@@ -35,7 +62,9 @@ struct LegacyGlassSurfacesTests {
         ("Common/FloatingCard.swift", ".glassShadow(radius: 12)"), ("Common/ToastCapsule.swift", ".glassShadow(radius: 10)"),
         ("Common/ResultToast.swift", ".glassEffect(.regular, in: .capsule)"), ("Common/ResultToast.swift", ".glassShadow(radius: 10)"),
         ("FilteredPosts/FilteredPostsView.swift", ".glassShadow(radius: 12)"),
-        ("Navigation/PagerToolbar.swift", ".glassShadow(opacity: 0.16, radius: 10)")
+        ("Navigation/PagerToolbar.swift", ".glassShadow(opacity: 0.16, radius: 10)"),
+        ("Accounts/LoginView.swift", ".glassShadow(opacity: 0.16, radius: 10)"),
+        ("Search/ForumSearchView.swift", ".glassShadow(opacity: 0.16, radius: 10)")
     ])
     func theFloatingSurfaceHasLegacysShadow(file: String, modifier: String) throws {
         #expect(try source(file).contains(modifier), "\(file)")

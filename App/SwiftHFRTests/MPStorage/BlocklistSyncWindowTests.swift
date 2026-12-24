@@ -37,35 +37,35 @@ struct BlocklistSyncWindowTests {
         #expect(HeldBlocklistChanges.shared(for: "ClosedWindowTest").changes.withLock { $0 }.isEmpty)
     }
 
-    /// A second window's model of the same account, built while the account was still `unasked`.
+    /// A second window's model of the same account, built while the storage was still off.
     static func otherWindow(of fixture: BlocklistSyncModelTests.Fixture) -> BlocklistSyncModel {
         let model = MPStorageSyncModel(
             account: MPStorageSyncModelTests.account,
             sync: MPStorageSync(remote: fixture.remote, persistence: fixture.base.persistence),
-            states: fixture.base.states, isLoggedIn: { true }, clock: { MPStorageSyncModelTests.now }
+            appSwitch: fixture.base.appSwitch, isLoggedIn: { true }, clock: { MPStorageSyncModelTests.now }
         )
         return BlocklistSyncModel(
             mpStorage: model, store: fixture.store, changes: BlocklistChangeLog(held: fixture.held), refreshLists: {}
         )
     }
 
-    @Test func aWindowWritesWithoutAskingOnceAnotherWindowSwitchedOn() async throws {
-        let fixture = try await BlocklistSyncModelTests.make(thread: 7, state: .unasked)
+    @Test func aWindowWritesOnceAnotherWindowSwitchedOn() async throws {
+        let fixture = try await BlocklistSyncModelTests.make(thread: 7, state: .off)
         let other = Self.otherWindow(of: fixture)
         await fixture.base.model.setEnabled(true)
         #expect(fixture.base.model.isOn)
         try await fixture.manager.add("Alpha", to: .blocklist)
         await other.handle(BlocklistChange(pseudo: "Alpha", added: true))
-        #expect(!other.asksConsent)
         #expect(try await fixture.remote.blocklist() == ["Alpha"])
     }
 
-    @Test func aLateNoInAnotherWindowNeverOverwritesTheChoiceMade() async throws {
-        let fixture = try await BlocklistSyncModelTests.make(thread: 7, state: .unasked)
+    @Test func aWindowWritesNothingOnceAnotherWindowSwitchedOff() async throws {
+        let fixture = try await BlocklistSyncModelTests.make(thread: 7, state: .on, copy: BlocklistSyncModelTests.syncedCopy([]))
         let other = Self.otherWindow(of: fixture)
-        // The question shows in the other window; meanwhile this one switches on.
-        await fixture.base.model.setEnabled(true)
-        await other.answerConsent(false)
-        #expect(fixture.base.states.record(for: MPStorageSyncModelTests.account)?.state == .on)
+        await fixture.base.model.setEnabled(false)
+        try await fixture.manager.add("Alpha", to: .blocklist)
+        await other.handle(BlocklistChange(pseudo: "Alpha", added: true))
+        #expect(await fixture.remote.calls.isEmpty)
+        #expect(await fixture.local() == ["Alpha"])
     }
 }

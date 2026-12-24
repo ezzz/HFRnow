@@ -110,6 +110,20 @@ struct DetailPlaceholder: Hashable, Sendable {
     let title: String
     let symbol: String
     let description: String
+
+    /// Catégories: a category to choose, then a topic (`MainWindow.swift:2054-2055, 2067-2068, 2076-2079` @ 87fe0d1c).
+    static func categories(hasCategory: Bool) -> DetailPlaceholder {
+        topic(hasCategory ? "Choisissez un topic dans la liste." : "Choisissez une catégorie dans la liste.")
+    }
+
+    /// Favoris (`:2080-2081`).
+    static let favorites = topic("Choisissez un favori dans la liste.")
+    /// Messages (`:2082-2083`).
+    static let messages = topic("Choisissez une conversation dans la liste.")
+
+    private static func topic(_ description: String) -> DetailPlaceholder {
+        DetailPlaceholder(title: "Aucun topic sélectionné", symbol: "text.bubble", description: description)
+    }
 }
 
 /// A titled section of the regular-width iPad sidebar.

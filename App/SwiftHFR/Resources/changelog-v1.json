@@ -120,11 +120,6 @@
   "summary": "Chargement MPStorage : la liste noire locale est fusionnée avec celle du forum au lieu d'être remplacée ; une synchro ratée n'annule plus un ajout local."
  },
  {
-  "id": 29,
-  "section": "UX",
-  "summary": "Synchro MPStorage active d'elle-même quand le compte a déjà un fil de stockage ; sinon demandée au premier signet ou ajout en liste noire, jamais créée sans accord."
- },
- {
   "id": 30,
   "section": "UX",
   "summary": "Super-favoris et smileys favoris de l'app : une liste par compte HFR au lieu d'une seule liste globale ; au premier import, les listes legacy vont dans le compte actif à ce moment-là, les autres comptes partent vides."
@@ -190,11 +185,6 @@
   "summary": "Recherche globale : les lettres accentuées partent encodées en UTF-8 (%C3%A9) au lieu d'être envoyées brutes."
  },
  {
-  "id": 45,
-  "section": "UX",
-  "summary": "Recherche globale : un mot interdit (jailbreak, cydia…) refuse la recherche avec un avertissement, au lieu de chercher en silence un autre texte à la place (Q-7)."
- },
- {
   "id": 46,
   "section": "UX",
   "summary": "Recherche dans un sujet : seuls le message de HFR « aucune réponse » et une redirection sans adresse valent « aucun résultat » ; un jeton refusé ou une session expirée est signalé, et l'adresse renvoyée n'est suivie que si c'est une page du sujet cherché."
@@ -202,7 +192,7 @@
  {
   "id": 47,
   "section": "T",
-  "summary": "Stockage MP : la page lue doit être le fil de stockage (sujet vérifié, première page), le mot « destiné » n'est cherché que dans l'avis d'une page sans message, et un JSON invalide désactive le stockage pour ce compte seulement, avec un avertissement, au lieu de tous les comptes."
+  "summary": "Stockage MP : la page lue doit être le fil de stockage (sujet vérifié, première page), le mot « destiné » n'est cherché que dans l'avis d'une page sans message, et un JSON invalide désactive le stockage avec un avertissement."
  },
  {
   "id": 48,
@@ -367,7 +357,7 @@
  {
   "id": 87,
   "section": "UX",
-  "summary": "Barres et boutons de la liste des sujets, des MP, de la recherche, des posts filtrés, du sélecteur de smileys et de la visionneuse d'images : pagination en barre système du bas (Liquid Glass, déplacée sur le côté sur l'écran externe de l'iPhone Duo), bandeaux du haut sans fond opaque, toasts et bandeau flottant en verre, symboles de barre sans cercle. Les cartes d'information restent en matière (couche de contenu, HIG). Le legacy dessinait sa propre capsule de verre."
+  "summary": "Barres et boutons de la liste des sujets, des MP, de la recherche, des posts filtrés, du sélecteur de smileys et de la visionneuse d'images : pagination en barre système du bas (Liquid Glass, déplacée sur le côté sur l'écran externe de l'iPhone Duo), bandeaux du haut sans fond opaque, toasts et bandeau flottant en verre, symboles de barre sans cercle."
  },
  {
   "id": 88,
@@ -550,14 +540,9 @@
   "summary": "Un smiley ou une image en ligne repose sur la ligne de base du texte, comme dans l'app legacy (et non plus centré sur la ligne)."
  },
  {
-  "id": 1042,
-  "section": "UX",
-  "summary": "Stockage MP : la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
- },
- {
   "id": 1059,
   "section": "UX",
-  "summary": "Le bouton du compte est en haut à gauche, avec l'avatar, sur Catégories, Favoris, Messages et Plus."
+  "summary": "Le bouton du compte est en haut à gauche, avec l'avatar, sur Catégories, Favoris et Messages."
  },
  {
   "id": 1069,
@@ -578,11 +563,6 @@
   "id": 1102,
   "section": "UX",
   "summary": "Un bookmark est enregistré même si le forum ne répond pas : il part sur le forum à la synchronisation suivante, au lieu d'échouer."
- },
- {
-  "id": 1102,
-  "section": "UX",
-  "summary": "Un compte qui n'a pas encore choisi le stockage MP peut créer un bookmark : l'app propose d'activer le stockage, au lieu de cacher l'action."
  },
  {
   "id": 1102,

@@ -75,7 +75,19 @@ Scope « Liquid Glass surfaces as legacy's » (#545, 2026-12-13), every glass us
 | `TopicSearchSheet`: the progress panel at a 14-pt corner | `TopicSearchSheetView.swift:165` |
 | `glassShadow`: the shadow under toasts, glass panels, the filter banner and the pager | `LiquidGlass.swift:31-44, 70-76` |
 
-Kept as decided by the operator: no glass on content cards (GAP-222), no forced sheet background (GAP-223), glass buttons on floating controls only (GAP-226), the reader's filled button as an opaque capsule (#1830).
+Then the sites GAP-222, GAP-223, GAP-226, #1830 and #1177 kept different (operator, 2026-12-24: glass as legacy everywhere):
+
+| Site | Legacy |
+|---|---|
+| `LoginView`: the glass card (corner 24) with « Valider » on prominent glass | `AddAccountView.swift:27-97` |
+| `ForumSearchStatusBanner`: the glass banner (corner 10), « Annuler » on glass | `ForumSearchView.swift:252-259, 362-381` |
+| `PollSheet`: the dimmed sheet and the glass panel | `PollView.swift:210-216` |
+| `glassSheetBackground`: the smiley panel, the image panel, the profile | `LiquidGlass.swift:20-29`; `AnswerView.swift:2145, 2936`; `MessagesView.swift:5228, 5739, 5946` |
+| `ImageUploadView`: « Photos » and « Caméra » (prominent in light), « Insérer », the sizes | `AnswerView.swift:2810-2856, 2909-2913, 3012-3021` |
+| `SmileyDetailLayer`, `SmileyDetailCard`: the glass card over the dimmed panel, no longer a pushed page (#1177) | `AnswerView.swift:2106-2142, 2458-2615` |
+| `ReaderSmileySheet`: the favourite button | `MessagesView.swift:6177-6191` |
+| `UserProfileView`: « MP », « Ajouter WL », « Ajouter BL », and the « Actions » grid | `UserProfileView.swift:692-741, 787-810` |
+| `readerProminent`, `PollToolbarButton`: prominent glass with the system's label colour (#1830) | `MessagesView.swift:7371-7403`; `PollView.swift:89-107` |
 
 ## Edge cases
 - A pager appears only when the old strip did (paged source with content; MP page > 1 or next; search with a previous or next path).

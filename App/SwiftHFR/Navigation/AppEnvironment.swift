@@ -106,9 +106,7 @@ struct AppEnvironment {
         return AppEnvironment(
             session: session, dataSource: source, visibility: ForumVisibility(), currentAccountName: accountName,
             topicPages: pages, reader: reader,
-            privateMessages: LivePrivateMessageSource(
-                fetcher: fetcher, storagePost: LivePrivateMessageSource.locatedStoragePost(of: accountName)
-            ),
+            privateMessages: LivePrivateMessageSource(fetcher: fetcher),
             composer: transports.composer(account: accountName),
             // The same lists as the reader's, refreshed at the start of each run (a run can start from a topic list, with no reader
             // load before it).

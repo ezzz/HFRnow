@@ -123,12 +123,12 @@ struct ReaderSmileySheet: View {
     }
 }
 
-/// The favourite button: prominent to add, plain to remove (legacy `favoriteButton`).
+/// The favourite button: prominent glass to add, glass to remove (legacy `favoriteButton`, `MessagesView.swift:6177-6191` @ 87fe0d1c).
 private struct FavoriteStyle: ViewModifier {
     let isFavorite: Bool
 
     @ViewBuilder func body(content: Content) -> some View {
-        if isFavorite { content.buttonStyle(.bordered) } else { content.buttonStyle(.borderedProminent) }
+        if isFavorite { content.buttonStyle(.glass) } else { content.buttonStyle(.glassProminent) }
     }
 }
 

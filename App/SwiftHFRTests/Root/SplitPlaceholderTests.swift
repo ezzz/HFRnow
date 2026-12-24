@@ -110,15 +110,15 @@ struct SplitPlaceholderTests {
     @Test func aDestinationChangeBringsTheListBackOverAHideAll() {
         // The user hid every column over a topic (landscape, no Duo portrait rule); a destination change shows the new list.
         #expect(DuoSplitColumns.visibility(
-            .detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true, destinationChanged: true
+            .detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true, listChanged: true
         ) == .doubleColumn)
         // Without a change of destination the hide-all stays the user's choice.
         #expect(DuoSplitColumns.visibility(
-            .detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true, destinationChanged: false
+            .detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true, listChanged: false
         ) == .detailOnly)
         // A destination change never hides what the Duo portrait rule shows alone.
         #expect(DuoSplitColumns.visibility(
-            .all, detailOnlyTopic: true, wasDetailOnlyTopic: true, hasTopic: true, destinationChanged: true
+            .all, detailOnlyTopic: true, wasDetailOnlyTopic: true, hasTopic: true, listChanged: true
         ) == .detailOnly)
     }
 
@@ -127,7 +127,7 @@ struct SplitPlaceholderTests {
     private func ensured(
         _ current: NavigationSplitViewVisibility, hasTopic: Bool, _ destination: SidebarDestination, duoPortrait: Bool
     ) -> NavigationSplitViewVisibility {
-        DuoSplitColumns.listEnsured(current, hasTopic: hasTopic, destination: destination, detailOnlyTopic: duoPortrait)
+        DuoSplitColumns.listEnsured(current, hasTopic: hasTopic, destination: destination, listIsOverlay: duoPortrait)
     }
 
     @Test func aSystemWriteOfDetailOnlyOverAnEmptyDetailBringsTheListBackInDuoPortrait() {
@@ -179,9 +179,9 @@ struct SplitPlaceholderTests {
             .appending(path: "SwiftHFR/Root/RootSidebarView.swift")
         let source = try String(contentsOf: url, encoding: .utf8)
         #expect(source.contains(".onChange(of: visibility) { _, _ in ensureVisibleList() }"))
-        #expect(source.contains(".onChange(of: horizontalSizeClass)"))
-        #expect(source.contains(".onChange(of: verticalSizeClass)"))
-        #expect(source.contains(".onAppear { ensureVisibleList() }"))
-        #expect(source.contains("destinationChanged: old.destination != new.destination"))
+        #expect(source.contains(".onChange(of: horizontalSizeClass) { _, _ in ensureVisibleList(always: true) }"))
+        #expect(source.contains(".onChange(of: verticalSizeClass) { _, _ in ensureVisibleList(always: true) }"))
+        #expect(source.contains(".onAppear { ensureVisibleList(always: true) }"))
+        #expect(source.contains("visibility = DuoSplitColumns.visibility(visibility, from: old, to: new)"))
     }
 }

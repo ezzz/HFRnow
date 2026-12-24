@@ -69,29 +69,6 @@ struct ForumSearchModelTests {
         #expect(!search.loader.isLoading)
     }
 
-    @Test func aBannedWordIsRefusedWithAWarningAndSendsNothing() async {
-        let source = FakeSearchSource()
-        let search = model(source)
-        search.text = "Mon JailBreak iOS"
-        await search.search()
-        #expect(search.bannedWord == "jailbreak")
-        #expect(source.sentQueries.isEmpty)
-        #expect(search.loader.value == nil)
-        #expect(search.loader.error == nil)
-    }
-
-    @Test func aBannedWordInsideAnotherWordIsRefusedAndTheNextSearchClearsTheWarning() async {
-        let source = FakeSearchSource()
-        let search = model(source)
-        search.text = "penguin"
-        await search.search()
-        #expect(search.bannedWord == "pengu")
-        search.text = "pingouin"
-        await search.search()
-        #expect(search.bannedWord == nil)
-        #expect(source.sentQueries.count == 1)
-    }
-
     @Test func accentsReachTheEngineUntouched() async {
         let source = FakeSearchSource()
         let search = model(source)

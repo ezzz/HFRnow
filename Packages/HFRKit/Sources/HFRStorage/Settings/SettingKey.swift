@@ -63,6 +63,10 @@ public enum SettingKey {
     /// the in-app one. Added by LOT-119.
     public static let opensLinksInDefaultBrowser = Setting.bool("open_links_in_default_browser", default: false).synced
 
+    /// `HFRswiftIPadSplitColumnVisibilityV3` (`MainWindow.swift:1336-1342, 1378` @ 87fe0d1c): the columns the split root shows, by
+    /// name (`automatic`, `all`, `doubleColumn`, `detailOnly`; the app reads any other as `automatic`). Two columns by default.
+    public static let splitColumnVisibility = Setting.string("HFRswiftIPadSplitColumnVisibilityV3", default: "doubleColumn")
+
     // MARK: Theme
 
     /// `auto_theme`: 0 manual, 3 follow the system; any other stored value is normalised to the system mode
@@ -120,7 +124,7 @@ public enum SettingKey {
 
     // MARK: Private messages storage
 
-    /// `mpstorage_active`: MPStorage synchronisation switch (off by default).
+    /// `mpstorage_active`: the app's one MPStorage switch, off by default (`MPStorageSwitch`, #2035).
     public static let mpStorageActive = Setting.bool("mpstorage_active", default: false)
     /// `mpstorage_last_rw`: time of the last synchronisation; legacy `-` reads as nil. Legacy never persisted it (E §7.1).
     public static let mpStorageLastSync = Setting<Date?>(
@@ -175,7 +179,7 @@ public enum SettingKey {
         topicListFlag, compactMode,
         tabBarMinimizesOnScroll, textSizeScale, haptics, landscapeMode, appIconName,
         privateMessageBadge, startupScreen, replyButtonBehavior,
-        opensLinksInDefaultBrowser, topicPageSwipe,
+        opensLinksInDefaultBrowser, topicPageSwipe, splitColumnVisibility,
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
         nightSuperFavoriteColor, nightBrightness, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, displaySignatures, displayImages, mpStorageActive,

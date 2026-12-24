@@ -10,8 +10,6 @@ enum AlertVerbs {
     static let cancel = "Annuler"
     /// « Supprimer ce MP ? » (destructive, #676), and the row menu's entry.
     static let deleteConversation = "Supprimer"
-    /// « Sans stockage MP » (destructive): no MP storage is created.
-    static let skipMPStorage = "Ne pas créer"
     /// « Déconnecter le compte courant ? » (destructive, #430).
     static let logOut = "Déconnecter"
     /// « Voir les résultats ? » (destructive, #684): the vote is given up.

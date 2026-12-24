@@ -23,7 +23,7 @@ struct ForumListView: View {
                 if navigation.forums.showsRows, let content = loader.value {
                     ForEach(content.sections) { section in
                         row(section).densityRowMargin()
-                            .listLookRow(isSelected: navigation.selectedSource == section.source)
+                            .listLookRow(isSelected: navigation.selectedSource == section.source, role: .category)
                             .tag(section.source)
                     }
                 }

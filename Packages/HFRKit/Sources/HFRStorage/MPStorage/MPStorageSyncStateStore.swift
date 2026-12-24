@@ -1,12 +1,11 @@
 import Foundation
 
-/// Reads and writes the per-account MPStorage sync records (ADR 0013 §7) in the app's settings store (`UserDefaults`).
+/// Reads the per-account MPStorage records earlier builds stored (ADR 0013 §7), for the one switch's first value
+/// (`MPStorageSwitch.adoptState(of:)`). No build writes them any more, and none deletes them (#2035).
 ///
-/// The value is a JSON string `{"decidedAt":"<ISO 8601>","state":"<state>"}`, keys sorted, plus a `"disabled"` list
-/// when an older build of #859 stored one. This build switches no function off and reads nothing from that list: a
-/// `set` writes it back unchanged, so it keeps syncing with the state (ADR 0013 §7). A value this build cannot read
-/// (another shape, a state added by a newer build) is **unreadable**: `record(for:)` answers nil, and nothing but an
-/// explicit `set` replaces it.
+/// The value is a JSON string `{"decidedAt":"<ISO 8601>","state":"<state>"}`, plus a `"disabled"` list when a build of #859 stored
+/// one (never read). A value this build cannot read (another shape, a state added by a newer build) is **unreadable**:
+/// `record(for:)` answers nil.
 public struct MPStorageSyncStateStore: Sendable {
     /// The prefix of every record key.
     public static let keyPrefix = "mpstorage."
@@ -30,37 +29,6 @@ public struct MPStorageSyncStateStore: Sendable {
         guard let raw = settings.rawValue(forKey: key) else { return .unasked }
         guard case .string(let text) = raw else { return nil }
         return try? Self.decoder.decode(MPStorageSyncRecord.self, from: Data(text.utf8))
-    }
-
-    /// Stores `state`, decided at `date`. Returns false, and writes nothing, for an empty account key.
-    @discardableResult
-    public func set(_ state: MPStorageSyncState, for account: String, at date: Date) -> Bool {
-        guard let key = Self.key(for: account),
-              let data = try? Self.encoder.encode(
-                MPStorageSyncRecord(state: state, decidedAt: date, disabled: record(for: account)?.disabled)),
-              let text = String(data: data, encoding: .utf8)
-        else { return false }
-        settings.setRawValue(.string(text), forKey: key)
-        return true
-    }
-
-    /// Applies the legacy `mpstorage_active` read once by LOT-067: `.active` turns every listed account still `unasked`
-    /// (no record) `on`, decided at `date`; `.inactive` and `.notRead` change nothing (`unasked` is the default).
-    /// Returns the accounts switched on.
-    @discardableResult
-    public func applyLegacySwitch(_ legacy: LegacyMPStorageSwitch, accounts: [String], at date: Date) -> [String] {
-        guard legacy == .active else { return [] }
-        return accounts.filter { account in
-            guard let key = Self.key(for: account), settings.rawValue(forKey: key) == nil else { return false }
-            return set(.on, for: account, at: date)
-        }
-    }
-
-    private static var encoder: JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        encoder.dateEncodingStrategy = .iso8601
-        return encoder
     }
 
     private static var decoder: JSONDecoder {

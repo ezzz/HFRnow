@@ -68,7 +68,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R4 | Shown to every other logged-in account | `ObjCForumsParser.m:77-80` | same | `ForumVisibilityTests.showsItToAnotherLoggedInAccount`, `ForumListModelTests.appliesTheAppleRuleAndResolvesSources` |
 | R5 | The category is recognised by id or by its path | `Forum.m:42` | `ForumVisibility.category(of:)` | `ForumVisibilityTests.recognisesTheCategoryByPathWhenTheIDIsMissing` |
 | R6 | The search picker never offers the Apple category to the logged out or the review account | `ObjCForumsParser.m:77-80` (the picker lists the home page's forums) | `ForumSearchModel.setCategories` over `ForumListContent` | `ForumSearchModelTests.theAppleCategoryIsNotOfferedLoggedOutOrToTheReviewAccount` |
-| R7 | Banned search words (`jailbreak`, `cydia`, `pengu`, `apple jb`), any case, for every viewer: refused with a warning, nothing sent | `ObjCForumSearchWorker.m:149-156`; Q-7 decision (refuse, no substitution, GAP of LOT-046) | `GlobalSearchFlow.bannedWords`, `ForumSearchModel.search` | `GlobalSearchFlowTests` "A banned word refuses the search before any request (Q-7)", `ForumSearchModelTests.aBannedWordIsRefusedWithAWarningAndSendsNothing` |
+| R7 | Banned search words (`jailbreak`, `cydia`, `pengu`, `apple jb`), any case, for every viewer: never searched, legacy's fixed text is searched instead (#2037) | `ObjCForumSearchWorker.m:149-156`; operator decision of 2026-12-24 (as legacy, it replaces Q-7's refusal) | `GlobalSearchFlow.bannedWords`, `ForumSearchModel.search` | `GlobalSearchFlowTests` "A banned word refuses the search before any request (Q-7)", `ForumSearchLegacyTests.aTextWithABannedWordIsReplacedWithoutAWord` |
 | R8 | AQ list and Plus badge hide category 25 for the logged out and the review account, count included | `AQTableViewController.m:332-347`, `AQPlusView.swift:52-57`, `:69-87` | `QualityAlertsModel` with `ForumVisibility.hidesCategory` | `QualityAlertsVisibilityTests` (4 tests) |
 | R9 | "Alerter" (report) on every message of another member: HFR's alert form with an account, else the mail to the moderators | guideline 1.2 (report); `MessagesView.swift:197-260` | `MessageMenuPolicy`, `ModeratorAlertModel` | `ModeratorAlertModelTests` (LOT-135) |
 | R10 | The mail fallback always ships: the committed build setting reaches the app | Q-10, LOT-135 | `Shared.xcconfig` `MODERATOR_ALERT_MAIL_ADDRESS` | `ModeratorAlertModelTests.theCommittedBuildSettingReachesTheApp` |
@@ -149,7 +149,7 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 
 1. The forum list hides the Apple category for the review account too (legacy: logged out only): decision Q-7, already in
    LOT-082.
-2. Banned search words are refused with a warning instead of being silently replaced (decision Q-7, LOT-046/115).
+2. Banned search words: silently replaced, as legacy, since #2037 (they were refused with a warning, decision Q-7).
 3. In the filtered posts, "Alerter" is always the mail (no alert link on a cookie-less page) and only the UGC entries are
    offered (LOT-114's read-only sheet).
 

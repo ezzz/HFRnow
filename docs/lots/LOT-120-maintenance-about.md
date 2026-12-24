@@ -31,7 +31,7 @@ Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2; `git show
 Same UX as legacy for the system-settings shortcut, the version row and the charter. Differences, all under **GAP-151** (row exists: "Crédits, Charte … About links to the app's topics, opened in the app"; no new row):
 - **About (`b·operator`, 2026-10-28):** the "Crédits" Plus entry opens an About screen (version and build, the two HFR topic links, "Nouveautés", "Crédits") instead of the bare credits page. Legacy's version row stays in Réglages > À propos too.
 - **Links by topic id, opened in the app** (`b·operator`, 2026-10-28): through `ReaderTarget(link:)`, i.e. LOT-095's router, never Safari (legacy `credits.html:12` carries a stale slug; HFR redirects it, `R298e`, so the change is only that the link opens in the app by id).
-- **Static pages follow the app's light/dark appearance and Dynamic Type** (`b·needed`): legacy injected its theme CSS; SwiftHFR styles the pages with `color-scheme: light dark` and the system body font, with no theme store dependency.
+- **Static pages take legacy's theme colours** (#2036, operator 2026-12-24): both themes are in `static-page.css`, `prefers-color-scheme` chooses, and the dark greys follow « Luminosité du thème sombre »; no script. The text keeps the system body font (Dynamic Type).
 - **Credits text is SwiftHFR's own** (`b·needed`): it reproduces CREDITS.md and the licence, not the legacy list of libraries SwiftHFR does not use.
 
 ## Behaviour
@@ -67,7 +67,7 @@ None: no HFR page is read by a parser. The two topic URLs come from the operator
 ## Intentional differences from legacy
 - **Aide is not ported.** `AideViewController` is only reachable from the ObjC `InfosViewController.m:69` and `TopicsTableViewController.m:758`, neither routed in the SwiftUI app; no `PlusTab.swift` row opens it, and `aide.html` describes ObjC navigation ("Réglages > Mon Compte", long-press shortcuts) that no longer exists. The issue's scope line lists "help": a decision for the operator, reported on #368 (option: a help page written from SwiftHFR's own behaviour, a new lot).
 - **Credits list**: legacy lists libraries SwiftHFR does not use (CREDITS.md says so); SwiftHFR lists what it uses.
-- **No theme CSS injection** (see UX evolutions); the pages follow the system appearance.
+- The theme's colours come from the pages' own sheet, not from a script (see UX evolutions, #2036).
 - None for links: a tapped link follows the legacy rule (`HFRplusAppDelegate.openURL`, `Classes/HFRplusAppDelegate.m:764-777`): default browser or Safari's view, never the session.
 
 ## Learnings
