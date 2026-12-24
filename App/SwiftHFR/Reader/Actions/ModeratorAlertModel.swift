@@ -97,17 +97,16 @@ final class ModeratorAlertModel {
                 let sentence = message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 confirm(sentence.isEmpty ? "Alerte déjà envoyée." : sentence)
             case .form(let alert):
-                composer = ModeratorAlertComposerModel(alert: alert) { [weak self] sentence in self?.composerDidFinish(sentence) }
+                // HFR confirmed: the reader says it in any case, as legacy. The sheet may have been swiped away during the send and
+                // another message's alert opened since: only the sheet that finished closes (`MessagesView.swift:5497-5505` @ 87fe0d1c).
+                composer = ModeratorAlertComposerModel(alert: alert) { [weak self, confirm] finished, sentence in
+                    if self?.composer === finished { self?.composer = nil }
+                    confirm(sentence)
+                }
             }
         } catch {
             failure = Failure(title: "Alerte impossible", message: ModeratorAlertMessages.failure(error))
         }
-    }
-
-    /// HFR confirmed: the sheet closes and the reader shows its sentence.
-    private func composerDidFinish(_ sentence: String) {
-        composer = nil
-        confirm(sentence)
     }
 }
 

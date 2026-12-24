@@ -12,7 +12,7 @@ struct ModeratorAlertComposerModelTests {
     }
 
     private func sheet(_ form: ScriptedAlertForm, ended: Ended = Ended(), reason: String = "Spam") -> ModeratorAlertComposerModel {
-        let model = ModeratorAlertComposerModel(alert: form.prepared) { ended.sentences.append($0) }
+        let model = ModeratorAlertComposerModel(alert: form.prepared) { ended.sentences.append($1) }
         model.reason = reason
         return model
     }
