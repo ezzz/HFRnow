@@ -25,6 +25,8 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     private(set) var alerts: ModeratorAlertModel?
 
     @ObservationIgnored private var registry = MessageActionRegistry()
+    /// The batch's page the last document was built from (`hasDrawn`).
+    @ObservationIgnored private var drawnPage: ReaderPage?
     @ObservationIgnored private let lists: PseudoListManager?
     /// The reader's display settings, the pseudo lists included (read at each build).
     @ObservationIgnored private let baseOptions: @Sendable () -> ReaderRenderOptions
@@ -64,11 +66,16 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     /// The document of `result`, numbered `token`. A rebuild after a list change keeps the scroll position, as the reader's
     /// `applyDisplaySettings()` does; a new batch opens at its top.
     func document(for result: FilteredPostsResult, token: Int, keepsScrollPosition: Bool) -> ReaderDocument {
-        ReaderDocument(
+        drawnPage = result.page
+        return ReaderDocument(
             token: token, html: TopicHTMLBuilder.document(for: result.page, token: token, options: renderOptions()),
             anchor: nil, keepsScrollPosition: keepsScrollPosition
         )
     }
+
+    /// The document on screen is this batch's: a sheet that comes back from the reader a link opened (#1701) shows it as it was left,
+    /// neither loaded again nor back at its top.
+    func hasDrawn(_ result: FilteredPostsResult) -> Bool { drawnPage == result.page }
 
     /// The menu of message `post` of `result`, or nil when the batch does not hold it or nothing applies.
     func menu(post: Int, source: MessageMenuSource, anchor: CGRect?, in result: FilteredPostsResult) -> MessageMenu? {
@@ -97,6 +104,6 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     /// the batch does not say which page.
     static func permalink(of post: Int, in result: FilteredPostsResult) -> URL? {
         guard let page = result.pages[post] else { return nil }
-        return try? HFREndpoint.topicPage(topic: result.topic, page: page, anchor: post).url
+        return FilteredPostsResult.permalink(of: post, page: page, in: result.topic)
     }
 }

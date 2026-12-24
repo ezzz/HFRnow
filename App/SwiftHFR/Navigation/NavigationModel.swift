@@ -70,7 +70,7 @@ final class NavigationModel {
         self.superFavorites = superFavorites ?? favorites
         self.topicFilter = topicFilter
         self.flagActions = flagActions
-        filtering = FilteredPostsModel(services: filteredPosts)
+        filtering = FilteredPostsModel(services: filteredPosts, topicPages: topicPages, renderOptions: renderOptions)
         self.dataSource = dataSource
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
         self.sessionIsLoggedIn = sessionIsLoggedIn

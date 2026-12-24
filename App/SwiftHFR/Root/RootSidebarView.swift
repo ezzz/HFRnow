@@ -35,8 +35,8 @@ struct RootSidebarView: View {
 
     var body: some View {
         layout
-            .filteredPosts(model.categories.filtering, reader: environment.reader)
-            .filteredPosts(model.favorites.filtering, reader: environment.reader)
+            .filteredPosts(model.categories.filtering, reader: environment.reader, composer: environment.composer)
+            .filteredPosts(model.favorites.filtering, reader: environment.reader, composer: environment.composer)
             // The system writes `.detailOnly` itself when the sidebar overlay of the Duo's portrait closes over a destination with no
             // topic: a placeholder alone, full width, with nothing to follow it up (#1872).
             .onChange(of: visibility) { _, _ in ensureVisibleList() }

@@ -29,6 +29,9 @@
   /* `textColor2`, legacy's `--color-text2` (the rule at the top of each message, below): rgb(224, 224, 224) in light, rgb(60, 60, 60)
      in dark (`ThemeColors.m:251-257`). */
   --color-text2: rgb(224, 224, 224);
+  /* `textFieldBackgroundColor`, legacy's `--color-background-bars`: rgb(230, 230, 230) in light; in dark, the page's own colour
+     (`ThemeColors.m:208-212`, `MessagesView.swift:2858` @ 87fe0d1c). */
+  --color-background-bars: rgb(230, 230, 230);
   /* The folded (blocklisted) quote's tint: 5 % of the text colour over the page; 3 % in dark, where 5 % over the legacy grey puts its
      secondary-text header at 4.4999:1 (#1210). */
   --blocked-tint: 5%;
@@ -86,6 +89,7 @@
     --love: #4d0831;
     --modo: #4a2e3c;
     --color-text2: rgb(60, 60, 60);
+    --color-background-bars: var(--background);
     --silhouette: #636366;
     --silhouette-background: #2c2c2e;
     --blocked-tint: 3%;
@@ -233,6 +237,17 @@ body.style-classic {
   margin: 0 var(--edge);
   padding-left: var(--text-inset);
   padding-right: var(--text-right);
+}
+/* « Voir dans le sujet non filtré - page N » of a filtered post (#1701): legacy's row, a line above and below, 30 px a line, 10 px
+   before the text, a chevron at the right (`style-liste-light.css:493-504` @ 87fe0d1c; its `unselectedrow.png` is drawn here). */
+.message .content > a.filteredpostlink {
+  display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--px));
+  line-height: calc(30 * var(--px)); margin-bottom: calc(5 * var(--px)); padding: 0 calc(6 * var(--px)) 0 calc(10 * var(--px));
+  text-decoration: none; border-top: 1px solid var(--color-background-bars); border-bottom: 1px solid var(--color-background-bars);
+}
+.message .content > a.filteredpostlink::after {
+  content: ""; flex: none; width: calc(6 * var(--px)); height: calc(6 * var(--px)); transform: rotate(45deg);
+  border: solid var(--secondary); border-width: 2px 2px 0 0;
 }
 .continuation { opacity: 0.75; }
 .deleted-note { color: var(--secondary); font-size: var(--fs-85); }

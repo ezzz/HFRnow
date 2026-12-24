@@ -5,8 +5,9 @@ import UIKit
 // Port of HFRswift/Swift/Favorites.swift (FavoritePostFilterProgressBanner, FavoritePostFilterNavigationTarget) and of
 // HFRswift/Swift/MessagesView.swift (the filter mode: subtitle, "Résultats suivants" bottom bar) @ 2440d79.
 // Differences: the filtered posts open in a sheet over the list or the reader, not pushed on the list's stack (the entry
-// points are two, and a sheet works in every layout); "Résultats suivants" can be cancelled and says what it reads; links
-// open in the in-app browser (a forum link does not open a reader from here yet); the result line stays under VoiceOver, is
+// points are two, and a sheet works in every layout); "Résultats suivants" can be cancelled and says what it reads; a topic link,
+// « Voir dans le sujet non filtré » included (#1701), opens a reader above the posts in the same sheet, a profile link the
+// browser; the result line stays under VoiceOver, is
 // announced and goes after 4 s otherwise, not legacy's 3 s timer (#1152, `Favorites.swift:1054-1063` @ 87fe0d1c).
 // LOT-185: "Résultats suivants" is a `safeAreaBar` with `.glassProminent`, not legacy's `.bottomBar` toolbar item (it holds a
 // state line, a hint and Cancel); the banner is glass; GAP-221, GAP-226.
@@ -15,6 +16,7 @@ import UIKit
 private struct FilteredPostsPresentation: ViewModifier {
     @Bindable var model: FilteredPostsModel
     let reader: ReaderServices
+    let composer: ComposerServices?
 
     func body(content: Content) -> some View {
         content
@@ -25,7 +27,7 @@ private struct FilteredPostsPresentation: ViewModifier {
                 }
             }
             .sheet(isPresented: Binding(get: { model.result != nil }, set: { if !$0 { model.closeResult() } })) {
-                ThemedNavigationStack { FilteredPostsView(model: model, services: reader) }
+                ThemedNavigationStack { FilteredPostsView(model: model, services: reader, composer: composer) }
             }
             // With the sheet open the alert is presented by the sheet's content (a view cannot present both).
             .filteredPostsAlert(model, shown: model.result == nil)
@@ -45,9 +47,10 @@ extension View {
         }
     }
 
-    /// Adds the post filter's banner, result sheet and error alert, driven by `model`.
-    func filteredPosts(_ model: FilteredPostsModel, reader: ReaderServices) -> some View {
-        modifier(FilteredPostsPresentation(model: model, reader: reader))
+    /// Adds the post filter's banner, result sheet and error alert, driven by `model`; `reader` and `composer` serve the readers its
+    /// links open.
+    func filteredPosts(_ model: FilteredPostsModel, reader: ReaderServices, composer: ComposerServices?) -> some View {
+        modifier(FilteredPostsPresentation(model: model, reader: reader, composer: composer))
     }
 }
 
@@ -94,6 +97,8 @@ struct FilteredPostsBanner: View {
 struct FilteredPostsView: View {
     let model: FilteredPostsModel
     let services: ReaderServices
+    /// The current account's composer, for a reader a link opens; nil when logged out.
+    var composer: ComposerServices?
     @State private var controller: ReaderWebController?
     @State private var document: ReaderDocument?
     @State private var readyToken: Int?
@@ -151,6 +156,9 @@ struct FilteredPostsView: View {
         .onChange(of: menus?.listsRevision) { old, _ in if old != nil { rebuild(model.result) } }
         .signInToBlockSheet(isPresented: Binding(get: { menus?.wantsSignIn ?? false }, set: { menus?.wantsSignIn = $0 }))
         .webLinkOpener($external)
+        .navigationDestination(item: LinkedReader.binding(of: model)) { linked in
+            TopicReaderView(model: linked.model, services: services, composer: composer)
+        }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .onAppear(perform: makeController)
         // A screen that comes back hands the document again: its load may have been stopped before it was ready (issue #566).
@@ -158,11 +166,15 @@ struct FilteredPostsView: View {
             controller?.resume()
             controller?.show(document)
         }
-        // Only a new page of posts reloads the document: marking the topic finished keeps the scroll position.
-        .onChange(of: model.result?.page, initial: true) { _, _ in show(model.result) }
+        // Only a new page of posts reloads the document: marking the topic finished keeps the scroll position, and so does coming back
+        // from a linked reader, should `initial` run again then (#1701).
+        .onChange(of: model.result?.page, initial: true) { _, _ in
+            guard let result = model.result, !(menus?.hasDrawn(result) ?? false) else { return }
+            show(result)
+        }
         .onDisappear {
-            // The viewer covers this screen: the page stays as it is, or its pending pictures would turn into links.
-            guard viewer == nil else { return }
+            // The viewer or a linked reader covers this screen: the page stays as it is, or its pending pictures would turn into links.
+            guard viewer == nil, model.linkedReader == nil else { return }
             controller?.stopLoading()
         }
     }
@@ -208,6 +220,7 @@ struct FilteredPostsView: View {
                 failed = true
             },
             link: { url in
+                guard !model.follow(link: url) else { return }
                 WebLinkAction(url: url, defaultBrowser: services.settings.opensLinksInDefaultBrowser())
                     .open(in: $external, openURL: openURL)
             },
