@@ -46,8 +46,8 @@ struct RehostClientCaptureTests {
     }
 
     /// `U03` (#922, 2026-11-18): a 2400×1600 upload, stored at 1200×800 with a 400×267 medium, all three served
-    /// cookie-less (`U03a`-`U03f`). The `.th.` URL leads back to its full URL; the medium stays as it is, as legacy (`Common.swift:2258-2263`
-    /// @ 87fe0d1c).
+    /// cookie-less (`U03a`-`U03f`). The `.th.` URL leads back to its full URL; the medium stays as it is, as legacy
+    /// (`Common.swift:2258-2263` @ 87fe0d1c).
     @Test func theCapturedLargeUploadGivesAMediumAndAThumbnailThatLeadsBackToTheFullImage() async throws {
         let image = try await client(answering: "U03", file: "U03-rehost-upload-large-medium.json").upload(jpeg: Self.jpeg)
         let base = "https://img3.super-h.fr/images/2026/11/18/snapshot_1234567890"
