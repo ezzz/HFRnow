@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/AnswerView.swift (suggestionChipsRow, searchBarRow, `:2154-2243`) @ 87fe0d1c (#545, #2055). Difference: the
+// Port of HFRswift/Swift/AnswerView.swift (suggestionChipsRow, searchBarRow, `:2154-2241`) @ 87fe0d1c (#545, #2055). Difference: the
 // bar is a system bottom bar (`safeAreaBar`), where legacy draws a divider and lays the suggestions over the list.
 /// The bottom bar of the smiley picker: the suggested searches over the catalogue, the field with its magnifier button, and « Tous les
 /// mots clés » under it, so with the keyboard up the switch sits between the field and the keyboard. A way back to the catalogue sits

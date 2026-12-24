@@ -26,7 +26,7 @@ None @ 2440d79 (new UX). The code says so in its `// Port of …` header: "none 
 Delivered by #598 (the first slice; the rest of the lot is still to write), on top of the merged LOT-085:
 - **Size** (`ComposerBarMetrics`): a cell is 48 pt in regular density and 40 pt in compact, times Dynamic Type (`@ScaledMetric`, LOT-169) and the text scale; the colour swatch is half a cell, the symbol 0.4 of it.
 - **`[url]`**: with a selection, today's path (clipboard link → `[url=<clip>]sel[/url]`). With nothing selected and a non-blank clipboard text not already used, the question offers both legacy forms (as « Insérer [url=XXX] » / « Insérer [url]XXX[/url] », #1180) (`HFRTextView.m:205-262`, `:308-350` @ 2440d79): `[url=<clip>][/url]` with the caret between the tags, or `[url]<clip>[/url]`; « Insérer sans le presse-papiers » writes the empty `[url][/url]` and, as in legacy, does not mark the clipboard used (the choice is offered again until a form is picked); without such a clipboard text, `[url][/url]` is inserted with no choice.
-- **Icons**: legacy's since [#2055](https://github.com/ezzz/HFRnow/issues/2055) (`AnswerView.swift:1033-1035, 1148-1184` @ `87fe0d1c`): the upload button is `photo`, the tags are the letters G, I, S, IMG, CODE and the symbols of the others. (#598 had `photo.badge.plus` and an `[img]` symbol.)
+- **Icons**: legacy's since [#2055](https://github.com/ezzz/HFRnow/issues/2055) (`AnswerView.swift:1033-1035, 1148-1180` @ `87fe0d1c`): the upload button is `photo`, the tags are the letters G, I, S, IMG, CODE and the symbols of the others. (#598 had `photo.badge.plus` and an `[img]` symbol.)
 
 ## Composer layout and control row ([#653](https://github.com/ezzz/HFRnow/issues/653), M4)
 

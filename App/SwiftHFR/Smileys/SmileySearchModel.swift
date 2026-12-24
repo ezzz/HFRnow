@@ -7,7 +7,7 @@ import HFRStorage
 import Observation
 
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView search: performSearch, suggestionChips, FavoriteSmileyDetailView
-// keywords) @ 2440d79; the search itself as `performSearch`, `clearSearch` (`:2256-2330` @ 87fe0d1c, #2055): a text under 3 characters
+// keywords) @ 2440d79; the search itself as `performSearch`, `clearSearch` (`:2260-2319` @ 87fe0d1c, #2055): a text under 3 characters
 // does nothing, and what is shown stays until the answer. Differences: a failed search says so instead of "Aucun smiley trouvé"
 // (LESSONS 44); results are listed once per code (GAP-088).
 /// State of the smiley search of the picker (LOT-105): the text, the results, the history chips and the wiki keywords.
@@ -81,7 +81,7 @@ final class SmileySearchModel {
     // MARK: Search
 
     /// Starts a search for `query` (the field's text when nil), replacing the one in flight; a text under the minimum length does
-    /// nothing, as legacy (`performSearch`, `:2258-2259` @ 87fe0d1c).
+    /// nothing, as legacy (`performSearch`, `:2262` @ 87fe0d1c).
     func submit(_ query: String? = nil, requireAll: Bool) {
         guard let query = accept(query) else { return }
         searchTask?.cancel()

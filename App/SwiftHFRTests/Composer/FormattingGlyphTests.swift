@@ -2,7 +2,7 @@ import Foundation
 @testable import SwiftHFR
 import Testing
 
-/// The buttons of the formatting bar as legacy draws them (`formattingLabel(for:)`, `AnswerView.swift:1148-1184` @ 87fe0d1c, #2055), and
+/// The buttons of the formatting bar as legacy draws them (`formattingLabel(for:)`, `AnswerView.swift:1148-1180` @ 87fe0d1c, #2055), and
 /// the image button of the row under it (`:1033-1035`).
 struct FormattingGlyphTests {
     @Test func theTagsShowLegacysLettersAndSymbols() {

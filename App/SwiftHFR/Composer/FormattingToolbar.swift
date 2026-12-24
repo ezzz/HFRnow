@@ -25,7 +25,7 @@ struct ComposerBarMetrics: Equatable {
     func letterSize(_ legacy: Double) -> CGFloat { glyphSize * legacy / 17 }
 }
 
-/// The glyph of a tag's button (legacy `formattingLabel(for:)`, `AnswerView.swift:1148-1184` @ 87fe0d1c, #2055): a bold G, an italic I,
+/// The glyph of a tag's button (legacy `formattingLabel(for:)`, `AnswerView.swift:1148-1180` @ 87fe0d1c, #2055): a bold G, an italic I,
 /// an underlined S, IMG and CODE, a symbol for the others. The button carries the spoken name.
 private struct BBCodeTagLabel: View {
     let tag: BBCodeTag

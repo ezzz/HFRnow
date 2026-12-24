@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (the dimmed panel, `:2106-2142`, `:2146`; FavoriteSmileyDetailView, `:2458-2615`) @ 87fe0d1c
-// (#545); the favourite button is off for a forum favourite, as legacy (`:2112`, `:2537-2538`, #2055).
+// (#545); the favourite button is off for a forum favourite, as legacy (`:2119`, `:2540-2541`, #2055).
 /// The card of the smiley the panel shows, over the panel dimmed behind it; a tap beside the card closes it.
 struct SmileyDetailLayer: View {
     let model: SmileyPickerModel
