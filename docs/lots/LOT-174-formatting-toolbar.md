@@ -90,7 +90,7 @@ inside the card above the text, the two pills just under the editor so they move
   the legacy UX" ([UX principles](../FEATURES.md#ux-principles-operator)).
 - **The page behind the partial composer (operator, 2026-11-10; #853, 2026-11-13).** It is not dimmed and it scrolls, so the
   message being answered can be read again. Until #1898 removed Réglages › Expérimental (the reader's
-  composers are legacy's cover on an iPhone since #855, a sheet on an iPad: `ReaderComposerPresenter`, `ComposerPlacement`),
+  composers are legacy's cover since #855, on an iPad too since #2032: `ReaderComposerPresenter`, `ComposerPlacement`),
   « Composer moderne » (#904, #903) made the reader's composer on an iPhone a bar docked at the bottom of the page, on the
   keyboard, with a leave guard shielding a live list column beside the reader: a sheet with
   `presentationBackgroundInteraction` left the page inert with the keyboard up, because iOS moves a sheet to its largest detent

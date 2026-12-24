@@ -5,9 +5,9 @@ import HFRModels
 import Testing
 
 /// Issue #908: after a send HFR confirmed, the reader shows the result by itself, in a public topic and in a private
-/// conversation alike (one reader, one write model for both): the edited message in place, or the reply on the last page.
-/// Nothing is reloaded when the composer closes without a send; an unconfirmed send reloads once, without a success. A
-/// disappearance that stops that reload (`viewDidDisappear`) leaves it owed, and the screen coming back runs it.
+/// conversation alike (one reader, one write model for both): the edited message in place, or the reply on the last page, as
+/// legacy's `reloadAfterPostedReply` (`MessagesView.swift:5120-5149` @ 87fe0d1c, #2032). Nothing is reloaded when the composer
+/// closes without a send. A disappearance that stops that reload (`viewDidDisappear`) leaves it owed, and the screen coming back runs it.
 @MainActor
 struct TopicReaderWriteFollowUpTests {
     /// What the reader shows: a public topic or a private conversation (`cat=prive`).
@@ -33,37 +33,88 @@ struct TopicReaderWriteFollowUpTests {
         #expect(fixture.pages.requests.map(\.page) == [2, 2])
         #expect(fixture.reader.document?.anchor == 201)
         #expect(try #require(fixture.reader.document).html.contains("after-edit"))
-        #expect(fixture.reader.replyConfirmation == "Votre message a été édité avec succès !")
+        #expect(fixture.reader.replyConfirmation == "Hooray")
     }
 
-    /// A confirmed reply that opened a page: the reader ends on that page at the new message. A topic asks past its end
-    /// (`R24`); a conversation asks its last known page, then the one its pager names (LOT-128).
+    /// Page 3 of 3 of `thread` once a reply numbered 302 was added to it.
+    private static func pageWithReply(_ thread: Kind) -> ReaderPage {
+        var page = followUpPage(thread, 3, text: "before")
+        var reply = page.messages[1]
+        reply.numreponse = 302
+        reply.content = MessageContent(html: "<p>the-reply</p>")
+        page.messages.append(reply)
+        return page
+    }
+
+    /// A reply sent with the end of the last page in sight: the same page again, on the message that was the last, the new one
+    /// under legacy's line. The page after it is asked for once, as after any refresh from the end (#1700).
     @Test(arguments: Kind.allCases)
-    func aConfirmedReplyShowsTheNewMessageOnTheLastPage(_ thread: Kind) async throws {
+    func aReplySentNearTheEndLandsOnTheFormerLastMessage(_ thread: Kind) async throws {
         let fixture = await followUpFixture(thread, onPage: 3)
-        fixture.pages.handler = { target in followUpPage(thread, min(target.page, 4), maxPage: 4, text: "the-reply") }
-        await fixture.reader.composerDidClose(.sent(replyConfirmed))
-        #expect(fixture.pages.requests.map(\.page) == (thread == .topic ? [3, 4] : [3, 3, 4]))
-        #expect(fixture.reader.page?.currentPage == 4)
-        #expect(fixture.reader.document?.anchor == 401)
-        #expect(try #require(fixture.reader.document).html.contains("the-reply"))
-        #expect(fixture.reader.replyConfirmation == "Votre réponse a été postée avec succès !")
+        fixture.pages.handler = { _ in Self.pageWithReply(thread) }
+        await fixture.reader.composerDidClose(.sent(replyConfirmed), nearPageEnd: true)
+        await fixture.reader.probeTask?.value
+        #expect(fixture.pages.requests.map(\.page) == [3, 3, 4])
+        let document = try #require(fixture.reader.document)
+        #expect(document.anchor == 301)
+        #expect(document.html.contains("the-reply"))
+        #expect(document.html.contains("separator1"))
+        #expect(fixture.reader.page?.currentPage == 3)
+        #expect(fixture.reader.replyConfirmation == "Hooray")
+    }
+
+    /// Sent from higher up in the last page: the page is loaded again and does not move.
+    @Test(arguments: Kind.allCases)
+    func aReplySentFromHigherUpKeepsTheReadingPosition(_ thread: Kind) async throws {
+        let fixture = await followUpFixture(thread, onPage: 3)
+        fixture.pages.handler = { _ in Self.pageWithReply(thread) }
+        await fixture.reader.composerDidClose(.sent(replyConfirmed), nearPageEnd: false)
+        #expect(fixture.pages.requests.map(\.page) == [3, 3])
+        let document = try #require(fixture.reader.document)
+        #expect(document.anchor == nil)
+        #expect(document.keepsScrollPosition)
+        #expect(document.html.contains("separator1"))
+        #expect(fixture.reader.probeTask == nil)
+    }
+
+    /// Sent from a page before the last one: nothing is asked and nothing moves, only the toast shows.
+    @Test(arguments: Kind.allCases)
+    func aReplySentFromAnotherPageMovesNothing(_ thread: Kind) async {
+        let fixture = await followUpFixture(thread, onPage: 2)
+        let token = fixture.reader.document?.token
+        await fixture.reader.composerDidClose(.sent(replyConfirmed), nearPageEnd: true)
+        #expect(fixture.pages.requests.map(\.page) == [2])
+        #expect(fixture.reader.document?.token == token)
+        #expect(fixture.reader.replyConfirmation == "Hooray")
+        #expect(fixture.reader.owedFollowUp == nil)
+    }
+
+    /// The reply opened page 4: the reader stays on page 3 and its pager names the new page, as legacy.
+    @Test(arguments: Kind.allCases)
+    func aReplyThatOpenedAPageOnlyLengthensThePager(_ thread: Kind) async {
+        let fixture = await followUpFixture(thread, onPage: 3)
+        fixture.pages.handler = { target in followUpPage(thread, target.page, maxPage: 4, text: "before") }
+        await fixture.reader.composerDidClose(.sent(replyConfirmed), nearPageEnd: true)
+        await fixture.reader.probeTask?.value
+        #expect(fixture.pages.requests.map(\.page) == [3, 3])
+        #expect(fixture.reader.page?.currentPage == 3)
+        #expect(fixture.reader.page?.maxPage == 4)
+        #expect(fixture.reader.document?.anchor == 301)
+    }
+
+    /// The reload failed: « Réessayer » asks for the same page at the same place.
+    @Test func retryingAFailedReloadKeepsThePlace() async {
+        let fixture = await followUpFixture(.topic, onPage: 3)
+        fixture.pages.handler = { (_) async throws(ListLoadError) -> ReaderPage in throw .offline }
+        await fixture.reader.composerDidClose(.sent(replyConfirmed), nearPageEnd: true)
+        #expect(fixture.reader.error == .offline)
+        fixture.pages.handler = { _ in Self.pageWithReply(.topic) }
+        await fixture.reader.retry()
+        #expect(fixture.pages.requests.map(\.page) == [3, 3, 3])
+        #expect(fixture.reader.document?.anchor == 301)
     }
 
     // MARK: - No success
-
-    /// An unconfirmed send reloads once to show what the forum holds, and says no success.
-    @Test(arguments: Kind.allCases)
-    func anUnconfirmedSendReloadsOnceWithoutSuccess(_ thread: Kind) async {
-        let fixture = await followUpFixture(thread, onPage: 2)
-        await fixture.writes.editorDidClose(.checkTopic, post: 201)
-        #expect(fixture.pages.requests.map(\.page) == [2, 2])
-        #expect(fixture.reader.replyConfirmation == nil)
-        await fixture.reader.composerDidClose(.checkTopic)
-        #expect(fixture.pages.requests.count == 3)
-        #expect(fixture.reader.replyConfirmation == nil)
-        #expect(fixture.reader.owedFollowUp == nil)
-    }
 
     /// A composer closed without a send (draft kept, discarded, or not saved) reloads nothing and owes nothing.
     @Test(arguments: Kind.allCases, [ReplyComposerModel.CloseReason.keptDraft, .discardedDraft, .closedWithoutSaving])
@@ -109,25 +160,24 @@ struct TopicReaderWriteFollowUpTests {
         #expect(fixture.pages.requests.count == 3)
     }
 
-    /// The same for a reply: the screen coming back shows the new message on the last page.
+    /// The same for a reply: the screen coming back shows the new message, at the place it was sent from.
     @Test(arguments: Kind.allCases)
     func aReplyReloadStoppedByADisappearanceRunsWhenTheScreenComesBack(_ thread: Kind) async throws {
         let fixture = await followUpFixture(thread, onPage: 3)
         let gate = ReaderGate()
         fixture.pages.handler = { target in
             await gate.wait()
-            return followUpPage(thread, min(target.page, 4), maxPage: 4, text: "the-reply")
+            return target.page == 3 ? Self.pageWithReply(thread) : followUpPage(thread, 3, text: "before")
         }
-        let close = Task { await fixture.reader.composerDidClose(.sent(replyConfirmed)) }
+        let close = Task { await fixture.reader.composerDidClose(.sent(replyConfirmed), nearPageEnd: true) }
         await gate.untilArrived()
         fixture.reader.viewDidDisappear(viewer: 1)
         await gate.open()
         await close.value
-        #expect(fixture.reader.page?.currentPage == 3)
-        #expect(fixture.reader.owedFollowUp == .latestPost)
+        #expect(try #require(fixture.reader.document).html.contains("the-reply") == false)
+        #expect(fixture.reader.owedFollowUp == .reply(nearPageEnd: true))
         await fixture.reader.onAppear(viewer: 1)
-        #expect(fixture.reader.page?.currentPage == 4)
-        #expect(fixture.reader.document?.anchor == 401)
+        #expect(fixture.reader.document?.anchor == 301)
         #expect(try #require(fixture.reader.document).html.contains("the-reply"))
         #expect(fixture.reader.owedFollowUp == nil)
     }

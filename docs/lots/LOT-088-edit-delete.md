@@ -1,5 +1,9 @@
 # LOT-088 — Edit and delete own messages
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A confirmed edit shows « Hooray »; an edit that failed or
+> that HFR did not confirm shows legacy's toast and keeps the sheet and the text ("Voir le sujet" is gone). A confirmed delete
+> shows HFR's sentence in the same toast.
+
 - **Module:** App (`App/SwiftHFR/Composer/`, `App/SwiftHFR/Reader/Actions/`), two small additions to `HFRClient` (`PostingFlow`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
 - **Issue:** [#180](https://github.com/ezzz/HFRnow/issues/180) (UXD-14: no delete of the first post, as legacy)

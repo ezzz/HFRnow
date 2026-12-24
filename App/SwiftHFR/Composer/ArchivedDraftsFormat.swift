@@ -19,6 +19,8 @@ enum ArchivedDraftsFormat {
         switch source {
         case .quickReply: "Réponse rapide"
         case .quote: "Citation"
+        case .forumReply: "Répondre forum"
+        case .archived: "Brouillon archivé"
         }
     }
 

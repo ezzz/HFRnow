@@ -4,14 +4,14 @@ import SwiftUI
 // GAP-096) @ 2440d79; the "Brouillons" button (LOT-101, GAP-093) is `AnswerView.swift:783-796` @ 87fe0d1c.
 // Differences: formatting toolbar (LOT-085, GAP-085); image panel (LOT-102, GAP-090),
 // GIF panel (`GifPanel`, LOT-155, GAP-089), smiley picker as a sheet from the toolbar (LOT-104, GAP-087);
-// errors say whether anything was posted instead of the toast (GAP-100); draft per topic (GAP-092, UXD);
+// draft per topic (GAP-092, UXD);
 // the clipboard question is a dialog with verb titles and a real « Annuler » (#1180; legacy: alert, Oui / Non, `AnswerView.swift:530-557`
 // @ 87fe0d1c, its cancel button inserted the tag); the formatting bar is
 // pinned to the keyboard safe area and off while the recipient or subject has focus (#599, GAP-085).
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
-// "Aa" bar under it (#653, `ComposerControlRow`). Differences: legacy's bar and the row under the card, in a full-height sheet or,
-// in an iPhone's reader, legacy's full-screen cover (#855, `ComposerPlacement`).
+// "Aa" bar under it (#653, `ComposerControlRow`), in a full-height sheet or, in the reader, legacy's full-screen cover (#855,
+// `ComposerPlacement`); the send's toast at the top (`:576-583`, #2032).
 /// The composer, a sheet or a full-screen cover: a plain text editor, close and Send; a new topic adds
 /// its subject and sub-category (LOT-089); a new private message adds its recipient and subject (LOT-128, legacy "À :" field,
 /// `QuoteMessageViewController.m:306-330` @ 21173e77). Thin: every rule is in `ReplyComposerModel`.
@@ -80,6 +80,7 @@ struct ReplyComposerView: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .appScreenBackground()
+        .resultToast(model.toast, dismiss: model.clearToast)
         .gifPanel(services: model.gifServices, formatting: formatting, request: $gifRequested) { focused = .text }
         .confirmationDialog(
             "Utiliser le presse-papiers ?", isPresented: askingClipboard, titleVisibility: .visible, presenting: formatting.pending
@@ -97,7 +98,7 @@ struct ReplyComposerView: View {
             onInsert: { insertImage($0) }
         )
         .modifier(ComposerSheetSettings(
-            isSheet: placement == .sheet, dismissDisabled: model.isSending || model.mayHavePosted
+            isSheet: placement == .sheet, dismissDisabled: model.isSending
         )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
             ArchivedDraftsView(model: model) {
@@ -120,7 +121,7 @@ struct ReplyComposerView: View {
         }
         .task { await model.loadSubcategories() }
         // The banners appear above the editor, away from VoiceOver's focus: say them when they appear (LOT-163).
-        .onChange(of: model.errorMessage) { _, text in ReaderAccessibility.announce(text) }
+        .onChange(of: model.toast) { _, toast in ReaderAccessibility.announce(toast?.text) }
         .onChange(of: model.draftWarning) { _, text in ReaderAccessibility.announce(text) }
         .onChange(of: model.draftsNotice) { _, text in ReaderAccessibility.announce(text) }
         .onChange(of: scenePhase) { _, phase in
@@ -168,17 +169,8 @@ struct ReplyComposerView: View {
 
     @ViewBuilder
     private var banners: some View {
-        if let message = model.errorMessage {
-            ComposerBanner(text: message, symbol: "exclamationmark.triangle.fill", tint: .orange) {
-                if model.mayHavePosted {
-                    Button(checkTitle) { Task { await model.checkTopic() } }
-                }
-            }
-        }
-        if let note = model.draftsNotice { ComposerBanner(text: note, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {} }
-        if let warning = model.draftWarning {
-            ComposerBanner(text: warning, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {}
-        }
+        if let note = model.draftsNotice { ComposerBanner(text: note) }
+        if let warning = model.draftWarning { ComposerBanner(text: warning) }
     }
 
     /// Recipient (private message) or sub-category (topic) and subject, one line each, like HFR's own forms (`R45a`, `R45b`).
@@ -214,11 +206,6 @@ struct ReplyComposerView: View {
 }
 
 extension ReplyComposerView {
-    /// The error banner's button after a send that may have posted: where to look.
-    private var checkTitle: String {
-        model.isNewTopic ? "Voir les sujets" : model.isNewMessage ? "Voir les messages" : "Voir le sujet"
-    }
-
     /// Around the text card: legacy's 16 pt sides and 8 pt above and below.
     static let cardInsets = EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16)
 

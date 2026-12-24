@@ -101,30 +101,13 @@ struct NewMessageComposerTests {
         model.update(text: "Bonjour")
         await model.send()
         #expect(poster.calls.isEmpty)
-        #expect(model.errorMessage?.contains(field == "subject" ? "🎉" : "😀") == true)
-    }
-
-    @Test func anUnconfirmedMessageSaysToCheckThePrivateMessages() async {
-        let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
-        let model = composer(poster)
-        await model.start()
-        model.update(subject: "Sujet")
-        model.update(text: "Bonjour")
-        await model.send()
-        #expect(model.mayHavePosted)
-        #expect(model.errorMessage?.contains("messages privés") == true)
-        await model.checkTopic()
-        #expect(model.closeReason == .checkTopic)
-        #expect(poster.calls.count == 1)
+        #expect(model.toast?.text.contains(field == "subject" ? "🎉" : "😀") == true)
     }
 
     @Test func aRefusalNamesTheField() {
-        #expect(ComposerMessages.message(for: .tooLong(.subject, maximum: 70), newMessage: true).contains("Le sujet dépasse 70"))
-        #expect(ComposerMessages.message(for: .lineBreak(.recipient), newMessage: true).contains("Le destinataire"))
-        #expect(ComposerMessages.message(for: .emptyInput(.recipient), newMessage: true).contains("destinataire"))
-        #expect(ComposerMessages.message(for: .notLoggedIn, newMessage: true).hasSuffix("renvoyez le message."))
-        #expect(!ComposerMessages.message(for: .tooLong(.subject, maximum: 70), newMessage: true).contains("peut-être"))
-        #expect(ComposerMessages.message(for: .formUnavailable(message: nil), newMessage: true).contains("message privé"))
+        #expect(ComposerMessages.sendFailure(.tooLong(.subject, maximum: 70)).contains("Le sujet dépasse 70"))
+        #expect(ComposerMessages.sendFailure(.lineBreak(.recipient)).contains("Le destinataire"))
+        #expect(ComposerMessages.sendFailure(.emptyInput(.recipient)).contains("destinataire"))
     }
 
     // MARK: Draft

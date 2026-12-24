@@ -2,6 +2,7 @@ import Foundation
 import HFRClient
 import HFRModels
 import HFRNetwork
+import HFRStorage
 
 // Port of HFRswift/Swift/MessagesView.swift (`openQuoteComposer`, `openTextQuoteComposer`, the `quoter` cookie toggles,
 // :1852-1945, :4144-4195) @ 21173e7 and HFRswift/Swift/ReplyService.swift:767-841 (`fetchQuoteTemplate`) @ 2440d79. Differences:
@@ -21,6 +22,9 @@ protocol QuoteOpening: Sendable {
     /// HFR's prefill for the whole selection of `token`'s topic, its blocks in topic order, and what to release once the reply
     /// that holds them is posted.
     func selectionQuote(_ token: QuoteSelectionToken, answerFormURL: URL) async throws(QuoteError) -> ReplyQuote
+    /// What HFR's answer form holds when no message is selected (nothing): legacy fetches it all the same before « Répondre comme le
+    /// forum » (`openForumReplyComposer`, `MessagesView.swift:4252-4262` @ 87fe0d1c), so a topic that cannot be answered says so.
+    func answerPrefill(formURL: URL) async throws(QuoteError) -> String
     /// Unselects the messages `release` names that the text just posted still quotes (and only those).
     func release(_ release: QuoteRelease, postedText: String) async
 }
@@ -33,10 +37,13 @@ struct QuoteRelease: Equatable, Sendable {
     let numbers: [Int]
 }
 
-/// What the composer opens with: text merged into the topic's draft and, for a multi-quote, what to release after the send.
+/// What the composer opens with: the text that takes the topic's draft's place and, for a multi-quote, what to release after the send.
 struct ReplyQuote: Equatable, Sendable {
-    /// HFR's quote blocks, as served (selection quotes narrowed by `QuoteSelectionFormatter`).
+    /// HFR's quote blocks, as served (selection quotes narrowed by `QuoteSelectionFormatter`); empty in the forum's own reply without
+    /// a selection.
     let text: String
+    /// What opened the composer: `.quickReply` leaves the draft as it is (only `release` counts), anything else replaces it (#2032).
+    var source = ArchivedDraftSource.quote
     /// The messages selected when the composer opened: once a reply that quotes some of them is posted, those are unselected.
     var release: QuoteRelease?
 }
@@ -69,7 +76,17 @@ struct LiveQuoter: QuoteOpening {
         // The messages HFR prefilled are the ones to release, not a selection read around the request: a message toggled
         // meanwhile is in the posted text or it is not, and the prefill says which.
         let numbers = Self.quotedNumbers(in: composer.prefill).sorted()
-        return ReplyQuote(text: MultiQuoteOrder.topicOrder(composer.prefill), release: QuoteRelease(token: token, numbers: numbers))
+        return ReplyQuote(
+            text: MultiQuoteOrder.topicOrder(composer.prefill), source: .forumReply, release: QuoteRelease(token: token, numbers: numbers)
+        )
+    }
+
+    func answerPrefill(formURL: URL) async throws(QuoteError) -> String {
+        do throws(PostingError) {
+            return try await PostingFlow().loadForm(at: formURL, in: session).form.textareaContent ?? ""
+        } catch {
+            throw .form(error)
+        }
     }
 
     func release(_ release: QuoteRelease, postedText: String) async {

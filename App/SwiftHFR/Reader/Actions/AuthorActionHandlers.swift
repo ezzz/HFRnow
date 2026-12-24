@@ -63,8 +63,8 @@ struct PrivateMessageActionHandler: MessageActionHandler {
     }
 }
 
-/// What the reader says once the MP composer opened from the author menu closes (legacy: "Message privé envoyé"; the
-/// Messages list's `newMessageDidClose` for the unconfirmed case). Pure, so the mapping is tested without a view.
+/// What the reader says once the MP composer opened from the author menu closes (legacy: "Message privé envoyé").
+/// Pure, so the mapping is tested without a view.
 enum PrivateMessageFeedback {
     /// The notice for `reason`, nil when the composer closed without a send to report.
     static func text(for reason: ReplyComposerModel.CloseReason) -> String? {
@@ -72,8 +72,6 @@ enum PrivateMessageFeedback {
         case .sent(let result):
             let message = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
             return message.isEmpty ? "Message privé envoyé" : message
-        case .checkTopic:
-            return "Envoi non confirmé : vérifiez vos MP avant de renvoyer."
         case .keptDraft, .discardedDraft, .closedWithoutSaving:
             return nil
         }

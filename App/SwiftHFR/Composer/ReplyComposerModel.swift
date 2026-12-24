@@ -5,8 +5,9 @@ import HFRStorage
 import Observation
 
 // Port of HFRswift/Swift/AnswerView.swift (AnswerView.postMessage, ComposerDraftPersistence) and HFRswift/Swift/ReplyService.swift
-// (ForumReplyPostingService) @ 2440d79. Differences: draft per topic and account, autosaved, instead of one global draft (GAP-092, UXD);
-// never resent after an uncertain send (GAP-100).
+// (ForumReplyPostingService) @ 2440d79; the send's result and `replaceComposerDraft` are `AnswerView.swift:1463-1526` and
+// `MessagesView.swift:4365-4381` @ 87fe0d1c (#2032). Differences: draft per topic and account, autosaved, instead of one global draft
+// (GAP-092, UXD).
 /// State of the composer sheet: a reply (LOT-084), a new private message (LOT-128, with a recipient and a subject), a new topic
 /// (LOT-089, with a subject and a sub-category read from the form) or the edit of an own message (LOT-088, opened on what its
 /// edit form serves); the text, its draft, sending and the outcome.
@@ -14,7 +15,7 @@ import Observation
 /// The draft is the target's (`ComposerTarget.draftContext`) for the current account. It is restored when the sheet opens,
 /// saved while typing (debounced, through the same `persist` as every other save, LESSONS 48), kept or discarded on
 /// close as the user chooses, and discarded only after HFR confirmed the reply. Any other outcome keeps the text and
-/// says what happened.
+/// shows legacy's sentence in a toast; the app never sends it again by itself.
 @MainActor
 @Observable
 final class ReplyComposerModel: Identifiable {
@@ -26,9 +27,6 @@ final class ReplyComposerModel: Identifiable {
         case keptDraft
         /// Closed on an emptied text: the draft was removed.
         case discardedDraft
-        /// The write may have been posted (`unconfirmed`): the reader shows the topic's last page, the Messages list reloads;
-        /// the draft is kept when the store accepts it.
-        case checkTopic
         /// Closed while the draft store refused the write: the text was not kept.
         case closedWithoutSaving
     }
@@ -47,10 +45,10 @@ final class ReplyComposerModel: Identifiable {
     private(set) var isRestoring = false
     /// A reply is being sent.
     private(set) var isSending = false
-    /// Why the last send failed, in French; nil when there is nothing to report.
-    private(set) var errorMessage: String?
-    /// The last send may have been posted: the sheet offers to check the topic.
-    private(set) var mayHavePosted = false
+    /// Legacy's toast over the composer: « Hooray » or why the send failed; nil when none is shown.
+    private(set) var toast: ResultToastState?
+    /// Hides the toast after legacy's 1.6 s, never under VoiceOver.
+    let toastTimer = ConfirmationAutoDismiss()
     /// The draft could not be read or written; the text on screen is still there.
     private(set) var draftWarning: String?
     /// Undecodable drafts were set aside by the store (#1182): said in the first sheet that opens, for as long as it is open.
@@ -75,8 +73,11 @@ final class ReplyComposerModel: Identifiable {
 
     let services: ComposerServices
     private let autosaveDelay: Duration
-    /// What the sheet opens with besides the draft (LOT-086): merged into the restored text. Only a reply takes one.
+    /// What the sheet opens with besides the draft (LOT-086); its text replaces the restored one (`replaceDraft`, #2032). Only a
+    /// reply takes one.
     private let initialQuote: ReplyQuote?
+    /// Where the draft on disk came from, which labels it when a quote or a forum reply takes its place.
+    private let previousSource: ArchivedDraftSource
     /// What the edit form serves (LOT-088): the sheet opens on it when no draft is stored, and a text equal to it is no draft.
     let prefill: EditPrefill?
     private(set) var hasRestored = false
@@ -87,13 +88,15 @@ final class ReplyComposerModel: Identifiable {
     /// A composer for `target`; nothing is read before `start()`. `autosaveDelay` debounces draft writes (LOT-063: every
     /// save rewrites the file).
     init(
-        composing target: ComposerTarget, services: ComposerServices, autosaveDelay: Duration = .seconds(1), quote: ReplyQuote? = nil
+        composing target: ComposerTarget, services: ComposerServices, autosaveDelay: Duration = .seconds(1), quote: ReplyQuote? = nil,
+        previousSource: ArchivedDraftSource = .quickReply
     ) {
         self.target = target
         self.services = services.withFreshSmileyMemos()
         self.autosaveDelay = autosaveDelay
         if case .reply = target { initialQuote = quote } else { initialQuote = nil }
-        if initialQuote != nil { draftSource = .quote }
+        self.previousSource = previousSource
+        if let initialQuote { draftSource = initialQuote.source }
         prefill = nil
         if case .newPrivateMessage(let message) = target { recipient = message.recipient }
     }
@@ -112,6 +115,7 @@ final class ReplyComposerModel: Identifiable {
         self.autosaveDelay = autosaveDelay
         self.prefill = prefill
         initialQuote = nil
+        previousSource = .quickReply
         if let options = prefill.subcategories { picker.apply(options) }
         poll.apply(offers: prefill.offersPoll)
     }
@@ -140,19 +144,17 @@ final class ReplyComposerModel: Identifiable {
         // A draft of an edit holding only a subject has no text: the message's own one still stands.
         text = draft.map(\.text).flatMap { $0.isEmpty ? nil : $0 } ?? prefill?.text ?? ""
         if hasSubjectField { subject = Self.withinSubjectLimit(draft?.subject ?? prefill?.subject ?? "") }
+        // A quote and the forum's own reply take the draft's place; the quick reply opens the draft as it is (#2032).
+        if let quote = initialQuote, quote.source != .quickReply { await replaceDraft(with: quote.text, labelled: previousSource) }
         isRestoring = false
         hasRestored = true
-        // The quote the sheet was opened with goes after the restored draft, like typing: saved after a pause, so closing the
-        // sheet on it keeps it in the draft.
-        if let quote = initialQuote { update(text: QuoteDraftMerger.merge(quote.text, into: text)) }
         history.reset()
     }
 
     /// The user chose a sub-category of the form's list.
     func select(subcategory value: String) {
-        guard offersSubcategories, canEdit, picker.select(value) else { return }
-        // Choosing does not answer an uncertain send: its warning stays until the text or subject changes.
-        if !mayHavePosted { errorMessage = nil }
+        guard offersSubcategories, canEdit else { return }
+        _ = picker.select(value)
     }
 
     /// The user typed, or an insertion edited the text: one step of the history (#653), the draft saved after a pause. Undo and
@@ -175,8 +177,6 @@ final class ReplyComposerModel: Identifiable {
     func replaceText(with newText: String) {
         if newText != text { history.record(text) }
         text = newText
-        errorMessage = nil
-        mayHavePosted = false
     }
 
     /// The user edited the subject of a new private message: saved with the text.
@@ -190,24 +190,33 @@ final class ReplyComposerModel: Identifiable {
     func update(recipient newRecipient: String) {
         guard isNewMessage, canEdit, newRecipient != recipient else { return }
         recipient = newRecipient
-        errorMessage = nil
-        mayHavePosted = false
-    }
-
-    /// A field changed: the last error no longer stands, unless the last send may have posted (its warning stays until the
-    /// text or subject changes, as for the sub-category).
-    func clearErrorUnlessMayHavePosted() {
-        if !mayHavePosted { errorMessage = nil }
     }
 
     private func didEdit() {
-        errorMessage = nil
-        mayHavePosted = false
         scheduleAutosave()
     }
 
     /// The haptics of a send's result (#1705); a test records them through `HapticFeedback`'s `perform`.
     @ObservationIgnored var haptics = HapticFeedback.live
+
+    /// Legacy's toast after a confirmed send (`AnswerView.swift:1495` @ 87fe0d1c).
+    static let sentToast = "Hooray"
+    /// How long it shows before the composer closes (`AnswerView.swift:1496`).
+    static let successDelay: Duration = .milliseconds(800)
+    /// That wait, replaceable in tests so no real second passes.
+    @ObservationIgnored var successWait: @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+
+    /// Shows legacy's toast (`presentToast`, `AnswerView.swift:1643-1651` @ 87fe0d1c); a tap or 1.6 s hide it.
+    func showToast(_ text: String, isSuccess: Bool) {
+        toast = ResultToastState(text: text, isSuccess: isSuccess)
+        toastTimer.arm(delay: ResultToastState.delay) { [weak self] in self?.clearToast() }
+    }
+
+    /// Hides the toast.
+    func clearToast() {
+        toast = nil
+        toastTimer.cancel()
+    }
 
     /// Sends the reply or the new private message. Characters HFR would cut the message at are refused first (Q-3), in
     /// every field, with nothing requested.
@@ -215,12 +224,10 @@ final class ReplyComposerModel: Identifiable {
         guard canSend else { return }
         let refused = Self.unsupportedCharacters(in: hasSubjectField ? recipient + subject + text : text)
         guard refused.isEmpty else {
-            errorMessage = ComposerMessages.unsupported(refused)
+            showToast(ComposerMessages.unsupported(refused), isSuccess: false)
             return
         }
         isSending = true
-        errorMessage = nil
-        mayHavePosted = false
         // The exact text sent is on disk before the request leaves: a crash or an unconfirmed answer never loses it. A
         // failed write does not stop the send; the warning stays on screen.
         _ = await saveNow()
@@ -232,13 +239,14 @@ final class ReplyComposerModel: Identifiable {
             if let release = initialQuote?.release { await services.quoting?.release(release, postedText: sent) }
             _ = await discardDraft()
             await releasePickedArchivedDraft()
+            showToast(Self.sentToast, isSuccess: true)
+            // Still sending: nothing can be typed, sent or closed under « Hooray ».
+            await successWait(Self.successDelay)
             isSending = false
             closeReason = .sent(result)
         } catch {
             isSending = false
-            errorMessage = ComposerMessages.message(for: error, newMessage: isNewMessage, newTopic: isNewTopic, edit: isEdit)
-            if case .unsupportedForm = error, poll.draft != nil { errorMessage = ComposerMessages.pollUnsupportedForm }
-            if case .unconfirmed = error { mayHavePosted = true }
+            showToast(ComposerMessages.sendFailure(error), isSuccess: false)
             // The form no longer adds a poll: the draft stays on screen, to remove, and Send waits for that.
             if case .pollNotOffered = error { poll.apply(offers: false) }
             if case .unknownSubcategory = error, offersSubcategories {
@@ -252,8 +260,7 @@ final class ReplyComposerModel: Identifiable {
     /// « Fermer »: closes with no question and keeps the text as the draft, as legacy does on dismiss (`AnswerView.swift:603-619`,
     /// `ReplyDraftStore.saveActiveText` `:166-189` @ 87fe0d1c, #1943); an emptied text removes the draft, as legacy's blank one.
     /// Before the draft was read nothing is written, so a stored draft is never lost unseen. A store that refuses the write
-    /// does not hold the sheet open (the warning already said the text would not be kept): it closes as `.closedWithoutSaving`,
-    /// or `.checkTopic` after an unconfirmed send, so the reader shows where the reply may be.
+    /// does not hold the sheet open (the warning already said the text would not be kept): it closes as `.closedWithoutSaving`.
     func requestClose() async {
         guard closeReason == nil, !isSending, !isClosing else { return }
         guard hasRestored else {
@@ -262,22 +269,10 @@ final class ReplyComposerModel: Identifiable {
         }
         isClosing = true
         guard await saveNow() else {
-            closeReason = mayHavePosted ? .checkTopic : .closedWithoutSaving
+            closeReason = .closedWithoutSaving
             return
         }
         closeReason = keepsDraft ? .keptDraft : .discardedDraft
-    }
-
-    /// After an unconfirmed send: closes with the draft kept, so the user can look at the topic before sending again.
-    /// Stays open with the warning when the draft cannot be written (« Fermer » then closes all the same).
-    func checkTopic() async {
-        guard mayHavePosted, closeReason == nil, !isSending, !isClosing else { return }
-        isClosing = true
-        guard await saveNow() else {
-            isClosing = false
-            return
-        }
-        closeReason = .checkTopic
     }
 
     /// Cancels the pending autosave and waits for a write already running, then deletes the draft (after a confirmed send).

@@ -66,15 +66,16 @@ struct TopicsSettingsModelTests {
         #expect(TopicsSettingsModel(store: store).hidesBlocklisted)
     }
 
-    /// #1062: one sentence per « Bouton + » choice in the info bubble; the code gives `quick` and `forum` the same reply
-    /// (LOT-086), so the texts say the draft and the quotes, and that `forum` opens nothing when they cannot be read (#1722).
+    /// #1062: one sentence per « Bouton + » choice in the info bubble, as the code does (#2032): `quick` opens the draft, `forum` the
+    /// forum's reply with the selected quotes, the draft archived.
     @Test func everyReplyButtonChoiceHasItsOwnExplanation() {
         let texts = ReplyButtonBehavior.allCases.map(\.explanation)
         #expect(texts.allSatisfy { !$0.isEmpty })
         #expect(Set(texts).count == texts.count)
         #expect(ReplyButtonBehavior.quick.explanation.contains("brouillon"))
-        #expect(ReplyButtonBehavior.quick.explanation.contains("citations"))
-        #expect(ReplyButtonBehavior.forum.explanation.contains("rien ne s’ouvre si les citations n’ont pas pu être récupérées"))
+        #expect(!ReplyButtonBehavior.quick.explanation.contains("citations"))
+        #expect(ReplyButtonBehavior.forum.explanation.contains("citations sélectionnées"))
+        #expect(ReplyButtonBehavior.forum.explanation.contains("brouillons archivés"))
         #expect(ReplyButtonBehavior.hidden.explanation.contains("« Citer »"))
     }
 

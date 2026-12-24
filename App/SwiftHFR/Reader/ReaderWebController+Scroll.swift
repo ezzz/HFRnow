@@ -43,6 +43,15 @@ extension ReaderWebController {
         return ReaderScrollGeometry.layoutY(readingTop: top, zoomScale: webView.scrollView.zoomScale)
     }
 
+    /// The end of the page is on screen or less than one screen below: where a sent reply lands (#2032).
+    var isNearPageEnd: Bool {
+        let scrollView = webView.scrollView
+        return ReaderScrollGeometry.isNearEnd(
+            contentHeight: scrollView.contentSize.height, offsetY: scrollView.contentOffset.y, viewHeight: scrollView.bounds.height,
+            obscuredTop: obscuredInsets.top, obscuredBottom: obscuredInsets.bottom
+        )
+    }
+
     /// What the page must show before an app scroll runs (`afterAgreement` in `reader.js`, #995): the reading top now, or
     /// `NSNull` while the member moves the scroll view (`WebKitResetWatch.userScrolls`, the one predicate and test seam), whose
     /// reading top is then a moving value the page would never match (the page then scrolls after its two frames, as before

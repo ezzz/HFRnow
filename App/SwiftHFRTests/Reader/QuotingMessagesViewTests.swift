@@ -75,12 +75,12 @@ struct QuotingMessagesViewTests {
         #expect(pages.requests.map(\.source) == [.quotingMessages(Self.quotingLink), .quotingMessages(Self.quotingLink)])
     }
 
-    /// A reply written in the quote view is shown in its topic: HFR appends it at the topic's end, not among the quoting posts.
-    @Test func aReplySentFromTheQuoteViewIsShownInItsTopic() async {
-        let pages = FakeTopicPages()
+    /// The quote view has no pager: a reply written there reloads it in place, as legacy reloads the last page shown.
+    @Test func aReplySentFromTheQuoteViewReloadsIt() async {
+        let pages = FakeTopicPages { _ in readerPage(page: 1, maxPage: 1) }
         let model = reader(on: ReaderTarget(source: .quotingMessages(Self.quotingLink)), pages: pages)
         await model.onAppear()
-        await model.showLatestPost()
-        #expect(pages.requests.last?.source == .topic(readerTopic))
+        await model.composerDidClose(.sent(replyConfirmed))
+        #expect(pages.requests.map(\.source) == [.quotingMessages(Self.quotingLink), .quotingMessages(Self.quotingLink)])
     }
 }

@@ -213,8 +213,7 @@ final class MessageListModel: PagedList {
 
     /// The new-MP sheet closed. After HFR's confirmation (`W10`: it names no thread and refreshes to the list), page 1 is
     /// reloaded and the thread opens when exactly one row of it bears the subject sent (`R13a`, the list after `W10`, shows
-    /// the thread under that subject); otherwise the list stays. After an unconfirmed send, page 1 is reloaded so the user
-    /// sees whether it went. Closing with or without the draft changes nothing.
+    /// the thread under that subject); otherwise the list stays. Any other close changes nothing.
     func newMessageDidClose(_ reason: ReplyComposerModel.CloseReason, subject: String) async {
         switch reason {
         case .sent(let result):
@@ -224,8 +223,6 @@ final class MessageListModel: PagedList {
             guard loader.error == nil, let threads = loader.value?.threads else { return }
             let matches = threads.filter { $0.summary.title == sent }
             if matches.count == 1, let match = matches.first { selected = match }
-        case .checkTopic:
-            await load(page: 1)
         case .keptDraft, .discardedDraft, .closedWithoutSaving:
             break
         }

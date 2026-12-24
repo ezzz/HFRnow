@@ -33,6 +33,19 @@ import Testing
         #expect(list.first?.archivedAt == start.addingTimeInterval(60))
     }
 
+    /// Legacy's four sources (`ReplyDraftSource`), whose names are on-disk keys (#2032).
+    @Test(arguments: [
+        (ArchivedDraftSource.quickReply, "quickReply"), (.quote, "quote"), (.forumReply, "forumReply"), (.archived, "archived")
+    ])
+    func everySourceIsKeptUnderLegacysName(_ source: ArchivedDraftSource, _ name: String) async throws {
+        #expect(source.rawValue == name)
+        let persistence = InMemoryDraftPersistence()
+        let clock = Clock(start)
+        try await makeStore(clock: clock, persistence: persistence).archiveReply("a", topic: topic, source: source, account: "me")
+        let read = await makeStore(clock: clock, persistence: persistence).archivedReplies(topic: topic, account: "me")
+        #expect(read.map(\.source) == [source])
+    }
+
     @Test func atMostThreePerTopicTheOldestGo() async throws {
         let clock = Clock(start)
         let store = makeStore(clock: clock)

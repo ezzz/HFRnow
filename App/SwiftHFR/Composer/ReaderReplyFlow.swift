@@ -1,29 +1,28 @@
 import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/MessagesView.swift (MessagesView: reply action, composer sheet) and HFRswift/Swift/AnswerView.swift
-// (AnswerView, "Répondre" title) @ 2440d79. Differences: HFR's own confirmation shown above the page; legacy's full-screen cover
-// on an iPhone, a sheet on an iPad (#855, `ComposerPlacement`).
-/// The reader's reply entry (LOT-084): the composer (`ReaderComposerPresenter`), and HFR's confirmation above the page once a reply
-/// is confirmed.
+// Port of HFRswift/Swift/MessagesView.swift (MessagesView: reply action, composer cover, :5429-5443; the toast of a sent reply,
+// :5782-5788) and HFRswift/Swift/AnswerView.swift (AnswerView, "Répondre" title) @ 87fe0d1c. Differences: none.
+/// The reader's reply entry (LOT-084): the composer (`ReaderComposerPresenter`), and legacy's toast at the top of the page once a
+/// write is confirmed (#2032).
 /// The "Répondre" button is in the reader's bottom bar (`ReaderPageControls`, LOT-186), as legacy's was.
 struct ReaderReplyFlow: ViewModifier {
     let model: TopicReaderModel
     /// The current account's composer; nil when logged out.
     let composer: ComposerServices?
+    /// The page's web view, asked where the reader stands when a reply was sent.
+    let controller: ReaderWebController?
     @State private var reply: ReplyComposerModel?
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .top) {
-                if model.error == nil, let confirmation = model.replyConfirmation {
-                    ConfirmationBanner(text: confirmation, surface: .glass, close: model.clearReplyConfirmation)
-                }
-            }
+            .resultToast(
+                model.replyConfirmation.map { ResultToastState(text: $0, isSuccess: true) }, dismiss: model.clearReplyConfirmation
+            )
             .task(id: model.replyConfirmation) {
                 guard model.replyConfirmation != nil else { return }
                 ReaderAccessibility.announce(model.replyConfirmation)
-                // The model clears it after `ConfirmationAutoDismiss.delay`, whatever happens to this view meanwhile (#864).
+                // The model clears it after legacy's 1.6 s, whatever happens to this view meanwhile (#864).
             }
             // The reply button and every quote ask the reader; it hands over once, to the sheet that is not open yet.
             .onChange(of: model.pendingReply) { _, request in
@@ -34,11 +33,15 @@ struct ReaderReplyFlow: ViewModifier {
                     model.showMenuFeedback("Réponse indisponible : la page a changé, réessayez.")
                     return
                 }
-                reply = ReplyComposerModel(target: target, services: composer, quote: taken.quote)
+                let opened = ReplyComposerModel(
+                    composing: .reply(target), services: composer, quote: taken.quote, previousSource: model.replyDraftSource
+                )
+                model.replyDraftSource = opened.draftSource
+                reply = opened
             }
-            // Legacy's full-screen cover on an iPhone (#855), a sheet on an iPad.
             .modifier(ReaderComposerPresenter(composer: $reply) { _, reason in
-                Task { await model.composerDidClose(reason) }
+                let nearPageEnd = controller?.isNearPageEnd ?? false
+                Task { await model.composerDidClose(reason, nearPageEnd: nearPageEnd) }
             })
             // The page under the composer ignores its taps while it is open (#653). `initial`: a view rebuilt over a
             // kept model (a fold or unfold swaps the roots) starts with no composer, and must free the slot the old one held.

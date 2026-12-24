@@ -1,5 +1,10 @@
 # LOT-084 — Reply composer (send, drafts, errors)
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A confirmed send shows « Hooray », closes after 0.8 s and
+> reloads the last page in place (`reloadAfterReply`); from another page nothing moves. A failed send, unconfirmed ones included,
+> is legacy's sentence in a toast (`ComposerMessages.sendFailure`), the text kept: no banner, no "Voir le sujet", no `.checkTopic`,
+> no `showLatestPost`. Nothing is resent by the app. The reader's composer is a full-screen cover on the iPad too.
+
 - **Module:** App (`App/SwiftHFR/Composer/`, entry point in `App/SwiftHFR/Reader/`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
 - **Issue:** [#176](https://github.com/ezzz/HFRnow/issues/176) (MVP, roadmap [#166](https://github.com/ezzz/HFRnow/issues/166))

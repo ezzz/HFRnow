@@ -145,23 +145,6 @@ struct ReplyComposerDraftTests {
         #expect(composer.draftWarning == nil)
     }
 
-    @Test func checkingTheTopicWithADraftThatCannotBeWrittenLeavesTheSheetOpen() async {
-        let persistence = CountingDraftPersistence()
-        let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
-        let composer = ComposerFixture.model(poster: poster, drafts: DraftStore(persistence: persistence))
-        await composer.start()
-        composer.update(text: "Peut-être postée")
-        persistence.failSaves(true)
-        await composer.send()
-        #expect(poster.calls.count == 1)
-        await composer.checkTopic()
-        #expect(composer.closeReason == nil)
-        #expect(composer.mayHavePosted)
-        persistence.failSaves(false)
-        await composer.checkTopic()
-        #expect(composer.closeReason == .checkTopic)
-    }
-
     /// A store that refuses the write does not hold the sheet open (#1943: no « Fermer sans enregistrer » exit, legacy closes):
     /// « Fermer » closes without keeping the text, the stored draft stays as it was and no write lands afterwards.
     @Test func closingWithADraftThatCannotBeWrittenClosesAndWritesNothingAfterwards() async throws {

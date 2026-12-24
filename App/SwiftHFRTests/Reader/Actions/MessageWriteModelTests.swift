@@ -159,25 +159,16 @@ struct MessageWriteModelTests {
         #expect(fixture.writes.editor != nil)
     }
 
-    /// W31: HFR's sentence, and the same page reloaded at the message, without the separator a followed anchor draws.
-    @Test func aConfirmedEditShowsHFRsSentenceAndTheMessage() async throws {
+    /// W31: legacy's « Hooray », and the same page reloaded at the message, without the separator a followed anchor draws.
+    @Test func aConfirmedEditShowsHoorayAndTheMessage() async throws {
         let fixture = try await fixture(poster: ScriptedPoster([]))
         let result = try EditCapture.result(EditCapture.edited, .edit, post: Self.own)
         await fixture.writes.editorDidClose(.sent(result), post: Self.own)
-        #expect(fixture.reader.replyConfirmation == "Votre message a été édité avec succès !")
+        #expect(fixture.reader.replyConfirmation == "Hooray")
         #expect(fixture.pages.requests.count == 2)
         #expect(fixture.pages.requests.last?.page == 1)
         #expect(fixture.reader.document?.anchor == Self.own)
         #expect(fixture.reader.document?.html.contains("separator1") == false)
-    }
-
-    /// After an unconfirmed edit the user sees the message as the forum holds it, and no success.
-    @Test func checkingAnUnconfirmedEditReloadsTheMessageWithoutSuccess() async throws {
-        let fixture = try await fixture(poster: ScriptedPoster([]))
-        await fixture.writes.editorDidClose(.checkTopic, post: Self.own)
-        #expect(fixture.reader.replyConfirmation == nil)
-        #expect(fixture.pages.requests.count == 2)
-        #expect(fixture.reader.document?.anchor == Self.own)
     }
 
     @Test(arguments: [ReplyComposerModel.CloseReason.keptDraft, .discardedDraft, .closedWithoutSaving])

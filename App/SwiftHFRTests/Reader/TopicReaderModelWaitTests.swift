@@ -187,13 +187,14 @@ struct TopicReaderModelWaitTests {
         await reader.onAppear()
         for _ in 0..<200 { await Task.yield() }
         #expect(reader.error == nil)
-        await reader.showLatestPost()
+        await reader.goToPage(5)
+        await reader.reloadAfterReply(nearPageEnd: false)
         for _ in 0..<200 { await Task.yield() }
         #expect(reader.error == nil)
         #expect(reader.page?.currentPage == 5)
     }
 
-    /// A load started while the screen already waited (Actualiser, the latest post after a reply) gets the whole limit: the
+    /// A load started while the screen already waited (Actualiser, the reload after a reply) gets the whole limit: the
     /// earlier wait's deadline must not cancel it.
     @Test func aLoadStartedLateInAWaitGetsTheWholeLimit() async {
         let pages = FakeTopicPages()

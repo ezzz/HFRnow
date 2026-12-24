@@ -72,16 +72,13 @@ struct MessageComposerEntryTests {
         #expect(model.sentConfirmation != nil)
     }
 
-    @Test func anUnconfirmedMessageReloadsTheListAndClosingDoesNothing() async {
+    @Test func closingWithoutASendDoesNothing() async {
         let source = FakePrivateMessages()
-        source.handler = { _ in listPage([thread(8, title: "Rendez-vous")]) }
         let model = listModel(source)
-        await model.newMessageDidClose(.keptDraft, subject: "Rendez-vous")
-        await model.newMessageDidClose(.discardedDraft, subject: "Rendez-vous")
+        for reason in [ReplyComposerModel.CloseReason.keptDraft, .discardedDraft, .closedWithoutSaving] {
+            await model.newMessageDidClose(reason, subject: "Rendez-vous")
+        }
         #expect(source.requests.isEmpty)
-        await model.newMessageDidClose(.checkTopic, subject: "Rendez-vous")
-        #expect(source.requests == [1])
-        #expect(model.selected == nil)
         #expect(model.sentConfirmation == nil)
     }
 
@@ -108,50 +105,6 @@ struct MessageComposerEntryTests {
         #expect(page.answerURL?.absoluteString == "https://forum.hardware.fr/message.php?config=hfr.inc&cat=prive&post=3207033"
             + "&page=1&p=1&subcat=0&sondage=0&owntopic=0&new=0")
         #expect(page.answerURL.flatMap { HFRURL.topicID(in: $0.absoluteString) } == topic)
-    }
-
-    @Test func afterAReplyAConversationAsksItsLastKnownPageNeverPastIt() async {
-        let pages = FakeTopicPages { target in privatePage(min(target.page, 5)) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(privateTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        await reader.composerDidClose(.sent(replyConfirmed))
-        #expect(pages.requests.map(\.page) == [2, 5])
-        #expect(reader.document?.anchor == 501)
-        #expect(reader.replyConfirmation == "Votre réponse a été postée avec succès !")
-    }
-
-    @Test func aReplyThatOpenedAPageIsShownOnIt() async {
-        let pages = FakeTopicPages { target in privatePage(target.page, maxPage: target.page == 2 ? 5 : 6) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(privateTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        await reader.composerDidClose(.checkTopic)
-        #expect(pages.requests.map(\.page) == [2, 5, 6])
-        #expect(reader.page?.currentPage == 6)
-        #expect(reader.document?.anchor == 601)
-    }
-
-    @Test func retryingAFailedLatestPageStillFollowsItsPager() async {
-        let pages = FakeTopicPages { target in privatePage(target.page) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(privateTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        pages.handler = { (_) async throws(ListLoadError) -> ReaderPage in throw .offline }
-        await reader.composerDidClose(.sent(replyConfirmed))
-        // The reply opened page 6: the retried page 5 names it.
-        pages.handler = { target in privatePage(target.page, maxPage: 6) }
-        await reader.retry()
-        #expect(pages.requests.map(\.page) == [2, 5, 5, 6])
-        #expect(reader.page?.currentPage == 6)
-        #expect(reader.document?.anchor == 601)
-    }
-
-    @Test func aFailedLatestPageLoadAsksNothingMore() async {
-        let pages = FakeTopicPages { target in privatePage(target.page) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(privateTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        pages.handler = { (_) async throws(ListLoadError) -> ReaderPage in throw .offline }
-        await reader.composerDidClose(.checkTopic)
-        #expect(pages.requests.map(\.page) == [2, 5])
-        #expect(reader.error == .offline)
     }
 }
 

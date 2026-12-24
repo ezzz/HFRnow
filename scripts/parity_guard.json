@@ -1121,6 +1121,27 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2032,
+      "reason": "the composer is legacy's (parity reset, operator 2026-12-24: legacy @ 87fe0d1c): a quote or a forum reply replaces the draft, archived first (MessagesView.swift:4365-4381), a send ends on legacy's toast (AnswerView.swift:1493-1525, ReplyService.swift:10-47) and a reply reloads the last page in place (MessagesView.swift:5120-5149); no merge into the draft, no « Voir le sujet » banner nor `checkTopic` close, no jump to the latest post, no iPad sheet over the reader",
+      "paths": [
+        "App/SwiftHFR/Composer/QuoteDraftMerger.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(QuoteDraftMerger|mayHavePosted|checkTopic|showLatestPost)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\\.sheet\\(",
+          "files": [
+            "App/SwiftHFR/Composer/ReaderComposerPresenter.swift"
+          ]
+        }
+      ]
     }
   ]
 }

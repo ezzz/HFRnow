@@ -32,7 +32,7 @@ struct KeyboardEmojiTests {
         #expect(refuses("Bonjour " + insertion, model))
         #expect(model.text == "Bonjour ")
         #expect(model.history.undoCount == 1, "a refused insertion is no step")
-        #expect(model.errorMessage == nil, "refused silently")
+        #expect(model.toast == nil, "refused silently")
     }
 
     /// 🌶 and 𝒜 are outside the BMP but not shown as emoji by default: legacy lets them in, the send-time check refuses them.
@@ -50,7 +50,7 @@ struct KeyboardEmojiTests {
         #expect(!refuses("Piment 🌶", model))
         await model.send()
         #expect(poster.calls.isEmpty)
-        #expect(model.errorMessage == ComposerMessages.unsupported(["🌶"]))
+        #expect(model.toast?.text == ComposerMessages.unsupported(["🌶"]))
     }
 
     /// An emoji already in the text (a quote, a draft) stops neither a deletion nor typing around it.

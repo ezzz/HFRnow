@@ -147,22 +147,12 @@
  {
   "id": 34,
   "section": "UX",
-  "summary": "Réponse : le brouillon est enregistré pendant la frappe (par sujet et par compte) et survit à un kill ; fermer demande garder / supprimer, le glissement vers le bas ne perd plus le texte."
- },
- {
-  "id": 35,
-  "section": "UX",
-  "summary": "Réponse : un échec garde toujours le texte et dit si le message a pu partir ; « peut-être posté » invite à vérifier le sujet au lieu de renvoyer."
+  "summary": "Réponse : le brouillon est enregistré pendant la frappe (par sujet et par compte) et survit à un kill."
  },
  {
   "id": 36,
   "section": "UX",
   "summary": "Réponse : les emoji hors BMP sont refusés avant l'envoi avec la liste (HFR coupait le message au premier)."
- },
- {
-  "id": 37,
-  "section": "UX",
-  "summary": "Après une réponse, le lecteur ouvre la dernière page du sujet sur le dernier message, où que l'on lise (legacy : rechargement seulement si la dernière page était affichée)."
  },
  {
   "id": 38,
@@ -247,7 +237,7 @@
  {
   "id": 56,
   "section": "UX",
-  "summary": "Messages privés : nouveau MP avec destinataire modifiable et brouillon (sujet compris) par destinataire ; après l'envoi confirmé, la liste se recharge et ouvre la conversation créée si un seul fil porte ce sujet ; la réponse dans une conversation ouvre sa dernière page sans jamais demander une page au-delà."
+  "summary": "Messages privés : nouveau MP avec destinataire modifiable et brouillon (sujet compris) par destinataire ; après l'envoi confirmé, la liste se recharge et ouvre la conversation créée si un seul fil porte ce sujet."
  },
  {
   "id": 58,
@@ -267,7 +257,7 @@
  {
   "id": 61,
   "section": "T",
-  "summary": "Nouveau sujet : le brouillon (sujet et texte) est gardé par forum et par compte au lieu d'un texte global perdu au relancement ; la liste des sous-catégories se charge sans bloquer la saisie ; un échec dit si le sujet a pu être créé et n'est jamais renvoyé tout seul."
+  "summary": "Nouveau sujet : le brouillon (sujet et texte) est gardé par forum et par compte au lieu d'un texte global perdu au relancement ; la liste des sous-catégories se charge sans bloquer la saisie."
  },
  {
   "id": 62,
@@ -338,11 +328,6 @@
   "id": 76,
   "section": "UX",
   "summary": "Recherche de smileys : une saisie de moins de 3 caractères explique pourquoi rien n'est envoyé ; une recherche en échec (réseau, réponse illisible) le dit au lieu d'afficher « Aucun smiley trouvé » ; un smiley servi deux fois par HFR n'est listé qu'une fois."
- },
- {
-  "id": 77,
-  "section": "UX",
-  "summary": "Citation multiple : le bouton « + » (Réponse rapide comme « Répondre comme le forum ») reprend les messages sélectionnés, dans l'ordre du sujet. Le legacy ne les reprenait qu'en mode forum, et rien n'était fusionné avec le brouillon. Les citations sont ajoutées au brouillon après une ligne vide, jamais deux fois."
  },
  {
   "id": 78,

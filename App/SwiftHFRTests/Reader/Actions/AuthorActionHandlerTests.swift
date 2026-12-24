@@ -126,10 +126,6 @@ struct PrivateMessageFeedbackTests {
         #expect(PrivateMessageFeedback.text(for: .sent(blank)) == "Message privé envoyé")
     }
 
-    @Test func anUnconfirmedSendAsksToCheckTheMPs() {
-        #expect(PrivateMessageFeedback.text(for: .checkTopic)?.contains("vérifiez vos MP") == true)
-    }
-
     @Test func closingWithoutSendingSaysNothing() {
         for reason in [ReplyComposerModel.CloseReason.keptDraft, .discardedDraft, .closedWithoutSaving] {
             #expect(PrivateMessageFeedback.text(for: reason) == nil)

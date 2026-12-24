@@ -269,5 +269,7 @@ struct ArchivedDraftsFormatTests {
     @Test func sourcesHaveLegacyTitles() {
         #expect(ArchivedDraftsFormat.title(of: .quickReply) == "Réponse rapide")
         #expect(ArchivedDraftsFormat.title(of: .quote) == "Citation")
+        #expect(ArchivedDraftsFormat.title(of: .forumReply) == "Répondre forum")
+        #expect(ArchivedDraftsFormat.title(of: .archived) == "Brouillon archivé")
     }
 }

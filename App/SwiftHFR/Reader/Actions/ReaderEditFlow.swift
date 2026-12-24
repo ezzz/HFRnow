@@ -3,7 +3,7 @@ import SwiftUI
 // Port of HFRswift/Swift/MessagesView.swift (the `ProgressView` of a prefill, `:4472`; the alerts "Edition impossible", "Supprimer ce
 // message ?" and "Suppression impossible", `:4618-4640`; the composer's full-screen cover) @ 2440d79. Differences: GAP-096, GAP-097;
 // the delete alert's buttons name the action, « Annuler » / « Supprimer » (#1151, legacy « Non » / « Oui »); the composer is the
-// reader's, as a reply's (LOT-084): legacy's full-screen cover on an iPhone, a sheet on an iPad (#855).
+// reader's, as a reply's (LOT-084).
 /// The screens of "Editer" and "Supprimer" (LOT-088), all driven by `MessageWriteModel`. No branch on `writes`: it arrives after the
 /// first render, and a branch would rebuild the reader's web view.
 struct ReaderEditFlow: ViewModifier {
@@ -18,7 +18,7 @@ struct ReaderEditFlow: ViewModifier {
                 }
             }
             // The reader suspends its page's taps while `editor` is set (`TopicReaderView`, #653).
-            // Legacy's full-screen cover on an iPhone (#855), a sheet on an iPad (`ReaderComposerPresenter`).
+            // Legacy's full-screen cover (`ReaderComposerPresenter`).
             .modifier(ReaderComposerPresenter(composer: editor) { composer, reason in
                 guard case .edit(let target) = composer.target else { return }
                 Task { await writes?.editorDidClose(reason, post: target.post) }
