@@ -89,6 +89,15 @@ struct AccountMenuButton: View {
             AccountAvatarView(image: accounts.current?.avatar, size: 32)
                 .glassEffect(.regular, in: .circle) // `MainToolbar.swift:74-78` @ 87fe0d1c (#545)
                 .accessibilityHidden(true)
+        case .placeholder:
+            // Legacy's placeholder of an account without an avatar, on the same glass circle (`MainToolbar.swift:74-112` @ 87fe0d1c, #545).
+            Image(systemName: "person.crop.circle")
+                .resizable()
+                .scaledToFit()
+                .padding(4)
+                .frame(width: 32, height: 32)
+                .glassEffect(.regular, in: .circle)
+                .accessibilityHidden(true)
         case .symbol(let name):
             Image(systemName: name)
         }
@@ -130,13 +139,15 @@ enum AccountMenuLogout {
 enum AccountMenuLabelContent: Equatable {
     /// The current account's avatar.
     case avatar
+    /// The person of an account without an avatar.
+    case placeholder
     /// An SF Symbol.
     case symbol(String)
 
-    /// The avatar when the account has one, the person symbol otherwise; an expired session always shows the badge.
+    /// The avatar when the account has one, the person placeholder otherwise; an expired session always shows the badge.
     static func content(hasAvatar: Bool, status: AccountSessionStatus?) -> AccountMenuLabelContent {
         if status == .expired { return .symbol("person.crop.circle.badge.exclamationmark") }
-        return hasAvatar ? .avatar : .symbol("person.crop.circle.fill")
+        return hasAvatar ? .avatar : .placeholder
     }
 }
 

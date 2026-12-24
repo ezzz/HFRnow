@@ -6,6 +6,9 @@ enum FloatingCard {
     /// The card's shape; the one place the app spells it (the issue's `git grep "RoundedRectangle(cornerRadius: 12)"` finds only it).
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12) }
 
+    /// The topic search's progress panel, legacy's 14 pt (`TopicSearchSheetView.swift:165` @ 87fe0d1c, #545).
+    static var searchPanelShape: RoundedRectangle { RoundedRectangle(cornerRadius: 14) }
+
     /// What the card is made of.
     enum Surface {
         /// A material: the card sits in a list's content layer, where the HIG puts no glass (GAP-222).
@@ -18,10 +21,10 @@ enum FloatingCard {
 extension View {
     /// Puts the view on the floating card; padding stays with the caller (a banner pads 12, a progress panel the default).
     @ViewBuilder
-    func floatingCard(_ surface: FloatingCard.Surface = .material) -> some View {
+    func floatingCard(_ surface: FloatingCard.Surface = .material, in shape: RoundedRectangle = FloatingCard.shape) -> some View {
         switch surface {
-        case .material: background(.regularMaterial, in: FloatingCard.shape)
-        case .glass: glassEffect(.regular, in: FloatingCard.shape).glassShadow(radius: 12)
+        case .material: background(.regularMaterial, in: shape)
+        case .glass: glassEffect(.regular, in: shape).glassShadow(radius: 12)
         }
     }
 

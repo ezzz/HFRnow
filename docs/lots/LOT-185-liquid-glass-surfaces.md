@@ -71,7 +71,8 @@ Scope « Liquid Glass surfaces as legacy's » (#545, 2026-12-13), every glass us
 | `ComposerSubjectRow`: the field in a glass rectangle (corner 10) | `AnswerView.swift:914-921` |
 | `SmileySearchBar`: the field in a glass rectangle (corner 10), the way back a glass circle | `AnswerView.swift:2183-2213, 1763-1779` |
 | `smileyChip()`: suggested searches and keywords in glass capsules | `AnswerView.swift:2154-2171, 2553-2566, 1786-1788` |
-| `AccountMenuButton`: the avatar on a glass circle | `MainToolbar.swift:74-78` |
+| `AccountMenuButton`: the avatar, or the person placeholder, on a glass circle | `MainToolbar.swift:74-112` |
+| `TopicSearchSheet`: the progress panel at a 14-pt corner | `TopicSearchSheetView.swift:165` |
 | `glassShadow`: the shadow under toasts, glass panels, the filter banner and the pager | `LiquidGlass.swift:31-44, 70-76` |
 
 Kept as decided by the operator: no glass on content cards (GAP-222), no forced sheet background (GAP-223), glass buttons on floating controls only (GAP-226), the reader's filled button as an opaque capsule (#1830).
