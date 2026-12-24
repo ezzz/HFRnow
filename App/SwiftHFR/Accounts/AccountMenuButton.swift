@@ -43,11 +43,7 @@ struct AccountMenuButton: View {
                             Button {
                                 select(row)
                             } label: {
-                                if row.isMain {
-                                    Label(row.displayName, systemImage: "checkmark")
-                                } else {
-                                    Text(row.displayName)
-                                }
+                                AccountMenuRow(content: AccountMenuRowContent(row))
                             }
                             .accessibilityValue(row.status == .expired ? "Session expirée" : "")
                             .accessibilityAddTraits(row.isMain ? .isSelected : [])
@@ -90,7 +86,8 @@ struct AccountMenuButton: View {
     private var menuLabel: some View {
         switch AccountMenuLabelContent.content(hasAvatar: accounts.current?.avatar != nil, status: accounts.current?.status) {
         case .avatar:
-            AccountAvatarView(image: accounts.current?.avatar, scales: false)
+            AccountAvatarView(image: accounts.current?.avatar, size: 32)
+                .accessibilityHidden(true)
         case .symbol(let name):
             Image(systemName: name)
         }
