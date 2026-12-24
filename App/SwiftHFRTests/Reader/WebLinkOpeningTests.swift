@@ -147,7 +147,7 @@ struct LinkLongPressCopyTests: ReaderWebTesting {
         controller.linkMenuEnvironment = ReaderLinkMenu.Environment(
             open: { _, _ in true }, copy: { copied.append($0) }, savePhoto: { _ in }
         )
-        let url = try #require(URL(string: "https://example.org/photo.png"))
+        let url = try #require(URL(string: "https://example.org/page"))
         controller.performLinkEntry(.copy, url: url)
         #expect(copied == [url])
         #expect(recorder.notices == ["Lien copié"])
