@@ -121,13 +121,3 @@ private func thread(_ number: Int, title: String) -> PrivateMessageThread {
     thread.summary.title = title
     return thread
 }
-
-private let privateTopic = TopicID(category: .privateMessages, topic: 3207033)
-
-/// Page `number` of `maxPage` of a private thread, two messages numbered from `number * 100`.
-private func privatePage(_ number: Int, maxPage: Int = 5) -> ReaderPage {
-    var page = readerPage(page: number, maxPage: maxPage)
-    page.topicID = privateTopic
-    page.answerURL = url("https://forum.hardware.fr/message.php?config=hfr.inc&cat=prive&post=3207033&page=1&p=1&subcat=0")
-    return page
-}
