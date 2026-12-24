@@ -7,7 +7,12 @@ permissions:
 concurrency: { group: tmp-focus-1740, cancel-in-progress: true }
 jobs:
   focus:
-    runs-on: macos-26-intel
+    name: focus ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 85
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,4 +55,4 @@ jobs:
           exit $status
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
-        with: { name: diag, path: "/tmp/diag1740\ntest.log\nbuild.log\nui.log", if-no-files-found: ignore }
+        with: { name: "diag-${{ matrix.runner }}", path: "/tmp/diag1740\ntest.log\nbuild.log\nui.log", if-no-files-found: ignore }
