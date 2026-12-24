@@ -80,7 +80,7 @@ struct ModeratorAlertModelTests {
         let alerts = model(alerter)
         let first = Task { await alerts.start(alertContext()) }
         #expect(await eventually { await alerter.isHolding })
-        #expect(alerts.progress == "Chargement de l’alerte…")
+        #expect(alerts.progress == "Chargement de l'alerte...")
         let second = Task { await alerts.start(alertContext()) }
         _ = await eventually { await alerter.links.count > 1 } // a second prepare would be held too: `release` frees both
         await alerter.release()
@@ -95,16 +95,13 @@ struct ModeratorAlertModelTests {
         #expect(await alerter.links.count == 1, "a tap while the sheet is open")
     }
 
-    @Test func aFailedPreparationSaysWhyAndThatNothingWasSent() async {
+    @Test func aFailedPreparationSaysLegacysSentence() async {
         let cases: [(ModeratorAlertError, String)] = [
-            (.formUnavailable(message: "Sujet verrouillé."), "Sujet verrouillé."),
-            (.formUnavailable(message: nil),
-             "Le forum ne propose pas d’alerter les modérateurs sur ce message. Rien n’a été envoyé."),
-            (.notLoggedIn,
-             "Votre session a expiré : rien n’a été envoyé. "
-                + "Ajoutez de nouveau votre compte depuis le menu des comptes, puis alertez à nouveau."),
-            (.invalidLink, "Le lien d’alerte de ce message ne mène pas au forum : rien n’a été envoyé."),
-            (.network(.offline), "Pas de connexion à internet : rien n’a été envoyé. Réessayez une fois connecté.")
+            (.formUnavailable(message: "Sujet verrouillé."), "Impossible de charger le formulaire de réponse."),
+            (.formUnavailable(message: nil), "Impossible de charger le formulaire de réponse."),
+            (.notLoggedIn, "Session expirée. Merci de vous reconnecter."),
+            (.network(.httpStatus(code: 503, url: alertLink)), "Erreur serveur (503)."),
+            (.network(.offline), "Alerte impossible.")
         ]
         for (error, text) in cases {
             let alerts = model(ScriptedAlerter(.failure(error)))
@@ -130,7 +127,7 @@ struct ModeratorAlertModelTests {
         #expect(await sheet.reasons == ["Spam"])
     }
 
-    @Test func anUnconfirmedAlertClosesTheSheetAndIsNotOfferedAgain() async throws {
+    @Test func anUnconfirmedAlertKeepsTheSheetAndSaysNoSuccess() async throws {
         let told = Told()
         let sheet = form(.failure(.unconfirmed(.transport(.timedOut))))
         let alerts = model(ScriptedAlerter(.success(.form(sheet.prepared))), told: told)
@@ -138,24 +135,11 @@ struct ModeratorAlertModelTests {
         let composer = try #require(alerts.composer)
         composer.reason = "Spam"
         await composer.send()
-        #expect(alerts.composer == nil)
-        #expect(alerts.failure?.title == "Alerte non confirmée")
+        #expect(alerts.composer === composer)
+        #expect(composer.error == "Alerte impossible.")
+        #expect(alerts.failure == nil)
         #expect(told.confirmations.isEmpty)
-        await composer.send() // a late tap on the closing sheet
-        #expect(await sheet.reasons == ["Spam"], "sent once, never again")
-    }
-
-    @Test func aFormThatCannotBeSentAnyMoreClosesTheSheet() async throws {
-        let sheet = form(.failure(.sessionChanged))
-        let alerts = model(ScriptedAlerter(.success(.form(sheet.prepared))))
-        await alerts.start(alertContext())
-        let composer = try #require(alerts.composer)
-        composer.reason = "Spam"
-        await composer.send()
-        #expect(alerts.composer == nil)
-        #expect(alerts.failure?.title == "Alerte impossible")
-        #expect(alerts.failure?.message
-            == "Le compte connecté a changé depuis l’ouverture de l’alerte : rien n’a été envoyé. Alertez à nouveau.")
+        #expect(await sheet.reasons == ["Spam"])
     }
 
     // MARK: Mail fallback

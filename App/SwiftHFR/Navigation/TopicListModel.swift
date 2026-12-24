@@ -118,10 +118,6 @@ final class TopicListModel: PagedList {
     var removingFlags: Set<TopicSummary.ID> = []
     /// Why the last row action did not end as asked, in French; the row stays as it was.
     var actionFailure: String?
-    /// Which row action `actionFailure` is about: its alert's title and « Réessayer » follow it.
-    var actionFailureKind = RowActionFailure.flagRemoval
-    /// The row whose removal failed with nothing sent and may work if sent again: the failure offers « Réessayer » (#1056).
-    var retryableRemoval: TopicSummary?
 
     /// The Tous / Favoris / Suivis / Lus choice shared by the lists that offer it; nil where there is none.
     let topicFilter: TopicFilterModel?

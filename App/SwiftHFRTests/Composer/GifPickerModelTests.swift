@@ -4,32 +4,17 @@ import HFRNetwork
 import Testing
 
 // Port of HFRswift/Swift/AnswerView.swift (GiphyPanel :2294-2340) @ 2440d79 (GAP-089): the panel's rules, on the REST captures T40 and T41.
-/// LOT-155: no request before notice N1, the entry point off without a key, the snippet, the Giphy-only media rule.
+/// LOT-155: the entry point off without a key, the snippet, the Giphy-only media rule.
 @MainActor
 struct GifPickerModelTests {
-    @Test func nothingIsRequestedBeforeTheNoticeIsAccepted() async throws {
+    /// Legacy opens Giphy's panel at once (#2033): no first-use notice; opening twice asks once.
+    @Test func openingThePanelLoadsTrending() async throws {
         let (transport, client) = try GifTestSupport.giphy()
-        let (model, _) = GifTestSupport.model(client, accepted: false)
+        let model = GifTestSupport.model(client)
 
         await model.start()
-        model.query = "hello"
-        await model.submitSearch()
-        await model.loadMore()
-        await model.retry()
+        await model.start()
 
-        #expect(model.isAskingNotice)
-        #expect(model.phase == .idle)
-        #expect(await transport.requests.isEmpty)
-    }
-
-    @Test func acceptingTheNoticeIsRememberedAndLoadsTrending() async throws {
-        let (transport, client) = try GifTestSupport.giphy()
-        let (model, settings) = GifTestSupport.model(client, accepted: false)
-
-        await model.acceptNotice()
-
-        #expect(settings.rawValue(forKey: GifPickerModel.noticeKey) == .bool(true))
-        #expect(!model.isAskingNotice)
         #expect(model.phase == .loaded)
         #expect(model.items.count == 3)
         let requests = await transport.requests
@@ -38,37 +23,18 @@ struct GifPickerModelTests {
         #expect(requests.first?.url.query()?.contains("rating=r") == true)
     }
 
-    @Test func theNoticeNamesGiphyAndItsHost() {
-        let (model, _) = GifTestSupport.model(nil, accepted: false)
-        #expect(model.noticeMessage.contains("le service Giphy (api.giphy.com), exploité par la société Giphy"))
-        #expect(model.noticeMessage.contains("Seuls vos mots de recherche sont envoyés"))
-    }
-
-    @Test func anAcceptedNoticeLoadsTrendingAtOpen() async throws {
-        let (transport, client) = try GifTestSupport.giphy()
-        let (model, _) = GifTestSupport.model(client, accepted: true)
-
-        await model.start()
-        await model.start()
-
-        #expect(model.phase == .loaded)
-        #expect(await transport.requests.count == 1)
-    }
-
     @Test func aBuildWithoutKeyOffersNothingAndAsksNothing() async {
-        let (model, _) = GifTestSupport.model(nil, accepted: false)
+        let model = GifTestSupport.model(nil)
 
         await model.start()
-        await model.acceptNotice()
 
         #expect(!model.isAvailable)
-        #expect(!model.isAskingNotice)
         #expect(model.phase == .idle)
     }
 
     @Test func searchSendsTheTrimmedTextAndAnEmptyFieldGoesBackToTrending() async throws {
         let (transport, client) = try GifTestSupport.giphy()
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
 
         model.query = "  hello "
@@ -87,7 +53,7 @@ struct GifPickerModelTests {
 
     @Test func theSnippetIsLegacysImgTagWithTheUrlAsServed() async throws {
         let (_, client) = try GifTestSupport.giphy()
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
 
         let gif = try #require(model.items.first)
@@ -104,7 +70,7 @@ struct GifPickerModelTests {
 
     @Test func aGifWhoseOriginalIsOffGiphysCdnIsNeverShown() async throws {
         let (_, client) = try GifTestSupport.giphy(.init(rewriting: ("giphy.com/media", "evil.example/media")))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
 
         await model.start()
 
@@ -125,7 +91,7 @@ struct GifPickerModelTests {
             json["data"] = items
         }
         let (_, client) = try GifTestSupport.giphy(.init(edit: edit))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
 
         await model.start()
 

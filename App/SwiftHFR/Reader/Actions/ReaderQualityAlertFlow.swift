@@ -10,8 +10,8 @@ struct ReaderQualityAlertFlow: ViewModifier {
         content
             .sheet(item: titleShown) { draft in
                 TitlePromptSheet(
-                    navigationTitle: "AQ", question: "Créer une Alerte Qualitay sur le post de \(draft.author) ?",
-                    placeholder: "Titre de l'alerte", discardTitle: "Abandonner cette alerte ?",
+                    navigationTitle: "Alerte Qualitay", question: "Créer une Alerte Qualitay sur le post de \(draft.author)",
+                    placeholder: "Ajoutez un titre",
                     // The AQ only refuses a blank title, with nothing to say.
                     problem: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : nil },
                     create: { title in Task { await alerts?.create(draft, title: title) } }

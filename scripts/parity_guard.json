@@ -1142,6 +1142,24 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2033,
+      "reason": "confirmations are legacy's (parity reset, operator 2026-12-24: legacy @ 87fe0d1c): the clipboard question answers « Non » / « Oui » or « Sans le presse-papiers » / « Insérer » (AnswerView.swift:530-566), a message delete and the moderators' mail « Non » / « Oui » (MessagesView.swift:5521-5541); no discard question on a sheet, no first-use notice before a GIF or an image, no question before removing an uploaded image or emptying the archived drafts (AnswerView.swift:1936, 2893)",
+      "paths": [
+        "App/SwiftHFR/Common/DiscardConfirmation.swift",
+        "App/SwiftHFR/Composer/ArchivedClearConfirmation.swift",
+        "App/SwiftHFR/Composer/ComposerClipboardChoice.swift",
+        "App/SwiftHFR/Composer/ImageUpload/UploadHistoryActions.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "rehost_notice_accepted|giphy_notice_accepted|\\b(DiscardConfirmation|discardConfirmation|ArchivedClearConfirmation|ClipboardChoice|prepareModeratorMail|markUnreadFailed|flagRemoveFailed)\\b|Continuer la saisie|Insérer sans le presse-papiers|Coller le lien",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

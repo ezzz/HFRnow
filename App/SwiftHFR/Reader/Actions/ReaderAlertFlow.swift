@@ -2,8 +2,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the progress "Chargement de l'alerte...", `:5368-5375`; the composer sheet,
 // `:5497-5505`; the alerts "Alerter les modérateurs par email ?" and "Alerte impossible", `:5534-5546`) @ 87fe0d1c.
-// Differences: GAP-070; the mail alert's buttons name the action, « Annuler » / « Préparer l’email » (#1151, legacy « Non » / « Oui »);
-// "Alerte non confirmée" for an alert that may have left.
+// Differences: GAP-070.
 /// The screens of "Alerter" (LOT-135), all driven by `ModeratorAlertModel`. No branch on `alerts`: it arrives after the first
 /// render, and a branch would rebuild the reader's web view.
 struct ReaderAlertFlow: ViewModifier {
@@ -24,8 +23,8 @@ struct ReaderAlertFlow: ViewModifier {
                 isPresented: Binding(get: { alerts?.pendingMail != nil }, set: { if !$0 { alerts?.pendingMail = nil } }),
                 presenting: alerts?.pendingMail
             ) { mail in
-                Button(AlertVerbs.cancel, role: .cancel) {}
-                Button(AlertVerbs.prepareModeratorMail) { alerts?.confirmMail(mail) }
+                Button(AlertVerbs.non, role: .cancel) {}
+                Button(AlertVerbs.oui) { alerts?.confirmMail(mail) }
             } message: { _ in
                 Text("Un email sera préparé dans votre application Mail.")
             }

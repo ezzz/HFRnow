@@ -1,5 +1,7 @@
 # LOT-174 — Composer formatting toolbar (M4)
 
+> **[#2033](https://github.com/ezzz/HFRnow/issues/2033):** the clipboard question is legacy's alert again (« Non » / « Oui », « Sans le presse-papiers » / « Insérer »); see [LOT-085](LOT-085-composer-toolbar.md).
+
 - **Module:** App
 - **Difficulty / model:** medium (Sonnet → Opus)
 - **Issue:** [#414](https://github.com/ezzz/HFRnow/issues/414) · **Milestone:** M4 (moved from M5 by the operator, 2026-11-07, after the beta-test finding [#592](https://github.com/ezzz/HFRnow/issues/592))

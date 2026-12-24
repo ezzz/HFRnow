@@ -27,7 +27,7 @@ extension MessageListModel {
             if !isUnread(listed(thread)) { privateMessageCount?.adjust(by: 1) }
             markedUnread[thread.id] = loadCount
             await recordUnread(listed(thread))
-        case .failed(let reason), .retryable(let reason):
+        case .failed(let reason):
             rowActionFailure = reason
         }
     }

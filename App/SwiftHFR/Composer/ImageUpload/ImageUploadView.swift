@@ -6,10 +6,9 @@ import UIKit
 
 // Port of HFRswift/Swift/AnswerView.swift (ReplyImageInsertionView :1801-1982, ReplyUploadedImageRow :1984-2046) @ 2440d79
 // (GAP-090, GAP-091).
-// LOT-103 (UX evolution b·operator, GAP-091): removal asks first and says the image stays online (legacy :1909 deleted silently).
 // Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; a tapped thumbnail opens the reader's own viewer
 // (legacy `FullScreenPhotoViewer`, `AnswerView.swift:2933-2935`, `previewImage` :2945-2952, the row's button :2989-3002 @ 87fe0d1c);
-// no "Preview" rendition (the engine has none); the first-use notice N1 before any upload. Legacy's wording and structure
+// no "Preview" rendition (the engine has none). Legacy's wording and structure
 // (`AnswerView.swift:2812-2915` @ 87fe0d1c, #1958): « Insérer image », sections « Upload », « Images uploadées », « URL manuelle ».
 /// The panel "Insérer image": photos or camera, the size and BBCode choices, the uploaded images and a manual link. Thin: every
 /// rule is in `ImageUploadModel`.
@@ -34,21 +33,6 @@ struct ImageUploadView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetCloseToolbarItem { dismiss() }
-            }
-            .alert(AlertTitles.imageHostQuestion, isPresented: askingNotice) {
-                Button("Annuler", role: .cancel) { model.declineNotice() }
-                Button("Continuer") { model.acceptNotice() }
-            } message: {
-                Text(model.noticeMessage)
-            }
-            .confirmationDialog(
-                UploadHistoryActions.removalDialogTitle, isPresented: askingRemoval, titleVisibility: .visible,
-                presenting: model.pendingRemoval
-            ) { image in
-                Button(UploadHistoryActions.removeTitle, role: .destructive) { Task { await model.confirmRemoval(image) } }
-                Button("Annuler", role: .cancel) {}
-            } message: { _ in
-                Text(ImageUploadModel.removalMessage)
             }
             // The full-size image of a tapped thumbnail, in the reader's own viewer (legacy `AnswerView.swift:2933-2935` @ 87fe0d1c).
             .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
@@ -75,16 +59,6 @@ struct ImageUploadView: View {
     private func submit(_ data: Data?) async {
         guard let data else { return model.pickFailed() }
         await model.submit(data)
-    }
-
-    private var askingNotice: Binding<Bool> {
-        // The alert's buttons decide: SwiftUI also sets this to false on "Continuer", before the accept runs.
-        Binding(get: { model.isAskingNotice }, set: { _ in })
-    }
-
-    private var askingRemoval: Binding<Bool> {
-        // A tap outside the dialog cancels; the confirm button gets the image from `presenting`, not from the cleared state.
-        Binding(get: { model.pendingRemoval != nil }, set: { if !$0 { model.cancelRemoval() } })
     }
 
     private var canUseCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
@@ -147,14 +121,10 @@ struct ImageUploadView: View {
                     onOpen: { viewer = UploadedImageViewer.model(for: image, host: model.services.thumbnailHost) },
                     onInsert: { variant in onInsert(model.snippet(for: image, variant: variant)) }
                 )
-                    .swipeActions(allowsFullSwipe: false) {
-                        Button(UploadHistoryActions.removeTitle, systemImage: "trash") { model.requestRemoval(image) }
-                            .accessibilityLabel(UploadHistoryActions.removeAccessibilityLabel)
-                            .tint(.red)
+                    // Forgets the entry at once, as legacy (`AnswerView.swift:2892-2898` @ 87fe0d1c, #2033).
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button("Supprimer", systemImage: "trash", role: .destructive) { Task { await model.remove(image) } }
                     }
-            }
-            if let notice = model.removalNotice {
-                Text(notice).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

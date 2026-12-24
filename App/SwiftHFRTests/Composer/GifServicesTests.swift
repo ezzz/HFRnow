@@ -35,12 +35,10 @@ struct GifServicesTests {
     @Test func theLiveServicesReadTheBundleAndAreAvailableOnlyWithAKey() throws {
         let withKey = GifServices.live(bundle: try Self.bundle(Self.info))
         #expect(withKey.isAvailable)
-        #expect(withKey.hostName == "api.giphy.com")
 
         let blank = [GifServices.baseURLKey: "https://api.giphy.com", GifServices.apiKeyKey: ""]
         let blankKey = GifServices.live(bundle: try Self.bundle(blank))
         #expect(!blankKey.isAvailable)
-        #expect(blankKey.hostName == nil)
         #expect(!GifServices.live(bundle: try Self.bundle([:])).isAvailable)
     }
 

@@ -5,8 +5,7 @@ import SwiftUI
 // Differences: formatting toolbar (LOT-085, GAP-085); image panel (LOT-102, GAP-090),
 // GIF panel (`GifPanel`, LOT-155, GAP-089), smiley picker as a sheet from the toolbar (LOT-104, GAP-087);
 // draft per topic (GAP-092, UXD);
-// the clipboard question is a dialog with verb titles and a real « Annuler » (#1180; legacy: alert, Oui / Non, `AnswerView.swift:530-557`
-// @ 87fe0d1c, its cancel button inserted the tag); the formatting bar is
+// the formatting bar is
 // pinned to the keyboard safe area and off while the recipient or subject has focus (#599, GAP-085).
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
@@ -82,10 +81,10 @@ struct ReplyComposerView: View {
         .appScreenBackground()
         .resultToast(model.toast, dismiss: model.clearToast)
         .gifPanel(services: model.gifServices, formatting: formatting, request: $gifRequested) { focused = .text }
-        .confirmationDialog(
-            "Utiliser le presse-papiers ?", isPresented: askingClipboard, titleVisibility: .visible, presenting: formatting.pending
-        ) { pending in
-            clipboardButtons(pending)
+        // Legacy's alert (`AnswerView.swift:530-566` @ 87fe0d1c, #2033): its cancel button inserts the plain tags.
+        .alert("Utiliser le presse-papiers ?", isPresented: askingClipboard, presenting: formatting.pending) { pending in
+            Button(pending.declineTitle, role: .cancel) { formatting.declinePending(pending) }
+            Button(pending.acceptTitle) { formatting.acceptPending(pending) }
         } message: { pending in
             Text(pending.message)
         }
@@ -248,17 +247,6 @@ extension ReplyComposerView {
 }
 
 extension ReplyComposerView {
-    /// The buttons of the clipboard question, by what the tap could use (#1180: verbs and a real « Annuler »).
-    @ViewBuilder
-    fileprivate func clipboardButtons(_ pending: ComposerFormattingModel.Pending) -> some View {
-        ForEach(pending.choices) { choice in
-            Button(choice.title, role: choice.kind == .cancel ? .cancel : nil) {
-                formatting.choose(choice, for: pending)
-                focused = .text
-            }
-        }
-    }
-
     fileprivate func openImages() {
         imageInserted = false
         formatting.beginPick()

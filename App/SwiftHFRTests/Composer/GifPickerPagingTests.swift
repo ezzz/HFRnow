@@ -8,7 +8,7 @@ import Testing
 struct GifPickerPagingTests {
     @Test func nextPageAsksTheNextOffsetAndAPageOfRepeatsEndsTheList() async throws {
         let (transport, client) = try GifTestSupport.giphy()
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
         let first = model.items
 
@@ -30,7 +30,7 @@ struct GifPickerPagingTests {
             pagination["total_count"] = GiphyClient.defaultLimit
             json["pagination"] = pagination
         }))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
 
         await model.start()
         await model.loadMore()
@@ -40,7 +40,7 @@ struct GifPickerPagingTests {
 
     @Test func anEmptyPageEndsTheList() async throws {
         let (transport, client) = try GifTestSupport.giphy(.init(empty: [1]))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
 
         await model.loadMore()
@@ -52,7 +52,7 @@ struct GifPickerPagingTests {
 
     @Test func aFailedFirstPageSaysWhyAndRetryRecovers() async throws {
         let (_, client) = try GifTestSupport.giphy(.init(failing: [0]))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
 
         await model.start()
         #expect(model.phase == .failed(GifPickerModel.message(for: .network(.offline))))
@@ -65,7 +65,7 @@ struct GifPickerPagingTests {
 
     @Test func aFailedNextPageKeepsTheListAndOffersARetry() async throws {
         let (_, client) = try GifTestSupport.giphy(.init(failing: [1]))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
         let first = model.items
 
@@ -80,7 +80,7 @@ struct GifPickerPagingTests {
 
     @Test func reachingTheEndOfAFailedListDoesNotRetryByItself() async throws {
         let (transport, client) = try GifTestSupport.giphy(.init(failing: [1]))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
         await model.loadMore()
         let last = try #require(model.items.last)
@@ -94,7 +94,7 @@ struct GifPickerPagingTests {
     @Test func aFirstPageArrivingAfterANewSearchIsDropped() async throws {
         let gate = ReaderGate()
         let (_, client) = try GifTestSupport.giphy(.init(gates: [0: gate]))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         let trending = Task { await model.start() }
         await gate.untilArrived()
 
@@ -112,7 +112,7 @@ struct GifPickerPagingTests {
     @Test func aNextPageArrivingAfterANewSearchIsDropped() async throws {
         let gate = ReaderGate()
         let (_, client) = try GifTestSupport.giphy(.init(gates: [1: gate]))
-        let (model, _) = GifTestSupport.model(client, accepted: true)
+        let model = GifTestSupport.model(client)
         await model.start()
         let more = Task { await model.loadMore() }
         await gate.untilArrived()

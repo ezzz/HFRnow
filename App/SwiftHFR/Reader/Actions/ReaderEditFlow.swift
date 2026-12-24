@@ -2,8 +2,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the `ProgressView` of a prefill, `:4472`; the alerts "Edition impossible", "Supprimer ce
 // message ?" and "Suppression impossible", `:4618-4640`; the composer's full-screen cover) @ 2440d79. Differences: GAP-096, GAP-097;
-// the delete alert's buttons name the action, « Annuler » / « Supprimer » (#1151, legacy « Non » / « Oui »); the composer is the
-// reader's, as a reply's (LOT-084).
+// the composer is the reader's, as a reply's (LOT-084).
 /// The screens of "Editer" and "Supprimer" (LOT-088), all driven by `MessageWriteModel`. No branch on `writes`: it arrives after the
 /// first render, and a branch would rebuild the reader's web view.
 struct ReaderEditFlow: ViewModifier {
@@ -28,8 +27,8 @@ struct ReaderEditFlow: ViewModifier {
                 isPresented: Binding(get: { writes?.pendingDelete != nil }, set: { if !$0 { writes?.pendingDelete = nil } }),
                 presenting: writes?.pendingDelete
             ) { target in
-                Button(AlertVerbs.cancel, role: .cancel) {}
-                Button(AlertVerbs.deleteMessage, role: .destructive) { Task { await writes?.confirmDelete(target) } }
+                Button(AlertVerbs.non, role: .cancel) {}
+                Button(AlertVerbs.oui, role: .destructive) { Task { await writes?.confirmDelete(target) } }
             } message: { _ in
                 Text("Cette action est définitive.")
             }

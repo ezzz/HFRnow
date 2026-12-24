@@ -272,7 +272,7 @@
  {
   "id": 64,
   "section": "T",
-  "summary": "Envoi d'image dans le compositeur : les métadonnées de la photo (position GPS, EXIF) ne sont plus envoyées à l'hébergeur (réencodage ImageIO sans métadonnées) ; un avis explique la première fois qui reçoit l'image et qu'elle devient publique, et rien ne part avant son acceptation ; une réponse perdue n'est jamais renvoyée toute seule."
+  "summary": "Envoi d'image dans le compositeur : les métadonnées de la photo (position GPS, EXIF) ne sont plus envoyées à l'hébergeur (réencodage ImageIO sans métadonnées) ; une réponse perdue n'est jamais renvoyée toute seule."
  },
  {
   "id": 65,
@@ -387,7 +387,7 @@
  {
   "id": 90,
   "section": "UX",
-  "summary": "GIF Giphy : un avis (service tiers, seuls les mots recherchés sont envoyés, le GIF choisi est publié par son adresse) avant la première recherche, et rien n'est contacté avant ; recherche par l'API REST de Giphy (plus de SDK fermé, clé injectée : sans clé le bouton « GIF » disparaît) ; les GIF hors du CDN de Giphy ne sont ni affichés ni insérés ; pas d'onglet « récents »."
+  "summary": "GIF Giphy : recherche par l'API REST de Giphy (plus de SDK fermé, clé injectée : sans clé le bouton « GIF » disparaît) ; les GIF hors du CDN de Giphy ne sont ni affichés ni insérés ; pas d'onglet « récents »."
  },
  {
   "id": 91,
@@ -422,7 +422,7 @@
  {
   "id": 598,
   "section": "UX",
-  "summary": "Composer : la barre de mise en forme suit la densité et la taille du texte (cellules de 48 pt, 40 pt en mode compact, multipliées par l'échelle de texte) ; [url] sans sélection propose les deux formes, [url=…][/url] (curseur entre les balises) et [url]…[/url], quand le presse-papiers contient un texte non vide pas encore utilisé (sinon les balises vides [url][/url] sont insérées sans choix) ; le bouton d'envoi d'image du haut a son icône (photo.badge.plus), distincte de la balise [img]."
+  "summary": "Composer : la barre de mise en forme suit la densité et la taille du texte (cellules de 48 pt, 40 pt en mode compact, multipliées par l'échelle de texte) ; le bouton d'envoi d'image du haut a son icône (photo.badge.plus), distincte de la balise [img]."
  },
  {
   "id": 604,
@@ -473,11 +473,6 @@
   "id": 718,
   "section": "UX",
   "summary": "Crédits : les liens vers les sujets [TU] Super HFR+ et bêta s'ouvrent dans l'app (lecteur), par identifiants, et non dans Safari."
- },
- {
-  "id": 719,
-  "section": "T",
-  "summary": "Alerte modérateur : une alerte que HFR n'a pas confirmée (réponse inattendue, coupure après l'envoi) ferme la feuille avec « Alerte non confirmée » et n'est jamais renvoyée ; le legacy gardait la feuille ouverte avec le motif, prête à renvoyer."
  },
  {
   "id": 719,
@@ -625,26 +620,6 @@
   "summary": "Notifications : l'autorisation n'est plus demandée au premier lancement, avant toute connexion, mais quand un compte devient actif (connexion, compte restauré ou changé), une seule fois."
  },
  {
-  "id": 1260,
-  "section": "UX",
-  "summary": "« Vider » (brouillons archivés) demande confirmation avant de supprimer tous les brouillons du topic."
- },
- {
-  "id": 1261,
-  "section": "UX",
-  "summary": "Les alertes « Supprimer ce message ? » et « Alerter les modérateurs par email ? » nomment l’action sur leurs boutons (Annuler / Supprimer, Annuler / Préparer l’email) au lieu de Non / Oui."
- },
- {
-  "id": 1263,
-  "section": "UX",
-  "summary": "« Alerte Modération », « Créer un sondage » et les feuilles de titre AQ et Bookmark : le texte saisi n'est plus perdu sans prévenir ; tant qu'un texte est tapé ou que le sondage a changé, le glissement vers le bas ne ferme plus la feuille et « Annuler » demande « Abandonner » ou « Continuer la saisie », comme l'éditeur de réponse."
- },
- {
-  "id": 1265,
-  "section": "UX",
-  "summary": "La question « Utiliser le presse-papiers ? » du composer propose des boutons nommés (Coller le lien, Insérer…) et un vrai « Annuler » qui n'insère rien, au lieu de Non / Oui dont le bouton d'annulation insérait la balise."
- },
- {
   "id": 1268,
   "section": "T",
   "summary": "Le compteur « Message cité N fois » ouvre les messages qui citent celui-ci (page quote_only=1) dans un lecteur de l'app ; la bulle est légèrement remontée, avec une zone de toucher de 44 pt."
@@ -663,11 +638,6 @@
   "id": 1303,
   "section": "UX",
   "summary": "Déconnecté, les menus d'auteur et la fiche profil proposent « Connectez-vous pour bloquer », qui ouvre la connexion, au lieu de « Blacklist » qui affichait un succès sans rien enregistrer."
- },
- {
-  "id": 1333,
-  "section": "UX",
-  "summary": "Les alertes disent ce qui a échoué ou ce qu'on demande (« Ajout impossible », « Activer le stockage MP ? ») au lieu de « Erreur » et « Stockage MP »."
  },
  {
   "id": 1342,

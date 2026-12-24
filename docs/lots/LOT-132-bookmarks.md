@@ -1,5 +1,7 @@
 # LOT-132 — Bookmarks
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** « Annuler » and the swipe-down close the title sheet at once.
+
 - **Module:** App (`MPStorage/`: `BookmarkList`, `BookmarksModel`, `BookmarksView`; `Reader/Actions/`: `BookmarkActionModel`, `ReaderBookmarkFlow`; hooks in `MessageMenuContext`, `TopicReaderModel+Menu`, `TopicReaderView`, `RootNavigationView`, `RootModel`, `RootSidebarView`, `PlusView`, `RootTab`)
 - **Difficulty / model:** medium (Opus 5.5 author → Fable 5.2 reviewer)
 - **Issue:** [#222](https://github.com/ezzz/HFRnow/issues/222)

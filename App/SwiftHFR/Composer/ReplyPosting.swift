@@ -257,7 +257,7 @@ struct ComposerServices: Sendable {
     var smileySearchHistory: SmileySearchHistoryStore = liveSmileySearchHistory
     /// The image panel's services (LOT-102): built with the struct, nothing is read or written until the panel is used.
     var imageUpload: ImageUploadServices = .live()
-    /// The GIF panel's services (LOT-155): built with the struct, nothing is contacted until the panel is opened and N1 accepted.
+    /// The GIF panel's services (LOT-155): built with the struct, nothing is contacted until the panel is opened.
     var gif: GifServices = .live()
     /// Places the legacy reply draft the import left pending for a topic (LOT-158); nil in tests that do not need it.
     var legacyDrafts: LegacyDraftResolver?

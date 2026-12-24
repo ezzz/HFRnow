@@ -1,5 +1,7 @@
 # LOT-155 — GIF picker in the composer (Giphy)
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** No notice N1: the panel loads the trending GIFs as it opens.
+
 - **Module:** App (`App/SwiftHFR/Composer/Gif/`, entry point in `App/SwiftHFR/Composer/`)
 - **Difficulty / model:** easy (Sonnet 5.5 → Opus)
 - **Issue:** [#245](https://github.com/ezzz/HFRnow/issues/245) (M2, legacy parity, GAP-089)

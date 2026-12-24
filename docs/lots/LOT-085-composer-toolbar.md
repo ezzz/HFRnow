@@ -1,5 +1,9 @@
 # LOT-085 — Composer formatting toolbar and insertion engine
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** The clipboard question is legacy's alert: « Non » / « Oui » for a
+> link on a selection, « Sans le presse-papiers » / « Insérer » for a text; the first button inserts the plain tags. No « Annuler »
+> and no `[url=XXX]` choice.
+
 - **Module:** App (`App/SwiftHFR/Composer/`)
 - **Difficulty / model:** medium (Sonnet 5.5 → Opus)
 - **Issue:** [#177](https://github.com/ezzz/HFRnow/issues/177) · **Depends on:** LOT-084 (#176)

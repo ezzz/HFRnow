@@ -25,11 +25,10 @@ private final class UnrecoverablePersistence: SmallStorePersistence {
     func quarantineUnreadableData() throws { throw CocoaError(.fileWriteNoPermission) }
 }
 
-/// #1175: the alert titles of the pseudo editors.
+/// What the pseudo editors' « Erreur » alert says (legacy's title, #2033).
 @MainActor @Suite(.timeLimit(.minutes(5)))
-struct PseudoListEditorTitleTests {
-    /// #1175: the alert's title says what failed, never « Erreur », and a later failure never keeps an earlier title.
-    @Test func aRefusedAddAfterADuplicateSaysAddFailedNotAlreadyListed() async throws {
+struct PseudoListEditorErrorTests {
+    @Test func aRefusedAddAfterADuplicateSaysTheAddFailed() async throws {
         let persistence = FailingSavePersistence()
         let store = PseudoListStore(persistence: persistence)
         try await store.block("Troll", account: "moi")
@@ -37,15 +36,14 @@ struct PseudoListEditorTitleTests {
         await model.load()
         model.draft = "troll"
         await model.add()
-        #expect(model.errorTitle == "Pseudo déjà dans la liste")
+        #expect(model.errorMessage == "troll est déjà dans la liste.")
         persistence.refuseWrites()
         model.draft = "Autre"
         await model.add()
         #expect(model.errorMessage == PseudoListKind.blocklist.addFailure)
-        #expect(model.errorTitle == "Ajout impossible")
     }
 
-    @Test func aRefusedRemovalSaysRemovalFailedInTheTitle() async throws {
+    @Test func aRefusedRemovalNamesThePseudo() async throws {
         let persistence = FailingSavePersistence()
         let store = PseudoListStore(persistence: persistence)
         try await store.block("Troll", account: "moi")
@@ -56,14 +54,12 @@ struct PseudoListEditorTitleTests {
         persistence.refuseWrites()
         await model.remove(at: IndexSet(integer: 0)).value
         #expect(model.errorMessage == PseudoListKind.blocklist.removeFailure("Ami"))
-        #expect(model.errorTitle == "Suppression impossible")
     }
 
-    @Test func aRefusedResetSaysResetFailedInTheTitle() async {
+    @Test func aRefusedResetSaysSo() async {
         let store = PseudoListStore(persistence: UnrecoverablePersistence())
         let model = PseudoListEditorModel(kind: .blocklist, manager: PseudoListManager(store: store, account: "moi"))
         await model.discardUnreadable()
         #expect(model.errorMessage == UnreadableDataRecovery.failure)
-        #expect(model.errorTitle == "Réinitialisation impossible")
     }
 }
