@@ -44,6 +44,14 @@ class AppTestPartsTests(unittest.TestCase):
         self.assertTrue(any("twice" in p for p in app_test_parts.problems(listing("A\nA\n"))))
         self.assertEqual(len(app_test_parts.problems(listing("Suite/test()\n"))), 1)
 
+    def test_a_suite_with_a_quarantined_test_is_refused(self):
+        suite = app_test_parts.suites()[0]
+        quarantine = listing(f"SwiftHFRTests/{suite}/aTest()  #1\n")
+        self.assertEqual(len(app_test_parts.problems(quarantine=quarantine)), 1)
+
+    def test_part_1_gets_no_quarantine_argument(self):
+        self.assertIn('if [ "$PART" = 2 ]; then list=$(python3 scripts/flaky_tests.py skip); fi', CI)
+
     def test_ci_runs_both_parts_and_the_required_check_waits_for_them(self):
         self.assertIn("part: [1, 2]", CI)
         self.assertIn('scripts/app_test_parts.py "$PART"', CI)
