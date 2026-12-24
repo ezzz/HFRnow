@@ -106,4 +106,5 @@ PR's "Mac check needed".
 - Draft per forum (legacy: one global text, shared with nothing else but cleared on success).
 - No "Chargement…" screen: the editor is usable while the options load (only Send waits for them); a failure does not block sending.
 - Errors say whether anything was posted (GAP-100); never resent after an uncertain send.
-- The 70-character limit is enforced by the engine at send (`tooLong`), not by truncating while typing.
+- The subject is cut at 70 characters while typing, under « N/70 », as legacy (`AnswerView.swift:832-845`, `:1381-1384` @ 87fe0d1c,
+  #1720); the engine still checks the 70 code units at send (`tooLong`), which legacy did not.
