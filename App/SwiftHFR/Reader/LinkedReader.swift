@@ -55,6 +55,7 @@ struct ReaderColumnStack<ID: Hashable, Root: View>: View {
     @ViewBuilder let root: Root
 
     var body: some View {
+        let _ = DiagColumn.drew("new")
         ThemedNavigationStack {
             root
                 .id(id)

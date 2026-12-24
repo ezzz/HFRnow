@@ -123,4 +123,122 @@ extension SidebarDetailHostedTests {
             #expect(shown, "\(entry): \(stacks(in: window)), loaded \(linked[entry]?.page != nil)")
         }
     }
+
+    // MARK: Temporary: the proof run of #2017
+
+    /// Shared by the rounds of both setups.
+    private func outcome(replaced title: String, in window: UIWindow, every poll: Duration, noting note: () -> Void) async throws -> String {
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(40)
+        var keptSince: ContinuousClock.Instant?
+        while clock.now < deadline {
+            window.layoutIfNeeded()
+            note()
+            let detail = stacks(in: window).first { $0.first == title }
+            if detail?.count == 1 { return "ok" }
+            if detail == nil {
+                keptSince = nil
+            } else if let since = keptSince {
+                if clock.now - since > .seconds(4) { return "KEPT" }
+            } else {
+                keptSince = clock.now
+            }
+            try await Task.sleep(for: poll)
+        }
+        return "TIMEOUT"
+    }
+
+    /// The scenario of run 51585153893 (`diagRace`), line for line up to the wait for the result.
+    private func roundOfTheFailingRun(loaded: Bool) async throws -> String {
+        let box = BurnBox(isOn: loaded)
+        if loaded {
+            for _ in 0..<6 {
+                Thread.detachNewThread {
+                    var value = 1.0
+                    while box.isOn {
+                        for _ in 0..<10_000 { value = (value * 1.0001).truncatingRemainder(dividingBy: 97) }
+                    }
+                    if value == -1 { print(value) }
+                }
+            }
+        }
+        defer { box.isOn = false }
+        let hosted = try host(initial: .tab(.categories))
+        let (window, navigation) = (hosted.window, hosted.root.categories)
+        defer { window.isHidden = true }
+        var trail: [String] = []
+        func note(_ tag: String) {
+            let line = "\(tag) \(stacks(in: window).last ?? []) idle \(isIdle(window))"
+            if trail.last != line { trail.append(line) }
+        }
+        navigation.selectedSource = .forum(.forum(13), title: "Catégorie 13")
+        let topic = try #require(favoriteTopic(1).topicID)
+        navigation.selectedTopic = favoriteTopic(1)
+        let first = try #require(navigation.reader(for: favoriteTopic(1)))
+        _ = await settle(window) {
+            note("root")
+            return first.page != nil && stack(topped: "Sujet 1 p1", in: window) != nil
+        }
+        first.follow(ReaderTarget(source: .topic(topic), page: 4))
+        let linked = try #require(first.linkedReader)
+        _ = await settle(window) {
+            note("push")
+            return linked.page != nil && stack(topped: "Sujet 1 p4", in: window)?.count == 2
+        }
+        _ = await settle(window) {
+            note("idle")
+            return isIdle(window)
+        }
+        navigation.open(favoriteTopic(1), at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: 2)))
+        let result = try await outcome(replaced: "Sujet 1 p2", in: window, every: .milliseconds(5)) { note("open") }
+        return result == "ok" ? result : "\(result) \(trail)"
+    }
+
+    /// The scenario of the PR's test, Catégories, one link, its push ended.
+    private func roundOfThePullRequest() async throws -> String {
+        let hosted = try host(initial: .tab(.categories))
+        defer { hosted.window.isHidden = true }
+        let window = hosted.window
+        let shown = try column(of: .tab(.categories), in: hosted)
+        try await push(.one, over: shown.reader, titled: "Sujet 1 p1", of: shown.topic, in: window)
+        shown.openNext()
+        let result = try await outcome(replaced: shown.nextTitle, in: window, every: .milliseconds(20)) {}
+        return result == "ok" ? result : "\(result) \(stacks(in: window))"
+    }
+
+    private func proof(expecting code: String) async throws {
+        let clock = ContinuousClock()
+        let start = clock.now
+        var kept: [String: Int] = [:]
+        var total: [String: Int] = [:]
+        var round = 0
+        while clock.now - start < .seconds(5 * 60) {
+            DiagColumn.drawn = []
+            let setup = ["failing-run idle", "failing-run load", "pull-request"][round % 3]
+            let result = switch round % 3 {
+            case 0: try await roundOfTheFailingRun(loaded: false)
+            case 1: try await roundOfTheFailingRun(loaded: true)
+            default: try await roundOfThePullRequest()
+            }
+            let drawn = DiagColumn.drawn.sorted()
+            print("[D2017] round \(round) \(setup) drew \(drawn): \(result)")
+            try #require(drawn == [code], "the build is not the expected one")
+            total[setup, default: 0] += 1
+            if result != "ok" { kept[setup, default: 0] += 1 }
+            round += 1
+        }
+        for setup in total.keys.sorted() {
+            print("[D2017] TOTAL \(code) \(setup): \(kept[setup] ?? 0) not ok of \(total[setup] ?? 0)")
+        }
+    }
+
+    @Test func proofOld() async throws { try await proof(expecting: "old") }
+
+    @Test func proofNew() async throws { try await proof(expecting: "new") }
+}
+
+private final class BurnBox: @unchecked Sendable {
+    var isOn: Bool
+
+    init(isOn: Bool) { self.isOn = isOn }
 }
