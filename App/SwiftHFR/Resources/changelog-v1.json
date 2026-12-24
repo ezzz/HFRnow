@@ -177,7 +177,7 @@
  {
   "id": 40,
   "section": "UX",
-  "summary": "Liste des MP : le point « non lu » indique que vous n'avez pas lu la conversation (icône HFR), plus le marqueur [non lu], qui signifie que l'autre n'a pas lu."
+  "summary": "Liste des MP : la pastille « non lu » signifie que l'autre n'a pas lu ; une conversation que vous n'avez pas lue a son titre en gras."
  },
  {
   "id": 41,
@@ -212,7 +212,7 @@
  {
   "id": 47,
   "section": "T",
-  "summary": "Stockage MP : la page lue doit être le fil de stockage (sujet vérifié, première page), le mot « destiné » n'est cherché que dans l'avis d'une page sans message, et un JSON invalide est une erreur typée au lieu de désactiver la fonction pour tous les comptes."
+  "summary": "Stockage MP : la page lue doit être le fil de stockage (sujet vérifié, première page), le mot « destiné » n'est cherché que dans l'avis d'une page sans message, et un JSON invalide désactive le stockage pour ce compte seulement, avec un avertissement, au lieu de tous les comptes."
  },
  {
   "id": 48,
@@ -307,7 +307,7 @@
  {
   "id": 69,
   "section": "UX",
-  "summary": "Visionneuse d'image : balayage entre les images de la page, bouton Fermer toujours visible (iPad), partager ; les téléchargements passent par le client sans cookie, redirection par redirection."
+  "summary": "Visionneuse d'image : un appui affiche le bouton Fermer, un balayage vers le bas ferme ; les téléchargements passent par le client sans cookie, redirection par redirection."
  },
  {
   "id": 70,
@@ -408,11 +408,6 @@
   "id": 91,
   "section": "UX",
   "summary": "MP : « Marquer comme non lu » revient dans le lecteur (absent du menu du lecteur SwiftUI legacy) ; un échec est affiché (le legacy ne disait rien et restait sur la conversation) et, confirmé par HFR, le retour à la liste affiche sa phrase et la ligne reste non lue même si le rechargement échoue."
- },
- {
-  "id": 92,
-  "section": "UX",
-  "summary": "MP : une conversation non lue se détache de la liste par une légère teinte d'accent sur la ligne, en plus du titre en gras et du point (le legacy n'avait qu'un titre en gras et une pastille grise « non lu »)."
  },
  {
   "id": 93,
@@ -632,7 +627,7 @@
  {
   "id": 1239,
   "section": "UX",
-  "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; aucune liste n'y a de bouton « Actualiser » (le tirer rafraîchit les listes de sujets, #1206 ; décision sur #1239), là où HFR+ en a un sur les quatre listes (en bas sur la liste d'un forum et Favoris, en haut sur Catégories et Messages : défaut signalé sur #372)."
+  "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; « Actualiser » y est aussi en bas sur les listes."
  },
  {
   "id": 1248,

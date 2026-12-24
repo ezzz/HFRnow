@@ -47,19 +47,19 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 
 | Area | Rows | ported | intentional difference | missing | check pending |
 |---|---|---|---|---|---|
-| [Navigation and Plus](#navigation-and-plus) | 25 | 15 | 9 | 1 | 0 |
-| [Accounts](#accounts) | 12 | 7 | 4 | 1 | 0 |
-| [Large and foldable screens](#large-and-foldable-screens) | 24 | 19 | 4 | 1 | 0 |
-| [Lists](#lists) | 38 | 26 | 7 | 5 | 0 |
-| [Forum search](#forum-search) | 13 | 9 | 3 | 1 | 0 |
+| [Navigation and Plus](#navigation-and-plus) | 25 | 19 | 6 | 0 | 0 |
+| [Accounts](#accounts) | 12 | 9 | 3 | 0 | 0 |
+| [Large and foldable screens](#large-and-foldable-screens) | 24 | 21 | 3 | 0 | 0 |
+| [Lists](#lists) | 38 | 32 | 3 | 3 | 0 |
+| [Forum search](#forum-search) | 13 | 10 | 3 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
-| [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
-| [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
-| [Composer](#composer) | 59 | 34 | 19 | 5 | 0 |
-| [Private messages and notifications](#private-messages-and-notifications) | 22 | 13 | 5 | 4 | 0 |
-| [Settings and themes](#settings-and-themes) | 41 | 33 | 6 | 2 | 0 |
-| **Total** | **333** | **213** | **83** | **34** | **2** |
+| [Reader](#reader) | 66 | 39 | 20 | 5 | 2 |
+| [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
+| [Polls](#polls) | 8 | 7 | 0 | 1 | 0 |
+| [Composer](#composer) | 59 | 37 | 19 | 3 | 0 |
+| [Private messages and notifications](#private-messages-and-notifications) | 22 | 19 | 3 | 0 | 0 |
+| [Settings and themes](#settings-and-themes) | 41 | 36 | 4 | 1 | 0 |
+| **Total** | **333** | **252** | **66** | **13** | **2** |
 
 ### Issues opened by this gate
 
