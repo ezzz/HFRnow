@@ -104,8 +104,20 @@
     {
       "path": "Tests/HFRParsingTests/Topic/MessageContentOracleTests.swift",
       "kind": "modified",
-      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-107)",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-107, LOT-108)",
       "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRParsing/Topic/YouTubeLinkDetector.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/YouTubeLinkDetectorTests.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
     }
   ]
 }
