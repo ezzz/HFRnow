@@ -285,8 +285,8 @@ extension TopicRowActionsTests {
         #expect(TopicFlagActions.reason(for: .rejected(message: nil)) == "Le forum a refusé l’action.")
     }
 
-    /// #1056, #1951: « Ajoute de nouveau ton compte » only when HFR proved the session logged out; an unconfirmed check says which check failed
-    /// and offers to try again. Every case says nothing left.
+    /// #1056, #1951: « Ajoute de nouveau ton compte » only when HFR proved the session logged out; an unconfirmed check says
+    /// which check failed and offers to try again. Every case says nothing left.
     @Test func theSessionMessagesTellAnExpiredSessionFromAnUnconfirmedCheck() {
         let expired: [SessionHealth] = [.expired(.noIdentityCookie), .expired(.credentialsRefused)]
         let unconfirmed: [SessionHealth] = [

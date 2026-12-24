@@ -147,14 +147,15 @@ struct TopicFlagActions: Sendable {
         }
     }
 
-    /// The session check said no (LOT-044): « Reconnectez-vous » only when HFR proved the session logged out; otherwise
+    /// The session check said no (LOT-044): « Ajoute de nouveau ton compte » only when HFR proved the session logged out; otherwise
     /// it could not tell, and the reason names which check failed, so a report from a device says it (#1056).
     static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired(.noIdentityCookie):
             WriteFailureText.sessionExpired(then: "réessaie")
         case .expired(.credentialsRefused):
-            "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. Reconnecte-toi puis réessaie."
+            "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. "
+                + "Ajoute de nouveau ton compte depuis le menu des comptes, puis réessaie."
         case .unconfirmed(.sessionChanged):
             "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessaie."
         case .unconfirmed(.unrecognizedPage):
