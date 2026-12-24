@@ -37,7 +37,7 @@ struct TopicReaderWriteFollowUpTests {
     }
 
     /// Page 3 of 3 of `thread` once a reply numbered 302 was added to it.
-    private static func pageWithReply(_ thread: Kind) -> ReaderPage {
+    nonisolated private static func pageWithReply(_ thread: Kind) -> ReaderPage {
         var page = followUpPage(thread, 3, text: "before")
         var reply = page.messages[1]
         reply.numreponse = 302
