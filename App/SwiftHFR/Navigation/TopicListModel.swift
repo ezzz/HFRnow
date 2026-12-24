@@ -2,8 +2,9 @@ import HFRModels
 import Observation
 
 // Port of HFRswift/Swift/MainWindow.swift (ForumTopicsListViewModel) @ 87fe0d1c and HFRswift/Swift/Favorites.swift (FavoritesViewModel)
-// @ 2440d79. Differences: the page on screen is kept on refresh, with a retry banner (GAP-025); a sub-forum's `subcat` comes from
-// its own page's "new topic" link, as the home links do not give it (GAP-023), so its filter starts after the first page.
+// @ 2440d79. Differences: the page on screen is kept on refresh (GAP-025), and a failed load shows legacy's red row instead
+// of the rows (#1309); a sub-forum's `subcat` comes from its own page's "new topic" link, as the home links do not give it (GAP-023),
+// so its filter starts after the first page.
 /// A group of rows under an optional heading (a favourites category); a forum list has one headless group.
 struct TopicGroup: Identifiable, Hashable, Sendable {
     let id: String
@@ -85,7 +86,8 @@ struct TopicListContent: Sendable, Equatable {
 
 /// State of one topic list (forum, flags or favourites).
 ///
-/// Refresh reloads the page on screen, not page 1, keeps the rows meanwhile and after a failure (LOTS "Issues to open" #6).
+/// Refresh reloads the page on screen, not page 1, and keeps the rows meanwhile (LOTS "Issues to open" #6); after a failure only the
+/// error row shows (`showsRows`, #1309).
 @MainActor
 @Observable
 final class TopicListModel: PagedList {

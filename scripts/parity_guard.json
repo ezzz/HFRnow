@@ -1070,6 +1070,45 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 1309,
+      "reason": "lists, profile and reader loading / empty / failure states are legacy's (parity reset: legacy @ 87fe0d1c): in-line list rows « Erreur : … » (red), « Aucune categorie / Aucun topic / Aucun favori / Aucun message / Aucun bookmark / Aucune AQ » (grey), « Chargement... » on Alertes Qualitay (MainWindow.swift:160-169, :711-719; Favorites.swift:682-694; MPListView.swift:595-602; BookmarksPlusView.swift:180-188; AQPlusView.swift:381-400), « Chargement du profil... » / « Profil indisponible » (UserProfileView.swift:520-529, :569-590), « Chargement... » / « Erreur : … » + « Réessayer » in place of the page in the reader (MessagesView.swift:3358-3370, :5198-5207); no full-screen state or retry banner over kept content on a list, no banner over a kept page or profile, no empty-state page per reason",
+      "paths": [
+        "App/SwiftHFRTests/Navigation/EmptyReasonViewTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(LoadFailureBanner|EmptyReasonView|EmptyReasonTexts)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "AGENTS.md"
+          ]
+        },
+        {
+          "regex": "\\bScreenStateView\\(",
+          "files": [
+            "App/SwiftHFR/Navigation/ForumListView.swift",
+            "App/SwiftHFR/Navigation/TopicListView.swift",
+            "App/SwiftHFR/Messages/MessageListView.swift",
+            "App/SwiftHFR/MPStorage/BookmarksView.swift",
+            "App/SwiftHFR/QualityAlerts/QualityAlertsView.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 1924,
+      "reason": "« Nouveautés » announces only what the app has: the entries about the removed themes and dark styles, the Expérimental menu and its options, the extra app icon, the text-size slider, the Vidéos setting and embedded videos, the Notifications switch and check interval, the modern composer's keyboard card, the « + » default of #1016 and the iCloud account sync went from changelog-v1.json (#1924); the legacy-changelog source docs/CHANGELOG-LEGACY.md stays the frozen record",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "Expérimental|Noir OLED|Plus sombre|REDFACE 3D Big|Icon-RedFace3DBig|Réglage Vidéos|Vidéos intégrées|Intervalle de vérification|carte posée sur le clavier|curseur de 70 %|répond comme le forum par défaut|synchronisation iCloud des comptes",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
     }
   ]
 }

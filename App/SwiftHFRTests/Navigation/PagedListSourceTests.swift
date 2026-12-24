@@ -34,12 +34,12 @@ struct PagedListSourceTests {
         }
     }
 
-    @Test func theRowListsUseTheSharedEmptyStateAndScaffold() throws {
+    @Test func theRowListsUseTheSharedStateRowsAndScaffold() throws {
         for file in ["Navigation/TopicListView.swift", "Messages/MessageListView.swift"] {
             let text = try Self.text(file)
-            #expect(text.contains("EmptyReasonView("), "\(file) shows its empty reasons through EmptyReasonView")
+            #expect(text.contains("ListStateRowView("), "\(file) shows its failure and empty rows through ListStateRow")
             #expect(text.contains(".listScreenHead(") && text.contains(".listScreenFooter("), "\(file) frames its screen with ListScreen")
-            #expect(!text.contains("LoadFailureBanner("), "\(file) draws its own failure banner")
+            #expect(!text.contains("ScreenStateView("), "\(file) draws a full-screen state legacy's lists lack (#1309)")
         }
         let forums = try Self.text("Navigation/ForumListView.swift")
         #expect(forums.contains(".sceneAwareListLoad("))

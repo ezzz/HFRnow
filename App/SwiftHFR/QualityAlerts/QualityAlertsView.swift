@@ -4,8 +4,9 @@ import SwiftUI
 // Port of HFRswift/Swift/AQPlusView.swift (AQPlusView) and Classes/AQTableViewController.m @ 87fe0d1c (GAP-005). Differences: rows
 // follow the list look of every Plus list (#1107, #842) and are `Button`s opening the reader at the message's page and anchor
 // (issues #105, #106) as the entry's reader, on the Plus stack (`PlusStackReader`) or in the detail column of the iPad split
-// (`openTopicInDetail`, #685), not the legacy topic row view; a failed load keeps the rows and shows a retry; the list is a plain
+// (`openTopicInDetail`, #685), not the legacy topic row view; the list is a plain
 // `List`, not the topic row styles (no flag cues); a new row is also spoken as « Nouvelle » (legacy has no accessibility text, #1160).
+// #1309: « Chargement... », « Erreur : … » and « Aucune AQ » are legacy's rows of the list (`AQPlusView.swift:381-400`, `ListStateRow`).
 /// The Alertes Qualitay list: one row per report, bold while new, opening the reported message.
 struct QualityAlertsView: View {
     let model: QualityAlertsModel
@@ -27,6 +28,8 @@ struct QualityAlertsView: View {
         List {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
+                // Legacy's order: « Chargement... », the error, « Aucune AQ », then the rows (`AQPlusView.swift:381-400` @ 87fe0d1c).
+                if !model.isUnavailable { ForEach(model.stateRows) { ListStateRowView(row: $0) } }
                 ForEach(model.rows) { row in
                     QualityAlertRow(row: row, now: .now) {
                         if let target = row.target { openTopicInDetail?(target, title: row.title) }
@@ -39,8 +42,6 @@ struct QualityAlertsView: View {
         }
         .listLook()
         .overlay { placeholder }
-        // The failure of a reload that kept its rows: the shared banner with its retry (#1553).
-        .listScreenFooter(loader: model.loader, retry: model.load)
         .navigationTitle("Alertes Qualitay")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -68,18 +69,12 @@ struct QualityAlertsView: View {
         openTopicInDetail.map { opener in { topic, opening in opener(opening.target, title: topic.title) } }
     }
 
-    /// What stands in for the rows: the build without an address, the empty list, or the first load's spinner or failure.
+    /// What stands in for the rows on a build without an address; the loading, the failure and the empty list are rows (#1309).
     @ViewBuilder private var placeholder: some View {
         if model.isUnavailable {
             ContentUnavailableView(
                 "Alertes Qualitay indisponibles", systemImage: "bell.slash",
                 description: Text("Cette version n'a pas d'adresse pour le service des Alertes Qualitay.")
-            )
-        } else if model.loader.value?.isEmpty == true {
-            EmptyStateView(title: "Aucune AQ", symbol: "bell", refresh: model.load)
-        } else if model.rows.isEmpty {
-            ScreenStateView(
-                state: ScreenLoadState(error: model.failure, isLoading: model.isLoading || !model.hasLoaded), retry: model.load
             )
         }
     }
