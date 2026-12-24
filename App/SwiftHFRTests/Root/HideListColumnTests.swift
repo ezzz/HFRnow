@@ -62,9 +62,9 @@ extension DuoLayoutHostedTests {
         if let target = button.target, let action = button.action {
             _ = UIApplication.shared.sendAction(action, to: target, from: button, for: nil)
         } else {
-            // Typed: the iOS 26 SDK does not declare it as a plain optional, and `#require` refuses that.
-            let primary: UIAction? = button.primaryAction
-            UIButton(primaryAction: try #require(primary)).sendActions(for: .primaryActionTriggered)
+            // Typed as non-optional: `UIButton` takes a `UIAction?`, and `#require` in place would then accept nil.
+            let primary: UIAction = try #require(button.primaryAction)
+            UIButton(primaryAction: primary).sendActions(for: .primaryActionTriggered)
         }
         let alone = await settle(window) { split(in: window)?.displayMode == .secondaryOnly && hideListButton(in: window) == nil }
         #expect(alone, "display mode \(String(describing: split(in: window)?.displayMode.rawValue))")

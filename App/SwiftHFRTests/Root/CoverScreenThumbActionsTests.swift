@@ -243,9 +243,9 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         if let target = retour.target, let action = retour.action {
             _ = UIApplication.shared.sendAction(action, to: target, from: retour, for: nil)
         } else {
-            // Typed: the iOS 26 SDK does not declare it as a plain optional, and `#require` refuses that.
-            let primary: UIAction? = retour.primaryAction
-            UIButton(primaryAction: try #require(primary, "\(screen): « Retour » has no action")).sendActions(for: .primaryActionTriggered)
+            // Typed as non-optional: `UIButton` takes a `UIAction?`, and `#require` in place would then accept nil.
+            let primary: UIAction = try #require(retour.primaryAction, "\(screen): « Retour » has no action")
+            UIButton(primaryAction: primary).sendActions(for: .primaryActionTriggered)
         }
         let back = await until({
             window.layoutIfNeeded()
