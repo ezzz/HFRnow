@@ -121,6 +121,8 @@ struct TopicListView: View {
                 }
             }
         }
+        // « Retour » on the cover screen, on a category's pushed list (`MainWindow.swift:854` @ 87fe0d1c); the Favoris root is no push.
+        .coverScreenBottomBackButton(on: .topicList)
         .sheet(item: $newTopic) { composer in
             ReplyComposerView(model: composer) { reason in
                 Task { await model.newTopicDidClose(reason) }
