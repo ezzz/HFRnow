@@ -22,17 +22,13 @@ struct ReaderOverflowTests {
         #expect(ReaderOverflow.entries(search: false, reply: true, pages: true) == [.reply, .pages])
     }
 
-    /// #1452: the bottom bar keeps the button in every mode but « Pas d'icône », so the overflow adds none there.
-    @Test func replyIsInTheOverflowOnlyWithoutABarButton() {
-        func offered(_ behavior: ReplyButtonBehavior, composer: Bool = true, target: Bool = true, suspended: Bool = false) -> Bool {
-            ReaderOverflow.offersReply(behavior: behavior, hasComposer: composer, hasReplyTarget: target, suspended: suspended)
-        }
-        #expect(offered(.hidden))
-        #expect(!offered(.forum))
-        #expect(!offered(.quick))
-        #expect(!offered(.hidden, composer: false))
-        #expect(!offered(.hidden, target: false))
-        #expect(!offered(.hidden, suspended: true))
+    /// #2029: legacy's menu has it whenever the page has an answer form (`MessagesView.swift:5587-5600` @ 87fe0d1c), whatever
+    /// « Bouton + » says.
+    @Test func replyIsInTheOverflowWheneverThePageHasAnAnswerForm() {
+        #expect(ReaderOverflow.offersReply(hasComposer: true, hasReplyTarget: true, suspended: false))
+        #expect(!ReaderOverflow.offersReply(hasComposer: false, hasReplyTarget: true, suspended: false))
+        #expect(!ReaderOverflow.offersReply(hasComposer: true, hasReplyTarget: false, suspended: false))
+        #expect(!ReaderOverflow.offersReply(hasComposer: true, hasReplyTarget: true, suspended: true))
     }
 }
 

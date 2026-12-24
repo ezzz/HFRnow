@@ -117,7 +117,7 @@ The posts are read cookie-less (LOT-093), so they carry no toolbar link: no aler
 - a change to the lists builds the sheet's document again where it was scrolled to, the web view staying on screen, as the
   reader's `applyDisplaySettings()` does (`keepsScrollPosition`); a blocked member's posts are then masked (the `blocked`
   collapsed block « Message masqué », as in the reader);
-- the confirmations ("Lien copié", the lists' sentences) show in the reader's banner and are announced to VoiceOver, as in the reader.
+- the confirmations (the lists' sentences) show in the reader's banner and are announced to VoiceOver, as in the reader.
 
 The other actions of the reader's menus (quote, reply, edit, favourite, bookmark, AQ, profile, MP) are not offered there: the
 sheet stays read-only, as LOT-114 decided.

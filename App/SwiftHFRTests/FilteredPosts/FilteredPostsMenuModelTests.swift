@@ -48,10 +48,10 @@ struct FilteredPostsMenuModelTests {
     }
 
     private func menus(
-        account: String? = "moi", mail: String? = mail, copied: @escaping @MainActor (URL) -> Void = { _ in }
+        account: String? = "moi", mail: String? = mail
     ) -> (FilteredPostsMenuModel, PseudoListStore) {
         let (services, store) = services(account: account, mail: mail)
-        return (FilteredPostsMenuModel(services: services, copy: copied, openMail: { _ in }), store)
+        return (FilteredPostsMenuModel(services: services, openMail: { _ in }), store)
     }
 
     @Test func theBatchKnowsThePageOfEachPost() async throws {
@@ -147,14 +147,15 @@ struct FilteredPostsMenuModelTests {
         #expect(model.menu(post: 510, source: .avatar, anchor: nil, in: result) == nil)
     }
 
-    @Test func linkCopiesThePermalink() async throws {
-        var copied: URL?
-        let (model, _) = menus(copied: { copied = $0 })
+    @Test func linkSharesThePermalink() async throws {
+        var shared: URL?
+        let (model, _) = menus()
+        model.share = { shared = $0 }
         let result = try await result()
         let menu = try #require(model.menu(post: 301, source: .message, anchor: nil, in: result))
         await model.perform(.link, in: menu)
-        #expect(copied == FilteredPostsMenuModel.permalink(of: 301, in: result))
-        #expect(model.menuFeedback == "Lien copié")
+        #expect(shared == FilteredPostsMenuModel.permalink(of: 301, in: result))
+        #expect(model.menuFeedback == nil)
     }
 
     @Test func aPostTheBatchDoesNotHoldOpensNothing() async throws {

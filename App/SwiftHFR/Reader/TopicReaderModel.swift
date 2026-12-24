@@ -51,7 +51,7 @@ final class TopicReaderModel {
     /// « Connectez-vous pour bloquer » was picked in the author menu (LOT-159 D3), or « Se connecter » in the search entry's
     /// sign-in alert (#821, #1951): the reader opens the login.
     var asksLogin = false
-    /// Short confirmation of the last menu action ("Lien copié"), through `MenuFeedbackShowing`.
+    /// Short confirmation of the last menu action (the lists' sentences), through `MenuFeedbackShowing`.
     var menuFeedbackState = MenuFeedbackState()
     /// Clears that confirmation by itself, and never under VoiceOver (#1541).
     let menuFeedbackTimer = ConfirmationAutoDismiss()

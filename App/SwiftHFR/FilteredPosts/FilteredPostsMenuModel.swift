@@ -13,7 +13,7 @@ import Observation
 @MainActor
 @Observable
 final class FilteredPostsMenuModel: MenuFeedbackShowing {
-    /// The confirmation of the last action ("Lien copié", the lists' sentences), through `MenuFeedbackShowing`.
+    /// The confirmation of the last action (the lists' sentences), through `MenuFeedbackShowing`.
     var menuFeedbackState = MenuFeedbackState()
     /// Clears that confirmation by itself, and never under VoiceOver (#1541).
     let menuFeedbackTimer = ConfirmationAutoDismiss()
@@ -21,9 +21,13 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     private(set) var listsRevision = 0
     /// « Connectez-vous pour bloquer » was picked: the sheet opens the login (LOT-159 D3); the view clears it when it closes.
     var wantsSignIn = false
+    /// The author sheet on screen (#2029), nil when none.
+    var authorSheet: MessageMenu?
     /// "Alerter": the mail to the moderators (LOT-135's fallback), with its confirmation alert.
     private(set) var alerts: ModeratorAlertModel?
 
+    /// "Link": opens the share sheet over the page; set with the page's web view.
+    @ObservationIgnored var share: @MainActor (URL) -> Void = { _ in }
     @ObservationIgnored private var registry = MessageActionRegistry()
     /// The batch's page the last document was built from (`hasDrawn`).
     @ObservationIgnored private var drawnPage: ReaderPage?
@@ -31,11 +35,9 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     /// The reader's display settings, the pseudo lists included (read at each build).
     @ObservationIgnored private let baseOptions: @Sendable () -> ReaderRenderOptions
 
-    /// The menus over `services` (the lists and the moderators' address of the session); `copy` puts a link on the pasteboard,
-    /// `openMail` hands the alert mail to the system.
-    init(
-        services: ReaderServices, copy: @escaping @MainActor (URL) -> Void, openMail: @escaping @MainActor (URL) -> Void
-    ) {
+    /// The menus over `services` (the lists and the moderators' address of the session); `openMail` hands the alert mail to
+    /// the system.
+    init(services: ReaderServices, openMail: @escaping @MainActor (URL) -> Void) {
         lists = services.pseudoLists
         baseOptions = services.settings.renderOptions
         let confirm: @MainActor (String) -> Void = { [weak self] text in self?.showMenuFeedback(text) }
@@ -44,7 +46,7 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
             alerter: nil, mailAddress: services.moderatorAlertMail, confirm: confirm, openMail: openMail
         )
         self.alerts = alerts
-        var handlers: [any MessageActionHandler] = [LinkActionHandler(copy: copy, confirm: confirm), alerts.handler]
+        var handlers: [any MessageActionHandler] = [LinkActionHandler(share: { [weak self] in self?.share($0) }), alerts.handler]
         if let lists {
             handlers += PseudoListActionHandler.all(
                 manager: lists, confirm: confirm, rebuild: { [weak self] in self?.listsRevision += 1 },
@@ -82,7 +84,7 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
         guard let message = result.page.messages.first(where: { !$0.isContinuation && $0.numreponse == post }) else { return nil }
         let context = MessageMenuContext(
             numreponse: post, author: message.author, actions: message.actions,
-            permalinkURL: Self.permalink(of: post, in: result), topic: result.topic
+            permalinkURL: Self.permalink(of: post, in: result), topic: result.topic, avatarURL: message.avatarURL
         )
         var entries = registry.entries(for: context, source: source)
         // No edit link on a cookie-less page: the user's own post is known by its author (legacy `isOwnMessage`).

@@ -86,11 +86,22 @@ struct WebLinkOpeningSourceTests {
         let owners = try sources().filter { $0.text.contains("UIPasteboard") }.map(\.path).filter { !allowed.contains($0) }.sorted()
         #expect(owners.isEmpty, "a link copy outside LinkClipboard: \(owners)")
         let users = [
-            "Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift", "Navigation/TopicRowMenu.swift"
+            "Reader/ReaderWebController+LinkMenu.swift", "Navigation/TopicRowMenu.swift"
         ]
         for path in users {
             let text = try #require(sources().first { $0.path == path }).text
             #expect(text.contains("LinkClipboard.copy"), "\(path) does not copy through LinkClipboard")
+        }
+    }
+
+    /// #2029: « Link » shares, in the reader and in the filtered posts, through one share sheet; neither copies.
+    @Test func linkGoesThroughTheOneShareSheet() throws {
+        let owners = try sources().filter { $0.text.contains("UIActivityViewController(") }.map(\.path)
+        #expect(owners == ["Reader/ReaderWebController+Share.swift"], "a second share sheet: \(owners)")
+        for path in ["Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift"] {
+            let text = try #require(sources().first { $0.path == path }).text
+            #expect(text.contains("controller?.share($0)"), "\(path) does not share the link")
+            #expect(!text.contains("LinkClipboard.copy"), "\(path) copies a link")
         }
     }
 
@@ -99,6 +110,31 @@ struct WebLinkOpeningSourceTests {
         let text = try #require(sources().first { $0.path == "FilteredPosts/FilteredPostsView.swift" }).text
         #expect(text.contains("ReaderUnderBars {"))
         #expect(text.contains("obscured: obscured"))
+    }
+}
+
+/// « Link » (#2029): legacy's share sheet (`MessagesView.swift:2455-2475` @ 87fe0d1c).
+@MainActor
+struct MessageLinkShareTests {
+    @Test func theSheetSharesThePermalinkAsTextWithoutAirDrop() throws {
+        let link = try #require(URL(string: "https://forum.hardware.fr/hfr/Discussions/sujet_1_1.htm#t1"))
+        #expect(MessageLinkShare.items(for: link) == [link.absoluteString])
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let sheet = MessageLinkShare.sheet(for: link, over: view)
+        #expect(sheet.excludedActivityTypes == [.airDrop])
+        // Only where the system shows it as a popover (an iPad): it must have a source there, or presenting it crashes.
+        if let popover = sheet.popoverPresentationController {
+            #expect(popover.sourceView === view)
+            #expect(popover.sourceRect == CGRect(x: 200, y: 400, width: 1, height: 1))
+        }
+    }
+
+    @Test func theOwnerIsTheControllerThePageIsIn() {
+        let owner = UIViewController()
+        let view = UIView()
+        #expect(MessageLinkShare.owner(of: view) == nil)
+        owner.view.addSubview(view)
+        #expect(MessageLinkShare.owner(of: view) === owner)
     }
 }
 
@@ -111,7 +147,7 @@ struct LinkLongPressCopyTests: ReaderWebTesting {
         controller.linkMenuEnvironment = ReaderLinkMenu.Environment(
             open: { _, _ in true }, copy: { copied.append($0) }, savePhoto: { _ in }
         )
-        let url = try #require(URL(string: "https://example.org/page"))
+        let url = try #require(URL(string: "https://example.org/photo.png"))
         controller.performLinkEntry(.copy, url: url)
         #expect(copied == [url])
         #expect(recorder.notices == ["Lien copié"])

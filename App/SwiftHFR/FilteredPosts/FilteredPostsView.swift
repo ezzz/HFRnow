@@ -151,6 +151,9 @@ struct FilteredPostsView: View {
         .filteredPostsAlert(model, shown: model.result != nil)
         .overlay(alignment: .bottom) { if let menus { ReaderMenuFeedbackBanner(model: menus) } }
         .onChange(of: menus?.menuFeedbackSerial) { ReaderAccessibility.announce(menus?.menuFeedback) }
+        .modifier(AuthorActionSheetFlow(
+            menu: menus?.authorSheet, fetcher: services.imageFetcher, close: { menus?.authorSheet = nil },
+            perform: { action, menu in await menus?.perform(action, in: menu) }))
         .modifier(ReaderAlertFlow(alerts: menus?.alerts))
         // A blocked or allowed author: the batch is built again with the lists as they are now, where it was scrolled to. The
         // first value (the menus made with the first document) is no change.
@@ -199,9 +202,7 @@ struct FilteredPostsView: View {
     private func menuModel() -> FilteredPostsMenuModel {
         if let menus { return menus }
         let openURL = self.openURL
-        let made = FilteredPostsMenuModel(
-            services: services, copy: { LinkClipboard.copy($0) }, openMail: { openURL($0) }
-        )
+        let made = FilteredPostsMenuModel(services: services, openMail: { openURL($0) })
         menus = made
         return made
     }
@@ -228,6 +229,7 @@ struct FilteredPostsView: View {
             menu: { [weak controller, weak menus] post, source, anchor, token in
                 guard token == document?.token, let result = model.result, let controller, let menus,
                       let menu = menus.menu(post: post, source: source, anchor: anchor, in: result) else { return }
+                if source == .avatar { return menus.authorSheet = menu }
                 controller.messageMenu.present(
                     menu, topInset: controller.obscuredInsets.top,
                     pick: { action in Task { await menus.perform(action, in: menu) } }, closed: {}
@@ -236,9 +238,10 @@ struct FilteredPostsView: View {
             image: { image, _ in
                 viewer = ImageViewerModel(image: image, services: .live(fetcher: services.imageFetcher))
             },
-            // The link long-press's « Lien copié » and photo notices, as the reader shows them (#1547).
+            // The image link's « Lien copié » and photo notices, as the reader shows them (#1547).
             notice: { [weak menus] in menus?.showMenuFeedback($0) }
         )
+        menus.share = { [weak controller] in controller?.share($0) }
         self.controller = controller
     }
 }

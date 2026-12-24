@@ -62,7 +62,8 @@ extension TopicReaderModel {
         return MessageMenuContext(
             numreponse: post, author: message.author, actions: message.actions,
             permalinkURL: Self.permalink(of: post, on: page), topic: page.topicID ?? shownTopic, isFirstPostOfTopic: isFirst,
-            isQuoteSelectionEnabled: message.actions.quoteSelection.map { quoteSelected.contains($0.numreponse) } ?? false
+            isQuoteSelectionEnabled: message.actions.quoteSelection.map { quoteSelected.contains($0.numreponse) } ?? false,
+            avatarURL: message.avatarURL
         )
     }
 

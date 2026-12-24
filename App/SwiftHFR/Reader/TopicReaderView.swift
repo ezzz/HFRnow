@@ -82,6 +82,9 @@ struct TopicReaderView: View {
         .modifier(ReaderReplyFlow(model: model, composer: composer))
         .modifier(ReaderEditFlow(writes: writes))
         .modifier(ReaderAuthorMenuSheet(flow: authorMenu, model: model))
+        .modifier(AuthorActionSheetFlow(
+            menu: model.authorSheet, fetcher: services.imageFetcher, close: { model.dismissMenu() },
+            perform: { action, menu in await model.perform(action, in: menu) }))
         .modifier(ReaderComposerGuard(model: model, controller: controller, isEditing: writes?.editor != nil))
         .modifier(ReaderAlertFlow(alerts: alerts))
         .modifier(ReaderBookmarkFlow(bookmarks: bookmarks))
@@ -146,7 +149,7 @@ struct TopicReaderView: View {
         let page = model.page
         let pages = page.map { $0.maxPage > 1 } ?? false
         let offered = !model.suspendsPageInteractions
-        let reply = model.overflowReply(behavior: settings.replyButton, hasComposer: composer != nil)
+        let reply = model.overflowReply(hasComposer: composer != nil)
         ReaderOverflowToolbar(
             entries: ReaderOverflow.entries(
                 search: ReaderSearchFlow.isOffered(model: model),
@@ -310,7 +313,7 @@ extension TopicReaderView {
         let rebuild: @MainActor () -> Void = { [weak model] in model?.applyDisplaySettings() }
         model.quoting = composer?.quoting
         var handlers: [any MessageActionHandler] = [
-            LinkActionHandler(copy: { LinkClipboard.copy($0) }, confirm: confirm)
+            LinkActionHandler(share: { [weak controller = self.controller] in controller?.share($0) })
         ]
         handlers += model.quoteHandlers(confirm: confirm)
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).

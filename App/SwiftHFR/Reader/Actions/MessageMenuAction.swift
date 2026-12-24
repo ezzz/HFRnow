@@ -122,6 +122,8 @@ struct MessageMenuContext: Equatable, Sendable {
     var canQualityAlert = false
     /// Set by the bookmark handler (LOT-132); false without one.
     var canBookmark = false
+    /// The author's picture, for the author sheet (`AuthorActionSheet`); nil without one.
+    var avatarURL: URL?
 }
 
 /// The pure menu policy (legacy `MessagePopupMenuPolicy.orderedActionKinds`): which actions a message offers and in which

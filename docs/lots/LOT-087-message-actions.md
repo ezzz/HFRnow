@@ -36,7 +36,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 - **Registry.** `MessageActionRegistry` holds `MessageActionHandler`s by `MessageMenuAction.Kind`. An action without handler, or
   whose handler declines (`isAvailable`), is hidden. `canAQ` and `canBookmark` are the AQ / bookmark handlers' answer. A later lot adds
   its handler in `TopicReaderView.installMenuActions()`; the policy is untouched.
-- **Link.** `LinkActionHandler` copies the permalink and shows "Lien copié". Permalink = the page's final URL (forum `https`,
+- **Link.** `LinkActionHandler` opens the share sheet with the permalink, AirDrop left out, as legacy (`MessageLinkShare`, `MessagesView.swift:2455-2475` @ 87fe0d1c, #2029). Permalink = the page's final URL (forum `https`,
   fragment dropped) + `#t<numreponse>` (HFR-PROTOCOL §6c: permalinks are `#t<message>` on a canonical URL); nil when the page URL is unknown.
 - Only **Link** has a handler in this lot, so authors stay plain text until profile / MP / BL / WL land.
 
@@ -60,7 +60,7 @@ session check of LOT-044 and `TopicFlagFlow`; no handler yet, so hidden).
 
 1. The bridge decodes into a closed enum (legacy read untyped `Any` bodies, silently ignoring bad shapes).
 2. Actions without a merged handler are hidden, never shown and ignored.
-3. "Link" copies to the pasteboard (issue scope); legacy opened the share sheet.
+3. Withdrawn (#2029): "Link" opens the share sheet, as legacy.
 4. "Supprimer" is hidden on the first message of the topic (first block of page 1); legacy hid it on the first message of every
    page (`messageIndex != 0`, `MessagesView.swift:255`; `ObjCMessageActionsBuilder.m:43`). Deleting the first post of a public topic
    deletes the whole topic (HFR-PROTOCOL §3.1 "First post" row: `W49`, `R92`; the private-thread variant differs, `R43a`); legacy
@@ -74,15 +74,14 @@ session check of LOT-044 and `TopicFlagFlow`; no handler yet, so hidden).
    legacy's quick actions (`userProfileQuickActions`, `:4387-4412`): MP when not the user's own post, with a private-message link
    and a composer; Blacklist and Whitelist when not the user's own post and the author's pseudo is not empty. "MP" and a toggle close
    the profile first, then open the composer or show the result as a toast, and the page is rebuilt with the lists (`:4422-4490`;
-   legacy reloaded the page). The author menu opens only for a message without a profile link (legacy's fallback sheet, here the
-   edit-menu callout at the author), so its entries there are MP, Blacklist and Whitelist; only that author button announces a menu
+   legacy reloaded the page). The author menu opens only for a message without a profile link (legacy's fallback sheet,
+   `AuthorActionSheet`, #2029), so its entries there are MP, Blacklist and Whitelist; only that author button announces a menu
    (`aria-haspopup`).
 6. The message menu is the system's horizontal edit-menu callout (`UIEditMenuInteraction` on the web view,
    `ReaderMessageEditMenu`), anchored at the tapped "+", paging with "›", as legacy (`MessagesView.swift:1249-1251, 2011-2081,
    2799-2827` @ 87fe0d1c; operator decision of 2026-11-15 on #594). It opens above the button, below it within 40 points of the bars
    (legacy `popupAnchor`); without a usable anchor it falls back to the right edge under the bars, never the top left. The author
-   menu is the same callout, anchored at the tapped avatar or pseudo (#969: the popover on a clear anchor view, `ReaderMessageMenuAnchor`, opened in the top left and is gone; legacy opened a sheet). Neither is a `confirmationDialog`
-   of the whole reader, which iOS 26 and later opens at the top centre. `reader.js` adds the button's `getBoundingClientRect()` (`x`, `y`, `width`, `height`) to the
+   menu is a sheet, as legacy (`AuthorActionSheet`, `MessagesView.swift:6321-6407` @ 87fe0d1c, #2029; a callout from #969 until then). `reader.js` adds the button's `getBoundingClientRect()` (`x`, `y`, `width`, `height`) to the
    `menu` message; the decoder keeps it only as finite real numbers (never booleans), within 100 000 points and with no negative
    size, otherwise the menu opens unanchored (middle of the reader), never at a forged place. `reader.js` brings the rectangle to what the user sees
    after a pinch zoom (`visualViewport` offset and scale); the controller adds the top bar

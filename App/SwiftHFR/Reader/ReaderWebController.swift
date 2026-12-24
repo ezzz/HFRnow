@@ -14,8 +14,8 @@ import WebKit
 ///   Policy (header and `<meta>`) allows nothing else, and content JavaScript is off;
 /// - the only script is `reader.js`, a user script in the app's own content world, which the page cannot reach;
 /// - images go through policy C and the cookie-less client (`ReaderImageFetcher`), decided per URL here;
-/// - the web view never navigates away: link taps are handed to the app, new windows are refused, and a link's long-press
-///   menu is the app's own, without preview;
+/// - the web view never navigates away: link taps are handed to the app, new windows are refused; a plain link's
+///   long-press menu and its preview are WebKit's, as legacy (#2029), an image link's the app's own;
 /// - the data store is non-persistent: no cookie, cache or storage outlives the reader.
 @MainActor
 final class ReaderWebController: NSObject {
@@ -131,7 +131,7 @@ final class ReaderWebController: NSObject {
         messages.owner = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview); with it off it shows its own sheet.
+        // True for WebKit's link menu with its preview, and for `contextMenuConfigurationForElement` (an image link's menu).
         webView.allowsLinkPreview = true
         webView.isInspectable = false
         webView.isOpaque = false

@@ -231,13 +231,4 @@ enum TopicHTMLBuilder {
         guard !lines.isEmpty || !bubble.isEmpty else { return "" }
         return "<footer class=\"trailer\">" + lines.map { "<p>\($0)</p>" }.joined() + bubble + "</footer>\n"
     }
-
-    /// Display name of a video provider (the long-press menu's « Ouvrir dans … »).
-    static func providerName(_ provider: EmbedProvider) -> String {
-        switch provider {
-        case .youtube: "YouTube"
-        case .vimeo: "Vimeo"
-        case .streamable: "Streamable"
-        }
-    }
 }

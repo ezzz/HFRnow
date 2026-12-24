@@ -252,8 +252,8 @@ private struct ProfileActionRow: View {
 }
 
 /// An image of the profile (avatar, smiley) through the reader's cookie-less fetcher: forum hosts only, no third party
-/// (LOT-071 policy); the placeholder stays when the policy refuses it or the download fails.
-private struct ProfileImage: View {
+/// (LOT-071 policy); the placeholder stays when the policy refuses it or the download fails. Also the avatar of `AuthorActionSheet`.
+struct ProfileImage: View {
     let url: URL?
     let fetcher: ReaderImageFetcher
     let placeholder: String
