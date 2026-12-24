@@ -11,11 +11,11 @@ enum LegacyImportServices {
         persistence: FileSmallStorePersistence(fileURL: folder.appending(path: "pending.json"))
     )
 
-    /// The accounts erased from this device, which the import never brings back (LOT-157): a Keychain item, so a
+    /// The accounts earlier builds erased from this device, which the import never brings back (LOT-157): a Keychain item, so a
     /// reinstall, which keeps legacy's own item, keeps it too.
     static let liveErasedAccounts = KeychainErasedAccountStore(service: bundleID)
 
-    /// The importer of this process, one for the app: the launch, the logins and the wipe (LOT-157) go through it, so its
+    /// The importer of this process, one for the app: the launch and the logins go through it, so its
     /// queue serializes them. Legacy and SwiftHFR share the bundle (Q-1): the legacy data is in this container.
     static let liveImporter = LegacyImporter(
         container: LegacyContainer(

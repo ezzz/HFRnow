@@ -76,7 +76,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R12 | Report and block also on the filtered posts (the favourite post filter, LOT-114), as in legacy | `MessagesView.swift:4767-4791` | `FilteredPostsMenuModel` (new), `FilteredPostsView` | `FilteredPostsMenuModelTests` (new, red without the change) |
 | R13 | The forum charter is one tap from the Plus menu | `PlusTab.swift:11-60` | `PlusEntry.charter`, `StaticPage.charter` | `StaticPageTests` (LOT-120) |
 | R14 | Contact: in the credits page (Plus › Crédits › Crédits), as legacy: the "not developed by the hardware.fr team" sentence above legacy's forum contact, the app's topic | `credits.html:7-12` | `static-credits.html` (since #1947; « Nous contacter » and `AboutContact` removed) | `StaticPageTests` (the page loads); D1 |
-| R15 | Account deletion from the Plus menu | guideline 5.1.1(v); `PlusTab.swift:11-60` | `PlusEntry.deleteAccount` | `AccountDeletionTests` (LOT-157) |
+| R15 | Account deletion from the Plus menu | guideline 5.1.1(v); `PlusTab.swift:11-60` | `PlusEntry.deleteAccount`, the mail to HFR (#1726) | `AccountDeletionTests` (LOT-157) |
 
 **Not in the app, on HFR's side:** "filtering objectionable material from being posted" is HFR's moderation (the charter, the
 moderators the alerts reach); the app posts through HFR's own forms and adds no channel of its own.
@@ -208,7 +208,7 @@ No credential here: the sign-in name and password go in App Store Connect's "Sig
 >   Réglages › « Liste noire » lists and removes them.
 > - Rules: Plus › Charte du forum shows the forum charter.
 > - Contact: Plus › Crédits › Crédits, « Mentions légales »: the app's topic on the forum.
-> - Account deletion: Plus › Supprimer mon compte prepares the deletion request to the forum.
+> - Account deletion: Plus › Supprimer mon compte prepares an email with the deletion request to the forum.
 
 ## Learnings
 
