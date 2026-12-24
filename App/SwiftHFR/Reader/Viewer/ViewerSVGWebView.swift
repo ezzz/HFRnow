@@ -5,7 +5,11 @@ final class ViewerSVGWebView: WKWebView, WKNavigationDelegate {
     /// The SVG could not be shown.
     var onFailure: () -> Void = {}
     /// The page of the current SVG has loaded.
-    private(set) var isLoaded = false
+    var isLoaded: Bool { finishedLoads > 0 }
+    /// Loads finished since `show(_:)`: 1, the page's own, unless another navigation got through.
+    private(set) var finishedLoads = 0
+    /// Navigations refused since `show(_:)`.
+    private(set) var refusedNavigations = 0
     private var shownData: Data?
     /// One navigation is allowed per `show(_:)`, the page's own.
     private var isLoadExpected = false
@@ -25,7 +29,8 @@ final class ViewerSVGWebView: WKWebView, WKNavigationDelegate {
     func show(_ data: Data) {
         guard data != shownData else { return }
         shownData = data
-        isLoaded = false
+        finishedLoads = 0
+        refusedNavigations = 0
         isLoadExpected = true
         loadHTMLString(ViewerSVG.page(for: data), baseURL: nil)
     }
@@ -34,12 +39,15 @@ final class ViewerSVGWebView: WKWebView, WKNavigationDelegate {
         _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
-        guard isLoadExpected, navigationAction.targetFrame?.isMainFrame == true else { return decisionHandler(.cancel) }
+        guard isLoadExpected, navigationAction.targetFrame?.isMainFrame == true else {
+            refusedNavigations += 1
+            return decisionHandler(.cancel)
+        }
         isLoadExpected = false
         decisionHandler(.allow)
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) { isLoaded = true }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) { finishedLoads += 1 }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: any Error) { loadFailed() }
 

@@ -2,6 +2,7 @@ import Foundation
 import HFRNetwork
 @testable import SwiftHFR
 import Testing
+import UIKit
 import WebKit
 
 /// #678: the viewer opens an SVG, as legacy (`isSVG` and `display(svgData:)`, `MessagesView.swift:6788-6801, 7075-7120` @ 87fe0d1c),
@@ -85,17 +86,54 @@ struct ViewerSVGTests {
     }
 }
 
-/// The same page in a real web view.
+/// The same page in a real web view. WebKit runs no script of an `<img>`'s SVG by itself, so a hostile file in the finished page proves
+/// nothing about the guards around it: each guard is tested alone, on the same SVG put in the page as markup, where its script does run
+/// when nothing stops it (`theProbeRunsWithoutAGuard`).
 @MainActor
 @Suite(.serialized)
 struct ViewerSVGWebTests: ReaderWebTesting {
-    /// Green; its script and its handler would paint it red.
-    private static let hostile = Data("""
+    /// Green. Its handler and its script mark the document they run in.
+    private static let hostile = """
         <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" \
-        onload="document.getElementById('r').setAttribute('fill', '#ff0000')">
-        <rect id="r" width="10" height="10" fill="#00ff00"/>
-        <script>document.getElementById('r').setAttribute('fill', '#ff0000');</script></svg>
-        """.utf8)
+        onload="document.documentElement.setAttribute('data-handler', 'ran')">\
+        <rect width="10" height="10" fill="#00ff00"/>\
+        <script>document.documentElement.setAttribute('data-script', 'ran');</script></svg>
+        """
+
+    /// The viewer's page with the hostile SVG as markup too; `keepsPolicy` false takes the policy out.
+    private static func exposedPage(keepsPolicy: Bool) throws -> String {
+        let page = ViewerSVG.page(for: Data(hostile.utf8))
+        let exposed = page.replacing("</body>", with: hostile + "</body>")
+        try #require(exposed != page)
+        guard !keepsPolicy else { return exposed }
+        let open = exposed.replacing("content=\"\(ViewerSVG.contentSecurityPolicy)\"", with: "content=\"\"")
+        try #require(open != exposed)
+        return open
+    }
+
+    /// What ran in `html` under `configuration`: `handler`, `script`, both, or nothing.
+    private func whatRan(in html: String, _ configuration: WKWebViewConfiguration) async throws -> [String] {
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        let window = hostInWindow(view)
+        let waiter = LoadEnd()
+        view.navigationDelegate = waiter
+        view.loadHTMLString(html, baseURL: nil)
+        try #require(await until { waiter.hasFinished || waiter.hasFailed })
+        // A page that did not load runs nothing either.
+        try #require(waiter.hasFinished && !waiter.hasFailed)
+        let script = """
+            return ['handler', 'script'].filter((name) => document.documentElement.getAttribute('data-' + name) === 'ran').join(',');
+            """
+        let ran = try await value(of: script, in: view) as? String
+        withExtendedLifetime(window) {}
+        return try #require(ran).split(separator: ",").map(String.init)
+    }
+
+    private func value(of script: String, in view: WKWebView) async throws -> Any? {
+        try await answer(of: "the SVG page", within: .seconds(120)) {
+            try await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        }
+    }
 
     /// The colour of the image's centre, as WebKit draws it: `r,g,b`.
     private func colour(in view: WKWebView) async throws -> String? {
@@ -105,39 +143,70 @@ struct ViewerSVGWebTests: ReaderWebTesting {
             const context = canvas.getContext('2d'); context.drawImage(image, 0, 0, 10, 10);
             return Array.from(context.getImageData(5, 5, 1, 1).data).slice(0, 3).join(',');
             """
-        return try await answer(of: "the SVG page", within: .seconds(120)) {
-            try await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
-        } as? String
+        return try await value(of: script, in: view) as? String
     }
 
-    @Test func theSVGIsDrawnAndItsScriptNeverRuns() async throws {
+    private func shownView() async throws -> (ViewerSVGWebView, UIWindow?) {
         let view = ViewerSVGWebView()
         var failures = 0
         view.onFailure = { failures += 1 }
         let window = hostInWindow(view)
-        view.show(Self.hostile)
+        view.show(Data(Self.hostile.utf8))
         try #require(await until { view.isLoaded || failures > 0 })
         #expect(failures == 0)
+        return (view, window)
+    }
+
+    /// The control of the two tests below: with JavaScript on and no policy, the same markup runs both.
+    @Test func theProbeRunsWithoutAGuard() async throws {
+        let ran = try await whatRan(in: try Self.exposedPage(keepsPolicy: false), WKWebViewConfiguration())
+        #expect(ran == ["handler", "script"])
+    }
+
+    /// `allowsContentJavaScript = false`, without the policy. Fails if `makeConfiguration` lets the page run JavaScript.
+    @Test func theConfigurationAloneStopsAScript() async throws {
+        let ran = try await whatRan(in: try Self.exposedPage(keepsPolicy: false), ViewerSVG.makeConfiguration())
+        #expect(ran.isEmpty, "ran: \(ran)")
+    }
+
+    /// The Content Security Policy, with JavaScript on. Fails if the policy allows inline script.
+    @Test func thePolicyAloneStopsAScript() async throws {
+        let ran = try await whatRan(in: try Self.exposedPage(keepsPolicy: true), WKWebViewConfiguration())
+        #expect(ran.isEmpty, "ran: \(ran)")
+    }
+
+    /// The third guard: the file is an `<img>`, drawn, and none of its elements is in the page.
+    @Test func theSVGIsDrawnAsAnImageNeverAsMarkup() async throws {
+        let (view, window) = try await shownView()
         #expect(try await colour(in: view) == "0,255,0")
+        let markup = try await value(of: "return document.querySelectorAll('svg, script, rect, iframe, object, embed').length;", in: view)
+        #expect((markup as? NSNumber)?.intValue == 0)
         withExtendedLifetime(window) {}
     }
 
-    /// Only the page's own load is allowed: another one is refused, and the picture stays, with no failure reported.
+    /// Only the page's own load is allowed. The test waits for the view's decision on the other one, or for that one to finish: an
+    /// allowed navigation is a second finished load, never a race.
     @Test func noOtherNavigationIsFollowed() async throws {
-        let view = ViewerSVGWebView()
-        var failures = 0
-        view.onFailure = { failures += 1 }
-        let window = hostInWindow(view)
-        view.show(Self.hostile)
-        try #require(await until { view.isLoaded || failures > 0 })
+        let (view, window) = try await shownView()
         view.loadHTMLString("<p id=\"other\">autre page</p>", baseURL: nil)
-        // A round trip through the page's process, after the refused load.
+        try #require(await until { view.refusedNavigations > 0 || view.finishedLoads > 1 })
+        #expect(view.refusedNavigations == 1)
+        #expect(view.finishedLoads == 1)
         #expect(try await colour(in: view) == "0,255,0")
-        let other = try await answer(of: "the SVG page", within: .seconds(120)) {
-            try await view.evaluateJavaScript("document.getElementById('other') === null")
-        }
-        #expect(other as? Bool == true)
-        #expect(failures == 0)
         withExtendedLifetime(window) {}
     }
+}
+
+/// How a web view's load ended.
+@MainActor
+private final class LoadEnd: NSObject, WKNavigationDelegate {
+    private(set) var hasFinished = false
+    private(set) var hasFailed = false
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) { hasFinished = true }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: any Error) { hasFailed = true }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: any Error) {
+        hasFailed = true
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { hasFailed = true }
 }
