@@ -113,6 +113,8 @@ enum ReaderLinkMenu {
             try await save(bytes)
             return "Photo enregistrée"
         } catch {
+            // Legacy's sentences (`MessagesView.swift:2650-2661` @ 87fe0d1c), so legacy's rule for the symbol (`ResultToastState`): it has
+            // no « erreur » nor « impossible » in the refused access and the failed save, which show the ✓, as legacy (#2051).
             switch error {
             case .permissionDenied: return "Autorisez l'accès aux Photos pour enregistrer l'image."
             case .invalidImage: return "Impossible d'enregistrer cette image."

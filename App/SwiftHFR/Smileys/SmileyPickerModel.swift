@@ -84,9 +84,10 @@ final class SmileyPickerModel: Identifiable {
     /// The smiley whose detail is open.
     var presented: PickerSmiley?
     /// A short French message after a favourite change or a store failure; nil when nothing to say.
-    private(set) var notice: String?
-    /// The notice as legacy's toast (`presentToast`, `AnswerView.swift:1643-1651` @ 87fe0d1c, #2051): « Erreur :/ » has the ⚠.
-    var toast: ResultToastState? { notice.map(ResultToastState.init(sentence:)) }
+    var notice: String? { toast?.text }
+    /// It as legacy's toast (`presentToast`, `AnswerView.swift:1643-1651` @ 87fe0d1c, #2051): ⚠ for « Erreur :/ »
+    /// and the app's own failures.
+    private(set) var toast: ResultToastState?
     /// Clears the notice by itself, and never under VoiceOver (#1541).
     let noticeTimer = ConfirmationAutoDismiss()
     /// Grows with every notice, so the same text twice is announced twice (the timer no longer clears it under VoiceOver).
@@ -131,7 +132,7 @@ final class SmileyPickerModel: Identifiable {
         favorites = await store.favorites(for: account).map { PickerSmiley(code: $0.code, imageURL: $0.url) }
         favoritesAreUnreadable = await store.loadFailure() != nil
         if favoritesAreUnreadable {
-            say("Les favoris sont illisibles pour le moment : ils ne seront pas enregistrés.")
+            say("Les favoris sont illisibles pour le moment : ils ne seront pas enregistrés.", isSuccess: false)
         }
     }
 
@@ -141,7 +142,7 @@ final class SmileyPickerModel: Identifiable {
         do throws(SmallStoreError) {
             try await store.discardUnreadableData()
         } catch {
-            say(UnreadableDataRecovery.failure)
+            say(UnreadableDataRecovery.failure, isSuccess: false)
             return
         }
         clearNotice()
@@ -293,20 +294,20 @@ final class SmileyPickerModel: Identifiable {
                 try await store.remove(code: smiley.code, account: account)
             }
         } catch {
-            say("Erreur :/")
+            say("Erreur :/", isSuccess: false)
             return
         }
         favorites = await store.favorites(for: account).map { PickerSmiley(code: $0.code, imageURL: $0.url) }
         // Legacy `AnswerView.swift:1553` @ 87fe0d1c: a light impact on success only, before the notice.
         haptics.impact(.light)
-        say(add ? "Smiley ajouté aux favoris" : "Smiley retiré des favoris")
+        say(add ? "Smiley ajouté aux favoris" : "Smiley retiré des favoris", isSuccess: true)
         // A removed favourite has no detail to show any more.
         if !add, presented?.code == smiley.code { presented = nil }
     }
 
     /// Shows `text` and arms the timer that clears it.
-    private func say(_ text: String) {
-        notice = text
+    private func say(_ text: String, isSuccess: Bool) {
+        toast = ResultToastState(text: text, isSuccess: isSuccess)
         noticeSerial += 1
         noticeTimer.arm(delay: ResultToastState.delay) { [weak self] in self?.clearNotice() }
     }
@@ -314,6 +315,6 @@ final class SmileyPickerModel: Identifiable {
     /// Clears the notice once shown.
     func clearNotice() {
         noticeTimer.cancel()
-        notice = nil
+        toast = nil
     }
 }

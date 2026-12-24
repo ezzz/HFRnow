@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/MessagesView.swift (the notices over the page while a composer, an alert or a delete is on its way, :5358-5385)
-// @ 87fe0d1c (#2051).
+// Port of HFRswift/Swift/MessagesView.swift (the notices over the page while a composer, an alert, an AQ or a delete is on its way,
+// :5358-5394) @ 87fe0d1c (#2051).
 /// Legacy's notice over a page it dims: a spinner and its text on the floating glass card. The dimmed page takes no tap; the bars do.
 private struct LoadingPanel: View {
     let text: String
