@@ -107,7 +107,7 @@ struct ReaderImageFetcher: Sendable {
     }
 
     /// `http` is requested over `https`: App Transport Security refuses clear-text loads and the app adds no exception
-    /// (LOT-071 D-071-1 point 4). An `http`-only host fails and the page shows the image as a link.
+    /// (LOT-071 D-071-1 point 4). An `http`-only host fails and the page shows legacy's placeholder picture.
     static func upgraded(_ url: URL) -> URL {
         guard url.scheme?.lowercased() == "http", var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return url

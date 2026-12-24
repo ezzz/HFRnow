@@ -1121,6 +1121,19 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2030,
+      "reason": "the reader's own rules where legacy @ 87fe0d1c has another: the 30 s wait, own highlights off in private messages, a failed image shown as its address (legacy: 10 s to the page's answer, `MessagesView.swift:3684-3693`; `isMP:` never read, `LinkItem.m:22`; placeholder pictures, `Classes/ObjCTopicHTMLRenderer.m:43`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "withoutOwnHighlights|image-link|replaceWithLink|waitLimit = Duration\\.seconds\\(30\\)",
+          "files": [
+            "App/SwiftHFR/Reader/*"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -354,13 +354,12 @@ table.spoiler.open div.masque { visibility: visible; }
 }
 .signature > br:first-child, .content span.signature { display: none; }
 
-/* Images that wait for a tap, and refused images shown as their URL (LOT-071 D-071-1). */
+/* Images that wait for a tap (LOT-071 D-071-1). */
 button.image-tap {
   font: inherit; font-size: var(--fs-85-content); color: var(--text); background: var(--placeholder);
   border: none; border-radius: 8px; padding: 0.6em 0.8em; margin: 0.25em 0; display: inline-block; max-width: 100%;
 }
-.image-link { font-size: var(--fs-85-content); color: var(--secondary); word-break: break-all; }
-.signature button.image-tap, .signature .image-link { font-size: var(--fs-7225-content); }
+.signature button.image-tap { font-size: var(--fs-7225-content); }
 
 /* Message menu (LOT-087): the author and the "+" button are buttons that look like text. The padding grows the touch target
    (about 44 pt with the header's line height) and the negative margin gives it back, so the header keeps its height. */
@@ -409,24 +408,24 @@ table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); 
 .message.mode table.quote-blocked > * > tr > td > b.s1 { color: var(--secondary-tinted); }
 /* The rest of the class (#1362). Every `--secondary` text drawn inside the content of an allowlisted, a moderation or an own message
    (any quote header, an image link) is pulled toward the page text the same way, not only the folded quote's. Measured in the reader
-   before: the ordinary, allowlisted and own quote headers and an image link on the classic allowlist's `--love` 4.41 to 4.45:1 in
+   before: the ordinary, allowlisted and own quote headers on the classic allowlist's `--love` 4.41 to 4.45:1 in
    light; the own quote header on `--modo` 4.43 in dark; the folded quote header of an own message 4.49 in dark. The tint only moves
    toward the page text, so it never lowers a ratio. A continuation keeps its own rules below (`:not`). Two more cases the reviews of
    #1366 found: every header inside a tinted quote table (a quote folded in a folded quote, in a quote of mine, in an allowlisted
    one: 3.9 to 4.5:1 whatever the message), and the classic header's date in light on any message: `--secondary` on 15 % of the
    accent is 4.27:1 at hue 240 and under 4.5 at several hues; dark draws it in `--text` (#1210). */
-:is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(b.s1, .image-link) { color: var(--secondary-tinted); }
+:is(table.quote-blocked, table.quote-me, table.quote-allowed) b.s1 { color: var(--secondary-tinted); }
 /* A tinted quote inside a tinted quote (three folded quotes on an allowlisted message: 4.27:1 with the 80 % tint): halfway to the text. */
 :root { --secondary-nested: color-mix(in srgb, var(--secondary) 50%, var(--text)); }
-.message:not(.continuation) :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(b.s1, .image-link) {
+.message:not(.continuation) :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(table.quote-blocked, table.quote-me, table.quote-allowed) b.s1 {
   color: var(--secondary-nested);
 }
-/* The same nested headers and refused images in a continuation, like its folded quote headers: the page text (the 75 % fade left them at 4.27). */
-.message.continuation :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(b.s1, .image-link) {
+/* The same nested headers in a continuation, like its folded quote headers: the page text (the 75 % fade left them at 4.27). */
+.message.continuation :is(table.quote-blocked, table.quote-me, table.quote-allowed) :is(table.quote-blocked, table.quote-me, table.quote-allowed) b.s1 {
   color: var(--text);
 }
 @media not (prefers-color-scheme: dark) { .style-classic .message:not(.continuation) .header .date { color: var(--secondary-tinted); } }
-.message:not(.continuation):is(.whitelist, .mode, .me) .content :is(b.s1, .image-link) { color: var(--secondary-tinted); }
+.message:not(.continuation):is(.whitelist, .mode, .me) .content b.s1 { color: var(--secondary-tinted); }
 @media not (prefers-color-scheme: dark) {
   .message.continuation .date, .message.whitelist.continuation .header .date { color: var(--text); }
 }
@@ -435,10 +434,10 @@ table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); 
    The 75 % fade puts them at 2.8 to 4.1:1: the quote header on the allowlist or moderation tint down to 2.8, the signature and the
    trailer on the page at 3.15 in light and 3.61 in dark, the bubble (`--background` on `--secondary-faded`) the same. 70 % toward the page
    text gives 5.0 in light and 5.7 in dark on the worst surface and keeps them softer than the body. A dedicated variable: a custom
-   property cannot refer to itself. The image link, the deleted note and a blocked summary share the colour and the surface of those
+   property cannot refer to itself. The deleted note and a blocked summary share the colour and the surface of those
    texts and follow the same rule; no hosted test draws them. */
 .message.continuation { --secondary-faded: color-mix(in srgb, var(--secondary) 30%, var(--text)); }
-.message.continuation :is(b.s1, .signature, .trailer, .image-link, .deleted-note, .blocked-summary) { color: var(--secondary-faded); }
+.message.continuation :is(b.s1, .signature, .trailer, .deleted-note, .blocked-summary) { color: var(--secondary-faded); }
 .message.continuation .quoted-bubble { background: var(--secondary-faded); color: var(--background); }
 table.quote-allowed { background: color-mix(in srgb, var(--love) 30%, transparent); border-left: 2px solid var(--love-border); }
 table.quote-blocked { background: color-mix(in srgb, var(--text) var(--blocked-tint), transparent); }

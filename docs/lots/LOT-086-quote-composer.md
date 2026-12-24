@@ -120,8 +120,7 @@ HFR does; `R42` and `R47c` are ascending already).
 2. A selection over two messages is not quoted (legacy used the first message's link).
 3. The reply button quotes the selection in `quick` mode too.
 4. The selection is released after a confirmed reply.
-5. The reply button is not hidden in landscape on iPhone (legacy hid its floating "+" there because it covered the page; a toolbar
-   item covers nothing).
+5. Withdrawn (#2030): the reply button is hidden on an iPhone in landscape, as legacy.
 6. A short confirmation after each toggle.
 7. "Citer", "Citer extrait" and "Citer gras" merge into the topic's draft; legacy archived the draft and replaced it
    (`replaceComposerDraft`, `MessagesView.swift:4265-4281` @ 21173e7). `ReplyQuoteDraftMerger` had no call site in legacy.

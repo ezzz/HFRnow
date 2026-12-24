@@ -39,14 +39,6 @@ struct VisibilityPolicyTests {
         #expect(policy.quote(by: nil) == .normal)
     }
 
-    @Test func withoutOwnHighlightsKeepsTheListsOnly() {
-        let other = policy.withoutOwnHighlights()
-        #expect(other.post(by: "moimême") == .normal)
-        #expect(other.quote(by: "moimême") == .normal)
-        #expect(other.post(by: "troll") == .blocked)
-        #expect(other.post(by: "ami") == .allowlisted)
-    }
-
     @Test func anEmptyOrBlankPseudoNeverMatches() {
         let blank = VisibilityPolicy(ownPseudo: " \u{200B} ", blocklist: ["", "  "], allowlist: [""])
         #expect(blank.isNeutral)
@@ -70,7 +62,6 @@ struct VisibilityPolicyTests {
         // A key that does not decode as UTF-8 (accents are pending capture, #140) is compared raw only.
         #expect(VisibilityPolicy(ownPseudo: "caf%E9").post(by: "café") == .normal)
         #expect(VisibilityPolicy(ownPseudo: "caf%E9").post(by: "caf%E9") == .own)
-        #expect(encoded.withoutOwnHighlights().post(by: "user two") == .normal)
     }
 
     // MARK: Quote markup
@@ -193,7 +184,8 @@ struct VisibilityPolicyTests {
         #expect(!document.contains("<details"))
     }
 
-    @Test func ownHighlightsAreOffOnPrivateMessagesButTheListsStayOn() {
+    /// #2030: legacy never reads `isMP:` (`LinkItem.m:22, 44-55`, `MessagesTableViewController.m:1399-1403` @ 87fe0d1c).
+    @Test func ownHighlightsShowOnPrivateMessagesAsOnTheForum() {
         let privateTopic = TopicID(category: .privateMessages, topic: 77)
         let quoted = MessageQuote(author: "moimême", depth: 1)
         let document = html(
@@ -203,11 +195,11 @@ struct VisibilityPolicyTests {
             ],
             policy: policy, topic: privateTopic
         )
-        #expect(articleClasses(document) == ["message", "message blocked", "message whitelist"])
-        #expect(!document.contains("quote-me"))
+        #expect(articleClasses(document) == ["message me", "message blocked", "message whitelist"])
+        #expect(document.contains("<table class=\"citation quote-me\">"))
     }
 
-    @Test func aQuoteOfMeIsMarkedOnForumPagesOnly() {
+    @Test func aQuoteOfMeIsMarked() {
         let quoted = MessageQuote(author: "moimême", depth: 1)
         let forum = html([message("Inconnu", html: quote("moimême"), quotes: [quoted])], policy: policy)
         #expect(forum.contains("<table class=\"citation quote-me\">"))

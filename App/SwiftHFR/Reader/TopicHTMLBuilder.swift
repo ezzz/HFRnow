@@ -68,9 +68,6 @@ enum TopicHTMLBuilder {
     static func document(
         for page: ReaderPage, token: Int, options: ReaderRenderOptions = ReaderRenderOptions(), separatorAfter: Int? = nil
     ) -> String {
-        var options = options
-        // "Ego" highlights are not applied on private messages (legacy comment, `MessagesTableViewController.m:1401`).
-        if page.topicID?.category == .privateMessages { options.visibility = options.visibility.withoutOwnHighlights() }
         var html = """
         <!DOCTYPE html>
         <html lang="fr" data-token="\(token)" style="--floating-gap: \(Int(FloatingSpacing.gap))px">

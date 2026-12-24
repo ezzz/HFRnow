@@ -297,7 +297,7 @@
  {
   "id": 67,
   "section": "UX",
-  "summary": "Lecteur : les messages et les citations de l'utilisateur (Egopost / Egoquote) ne sont pas mis en évidence dans les messages privés, comme le commentaire du legacy l'annonçait (son paramètre isMP: n'était jamais lu, donc le legacy les surlignait aussi) ; un message de l'utilisateur lui-même n'est jamais replié, même s'il est dans sa propre liste noire."
+  "summary": "Lecteur : un message de l'utilisateur lui-même n'est jamais replié, même s'il est dans sa propre liste noire."
  },
  {
   "id": 68,
@@ -392,7 +392,7 @@
  {
   "id": 88,
   "section": "UX",
-  "summary": "Lecteur iOS 27 (Liquid Glass) : les messages défilent sous les barres en verre ; ‹ › et « Répondre » sont des boutons système de la barre du bas, qui passent sur le côté sur l'écran externe de l'iPhone Duo ; le choix de page (page 1, « Page… », dernières pages, « Dernier post ») est un menu « N / M » de la barre du bas, affiché en fin de page avec un second « Actualiser » (#820), que les règles Apple réservent au débordement pour le « … » (les mêmes choix sont aussi dans le « … » du haut, voir 96) ; « Répondre » reste visible en paysage (le système le range dans le menu de débordement s'il manque de place)."
+  "summary": "Lecteur iOS 27 (Liquid Glass) : les messages défilent sous les barres en verre ; ‹ › et « Répondre » sont des boutons système de la barre du bas, qui passent sur le côté sur l'écran externe de l'iPhone Duo ; le choix de page (page 1, « Page… », dernières pages, « Dernier post ») est un menu « N / M » de la barre du bas, affiché en fin de page avec un second « Actualiser » (#820), que les règles Apple réservent au débordement pour le « … » (les mêmes choix sont aussi dans le « … » du haut, voir 96)."
  },
  {
   "id": 89,

@@ -31,6 +31,8 @@ final class TopicReaderModel {
     private(set) var document: ReaderDocument?
     /// The token of the last document the web view reported as ready (DOMContentLoaded and images routed).
     private(set) var readyToken: Int?
+    /// The token of the last document whose pictures all loaded or failed (`reader.js`'s `loaded`): ends the title's spinner (#2030).
+    private var loadedToken: Int?
     /// Latest in-page scroll request.
     private(set) var scrollRequest: ScrollRequest?
     /// The reader a followed link opened, shown above this one; going back clears it and finds this page as it was left
@@ -121,11 +123,10 @@ final class TopicReaderModel {
     /// that document yet (issue #750).
     private var readyViewer: Int?
 
-    /// The longest the reader shows "Chargement des messages" before it offers "Réessayer" (issue #750, operator decision: 30 s).
-    /// It covers the fetch **and** the web view, where most of a first open goes (#750 measurement), so it is its own value, not
-    /// the request's idle limit (`RequestTimeout.standard` is 10 s since #683, as legacy's `HFRNetworkTimeout.content`,
-    /// `MessagesView.swift:3684-3693` @ 87fe0d1c, which covers the fetch only).
-    nonisolated static let waitLimit = Duration.seconds(30)
+    /// The longest a page is waited for before « Le chargement du topic a expiré. » and "Réessayer": legacy's 10 s, from the start of
+    /// the load to the page's answer (`beginTopicLoad` / `completeTopicLoad`, `MessagesView.swift:3668-3704` @ 87fe0d1c, #2030). The
+    /// web view's own time is not in it, as legacy.
+    nonisolated static let waitLimit = Duration.seconds(10)
     /// How the wait is timed; tests replace it with a clock they drive.
     @ObservationIgnored var waitClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     @ObservationIgnored private var waitWatch: Task<Void, Never>?
@@ -133,8 +134,7 @@ final class TopicReaderModel {
     /// retry clears the timeout as it starts.
     private var waitExpired = false
     /// A reader view shows this reader (`onAppear(viewer:)` until that viewer's `viewDidDisappear`): only then is a wait
-    /// watched, so a wait left off screen never comes back as a stale timeout (Fable, #786), and a model no view shows (tests,
-    /// which have no web view to make a page ready) never times out.
+    /// watched, so a wait left off screen never comes back as a stale timeout (Fable, #786).
     private var isOnScreen = false
 
     /// How many readers a followed link stacked below this one: 0 for a reader opened from a list, the opener's plus one for a
@@ -169,6 +169,12 @@ final class TopicReaderModel {
     /// The web view has shown a document at least once (the first page appears at DOMContentLoaded, not blank before).
     var hasShownDocument: Bool { readyToken != nil }
 
+    /// The spinner beside the title (legacy `isWebContentLoading`, `MessagesView.swift:3496-3512` @ 87fe0d1c, #2030): from the start of
+    /// a load until the page and its pictures are there, or the load failed.
+    var isContentLoading: Bool {
+        isLoading || (error == nil && document != nil && loadedToken != document?.token)
+    }
+
     /// First appearance: loads the target once. A view that appears again (rotation, column change) loads nothing, unless
     /// nothing is shown, loading or failed (a load stopped when a view went away): then it loads again. A write's reload that
     /// a disappearance stopped (`owedFollowUp`, #908) runs again too, unless a composer is open. `viewer` names the view that
@@ -180,7 +186,10 @@ final class TopicReaderModel {
             isOnScreen = true
             self.viewer = viewer
             // A new view (the same topic opened again) has a new web view: the document is not shown until it says so (#750).
-            if readyToken != nil, let shownBy = readyViewer, shownBy != viewer { readyToken = nil }
+            if readyToken != nil, let shownBy = readyViewer, shownBy != viewer {
+                readyToken = nil
+                loadedToken = nil
+            }
         }
         ReaderLog.debug(
             "appear model=\(debugID) viewer=\(viewer ?? -1) page=\(page != nil) loading=\(isLoading) error=\(error != nil)"
@@ -284,6 +293,8 @@ final class TopicReaderModel {
         guard options != appliedOptions else { return }
         self.appliedOptions = options
         nextToken += 1
+        // Not a load: a page whose spinner ended keeps none.
+        if loadedToken == document?.token { loadedToken = nextToken }
         document = ReaderDocument(
             token: nextToken,
             html: TopicHTMLBuilder.document(for: page, token: nextToken, options: options, separatorAfter: separatorAfter),
@@ -517,6 +528,11 @@ final class TopicReaderModel {
         watchWait()
     }
 
+    /// The web view reports the pictures of a document as loaded or failed; an older document's report is ignored.
+    func documentDidLoad(token: Int) {
+        if token == document?.token { loadedToken = token }
+    }
+
     /// The web view could not show the document `token` (its navigation failed twice): the screen offers a retry instead of
     /// waiting (issue #566). An older document's report is ignored. The controller reports only a navigation of its own that
     /// never became ready, so an earlier ready of the same token (another view's web view) does not hide this failure.
@@ -529,10 +545,9 @@ final class TopicReaderModel {
         watchWait()
     }
 
-    /// Bounds the wait on "Chargement des messages" (issue #750): one watch per wait on screen, from the moment the screen
-    /// starts waiting (no page yet, or a page whose document the web view has not shown) or a load starts, until the wait
-    /// ends or the screen leaves; on `waitLimit` the wait turns into `timedOut` with "Réessayer". A document that becomes
-    /// ready after all still shows and clears it.
+    /// Bounds the wait for a page (issue #750): one watch per wait on screen, from the start of a load until the page is read, the
+    /// load fails or the screen leaves; on `waitLimit` the wait turns into `timedOut` with "Réessayer". A load stopped while its
+    /// screen stays, with no page to show, keeps its watch: legacy's timer runs on too.
     private func watchWait() {
         guard isWaiting, isOnScreen else {
             waitWatch?.cancel()
@@ -548,19 +563,16 @@ final class TopicReaderModel {
         }
     }
 
-    /// The screen shows "Chargement des messages": no error, and no page yet or a page the web view has not shown.
-    private var isWaiting: Bool {
-        error == nil && (page.map { !$0.messages.isEmpty && readyToken == nil } ?? true)
-    }
+    /// A page is asked for, or none was ever read and nothing says why.
+    private var isWaiting: Bool { isLoading || (page == nil && error == nil) }
 
     private func waitDidExpire() {
         waitWatch = nil
         guard isWaiting, isOnScreen else { return }
         ReaderLog.debug("wait expired model=\(debugID) loading=\(isLoading) document=\(document?.token ?? -1)")
-        if page != nil, let document { failedToken = document.token }
         waitExpired = true
         error = .timedOut
-        if task != nil { cancel() } // after `error`: the load's own watch must not start again
+        if task != nil { cancel() } // after `error`: the watch must not start again
     }
 
     // MARK: - Loading

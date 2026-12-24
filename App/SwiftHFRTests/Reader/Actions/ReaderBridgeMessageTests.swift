@@ -2,7 +2,7 @@ import Foundation
 @testable import SwiftHFR
 import Testing
 
-/// The typed bridge: ten known names, exact shapes, everything else rejected (LOT-087, audit C14).
+/// The typed bridge: eleven known names, exact shapes, everything else rejected (LOT-087, audit C14).
 struct ReaderBridgeMessageTests {
     private func decode(_ body: Any) -> Result<ReaderBridgeMessage.Decoded, ReaderBridgeMessage.Failure> {
         do throws(ReaderBridgeMessage.Failure) { return .success(try ReaderBridgeMessage.decode(body)) } catch { return .failure(error) }
@@ -10,6 +10,8 @@ struct ReaderBridgeMessageTests {
 
     @Test func everyKnownMessageDecodes() {
         #expect(decode(["type": "ready", "token": 3]) == .success(.init(token: 3, message: .ready)))
+        #expect(decode(["type": "loaded", "token": 3]) == .success(.init(token: 3, message: .loaded)))
+        #expect(!ReaderBridgeMessage.loaded.isTapAction)
         #expect(decode(["type": "tap", "token": 3, "url": "https://x.test/a.png"])
             == .success(.init(token: 3, message: .tap(url: "https://x.test/a.png"))))
         #expect(decode(["type": "menu", "token": 3, "post": 42, "source": "message"])

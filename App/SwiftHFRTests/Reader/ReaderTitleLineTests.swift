@@ -20,6 +20,35 @@ struct ReaderTitleLineTests {
         #expect(ReaderTitleLine.subtitle(page: nil) == nil)
     }
 
+    /// #2030: the spinner beside the title runs from the start of a load until the page and its pictures are there
+    /// (`isWebContentLoading`, `MessagesView.swift:3496-3512, 3679-3680, 5325-5330` @ 87fe0d1c).
+    @Test func theSpinnerRunsUntilThePicturesAreThere() async {
+        let pages = FakeTopicPages()
+        let gate = ReaderGate()
+        pages.handler = { target in await gate.wait(); return readerPage(page: target.page) }
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: pages)
+        #expect(!reader.isContentLoading)
+        let opening = Task { await reader.onAppear(viewer: 1) }
+        await gate.untilArrived()
+        #expect(reader.isContentLoading)
+        await gate.open()
+        await opening.value
+        reader.documentDidBecomeReady(token: 1)
+        #expect(reader.isContentLoading, "the pictures still load")
+        reader.documentDidLoad(token: 7)
+        #expect(reader.isContentLoading, "another document's report")
+        reader.documentDidLoad(token: 1)
+        #expect(!reader.isContentLoading)
+    }
+
+    @Test func aFailedLoadEndsTheSpinner() async {
+        let pages = FakeTopicPages()
+        pages.handler = { (_) async throws(ListLoadError) -> ReaderPage in throw .offline }
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: pages)
+        await reader.onAppear(viewer: 1)
+        #expect(!reader.isContentLoading)
+    }
+
     @Test func theTitleIsAHeaderNeverAButton() {
         #expect(BarTitle.traits.contains(.isHeader))
         #expect(!BarTitle.traits.contains(.isButton))

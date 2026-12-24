@@ -34,13 +34,34 @@ struct ReaderWebControllerTests: ReaderWebTesting {
         #expect(controller.imageRequests.allSatisfy { $0.allowed }, "image requests: \(controller.imageRequests)")
         let placeholders = try await evaluate("return document.querySelectorAll('button.image-tap').length;", in: controller)
         #expect((placeholders as? NSNumber)?.intValue == 1)
+        // A refused picture shows legacy's picture of a failed one, never its address (#2030).
         let blocked = try await evaluate(
-            "return Array.from(document.querySelectorAll('.image-link')).map(e => e.textContent);", in: controller
-        ) as? [String]
-        #expect(blocked == ["http://192.168.1.1/admin.png"])
+            "return document.querySelector('img[alt=lan]').getAttribute('src');", in: controller
+        ) as? String
+        #expect(blocked == "hfrreader://resource/photoDefaultfailmini.png")
+        let text = try await evaluate("return document.body.textContent;", in: controller) as? String
+        #expect(text?.contains("192.168.1.1") == false)
         let frames = try await evaluate("return document.querySelectorAll('iframe').length;", in: controller)
         #expect((frames as? NSNumber)?.intValue == 1) // present in the markup, refused by frame-src and navigation
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
+    }
+
+    /// #2030: legacy's rule (`Classes/ObjCTopicHTMLRenderer.m:43` @ 87fe0d1c): `photoDefaultClic.png` when the address holds
+    /// `https://reho.st`, `photoDefaultfailmini.png` otherwise; the link around the picture stays, and the page is then loaded.
+    @Test func aFailedPictureShowsLegacysPlaceholder() async throws {
+        let transport = MockTransport { request in HTTPResponse(statusCode: 404, url: request.url) }
+        let (controller, recorder) = makeController(transport: transport, autoLoad: true)
+        controller.show(document(token: 1, content: """
+            <p><a href="https://example.com/x"><img id="linked" class="hfrplusimg" src="https://i.imgur.com/photo.jpg" alt="a"></a></p>
+            <p><img id="rehost" class="hfrplusimg" src="https://reho.st/self/abc.jpg" alt="b"></p>
+            """))
+        let script = "return ['a img', 'p > img'].map((name) => { const img = document.querySelector(name);"
+            + " return img.getAttribute('src') + ' ' + img.naturalWidth; });"
+        let expected = ["hfrreader://resource/photoDefaultfailmini.png 40", "hfrreader://resource/photoDefaultClic.png 200"]
+        #expect(await until(async: { (try? await self.evaluate(script, in: controller)) as? [String] == expected }))
+        #expect(await until { recorder.loaded == [1] }, "ready: \(recorder.ready), loaded: \(recorder.loaded)")
+        #expect(try await evaluate("return document.querySelector('a img').closest('a').href;", in: controller) as? String
+            == "https://example.com/x")
     }
 
     /// A loopback server stands for the provider: the embed and source URLs of one video point at it, so any request WebKit

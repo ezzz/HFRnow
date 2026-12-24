@@ -50,6 +50,7 @@ struct TopicReaderView: View {
     @Environment(MPStorageSyncModel.self) private var mpStorage: MPStorageSyncModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.isSelectedRootTab) private var isSelectedTab
     @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.barsInSideColumn) private var barsInSideColumn
@@ -89,7 +90,7 @@ struct TopicReaderView: View {
         .modifier(ReaderPollFlow(model: model, composer: composer))
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
         .toolbar {
-            ReaderTitleToolbar(depth: model.depth, title: model.title, page: model.page)
+            ReaderTitleToolbar(depth: model.depth, title: model.title, page: model.page, isLoading: model.isContentLoading)
             ReaderPageControls(buttons: pageButtons)
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
@@ -132,7 +133,7 @@ struct TopicReaderView: View {
         }
         .onDisappear {
             // Covered by the reader of a followed link: this page stays as it is, for the way back.
-            // Same for the image viewer (a full-screen cover calls it): stopping would turn the pending pictures into links.
+            // Same for the image viewer (a full-screen cover calls it): stopping would turn the pending pictures into placeholders.
             guard model.linkedReader == nil, viewer == nil else { return }
             // The controller checks the window first (issue #750), and calls `leave()` back through `events.left`.
             if let controller { controller.viewDisappeared() } else { leave() }
@@ -172,14 +173,18 @@ struct TopicReaderView: View {
         }
     }
 
-    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, no page yet); greyed « Sujet
-    /// fermé » on a page of messages served logged in without an answer form (#1650).
+    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, an iPhone in landscape, no page yet);
+    /// greyed « Sujet fermé » on a page of messages served logged in without an answer form (#1650).
     private var replyButton: ReaderReplyButton? {
         guard let page = model.page else { return nil }
         let shown = ReaderReplyButton.Page(
             servedLoggedIn: page.servedLoggedIn, hasMessages: !page.messages.isEmpty, hasAnswerForm: page.answerURL != nil,
             hasReplyTarget: model.replyTarget != nil)
-        return ReaderReplyButton.of(behavior: settings.replyButton, loggedIn: composer != nil, page: shown)
+        return ReaderReplyButton.of(
+            behavior: settings.replyButton, loggedIn: composer != nil, page: shown,
+            isHiddenByHeight: ReaderReplyButton.hidesInCompactHeight(
+                isPhone: UIDevice.current.userInterfaceIdiom == .phone, isCompactHeight: verticalSizeClass == .compact)
+        )
     }
 
     /// Does what a tapped link means (LOT-137).
@@ -201,6 +206,7 @@ struct TopicReaderView: View {
         )
         controller.events = ReaderWebController.Events(
             ready: { [model] token in model.documentDidBecomeReady(token: token) },
+            loaded: { [model] token in model.documentDidLoad(token: token) },
             failed: { [model] token in model.documentDidFail(token: token) },
             link: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser)) },
             menu: { [model] post, source, anchor, token in

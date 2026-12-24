@@ -7,7 +7,7 @@ enum ImageOrigin: Equatable, Sendable {
     case forum
     /// Any other public host: loaded on tap, or automatically when the image setting allows it.
     case thirdParty
-    /// Never requested, whatever the setting or a tap; shown as a link instead.
+    /// Never requested, whatever the setting or a tap; legacy's picture of a failed image shows instead (#2030).
     case blocked(ImageBlockReason)
 }
 
@@ -134,7 +134,7 @@ enum ImageDecision: String, Equatable, Sendable {
     case load
     /// Show a tap-to-load placeholder; nothing is requested before the tap.
     case tap
-    /// Never request it; show its URL as a link.
+    /// Never request it; show legacy's picture of a failed image.
     case block
 
     /// The decision for `origin`; `tapped` is the reader's explicit request for this image.

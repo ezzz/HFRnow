@@ -87,6 +87,12 @@ struct ReaderOverlayTests {
         #expect(ReaderOverlay(error: .timedOut, isLoading: false, page: page(), hasShownDocument: true) == .failed(.timedOut))
     }
 
+    /// #2030: a load that expired says so in legacy's words (`MessagesView.swift:3688` @ 87fe0d1c), in « vous ».
+    @Test func anExpiredLoadHasLegacysSentence() {
+        #expect(ScreenStateStyle.readerFailureText(.timedOut) == "Erreur : Le chargement du topic a expiré. Réessayez.")
+        #expect(ScreenStateStyle.readerFailureText(.offline) == "Erreur : Vérifiez votre connexion puis réessayez.")
+    }
+
     @Test func aRetryClearsTheFailure() {
         // No page: « Chargement... »; a kept page: the page again (legacy sets `errorMessage = nil`, `MessagesView.swift:3682`).
         #expect(ReaderOverlay(error: .offline, isLoading: true, page: nil, hasShownDocument: false) == .loading)
