@@ -404,6 +404,8 @@ AQ_RSS = ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel><
           '<description><![CDATA[<p>Une qualitaÿ a été detectée sur <b>Topic d&#039;exemple</b></p><ul>'
           '<li>[le 11-10-2026 à 10:31:57] <b>%s (initiateur)</b> : post de Abcd &quot;ok&quot;</li>'
           '<li>[le 12-10-2026 à 10:31:57] <b>Efgh</b> : idem</li></ul>]]></description></item></channel></rss>' % (N, N))
+# The server's own shape for the other reporters: no `<b>` (`toyo@96c0aea:rss.php:111-123`, `T1071a`, #1071).
+AQ_RSS_PLAIN = AQ_RSS.replace("<b>Efgh</b> : idem</li>", "Efgh Ijk : post de Lmno</li><li>[le 13-10-2026 à 08:00:00] Pq&#039;r : (pas de commentaire)</li>")
 # (test id, DISCOVER label, page, values that must disappear, text the output must contain)
 AQ_CASES = (
     ("aq_initiator", "AQ initiator", AQ_LIST, [N, "titre"],
@@ -411,6 +413,8 @@ AQ_CASES = (
     ("aq_rss_member", "AQ RSS member", AQ_RSS, [N, "Efgh", "Abcd", "Titre"],
      ["<b>user1 (initiateur)</b> : x x x &quot;x&quot;</li>", "<b>user2</b> : x</li>",
       "<title>x x&#039;x x x x</title>", "<b>Topic d&#039;exemple</b>"]),
+    ("aq_rss_reporter", "AQ RSS reporter", AQ_RSS_PLAIN, [N, "Efgh", "Ijk", "Lmno", "Pq", "pas de"],
+     ["<b>user1 (initiateur)</b> : x x x &quot;x&quot;</li>", "] user2 : x x x</li>", "] user3 : (x x x)</li>"]),
 )
 
 
@@ -442,6 +446,18 @@ class AQTests(unittest.TestCase):
         self.assertTrue(A.verify_aq("\ufeff" + AQ_LIST))
         self.assertIn('nom="x', A.anonymize_aq_text("\ufeff" + AQ_LIST))
 
+    def test_a_plain_reporter_left_real_fails_the_independent_check(self):
+        reasons = {r for _l, _c, r in A.verify_aq(AQ_RSS_PLAIN)}
+        self.assertIn("AQ check: RSS item 1 reporter not aliased", reasons)
+        self.assertIn("AQ check: RSS item 1 comment not masked", reasons)
+        out = A.Anonymizer(A.Config()).anonymize(AQ_RSS_PLAIN)
+        self.assertEqual(A.verify_aq(out), [])
+        # A real name hidden before an alias, or a plain name with a colon, is neither an alias nor a shape the check knows.
+        for line in ("Efgh user2 : x", "Ef:gh : x", " : x"):
+            page = out.replace("user2 : x x x", line, 1)
+            with self.subTest(line=line):
+                self.assertTrue(A.verify_aq(page))
+
     def test_reporter_line_of_another_shape_fails_closed(self):
         page = AQ_RSS.replace("<b>Efgh</b> : idem</li>", "<b>Efgh</b> : <i>Ijkl</i> &lt;b&gt;</li>")
         out = A.Anonymizer(A.Config()).anonymize(page)
@@ -468,7 +484,8 @@ class CoverageTests(unittest.TestCase):
             "profile page title": "profile_page_title", "profile header": "profile_header",
             "profile pseudo": "profile_pseudo", "posts by pseudo path": "posts_by_pseudo_path",
             "MP to text": "mp_to_text", "contact list text": "contact_list_text",
-            "AQ initiator": "aq_initiator", "AQ RSS member": "aq_rss_member"}
+            "AQ initiator": "aq_initiator", "AQ RSS member": "aq_rss_member",
+            "AQ RSS reporter": "aq_rss_reporter"}
         self.assertEqual(sorted(d[0] for d in A.DISCOVER), sorted(covered))
         ids = {c[0] for c in CASES} | {c[0] for c in AQ_CASES}
         self.assertTrue(set(covered.values()) <= ids)

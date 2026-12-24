@@ -88,7 +88,9 @@ enum QualityAlertAQTestSupport {
         let host = AQScriptedHost(alerts: try capture(alerts), create: try capture(create))
         let transport = MockTransport { request async throws(NetworkError) -> HTTPResponse in try await host.handle(request) }
         let base = try #require(URL(string: "https://aq.super-h.fr"))
-        let client = AQClient(configuration: try AQConfiguration(baseURL: base), transport: transport)
+        let client = AQClient(
+            configuration: try AQConfiguration(baseURL: base), transport: transport, writeLimit: AQWriteLimit()
+        )
         let store = InMemorySettingsStore()
         if accepted { store.setRawValue(.bool(true), forKey: QualityAlertActionModel.noticeKey) }
         let services = QualityAlertServices(service: client, pseudo: pseudo, hostName: "aq.super-h.fr", settings: store)

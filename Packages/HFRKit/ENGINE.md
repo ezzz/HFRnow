@@ -9,6 +9,7 @@ versioned, how a version is cut, how the downstream takes it (a **backport**) an
 HFR β is the more advanced version (operator, 2026-12-21,
 [francoisgn/ios-app_swift_HFR#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097#issuecomment-7914207219)):
 a **backport** goes from HFR β to Super HFR+, a **forward-port** from Super HFR+ to HFR β.
+Licence rule for both: [ADR 0019](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/docs/adr/0019-engine-exchange-with-super-hfr.md), §Licence.
 
 ## Scope
 
@@ -58,7 +59,7 @@ brings back a declared deviation.
 |---|---|---|
 | Engine change | upstream first, always | a normal PR + an `Unreleased` line |
 | Release | upstream | PR `chore(hfrkit): release X.Y.Z`: `VERSION`, `engine.json`, the constant, `Unreleased` → `[X.Y.Z] - date`; then the operator tags |
-| Backport | downstream | one PR per tagged version, titled `[SwiftHFR] HFRKit X.Y.Z backport`: core only, declared deviations kept; `engine.json` `version` and `VERSION` move to `X.Y.Z`. No `App/` or local file, except the adaptation a MAJOR change forces for the app, the local modules and their tests to compile (e.g. a new enum case, a removed or renamed symbol, a changed signature), with the test of that adaptation, listed in the PR, with no other behaviour change |
+| Backport | downstream | one PR per tagged version, titled `[SwiftHFR] HFRKit X.Y.Z backport`: core only, declared deviations kept; `VERSION`, `engine.json` `version` and `HFRKitVersion.current` move to `X.Y.Z`, with the changelog and this file (its last section excepted). From outside the package it takes only the test support of a core capture, without which the downstream's checks fail (`tooling/fixtures/`: the `corpus.d` entry, the anonymizer rule and its test). No `App/` or local file, except the adaptation a MAJOR change forces for the app, the local modules and their tests to compile (e.g. a new enum case, a removed or renamed symbol, a changed signature), with the test of that adaptation, listed in the PR, with no other behaviour change |
 | Engine fix born downstream | downstream → upstream | an upstream issue `HFRKit: forward-port <subject>` with the link; the fix enters an upstream version, then comes back by backport. Never two different cores under one number |
 | Product removal downstream on a core path | downstream | a `deviations` line in the same PR |
 
@@ -74,12 +75,18 @@ brings back a declared deviation.
 
 ## Routine
 
+The upstream's agent does steps 1 to 3 (the tag is the operator's; what it posts on the downstream follows AGENTS.md §0);
+the backport itself is the downstream's, when that project wants it (operator, 2026-12-24). Nothing upstream waits for it.
+
 1. An engine PR upstream adds an `Unreleased` line (the check enforces it).
 2. When it is worth a version: the release PR, then the operator's tag.
 3. Fetch the downstream into the upstream clone
    (`git fetch https://github.com/ezzz/HFRnow.git dev-swift:refs/remotes/ezzz/dev-swift`), then
    `python3 scripts/hfrkit-drift.py report --upstream hfrkit-vX.Y.Z --downstream ezzz/dev-swift`.
-   - `drift` > 0: a backport PR downstream, or a forward-port issue upstream.
+   - The downstream claims an older version (`drift` is then that version's own diff): one issue there, `[SwiftHFR] HFRKit
+     X.Y.Z backport`, with the tag, the changelog section, the `App/` adaptation a MAJOR change forces and this report.
+     The downstream's agent takes it.
+   - The downstream claims `X.Y.Z` and `drift` > 0: a forward-port issue upstream, or a `deviations` line downstream.
    - Update both umbrella issues.
 4. A product removal downstream on the core: a `deviations` line, in the same PR.
 

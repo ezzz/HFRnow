@@ -194,6 +194,8 @@ final class QualityAlertActionModel {
             confirm(QualityAlertMessages.impossible)
         case .invalidReport(let problem):
             confirm(QualityAlertMessages.problem(problem))
+        case .tooSoon:
+            confirm(QualityAlertMessages.tooSoon)
         case .unconfirmed:
             // The POST may have been recorded and no answer is a refusal: read the topic's list before saying anything (LOT-055).
             switch await recorded(draft) {
@@ -268,6 +270,11 @@ enum QualityAlertMessages {
     static let additionNotRecorded =
         "Ajout non enregistré. Tu as peut-être déjà signalé ce message dans cette alerte : vérifie la liste avant de réessayer."
     static let unverified = "Alerte Qualitay non confirmée par le service. Vérifie la liste avant de réessayer."
+    /// Nothing sent (#1066): the device's write limit keeps it under the service's anti-flood ban, which blocks every user of the
+    /// same network address. No invitation to retry: the limit, not the member, decides when the next one may leave.
+    static let tooSoon =
+        "Rien n'a été envoyé : deux Alertes Qualitay au plus en une minute et demie depuis cet appareil, "
+            + "pour ne pas faire bloquer le service."
 
     /// The notice N1 (LOT-071 T3): the host and who runs it, what is sent, what becomes public, the operator's own records.
     static func notice(host: String) -> String {
