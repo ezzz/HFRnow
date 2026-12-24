@@ -81,13 +81,6 @@ extension View {
     /// row never reached the list, so the system's 20 pt side and 15 pt vertical insets drew, whatever the density).
     func densityRowInsets() -> some View { modifier(DensityRowInsets()) }
 
-    /// The system's inner margin, whatever « Mode compact » says (#2053). Only for the profile and the side bar, which #2056 rewrites: to
-    /// remove with their last call.
-    func densityRowMargin() -> some View { self }
-
-    /// As `densityRowMargin()`, for a section header.
-    func densityHeaderMargin() -> some View { self }
-
     /// Applies the type scale and « Mode compact » to every screen below (LOT-169): the default font, the row height of every list,
     /// and the environment values the Favoris lists, the rows and the reader read.
     func appTypography(_ scale: TextScale, density: ListDensity) -> some View {
