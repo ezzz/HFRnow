@@ -96,6 +96,7 @@ struct MessageListView: View {
         } message: {
             Text(model.actionFailure ?? "")
         }
+        .modifier(MessageRowActionAlerts(model: model))
     }
 
     /// Hands the rows' menus this list's page prompt (the page prompt opens on the row's current page). Not observed: the menus
@@ -121,7 +122,7 @@ struct MessageListView: View {
 }
 
 /// One conversation row with its menu (#1510): a view of values and stable references, equal while what it shows is the same
-/// (`.equatable()` at the call site). The menu is `TopicRowMenu`, a view built when it opens.
+/// (`.equatable()` at the call site). The menu is `MessageRowMenu`, a view built when it opens.
 struct MessageListRow: View {
     let thread: PrivateMessageThread
     let isUnread: Bool
@@ -136,10 +137,7 @@ struct MessageListRow: View {
         MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel, now: now)
             // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
             .contextMenu {
-                TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in
-                    model.open(thread, at: opening)
-                }, askPage: { [actions] topic in actions.askPage(topic) })
-                .menuItemsInLabelColor()
+                MessageRowMenu(thread: thread, model: model, actions: actions).menuItemsInLabelColor()
             }
     }
 }

@@ -160,7 +160,8 @@ final class RootModel {
                 { @Sendable (topic: Int, unread: UnreadThreadMark?) async in
                     await MPNotificationLedger.recordThread(topic, unread: unread, account: account)
                 }
-            }
+            },
+            threadActions: environment.threadActions
         )
     }
 

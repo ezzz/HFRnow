@@ -24,6 +24,10 @@ enum AlertTitles {
     static let quoteFailed = "Citation impossible"
     /// « Répondre » could not fetch the selected quotes (legacy's title, `MessagesView.swift:2992` @ 87fe0d1c, #1722).
     static let replyFailed = "Réponse impossible"
+    /// « Supprimer » on a conversation row: legacy's question (`MPListView.swift:713` @ 87fe0d1c, #676).
+    static let deleteConversationQuestion = "Supprimer ce MP ?"
+    /// « Marquer non lu » or « Supprimer » on a conversation row failed: legacy's title (`MPListView.swift:727` @ 87fe0d1c, #676).
+    static let messageActionFailed = "Action impossible"
     /// A favourite flag could not be removed (« Supprimer » on a favourites row).
     static let flagRemoveFailed = "Suppression du drapeau impossible"
     /// A super favourite could not be saved on the device (« Ajouter aux / Retirer des super favoris » on a category row, #869).
