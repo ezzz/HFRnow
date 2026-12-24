@@ -115,11 +115,6 @@
   "summary": "Favoris et drapeaux : l'ajout aux favoris, le retrait d'un drapeau et le retrait depuis la liste ne partent que si la session est confirmée juste avant. Avec une session expirée, l'app ne dit plus « Favori positionné avec succès » alors que rien n'a changé (HFR renvoie la même page de succès sans session)."
  },
  {
-  "id": 27,
-  "section": "UX",
-  "summary": "Réglages de contenu, liste blanche, super-favoris, smileys favoris de l'app et position de lecture fine suivent l'identifiant Apple (stockage clé-valeur iCloud, NSUbiquitousKeyValueStore)."
- },
- {
   "id": 28,
   "section": "T",
   "summary": "Chargement MPStorage : la liste noire locale est fusionnée avec celle du forum au lieu d'être remplacée ; une synchro ratée n'annule plus un ajout local."
@@ -612,11 +607,6 @@
  {
   "id": 1099,
   "section": "UX",
-  "summary": "Comptes : sous un compte confirmé par le forum, la date où sa session expire sans visite, et une explication (HFR garde un compte connecté 30 jours, prolongés chaque fois que l’app ouvre le forum avec ce compte) ; « Session expirée : reconnectez-vous »."
- },
- {
-  "id": 1099,
-  "section": "UX",
   "summary": "Multi-citation : chaque compte garde sa propre sélection ; changer de compte ne la perd plus et ne la passe jamais à l’autre compte."
  },
  {
@@ -638,11 +628,6 @@
   "id": 1129,
   "section": "UX",
   "summary": "Les boutons fermer, brouillons et envoyer du composer prennent le diamètre, la taille et la graisse des outils de la carte."
- },
- {
-  "id": 1142,
-  "section": "UX",
-  "summary": "« AQ » dans le menu d'un message : on peut plussoyer une AQ d'un autre membre (au lieu d'un refus), notice avant la première création."
  },
  {
   "id": 1202,
@@ -732,7 +717,7 @@
  {
   "id": 1427,
   "section": "T",
-  "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande désormais une nouvelle connexion pour afficher les profils », avec « Se reconnecter », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte."
+  "summary": "Profil d'un membre : sans le cookie md_id (posé à la seule connexion, pour 30 jours), HFR refuse les profils ; un compte qui ne l'a pas (importé de l'app d'origine, ou connexion de plus de 30 jours) n'envoie plus de requête et affiche « Le forum demande une nouvelle connexion pour afficher les profils », comme l'app d'origine depuis sa correction (#1349) qui demande de supprimer puis rajouter le compte."
  },
  {
   "id": 1470,

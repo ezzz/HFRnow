@@ -1072,7 +1072,7 @@
       "paths": [],
       "patterns": [
         {
-          "regex": "Expérimental|Noir OLED|Plus sombre|REDFACE 3D Big|Icon-RedFace3DBig|Réglage Vidéos|Vidéos intégrées|Intervalle de vérification|carte posée sur le clavier|curseur de 70 %|répond comme le forum par défaut|synchronisation iCloud des comptes",
+          "regex": "Expérimental|Noir OLED|Plus sombre|REDFACE 3D Big|Icon-RedFace3DBig|Réglage Vidéos|Vidéos intégrées|Intervalle de vérification|carte posée sur le clavier|curseur de 70 %|répond comme le forum par défaut|synchronisation iCloud des comptes|NSUbiquitousKeyValueStore|plussoyer|date où sa session expire|Se reconnecter",
           "files": [
             "App/SwiftHFR/Resources/changelog-v1.json"
           ]
