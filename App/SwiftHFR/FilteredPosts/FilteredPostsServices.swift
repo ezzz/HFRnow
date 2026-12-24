@@ -64,6 +64,31 @@ struct FilteredPostsServices: Sendable {
     }
 }
 
+extension FilteredPostsServices {
+    /// The batch of `topic` from `page`, normalized; `.success(nil)` when the calling task was cancelled. `progress` is called after each
+    /// page. The first run and « Résultats suivants » both read here.
+    func read(
+        topic: TopicID, title: String, page: Int, after message: Int?,
+        progress: @escaping @Sendable (FilteredPostsProgress) async -> Void = { _ in }
+    ) async -> Result<FilteredPostsResult?, FilteredPostsError> {
+        await prepare()
+        let criteria = self.criteria()
+        do throws(FilteredPostsError) {
+            // A cancellation nobody asked for is asked once more (#1191).
+            let batch = try await retryingUnrequestedCancellation(cancelledAs: .network(.cancelled)) {
+                () async throws(FilteredPostsError) -> FilteredPostsBatch in
+                try await source.batch(in: topic, from: page, after: message, criteria: criteria, progress: progress)
+            }
+            if Task.isCancelled { return .success(nil) }
+            return .success(try await FilteredPostsModel.result(of: batch, topic: topic, title: title, normalizer: normalizer))
+        } catch {
+            // A cancelled run is not an error to show; a cancellation nobody asked for that came twice is (#1191).
+            if case .network(.cancelled) = error, Task.isCancelled { return .success(nil) }
+            return .failure(error)
+        }
+    }
+}
+
 /// A source with no forum behind it.
 struct UnavailableFilteredPostsSource: FilteredPostsSource {
     func batch(

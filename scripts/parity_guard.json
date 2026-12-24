@@ -1148,6 +1148,22 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2031,
+      "reason": "the filtered posts as a read-only sheet with its own view and menus (legacy @ 87fe0d1c opens the topic's reader in a filter mode, `Favorites.swift:1012-1036, 879-898`)",
+      "paths": [
+        "App/SwiftHFR/FilteredPosts/FilteredPostsView.swift",
+        "App/SwiftHFR/FilteredPosts/FilteredPostsMenuModel.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bFilteredPostsView\\b|\\bFilteredPostsMenuModel\\b|\\bNextBatchBar\\b",
+          "files": [
+            "App/SwiftHFR/*"
+          ]
+        }
+      ]
     }
   ]
 }

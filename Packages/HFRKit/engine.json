@@ -178,6 +178,24 @@
       "kind": "added",
       "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
       "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRClient/FilteredPosts/FilteredPost.swift",
+      "kind": "modified",
+      "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Sources/HFRClient/FilteredPosts/FilteredPostsFlow.swift",
+      "kind": "modified",
+      "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Tests/HFRClientTests/FilteredPosts/FilteredPostsFlowTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
+      "ref": "ezzz/HFRnow#2031"
     }
   ]
 }

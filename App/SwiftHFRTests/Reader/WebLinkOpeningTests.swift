@@ -94,22 +94,19 @@ struct WebLinkOpeningSourceTests {
         }
     }
 
-    /// #2029: « Link » shares, in the reader and in the filtered posts, through one share sheet; neither copies.
+    /// #2029: « Link » shares, through one share sheet, and copies nothing. The filtered posts are the reader too (#2031).
     @Test func linkGoesThroughTheOneShareSheet() throws {
         let owners = try sources().filter { $0.text.contains("UIActivityViewController(") }.map(\.path)
         #expect(owners == ["Reader/ReaderWebController+Share.swift"], "a second share sheet: \(owners)")
-        for path in ["Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift"] {
-            let text = try #require(sources().first { $0.path == path }).text
-            #expect(text.contains("controller?.share($0)"), "\(path) does not share the link")
-            #expect(!text.contains("LinkClipboard.copy"), "\(path) copies a link")
-        }
+        let reader = try #require(sources().first { $0.path == "Reader/TopicReaderView.swift" }).text
+        #expect(reader.contains("controller?.share($0)"), "the reader does not share the link")
+        #expect(!reader.contains("LinkClipboard.copy"), "the reader copies a link")
     }
 
-    /// #1534: the filtered-posts page hosts the reader's web view through the one owner of the bars' insets.
-    @Test func theFilteredPostsPageHostsItsWebViewUnderTheBars() throws {
-        let text = try #require(sources().first { $0.path == "FilteredPosts/FilteredPostsView.swift" }).text
-        #expect(text.contains("ReaderUnderBars {"))
-        #expect(text.contains("obscured: obscured"))
+    /// #2031: the filtered posts have no page of their own: no second host of the reader's web view.
+    @Test func onlyTheReaderHostsTheWebView() throws {
+        let owners = try sources().filter { $0.text.contains("ReaderWebView(") }.map(\.path).sorted()
+        #expect(owners == ["Reader/TopicReaderView.swift"], "a second page of messages: \(owners)")
     }
 }
 

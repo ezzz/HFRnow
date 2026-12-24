@@ -119,7 +119,7 @@ struct TopicListRowMenu: View {
             Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
         }
         TopicFlagButtons(model: model).menu(topic)
-        if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isBusy) {
+        if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isRunning) {
             Divider()
             Button { filtering.start(opening: topic) } label: {
                 Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease.circle")

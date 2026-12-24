@@ -2,7 +2,7 @@ import UIKit
 
 // Port of HFRswift/Swift/MessagesView.swift (`presentShareSheet(for:in:)` and `closestViewController(from:)`, :2455-2475, :2668-2677)
 // @ 87fe0d1c. Differences: none.
-/// « Link » of the message menu: the system's share sheet with the message's permalink, in the reader and in the filtered posts
+/// « Link » of the message menu: the system's share sheet with the message's permalink, in the reader and so in the filtered posts
 /// (#2029). UIKit's controller, not `ShareLink`: only it leaves AirDrop out, as legacy.
 enum MessageLinkShare {
     /// What is shared: the address as text, as legacy.

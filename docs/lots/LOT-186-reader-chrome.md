@@ -74,7 +74,7 @@ End of the page (#820, #932; legacy `shouldShowBottomRefreshButton` and `shouldP
 ## Edge cases
 - No page yet (loading, first failure): no bottom bar; the full-screen states (`overlay`) keep the safe area.
 - A single page: ‹ › disabled, the menu disabled.
-- `FilteredPostsView` (LOT-185's file) reuses `ReaderWebView` without insets: its web view stays inside the safe area, so `.never` with zero insets changes nothing there.
+- The filtered posts are the reader itself (#2031): the same insets.
 - Dynamic Type XL on a narrow iPhone: the page menu (automatic priority) goes to the overflow menu before ‹ › and "Répondre".
 - Contrast of the tinted message headers (`reader.css:58-59, 113-121`) under the glass bars: not changed; checked on the Mac (below). The CSS changes only if that check fails.
 

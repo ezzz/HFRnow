@@ -46,7 +46,7 @@ public struct FilteredPostsFlow: Sendable {
         // `forum2.php` redirects each page would cost (#1504, #1394). The first page has no served page yet.
         var served: URL?
         while true {
-            let blocks: [MessageBlock]
+            let blocks: [ReadBlock]
             let maxPage: Int
             switch try await read(page, of: topic, servedAt: served) {
             case .pastEnd(let lastPage):
@@ -70,10 +70,10 @@ public struct FilteredPostsFlow: Sendable {
 
     /// The messages of `page` that `criteria` keeps, the continuation block and the messages up to `after` left out.
     private static func kept(
-        _ blocks: [MessageBlock], page: Int, after message: Int?, criteria: FilteredPostsCriteria
+        _ blocks: [ReadBlock], page: Int, after message: Int?, criteria: FilteredPostsCriteria
     ) throws(FilteredPostsError) -> [FilteredPost] {
         var kept: [FilteredPost] = []
-        for block in blocks where !block.isContinuation && block.numreponse > (message ?? 0) {
+        for (block, actions) in blocks where !block.isContinuation && block.numreponse > (message ?? 0) {
             let quotes: [MessageQuote]
             // A quote is a `table`: content without one has none, and is not parsed again (#1497; `ReaderMessage.quotes(of:)`).
             if block.contentHTML.range(of: "<table", options: .caseInsensitive) == nil {
@@ -85,14 +85,19 @@ public struct FilteredPostsFlow: Sendable {
                     throw .page(error)
                 }
             }
-            if criteria.keeps(block, quotes: quotes) { kept.append(FilteredPost(page: page, block: block, quotes: quotes)) }
+            if criteria.keeps(block, quotes: quotes) {
+                kept.append(FilteredPost(page: page, block: block, quotes: quotes, actions: actions))
+            }
         }
         return kept
     }
 
+    /// A message block of a page and the links of its toolbar.
+    private typealias ReadBlock = (block: MessageBlock, actions: MessageActions)
+
     /// What one fetch gave: the page's blocks and the topic's last page, or HFR's last page served instead of `page`.
     private enum PageRead {
-        case page(blocks: [MessageBlock], maxPage: Int, servedAt: URL)
+        case page(blocks: [ReadBlock], maxPage: Int, servedAt: URL)
         case pastEnd(lastPage: Int)
     }
 
@@ -107,14 +112,13 @@ public struct FilteredPostsFlow: Sendable {
         guard let location = fetched.location, location.topic == topic.topic else { throw .unexpectedPage }
         guard location.page == page else { return .pastEnd(lastPage: location.page) }
         let html = fetched.page.text
-        let blocks: [MessageBlock]
+        let blocks: [ReadBlock]
         let metadata: TopicPageMetadata
         do {
-            // One document for both reads, and no toolbar or poll (#1497).
-            let parsed = try TopicPageParser.parse(
-                html: html, pageURL: fetched.page.finalURL.absoluteString, readsActions: false, readsPoll: false
-            )
-            blocks = parsed.blocks
+            // One document for every read, and no poll (#1497).
+            let parsed = try TopicPageParser.parse(html: html, pageURL: fetched.page.finalURL.absoluteString, readsPoll: false)
+            // One action set per block, in the blocks' order (LOT-031).
+            blocks = Array(zip(parsed.blocks, parsed.actions)).map { (block: $0, actions: $1) }
             metadata = parsed.metadata
         } catch {
             throw .page(error)

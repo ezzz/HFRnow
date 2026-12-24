@@ -10,7 +10,7 @@ import UIKit
 import WebKit
 
 /// #1701: going back from the reader « Voir dans le sujet non filtré » opened finds the filtered posts as they were left: the same
-/// document, at the same place. The real view in a navigation stack, as its sheet builds it.
+/// document, at the same place. The real reader in a navigation stack, as a collapsed split pushes it.
 @MainActor
 @Suite(.serialized)
 struct FilteredPostsReturnHostedTests: ReaderWebTesting {
@@ -36,14 +36,16 @@ struct FilteredPostsReturnHostedTests: ReaderWebTesting {
 
     @Test func goingBackFromTheTopicKeepsThePageAndItsPosition() async throws {
         let source = FakeFilteredSource { _, _, _ in filteredBatch(start: 1, end: 1) }
-        let model = FilteredPostsModel(
-            services: FilteredPostsServices(source: source, criteria: { FilteredPostsCriteria() }, normalizer: TallNormalizer()),
-            topicPages: FakeTopicPages()
+        let run = FilteredPostsModel(
+            services: FilteredPostsServices(source: source, criteria: { FilteredPostsCriteria() }, normalizer: TallNormalizer())
         )
-        model.start(topic: readerTopic, title: "Sujet", page: 1, after: nil)
-        await model.settle()
-        let link = try #require(model.result?.page.messages.last?.unfilteredLink)
-        let root = ThemedNavigationStack { FilteredPostsView(model: model, services: filteredPostsReaderServices()) }
+        let opened = OpenedFilters(run)
+        run.start(topic: readerTopic, title: "Sujet", page: 1, after: nil)
+        await run.settle()
+        let model = filteredReader(try #require(opened.filters.last))
+        let link = try #require(opened.result?.page.messages.last?.unfilteredLink)
+        let target = try #require(ReaderTarget(link: link.url.absoluteString))
+        let root = ThemedNavigationStack { TopicReaderView(model: model, services: filteredPostsReaderServices()) }
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
@@ -60,7 +62,8 @@ struct FilteredPostsReturnHostedTests: ReaderWebTesting {
         web.scrollView.contentOffset.y = 900
         #expect(await until { abs(web.scrollView.contentOffset.y - 900) < 1 })
 
-        #expect(model.follow(link: link.url))
+        model.follow(target)
+        #expect(model.linkedReader != nil)
         #expect(await until { web.window == nil }, "the reader never covered the filtered posts")
         model.closeLinkedReader()
         #expect(await until { web.window != nil }, "the filtered posts never came back")

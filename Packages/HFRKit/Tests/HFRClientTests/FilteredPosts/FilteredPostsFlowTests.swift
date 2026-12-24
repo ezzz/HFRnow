@@ -92,6 +92,17 @@ struct FilteredPostsFlowTests {
         #expect(outcome.progress == [FilteredPostsProgress(page: 2201, maxPage: 2201, resultCount: blocks.count - 1)])
     }
 
+    @Test("Each kept message carries the links a visitor's page gives it: the author's profile, never an edit or an alert link")
+    func visitorLinks() async throws {
+        let outcome = await Self.run([try Self.served("R20")], from: 1, criteria: try Self.everyone("R20"))
+        let batch = try #require(outcome.batch)
+        let page = try Capture.page("R20-topic-p1-anon")
+        let expected = try TopicPageParser.parse(html: page, pageURL: "https://forum.hardware.fr/forum2.php").actions
+        #expect(batch.posts.map(\.actions) == expected)
+        #expect(batch.posts.contains { $0.actions.profileURL != nil })
+        #expect(batch.posts.allSatisfy { $0.actions.editURL == nil && $0.actions.alertURL == nil && $0.actions.quoteSelection == nil })
+    }
+
     @Test("A page that brings the batch to 40 messages ends it; the next batch starts on the next page")
     func fullBatch() async throws {
         let outcome = await Self.run([try Self.served("R20")], from: 1, criteria: try Self.everyone("R20"))

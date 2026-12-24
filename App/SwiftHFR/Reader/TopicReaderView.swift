@@ -91,11 +91,17 @@ struct TopicReaderView: View {
         .modifier(ReaderQualityAlertFlow(alerts: qualityAlerts))
         .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search, open: openSearch))
         .modifier(ReaderPollFlow(model: model, composer: composer))
+        .modifier(ReaderPostFilterAlert(filter: model.postFilter))
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
         .toolbar {
-            ReaderTitleToolbar(depth: model.depth, title: model.title, page: model.page, isLoading: model.isContentLoading)
+            ReaderTitleToolbar(
+                depth: model.depth, title: model.title,
+                subtitle: ReaderTitleLine.subtitle(page: model.page, filtered: model.postFilter?.result), isLoading: model.isContentLoading)
             ReaderPageControls(buttons: pageButtons)
-            ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
+            // None in the filter mode: a refresh would read a page of the topic over the filtered posts.
+            if model.postFilter == nil {
+                ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
+            }
             overflowToolbar
         }
         .coverScreenBottomBackButton(on: .reader) // `MessagesView.swift:5696` @ 87fe0d1c, GAP-713

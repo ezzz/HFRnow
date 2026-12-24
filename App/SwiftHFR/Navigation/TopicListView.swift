@@ -80,7 +80,10 @@ struct TopicListView: View {
             .listLookRows()
         }
         // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
-        .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
+        .onChange(of: selection) { _, opened in
+            // Not for its filtered posts: they are read without the account, so HFR still has the topic unread (#2031).
+            if let opened, !(filtering?.isShowing(opened.id) ?? false) { model.markOpened(opened) }
+        }
         .listLook(legacyPalette: true) // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
@@ -193,7 +196,8 @@ struct TopicListView: View {
                 .listLookRow(isSelected: state.isSelected)
                 // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
                 .densityRowInsets()
-                .reselectOnTap(topic, in: $selection) // A re-tap of the open topic closes the Duo's list column (#1852).
+                // A re-tap of the open topic closes the Duo's list column (#1852) and leaves its filtered posts (#2031).
+                .reselectOnTap(topic, in: $selection) { filtering?.onRowTap(topic) }
                 .tag(topic)
         }
     }

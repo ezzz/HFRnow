@@ -87,8 +87,8 @@ struct RootNavigationView: View {
         .onChange(of: model.appIconBadge, initial: true) { _, badge in setBadge(badge) }
         // A new session rebuilds the root: a filter run of the discarded one would keep reading pages with no control.
         .onDisappear {
-            model.categories.filtering.cancel()
-            model.favorites.filtering.cancel()
+            model.categories.cancelFiltering()
+            model.favorites.cancelFiltering()
         }
     }
 

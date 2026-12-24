@@ -16,6 +16,15 @@ struct ReaderTitleLineTests {
         #expect(ReaderTitleLine.subtitle(page: page(1, of: 1)) == "1 / 1")
     }
 
+    /// #2031: in the filter mode the line is the batch's, whatever the page on screen (`MessagesView.swift:3462-3464`).
+    @Test func theFilterModeHasTheBatchsLine() {
+        let batch = FilteredPostsResult(
+            topic: readerTopic, page: page(5, of: 9), startPage: 3, endPage: 5, maxPage: 9, isFinished: false
+        )
+        #expect(ReaderTitleLine.subtitle(page: page(1, of: 9), filtered: batch) == batch.subtitle)
+        #expect(batch.subtitle == "0 post | 3 à 5")
+    }
+
     @Test func aPageNotLoadedYetCarriesNoLine() {
         #expect(ReaderTitleLine.subtitle(page: nil) == nil)
     }

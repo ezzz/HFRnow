@@ -44,8 +44,8 @@ final class NavigationModel {
     /// `selectedTopic` itself cannot tell. The Duo's portrait split closes its list column on each (legacy `selectTopic`,
     /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
     private(set) var selectionCount = 0
-    /// The post filter (LOT-114), started from a favourite or the reader menu; one per navigation, so a run survives a
-    /// change of column.
+    /// The post filter's first run (LOT-114), started from a favourite; one per navigation, so it survives a change of column. Its batch
+    /// opens as the row's reader (`openFiltered`, #2031).
     let filtering: FilteredPostsModel
 
     private let dataSource: any ForumDataSource
@@ -75,13 +75,16 @@ final class NavigationModel {
         self.superFavorites = superFavorites ?? favorites
         self.topicFilter = topicFilter
         self.flagActions = flagActions
-        filtering = FilteredPostsModel(services: filteredPosts, topicPages: topicPages, renderOptions: renderOptions)
+        filtering = FilteredPostsModel(services: filteredPosts)
         self.dataSource = dataSource
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
         self.sessionIsLoggedIn = sessionIsLoggedIn
         self.forums = forums ?? ForumListModel(dataSource: dataSource)
         // `didSet` does not run in `init`; no topic is chosen yet anyway.
         selectedSource = startupSource
+        filtering.onResult = { [weak self] topic, filter in self?.openFiltered(topic, filter) }
+        filtering.isShowing = { [weak self] id in self?.readerSlot.showsFilter(id: id) ?? false }
+        filtering.onRowTap = { [weak self] topic in self?.leaveFilter(of: topic) }
     }
 
     /// Whether the account is signed in: what the last forum list says, else what the session says (a list opened before the
@@ -190,6 +193,27 @@ final class NavigationModel {
     /// iPhone Duo carries the root reader only (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
         readerSlot.closeLinkedReaders()
+    }
+
+    /// Opens the batch `filter` holds as the reader of `topic`: in the detail column, or pushed over the list where the split is
+    /// collapsed, as a row's tap (legacy `onSelectTopic` and `navigateToFavoritePostFilter`, `Favorites.swift:1012-1036, 879-898`
+    /// @ 87fe0d1c, #2031).
+    private func openFiltered(_ topic: TopicSummary, _ filter: ReaderPostFilter) {
+        readerSlot.open(id: topic.id, title: topic.title, filter: filter)
+        selectedTopic = topic
+    }
+
+    /// A tap on the row whose filtered posts are on screen opens the topic itself: the selection does not change, so the tap says it.
+    private func leaveFilter(of topic: TopicSummary) {
+        guard selectedTopic?.id == topic.id, readerSlot.showsFilter(id: topic.id), let opening = defaultOpening(of: topic) else { return }
+        (openedCategory ?? selectedSource).flatMap { topicLists[$0] }?.markOpened(topic)
+        open(topic, at: opening)
+    }
+
+    /// Stops every filter run of this navigation: a new session replaces it.
+    func cancelFiltering() {
+        filtering.cancel()
+        readerSlot.cancelFilter()
     }
 
     /// Opens `topic` at `opening` (a row menu's "Première page", "Dernière page"…, LOT-125): a new reader, even for the topic

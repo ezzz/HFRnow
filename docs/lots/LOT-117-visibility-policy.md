@@ -37,7 +37,7 @@ Code in `Reader/VisibilityPolicy.swift`, `TopicHTMLBuilder`, `reader.css`, `read
 - **Private messages**: the same highlights as on the forum, own ones (`me`, `quote-me`) included: legacy never reads its `isMP:` argument (#2030).
 - **Message header and avatar** (legacy `.ios7 .message.me .header`, `.message.whitelist .header`, `.left2`): own and allowlisted messages get the 2 px bar and the tint on the header as on the content (love at 40 % modern, 100 % classic) and a coloured avatar ring.
 - **Alert**: a blocked message keeps its `⋯` menu inside the disclosure, so "Alerter" is reachable once the message is opened, but the alert handler itself is not wired yet: that is LOT-135 (#225, moderator alert screen). Until it lands the menu offers no alert whatever the author.
-- **Where**: the topic reader, the private message reader and the filtered posts view all build their document with the same builder and options.
+- **Where**: the topic reader, the private message reader and the reader's filter mode all build their document with the same builder and options.
 
 ## Edge cases
 - Own message that is on the account's own blocklist: shown, highlighted (legacy also drew the collapsed header above a `me` message, `LinkItem.m:282`; here the author's own message is never collapsed).

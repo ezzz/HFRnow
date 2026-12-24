@@ -61,8 +61,11 @@ extension TopicReaderModel {
         let isFirst = page.currentPage == 1 && !page.messages[..<index].contains { !$0.isContinuation }
         return MessageMenuContext(
             numreponse: post, author: message.author, actions: message.actions,
-            permalinkURL: Self.permalink(of: post, on: page), topic: page.topicID ?? shownTopic, isFirstPostOfTopic: isFirst,
+            // A filtered post is linked to the page it was read on, not to the batch.
+            permalinkURL: message.unfilteredLink?.url ?? Self.permalink(of: post, on: page), topic: page.topicID ?? shownTopic,
+            isFirstPostOfTopic: isFirst,
             isQuoteSelectionEnabled: message.actions.quoteSelection.map { quoteSelected.contains($0.numreponse) } ?? false,
+            isByOwnPseudo: message.unfilteredLink != nil && renderOptions().visibility.post(by: message.author) == .own,
             avatarURL: message.avatarURL
         )
     }

@@ -45,12 +45,13 @@ enum TitleSpinner: Equatable {
 struct ReaderTitleToolbar: ToolbarContent {
     let depth: Int
     let title: String
-    let page: ReaderPage?
+    /// The line under the title (`ReaderTitleLine`).
+    let subtitle: String?
     let isLoading: Bool
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            BarTitle(title: title, subtitle: ReaderTitleLine.subtitle(page: page), depth: depth, spinner: isLoading ? .spinning : .idle)
+            BarTitle(title: title, subtitle: subtitle, depth: depth, spinner: isLoading ? .spinning : .idle)
         }
         .sharedBackgroundVisibility(.hidden)
     }
@@ -59,8 +60,10 @@ struct ReaderTitleToolbar: ToolbarContent {
 /// The reader title's page line.
 enum ReaderTitleLine {
     /// Legacy's « x / y » under the title (`toolbarSubtitleText`, `MessagesView.swift:3461-3472` @ 87fe0d1c), a single page
-    /// included; nil before the first page.
-    static func subtitle(page: ReaderPage?) -> String? {
+    /// included; nil before the first page. In the filter mode, « N posts | 3 à 5 » whatever the page on screen, as legacy
+    /// (`favoritePostFilterResult.subtitle`, `:3462-3464`).
+    static func subtitle(page: ReaderPage?, filtered: FilteredPostsResult? = nil) -> String? {
+        if let filtered { return filtered.subtitle }
         guard let page else { return nil }
         return "\(page.currentPage) / \(max(page.maxPage, page.currentPage, 1))"
     }
