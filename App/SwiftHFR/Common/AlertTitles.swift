@@ -32,14 +32,12 @@ enum AlertTitles {
     static let flagRemoveFailed = "Suppression du drapeau impossible"
     /// A super favourite could not be saved on the device (« Ajouter aux / Retirer des super favoris » on a category row, #869).
     static let superFavoriteSaveFailed = "Enregistrement du super favori impossible"
-    /// The first blocklist write of an account that never chose: sync it with MPStorage?
-    static let blocklistSyncQuestion = "Synchroniser la liste noire ?"
-    /// The first bookmark of an account that never chose: switch MPStorage on?
-    static let mpStorageQuestion = "Activer le stockage MP ?"
-    /// The storage message cannot be read and the storage went off: legacy's title (`MPStorage.m:889` @ 87fe0d1c, #1717).
-    static let mpStorageUnreadable = "Oups !"
-    /// « Non » to the MPStorage creation question: confirm going on without it?
-    static let mpStorageRefusalQuestion = "Continuer sans stockage MP ?"
+    /// The question that creates the storage message: legacy's title (`MPStorage.m:91` @ 87fe0d1c, #2035).
+    static let mpStorageCreation = "Stockage MP"
+    /// The storage went off, its message unreadable or not created: legacy's title (`MPStorage.m:763, 889` @ 87fe0d1c, #1717, #2035).
+    static let mpStorageOff = "Oups !"
+    /// The storage could not be switched on: legacy's title (`AppSettingsView.swift:629` @ 87fe0d1c, #2035).
+    static let mpStorageSwitchFailed = "Erreur"
     /// The first image upload: send images to the host?
     static let imageHostQuestion = "Envoyer les images à l’hébergeur ?"
     /// « Voir les résultats » of a poll not voted yet: go on, knowing it forfeits the vote (`PollView.swift:167` @ 87fe0d1c, #684)?

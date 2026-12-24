@@ -1206,6 +1206,36 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2035,
+      "reason": "one MP storage switch for the app, legacy's question and an ordinary storage thread (operator, 2026-12-24; legacy @ 87fe0d1c): `mpstorage_active`, off by default, nothing turns it on by itself (AppSettingsView.swift:112, 233-256); the creation question is OK / Annuler, and Annuler turns the storage off (MPStorage.m:81-145), with no second confirmation, no question at a first write and no state per account; the MP list has no filter (MPListView.swift)",
+      "paths": [
+        "App/SwiftHFR/MPStorage/MPStorageCreationChoice.swift",
+        "App/SwiftHFR/MPStorage/MPStorageCreationQuestionView.swift",
+        "App/SwiftHFR/MPStorage/BlocklistSyncQuestions.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(MPStorageCreationChoice|MPStorageCreationQuestionView|BlocklistSyncQuestions|WriteConsent|asksConsent|pendingConsent|hidingStorageThread|locatedStoragePost)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "pour ce compte\"|Pas encore choisi pour ce compte|Ne pas créer|Continuer sans stockage MP",
+          "files": [
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFR/Common/*.swift"
+          ]
+        },
+        {
+          "regex": "active d'elle-même quand le compte|présélectionne « Oui »|n'a pas encore choisi le stockage MP",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
     }
   ]
 }

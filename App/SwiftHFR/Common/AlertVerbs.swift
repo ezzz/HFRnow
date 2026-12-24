@@ -9,8 +9,6 @@ enum AlertVerbs {
     static let deleteConversation = "Supprimer"
     /// « Alerter les modérateurs par email ? ».
     static let prepareModeratorMail = "Préparer l’email"
-    /// « Sans stockage MP » (destructive): no MP storage is created.
-    static let skipMPStorage = "Ne pas créer"
     /// « Déconnecter le compte courant ? » (destructive, #430).
     static let logOut = "Déconnecter"
     /// « Voir les résultats ? » (destructive, #684): the vote is given up.

@@ -1,12 +1,13 @@
 import Foundation
 
-/// Whether MPStorage sync runs for one HFR account (ADR 0013 §7): replaces the legacy app-wide `mpstorage_active`.
+/// What one HFR account had chosen in an earlier build (ADR 0013 §7): read once for the app's one switch, legacy's `mpstorage_active`
+/// (`MPStorageSwitch`, #2035).
 public enum MPStorageSyncState: String, Sendable, Hashable, Codable, CaseIterable {
-    /// No choice yet (the default): the app looks for a storage thread, and asks at the first write when there is none.
+    /// No choice yet (the default).
     case unasked
     /// Sync runs: found a thread, or the member switched it on. Named as ADR 0013 §7 and stored as is in iCloud.
     case on // swiftlint:disable:this identifier_name - the ADR's name; a raw-value alias would read worse at every call site
-    /// The member answered no to the creation question; Réglages can switch it on later.
+    /// The member answered no to the creation question.
     case declined
     /// The member switched it off in Réglages.
     case off
@@ -24,8 +25,8 @@ public enum MPStorageFunction: String, Sendable, Hashable, CaseIterable {
 }
 
 /// The per-account record `mpstorage.<account key>` = `{state, decidedAt}` (ADR 0013 §7), plus `disabled` (#859), the names of
-/// the functions an earlier build let a member switch off. No build reads it any more (legacy's single switch governs every
-/// function, #1727): it is decoded and written back unchanged, so a state change never erases what an earlier build stored.
+/// the functions an earlier build let a member switch off, which nothing reads any more (legacy's single switch governs every
+/// function, #1727).
 public struct MPStorageSyncRecord: Sendable, Hashable, Codable {
     /// The account's state.
     public var state: MPStorageSyncState

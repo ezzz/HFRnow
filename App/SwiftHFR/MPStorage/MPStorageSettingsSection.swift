@@ -1,19 +1,21 @@
 import HFRStorage
 import SwiftUI
 
-// Port of HFRswift/Swift/AppSettingsView.swift (mpStorageSection) @ 87fe0d1c. Differences: the current account's state in
-// words, the creation question asked here when switching on (GAP-181, ADR 0013 §7), "Dernier accès" persisted. The single
-// `mpstorage_active` switch is legacy's.
-/// The "Stockage MP" section of Réglages (LOT-130). `model` is the current account's; nil when logged out.
+// Port of HFRswift/Swift/AppSettingsView.swift (mpStorageSection, `:533-545`; handleMPStorageToggle and reloadMPStorage, `:233-270`; the
+// « Erreur » alert, `:629-633`) @ 87fe0d1c: one switch for the app (GAP-181, #2035). Differences: "Dernier accès" is persisted, and a
+// failed sync says why under the switch.
+/// The "Stockage MP" section of Réglages (LOT-130). `model` is the current account's; nil when logged out, where the switch of
+/// `settings` can only go off.
 struct MPStorageSettingsSection: View {
     let model: MPStorageSyncModel?
+    let settings: any SettingsStore
 
     var body: some View {
         ThemedSection("Stockage MP") {
             if let model {
                 MPStorageSettingsRows(model: model)
             } else {
-                Text("Connectez-vous pour utiliser le stockage MP.").foregroundStyle(.secondary)
+                MPStorageLoggedOutRows(appSwitch: MPStorageSwitch(settings: settings))
             }
         }
     }
@@ -21,20 +23,13 @@ struct MPStorageSettingsSection: View {
 
 /// The rows of a logged-in account.
 struct MPStorageSettingsRows: View {
-    let model: MPStorageSyncModel
+    @Bindable var model: MPStorageSyncModel
 
     var body: some View {
-        Toggle(isOn: Binding(get: { model.isOn }, set: { enabled in Task { await model.setEnabled(enabled) } })) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Activer le stockage MP")
-                Text(Self.stateText(model.record?.state)).scaledFont(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .disabled(model.status == .working)
-        .task { await model.start() }
-        // The creation question: « Oui » selected, a « Non » confirmed first (#1014). A first blocklist write asks from the root
-        // (LOT-131, `BlocklistSyncQuestions`).
-        .mpStorageCreationQuestion(model, prompt: .settings)
+        Toggle("Activer le stockage MP", isOn: Binding(get: { model.isOn }, set: { enabled in Task { await model.setEnabled(enabled) } }))
+            .disabled(model.status == .working)
+            .task { await model.start() }
+            .mpStorageErrorAlert($model.switchError)
         if model.isOn {
             LabeledContent("Dernier accès", value: Self.lastSyncText(model.lastSync))
             Button("Resynchroniser MP storage") { Task { await model.resync() } }
@@ -50,39 +45,51 @@ struct MPStorageSettingsRows: View {
         }
     }
 
-    /// The account's state in words.
-    static func stateText(_ state: MPStorageSyncState?) -> String {
-        switch state {
-        case .on?: "Activé pour ce compte"
-        case .off?: "Désactivé pour ce compte"
-        case .declined?: "Refusé pour ce compte"
-        case .unasked?: "Pas encore choisi pour ce compte"
-        case nil: "État enregistré illisible"
-        }
-    }
-
     /// "Dernier accès": the date of the last successful sync on this device, or "Jamais".
     static func lastSyncText(_ date: Date?) -> String {
         date?.formatted(date: .abbreviated, time: .shortened) ?? "Jamais"
     }
 }
 
-/// The words of the MP storage functions, for what a refusal of the storage loses.
-enum MPStorageFunctionInfo {
-    /// A function's name: the one a member knows it by.
-    static func title(_ function: MPStorageFunction) -> String {
-        switch function {
-        case .ignoreList: "Liste noire partagée"
-        case .bookmarks: "Favoris de messages"
-        case .mpFlags: "Position des MP multiples (⚑)"
-        }
+/// The rows logged out: switching on, or syncing again, asks for an account.
+private struct MPStorageLoggedOutRows: View {
+    let appSwitch: MPStorageSwitch
+    @State private var isOn: Bool
+    @State private var error: String?
+
+    init(appSwitch: MPStorageSwitch) {
+        self.appSwitch = appSwitch
+        _isOn = State(initialValue: appSwitch.isOn)
     }
 
-    /// What the confirmation of a « Non » to the creation question says (operator, 2026-11-17, #1014): every function that
-    /// needs the storage message, and that nothing is deleted.
-    static var refusalMessage: String {
-        "Sans le stockage MP, vous perdez :\n"
-            + MPStorageFunction.allCases.map { "• \(title($0))" }.joined(separator: "\n")
-            + "\nRien n'est supprimé du forum. Vous pourrez l'activer plus tard dans Réglages › Stockage MP."
+    var body: some View {
+        Toggle("Activer le stockage MP", isOn: Binding(get: { isOn }, set: { enabled in
+            if enabled {
+                error = MPStorageSyncModel.loginRequired
+            } else {
+                appSwitch.set(false)
+                isOn = false
+            }
+        }))
+        .mpStorageErrorAlert($error)
+        if isOn {
+            LabeledContent("Dernier accès", value: MPStorageSettingsRows.lastSyncText(nil))
+            Button("Resynchroniser MP storage") { error = "Connectez-vous pour relancer le MP storage." }
+        }
+    }
+}
+
+private extension View {
+    /// Legacy's « Erreur » alert over Réglages, with `message`.
+    func mpStorageErrorAlert(_ message: Binding<String?>) -> some View {
+        alert(
+            AlertTitles.mpStorageSwitchFailed,
+            isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } }),
+            presenting: message.wrappedValue
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text($0)
+        }
     }
 }

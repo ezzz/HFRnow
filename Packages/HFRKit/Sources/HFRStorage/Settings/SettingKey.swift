@@ -124,7 +124,7 @@ public enum SettingKey {
 
     // MARK: Private messages storage
 
-    /// `mpstorage_active`: MPStorage synchronisation switch (off by default).
+    /// `mpstorage_active`: the app's one MPStorage switch, off by default (`MPStorageSwitch`, #2035).
     public static let mpStorageActive = Setting.bool("mpstorage_active", default: false)
     /// `mpstorage_last_rw`: time of the last synchronisation; legacy `-` reads as nil. Legacy never persisted it (E §7.1).
     public static let mpStorageLastSync = Setting<Date?>(

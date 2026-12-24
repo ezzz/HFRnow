@@ -318,6 +318,7 @@ final class RootModel {
         }
         if badge != privateMessageBadgeEnabled { privateMessageBadgeEnabled = badge }
         if minimize != minimizesTabBarOnScroll { minimizesTabBarOnScroll = minimize }
+        mpStorage?.reloadSwitch() // turned in another window: one switch for the app
     }
 
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`

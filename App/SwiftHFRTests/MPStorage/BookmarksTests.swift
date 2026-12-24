@@ -127,7 +127,7 @@ struct BookmarksModelTests {
         let model = BookmarksModel(mpStorage: fixture.model)
         await model.load()
         model.didOpen(shown)
-        fixture.states.set(.off, for: MPStorageSyncModelTests.account, at: MPStorageSyncModelTests.now)
+        fixture.appSwitch.set(false)
 
         #expect(await model.delete(shown) == false)
         #expect(model.selectedID == shown.id)
@@ -158,7 +158,7 @@ struct BookmarksModelTests {
     // Fable round 2, finding 1: a swiped row leaves the list at once, before the forum exchange ends.
     @Test func aDeletionShowsBeforeTheForumAnswers() async throws {
         let shown = sampleBookmark()
-        let gated = try await GatedBookmarks.make(state: .on, base: try bookmarkDocumentText([shown]))
+        let gated = try await GatedBookmarks.make(isOn: true, base: try bookmarkDocumentText([shown]))
         await gated.sync.loadCopyIfNeeded()
         let model = BookmarksModel(mpStorage: gated.sync)
         #expect(model.bookmarks == [shown])

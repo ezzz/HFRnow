@@ -30,8 +30,8 @@ struct UserProfileView: View {
                     }
                 }
                 .task { await model.onAppear() }
-                // A blocklist toggle here can be an account's first one (LOT-131): the sheet covers the root's questions.
-                .blocklistSyncQuestions()
+                // A blocklist toggle here can find the storage missing or unreadable (LOT-131): the sheet covers the root's alerts.
+                .mpStorageAlerts()
                 .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
                 .webLinkOpener($external)
         }
