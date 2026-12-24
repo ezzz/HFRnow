@@ -42,7 +42,7 @@ extension TopicListModel {
         guard signInPrompt(current: current, accountsAreRead: accountsAreRead) == nil else { return [] }
         return ListStateRow.rows(
             errorMessage: loader.isLoading ? nil : (loader.error?.detail ?? favoritesNoticeError),
-            isLoading: loader.isLoading, hasLoaded: loader.value != nil, isEmpty: loader.value?.isEmpty ?? true,
+            isLoading: loader.isLoading, hasLoaded: loader.value != nil, isEmpty: hasNoTopic,
             emptyText: source.isFavoritesList ? "Aucun favori" : "Aucun topic"
         )
     }

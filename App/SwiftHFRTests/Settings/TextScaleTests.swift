@@ -73,18 +73,14 @@ struct TextScaleTests {
         #expect(model.listDensity == .compact)
     }
 
-    @Test func compactRowsAreDenserOnEveryAxis() {
+    /// Rows, headers and sections, never the text (`Favorites.swift:195-217` @ 87fe0d1c, #2053).
+    @Test func compactTightensTheGapsOnly() {
         let regular = ListDensity(compactMode: false)
         let compact = ListDensity(compactMode: true)
         #expect(regular == .regular)
         #expect(compact == .compact)
-        #expect(compact.rowInsets.top == 3 && compact.rowInsets.bottom == 3) // legacy FavoritesListDensity
-        #expect(compact.rowInsets.top < regular.rowInsets.top && compact.rowInsets.leading < regular.rowInsets.leading)
-        #expect(compact.minimumRowHeight < regular.minimumRowHeight)
-        #expect(compact.titleLineLimit < regular.titleLineLimit)
-        #expect(compact.lineSpacing < regular.lineSpacing)
-        #expect(compact.avatarSize < regular.avatarSize)
-        #expect(TextScale.standard.pointSize(compact.titleStyle, at: .large)
-            < TextScale.standard.pointSize(regular.titleStyle, at: .large))
+        #expect(compact.rowInsets.top < regular.rowInsets.top && compact.rowInsets.leading == regular.rowInsets.leading)
+        #expect(compact.groupSpacing < regular.groupSpacing && compact.settingsSectionSpacing < regular.settingsSectionSpacing)
+        #expect(compact.headerPadding(isCollapsed: false).top < regular.headerPadding(isCollapsed: false).top)
     }
 }

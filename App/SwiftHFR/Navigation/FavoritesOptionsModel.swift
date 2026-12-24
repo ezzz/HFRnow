@@ -138,9 +138,9 @@ final class FavoritesOptionsModel {
         showsCategoriesOnDemand.toggle()
     }
 
-    /// The groups of `page` under the current options, folded sections and super-favourites.
+    /// The groups of `page` under the current options and folded sections.
     func groups(for page: FavoritesPage) -> [TopicGroup] {
-        FavoritesPresentation.groups(of: page, options: layout, collapsed: collapsedSections, superFavorites: superFavorites)
+        FavoritesPresentation.groups(of: page, options: layout, collapsed: collapsedSections)
     }
 
     /// Whether any section of `page` can be folded.
@@ -156,7 +156,7 @@ final class FavoritesOptionsModel {
 
     /// The sections "Tout replier" folds: the ones the list shows with a row.
     private func foldableSections(of page: FavoritesPage) -> Set<String> {
-        FavoritesPresentation.collapsibleSectionIDs(of: page, superFavorites: superFavorites)
+        FavoritesPresentation.collapsibleSectionIDs(of: page)
     }
 
     /// Reads the settings again (Réglages may have changed them).
@@ -265,13 +265,10 @@ final class FavoritesOptionsModel {
             superWriteProblem = nil
             return true
         } catch {
-            superWriteProblem = Self.superWriteFailure
+            superWriteProblem = "Impossible d’enregistrer les super favoris."
             return false
         }
     }
-
-    /// What a refused super-favourite write says, in French.
-    static let superWriteFailure = "Impossible d’enregistrer les super favoris."
 
     /// Places the legacy super-favourites the import left pending (LOT-067 D2): each number `page` lists becomes a
     /// super-favourite in every category where it is listed, as legacy matched the number alone (`Favorites.swift:132-157` @

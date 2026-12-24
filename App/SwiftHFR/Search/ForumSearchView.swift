@@ -7,7 +7,7 @@ import SwiftUI
 // the bar and the search stopped on leaving are legacy's (`:135-151, 160-162` @ 87fe0d1c, #2037).
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is legacy's glass button row (`PagerToolbar`, #1953); GAP-221.
-// #869, #1691: the super favourite of a result is in its menu (`ForumSearchModel.rowFlags`); no swipe on a result, as legacy (#1904).
+// A result has the quick actions alone: no swipe (#1904), no super favourite (`:346-358` @ 87fe0d1c, #2053), as legacy.
 // #1107: the list look of every list (`listLook`): the Favoris card.
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -69,7 +69,6 @@ struct ForumSearchView: View {
             }
         }
         .modifier(TopicPagePrompt(topic: $pagePrompt, open: model.open))
-        .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
 
@@ -83,14 +82,9 @@ struct ForumSearchView: View {
                 }
                 ForEach(content.topics) { topic in
                     SearchResultRow(topic: topic, isOpened: model.isOpened(topic)) { model.selected = topic }
-                        // No swipe: legacy's search results have none (#1904); the super favourite: menu and VoiceOver.
-                        .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
-                            Group {
-                                TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
-                                flagButtons.menu(topic)
-                            }
-                            .menuItemsInLabelColor()
+                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
+                                .menuItemsInLabelColor()
                         }
                 }
             }
@@ -115,8 +109,6 @@ struct ForumSearchView: View {
             }
         }
     }
-
-    private var flagButtons: TopicFlagButtons { TopicFlagButtons(model: model.rowFlags) }
 
     private var pager: PagerToolbar? {
         if let content = model.loader.value, content.previousPath != nil || content.nextPath != nil {

@@ -56,12 +56,12 @@ struct AccessibilitySizeRowTests {
         let size = Self.accessibilitySize
         let longRow = try await height(MessageRowView(thread: thread(title: long), isUnread: true), size: size)
         let shortRow = try await height(MessageRowView(thread: thread(title: short), isUnread: true), size: size)
-        let density = ListDensity.regular
         let column = Self.width * 0.6
-        let longText = try await height(Text(long).scaledFont(base: density.titleBaseSize, relativeTo: density.titleSizeStyle)
-            .fontWeight(.semibold), width: column, size: size)
-        let shortText = try await height(Text(short).scaledFont(base: density.titleBaseSize, relativeTo: density.titleSizeStyle)
-            .fontWeight(.semibold), width: column, size: size)
+        func title(_ text: String) -> some View {
+            Text(text).scaledFont(base: ListRowMetrics.titleBaseSize, relativeTo: ListRowMetrics.titleSizeStyle).fontWeight(.semibold)
+        }
+        let longText = try await height(title(long), width: column, size: size)
+        let shortText = try await height(title(short), width: column, size: size)
         #expect(longRow > 0 && longText > shortText, "rows \(longRow) / \(shortRow), text \(longText) / \(shortText)")
         #expect(
             longRow - shortRow <= longText - shortText + 1,

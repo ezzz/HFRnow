@@ -4,17 +4,18 @@ import HFRModels
 /// The info line of the default topic row, as pure rules (#817, #857): "⚑ lue / total" or "N pages" on the left, "dernier posteur - date"
 /// on the right.
 enum TopicRowInfoLine {
-    /// Left side: the flag footer when the flagged page is known (legacy `footerLeft`, `MainWindow.swift:455-466` @ 87fe0d1c), else the
-    /// page count with the poll mark ("N page(s) ≣"). `showsFlag` false (flag removed or not a flagged list) skips the footer.
+    /// Left side: the footer "⚑ page / total" of a read or flagged row (legacy `footerLeft`, `MainWindow.swift:462-475` @ 87fe0d1c,
+    /// `TopicRowCues.footerPage`), else the page count with the poll mark ("N page(s) ≣"). `showsFlag` false (flag removed or not a
+    /// flagged list) leaves it to a read row.
     static func leading(_ topic: TopicSummary, showsFlag: Bool = true) -> String {
-        if showsFlag, let footer = TopicRowCues.pageFooter(topic) { return footer }
+        if let footer = TopicRowCues.pageFooter(topic, showsFlag: showsFlag) { return footer }
         let pollSuffix = topic.isPoll ? " \u{2263}" : ""
         return "\(topic.pageCount) \(topic.pageCount > 1 ? "pages" : "page")\(pollSuffix)"
     }
 
     /// Spoken form of `leading` (#1161): "Sondage, page 3 sur 12", or "3 pages, sondage"; the glyphs "⚑" and "≣" are not read.
     static func spokenLeading(_ topic: TopicSummary, showsFlag: Bool = true) -> String {
-        if showsFlag, let footer = TopicRowCues.spokenPageFooter(topic) { return footer }
+        if let footer = TopicRowCues.spokenPageFooter(topic, showsFlag: showsFlag) { return footer }
         let pages = FrenchPlural.count(topic.pageCount, "page", "pages")
         return topic.isPoll ? "\(pages), sondage" : pages
     }

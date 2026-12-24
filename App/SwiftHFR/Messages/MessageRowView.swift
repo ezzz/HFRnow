@@ -23,12 +23,12 @@ struct MessageRowView: View {
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
     var body: some View {
-        let spacing = scale.scaled(dynamicType * (density == .compact ? 8 : 12))
+        let spacing = scale.scaled(dynamicType * 12)
         Group {
             // HIG (Typography): at accessibility sizes, content laid out side by side is stacked, so the title takes the row's
             // whole width instead of the column the avatar leaves it (#1439: one word per line).
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: density.lineSpacing) {
+                VStack(alignment: .leading, spacing: ListRowMetrics.lineSpacing) {
                     avatar
                     textColumn
                 }
@@ -100,5 +100,5 @@ struct MessageRowView: View {
     private var titleTone: MessageTitleTone { .of(isUnread: isUnread) }
 
     /// Capped, so an accessibility size leaves the text its room.
-    private var avatarSide: CGFloat { min(scale.scaled(dynamicType * density.avatarSize), 64) }
+    private var avatarSide: CGFloat { min(scale.scaled(dynamicType * ListRowMetrics.avatarSize), 64) }
 }
