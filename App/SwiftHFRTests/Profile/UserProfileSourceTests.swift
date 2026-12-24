@@ -76,7 +76,7 @@ struct UserProfileSourceTests {
         #expect(ListLoadError.profileLoginRequired != ListLoadError.profileAccessDenied)
         #expect(ListLoadError.profileLoginRequired.title == "Connexion requise")
         #expect(ListLoadError.profileLoginRequired.detail.contains("Connecte-toi"))
-        #expect(ListLoadError.profileAccessDenied.detail.contains("reconnecte-toi"))
+        #expect(ListLoadError.profileAccessDenied.detail.contains("ajoute de nouveau ton compte"))
     }
 
     /// A page served at another URL (a redirect no capture shows) is not read as a profile, even when it parses as one.
