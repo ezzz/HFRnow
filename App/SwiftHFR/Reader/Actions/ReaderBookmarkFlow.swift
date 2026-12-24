@@ -19,7 +19,7 @@ struct ReaderBookmarkFlow: ViewModifier {
             .sheet(item: promptShown) { draft in
                 TitlePromptSheet(
                     navigationTitle: "Bookmark", question: "Créer un bookmark sur le post de \(draft.author) ?",
-                    placeholder: "Ajoute un titre", discardTitle: "Abandonner ce bookmark ?",
+                    placeholder: "Ajoutez un titre", discardTitle: "Abandonner ce bookmark ?",
                     // Said under the field: the emoji the storage cannot keep (LOT-062).
                     problem: BookmarkActionModel.titleProblem,
                     create: { title in Task { await bookmarks?.create(draft, title: title) } }

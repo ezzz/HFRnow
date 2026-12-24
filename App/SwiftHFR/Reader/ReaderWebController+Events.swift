@@ -9,19 +9,15 @@ extension ReaderWebController {
         var failed: @MainActor (Int) -> Void = { _ in }
         /// The user tapped a link.
         var link: @MainActor (URL) -> Void = { _ in }
-        /// The user tapped the placeholder of video `index` of message `post` in document `token`.
-        var video: @MainActor (_ post: Int, _ index: Int, _ token: Int) -> Void = { _, _, _ in }
-        /// Scrolling paused with message `post` topmost in document `token` (LOT-111, recorded as the reading position).
+        /// Scrolling paused with message `post` topmost in document `token` (LOT-111; ends `WebKitResetWatch`).
         var position: @MainActor (_ post: Int, _ token: Int) -> Void = { _, _ in }
         /// The user tapped the menu button or the author of message `post` in document `token`; `anchor` is the button's
         /// rectangle in the web view's own coordinates (nil when the page gave none).
         var menu: @MainActor (_ post: Int, _ source: MessageMenuSource, _ anchor: CGRect?, _ token: Int) -> Void = { _, _, _, _ in }
         /// The user chose "Citer extrait" or "Citer gras" over `text`, selected in message `post` of document `token` (LOT-086).
         var quote: @MainActor (_ post: Int, _ text: String, _ bold: Bool, _ token: Int) -> Void = { _, _, _, _ in }
-        /// The user tapped a posted picture; `images` are those the viewer may show (policy C applied here), opened on `index`.
-        var image: @MainActor (_ images: [GalleryImage], _ index: Int, _ token: Int) -> Void = { _, _, _ in }
-        /// The user tapped a picture inside a link that is not an image (#912): the app routes it, asking first when it leaves the app.
-        var pictureLink: @MainActor (URL) -> Void = { _ in }
+        /// The user tapped a posted picture; `image` is the one the viewer may show (policy C applied here).
+        var image: @MainActor (_ image: GalleryImage, _ token: Int) -> Void = { _, _ in }
         /// The user tapped a personal smiley of document `token` (#1682); the controller already checked the claims.
         var smiley: @MainActor (_ smiley: PickerSmiley, _ token: Int) -> Void = { _, _ in }
         /// A short sentence for the reader's feedback line (the result of "Enregistrer dans Photos", #615).
@@ -36,10 +32,10 @@ extension ReaderWebController {
         var pageEnd: @MainActor (_ atEnd: Bool, _ token: Int) -> Void = { _, _ in }
     }
 
-    /// A tap that opens something outside the page: a video (`openVideo`) or a personal smiley's sheet (#1682). The smiley's `alt`
-    /// and `src` are claims: only a personal smiley of the forum's image host opens the sheet.
+    /// A tap that opens something outside the page: a personal smiley's sheet (#1682). The smiley's `alt` and `src` are claims:
+    /// only a personal smiley of the forum's image host opens the sheet.
     func openTapped(_ message: ReaderBridgeMessage, token: Int) {
-        guard case .smiley(let code, let src) = message else { return openVideo(message, token: token) }
+        guard case .smiley(let code, let src) = message else { return }
         if let smiley = ReaderSmileyTap.checked(code: code, src: src) { events.smiley(smiley, token) }
     }
 

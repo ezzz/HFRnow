@@ -39,11 +39,11 @@ final class BookmarksModel {
         return mpStorage.isOn && mpStorage.isEnabled(.bookmarks) ? .syncing : .notSyncing
     }
 
-    /// The prompt logged out, as Favoris and Messages show it: no account adds one, a current account signs in again (#1553).
+    /// The prompt logged out, as Favoris and Messages show it: no account adds one; none while an account is current (#1553, #1952).
     func signInPrompt(current: AccountRow?) -> SignInPrompt? {
         guard state == .signedOut else { return nil }
         return SignInPrompt.make(
-            current: current, title: "Connecte-toi pour voir tes bookmarks", systemImage: "bookmark", loading: "tes bookmarks"
+            current: current, title: "Connectez-vous pour voir vos bookmarks", systemImage: "bookmark", loading: "vos bookmarks"
         )
     }
 

@@ -18,7 +18,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 | `Classes/ObjCMessageActionsBuilder.m:91-104` (`permalinkURLForPostID`: page URL without fragment + `#` + the post id, which is the anchor name `t<n>`) | `TopicReaderModel.permalink(of:on:)` |
 | `HFRswiftTests/MessagePopupMenuPolicyTests.swift` | `MessageMenuPolicyTests` (same cases) |
 
-**Legacy at `2fe43da3`** (catch-up of #655): `f3b00e66` moves "Editer" first (`priority(for:)`: edit 0, quote 1, quote selection 2, the rest unchanged, `HFRswift/Swift/MessagesView.swift:277-305` @ `2fe43da3`; at `2440d79` quote 0, quote selection 1, edit 2). Edit is offered on one's own messages only, so only their order changes. The policy above keeps the `2440d79` order until [#677](https://github.com/ezzz/HFRnow/issues/677) (M4) ports the new one.
+**Legacy at `2fe43da3`** (catch-up of #655): `f3b00e66` moves "Editer" first (`priority(for:)`: edit 0, quote 1, quote selection 2, the rest unchanged, `HFRswift/Swift/MessagesView.swift:277-305` @ `2fe43da3`; at `2440d79` quote 0, quote selection 1, edit 2). Edit is offered on one's own messages only, so only their order changes. The policy uses this order since [#677](https://github.com/ezzz/HFRnow/issues/677).
 
 ## Behaviour
 
@@ -51,7 +51,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 
 `R20` (logged out) and `R21` (logged in) through `LiveTopicPageSource` (`messagesCarryTheirToolbarActions`). No new capture.
 
-**Own post on a public topic** (#273 captured as `R63a` and `R63e`, review #330): `MessageMenuOwnPostCaptureTests` runs the policy on both pages through LOT-031's parser. The viewer's posts carry edit, quick edit, quote, multi-quote, favourite and alert links and no MP link; the policy gives quote, multi-quote, edit, favourite, link and delete (not on the first post), and the profile alone from the author. The alert link is printed on one's own post but the policy keeps hiding "Alerter" there (legacy `!isOwnMessage`, `MessagesView.swift` @ 2440d79: nothing to alert about oneself); the test pins that choice. The capture confirms the policy, no change of behaviour.
+**Own post on a public topic** (#273 captured as `R63a` and `R63e`, review #330): `MessageMenuOwnPostCaptureTests` runs the policy on both pages through LOT-031's parser. The viewer's posts carry edit, quick edit, quote, multi-quote, favourite and alert links and no MP link; the policy gives edit, quote, multi-quote, favourite, link and delete (not on the first post), and the profile alone from the author. The alert link is printed on one's own post but the policy keeps hiding "Alerter" there (legacy `!isOwnMessage`, `MessagesView.swift` @ 2440d79: nothing to alert about oneself); the test pins that choice. The capture confirms the policy, no change of behaviour.
 Not decided here, left to the lot of each handler: the alert mail fallback (legacy `onPopupAlertMailRequest`), the multi-quote cookie
 state (LOT-086 reads it from the session: `TopicReaderModel.openMenu`), and the "flag here" action (`favorite`: a state-changing GET, needs the
 session check of LOT-044 and `TopicFlagFlow`; no handler yet, so hidden).

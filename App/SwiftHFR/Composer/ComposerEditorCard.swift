@@ -1,40 +1,28 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (body: `ReplyTextEditor` in `composerEditorStyle`, `:470-482`, `:1748-1760`) @ 87fe0d1c.
-// Differences: SwiftUI's `TextEditor` (LOT-084); inserted images as chips at its top (GAP-653).
-/// The composer's editor (#653): the image chips, then the text in a rounded glass card that fills the composer's height.
+// Difference: SwiftUI's `TextEditor` (LOT-084), which refuses keyboard emoji after the fact (#437). An inserted image is
+// its BBCode snippet in the text only, as legacy (#1942).
+/// The composer's editor (#653): the text in a rounded glass card that fills the composer's height.
 struct ComposerEditorCard: View {
     let model: ReplyComposerModel
     let formatting: ComposerFormattingModel
     @Binding var selection: TextSelection?
     let focused: FocusState<ComposerField?>.Binding
-    /// The chips of the images still in the text.
-    let chips: [ComposerImageChip]
-    /// The image panel's thumbnail loader, shared with its history (#1193).
-    let thumbnails: SmileyImageLoader
-    let removeChip: (ComposerImageChip) -> Void
     private static let cornerRadius: CGFloat = 18
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !chips.isEmpty {
-                ComposerImageChipsRow(
-                    chips: chips, thumbnails: thumbnails, isEnabled: model.canEdit, remove: removeChip
-                )
-                    .frame(height: ComposerImageChipsRow.height)
-            }
-            editor
-                .frame(maxHeight: .infinity)
-                .padding(.horizontal, 8)
-                .composerProbe(.editor)
-        }
-        .clipShape(.rect(cornerRadius: Self.cornerRadius))
-        .composerProbe(.card)
-        .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius))
+        editor
+            .frame(maxHeight: .infinity)
+            .padding(.horizontal, 8)
+            .composerProbe(.editor)
+            .clipShape(.rect(cornerRadius: Self.cornerRadius))
+            .composerProbe(.card)
+            .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius))
     }
 
     private var editor: some View {
-        TextEditor(text: Binding(get: { model.text }, set: { model.update(text: $0) }), selection: $selection)
+        TextEditor(text: Binding(get: { model.editorText }, set: { formatting.type($0) }), selection: $selection)
             .focused(focused, equals: .text)
             .scaledFont(.body)
             .scrollContentBackground(.hidden)
@@ -46,13 +34,21 @@ struct ComposerEditorCard: View {
             .onChange(of: selection) { _, newValue in
                 formatting.selectedRange = Self.syncedRange(newValue, current: formatting.selectedRange, in: model.text)
             }
+            // A keyboard emoji was refused (#437): the editor shows it until its text changes, so it is given the real one back.
+            .onChange(of: model.refused) { formatting.dropRefusedInsertion() }
             .onChange(of: formatting.cursorRevision) {
                 // The edit already changed the text: place the caret where the engine says, never at the end.
                 let text = model.text
-                let offset = min(formatting.selectedRange.location, text.utf16.count)
                 // Focus is not taken here: `start()` places the caret too, and a new message opens on its recipient field.
-                selection = TextSelection(insertionPoint: String.Index(utf16Offset: offset, in: text))
+                selection = Self.selection(formatting.selectedRange, in: text)
             }
+    }
+
+    /// `range` (UTF-16) as the editor's selection; what is past the end of `text` is left out.
+    static func selection(_ range: NSRange, in text: String) -> TextSelection {
+        let start = String.Index(utf16Offset: min(range.location, text.utf16.count), in: text)
+        guard range.length > 0 else { return TextSelection(insertionPoint: start) }
+        return TextSelection(range: start..<String.Index(utf16Offset: min(range.upperBound, text.utf16.count), in: text))
     }
 
     private static func end(of text: String) -> NSRange { NSRange(location: text.utf16.count, length: 0) }

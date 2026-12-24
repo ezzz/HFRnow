@@ -20,24 +20,30 @@ enum AlertTitles {
     static let logOut = "Déconnexion"
     /// « Marquer comme non lu » was not confirmed by the forum.
     static let markUnreadFailed = "Marquage comme non lu impossible"
+    /// A quote could not be fetched (legacy's title, `MessagesView.swift:2990` @ 87fe0d1c, #1722).
+    static let quoteFailed = "Citation impossible"
+    /// « Répondre » could not fetch the selected quotes (legacy's title, `MessagesView.swift:2992` @ 87fe0d1c, #1722).
+    static let replyFailed = "Réponse impossible"
+    /// « Supprimer » on a conversation row: legacy's question (`MPListView.swift:713` @ 87fe0d1c, #676).
+    static let deleteConversationQuestion = "Supprimer ce MP ?"
+    /// « Marquer non lu » or « Supprimer » on a conversation row failed: legacy's title (`MPListView.swift:727` @ 87fe0d1c, #676).
+    static let messageActionFailed = "Action impossible"
     /// A favourite flag could not be removed (« Supprimer » on a favourites row).
     static let flagRemoveFailed = "Suppression du drapeau impossible"
-    /// A favourite could not be added from a list (« Ajouter aux favoris », #869).
-    static let favoriteAddFailed = "Ajout aux favoris impossible"
     /// A super favourite could not be saved on the device (« Ajouter aux / Retirer des super favoris » on a category row, #869).
     static let superFavoriteSaveFailed = "Enregistrement du super favori impossible"
     /// The first blocklist write of an account that never chose: sync it with MPStorage?
     static let blocklistSyncQuestion = "Synchroniser la liste noire ?"
     /// The first bookmark of an account that never chose: switch MPStorage on?
     static let mpStorageQuestion = "Activer le stockage MP ?"
+    /// The storage message cannot be read and the storage went off: legacy's title (`MPStorage.m:889` @ 87fe0d1c, #1717).
+    static let mpStorageUnreadable = "Oups !"
     /// « Non » to the MPStorage creation question: confirm going on without it?
     static let mpStorageRefusalQuestion = "Continuer sans stockage MP ?"
     /// The first image upload: send images to the host?
     static let imageHostQuestion = "Envoyer les images à l’hébergeur ?"
+    /// « Voir les résultats » of a poll not voted yet: go on, knowing it forfeits the vote (`PollView.swift:167` @ 87fe0d1c, #684)?
+    static let pollResultsQuestion = "Voir les résultats ?"
     /// The first GIF search: go through Giphy?
     static let gifServiceQuestion = "Chercher des GIF via Giphy ?"
-    /// The first Alerte Qualitay of an account that never accepted the notice: publish it?
-    static let qualityNoticeQuestion = "Publier sur Alertes Qualitay ?"
-    /// The message is already reported: add it to that alert?
-    static let qualityAdditionQuestion = "Plussoyer l’alerte existante ?"
 }

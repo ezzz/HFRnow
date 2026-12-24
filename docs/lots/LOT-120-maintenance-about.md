@@ -24,7 +24,7 @@ Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2; `git show
 
 ## Legacy counterpart (app lots)
 - `Settings/MaintenanceSection.swift` (`MaintenanceModel`, `MaintenanceSection`): `HFRswift/Swift/AppSettingsView.swift` (`maintenanceSection`, `openSystemSettings`).
-- `Settings/AboutModel.swift`, `Settings/AboutView.swift`: `HFRswift/Swift/AppSettingsView.swift` (`aboutSection`, `appVersion`) and `HFRswift/Swift/StaticInfoPageView.swift` (`StaticInfoPageKind.credits`); the topic links and the changelog have no legacy counterpart (operator decision 2026-10-28).
+- `Settings/AppVersion.swift`, `Settings/AboutView.swift`: `HFRswift/Swift/AppSettingsView.swift` (`aboutSection`, `appVersion`) and `HFRswift/Swift/StaticInfoPageView.swift` (`StaticInfoPageKind.credits`); the topic links and the changelog have no legacy counterpart (operator decision 2026-10-28).
 - `Settings/StaticPage.swift`, `Settings/StaticPageView.swift`: `HFRswift/Swift/StaticInfoPageView.swift` (`StaticInfoPageKind`, `StaticInfoPageView`, `StaticHTMLWebView`).
 
 ## UX evolutions (app lots)
@@ -38,7 +38,10 @@ Same UX as legacy for the system-settings shortcut, the version row and the char
 - **Plus > Réglages** gets two sections after the last one, as legacy: "Maintenance" and "À propos".
   - `MaintenanceSection`: one row, "Ouvrir les réglages système" (button), through `MaintenanceModel.openSystemSettings()`, which calls an injected `@MainActor () -> Void` (production: `UIApplication.open(UIApplication.openSettingsURLString)`; tests: a recorder). **Place for LOT-179:** the section is a `Section` whose content is the `cacheRows` slot (empty here) followed by the shortcut; LOT-179 fills `cacheRows` and the footer, and adds its snapshot property to `MaintenanceModel` without touching the shortcut. The footer is absent here (no rule shown before the sizes exist).
   - `À propos`: row "Version" (`AppVersion.display`, `1.0 (42)`), as legacy. The link to About is the Plus entry "Crédits" only: `SettingsView` has no topic page source to open a reader with.
-- **Plus > Crédits** opens `AboutView` (`AboutModel`):
+- **Plus > Crédits** opens `AboutView`. Since #1947 (parity reset, #1911) it holds only « Nouveautés » and « Crédits »: the
+  « Version » row, the « Sujets HFR+ » rows and LOT-159's « Nous contacter » block below were removed; the version is in Réglages ›
+  À propos alone, as legacy (`AppSettingsView.swift:580-583` @ `87fe0d1c`), and the forum contact is in the credits page, as
+  legacy's `credits.html:7-12` (its link follows the pages' browser rule). The rows below record the screen as LOT-120 delivered it:
   - "Version": `AppVersion` from the main bundle's `CFBundleShortVersionString` and `CFBundleVersion`; a missing key shows `?` (legacy).
   - "Sujets HFR+": two rows, **[TU] Super HFR+** and **Beta**, whose URLs are exactly the operator's id-form links (issue #211, comment of 2026-10-28):
     - `https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1`

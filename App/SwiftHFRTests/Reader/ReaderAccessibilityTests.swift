@@ -15,11 +15,6 @@ struct ReaderAccessibilityTests {
         #expect(ReaderAccessibility.pageAnnouncement(from: 3, to: nil, maxPage: 12) == nil)
         #expect(ReaderAccessibility.pageAnnouncement(from: 1, to: 2, maxPage: 1) == nil)
     }
-
-    @Test func eachViewerPictureIsNamedByItsPlace() {
-        #expect(ReaderAccessibility.imageLabel(position: 1, count: 5) == "Image 2 sur 5")
-        #expect(ReaderAccessibility.imageLabel(position: 0, count: 1) == "Image")
-    }
 }
 
 /// What `reader.js` adds for VoiceOver, in a real web view (LOT-163): attributes only, shaped as HFR's own tables.

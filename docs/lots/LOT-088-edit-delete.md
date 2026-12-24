@@ -47,7 +47,7 @@ are registered in `TopicReaderView.installMenuActions` with a composer (an accou
 composer opens once the form is read); a failure opens nothing and offers "Réessayer" (a read). `EditPrefill` keeps the stored text
 (`textareaContent`, LOT-036), the title when `sujet` is visible (`R63b`, `R43a`; hidden on a later post, `R62a`) and the `subcat` select
 with its preselection (`R63b`: option marked selected; a private first post has none, `R43a`; a later post a hidden `subcat`, `R62a`, sent as served).
-The sheet is the composer of LOT-084, title "Edition". Send needs a text, a title when the field shows, and a change: an untouched edit would mark the message edited and lose a leading line break HFR does not serve (`R130b`). The form is fetched **again** at send
+The sheet is the composer of LOT-084, title « Édition » (`MessagesView.swift:3048` @ 87fe0d1c, #1721). Send needs a text, a title when the field shows, and a change: an untouched edit would mark the message edited and lose a leading line break HFR does not serve (`R130b`). The form is fetched **again** at send
 (fresh `hash_check`, LOT-084 rule; legacy did too) and must be that message's (`numreponse`), else nothing is sent. `PostingFlow.edit` overrides
 `content_form`, `sujet` and the `subcat` select; every other control goes back as served (poll fields, boxes), `delete` unchecked.
 

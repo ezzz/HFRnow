@@ -4,7 +4,7 @@ import Testing
 import UIKit
 
 /// #1462: `ThemedRows` and `ThemedSection` rebuild their rows through `Group(subviews:)`. A row's own `swipeActions` and a
-/// `ForEach`'s `onDelete` must survive that (the liste noire editor, the accounts, the image history, the offline topics). The swipe
+/// `ForEach`'s `onDelete` must survive that (the liste noire editor, the accounts, the image history). The swipe
 /// reaches VoiceOver as custom actions of the row on iOS 27; on iOS 26 SwiftUI's accessibility tree holds none, for a plain row either
 /// (measured on 26.5, #1740), so the tests ask the list's layout for the row's swipe, as UIKit does when a finger pulls the row.
 /// `onDelete` shows one delete control per row in edit mode.
@@ -15,7 +15,7 @@ struct ThemedRowsSwipeTests {
 
     /// The rows the test draws, each in a `Section`.
     private enum Variant {
-        /// A row's `swipeActions` inside `ThemedRows` (the offline topics).
+        /// A row's `swipeActions` inside `ThemedRows`.
         case swipeInThemedRows
         /// The same inside a `ThemedSection` (the accounts, the image history).
         case swipeInThemedSection

@@ -16,6 +16,21 @@ extension HFREndpoint {
         )
     }
 
+    /// E6: marks a private thread unread, the request legacy's MP list builds from a row (`MPListView.swift:85-112` @ 87fe0d1c), fields in
+    /// its order. For page 1 it is the captured request (`W18`), the link of a conversation's own header (`RA1`). A state-changing GET:
+    /// send it through `TopicFlagFlow.markUnread(link:in:)` only.
+    public static func markUnread(post: Int, page: Int = 1) throws(NetworkError) -> HTTPRequest {
+        guard post >= 1 else { throw NetworkError.invalidRequest(reason: "post must be 1 or more") }
+        try requirePage(page)
+        return try .get(
+            url(path: "/user/nonlu.php", query: [
+                ("config", config), ("cat", CategoryID.privateMessages.queryValue), ("subcat", "0"), ("post", String(post)),
+                ("page", String(page)), ("p", "1"), ("sondage", "0"), ("owntopic", "0"), ("new", "0")
+            ]),
+            redirectPolicy: .doNotFollow
+        )
+    }
+
     /// R45b: the new-MP composer with its recipient prefilled, the link of a profile page and of a message's MP button
     /// (`ParseMessagesOperation.m:389-390`, HFR-PROTOCOL R9).
     public static func newPrivateMessageForm(to recipient: String) throws(NetworkError) -> HTTPRequest {

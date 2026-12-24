@@ -58,15 +58,13 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
     }
 
     /// Name, selector (`::after` for a pseudo-element) and the size at 100 % over the root's: what dev-swift computed before
-    /// #1237, from each element's real nesting. The video button is a child of the article, so it follows the
-    /// body, not the message text; the signature's children are one 0.85 step further than the message text's.
+    /// #1237, from each element's real nesting. The signature's children are one 0.85 step further than the message text's.
     private let elements: [ProbedElement] = [
         ProbedElement("content", ".content", 15 / 17.0),
         ProbedElement("date", ".date", 9 / 17.0),
         ProbedElement("author", ".author", 13 / 17.0),
         ProbedElement("quote header", "table.oldcitation b.s1", 0.85 * 15 / 17),
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
-        ProbedElement("video button", ".videos button.video", 0.85),
         ProbedElement("code header", "table.code b.s1", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image button", ".signature button.image-tap", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image link", ".signature .image-link", 0.85 * 0.85 * 15 / 17),
@@ -83,8 +81,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         ProbedElement("code header in the signature", ".signature table.code b.s1", 0.85 * 0.85 * 0.85 * 15 / 17)
     ]
 
-    /// The computed font size (px) of each element, then the root's. The video nodes are added where the builder puts them
-    /// (children of the article, after the message text).
+    /// The computed font size (px) of each element, then the root's.
     private func probe(rootPixels: Int?) -> String {
         let list = elements.map { element in
             let selector = element.selector.replacingOccurrences(of: "::after", with: "")
@@ -92,8 +89,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         }
         return """
             \(rootPixels.map { "document.documentElement.style.fontSize = '\($0)px';" } ?? "")
-            const article = document.querySelector('article.message');
-            article.insertAdjacentHTML('beforeend', '<div class="videos"><button type="button" class="video">Video</button></div>');
             const px = (selector, pseudo) => parseFloat(
                 getComputedStyle(document.querySelector(selector), pseudo ? '::after' : null).fontSize);
             const sizes = [\(list.joined(separator: ", "))].map(([selector, pseudo]) => px(selector, pseudo));
@@ -171,7 +166,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         const headerRight = headerBox.getBoundingClientRect().right - parseFloat(getComputedStyle(headerBox).paddingRight);
         const footer = { right: edge(document.querySelector('.message .trailer')) };
         const bubble = document.querySelector('.message .quoted-bubble').getBoundingClientRect();
-        // The note's text itself (not its box) must never touch the pill, even when it wraps or the pill drops to its own line.
+        // The note's text itself (not its box) must never touch the bubble, even when it wraps or the bubble drops to its own line.
         const range = document.createRange(); range.selectNodeContents(note);
         const touches = [...range.getClientRects()].some((r) => r.left < bubble.right - 0.5 && r.right > bubble.left + 0.5
             && r.top < bubble.bottom - 0.5 && r.bottom > bubble.top + 0.5);
@@ -184,16 +179,14 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
             (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), !touches && note.scrollWidth <= note.clientWidth + 1 ? 1 : 0,
             Math.abs(footer.right - bubble.right), parseFloat(getComputedStyle(document.documentElement).fontSize),
             parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontSize),
-            Math.abs(lastFooter.right - lastNote.right), Math.abs(headerRight - footer.right),
-            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).fontWeight),
-            parseFloat(getComputedStyle(document.querySelector('.message .quoted-bubble')).borderTopWidth)]);
+            Math.abs(lastFooter.right - lastNote.right), Math.abs(headerRight - footer.right)]);
         """
     }
 
     @Test func editedNoteIsSmallRightAlignedAndReadable() async {
         var token = 60
         for dark in [false, true] {
-            for root in roots + [53] {  // 53 px: the largest accessibility size, where the note wraps next to the pill
+            for root in roots + [53] {  // 53 px: the largest accessibility size, where the note wraps next to the bubble
                 for percent in [70, 100, 130, 200] {
                     token += 1
                     let (controller, recorder) = makeController(transport: imageTransport())
@@ -203,7 +196,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     guard await until({ recorder.ready == [token] }) else { Issue.record("not ready"); continue }
                     let json = (try? await evaluate(trailerProbe(rootPixels: root), in: controller)) as? String ?? "[]"
                     let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
-                    guard seen.count == 13 else { Issue.record("seen: \(json)"); continue }
+                    guard seen.count == 11 else { Issue.record("seen: \(json)"); continue }
                     let label = "dark \(dark), root \(seen[7]), \(percent) %: \(seen)"
                     let expected = min(seen[1], max(0.7 * Double(percent) / 100 * 15 / 17 * seen[7], 11))
                     #expect(abs(seen[0] - expected) < 0.05, "\(label): expected \(expected) px")
@@ -211,18 +204,15 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                     #expect(seen[2] == 1, "\(label): not right-aligned")
                     #expect(seen[3] == 1, "\(label): not italic")
                     #expect(seen[4] >= 4.5, "\(label): contrast")
-                    #expect(seen[5] == 1, "\(label): overlaps the pill")
-                    #expect(seen[6] < 0.5, "\(label): the pill left the right edge of the footer")
+                    #expect(seen[5] == 1, "\(label): overlaps the bubble")
+                    #expect(seen[6] < 0.5, "\(label): the bubble left the right edge of the footer")
                     #expect(seen[10] < 0.5, "\(label): the footer's right edge is not the header row's")
                     #expect(seen[9] < 0.5, "\(label): without a count the note is not against the right edge")
-                    #expect(seen[8] <= seen[0] + 0.01, "\(label): the pill is larger than the note")
-                    #expect(seen[8] >= min(seen[0], 11) - 0.01, "\(label): the pill is under the 11 px floor")
+                    #expect(seen[8] <= seen[0] + 0.01, "\(label): the bubble is larger than the note")
+                    #expect(seen[8] >= min(seen[0], 11) - 0.01, "\(label): the bubble is under the 11 px floor")
                     if seen[0] > 11.5 {
-                        #expect(seen[8] < seen[0] - 0.1, "\(label): above the floor the pill is not smaller than the note")
+                        #expect(seen[8] < seen[0] - 0.1, "\(label): above the floor the bubble is not smaller than the note")
                     }
-                    // Operator, 2026-12-01: the pill was too present. Regular weight and a hairline border keep it quieter than the note.
-                    #expect(seen[11] <= 400, "\(label): the pill text is bold")
-                    #expect(seen[12] <= 1, "\(label): the pill border is thicker than 1 px")
                 }
             }
         }

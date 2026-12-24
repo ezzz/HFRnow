@@ -70,7 +70,7 @@ struct GifPickerView: View {
         case .failed(let reason):
             message(reason, icon: "wifi.exclamationmark", action: ("Réessayer", { Task { await model.retry() } }))
         case .loaded where model.items.isEmpty:
-            message("Aucun GIF trouvé. Essaie avec un autre mot.", icon: "questionmark.bubble", action: nil)
+            message("Aucun GIF trouvé. Essayez avec un autre mot.", icon: "questionmark.bubble", action: nil)
         case .loaded:
             grid
         }
@@ -173,7 +173,8 @@ private struct GifConfirmationView: View {
                 .disabled(model.snippet(for: gif) == nil)
         }
         .padding()
-        .navigationTitle("Insérer ce GIF ?")
+        // No title of its own: legacy's confirmation (Giphy's, `showConfirmationScreen`, `AnswerView.swift:3407` @ 87fe0d1c) shows
+        // the GIF and the button only (#1958).
         .navigationBarTitleDisplayMode(.inline)
     }
 

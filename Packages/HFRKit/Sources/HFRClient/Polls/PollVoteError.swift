@@ -9,10 +9,10 @@ import HFRNetwork
 public enum PollVoteError: Error, Sendable, Equatable {
     /// The poll shows its results (closed, or already voted): there is no form to send; nothing was requested.
     case notVotable
-    /// The voting form is not the captured one (other hidden fields, a non-numeric value, an answer field other than
-    /// `reponse`, several choices): its body would be guessed, so nothing was requested.
+    /// The voting form is not a captured one (other hidden fields, a non-numeric value, an answer field other than `reponse`, or
+    /// than `reponseK` in a multi-choice poll): its body would be guessed, so nothing was requested.
     case unsupportedPoll
-    /// The choice is not one of the poll's answers; nothing was requested.
+    /// No choice, one that is not an answer of the poll, or more of them than the poll allows; nothing was requested.
     case invalidChoice
     /// The account session was not confirmed logged in just before the vote (LOT-044 `SessionRefreshFlow`, never
     /// `.valid` here); the vote was not sent.

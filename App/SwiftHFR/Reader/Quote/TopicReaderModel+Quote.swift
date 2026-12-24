@@ -18,9 +18,12 @@ struct ReplyRequest: Equatable, Identifiable, Sendable {
 /// release of the selection after a confirmed send are the composer's.
 extension TopicReaderModel {
     /// The reply button: opens the composer on the topic's draft, with the multi-quote selection merged into it when the topic
-    /// has one (`quick` and `forum` alike, see the spec). Without a selection, or when the quotes cannot be fetched, the
+    /// has one (`quick` and `forum` alike while they can be fetched). Without a selection, or when the quotes cannot be fetched, the
     /// composer still opens, so a failed quote never blocks a reply; the message says what was not added.
-    func requestReply() async {
+    ///
+    /// Except where legacy fetches HFR's form first (`openForumReplyComposer`, `MessagesView.swift:4252-4262` @ 87fe0d1c: `forum`, and
+    /// the « … » menu, `:5587-5589`): a failed fetch opens nothing and offers « Réessayer » (#1722).
+    func requestReply(_ behavior: ReplyButtonBehavior = .quick) async {
         guard composerSlotIsFree, replyTarget != nil else { return }
         // Busy before the first await: a second tap meanwhile must not start a second fetch, nor "Editer" a second composer.
         isLoadingQuote = true
@@ -33,6 +36,10 @@ extension TopicReaderModel {
         do throws(QuoteError) {
             hand(ReplyRequest(quote: try await quoting.selectionQuote(token, answerFormURL: answerURL)))
         } catch {
+            guard behavior == .quick else {
+                show(error, retry: .reply(behavior))
+                return
+            }
             showMenuFeedback(ComposerMessages.quote(error))
             // Still opens, carrying the selection: a draft that quotes it releases it once posted.
             hand(ReplyRequest(quote: ReplyQuote(text: "", release: await currentRelease())))
@@ -49,35 +56,68 @@ extension TopicReaderModel {
         pendingReply = request
     }
 
+    /// The alert of a failed quote; under a composer that opened meanwhile, where no alert shows, the short message (#1190).
+    private func show(_ error: QuoteError, retry: QuoteFailure.Retry) {
+        guard !suspendsPageInteractions else {
+            showMenuFeedback(ComposerMessages.quote(error))
+            return
+        }
+        quoteFailure = QuoteFailure(message: ComposerMessages.quote(error), retry: retry)
+    }
+
+    /// « Réessayer »: the same quote again, whatever page of the topic is shown now, as legacy retries its link. When it cannot run,
+    /// the member is told: a composer is open or being prepared, or the reader shows another topic or no longer has an answer form.
+    func retryQuote(_ retry: QuoteFailure.Retry) async {
+        guard composerSlotIsFree else {
+            showMenuFeedback(Self.replyDropped)
+            return
+        }
+        guard let quoting, let target = replyTarget else {
+            showMenuFeedback(Self.retryUnavailable)
+            return
+        }
+        switch retry {
+        case .quote(let request):
+            guard request.topic == target.topic else {
+                showMenuFeedback(Self.retryUnavailable)
+                return
+            }
+            await fetch(request, with: quoting)
+        case .reply(let behavior): await requestReply(behavior)
+        }
+    }
+
+    /// Said when « Réessayer » has no reply to put the quote in any more.
+    static let retryUnavailable = "Citation abandonnée : impossible de répondre à ce sujet depuis cette page."
+
     /// Said when a composer opened while the reply was being prepared (#1190).
     static let replyDropped = "Réponse abandonnée : un autre message est en cours d’écriture."
 
-    /// "Citer": the message's own quote, merged into the draft. A failure opens nothing and says why.
+    /// "Citer": the message's own quote, merged into the draft. A failure opens nothing, says why and offers « Réessayer ».
     func quoteMessage(post: Int) async {
-        guard composerSlotIsFree, let quoting, replyTarget != nil, let actions = actions(of: post) else { return }
-        isLoadingQuote = true
-        defer { isLoadingQuote = false }
-        do throws(QuoteError) {
-            let text = try await quoting.quote(actions, servedAt: page?.pageURL)
-            hand(ReplyRequest(quote: ReplyQuote(text: text, release: await currentRelease())))
-        } catch {
-            showMenuFeedback(ComposerMessages.quote(error))
-        }
+        guard composerSlotIsFree, let quoting, let target = replyTarget, let actions = actions(of: post) else { return }
+        await fetch(QuoteRequest(actions: actions, pageURL: page?.pageURL, topic: target.topic), with: quoting)
     }
 
     /// "Citer extrait" / "Citer gras": the selection `text` of message `post`, narrowed or bolded by LOT-049's formatter. A
     /// selection from another document (a page loaded since) is dropped, like every message of the page.
     func quoteSelection(post: Int, text: String, bold: Bool, token: Int) async {
-        guard composerSlotIsFree, token == document?.token, let quoting, replyTarget != nil,
+        guard composerSlotIsFree, token == document?.token, let quoting, let target = replyTarget,
               let actions = actions(of: post) else { return }
+        let passage = QuoteRequest.Passage(text: text, bold: bold)
+        await fetch(QuoteRequest(actions: actions, pageURL: page?.pageURL, topic: target.topic, passage: passage), with: quoting)
+    }
+
+    /// Fetches `request`'s quote and hands it to the composer; a failure offers to run the same request again.
+    private func fetch(_ request: QuoteRequest, with quoting: any QuoteOpening) async {
         isLoadingQuote = true
         defer { isLoadingQuote = false }
         do throws(QuoteError) {
-            let prefill = try await quoting.quote(actions, servedAt: page?.pageURL)
-            let narrowed = QuoteSelectionFormatter.format(prefill, selection: text, bold: bold)
-            hand(ReplyRequest(quote: ReplyQuote(text: narrowed, release: await currentRelease())))
+            var text = try await quoting.quote(request.actions, servedAt: request.pageURL)
+            if let passage = request.passage { text = QuoteSelectionFormatter.format(text, selection: passage.text, bold: passage.bold) }
+            hand(ReplyRequest(quote: ReplyQuote(text: text, release: await currentRelease())))
         } catch {
-            showMenuFeedback(ComposerMessages.quote(error))
+            show(error, retry: .quote(request))
         }
     }
 

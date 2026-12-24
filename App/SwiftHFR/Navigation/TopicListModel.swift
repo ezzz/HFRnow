@@ -2,8 +2,9 @@ import HFRModels
 import Observation
 
 // Port of HFRswift/Swift/MainWindow.swift (ForumTopicsListViewModel) @ 87fe0d1c and HFRswift/Swift/Favorites.swift (FavoritesViewModel)
-// @ 2440d79. Differences: the page on screen is kept on refresh, with a retry banner (GAP-025); a sub-forum's `subcat` comes from
-// its own page's "new topic" link, as the home links do not give it (GAP-023), so its filter starts after the first page.
+// @ 2440d79. Differences: the page on screen is kept on refresh (GAP-025), and a failed load shows legacy's red row instead
+// of the rows (#1309); a sub-forum's `subcat` comes from its own page's "new topic" link, as the home links do not give it (GAP-023),
+// so its filter starts after the first page.
 /// A group of rows under an optional heading (a favourites category); a forum list has one headless group.
 struct TopicGroup: Identifiable, Hashable, Sendable {
     let id: String
@@ -85,7 +86,8 @@ struct TopicListContent: Sendable, Equatable {
 
 /// State of one topic list (forum, flags or favourites).
 ///
-/// Refresh reloads the page on screen, not page 1, keeps the rows meanwhile and after a failure (LOTS "Issues to open" #6).
+/// Refresh reloads the page on screen, not page 1, and keeps the rows meanwhile (LOTS "Issues to open" #6); after a failure only the
+/// error row shows (`showsRows`, #1309).
 @MainActor
 @Observable
 final class TopicListModel: PagedList {
@@ -112,29 +114,22 @@ final class TopicListModel: PagedList {
 
     // The row-action state is internal rather than `private(set)` only so `TopicListModel+RowActions.swift` can hold the
     // logic (this type is near its length limit): by convention that file and `load` are the only writers.
-    /// Rows marked "Lu" on this device (legacy `isLocallyViewedInApp`), with the `rowActionSerial` of the mark: nothing is
-    /// sent, and a load that starts after the mark forgets it.
+    /// Rows marked "Lu" on this device (legacy `isLocallyViewedInApp`), with the `rowActionSerial` of the mark: a load that
+    /// starts after the mark forgets it.
     var markedRead: [TopicSummary.ID: Int] = [:]
     /// Rows whose flag HFR confirmed removed, with the `rowActionSerial` of the confirmation; a load that starts after it shows
     /// HFR's own state.
     var removedFlags: [TopicSummary.ID: Int] = [:]
     /// Counts the row marks, so a load knows which ones its page already holds (one that left before a mark does not).
     var rowActionSerial = 0
-    /// Rows HFR confirmed added to the favourites from the list (#869), with the `rowActionSerial` of the confirmation; the
-    /// later of this and `removedFlags` is the row's state until a load that starts after both.
-    var addedFavorites: [TopicSummary.ID: Int] = [:]
     /// Rows whose flag removal is in flight: offered once, never twice.
     var removingFlags: Set<TopicSummary.ID> = []
-    /// Rows whose favourite addition is in flight (#869): offered once, never twice.
-    var addingFavorites: Set<TopicSummary.ID> = []
     /// Why the last row action did not end as asked, in French; the row stays as it was.
     var actionFailure: String?
     /// Which row action `actionFailure` is about: its alert's title and « Réessayer » follow it.
     var actionFailureKind = RowActionFailure.flagRemoval
     /// The row whose removal failed with nothing sent and may work if sent again: the failure offers « Réessayer » (#1056).
     var retryableRemoval: TopicSummary?
-    /// The row whose favourite addition failed with nothing sent and may work if sent again (#869).
-    var retryableAddition: TopicSummary?
 
     /// The Tous / Favoris / Suivis / Lus choice shared by the lists that offer it; nil where there is none.
     let topicFilter: TopicFilterModel?
@@ -344,7 +339,6 @@ final class TopicListModel: PagedList {
         // them in the rows it replaced on reload). A mark made while it was in flight stays: the page may predate it.
         markedRead = markedRead.filter { $0.value > startedAfter }
         removedFlags = removedFlags.filter { $0.value > startedAfter }
-        addedFavorites = addedFavorites.filter { $0.value > startedAfter }
         if let page = loader.value?.favoritesPage {
             await favorites?.prune(to: page)
             await favorites?.placePendingSuperFavorites(from: page)

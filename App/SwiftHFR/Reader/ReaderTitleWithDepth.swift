@@ -4,8 +4,8 @@ import SwiftUI
 // @ 2fe43da3, `602b900e`). Differences: the capsule is filled and labelled with the app's badge colours (4.5:1), not
 // legacy's palette tint with white text; its sizes follow the app's type scale; the title keeps the system inline
 // title's size (legacy sets it in caption2 bold); legacy's loading spinner stays in the reader's own state overlay; the "back to root"
-// button legacy dropped at `602b900e` is not ported (#682). #1831 adds the « Page x / y » line under it (`MessagesView.swift:5483-5488`
-// @ 87fe0d1c; same look as the lists) and a tap that opens the page sheet (operator, 2026-12-09).
+// button legacy dropped at `602b900e` is not ported (#682). Legacy's « x / y » line sits under it (`toolbarSubtitleView`,
+// `MessagesView.swift:3461-3472, 3514-3521, 5553-5559` @ 87fe0d1c); the title is not tappable, the page choice is in « … » (#1954).
 /// The title of a reader a followed link pushed: a capsule with the stack depth, then the topic title.
 struct ReaderTitleWithDepth: View {
     let depth: Int
@@ -19,41 +19,29 @@ struct ReaderTitleWithDepth: View {
     }
 }
 
-/// The reader's principal toolbar item (#1831): the title (with the stack depth capsule of a pushed reader), the « Page x / y »
-/// line under it on a topic of several pages, and a tap that opens the page sheet. No glass capsule behind it (as `ScreenTitle`).
-/// Always present, as the depth is constant for a reader's life: the bar's items never change identity.
+/// The reader's principal toolbar item: the title (with the stack depth capsule of a pushed reader) and legacy's « x / y » line under
+/// it. No glass capsule behind it (as `ScreenTitle`). Always present, as the depth is constant for a reader's life: the bar's items
+/// never change identity.
 struct ReaderTitleToolbar: ToolbarContent {
     let depth: Int
     let title: String
     let page: ReaderPage?
-    /// Whether the page sheet can be opened now: no composer open over the page (#653), no page loading (as « … › Page… »).
-    let canChoosePage: Bool
-    let askPage: @MainActor () -> Void
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            BarTitle(
-                title: title, subtitle: ReaderTitleLine.subtitle(page: page), depth: depth,
-                action: ReaderTitleLine.offersPageChoice(page: page, allowed: canChoosePage) ? askPage : nil,
-                actionHint: "Choisir une page"
-            )
+            BarTitle(title: title, subtitle: ReaderTitleLine.subtitle(page: page), depth: depth)
         }
         .sharedBackgroundVisibility(.hidden)
     }
 }
 
-/// The reader title's page rules.
+/// The reader title's page line.
 enum ReaderTitleLine {
-    /// « Page x / y » under the title as legacy (`MessagesView.swift:5483-5488` @ 87fe0d1c), on a topic of several pages only, as the
-    /// lists' line (`TopicListView.isPagerShown`); nil before the first page and on a single page.
+    /// Legacy's « x / y » under the title (`toolbarSubtitleText`, `MessagesView.swift:3461-3472` @ 87fe0d1c), a single page
+    /// included; nil before the first page.
     static func subtitle(page: ReaderPage?) -> String? {
-        guard let page, page.maxPage > 1 else { return nil }
-        return PageLine.text(page: page.currentPage, count: page.maxPage, isExact: true)
-    }
-
-    /// A tap on the title opens the page sheet (operator, 2026-12-09, #1831) when there is a page to choose, as « … › Page… ».
-    static func offersPageChoice(page: ReaderPage?, allowed: Bool) -> Bool {
-        allowed && (page.map { $0.maxPage > 1 } ?? false)
+        guard let page else { return nil }
+        return "\(page.currentPage) / \(max(page.maxPage, page.currentPage, 1))"
     }
 }
 

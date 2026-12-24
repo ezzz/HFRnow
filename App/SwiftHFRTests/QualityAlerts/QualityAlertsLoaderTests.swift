@@ -65,9 +65,9 @@ struct QualityAlertsLoaderTests {
         #expect(store.value(for: SettingKey.aqLastCheck) == Support.shownAt)
     }
 
-    /// The retry banner of every list: the rows stay and the failure is the shared `ListLoadError`, so `LoadFailureBanner` has
-    /// a title, a detail and « Réessayer » to show (#1553).
-    @Test func aFailedRefreshWithRowsShowsTheRetryBanner() async throws {
+    /// The failure row of every list: the rows stay and the failure is the shared `ListLoadError`, so the list's red
+    /// « Erreur : … » row has its sentence (#1553, #1309).
+    @Test func aFailedRefreshWithRowsShowsTheErrorRow() async throws {
         let items = try Support.capturedItems()
         let source = FakeQualityAlertsSource { (call: Int) async throws(AQError) -> [AQFeedItem] in
             if call == 0 { return items }
@@ -79,14 +79,13 @@ struct QualityAlertsLoaderTests {
         #expect(model.rows.count == 25)
         let failure = try #require(model.failure)
         #expect(failure == .offline)
-        #expect(failure.action(canRelogin: false) == .retry)
-        #expect(!failure.title.isEmpty && !failure.detail.isEmpty)
+        #expect(model.stateRows == [.error("Erreur : Vérifiez votre connexion puis réessayez.")])
     }
 
     @Test func theServiceTimeoutNamesTheServiceNotTheForum() {
         let failure = ListLoadError(AQError.network(.timedOut))
         #expect(failure.title == "Le service ne répond pas")
-        #expect(failure.detail == "Le service des Alertes Qualitay n'a pas répondu à temps. Réessaie dans un moment.")
+        #expect(failure.detail == "Le service des Alertes Qualitay n'a pas répondu à temps. Réessayez dans un moment.")
         #expect(ListLoadError(AQError.http(statusCode: 503)) == .other)
         // Not `.server` (« Erreur du forum »): the service is not the forum.
         #expect(ListLoadError(AQError.network(.httpStatus(code: 503, url: URL(filePath: "/")))) == .other)

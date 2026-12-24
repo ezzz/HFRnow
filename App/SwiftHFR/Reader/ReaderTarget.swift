@@ -37,9 +37,9 @@ struct ReaderTarget: Hashable, Sendable {
         self.servedPage = servedPage
     }
 
-    /// The page a topic row opens: the flag link (last read position, with its anchor) when the row has one, else the
-    /// row's own link (`TopicOpenPolicy.defaultDecision`, legacy `HFRswift/Swift/Common.swift:2593-2635` on `master`).
-    /// Favourites rows already hold their resume link in `path` (LOT-024).
+    /// The page a topic row resumes at: the flag link (last read position, with its anchor) when the row has one, else the
+    /// row's own link. Favourites rows already hold their resume link in `path` (LOT-024). A tap on a list row goes through
+    /// `TopicOpenPolicy`, which sends some rows to their last post instead (#1715).
     init?(opening topic: TopicSummary) {
         let link = topic.flagPath ?? topic.path
         if let target = ReaderTarget(link: link, fallbackTopic: topic.topicID) {

@@ -36,16 +36,17 @@ struct SecondaryListsSourceTests {
 
     @Test func theSecondaryListsUseTheSharedPieces() throws {
         let alerts = try Self.text("QualityAlerts/QualityAlertsView.swift")
-        for piece in [".refreshable {", ".sceneAwareListLoad(", ".listScreenFooter(", "ScreenStateView(", "EmptyStateView("] {
+        for piece in [".refreshable {", ".sceneAwareListLoad(", "ListStateRowView("] {
             #expect(alerts.contains(piece), "the Alertes Qualitay list lost \(piece)")
         }
         #expect(!alerts.contains("exclamationmark.triangle"), "the Alertes Qualitay list draws its own failure label")
+        #expect(!alerts.contains("ScreenStateView(") && !alerts.contains("EmptyStateView("), "legacy's lists have no full-screen state")
         let model = try Self.text("QualityAlerts/QualityAlertsModel.swift")
         #expect(model.contains("ContentLoader<[Row]>"), "the Alertes Qualitay list loads through ContentLoader")
         #expect(!model.contains("loadTicket") && !model.contains("enum Failure"), "the Alertes Qualitay model has its own load rules")
 
         let bookmarks = try Self.text("MPStorage/BookmarksView.swift")
-        for piece in [".refreshable {", "SignInPromptView(", "EmptyStateView(", ".buttonStyle(.plain)"] {
+        for piece in [".refreshable {", "SignInPromptView(", "ListStateRowView(", ".buttonStyle(.plain)"] {
             #expect(bookmarks.contains(piece), "Bookmarks lost \(piece)")
         }
         #expect(!bookmarks.contains("ContentUnavailableView"), "Bookmarks draws its own state")
@@ -55,16 +56,14 @@ struct SecondaryListsSourceTests {
     @Test func bookmarksSignedOutOffersTheSignInPrompt() {
         let model = BookmarksModel(mpStorage: nil)
         #expect(model.signInPrompt(current: nil) == SignInPrompt(
-            title: "Connecte-toi pour voir tes bookmarks",
-            message: "Ajoute un pseudo pour charger tes bookmarks.",
+            title: "Connectez-vous pour voir vos bookmarks",
+            message: "Ajoutez un pseudo pour charger vos bookmarks.",
             systemImage: "bookmark",
             action: "Ajouter un pseudo",
             target: .newAccount
         ))
         let account = AccountRow(id: "user1", displayName: "User1", isMain: true, avatar: nil, status: .expired)
-        let again = model.signInPrompt(current: account)
-        #expect(again?.action == "Se reconnecter")
-        #expect(again?.target == .existing(id: "user1", displayName: "User1"))
-        #expect(again?.message == "Ta session a expiré : reconnecte-toi pour charger tes bookmarks.")
+        // #1952: no prompt while an account is current, as Favoris and Messages.
+        #expect(model.signInPrompt(current: account) == nil)
     }
 }

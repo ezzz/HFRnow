@@ -73,6 +73,43 @@ struct ThemeSettingsModelTests {
         #expect(model.darkBrightness == 0.4)
     }
 
+    /// #1713: the love colours an older version stored reach the reader; the hue slider leaves them alone, as legacy's does
+    /// (`AppSettingsView.swift:327-333` @ 87fe0d1c).
+    @Test func storedLoveColoursAreReadAndKept() {
+        let stored: [String: SettingRawValue] = [
+            "theme_day_color_love": .string("{0.800, 1.000, 0.800, 1.000}"),
+            "theme_night_color_love": .string("{0.100, 0.200, 0.300, 1.000}")
+        ]
+        let store = InMemorySettingsStore(stored)
+        let model = ThemeSettingsModel(store: store)
+        model.accentHue = 0
+        #expect(model.appearance.dayLove == ThemeColor(red: 0.8, green: 1, blue: 0.8))
+        #expect(model.appearance.nightLove == ThemeColor(red: 0.1, green: 0.2, blue: 0.3))
+        for (key, value) in stored { #expect(store.rawValue(forKey: key) == value, "\(key)") }
+    }
+
+    /// Absent, empty, not four numbers, or not a string: legacy's default (`ThemeUserColorStore.loveColor`, `Common.swift:618-621`).
+    @Test(arguments: [
+        nil, .string(""), .string("rose"), .string("{1.000, 0.900, 0.960}"), .string("{1.000, a, 0.960, 1.000}"), .int(3)
+    ] as [SettingRawValue?])
+    func anAbsentOrUnreadableLoveColourIsLegacysDefault(value: SettingRawValue?) {
+        let keys = ["theme_day_color_love", "theme_night_color_love"]
+        let store = InMemorySettingsStore(value.map { value in Dictionary(uniqueKeysWithValues: keys.map { ($0, value) }) } ?? [:])
+        let model = ThemeSettingsModel(store: store)
+        #expect(model.appearance == .standard)
+        for key in keys { #expect(store.rawValue(forKey: key) == value, "\(key) is left as it was") }
+    }
+
+    /// The super-favourite colours stay unread: legacy's Swift app tints those rows with a fixed orange
+    /// (`AppThemePalette.superFavoriteBackgroundColor`, `Common.swift:901-904` @ 87fe0d1c).
+    @Test func storedSuperFavouriteColoursChangeNothing() {
+        let store = InMemorySettingsStore([
+            "theme_day_color_superfavori": .string("{0.000, 1.000, 0.000, 1.000}"),
+            "theme_night_color_superfavori": .string("{0.000, 1.000, 0.000, 1.000}")
+        ])
+        #expect(ThemeSettingsModel(store: store).appearance == .standard)
+    }
+
     @Test func aHueChangeWritesBothAccentsInTheLegacyShape() {
         let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
@@ -97,7 +134,8 @@ struct ThemeSettingsModelTests {
     @Test func creatingTheModelWritesNothing() {
         let store = InMemorySettingsStore()
         _ = ThemeSettingsModel(store: store)
-        for key in ["auto_theme", "theme", "theme_day_color_action", "theme_night_color_action", "theme_night_brightness"] {
+        for key in ["auto_theme", "theme", "theme_day_color_action", "theme_night_color_action", "theme_night_brightness",
+                    "theme_day_color_love", "theme_night_color_love"] {
             #expect(store.rawValue(forKey: key) == nil, "\(key)")
         }
     }

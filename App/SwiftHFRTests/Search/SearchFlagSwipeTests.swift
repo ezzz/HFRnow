@@ -15,13 +15,13 @@ struct SearchFlagSwipeTests {
         )
     }
 
-    /// The search runs without cookies, so no result says whether it is a favourite: a result offers no favourite add and no
-    /// removal, whatever its flag, only the super favourite.
+    /// The search runs without cookies, so no result says whether it is a favourite: a result offers no removal, whatever its
+    /// flag, only the super favourite.
     @Test(arguments: [nil, TopicFlag.yellow, .blue] as [TopicFlag?])
     func aResultOffersOnlyTheSuperFavourite(flag: TopicFlag?) {
         let row = flaggedTopic(2, flag: flag)
         let flags = model(writer: FakeFlagWriter()).rowFlags
-        #expect(!flags.canAddFavorite(row) && !flags.canRemoveFlag(row) && !flags.menuOffersRemove(row))
+        #expect(!flags.canRemoveFlag(row) && !flags.menuOffersRemove(row))
         #expect(flags.canToggleSuperFavorite(row))
     }
 
@@ -30,9 +30,8 @@ struct SearchFlagSwipeTests {
         let writer = FakeFlagWriter()
         let row = flaggedTopic(1, pages: 4, flag: nil)
         let flags = model(writer: writer).rowFlags
-        await flags.addFavorite(row)
         await flags.removeFlag(row)
-        #expect(writer.addedFromList.isEmpty && writer.removed.isEmpty && writer.added.isEmpty)
+        #expect(writer.removed.isEmpty && writer.added.isEmpty)
     }
 
     /// The super favourite on and off, its label following the state (local, nothing sent to HFR).
@@ -45,7 +44,7 @@ struct SearchFlagSwipeTests {
         #expect(flags.superFavoriteTitle(row) == "Retirer des super favoris")
         await flags.toggleSuperFavorite(row)
         #expect(flags.superFavoriteTitle(row) == "Ajouter aux super favoris")
-        #expect(writer.addedFromList.isEmpty && writer.removed.isEmpty)
+        #expect(writer.removed.isEmpty)
     }
 
     @Test func loggedOutResultsStillOfferTheSuperFavourite() {

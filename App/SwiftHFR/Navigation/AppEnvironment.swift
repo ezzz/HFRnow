@@ -26,6 +26,10 @@ struct AppEnvironment {
     let favoriteStores: FavoritesStores
     /// Flag writes of the current account (LOT-125): list rows and the message menu; nil when logged out.
     let flagActions: TopicFlagActions?
+    /// The writes of the Messages rows' menus (#676); nil when logged out.
+    var threadActions: MessageThreadActions? {
+        flagActions.map { MessageThreadActions(flags: $0, deleter: LiveMessageThreadDeleter(session: session)) }
+    }
     /// Avatars of the MP rows' correspondents the cache lacks (#714): id lookup without cookies, profile with the session (#1363);
     /// nil when logged out.
     let memberAvatars: MemberAvatarPrefetcher?
@@ -128,7 +132,6 @@ struct AppEnvironment {
         transports: Transports, accountName: String?, lists: PseudoListsSnapshot,
         flagActions: TopicFlagActions?, blocklistChanges: BlocklistChangeLog?
     ) -> ReaderServices {
-        let fetcher = transports.fetcher
         let session = transports.session
         var reader = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: transports.images),
@@ -138,9 +141,6 @@ struct AppEnvironment {
             ),
             // HFR serves profiles to a logged-in session only (#1363, `R1363a`); without a login no request leaves.
             profiles: LiveUserProfileSource(session: session),
-            positions: LiveReaderPositionRecorder.live(account: accountName),
-            // DISABLED(offline, #822): kept for a later design (#846), not reachable. No offline services, so no screen can offer it.
-            offline: OfflineSaveAvailability.isReachable ? .live(fetcher: fetcher) : nil,
             flagActions: flagActions,
             pseudoLists: PseudoListManager(
                 store: PseudoListsSnapshot.liveStore, account: accountName, snapshot: lists, blocklistChanges: blocklistChanges
@@ -148,8 +148,12 @@ struct AppEnvironment {
             moderatorAlerts: accountName == nil || transports.isCapture ? nil : LiveModeratorAlerter(session: session),
             moderatorAlertMail: ModeratorAlertMail.address(from: Bundle.main.infoDictionary ?? [:])
         )
+        // The composer's own store (one actor per file), so a profile and the picker show the same favourites.
+        if let accountName, !transports.isCapture {
+            reader.smileyFavorites = SmileyFavoritesAccess(store: ComposerServices.liveSmileyFavorites, account: accountName)
+        }
         reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
-            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName, settings: UserDefaultsSettingsStore()
+            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName
         )
         return reader
     }

@@ -50,7 +50,7 @@ Code in `Reader/VisibilityPolicy.swift`, `TopicHTMLBuilder`, `reader.css`, `read
 - **Egopost / Egoquote not on private messages**: legacy's comment says so (`MessagesTableViewController.m:1401`) but its `isMP:` argument is never read by `LinkItem.toHTML`, so legacy highlighted there too; the issue's acceptance criterion asks for the commented behaviour ([CHANGELOG-LEGACY](../CHANGELOG-LEGACY.md)).
 - The author's own message is never collapsed (above).
 - A native `<details>` and a CSS arrow replace the legacy inline `onclick` scripts (the page runs no script, ADR 0006 and LOT-083); pseudos compare by LOT-072's rule rather than "U+200B removed, lower-cased".
-- Colours are the legacy defaults in `reader.css` (`--love`, `--love-border`, `--modo`); the user-chosen love colour (`theme_*_color_love`) is not read yet: LOT-121 owns the colours and only has to set `--love` on the document. The border of a quote of me and its light variant are the action colour at 100 % and the quote colour, not legacy's `tintLightColorNoAlpha` (not read).
+- Colours are the legacy defaults in `reader.css` (`--love`, `--love-border`, `--modo`); a love colour stored by an older version (`theme_*_color_love`) replaces them (#1713, `ThemeAppearance.dayLove` / `nightLove`). The border of a quote of me and its light variant are the action colour at 100 % and the quote colour, not legacy's `tintLightColorNoAlpha` (not read).
 - The nested authored quote (a citation inside a citation) is not in the corpus (LOT-032 pending capture): the nested case is tested with `R28`'s anonymous quote inside a citation.
 - Hidden blocked-author avatars still load (the avatar is in the collapsed body), as legacy loaded them.
 

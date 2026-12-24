@@ -1,10 +1,10 @@
 import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/PollView.swift (PollToolbarButton, PollSheet, PollContentView, PollResultRow) and HFRswift/Swift/
-// MessagesView.swift:4675-4680 (toolbar button) @ 2440d79. Differences: the button shows for a results poll too (legacy only for a
-// poll not yet voted); the closed / already-voted notice HFR prints is shown; results bars use system colors (GAP-059).
-/// The reader's poll entry (LOT-136): the "Sondage" toolbar button when the page has a poll, and the sheet.
+// Port of HFRswift/Swift/PollView.swift (PollSheet, PollContentView, PollResultRow) and HFRswift/Swift/MessagesView.swift:3296-3307,
+// 5561-5565 (the toolbar button, `PollToolbarButton`) @ 87fe0d1c. Differences: the closed / already-voted notice HFR prints is shown;
+// results bars use system colors (GAP-059).
+/// The reader's poll entry (LOT-136): the poll button when the page has a poll, and the sheet.
 struct ReaderPollFlow: ViewModifier {
     let model: TopicReaderModel
     /// The current account's services; its voter is nil when logged out, which shows the poll without a vote button.
@@ -15,10 +15,10 @@ struct ReaderPollFlow: ViewModifier {
         content
             .toolbar {
                 // None under an open composer (#653): its sheet could not show over the composer's.
-                if model.offersPoll {
+                if let style = model.pollButtonStyle {
                     ToolbarItem(placement: .primaryAction) {
-                        Button { sheet = model.pollModel(voter: composer?.pollVoter, account: composer?.account) } label: {
-                            Label("Sondage", systemImage: "chart.bar.doc.horizontal")
+                        PollToolbarButton(style: style) {
+                            sheet = model.pollModel(voter: composer?.pollVoter, account: composer?.account)
                         }
                     }
                 }
@@ -27,10 +27,11 @@ struct ReaderPollFlow: ViewModifier {
     }
 }
 
-/// The poll: question, answers to choose or results, HFR's notice and total, and "Voter".
+/// The poll: question, answers to choose or results, HFR's notice and total, "Voter", and « Voir les résultats » under the answers,
+/// which asks first (#684).
 struct PollSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let model: PollModel
+    @Bindable var model: PollModel
 
     var body: some View {
         ThemedNavigationStack {
@@ -62,7 +63,13 @@ struct PollSheet: View {
                 }
             }
             .interactiveDismissDisabled(model.phase == .sending)
-            .overlay { if model.phase == .sending { ProgressView().controlSize(.large) } }
+            .overlay { if model.isBusy { ProgressView().controlSize(.large) } }
+            .alert(AlertTitles.pollResultsQuestion, isPresented: $model.asksToShowResults) {
+                Button(AlertVerbs.cancel, role: .cancel) {}
+                Button(AlertVerbs.showPollResults, role: .destructive) { Task { await model.showResults() } }
+            } message: {
+                Text(PollMessages.showResultsWarning)
+            }
         }
     }
 
@@ -86,27 +93,37 @@ struct PollSheet: View {
     private func votingSection(_ options: [PollOption]) -> some View {
         Section {
             ThemedRows {
+                if let hint = PollMessages.choicesHint(maxChoices: model.poll.maxChoices) {
+                    Text(hint).font(.subheadline).foregroundStyle(.secondary)
+                }
                 ForEach(options) { option in
+                    let isSelected = model.selected.contains(option.id)
                     Button { model.toggle(option.id) } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: model.selected == option.id ? "circle.inset.filled" : "circle")
-                                .foregroundStyle(model.selected == option.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                            Image(systemName: symbol(isSelected: isSelected))
+                                .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                 .accessibilityHidden(true)
                             Text(option.text).foregroundStyle(.primary).multilineTextAlignment(.leading)
                         }
                     }
                     .buttonStyle(.plain)
                     .disabled(!model.offersVote || model.phase == .sending)
-                    .accessibilityAddTraits(model.selected == option.id ? .isSelected : [])
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+                if model.offersVote {
+                    Button(AlertVerbs.showPollResults) { model.askToShowResults() }.disabled(!model.canShowResults)
                 }
                 if model.voterMissing {
-                    Text("Connecte-toi pour voter.").font(.footnote).foregroundStyle(.secondary)
-                } else if model.poll.maxChoices > 1 {
-                    Text("Ce sondage à choix multiples n’est pas encore pris en charge : vote depuis le site.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    Text("Connectez-vous pour voter.").font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
+    }
+
+    /// A radio button, or a checkbox when the poll takes several answers (`PollView.swift:240-244` @ 87fe0d1c).
+    private func symbol(isSelected: Bool) -> String {
+        if model.poll.maxChoices == 1 { return isSelected ? "circle.inset.filled" : "circle" }
+        return isSelected ? "checkmark.square.fill" : "square"
     }
 
     @ViewBuilder

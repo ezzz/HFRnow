@@ -39,7 +39,8 @@ final class AccountsModel {
     /// whether the account is signed in (#1195).
     private(set) var currentSessionChanges = 0
 
-    @ObservationIgnored let store: any CredentialStore // internal for AccountsModel+Erase.swift (LOT-157)
+    // Internal: CaptureModeTests reads what is stored.
+    @ObservationIgnored let store: any CredentialStore
     @ObservationIgnored private let loginService: any AccountLoggingIn
     @ObservationIgnored private let checker: any SessionChecking
     @ObservationIgnored private let avatars: any AvatarLoading
@@ -394,7 +395,6 @@ extension AccountsModel {
             AccountRow(
                 id: account.pseudo, displayName: account.displayName, isMain: account.isMain,
                 avatar: avatar(for: account), status: statuses[account.pseudo] ?? .restored,
-                sessionExpiry: AccountRow.sessionExpiry(in: account.cookies),
                 lacksMemberID: !account.cookies.contains { $0.isLiveMemberID(at: now) }
             )
         }

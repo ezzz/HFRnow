@@ -99,21 +99,22 @@ extension HFRSession: ProfileSession {
 
 extension ListLoadError {
     /// No login: no profile request is sent (legacy `UserProfileLoadingError.loginRequired`,
-    /// `HFRswift/Swift/UserProfileLoadingError.swift:22-23` @ bb58131d, in the app's « tu »).
+    /// `HFRswift/Swift/UserProfileLoadingError.swift:22-23` @ bb58131d).
     static let profileLoginRequired = ListLoadError.notAuthenticated(
-        "Le forum réserve les profils aux membres connectés. Connecte-toi à un compte puis réessaie."
+        "Le forum réserve les profils aux membres connectés. Connectez-vous à un compte puis réessayez."
     )
     /// HFR refused the profile although the session was sent, an expired session most likely (legacy `accessDenied`,
     /// `HFRswift/Swift/UserProfileLoadingError.swift:24-26` @ bb58131d).
     static let profileAccessDenied = ListLoadError.notAuthenticated(
-        "Le forum a refusé l’accès au profil. Ta session a peut-être expiré : reconnecte-toi puis réessaie."
+        "Le forum a refusé l’accès au profil. Votre session a peut-être expiré : "
+            + "ajoutez de nouveau votre compte depuis le menu des comptes, puis réessayez."
     )
     /// The session lacks `md_id`, which HFR requires for profiles and sets at login only (legacy `reloginRequired`,
     /// `HFRswift/Swift/UserProfileLoadingError.swift:30-32` @ 5c0f10db, #1420): an account imported from legacy, or a login
-    /// past its 30 days. Legacy asks to remove and add the account again; SwiftHFR re-logs it in place (the « Se reconnecter »
-    /// action of the account row, `AccountsView`). The error screen carries that action itself (`FailureAction.relogin`, #1531),
-    /// so the text names no gesture.
+    /// past its 30 days. Legacy asks to remove and add the account again; here the account menu's « Ajouter un pseudo »
+    /// (`MainWindow.swift:283-287` @ 87fe0d1c) with the same pseudo logs it in again in place. The error
+    /// screen offers only « Réessayer » (#1952: no re-login button), so the text says where to go.
     static let profileReloginRequired = ListLoadError.notAuthenticated(
-        "Le forum demande une nouvelle connexion pour afficher les profils."
+        "Le forum demande une nouvelle connexion pour afficher les profils : ajoutez de nouveau votre compte depuis le menu des comptes."
     )
 }

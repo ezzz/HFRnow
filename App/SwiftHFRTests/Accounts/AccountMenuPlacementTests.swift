@@ -16,8 +16,8 @@ struct AccountMenuPlacementTests {
     }
 
     @Test func labelFallsBackToThePersonSymbolWithoutAvatar() {
-        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: .valid) == .symbol("person.crop.circle.fill"))
-        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: nil) == .symbol("person.crop.circle.fill"))
+        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: .valid) == .placeholder)
+        #expect(AccountMenuLabelContent.content(hasAvatar: false, status: nil) == .placeholder)
     }
 
     @Test func expiredSessionKeepsTheBadgeEvenWithAnAvatar() {
@@ -139,8 +139,8 @@ struct AccountMenuPlacementTests {
         #expect(!noButton.isOnTheLeft, "no button read as left: \(noButton.diagnostics)")
     }
 
-    /// The real roots as `RootTabsView` builds them: removing the modifier from one of them fails here. Not covered: the iPad
-    /// sidebar, left to the device check of #893.
+    /// The real roots as `RootTabsView` builds them: removing the modifier from one of them fails here. The split root's
+    /// list columns are in `SidebarAccountMenuTests` (#1147).
     @Test(arguments: ["categories", "favorites", "messages", "plus"])
     func eachMainRootHasTheAccountButtonOnTheLeft(root: String) async throws {
         let reader = services()

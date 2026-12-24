@@ -1,30 +1,18 @@
 import Foundation
-import SwiftSoup
 
-/// A plain link to one YouTube video in a message (#1037): what the reader needs to show its thumbnail and to open it.
+/// A link to one YouTube video (#1037): what the reader needs to open it.
 public struct YouTubeVideoLink: Equatable, Sendable {
     /// The link as posted.
     public let sourceURL: URL
-    /// The address as written in the message, byte for byte: `sourceURL` percent-encodes what a `URL` cannot hold, so the reader
-    /// matches the inline link by this string.
-    public let postedAddress: String
     /// The video id: ASCII letters, digits, `_` and `-` only.
     public let videoID: String
     /// The start offset of the link's `t` parameter (LOT-035 rules), nil without one.
     public let startSeconds: Int?
 
-    init(sourceURL: URL, videoID: String, startSeconds: Int?, postedAddress: String? = nil) {
+    init(sourceURL: URL, videoID: String, startSeconds: Int?) {
         self.sourceURL = sourceURL
         self.videoID = videoID
         self.startSeconds = startSeconds
-        self.postedAddress = postedAddress ?? sourceURL.absoluteString
-    }
-
-    /// The thumbnail: `https://i.ytimg.com/vi/<id>/hqdefault.jpg`, the 480×360 image YouTube serves for every video. A de-facto
-    /// form, not documented by YouTube (operator decision of 2026-11-18 on #1037; HFR-PROTOCOL §6c, LOT-071 T9).
-    public var thumbnailURL: URL {
-        // The id is `[\w-]+` by construction, so the string is always a valid URL.
-        URL(string: "https://i.ytimg.com/vi/\(videoID)/hqdefault.jpg") ?? sourceURL
     }
 
     /// The link to hand to the system: the posted one over `https` (a universal link needs it; YouTube serves every host over `https`).
@@ -36,12 +24,7 @@ public struct YouTubeVideoLink: Equatable, Sendable {
     }
 }
 
-/// Finds the plain YouTube video links of a message that the reader shows as a thumbnail card (#1037).
-///
-/// A card is for an `a.cLink` that holds text only, whose text is the link's own address (a named link stays a text link), outside
-/// any table (quotes, spoilers and code are tables). A top-level link LOT-035 would turn into a player has a card too: YouTube never
-/// uses LOT-108's player, one rule for every YouTube link (operator, 2026-11-30, #1564). The signature is not part of
-/// `MessageContent.html`, so its links never get a card.
+/// Recognises a YouTube video link, which the reader opens in the YouTube app first (#1564).
 public enum YouTubeLinkDetector {
     /// The video of `url`: `youtu.be/<id>`, `youtube.com/watch?v=<id>` (also `www.`, `m.` and `gaming.`, as LOT-035) and
     /// `youtube.com/shorts/<id>`, over `http(s)`, without user info or port. A channel, a playlist, a handle or any other YouTube
@@ -71,49 +54,5 @@ public enum YouTubeLinkDetector {
             return nil
         }
         return YouTubeVideoLink(sourceURL: url, videoID: String(id), startSeconds: MessageEmbedDetector.startSeconds(in: url))
-    }
-
-    /// The cards of a normalized `MessageContent.html`, in page order.
-    public static func cards(inNormalizedHTML html: String) throws(ParsingError) -> [YouTubeVideoLink] {
-        // Most messages have no YouTube link at all: skip the second parse.
-        guard html.contains("cLink"), html.localizedStandardContains("youtu") else { return [] }
-        guard let body = (try? SwiftSoup.parseBodyFragment(html))?.body() else { throw .malformedDocument }
-        let links = (try? body.select("a.cLink").array()) ?? []
-        return links.compactMap { link in
-            guard link.children().isEmpty, link.childNodeSize() > 0, !hasTableAncestor(link), let href = try? link.attr("href"),
-                  let url = URL(string: href), let video = video(for: url), let text = try? link.text(), isAddress(text, of: href)
-            else { return nil }
-            return YouTubeVideoLink(
-                sourceURL: video.sourceURL, videoID: video.videoID, startSeconds: video.startSeconds, postedAddress: href
-            )
-        }
-    }
-
-    /// Walks up with a loop: SwiftSoup's `parents()` recurses per level (AGENTS.md learnings, LOT-032).
-    private static func hasTableAncestor(_ element: Element) -> Bool {
-        var current = element.parent()
-        while let node = current {
-            if node.tagName() == "table" { return true }
-            current = node.parent()
-        }
-        return false
-    }
-
-    /// The link text is the address itself, ignoring case, spaces around it, the scheme and a trailing `/`, or HFR's shortened form of a
-    /// long address, `<start> [...] <last 10 characters>` (captures `R20`, `R21`, `R27`), whose two parts both belong to the address.
-    private static func isAddress(_ text: String, of href: String) -> Bool {
-        func bare(_ value: String) -> String {
-            var result = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if let scheme = result.firstMatch(of: /^https?:\/\//) { result.removeSubrange(scheme.range) }
-            while result.hasSuffix("/") { result.removeLast() }
-            return result
-        }
-        let address = bare(href)
-        let shown = bare(text)
-        guard !shown.isEmpty else { return false }
-        if shown == address { return true }
-        let parts = shown.components(separatedBy: " [...] ")
-        guard parts.count == 2, let start = parts.first, let end = parts.last, !start.isEmpty, !end.isEmpty else { return false }
-        return address.hasPrefix(start) && href.lowercased().hasSuffix(end)
     }
 }

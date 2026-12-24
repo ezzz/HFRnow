@@ -1,103 +1,148 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
-// Port of HFRswift/Swift/MessagesView.swift (`FullScreenPhotoViewer` `:5643`, `ZoomableRemoteAnimatedImageView` `:5790`) and
-// Classes/SimplePhotoViewController.m @ 2440d79. Differences: GAP-057 / FEAT-014: swipe between the page's images, a visible close
-// button (reachable on iPad), share, save and copy link in one menu; no drag-to-dismiss (a full-screen cover has none): Fermer closes.
-// LOT-185: no bar background, `ellipsis` menu symbol, glass toast; GAP-224 (symbol), GAP-221 (toast).
-/// The full-screen image viewer: a pager of zoomable images over black, with a toolbar for close, share, save and copy link.
+// Port of HFRswift/Swift/MessagesView.swift (`FullScreenPhotoViewer` `:6660-6770`, `ZoomableRemoteAnimatedImageView`) @ 87fe0d1c:
+// one picture per viewer, with pinch and double tap; a swipe down closes it, a tap shows or hides the close button. Differences:
+// « Réessayer » after a failed load; « Fermer » stays reachable with VoiceOver (`ViewerChrome`).
+/// The full-screen image viewer: one zoomable image over black.
 struct ImageViewerView: View {
-    @Bindable var model: ImageViewerModel
+    private static let spring = Animation.spring(response: 0.26, dampingFraction: 0.84)
+
+    let model: ImageViewerModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var chrome = ViewerChrome()
 
     var body: some View {
-        NavigationStack {
-            TabView(selection: $model.index) {
-                ForEach(model.images.indices, id: \.self) { position in
-                    page(position).tag(position)
-                }
+        ZStack(alignment: .topTrailing) {
+            // The gestures of the background are the ones of a picture not there yet, or of a failed one: the picture covers it.
+            Color.black
+                .opacity(chrome.backgroundOpacity)
+                .ignoresSafeArea()
+                .gesture(
+                    DragGesture()
+                        .onChanged { chrome.drag(to: $0.translation.height) }
+                        .onEnded { release(translation: $0.translation.height, velocity: 0) }
+                )
+                // Not a `Button`: the background is no control, and a button would take the swipe.
+                .onTapGesture(perform: toggleCloseButton)
+                .accessibilityHidden(true)
+
+            switch model.state {
+            case .loaded(let image) where image.isSVG:
+                SVGImage(data: image.data, onFailure: model.renderingFailed)
+                    .ignoresSafeArea()
+            case .loaded(let image):
+                ZoomableImage(
+                    data: image.data, label: "Image", onTap: toggleCloseButton, onDrag: { chrome.drag(to: $0) },
+                    onRelease: release(translation:velocity:)
+                )
+                .offset(y: chrome.dragOffset)
+                .ignoresSafeArea()
+            case .failed:
+                ViewerFailureView(retry: model.retry)
+            case .idle, .loading:
+                ProgressView()
+                    .tint(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(false)
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .background(Color.black.ignoresSafeArea())
-            .navigationTitle(model.positionText)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                SheetCloseToolbarItem { dismiss() }
-                ToolbarItem(placement: .primaryAction) { actionsMenu }
+
+            if chrome.showsCloseButton(for: model.state, isVoiceOverRunning: voiceOver) {
+                ViewerCloseButton { dismiss() }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .overlay(alignment: .bottom) { banner }
         }
-        .preferredColorScheme(.dark)
+        .background { ViewerEscapeKey { dismiss() } }
+        .statusBarHidden()
+        .accessibilityAction(.escape) { dismiss() }
         .onAppear { model.prefetch() }
         .onDisappear { model.cancel() }
     }
 
-    @ViewBuilder
-    private func page(_ position: Int) -> some View {
-        switch model.states[position] {
-        case .loaded(let image):
-            ZoomableImage(data: image.data, label: ReaderAccessibility.imageLabel(position: position, count: model.images.count))
-                .ignoresSafeArea(edges: .bottom)
-        case .failed:
-            VStack(spacing: 12) {
-                ContentUnavailableView("Impossible de charger la photo", systemImage: "exclamationmark.triangle")
-                Button("Réessayer") { model.retry(position) }.buttonStyle(.borderedProminent)
-            }
-        case .idle, .loading:
-            ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
+    private func toggleCloseButton() {
+        withAnimation(.easeInOut(duration: 0.18)) { chrome.toggleCloseButton() }
     }
 
-    private var actionsMenu: some View {
-        Menu {
-            Group {
-                if let image = model.currentImage {
-                    // The downloaded bytes, never the address: the system would fetch an address itself (previews, redirects)
-                    // outside policy C.
-                    ShareLink(item: SharedImage(image), preview: SharePreview("Image")) {
-                        Label("Partager", systemImage: "square.and.arrow.up")
-                    }
-                    Button { Task { await model.saveToPhotos() } } label: {
-                        Label("Enregistrer dans Photos", systemImage: "square.and.arrow.down")
-                    }
-                }
-                Button { model.copyLink() } label: { Label("Copier le lien", systemImage: "doc.on.doc") }
-            }
-            .menuItemsInLabelColor()
-        } label: {
-            Image(systemName: "ellipsis").accessibilityLabel("Actions de l'image")
-        }
-    }
-
-    @ViewBuilder
-    private var banner: some View {
-        if let text = model.feedback {
-            ToastCapsule(text: text) { model.dismissFeedback() }
-                .padding(.bottom, 24)
-                .task(id: model.feedbackID) { AccessibilityNotification.Announcement(text).post() }
+    /// The end of a swipe: the viewer closes, or the picture springs back.
+    private func release(translation: CGFloat, velocity: CGFloat) {
+        if ViewerChrome.dismisses(translation: translation, velocity: velocity) {
+            dismiss()
+        } else {
+            withAnimation(Self.spring) { chrome.drag(to: 0) }
         }
     }
 }
 
-/// The image bytes handed to the share sheet, under their concrete type (an abstract `public.image` is refused by some targets).
-private struct SharedImage: Transferable {
-    let data: Data
-    let type: UTType
+/// The failed load, over black in light and dark (legacy `:6735-6747`), with « Réessayer ». Only the button takes touches: a tap or a
+/// swipe elsewhere is the background's.
+private struct ViewerFailureView: View {
+    let retry: () -> Void
 
-    init(_ image: ViewerImage) {
-        data = image.data
-        type = UTType(mimeType: image.mimeType) ?? .image
+    var body: some View {
+        VStack(spacing: 10) {
+            VStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle").font(.title2)
+                Text("Impossible de charger la photo").font(.footnote)
+            }
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .combine)
+            .allowsHitTesting(false)
+            Button("Réessayer", action: retry).buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Escape on a hardware keyboard closes the viewer whether or not the close button is shown (#1927): a shortcut needs a button in the
+/// view, this one is invisible and takes no touch. VoiceOver has its own escape gesture and « Fermer ».
+private struct ViewerEscapeKey: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Text("Fermer") }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Legacy's round close button at the top right (`:6749-6766`). Not `SheetCloseToolbarItem`: the viewer has no bar to put it in.
+private struct ViewerCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Fermer", systemImage: "xmark")
+                .labelStyle(.iconOnly)
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel("Fermer")
+        .padding(.top, 14)
+        .padding(.trailing, 14)
+    }
+}
+
+/// An SVG drawn by WebKit, which pinches it itself (`ViewerSVG`); the swipe down is the bitmap's only, as legacy.
+private struct SVGImage: UIViewRepresentable {
+    let data: Data
+    let onFailure: () -> Void
+
+    func makeUIView(context: Context) -> ViewerSVGWebView { ViewerSVGWebView() }
+
+    func updateUIView(_ view: ViewerSVGWebView, context: Context) {
+        view.onFailure = onFailure
+        view.show(data)
     }
 
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .png) { $0.data }.exportingCondition { $0.type.conforms(to: .png) }
-        DataRepresentation(exportedContentType: .jpeg) { $0.data }.exportingCondition { $0.type.conforms(to: .jpeg) }
-        DataRepresentation(exportedContentType: .gif) { $0.data }.exportingCondition { $0.type.conforms(to: .gif) }
-        DataRepresentation(exportedContentType: .webP) { $0.data }.exportingCondition { $0.type.conforms(to: .webP) }
-        DataRepresentation(exportedContentType: .heic) { $0.data }.exportingCondition { $0.type.conforms(to: .heic) }
-        DataRepresentation(exportedContentType: .image) { $0.data }
+    static func dismantleUIView(_ view: ViewerSVGWebView, coordinator: ()) {
+        view.onFailure = {}
+        view.stopLoading()
     }
 }
 
@@ -105,21 +150,35 @@ private struct SharedImage: Transferable {
 /// with a 7.5x maximum, `ZoomingImageContainerView`).
 private struct ZoomableImage: UIViewRepresentable {
     let data: Data
-    /// VoiceOver's name for the picture ("Image 2 sur 5", LOT-163).
+    /// VoiceOver's name for the picture.
     let label: String
+    /// A single tap.
+    let onTap: () -> Void
+    /// A swipe down of a picture that is not zoomed: how far it is.
+    let onDrag: (CGFloat) -> Void
+    /// The end of that swipe: its length and its speed, 0 when the system cancelled it.
+    let onRelease: (_ translation: CGFloat, _ velocity: CGFloat) -> Void
 
     func makeUIView(context: Context) -> ZoomScrollView { ZoomScrollView() }
 
     func updateUIView(_ view: ZoomScrollView, context: Context) {
         view.imageLabel = label
+        view.onTap = onTap
+        view.onDrag = onDrag
+        view.onRelease = onRelease
         view.show(data)
     }
 }
 
 /// The scroll view behind `ZoomableImage`: the image view is sized to the image's aspect ratio and centred with insets, so
 /// the letterbox bars neither zoom nor pan.
-private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
+private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+    var onTap: () -> Void = {}
+    var onDrag: (CGFloat) -> Void = { _ in }
+    var onRelease: (_ translation: CGFloat, _ velocity: CGFloat) -> Void = { _, _ in }
+
     private let imageView = UIImageView()
+    private let dismissPan = UIPanGestureRecognizer()
     private var shownData: Data?
     private var laidOutSize = CGSize.zero
 
@@ -144,6 +203,13 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom(_:)))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
+        let singleTap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        singleTap.require(toFail: doubleTap)
+        addGestureRecognizer(singleTap)
+        dismissPan.addTarget(self, action: #selector(dismissPanned(_:)))
+        dismissPan.delegate = self
+        dismissPan.cancelsTouchesInView = false
+        addGestureRecognizer(dismissPan)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -176,6 +242,32 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { centre() }
+
+    /// The swipe down starts on a picture that is not zoomed, and only vertically; a zoomed one pans (legacy `:7337-7342`).
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === dismissPan else { return super.gestureRecognizerShouldBegin(gestureRecognizer) }
+        guard zoomScale <= minimumZoomScale + 0.01 else { return false }
+        let velocity = dismissPan.velocity(in: self)
+        return abs(velocity.y) > abs(velocity.x)
+    }
+
+    /// Beside the scroll view's own pan, which has nothing to scroll at that scale.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer === dismissPan && otherGestureRecognizer === panGestureRecognizer
+    }
+
+    @objc private func tapped() { onTap() }
+
+    @objc private func dismissPanned(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .changed: onDrag(gesture.translation(in: nil).y)
+        case .ended: onRelease(gesture.translation(in: nil).y, gesture.velocity(in: nil).y)
+        case .cancelled, .failed: onRelease(0, 0)
+        default: break
+        }
+    }
 
     /// The image scaled to fit the bounds.
     private func fittedSize() -> CGSize {

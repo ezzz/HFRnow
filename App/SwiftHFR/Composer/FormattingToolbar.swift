@@ -39,9 +39,11 @@ struct FormattingToolbar: View {
             HStack(spacing: 2) {
                 if model.isPaletteShown { palette } else { tags }
             }
-            .padding(.horizontal, 8)
         }
-        .background(.bar)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        // Legacy's glass capsule, as the control row's under it (`formattingBar`, `AnswerView.swift:1056-1062` @ 87fe0d1c, #545).
+        .glassEffect(.regular, in: .capsule)
         // One container for VoiceOver ("Mise en forme"), its buttons inside (LOT-163).
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Mise en forme")

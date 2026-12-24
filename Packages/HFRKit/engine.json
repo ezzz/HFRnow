@@ -104,8 +104,80 @@
     {
       "path": "Tests/HFRParsingTests/Topic/MessageContentOracleTests.swift",
       "kind": "modified",
-      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-107)",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-107, LOT-108)",
       "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRParsing/Topic/YouTubeLinkDetector.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/YouTubeLinkDetectorTests.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    },
+    {
+      "path": "Sources/HFRNetwork/Endpoints/HFREndpoint+PrivateMessages.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Marquer non lu » of an MP row (parity reset): the E6 request built from the row's thread",
+      "ref": "ezzz/HFRnow#2007"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/Endpoints/HFREndpointReadTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Marquer non lu » of an MP row (parity reset): the E6 request built from the row's thread",
+      "ref": "ezzz/HFRnow#2007"
+    },
+    {
+      "path": "Sources/HFRClient/Polls/PollVoteFlow.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Voir les résultats » of a poll (parity reset): the voting form's second submit; legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2008, ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRClient/Polls/PollVoteResult.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Voir les résultats » of a poll (parity reset): the voting form's second submit; legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2008, ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRClientTests/Polls/PollViewResultsTests.swift",
+      "kind": "added",
+      "reason": "Legacy's « Voir les résultats » of a poll (parity reset): the voting form's second submit",
+      "ref": "ezzz/HFRnow#2008"
+    },
+    {
+      "path": "Sources/HFRClient/Polls/PollVoteError.swift",
+      "kind": "modified",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRParsing/Topic/PollParser.swift",
+      "kind": "modified",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRClientTests/Polls/PollMultiChoiceVoteTests.swift",
+      "kind": "added",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRClientTests/Polls/PollVoteFlowTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/PollMultiChoiceParserTests.swift",
+      "kind": "added",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
     },
     {
       "path": "Tests/HFRNetworkTests/URLSessionTransportTests.swift",

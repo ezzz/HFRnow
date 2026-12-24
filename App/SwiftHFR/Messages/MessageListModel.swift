@@ -5,9 +5,8 @@ import HFRStorage
 import Observation
 
 // Port of HFRswift/Swift/MPListView.swift (MPListViewModel; hasMultipleInterlocutors, :376-377) @ 2440d79.
-// Differences: one page at a time (LOT-023, LOT-045), the group test is `PrivateMessageThread.isGroup`, and the split
-// (switch "Tous" / "MP" / "MP multiples", the last choice remembered) has no legacy counterpart: operator decision
-// 2026-10-28, see docs/lots/LOT-171-mp-lists.md.
+// Differences: one page at a time (LOT-023, LOT-045), the group test is `PrivateMessageThread.isGroup`. One list, as legacy:
+// the « Tous / MP / MP multiples » switch was removed by #1937 (parity reset, #1911).
 /// State of the private message list (LOT-126): one page at a time, the conversation opened in the reader.
 ///
 /// Same loading rules as the topic lists (one load at a time, rows kept while reloading or after a failure, refresh reloads
@@ -29,12 +28,6 @@ final class MessageListModel: PagedList {
         }
     }
 
-    /// The switch position: the current account's last choice (`MPListSegmentStore`, #899), Tous the first time (or the old
-    /// « Affichage des MP » setting's translation), Tous when logged out.
-    private(set) var segment: MPSegment = .all
-    /// Pages after the first that a segment's search may load by itself, so an empty segment cannot walk a whole mailbox.
-    static let maxAutoAdvance = 5
-
     /// Page of the last load that was asked for; a retry after a failure goes back to it.
     private(set) var requestedPage = 1
     /// HFR's confirmation of the private message just sent (LOT-128) or of a conversation marked unread (LOT-127), shown
@@ -47,6 +40,19 @@ final class MessageListModel: PagedList {
     let confirmationTimer = ConfirmationAutoDismiss()
     /// Why a "Marquer comme non lu" failed once its reader was gone; a reader on screen says it itself.
     var actionFailure: String?
+
+    // The state of the rows' menu actions (#676), internal only so `MessageListModel+RowActions.swift` can hold the logic.
+    /// The conversation the member asked to delete, until the question is answered.
+    var pendingDeletion: PrivateMessageThread?
+    /// Why the last « Marquer non lu » or « Supprimer » of a row did not end as asked, in French.
+    var rowActionFailure: String?
+    /// Rows whose write is in flight: sent once, never twice.
+    var processingThreads: Set<String> = []
+    /// Threads HFR confirmed deleted, each with the number of the load that was the newest then: a load already running may still
+    /// list them.
+    var deletedThreads: [String: Int] = [:]
+    /// The writes of the rows' menus; nil when logged out, which hides them.
+    let threadActions: MessageThreadActions?
 
     /// MPStorage sync of the current account (LOT-130), for the group rows' flags; nil when logged out.
     let mpStorage: MPStorageSyncModel?
@@ -66,18 +72,16 @@ final class MessageListModel: PagedList {
 
     private let source: any PrivateMessageSource
     private let isLoggedIn: @Sendable () async -> Bool
-    /// Where the switch position is kept, per account; nil keeps it in memory only.
-    private let segments: MPListSegmentStore?
-    /// The account whose choice this list shows (a new account rebuilds the root, so it never changes); nil logged out.
-    private let account: String?
     /// Threads whose last page was shown, each with the number of the load that was the newest when it was opened. A load
     /// brings HFR's own state back only for the threads opened before it started.
     private var openedThreads: [String: Int] = [:]
-    /// Threads HFR confirmed unread: the page on screen predates the write, so the row shows unread until a load answers. The
-    /// reload that follows the confirmation supersedes any older load, so the next load applied started after it (LESSONS 57).
-    private var markedUnread: Set<String> = []
+    /// Threads HFR confirmed unread, each with the number of the load that was the newest then: the page on screen predates the
+    /// write, so the row shows unread until a load that started after it answers (LESSONS 57). Not private: the row actions.
+    var markedUnread: [String: Int] = [:]
     /// Loads started so far; tells a load that is still the newest from one that was superseded (not private: `suspendLoad`).
     var loadCount = 0
+    /// The newest load is for a list the member sees, not only prefetched (`prefetch`).
+    @ObservationIgnored private var loadIsShown = true
     /// The reader of the selected conversation (#1537), shared with the other lists that open their rows in a reader.
     let readerSlot: ReaderSlot<String>
 
@@ -87,104 +91,34 @@ final class MessageListModel: PagedList {
         isLoggedIn: @escaping @Sendable () async -> Bool = { false },
         topicPages: any TopicPageSource = UnavailableTopicPages(),
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() },
-        settings: (any SettingsStore)? = nil,
-        account: String? = nil,
         mpStorage: MPStorageSyncModel? = nil,
         privateMessageCount: PrivateMessageCount? = nil,
         ledgerSeen: (@Sendable (NotificationSummary) async -> Void)? = nil,
-        ledgerThread: (@Sendable (_ topic: Int, _ unread: UnreadThreadMark?) async -> Void)? = nil
+        ledgerThread: (@Sendable (_ topic: Int, _ unread: UnreadThreadMark?) async -> Void)? = nil,
+        threadActions: MessageThreadActions? = nil
     ) {
+        self.threadActions = threadActions
         self.ledgerSeen = ledgerSeen
         self.ledgerThread = ledgerThread
         self.mpStorage = mpStorage
         self.privateMessageCount = privateMessageCount
-        segments = settings.map(MPListSegmentStore.init(settings:))
-        self.account = account
         self.source = source
         self.isLoggedIn = isLoggedIn
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
-        // The first read seeds the new key from the retired setting and stores it, so the old key is never read again.
-        if let segments {
-            segment = segments.segment(for: account)
-            if let account { segments.set(segment, for: account) }
-        }
     }
 
-    /// The rows of the page on screen for the current segment: all of them for Tous, else the segment's.
-    var visibleThreads: [PrivateMessageThread] {
-        (loader.value?.threads ?? []).filter(segment.contains)
-    }
+    /// The rows of the page on screen, every conversation in page order (legacy's one list, `MPListView.swift` @ 87fe0d1c), less the
+    /// ones deleted here since it was read.
+    var visibleThreads: [PrivateMessageThread] { (loader.value?.threads ?? []).filter { deletedThreads[$0.id] == nil } }
 
-    /// Unread rows of `segment` on the page on screen (HFR's state plus what was opened here); page-bounded like
-    /// `MessageListContent.unreadCount`. The tab badge stays the mailbox total (LOT-170).
-    func unreadCount(in segment: MPSegment) -> Int {
-        (loader.value?.threads ?? []).filter { segment.contains($0) && isUnread($0) }.count
-    }
-
-    /// The switch moved. No server filter of the MP list is known, so when the page on screen holds nothing of the new segment
-    /// while later pages exist, the next pages are loaded (bounded) instead of showing an empty list.
-    func select(_ segment: MPSegment) async {
-        chooseSegment(segment)
-        await searchForSegment()
-    }
-
-    /// The synchronous part of a switch change, applied in the order the member made the changes: the position, the
-    /// conversation it hides, and the stop of a search running for the previous position. The search itself is
-    /// `searchForSegment()`, which always reads the latest position, so an older task can never restore an older segment.
-    /// `remember` is false for a change the app makes (a sent message's row), which is not the member's last choice.
-    func chooseSegment(_ segment: MPSegment, remember: Bool = true) {
-        self.segment = segment
-        if remember, let account { segments?.set(segment, for: account) }
-        dropSelectionHiddenBySegment()
-        // A search for the previous segment is stopped, not left to walk on for this one.
-        // `loadCount` moves too, so the cancelled load's own follow-up (openedThreads, signed-out check) is dropped.
-        if isSearchingSegment {
-            loadCount += 1
-            loader.cancel()
-        }
-    }
-
-    /// Looks for rows of the current segment in later pages when the page on screen has none (bounded).
-    func searchForSegment() async { await advanceWhileSegmentEmpty() }
-
-    /// Messages without a usable account: legacy's prompt (`MPListView.swift:588` @ 87fe0d1c, `if !isLoggedIn`); nil once the
-    /// list is loaded for an account. Same account states as Favoris (`SignInPrompt.make`).
+    /// Messages without an account: legacy's prompt (`MPListView.swift:588` @ 87fe0d1c, `if !isLoggedIn`); nil once the list is
+    /// loaded for an account, and while an account is current. Same account states as Favoris (`SignInPrompt.make`).
     func signInPrompt(current: AccountRow?) -> SignInPrompt? {
         guard case .signInRequired? = loader.value?.emptyReason else { return nil }
         return SignInPrompt.make(
-            current: current, title: "Connecte-toi pour accéder aux MP", systemImage: "envelope.badge",
-            loading: "tes messages privés"
+            current: current, title: "Connectez-vous pour accéder aux MP", systemImage: "envelope.badge",
+            loading: "vos messages privés"
         )
-    }
-
-    /// Whether the Tous / MP / MP multiples switch is shown: the list has rows (not logged out, not an empty mailbox).
-    var showsSegmentSwitch: Bool { loader.value.map { !$0.threads.isEmpty } == true }
-
-    /// The reader must not keep showing a conversation the list no longer offers (iPad, regular width).
-    private func dropSelectionHiddenBySegment() {
-        if let selected, !segment.contains(selected) { self.selected = nil }
-    }
-
-    /// True while that search for the segment's rows runs, so the screen shows progress, not "empty".
-    private(set) var isSearchingSegment = false
-    /// Searches started so far; a search stops when a newer one has started.
-    private var searchCount = 0
-
-    /// Loads the next pages while the segment has no row on screen, a next page exists and the bound is not reached.
-    /// Stops at once when anything else loaded meanwhile (a pull to refresh, a pager tap) or a load failed.
-    private func advanceWhileSegmentEmpty() async {
-        var steps = 0
-        let start = loadCount
-        searchCount += 1
-        let token = searchCount
-        isSearchingSegment = true
-        // Only the newest search clears the flag: an older one ending late must not hide a running one.
-        defer { if token == searchCount { isSearchingSegment = false } }
-        while token == searchCount, !loader.isLoading, loader.error == nil, visibleThreads.isEmpty,
-              loader.value?.hasNext == true, steps < Self.maxAutoAdvance, loadCount == start + steps {
-            steps += 1
-            await load(page: currentPage + 1, advancing: false)
-        }
     }
 
     /// Page on screen; 1 before the first load.
@@ -198,9 +132,16 @@ final class MessageListModel: PagedList {
     /// The list became visible: first load, or a refresh, because reading a conversation elsewhere changes its unread state.
     /// Rows stay meanwhile.
     func onAppear() async {
-        dropSelectionHiddenBySegment()
+        loadIsShown = true
         guard !loader.isLoading else { return }
         await load(page: loader.value == nil ? 1 : currentPage)
+    }
+
+    /// Loads page 1 in the background when nothing was loaded (`LaunchPrefetch`; legacy `ensureLoaded`, `MPListView.swift:307-311`
+    /// @ 87fe0d1c). The member sees none of it, so nothing is recorded as seen, unless the list appears meanwhile.
+    func prefetch() async {
+        guard loader.value == nil, !loader.isLoading else { return }
+        await load(page: 1, isShown: false)
     }
 
     /// Reloads the page on screen.
@@ -209,15 +150,14 @@ final class MessageListModel: PagedList {
     /// A tap on a summary notification (LOT-140): page 1, where new conversations are, whatever page was on screen.
     func showFirstPage() async {
         selected = nil
-        await load(page: 1, advancing: false)
+        await load(page: 1)
     }
 
     /// Asks again for the last page that was asked for (after a failure).
     func retry() async { await load(page: requestedPage) }
 
-    /// The shared moves (`PagedList`): « next » searches on in a split list whose segment is empty on the page it reaches
-    /// (LOT-171); every other move is exactly the page asked for, nothing searched past it.
-    func loadPage(_ page: Int, exact: Bool) async { await load(page: page, advancing: !exact) }
+    /// The shared moves (`PagedList`): every move is exactly the page asked for.
+    func loadPage(_ page: Int, exact: Bool) async { await load(page: page) }
 
     /// Closes the readers the open conversation's links opened, keeping its reader and page (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
@@ -279,16 +219,11 @@ final class MessageListModel: PagedList {
         switch reason {
         case .sent(let result):
             sentConfirmation = result.message
-            // The reload must stay on page 1: a search for the segment could move past the row just sent.
-            await load(page: 1, advancing: false)
+            await load(page: 1)
             let sent = subject.trimmingCharacters(in: .whitespacesAndNewlines)
             guard loader.error == nil, let threads = loader.value?.threads else { return }
             let matches = threads.filter { $0.summary.title == sent }
-            if matches.count == 1, let match = matches.first {
-                // The row must stay visible: keep Tous, else show the segment it belongs to.
-                if !segment.contains(match) { chooseSegment(match.isGroup ? .group : .oneToOne, remember: false) }
-                selected = match
-            }
+            if matches.count == 1, let match = matches.first { selected = match }
         case .checkTopic:
             await load(page: 1)
         case .keptDraft, .discardedDraft, .closedWithoutSaving:
@@ -310,7 +245,7 @@ final class MessageListModel: PagedList {
     /// Whether the row shows as unread: HFR's state, until the member has seen the conversation's last page; or marked
     /// unread here, until a later load says what HFR holds.
     func isUnread(_ thread: PrivateMessageThread) -> Bool {
-        markedUnread.contains(thread.id) || (thread.isUnread && openedThreads[thread.id] == nil)
+        markedUnread[thread.id] != nil || (thread.isUnread && openedThreads[thread.id] == nil)
     }
 
     /// "Marquer comme non lu" ended in `reader`, a reader of `thread` (LOT-127). HFR's confirmation closes the conversation and reloads
@@ -325,7 +260,7 @@ final class MessageListModel: PagedList {
             sentConfirmation = message
             // Legacy adds one for a row that showed read (`MPListView.swift:536-540` @ 87fe0d1c).
             if !isUnread(listed(thread)) { privateMessageCount?.adjust(by: 1) }
-            markedUnread.insert(thread.id)
+            markedUnread[thread.id] = loadCount
             if selected?.id == thread.id { selected = nil }
             // Recorded before the reload, which may fail: the member's own action is not news (LOT-140; #1006: it alone).
             await recordUnread(listed(thread))
@@ -343,13 +278,14 @@ final class MessageListModel: PagedList {
         let wasUnread = isUnread(listed(thread))
         if wasUnread { privateMessageCount?.adjust(by: -1) }
         openedThreads[thread.id] = loadCount
-        markedUnread.remove(thread.id)
+        markedUnread[thread.id] = nil
         // Whether or not this list showed it unread: the ledger may hold it from a check since (#1006).
         if let topic = thread.summary.topicID?.topic, let ledgerThread { Task { await ledgerThread(topic, nil) } }
     }
 
-    private func load(page: Int, advancing: Bool = true) async {
+    private func load(page: Int, isShown: Bool = true) async {
         requestedPage = page
+        loadIsShown = isShown
         loadCount += 1
         let mine = loadCount
         let source = source
@@ -373,9 +309,9 @@ final class MessageListModel: PagedList {
         // badge's -1 / +1 must not take that stale value for the row (#762).
         let answered = Set(loader.value?.threads.map(\.id) ?? [])
         openedThreads = openedThreads.filter { $0.value >= mine || !answered.contains($0.key) }
-        markedUnread.removeAll()
+        markedUnread = markedUnread.filter { $0.value >= mine }
+        deletedThreads = deletedThreads.filter { $0.value >= mine }
         // A session that expired while a conversation was open: the list asks for a login, the reader must not keep showing it.
-        if loader.value == .signedOut { selected = nil } else { await recordReadState() }
-        if advancing { await advanceWhileSegmentEmpty() }
+        if loader.value == .signedOut { selected = nil } else if loadIsShown { await recordReadState() }
     }
 }

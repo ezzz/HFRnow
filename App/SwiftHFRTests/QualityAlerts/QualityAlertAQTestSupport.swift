@@ -3,7 +3,6 @@ import HFRClient
 import HFRModels
 import HFRNetwork
 import HFRParsing
-import HFRStorage
 @testable import SwiftHFR
 import Testing
 
@@ -83,7 +82,7 @@ enum QualityAlertAQTestSupport {
 
     @MainActor
     static func rig(
-        alerts: String?, create: String?, accepted: Bool = false, pseudo: String = "user4"
+        alerts: String?, create: String?, pseudo: String = "user4"
     ) throws -> AQRig {
         let host = AQScriptedHost(alerts: try capture(alerts), create: try capture(create))
         let transport = MockTransport { request async throws(NetworkError) -> HTTPResponse in try await host.handle(request) }
@@ -91,20 +90,12 @@ enum QualityAlertAQTestSupport {
         let client = AQClient(
             configuration: try AQConfiguration(baseURL: base), transport: transport, writeLimit: AQWriteLimit()
         )
-        let store = InMemorySettingsStore()
-        if accepted { store.setRawValue(.bool(true), forKey: QualityAlertActionModel.noticeKey) }
-        let services = QualityAlertServices(service: client, pseudo: pseudo, hostName: "aq.super-h.fr", settings: store)
+        let services = QualityAlertServices(service: client, pseudo: pseudo)
         let announcements = AQAnnouncements()
         let model = QualityAlertActionModel(
             services: services, topicTitle: { "AQ local topic" }, confirm: { announcements.announce($0) }
         )
         return AQRig(model: model, transport: AQRigTransport(host: host), announcements: announcements)
-    }
-
-    /// The alerts of a capture, parsed by the real parser.
-    static func alerts(_ name: String) async throws -> [AQAlert] {
-        let data = try #require(try capture(name))
-        return try AQAlertListParser.parse(try #require(String(bytes: data, encoding: .utf8)))
     }
 
     static let permalink = URL(string: "https://forum.hardware.fr/hfr/Discussions/Societe/aq-local-topic-sujet_700001_1.htm#t700102")
@@ -121,7 +112,7 @@ enum QualityAlertAQTestSupport {
     ) -> QualityAlertActionModel.Draft {
         QualityAlertActionModel.Draft(
             topic: TopicID(category: .forum(13), topic: topic), topicTitle: "AQ local topic", numreponse: numreponse,
-            permalink: permalink ?? URL(fileURLWithPath: "/"), author: "user4", existing: nil
+            permalink: permalink ?? URL(fileURLWithPath: "/"), author: "user4"
         )
     }
 }

@@ -11,13 +11,10 @@ protocol TopicFlagWriting: Sendable {
     func removeFavorite(_ topic: TopicID) async throws(TopicFlagError) -> TopicFlagResult
     /// Puts the topic in the favourites by following a message's `addflag.php` link (`TopicFlagFlow.addFavorite`).
     func addFavorite(link: URL) async throws(TopicFlagError) -> TopicFlagResult
-    /// Puts `topic` in the favourites from a list: its `page` is read and its last message's `addflag.php` link followed
-    /// (`TopicFlagFlow.addFavorite(_:fromLastMessageOfPage:lastPagePath:in:)`, #869). `lastPagePath` is the row's last-page link:
-    /// the page is asked at that canonical path, one request instead of the `forum2.php` redirects (#1504).
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
-        -> TopicFlagResult
     /// Marks a private conversation unread by following its page's `nonlu.php` link (`TopicFlagFlow.markUnread`).
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult
+    /// GETs a topic's last page in the session, so HFR counts the topic as read (« Lu » in Favoris, #675). The answer is ignored.
+    func readLastPage(_ page: URL) async
 }
 
 /// LOT-051's flow in one account session.
@@ -34,13 +31,15 @@ struct LiveTopicFlagWriter: TopicFlagWriting {
         try await flow.addFavorite(link: link, in: session)
     }
 
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String?) async throws(TopicFlagError)
-        -> TopicFlagResult {
-        try await flow.addFavorite(topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath, in: session)
-    }
-
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult {
         try await flow.markUnread(link: link, in: session)
+    }
+
+    func readLastPage(_ page: URL) async { await Self.readLastPage(page, through: session) }
+
+    /// Legacy `markTopicRead` (`Favorites.swift:44-47` @ 87fe0d1c): one GET, never sent again, a failure says nothing.
+    static func readLastPage(_ page: URL, through transport: any HTTPTransport) async {
+        _ = try? await transport.send(.get(page))
     }
 }
 
@@ -82,15 +81,6 @@ struct TopicFlagActions: Sendable {
         }
     }
 
-    /// Adds `topic` to the favourites from a list row (#869): its `page` is read first, which moves the read flag to its end.
-    func addFavorite(_ topic: TopicID, fromLastMessageOfPage page: Int, lastPagePath: String? = nil) async -> TopicFlagOutcome {
-        do throws(TopicFlagError) {
-            return .done(try await writer.addFavorite(topic, fromLastMessageOfPage: page, lastPagePath: lastPagePath).message)
-        } catch {
-            return Self.outcome(for: error)
-        }
-    }
-
     /// Marks unread the private conversation whose page gave `link` (legacy `markUnread`). A failure is never shown as done.
     func markUnread(link: URL) async -> TopicFlagOutcome {
         do throws(TopicFlagError) {
@@ -98,6 +88,20 @@ struct TopicFlagActions: Sendable {
         } catch {
             return Self.outcome(for: error)
         }
+    }
+
+    /// Marks `topic` read on the forum by reading its last page (legacy `ForumFavoritesTopicActionService.markTopicRead`); a row with
+    /// no last-page link sends nothing.
+    func markRead(_ topic: TopicSummary) async {
+        guard let page = Self.lastPage(of: topic) else { return }
+        await writer.readLastPage(page)
+    }
+
+    /// The row's last-page link as a forum URL (legacy `lastPageURL`, `Favorites.swift:102-115` @ 87fe0d1c); nil when the row had none
+    /// (`TopicSummary.lastPagePath` is then the title's link) or when it leaves the forum.
+    static func lastPage(of topic: TopicSummary) -> URL? {
+        guard topic.lastPagePath != topic.path else { return nil }
+        return HFREndpoint.forumURL(path: topic.lastPagePath)
     }
 
     private static let log = Logger(subsystem: "SwiftHFR", category: "session")
@@ -133,36 +137,37 @@ struct TopicFlagActions: Sendable {
             session(.unconfirmed(.sessionChanged))
         case .favoriteLinkMissing:
             "La dernière page du sujet ne propose pas l’ajout aux favoris : rien n’a été envoyé. "
-                + "Actualise la liste puis réessaie."
+                + "Actualisez la liste puis réessayez."
         case .missingToken:
-            "Session incomplète : rien n’a été envoyé. Actualise la liste puis réessaie."
+            "Session incomplète : rien n’a été envoyé. Actualisez la liste puis réessayez."
         case .notLoggedIn:
-            WriteFailureText.sessionExpired(then: "réessaie")
+            WriteFailureText.sessionExpired(then: "réessayez")
         case .rejected(let message):
             message.map { "Le forum a refusé : \($0)" } ?? "Le forum a refusé l’action."
         case .unconfirmed:
-            "Le forum n’a pas confirmé l’action, qui a pu être faite. Actualise pour vérifier avant de recommencer."
+            "Le forum n’a pas confirmé l’action, qui a pu être faite. Actualisez pour vérifier avant de recommencer."
         case .network(let failure):
             WriteFailureText.network(failure, cancelled: "Action annulée")
         }
     }
 
-    /// The session check said no (LOT-044): « Reconnectez-vous » only when HFR proved the session logged out; otherwise
+    /// The session check said no (LOT-044): « Ajoutez de nouveau votre compte » only when HFR proved the session logged out; otherwise
     /// it could not tell, and the reason names which check failed, so a report from a device says it (#1056).
     static func session(_ health: SessionHealth) -> String {
         switch health {
         case .expired(.noIdentityCookie):
-            WriteFailureText.sessionExpired(then: "réessaie")
+            WriteFailureText.sessionExpired(then: "réessayez")
         case .expired(.credentialsRefused):
-            "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. Reconnecte-toi puis réessaie."
+            "Le forum refuse les identifiants de ce compte : rien n’a été envoyé. "
+                + "Ajoutez de nouveau votre compte depuis le menu des comptes, puis réessayez."
         case .unconfirmed(.sessionChanged):
-            "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessaie."
+            "Le compte connecté a changé pendant la vérification : rien n’a été envoyé. Réessayez."
         case .unconfirmed(.unrecognizedPage):
-            "Session non vérifiée (page de profil inattendue) : rien n’a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (page de profil inattendue) : rien n’a été envoyé. Réessayez dans quelques instants."
         case .unconfirmed(.identityNotConfirmed):
-            "Session non vérifiée (identité non confirmée par le forum) : rien n’a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée (identité non confirmée par le forum) : rien n’a été envoyé. Réessayez dans quelques instants."
         case .valid:
-            "Session non vérifiée : rien n’a été envoyé. Réessaie dans quelques instants."
+            "Session non vérifiée : rien n’a été envoyé. Réessayez dans quelques instants."
         }
     }
 }

@@ -52,12 +52,12 @@ struct MessageMenuOwnPostCaptureTests {
         }
     }
 
-    /// The message menu of an own post: quote, multi-quote, edit, favourite, link and (not on the first post) delete.
+    /// The message menu of an own post: edit, quote, multi-quote, favourite, link and (not on the first post) delete.
     /// No alert: the link is printed on the own post but legacy never offers to alert one's own message (policy, kept).
     @Test(arguments: captures)
     func theMessageMenuOfAnOwnPost(_ capture: String) throws {
         for context in try Self.contexts(of: capture) where Self.ownPosts.contains(context.numreponse) {
-            let expected = ["Citer", "Citer ☐", "Editer", "Favoris", "Link"]
+            let expected = ["Editer", "Citer", "Citer ☐", "Favoris", "Link"]
                 + (context.numreponse == Self.firstPost ? [] : ["Supprimer"])
             #expect(Self.titles(context, .message) == expected, "post \(context.numreponse)")
         }
@@ -76,7 +76,7 @@ struct MessageMenuOwnPostCaptureTests {
     func theAuthorMenu(_ capture: String) throws {
         for context in try Self.contexts(of: capture) {
             // The policy lists candidates; the registry keeps Blacklist logged in, the sign-in entry logged out (#1297).
-            let others = ["Profil", "MP", "Blacklist", "Connecte-toi pour bloquer", "Whitelist"]
+            let others = ["Profil", "MP", "Blacklist", "Connectez-vous pour bloquer", "Whitelist"]
             let expected = Self.ownPosts.contains(context.numreponse) ? ["Profil"] : others
             #expect(Self.titles(context, .avatar) == expected, "post \(context.numreponse)")
         }

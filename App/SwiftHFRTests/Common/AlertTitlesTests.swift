@@ -2,16 +2,18 @@
 import Testing
 
 /// #1175 (HIG › Alerts: a title says what failed or what is asked): the error and question alerts of the app. The icon alert keeps
-/// legacy's « Erreur » (`AppSettingsView.swift:632`, #1901) and is not in the list.
+/// legacy's « Erreur » (`AppSettingsView.swift:632`, #1901), the conversation rows' alert legacy's « Action impossible »
+/// (`MPListView.swift:727`, #676) and the unreadable-storage warning legacy's « Oups ! » (`MPStorage.m:889`, #1717): none is in
+/// the list.
 struct AlertTitlesTests {
     private let all = [
         AlertTitles.pseudoAddFailed, AlertTitles.pseudoAlreadyListed, AlertTitles.pseudoRemoveFailed, AlertTitles.listResetFailed,
         AlertTitles.accountSwitchFailed, AlertTitles.accountRemoveFailed,
         AlertTitles.logOut,
         AlertTitles.markUnreadFailed, AlertTitles.flagRemoveFailed, AlertTitles.blocklistSyncQuestion, AlertTitles.mpStorageQuestion,
-        AlertTitles.imageHostQuestion, AlertTitles.gifServiceQuestion, AlertTitles.qualityNoticeQuestion,
-        AlertTitles.qualityAdditionQuestion, AlertTitles.mpStorageRefusalQuestion, AlertTitles.superFavoriteSaveFailed,
-        AlertTitles.favoriteAddFailed
+        AlertTitles.imageHostQuestion, AlertTitles.gifServiceQuestion, AlertTitles.mpStorageRefusalQuestion,
+        AlertTitles.superFavoriteSaveFailed, AlertTitles.quoteFailed, AlertTitles.replyFailed, AlertTitles.pollResultsQuestion,
+        AlertTitles.deleteConversationQuestion
     ]
 
     @Test func noTitleIsTheGenericOneTheIssueNames() {
@@ -29,8 +31,8 @@ struct AlertTitlesTests {
     @Test func questionsEndWithAQuestionMarkAndFailuresDoNot() {
         let questions = [
             AlertTitles.blocklistSyncQuestion, AlertTitles.mpStorageQuestion, AlertTitles.imageHostQuestion,
-            AlertTitles.gifServiceQuestion, AlertTitles.qualityNoticeQuestion, AlertTitles.qualityAdditionQuestion,
-            AlertTitles.mpStorageRefusalQuestion
+            AlertTitles.gifServiceQuestion, AlertTitles.mpStorageRefusalQuestion, AlertTitles.pollResultsQuestion,
+            AlertTitles.deleteConversationQuestion
         ]
         #expect(questions.allSatisfy { $0.hasSuffix(" ?") })
         #expect(all.filter { !questions.contains($0) }.allSatisfy { !$0.hasSuffix("?") })

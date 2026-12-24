@@ -122,14 +122,12 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
         controller.ignoresPageTaps = true
         _ = controller.handle(.menu(post: 7, source: .message, anchor: nil), in: shown)
         _ = controller.handle(.quote(post: 7, text: "x", bold: false), in: shown)
-        _ = controller.handle(.video(post: 7, index: 0), in: shown)
         _ = controller.handle(.image(urls: ["https://forum-images.hardware.fr/icones/smile.gif"], index: 0), in: shown)
         let consent = controller.handle(.tap(url: "https://i.imgur.com/photo.jpg"), in: shown) as? Bool
         controller.route(link: url("https://example.com/page"))
         _ = controller.handle(.position(post: 7), in: shown)
         #expect(menus.isEmpty)
         #expect(quotes.isEmpty)
-        #expect(recorder.videos.isEmpty)
         #expect(recorder.viewers.isEmpty)
         #expect(consent == false)
         #expect(controller.consented.isEmpty)

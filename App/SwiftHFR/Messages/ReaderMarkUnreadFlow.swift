@@ -42,7 +42,7 @@ extension TopicReaderModel {
 }
 
 /// The reader's "Marquer comme non lu" entry (LOT-127), offered when the page has HFR's own link and an account is current
-/// (`actions` is nil logged out and in the offline reader), and its failure alert.
+/// (`actions` is nil logged out), and its failure alert.
 struct ReaderMarkUnreadFlow: ViewModifier {
     let model: TopicReaderModel
     let actions: TopicFlagActions?

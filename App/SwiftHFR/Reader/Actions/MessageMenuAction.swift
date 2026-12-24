@@ -1,7 +1,8 @@
 import Foundation
 import HFRModels
 
-// Port of HFRswift/Swift/MessagesView.swift (MessagePopupMenuActionKind, MessagePopupMenuPolicy) @ 2440d79.
+// Port of HFRswift/Swift/MessagesView.swift (MessagePopupMenuActionKind, MessagePopupMenuPolicy) @ 2440d79, the menu order
+// (`priority(for:)`, :277-306) @ 87fe0d1c.
 // Differences: GAP-064 (the header's button is the legacy "+" again, operator decision of 2026-11-15 on #594);
 // the legacy `TopicPageMessageActions` flags that LOT-031 does not port (`isOwnMessage`, `canBeFavorite`, `canDelete`)
 // are derived in `MessageMenuContext`; `canQualityAlert` and `canBookmark` are offered by the handler of their own lot
@@ -32,9 +33,9 @@ struct MessageMenuAction: Equatable, Sendable {
 
     // Titles are legacy's, in French ("Link" stays "Link", Bybifok PR #3 note). Priorities are legacy's `priority(for:)`.
     private static let presentations: [Kind: Presentation] = [
-        .quote: Presentation(title: "Citer", symbol: "quote.bubble", priority: 0),
-        .quoteSelection: Presentation(title: "Citer ☐", symbol: "text.quote", priority: 1),
-        .edit: Presentation(title: "Editer", symbol: "square.and.pencil", priority: 2),
+        .quote: Presentation(title: "Citer", symbol: "quote.bubble", priority: 1),
+        .quoteSelection: Presentation(title: "Citer ☐", symbol: "text.quote", priority: 2),
+        .edit: Presentation(title: "Editer", symbol: "square.and.pencil", priority: 0),
         .profile: Presentation(title: "Profil", symbol: "person.crop.circle", priority: 3),
         .privateMessage: Presentation(title: "MP", symbol: "message", priority: 4),
         .blocklist: Presentation(title: "Blacklist", symbol: "hand.raised", priority: 5),
@@ -90,7 +91,7 @@ struct MessageMenuAction: Equatable, Sendable {
     /// Only the deletion is destructive.
     var isDestructive: Bool { kind == .delete }
 
-    /// Position in the menu: quote, multi-quote, edit, then the author's, then the rest.
+    /// Position in the menu: edit (own messages only), quote, multi-quote, then the author's, then the rest.
     var priority: Int { Self.presentations[kind]?.priority ?? Int.max }
 }
 

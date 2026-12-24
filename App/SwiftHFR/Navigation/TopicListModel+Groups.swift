@@ -8,7 +8,6 @@ struct TopicListGroupsKey: Equatable {
     let collapsed: Set<String>
     let supers: Set<TopicID>
     let removed: [TopicSummary.ID: Int]
-    let added: [TopicSummary.ID: Int]
 }
 
 /// The groups a topic list shows, and the screens that depend on them; apart so `TopicListModel.swift` stays under its length limit.
@@ -21,7 +20,7 @@ extension TopicListModel {
         let key = TopicListGroupsKey(
             content: loader.valueVersion, hasContent: loader.value != nil, layout: favorites?.layout,
             collapsed: favorites?.collapsedSections ?? [], supers: favorites?.superFavorites ?? [],
-            removed: removedFlags, added: addedFavorites
+            removed: removedFlags
         )
         if let groupsMemo, groupsMemo.key == key { return groupsMemo.groups }
         let groups = groupsNow()
@@ -36,12 +35,10 @@ extension TopicListModel {
         guard let content = loader.value else { return [] }
         let groups: [TopicGroup]
         if let favorites, let page = content.favoritesPage { groups = favorites.groups(for: page) } else { groups = content.groups }
-        // « Non lus » with nothing unread left (#1058): no row, so no empty header either, whatever the empty-sections setting says.
-        if showsNoUnreadFavorites { return [] }
         guard source.isFavoritesList, !removedFlags.isEmpty else { return groups }
         return groups.map { group in
             var group = group
-            // The later of a removal and an addition HFR confirmed decides (#869): a row added back stays.
+            // A removal HFR confirmed takes the row out until the next load (#869).
             group.topics.removeAll { confirmedFlagChange($0) == .flagRemoved }
             if group.topics.isEmpty { group.isCollapsible = false }
             return group
@@ -52,21 +49,5 @@ extension TopicListModel {
     var allSectionsHidden: Bool {
         guard let content = loader.value, content.favoritesPage != nil, !content.isEmpty else { return false }
         return displayedGroups.isEmpty
-    }
-
-    /// A row of the favourites page is unread (`isUnread`) and still has its flag (#1058): « Non lus » can have something to show.
-    var hasUnreadFavoriteRows: Bool {
-        guard let page = loader.value?.favoritesPage else { return false }
-        return page.sections.contains { section in
-            section.topics.contains { FavoritesPresentation.isUnread($0) && confirmedFlagChange($0) != .flagRemoved }
-        }
-    }
-
-    /// « Non lus » is on, the page has favourites and none is unread (#1058): the screen says so instead of listing nothing or
-    /// empty headers. An unread row inside a folded section counts as unread, so this is false then.
-    var showsNoUnreadFavorites: Bool {
-        guard favorites?.unreadOnly == true, let content = loader.value else { return false }
-        guard content.favoritesPage != nil, !content.isEmpty else { return false }
-        return !hasUnreadFavoriteRows
     }
 }

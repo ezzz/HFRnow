@@ -57,7 +57,64 @@ struct ThemeAppearanceTests {
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
         #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
         #expect(variables["--app-dark-separator"] == appearance.adjustedDark(ThemeColor(hex: 0x4A4B50)).cssRGB)
-        #expect(variables.count == 8)
+        #expect(variables.count == 13)
+    }
+
+    /// #1713: legacy's love defaults, the colours `reader.css` had fixed: hsb(0.9, 0.1, 1) and hsb(0.9, 0.9, 0.3), their border at full
+    /// saturation and brightness.
+    @Test func theDefaultLoveColoursAreLegacys() {
+        let variables = Dictionary(uniqueKeysWithValues: ThemeAppearance.standard.readerVariables.map { ($0.name, $0.value) })
+        #expect(variables["--app-love-light"] == "rgb(255, 230, 245)")
+        #expect(variables["--app-love-dark"] == "rgb(77, 8, 49)")
+        #expect(variables["--app-love-border-light"] == "rgb(255, 0, 153)")
+        #expect(variables["--app-love-border-dark"] == "rgb(255, 0, 153)")
+    }
+
+    /// The reader gets the stored love colours, each variant with its own border (`MessagesView.swift:2849-2851` @ 87fe0d1c), opaque and
+    /// whatever the dark brightness. A grey has hue 0, so its border is red, as `UIColor.getHue` gives legacy.
+    @Test func theReaderGetsTheChosenLoveColoursAndTheirBorders() {
+        var appearance = ThemeAppearance.standard
+        appearance.darkBrightness = 0
+        appearance.dayLove = ThemeColor(red: 0.8, green: 1, blue: 0.8, alpha: 0.5)
+        appearance.nightLove = ThemeColor(red: 0.2, green: 0.2, blue: 0.2)
+        let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
+        #expect(variables["--app-love-light"] == "rgb(204, 255, 204)")
+        #expect(variables["--app-love-border-light"] == "rgb(0, 255, 0)")
+        #expect(variables["--app-love-dark"] == "rgb(51, 51, 51)")
+        #expect(variables["--app-love-border-dark"] == "rgb(255, 0, 0)")
+        #expect(appearance.readerLinkVariables.map(\.value) == {
+            var links = ThemeAppearance.standard
+            links.darkBrightness = 0
+            return links.readerLinkVariables.map(\.value)
+        }())
+    }
+
+    /// #1845: the classic header's dark grey is `adjustedSurfaceColor(rgb(30, 31, 34))` (`Common.swift:875-892` @ 87fe0d1c): the slider
+    /// multiplies its brightness. Above 100 % it stops, as the page does (`readerSurface`).
+    @Test(arguments: [
+        (0.0, "rgb(0, 0, 0)"), (0.6, "rgb(18, 19, 20)"), (1.0, "rgb(30, 31, 34)"), (1.2, "rgb(30, 31, 34)"),
+        (1.5, "rgb(30, 31, 34)")
+    ])
+    func theClassicHeaderFollowsTheDarkBrightnessAsLegacy(brightness: Double, expected: String) {
+        var appearance = ThemeAppearance.standard
+        appearance.darkBrightness = brightness
+        let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
+        #expect(variables["--app-dark-classic-header"] == expected)
+    }
+
+    /// Legacy's header is darker than its message background at every position but 0 %, where both are black (rgb(30, 31, 34) and
+    /// rgb(36, 37, 41), scaled together): the band never melts into the page.
+    @Test(arguments: [0.25, 0.6, 1.0, 1.2, 1.5])
+    func theClassicHeaderStaysDarkerThanThePage(brightness: Double) throws {
+        var appearance = ThemeAppearance.standard
+        appearance.darkBrightness = brightness
+        func red(_ name: String) throws -> Double {
+            let value = try #require(appearance.readerVariables.first { $0.name == name }?.value)
+            return try #require(Double(value.dropFirst(4).prefix { $0 != "," }))
+        }
+        let (header, page) = (try red("--app-dark-classic-header"), try red("--app-dark-background"))
+        // 30 / 46 of the page's grey, 30 / 36 in legacy.
+        #expect(header < page * 0.75, "header \(header), page \(page)")
     }
 
     @Test func theReaderScriptOnlyEverWritesFormattedColours() {
@@ -66,11 +123,11 @@ struct ThemeAppearanceTests {
         #expect(script.hasPrefix("(() => { const s = document.documentElement.style; "))
         #expect(script.hasSuffix(" })();"))
         #expect(script.contains("s.setProperty('--app-action-light', 'rgb(89, 227, 255)');"))
-        // Nothing but the eight setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
+        // Nothing but the thirteen setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
         // header tint or light-style variable is set or removed any more.
         let statements = script.split(separator: ";").dropFirst().dropLast()
         let setters = statements.filter { $0.contains("s.setProperty(") }
-        #expect(setters.count == 8)
+        #expect(setters.count == 13)
         #expect(setters.allSatisfy { $0.contains("s.setProperty('--app-") && $0.contains("'rgb(") })
         #expect(setters.count == statements.count)
         #expect(!script.contains("data-app-theme") && !script.contains("removeProperty"))

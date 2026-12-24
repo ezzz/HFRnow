@@ -21,7 +21,7 @@ sections and fields, personal smileys and the page's link rows. Legacy parity, n
 | `UserProfileView.swift:631-736` (`UserProfileHeaderView`, `UserProfileQuickActionsView`: avatar, pseudo, status, figures, MP / WL / BL buttons) | `ProfileHeaderSection`; MP through `UserProfileModel.onPrivateMessage` (hook) |
 | `UserProfileView.swift:738-780` (`UserProfileAvatarView`, `AsyncImage`) | `ProfileImage` through `ReaderImageFetcher` (difference 3) |
 | `UserProfileView.swift:782-805` (`UserProfileActionsView`, opened by `openLink`) | `ProfileActionRow`, section "Liens" |
-| `UserProfileView.swift:807-892` (`UserProfileSmiliesView`, with a favourite toggle) | `ProfileSmileysSection`, no toggle (difference 4) |
+| `UserProfileView.swift:807-892` (`UserProfileSmiliesView`, with a favourite toggle) | `ProfileSmileysSection`, `ProfileSmileyFavorites` (difference 4) |
 | `UserProfileView.swift:894-958` (`UserProfileSectionView`, `UserProfileFieldRow`: "Non renseigné" for an empty value, a field link opens outside) | `ProfileFieldRow` |
 | `UserProfileView.swift:54-86` (`UserProfileAction.systemImage`), `:245-252` (summary titles and symbols) | `UserProfileAction.Kind.symbol`, `UserProfileSummaryItem.Kind.shortTitle` / `.symbol` (LOT-027 difference 2) |
 | `HFRswift/Swift/MessagesView.swift:3578-3608, 4352-4354` (`openProfile`, `userProfileQuickActions`: sheet from the avatar / message actions, MP hidden for one's own message) | entry from a reader link (below); the avatar and message menu entry is LOT-087's |
@@ -33,7 +33,7 @@ sections and fields, personal smileys and the page's link rows. Legacy parity, n
 | Piece | Rule |
 |---|---|
 | Entry | In the topic reader, a link that LOT-095's router reads as `.profile(userID:)` (`https`/`http` `forum.hardware.fr/hfr/profil-<n>.htm`) gives `ReaderLinkAction.profile(memberID:)`, whatever the browser setting; `TopicReaderView` presents `UserProfileView` in a sheet. A look-alike on another host, or a path the router does not know, stays a web link. Other entries (avatar tap, message menu) are LOT-087's and reuse `UserProfileModel(memberID:source:)` |
-| Source | `LiveUserProfileSource`: without a login in the session (`HFRSession.isLoggedIn`) no request leaves and the load fails with `ListLoadError.profileLoginRequired` (« Connexion requise », « Le forum réserve les profils aux membres connectés. Connecte-toi à un compte puis réessaie. »); otherwise `PageFetcher.profile(memberID:as: .authenticated)`, then `UserProfileParser.parse`. A 401 or 403 is `.profileAccessDenied` (« Le forum a refusé l’accès au profil. Ta session a peut-être expiré : reconnecte-toi puis réessaie. »), as legacy `bb58131d` (#1363). The page must be served at `https://forum.hardware.fr/hfr/profil-<memberID>.htm` (no port, no user info), else `.unreadable`; a parser failure is `.unreadable`; transport failures map through `ListLoadError`. Built once in `AppEnvironment` and carried by `ReaderServices.profiles` |
+| Source | `LiveUserProfileSource`: without a login in the session (`HFRSession.isLoggedIn`) no request leaves and the load fails with `ListLoadError.profileLoginRequired` (« Connexion requise », « Le forum réserve les profils aux membres connectés. Connectez-vous à un compte puis réessayez. »); otherwise `PageFetcher.profile(memberID:as: .authenticated)`, then `UserProfileParser.parse`. A 401 or 403 is `.profileAccessDenied` (« Le forum a refusé l’accès au profil. Votre session a peut-être expiré : ajoutez de nouveau votre compte depuis le menu des comptes, puis réessayez. »), as legacy `bb58131d` (#1363; the way back is the account menu since #1952). The page must be served at `https://forum.hardware.fr/hfr/profil-<memberID>.htm` (no port, no user info), else `.unreadable`; a parser failure is `.unreadable`; transport failures map through `ListLoadError`. Built once in `AppEnvironment` and carried by `ReaderServices.profiles` |
 | Model | `UserProfileModel`, `@Observable @MainActor`, `ContentLoader` rules: `onAppear` loads once; "Actualiser" and "Réessayer" reload (no pull to refresh, as legacy: #1312); the profile stays on screen while a reload runs and after it fails (banner). `loadGeneration` counts finished loads; the images' task restarts with it, and `ProfileImageState` keeps an image that loaded (a failed or cancelled retry never blanks it, an unchanged URL is not downloaded again) while retrying one that did not |
 | Title | the pseudo once loaded, "Profil" before |
 | Header | avatar (placeholder without one), pseudo, status, then the figures as printed by HFR (Messages, Arrivée, Dernier message) |
@@ -69,7 +69,7 @@ Nothing is inferred for these; the screen shows what the parser returns, or "Pag
 2. **Served URL checked.** A page served at another URL than the profile asked for is refused, never parsed as a profile. A 401 or
    403 is its own state (legacy `accessDenied`); another error status keeps the app's « Erreur du forum » (legacy `httpStatus`).
 3. **Images through the reader's fetcher** (cookie-less, image policy, forum hosts only), not `AsyncImage` on any URL.
-4. **No smiley favourite toggle**: the smiley favourites UI is LOT-104's (store LOT-064); the code is selectable instead.
+4. **Smiley favourites per account**: « Favori » / « Retirer » under each smiley (#1704, `UserProfileView.swift:854-897` @ `87fe0d1c`) writes the current account's list of the picker's store (LOT-064); legacy's list was the device's. Without an account there is no button.
 5. **A grouped list** instead of cards and a grid of figures; same content, Dynamic Type and the app's type scale.
 6. **Opened from a profile link in a topic** (legacy Objective-C reader) rather than only from the avatar menu (legacy Swift reader):
    the avatar and message menu are not ported yet (LOT-087).
@@ -77,8 +77,8 @@ Nothing is inferred for these; the screen shows what the parser returns, or "Pag
    (`W1420a`, `R1420g`). Legacy `5c0f10db` sends the request and, on a 403 without `md_id`, says `reloginRequired`; SwiftHFR sends
    nothing when the session lacks it (an account imported from legacy, a login past 30 days) and shows the same state,
    `profileReloginRequired`; a 403 to a session that lost it meanwhile is that state too, a 403 with `md_id` stays
-   `profileAccessDenied`. The message points to « Se reconnecter » (SwiftHFR re-logs an account in place) where legacy asks to
-   remove and add the account again. The login field set is not changed: SwiftHFR's legacy fields still set `md_id` (`W1420a`, the
+   `profileAccessDenied`. Legacy asks to remove and add the account again; the message says « ajoutez de nouveau votre compte » from the
+   account menu, whose « Ajouter un pseudo » re-logs a known account in place (the « Se reconnecter » button was removed by #1952). The login field set is not changed: SwiftHFR's legacy fields still set `md_id` (`W1420a`, the
    same three cookies as `login.php`'s fields, `W1420b`). Legacy's cookie merge (`MultisManager` `cookies:mergedWith:`) is already
    SwiftHFR's (`HFRSession.mergeCookies`, #383).
 

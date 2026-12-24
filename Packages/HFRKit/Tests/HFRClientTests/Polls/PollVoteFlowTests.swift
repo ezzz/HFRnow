@@ -195,7 +195,7 @@ struct PollVoteFlowTests {
     func everyAnswer() throws {
         let poll = try Self.poll("R32b-topic-poll-logged-in-not-voted")
         for choice in 1...10 {
-            #expect(try PollVoteForm(poll: poll, choice: choice).choice == choice)
+            #expect(try PollVoteForm(poll: poll, choice: choice).choices == [choice])
         }
     }
 

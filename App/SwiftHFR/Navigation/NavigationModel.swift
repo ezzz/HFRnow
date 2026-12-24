@@ -31,10 +31,15 @@ final class NavigationModel {
     /// the topic reopens fresh, not under a page its links had pushed (#512, #1089).
     var selectedTopic: TopicSummary? {
         didSet {
+            // Decided now, before the list marks the row opened: « Favoris uniquement » reads that mark (`TopicOpenPolicy`, #1715). A
+            // second write of the same tap (`reselectOnTap`) does not decide again.
+            if selectedTopic?.id != oldValue?.id { selectedOpening = selectedTopic.flatMap { defaultOpening(of: $0) } }
             selectionCount += 1
             readerSlot.selectionChanged(to: selectedTopic?.id)
         }
     }
+    /// Where the row of `selectedTopic` opens, as it was when the row was chosen.
+    @ObservationIgnored private var selectedOpening: TopicOpening?
     /// How many times a topic was chosen, the one already open included: `didSet` runs on a write of an equal value, which
     /// `selectedTopic` itself cannot tell. The Duo's portrait split closes its list column on each (legacy `selectTopic`,
     /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
@@ -70,7 +75,7 @@ final class NavigationModel {
         self.superFavorites = superFavorites ?? favorites
         self.topicFilter = topicFilter
         self.flagActions = flagActions
-        filtering = FilteredPostsModel(services: filteredPosts)
+        filtering = FilteredPostsModel(services: filteredPosts, topicPages: topicPages, renderOptions: renderOptions)
         self.dataSource = dataSource
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
         self.sessionIsLoggedIn = sessionIsLoggedIn
@@ -151,13 +156,26 @@ final class NavigationModel {
     }
 
     /// The reader of `topic`: the same model while the topic stays selected, a new one (a new load) for another topic.
-    /// Nil when the row names no topic page. The default opening is the row's own link (a flag or a resume link).
+    /// Nil when the row names no topic page. The default opening is legacy's rule for the list the row is in (`TopicOpenPolicy`).
     func reader(for topic: TopicSummary) -> TopicReaderModel? {
-        readerSlot.reader(id: topic.id, title: topic.title, default: { Self.defaultOpening(of: topic) })
+        readerSlot.reader(id: topic.id, title: topic.title, default: {
+            topic.id == selectedTopic?.id ? selectedOpening : defaultOpening(of: topic)
+        })
     }
 
-    private static func defaultOpening(of topic: TopicSummary) -> TopicOpening? {
-        ReaderTarget(opening: topic).map { TopicOpening(target: $0) }
+    /// Where a tap on `topic` opens it now, from the list on screen (a category pushed from Favoris covers the favourites).
+    private func defaultOpening(of topic: TopicSummary) -> TopicOpening? {
+        let source = openedCategory ?? selectedSource
+        let list = source.flatMap { topicLists[$0] }
+        var topic = topic
+        // A flag HFR confirmed removed no longer names a page (legacy empties `aURLOfFlag`, `MainWindow.swift:123` @ 87fe0d1c).
+        if list?.confirmedFlagChange(topic) == .flagRemoved { topic.flagPath = nil }
+        let context: TopicOpenPolicy.Context = switch source {
+        case .flagged: .flagsAndFavorites
+        case .favorites: .favoritesOnly(isMarkedRead: list?.isMarkedRead(topic) ?? false)
+        case .forum, .subforum, nil: .forum(filter: list?.loadedFilter ?? .all)
+        }
+        return TopicOpenPolicy.opening(of: topic, in: context)
     }
 
     /// Whether the detail column shows a reader for the selected topic: one is chosen and its row names a topic page.
@@ -165,7 +183,7 @@ final class NavigationModel {
     /// `MessagePlaceholderView` (#1872).
     var selectedHasReader: Bool {
         guard let selectedTopic else { return false }
-        return readerSlot.hasReader(id: selectedTopic.id, default: { Self.defaultOpening(of: selectedTopic) })
+        return readerSlot.hasReader(id: selectedTopic.id, default: { selectedOpening })
     }
 
     /// Closes the readers the selected topic's links opened, keeping that topic's reader and its page: a fold or an unfold of the
