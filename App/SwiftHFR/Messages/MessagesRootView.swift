@@ -34,9 +34,13 @@ struct MessagesListColumn: View {
     let model: MessageListModel
     /// The current account's composer (new private message); nil when logged out.
     let composer: ComposerServices?
+    /// The account button, top left (`SidebarAccountMenu`, #1147).
+    let showsAccountMenu: Bool
 
     var body: some View {
-        ThemedNavigationStack { MessageListView(model: model, composer: composer) }
+        ThemedNavigationStack {
+            MessageListView(model: model, composer: composer).accountMenuToolbarItem(isShown: showsAccountMenu)
+        }
     }
 }
 
@@ -51,15 +55,15 @@ struct MessageReaderColumn: View {
 
     var body: some View {
         if let thread = model.selected, let readerModel = model.reader(for: thread) {
-            // Its own stack, for the readers a followed link pushes (LOT-137); a new conversation starts a new stack.
-            ThemedNavigationStack {
+            // Its own stack, for the readers a followed link pushes (LOT-137); a new conversation is a new root with nothing above it.
+            let column = model.readerSlot.columnID(for: thread.id)
+            ReaderColumnStack(id: column, model: readerModel, services: reader, composer: composer) {
                 TopicReaderView(
-                    model: readerModel, services: reader, composer: composer,
-                    onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) },
-                    participants: GroupParticipants.names(of: thread)
+                    model: readerModel, services: reader, composer: composer, linksPushOnColumn: true,
+                    onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) }
                 )
+                .hideListColumnToolbarItem()
             }
-                .id(model.readerSlot.columnID(for: thread.id))
                 // Shown read only once the conversation's last page was fetched: a failed or abandoned load, or an earlier page
                 // with newer messages unseen, leaves the row unread.
                 .onChange(of: readerModel.page.map { $0.currentPage >= $0.maxPage } ?? false, initial: true) { _, onLastPage in
@@ -79,7 +83,7 @@ struct MessageReaderColumn: View {
             // A row whose link names no thread page: not the "choose" instruction, which the list beside it could not answer (#1872).
             ReaderUnavailableView(title: "Cette conversation ne peut pas être ouverte : son lien n'est pas reconnu.")
         } else {
-            ContentUnavailableView("Choisis une conversation", systemImage: "envelope")
+            ContentUnavailableView("Choisissez une conversation", systemImage: "envelope")
         }
     }
 }

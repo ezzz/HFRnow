@@ -157,7 +157,8 @@ struct URLSessionTransportTests {
         defer { server.stop() }
         let transport = makeTransport()
         let url = server.baseURL
-        let task = Task { try await transport.send(.get(url, timeout: 10)) }
+        // Only the cancellation can end it: a 10 s timeout fired first when a small runner stalled the test's task (#1740).
+        let task = Task { try await transport.send(.get(url, timeout: 600)) }
         try await Task.sleep(for: .milliseconds(300))
         task.cancel()
         await #expect(throws: NetworkError.cancelled) { try await task.value }

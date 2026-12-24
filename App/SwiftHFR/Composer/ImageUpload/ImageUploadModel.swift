@@ -42,7 +42,7 @@ final class ImageUploadModel {
 
     private var didLoad = false
     let services: ImageUploadServices
-    /// The thumbnail loader of the history and the composer's chips (#1193), built once, on first use: each loader holds its
+    /// The thumbnail loader of the history (#1193), built once, on first use: each loader holds its
     /// own HTTP sessions, and SwiftUI builds a model for every `ReplyComposerView.init` but keeps only the first in its
     /// `@State`, so one built in `init` would make sessions for models nobody reads (#1249).
     @ObservationIgnored private(set) lazy var thumbnails: SmileyImageLoader = services.thumbnails()
@@ -70,7 +70,7 @@ final class ImageUploadModel {
         let host = services.hostName ?? "l'hébergeur d'images"
         return "Les images sont envoyées à \(host), un service communautaire qui n'est ni HFR ni cette application. "
             + "Sont envoyés : l'image, recompressée et réduite à la dimension choisie, sans ses métadonnées (dont la position), "
-            + "sans ton pseudo ni tes cookies. L'image devient publique et ne peut pas être supprimée depuis l'application. "
+            + "sans votre pseudo ni vos cookies. L'image devient publique et ne peut pas être supprimée depuis l'application. "
             + "Les conditions de l'hébergeur s'appliquent."
     }
 

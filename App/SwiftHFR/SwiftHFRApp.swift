@@ -13,8 +13,6 @@ import SwiftUI
 struct SwiftHFRApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var accounts: AccountsModel
-    /// The deletion screen's wipe (LOT-157), app-wide: erasing the current account rebuilds the root navigation.
-    @State private var deletion: AccountDeletionModel
     /// The legacy import (LOT-158): at launch before the accounts are read, then at each change of the current account.
     @State private var legacyImport: LegacyImportModel
     /// Bumped when the avatar cache gets a file, so MP rows read it again (GAP-227).
@@ -34,7 +32,6 @@ struct SwiftHFRApp: App {
     init() {
         let accounts = Self.accountsModel()
         _accounts = State(initialValue: accounts)
-        _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: Self.dataEraser()))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
         // The retired uploader v2's delete links leave the iCloud Keychain at every launch, off the main thread (#1898, #1909,
@@ -43,6 +40,8 @@ struct SwiftHFRApp: App {
         // The retired iCloud Keychain account sync's copy and state leave the Keychain at every launch, off the main thread
         // (#1903, ADR 0013 Amendment 10).
         RetiredAccountSyncPurge.runInBackground()
+        // The reading positions earlier builds wrote leave the device at every launch, off the main thread (#1950).
+        RetiredReadingPositionsPurge.runInBackground()
         // Created after the migration, so it reads the migrated text size.
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }
@@ -63,13 +62,6 @@ struct SwiftHFRApp: App {
         return .live()
     }
 
-    private static func dataEraser() -> AccountDataEraser {
-        #if DEBUG
-        if CaptureMode.isActive { return .inMemory() }
-        #endif
-        return .live
-    }
-
     private static func legacyImportModel() -> LegacyImportModel {
         #if DEBUG
         if CaptureMode.isActive { return .preview() }
@@ -88,7 +80,6 @@ struct SwiftHFRApp: App {
         WindowGroup {
             RootView()
                 .environment(accounts)
-                .environment(deletion)
                 .environment(legacyImport)
                 .environment(general)
                 .environment(\.avatarRefresh, avatarRefresh)
@@ -106,8 +97,8 @@ struct SwiftHFRApp: App {
                 .onChange(of: accounts.current?.id) { _, account in
                     Task { await lifecycle.currentAccountChanged(to: account) }
                 }
-                // The LOT-066 eviction policies, which nothing else runs: the offline pages' 200 MB budget (LOT-139).
-                .task(priority: .utility) { await lifecycle.evictOfflineOnce() }
+                // The LOT-066 eviction policies, which nothing else runs, after the purge of the offline pages of earlier builds (#1948).
+                .task(priority: .utility) { await lifecycle.evictCachesOnce() }
                 // Back in the foreground: sessions the forum did not confirm are checked again, quietly (#300); the next background
                 // MP check is scheduled when the app leaves the screen (`HFRswiftApp.swift:31-35`). The phase the App reads is the
                 // aggregate of every window.

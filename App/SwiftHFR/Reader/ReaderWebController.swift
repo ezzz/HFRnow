@@ -250,7 +250,7 @@ final class ReaderWebController: NSObject {
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
-        case .video, .videoLink, .smiley:
+        case .smiley:
             openTapped(message, token: document.token)
             return nil
         case .menu(let post, let source, let anchor):

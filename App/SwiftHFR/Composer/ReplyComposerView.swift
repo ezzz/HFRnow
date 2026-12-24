@@ -11,7 +11,7 @@ import SwiftUI
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
 // "Aa" bar under it (#653, `ComposerControlRow`). Differences: legacy's bar and the row under the card, in a full-height sheet or,
-// in an iPhone's reader, legacy's full-screen cover (#855, `ComposerPlacement`). Inserted images show as chips in the card (GAP-653).
+// in an iPhone's reader, legacy's full-screen cover (#855, `ComposerPlacement`).
 /// The composer, a sheet or a full-screen cover: a plain text editor, close and Send; a new topic adds
 /// its subject and sub-category (LOT-089); a new private message adds its recipient and subject (LOT-128, legacy "À :" field,
 /// `QuoteMessageViewController.m:306-330` @ 21173e77). Thin: every rule is in `ReplyComposerModel`.
@@ -65,7 +65,7 @@ struct ReplyComposerView: View {
     var body: some View {
         VStack(spacing: 0) {
             ComposerHeader(
-                title: title, isSending: model.isSending, canSend: model.canSend, drafts: drafts,
+                title: model.title, isSending: model.isSending, canSend: model.canSend, drafts: drafts,
                 close: { Task { await model.requestClose() } }, send: { Task { await model.send() } }
             )
             banners
@@ -88,13 +88,6 @@ struct ReplyComposerView: View {
         } message: { pending in
             Text(pending.message)
         }
-        .confirmationDialog("Garder ce texte ?", isPresented: askingClose, titleVisibility: .visible) {
-            Button("Garder le brouillon") { Task { await model.keepDraftAndClose() } }
-            Button("Supprimer le brouillon", role: .destructive) { Task { await model.discardDraftAndClose() } }
-            Button("Continuer la saisie", role: .cancel) {}
-        } message: {
-            Text(keepDraftNote)
-        }
         .sheet(item: $picker, onDismiss: { if smileyInserted { focused = .text } }, content: { picker in
             SmileyPickerView(model: picker) { insertSmiley($0) }
         })
@@ -104,7 +97,7 @@ struct ReplyComposerView: View {
             onInsert: { insertImage($0) }
         )
         .modifier(ComposerSheetSettings(
-            isSheet: placement == .sheet, dismissDisabled: model.closeNeedsChoice || model.isSending
+            isSheet: placement == .sheet, dismissDisabled: model.isSending || model.mayHavePosted
         )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
             ArchivedDraftsView(model: model) {
@@ -139,13 +132,10 @@ struct ReplyComposerView: View {
             dismiss()
         }
         .onDisappear {
-            // Closed without a choice (account switch rebuilt the screens): keep what was typed.
+            // Closed without « Fermer » (a swipe down, or an account switch rebuilt the screens): keep what was typed, as legacy's
+            // `onDisappear` does (`AnswerView.swift:603-619` @ 87fe0d1c).
             Task { await model.flushDraft() }
         }
-    }
-
-    private var askingClose: Binding<Bool> {
-        Binding(get: { model.isAskingClose }, set: { model.isAskingClose = $0 })
     }
 
     private var askingClipboard: Binding<Bool> {
@@ -172,8 +162,7 @@ struct ReplyComposerView: View {
 
     private var editorCard: some View {
         ComposerEditorCard(
-            model: model, formatting: formatting, selection: $selection, focused: $focused, chips: model.shownImageChips,
-            thumbnails: imageUpload.thumbnails, removeChip: removeImage
+            model: model, formatting: formatting, selection: $selection, focused: $focused
         )
     }
 
@@ -188,12 +177,7 @@ struct ReplyComposerView: View {
         }
         if let note = model.draftsNotice { ComposerBanner(text: note, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {} }
         if let warning = model.draftWarning {
-            ComposerBanner(text: warning, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {
-                // Keep and discard cannot close while the store refuses writes: the only exit, as the warning says.
-                if model.canCloseWithoutSaving {
-                    Button("Fermer sans enregistrer", role: .destructive) { Task { await model.closeWithoutSaving() } }
-                }
-            }
+            ComposerBanner(text: warning, symbol: "externaldrive.badge.exclamationmark", tint: .secondary) {}
         }
     }
 
@@ -219,11 +203,7 @@ struct ReplyComposerView: View {
                 ComposerPollRow(model: model)
                 Divider()
             }
-            TextField("Sujet", text: Binding(get: { model.subject }, set: { model.update(subject: $0) }))
-                .focused($focused, equals: .subject)
-                .submitLabel(.next)
-                .onSubmit { focused = .text }
-                .padding(.vertical, 10)
+            ComposerSubjectRow(model: model, focused: $focused)
             Divider()
         }
         .scaledFont(.body)
@@ -239,21 +219,19 @@ extension ReplyComposerView {
         model.isNewTopic ? "Voir les sujets" : model.isNewMessage ? "Voir les messages" : "Voir le sujet"
     }
 
-    private var keepDraftNote: String {
-        if model.isNewTopic { return "Le brouillon est retrouvé au prochain nouveau sujet dans ce forum." }
-        if model.isEdit { return "Le brouillon est retrouvé à la prochaine modification de ce message." }
-        return model.isNewMessage
-            ? "Le brouillon est retrouvé au prochain message à ce destinataire."
-            : "Le brouillon est retrouvé à la prochaine réponse dans ce sujet."
-    }
-
     /// Around the text card: legacy's 16 pt sides and 8 pt above and below.
     static let cardInsets = EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16)
 
     /// The "Aa" bar when shown, above the control row: one view kept across focus changes (#599).
     private var controls: some View {
         VStack(spacing: 0) {
-            if formatting.isBarShown { formattingBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if formatting.isBarShown {
+                // Legacy's insets around the capsule (`AnswerView.swift:942-945` @ 87fe0d1c).
+                formattingBar
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             ComposerControlRow(
                 model: model, formatting: formatting, offersGif: model.gifServices.isAvailable,
                 openSmileys: openSmileys, openGif: { gifRequested = true }, openImages: openImages,
@@ -280,10 +258,6 @@ extension ReplyComposerView {
         if model.isNewMessage, model.recipient.isEmpty { return .recipient }
         return model.subject.isEmpty ? .subject : .text
     }
-
-    private var title: String {
-        model.isEdit ? "Edition" : model.isNewTopic ? "Nouveau sujet" : model.isNewMessage ? "Nouveau message" : "Répondre"
-    }
 }
 
 extension ReplyComposerView {
@@ -304,18 +278,10 @@ extension ReplyComposerView {
         isShowingImages = true
     }
 
-    /// The panel's snippet at the caret `beginPick()` saved; an upload of the panel also gets its chip in the card (#653).
+    /// The panel's snippet at the caret `beginPick()` saved, in the text only (legacy `AnswerView.swift:646-676`, #1942).
     fileprivate func insertImage(_ snippet: String) {
         formatting.insertPicked(snippet)
         imageInserted = true
-        if let image = imageUpload.uploadedImage(writing: snippet) {
-            model.imageChips.append(ComposerImageChip(snippet: snippet, thumbnail: image.miniURL ?? image.mediumURL ?? image.fullURL))
-        }
-    }
-
-    /// The chip's ✕: one step of the history, the caret at the end.
-    fileprivate func removeImage(_ chip: ComposerImageChip) {
-        if model.removeImage(chip) { formatting.placeCaretAtEnd() }
     }
 
     /// LOT-101's drafts button, where the composer archives drafts (a topic's reply).

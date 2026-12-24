@@ -3,17 +3,6 @@ import HFRModels
 import HFRParsing
 import HFRStorage
 
-extension MPSegment {
-    /// Switch label.
-    var title: String {
-        switch self {
-        case .all: "Tous"
-        case .oneToOne: "MP"
-        case .group: "MP multiples"
-        }
-    }
-}
-
 /// A page of the private message list ready to display.
 struct MessageListContent: Sendable, Equatable {
     /// Conversations in page order. Each row keeps its own unread state and group flag, so a later lot can split or count

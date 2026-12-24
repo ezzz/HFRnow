@@ -56,6 +56,16 @@ struct PhoneDisplayPolicyTests {
         #expect(!PhoneDisplayKind.other.placesThumbActionsAtBottom)
     }
 
+    /// « Retour » at the bottom: a pushed screen on the cover screen, nothing else (`CoverScreenThumbActions.swift:26` @ 87fe0d1c).
+    @Test func onlyAPushedScreenOfTheCoverScreenGetsRetour() {
+        #expect(PhoneDisplayPolicy.showsBottomBackButton(kind: .duoCover, isPushed: true))
+        #expect(!PhoneDisplayPolicy.showsBottomBackButton(kind: .duoCover, isPushed: false))
+        for kind in [PhoneDisplayKind.duoInner, .other] {
+            #expect(!PhoneDisplayPolicy.showsBottomBackButton(kind: kind, isPushed: true))
+            #expect(!PhoneDisplayPolicy.showsBottomBackButton(kind: kind, isPushed: false))
+        }
+    }
+
     /// #1419: the bars are in a side column on the cover screen, on the inner screen in landscape (the operator's device check of
     /// 2026-11-29), and in any phone window inset on one side only; never on a regular iPhone (both sides inset in landscape),
     /// never on an iPad, never on the inner screen in portrait without a one-sided inset.

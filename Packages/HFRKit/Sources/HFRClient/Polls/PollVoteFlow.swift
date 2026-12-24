@@ -29,17 +29,34 @@ public struct PollVoteFlow: Sendable {
         self.refresh = refresh
     }
 
-    /// Votes for the answer `choice` (a `PollOption.id`) of `poll`, a voting form read from a topic page by
-    /// `PollParser`, in `session`.
+    /// Votes for the answers `choices` (`PollOption.id`s, no more than `Poll.maxChoices`) of `poll`, a voting form read from a
+    /// topic page by `PollParser`, in `session`.
     ///
     /// The form is checked first, then the session (one GET of the profile page, which also records a fresh token, unless
     /// one confirmed it less than 60 s ago, #1424),
     /// then one POST to `/user/vote.php?config=hfr.inc` carries the account's token.
     /// - Throws: `notVotable`, `unsupportedPoll`, `invalidChoice`, `sessionNotConfirmed`, `loginChanged`, `missingToken`,
     ///   `alreadyVoted`, `notLoggedIn`, `rejected`, `unconfirmed`, `network`.
-    public func vote(_ choice: Int, in poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult {
+    public func vote(_ choices: Set<Int>, in poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult {
         try await refresh.gatedWrite(in: session) { check async throws(PollVoteError) -> PollVoteResult in
-            try await vote(choice, in: poll, through: session, after: check)
+            try await submit(.vote(choices), of: poll, through: session, after: check)
+        }
+    }
+
+    /// Votes for one answer: `vote(_:in:session:)` with `choice` alone.
+    public func vote(_ choice: Int, in poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult {
+        try await vote([choice], in: poll, session: session)
+    }
+
+    /// « Voir les résultats » of `poll` (#684): sends the voting form's second submit, without an answer, which **forfeits the
+    /// account's vote** (`R684a`, `W684`, `R684b`). The caller asks the user first, as legacy (`PollView.swift:167-174` @ 87fe0d1c).
+    ///
+    /// Same form check, session check, single send and answers as `vote`; HFR confirms it with the vote's own sentence, so the
+    /// result's `choice` is nil. Reload the topic to read the results.
+    /// - Throws: as `vote`, except `invalidChoice`.
+    public func viewResults(of poll: Poll, session: HFRSession) async throws(PollVoteError) -> PollVoteResult {
+        try await refresh.gatedWrite(in: session) { check async throws(PollVoteError) -> PollVoteResult in
+            try await submit(.viewResults, of: poll, through: session, after: check)
         }
     }
 
@@ -49,7 +66,14 @@ public struct PollVoteFlow: Sendable {
     func vote(
         _ choice: Int, in poll: Poll, through session: any PostingSession, after check: SessionCheck
     ) async throws(PollVoteError) -> PollVoteResult {
-        let form = try PollVoteForm(poll: poll, choice: choice)
+        try await submit(.vote([choice]), of: poll, through: session, after: check)
+    }
+
+    /// Either submit of the voting form, sent only when `check` says the account session is valid.
+    func submit(
+        _ action: PollVoteForm.Action, of poll: Poll, through session: any PostingSession, after check: SessionCheck
+    ) async throws(PollVoteError) -> PollVoteResult {
+        let form = try PollVoteForm(poll: poll, action: action)
         // The login the check is about: the vote leaves only while the session still holds it (#340, CodeRabbit on #412).
         let seed = try await Exchange.confirmSession(check, in: session)
         return try await vote(form, through: session, since: seed)
@@ -99,7 +123,7 @@ public struct PollVoteFlow: Sendable {
         guard isPage(of: form.topic, refreshURL) else {
             throw .unconfirmed(.unrecognizedAnswer(message: confirmation.message))
         }
-        return PollVoteResult(topic: form.topic, choice: form.choice, message: confirmation.message, refreshURL: refreshURL)
+        return PollVoteResult(topic: form.topic, choices: form.choices, message: confirmation.message, refreshURL: refreshURL)
     }
 }
 
@@ -121,31 +145,53 @@ extension PollVoteFlow {
     }
 }
 
-/// A voting form ready to send: the captured fields of the poll block and one chosen answer.
+/// A voting form ready to send: the captured fields of the poll block and one of its two submits.
 ///
-/// Only the captured form is accepted (`R32a`, `R32b`, `R83`): the hidden inputs `cat, p, page, sondage, owntopic,
-/// subcat, numeropost, hash_check` with numeric values, and single-choice radios named `reponse` valued 1...N.
+/// Only the captured forms are accepted: the hidden inputs `cat, p, page, sondage, owntopic, subcat, numeropost, hash_check` with
+/// numeric values, and either single-choice radios named `reponse` valued 1...N (`R32a`, `R32b`, `R83`) or, in a multi-choice
+/// poll, one checkbox per answer named `reponse1`...`reponseN` valued 1 (`R111a`, captured logged out only).
 struct PollVoteForm: Sendable, Equatable {
     /// The hidden inputs other than the token, in the form's document order.
     static let fieldOrder = ["cat", "p", "page", "sondage", "owntopic", "subcat", "numeropost"]
-    /// The radio name of every answer (`R32a`, `R32b`, `R83`).
+    /// The radio name of every answer (`R32a`, `R32b`, `R83`); a checkbox's is this and its position (`R111a`).
     static let answerField = "reponse"
 
     /// Values of `fieldOrder`, in that order.
     let values: [String]
     /// The topic, from `cat` and `numeropost`.
     let topic: TopicID
-    /// The chosen answer's position.
-    let choice: Int
+    /// Whether the answers are checkboxes (`Poll.maxChoices` above 1).
+    let isMultiChoice: Bool
+    /// The submit pressed.
+    let action: Action
+
+    /// The two submits of the form (`R684a`; legacy `PollVoteSubmitter.Action`, `PollData.swift:48-51` @ 87fe0d1c).
+    enum Action: Sendable, Equatable {
+        /// « Voter » for the answers at these positions (`W42`).
+        case vote(Set<Int>)
+        /// « Voir les résultats », without an answer (`W684`).
+        case viewResults
+    }
+
+    /// The chosen answers' positions; empty for « Voir les résultats ».
+    var choices: Set<Int> {
+        if case .vote(let choices) = action { choices } else { [] }
+    }
 
     /// Checks `poll` and `choice`; nothing is sent.
     /// - Throws: `notVotable`, `unsupportedPoll`, `invalidChoice`.
     init(poll: Poll, choice: Int) throws(PollVoteError) {
+        try self.init(poll: poll, action: .vote([choice]))
+    }
+
+    /// Checks `poll` and the choices of `action`; nothing is sent.
+    /// - Throws: `notVotable`, `unsupportedPoll`, `invalidChoice`.
+    init(poll: Poll, action: Action) throws(PollVoteError) {
         guard case .votable(let options, let hiddenFields) = poll.kind else { throw .notVotable }
+        let isMultiChoice = poll.maxChoices > 1
         guard
-            poll.maxChoices == 1,
             !options.isEmpty,
-            options.allSatisfy({ $0.fieldName == Self.answerField }),
+            options.allSatisfy({ $0.fieldName == Self.answerField(of: $0.id, isMultiChoice: isMultiChoice) }),
             Set(hiddenFields.keys) == Set(Self.fieldOrder + ["hash_check"])
         else { throw .unsupportedPoll }
         var values: [String] = []
@@ -157,19 +203,39 @@ struct PollVoteForm: Sendable, Equatable {
             let category = hiddenFields["cat"].flatMap(PositiveInteger.parse),
             let post = hiddenFields["numeropost"].flatMap(PositiveInteger.parse)
         else { throw .unsupportedPoll }
-        guard options.contains(where: { $0.id == choice }) else { throw .invalidChoice }
+        if case .vote(let choices) = action {
+            guard !choices.isEmpty, choices.count <= poll.maxChoices, choices.isSubset(of: options.map(\.id))
+            else { throw .invalidChoice }
+        }
         self.values = values
         self.topic = TopicID(category: .forum(category), topic: post)
-        self.choice = choice
+        self.isMultiChoice = isMultiChoice
+        self.action = action
     }
 
-    /// The body `W42` sent: the form's controls in document order (the token before and after the block's hidden
-    /// inputs), the chosen `reponse` and the "Voter" button. HFR accepted it; another order or a body without
-    /// `sondage_submit` was not tried.
+    /// The input name of the answer at `position`.
+    private static func answerField(of position: Int, isMultiChoice: Bool) -> String {
+        isMultiChoice ? answerField + String(position) : answerField
+    }
+
+    /// The body `W42` or `W684` sent: the form's controls in document order (the token before and after the block's hidden
+    /// inputs), then the chosen `reponse` and the "Voter" button, or "Voir les résultats" alone. HFR accepted both; another
+    /// order or a body without `sondage_submit` was not tried.
+    ///
+    /// A multi-choice vote sends one `reponseK=1` per chosen answer in their place, as legacy (`PollData.swift:63-70` @ 87fe0d1c) and
+    /// as a browser sends `R111a`'s checked boxes; no such vote was captured.
     func body(token: String) -> FormBody {
         var fields: [(String, String)] = [("hash_check", token)]
         fields += zip(Self.fieldOrder, values).map { ($0, $1) }
-        fields += [("hash_check", token), (Self.answerField, String(choice)), ("sondage_submit", "Voter")]
+        fields.append(("hash_check", token))
+        switch action {
+        case .vote(let choices):
+            fields += choices.sorted().map {
+                (Self.answerField(of: $0, isMultiChoice: isMultiChoice), isMultiChoice ? "1" : String($0))
+            }
+            fields.append(("sondage_submit", "Voter"))
+        case .viewResults: fields.append(("sondage_submit", "Voir les résultats"))
+        }
         return FormBody(fields)
     }
 

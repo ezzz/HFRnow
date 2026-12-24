@@ -4,8 +4,7 @@ import HFRNetwork
 import Testing
 
 private struct OpenedViewer {
-    let images: [GalleryImage]
-    let index: Int
+    let image: GalleryImage
     let token: Int
 }
 
@@ -42,7 +41,7 @@ struct ReaderImageViewerBridgeTests: ReaderWebTesting {
     @Test func theControllerOpensTheViewerOnlyOnAllowedPictures() {
         let (controller, _) = makeController(transport: imageTransport())
         var opened: [OpenedViewer] = []
-        controller.events.image = { opened.append(OpenedViewer(images: $0, index: $1, token: $2)) }
+        controller.events.image = { opened.append(OpenedViewer(image: $0, token: $1)) }
         let shown = document(token: 4)
         let thirdParty = ["https://i.imgur.com/a.jpg", "https://i.imgur.com/b.jpg"]
 
@@ -50,11 +49,12 @@ struct ReaderImageViewerBridgeTests: ReaderWebTesting {
         _ = controller.handle(.image(urls: thirdParty, index: 0), in: shown)
         #expect(opened.isEmpty)
 
-        // The user allowed the first one by tapping its placeholder; the neighbour stays out.
+        // The user allowed the first one by tapping its placeholder; it opens alone, the second one still does not.
         _ = controller.handle(.tap(url: thirdParty[0]), in: shown)
         _ = controller.handle(.image(urls: thirdParty, index: 0), in: shown)
+        _ = controller.handle(.image(urls: thirdParty, index: 1), in: shown)
         #expect(opened.count == 1)
-        #expect(opened.first?.images.map(\.shown.absoluteString) == [thirdParty[0]])
+        #expect(opened.first?.image.shown.absoluteString == thirdParty[0])
         #expect(opened.first?.token == 4)
 
         // A blocked address never opens (the gallery filter itself is covered by `ImageGalleryTests`).
@@ -102,7 +102,7 @@ struct ReaderImageViewerBridgeTests: ReaderWebTesting {
             """
         let (controller, recorder) = makeController(transport: imageTransport())
         var opened: [OpenedViewer] = []
-        controller.events.image = { opened.append(OpenedViewer(images: $0, index: $1, token: $2)) }
+        controller.events.image = { opened.append(OpenedViewer(image: $0, token: $1)) }
         controller.show(document(token: 1, content: content))
         #expect(await until { recorder.ready == [1] })
         #expect(await settled(controller))
@@ -116,15 +116,13 @@ struct ReaderImageViewerBridgeTests: ReaderWebTesting {
         ])
         _ = try await evaluate("\(pictures)[1].click(); return true;", in: controller)
         #expect(await until { opened.count == 1 })
-        #expect(opened.first?.images.map(\.shown.lastPathComponent) == ["a.png", "b.png"])
-        #expect(opened.first?.index == 1)
+        #expect(opened.first?.image.shown.lastPathComponent == "b.png")
 
         _ = try await evaluate("document.querySelector('img:not(.hfrplusimg):not(.avatar)').click(); return true;", in: controller)
         _ = try await evaluate("document.querySelector('img.avatar')?.click(); return true;", in: controller)
         // A later tap that must be heard proves the earlier ones were not queued behind it.
         _ = try await evaluate("document.querySelector('table.spoiler td').click(); \(pictures)[2].click(); return true;", in: controller)
         #expect(await until { opened.count == 2 })
-        #expect(opened.last?.images.map(\.shown.lastPathComponent) == ["a.png", "b.png", "hidden.png"])
-        #expect(opened.last?.index == 2)
+        #expect(opened.last?.image.shown.lastPathComponent == "hidden.png")
     }
 }

@@ -1288,20 +1288,6 @@
 "sub": "Reader"
 },
 {
-"lot": "LOT-108",
-"star": false,
-"scope": "Video placeholder, player on tap",
-"module": "App",
-"diff": "easy",
-"model": "Sonnet → Opus",
-"deps": "035, 083",
-"audit": "legacy parity (H.1: the placeholder is new, LOT-071 D-071-2)",
-"prio": "low",
-"issue": 199,
-"sec": "Phase 4 — app: legacy parity and features",
-"sub": "Reader"
-},
-{
 "lot": "LOT-109",
 "star": false,
 "scope": "Image viewer: full screen, save, copy link, and the HD gallery with swipe (shipped together, #472)",
@@ -1668,7 +1654,7 @@
 {
 "lot": "LOT-157",
 "star": false,
-"scope": "Account deletion screen (HFR procedure) and local data wipe",
+"scope": "« Supprimer mon compte »: deletion request by mail",
 "module": "App",
 "diff": "easy",
 "model": "Opus → Fable",
@@ -1868,7 +1854,7 @@
 "module": "App",
 "diff": "medium",
 "model": "Opus → Fable",
-"deps": "070, 081, 083, 084, 085, 086, 087, 088, 089, 100, 101, 102, 103, 104, 105, 106, 108, 109, 113, 114, 115, 116, 117, 118, 119, 120, 121, 123, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 139, 140, 146, 147, 155, 156, 157, 158, 169, 170, 179, 185, 186",
+"deps": "070, 081, 083, 084, 085, 086, 087, 088, 089, 100, 101, 102, 103, 104, 105, 106, 109, 113, 114, 115, 116, 117, 118, 119, 120, 121, 123, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 139, 140, 146, 147, 155, 156, 157, 158, 169, 170, 179, 185, 186",
 "audit": "legacy parity",
 "prio": "high",
 "issue": 254,

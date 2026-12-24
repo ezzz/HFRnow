@@ -15,6 +15,14 @@ struct ThemeAppearance: Equatable, Sendable {
     var nightAccent: ThemeColor
     /// Multiplier of the dark surfaces' brightness, 0...`maximumDarkBrightness` (`theme_night_brightness`).
     var darkBrightness: Double
+    /// The « love » colour of the light theme (`theme_day_color_love`): the tint of an allowlisted author's messages and quotes in the
+    /// reader (`AppThemePalette.messageLoveUIColor`, `Common.swift:862-864` @ 87fe0d1c).
+    var dayLove = ThemeAppearance.defaultDayLove
+    /// The « love » colour of the dark theme (`theme_night_color_love`). « Luminosité du thème sombre » does not scale it, as in legacy.
+    var nightLove = ThemeAppearance.defaultNightLove
+    /// Legacy's default love colours (`ThemeUserColorStore.defaultColor`, `Common.swift:578-581` @ 87fe0d1c).
+    static let defaultDayLove = ThemeColor(hue: 0.9, saturation: 0.1, brightness: 1.0)
+    static let defaultNightLove = ThemeColor(hue: 0.9, saturation: 0.9, brightness: 0.3)
     /// Legacy default accent hue, 190° (`AppSettingsView.swift:16`).
     static let defaultHue = 190.0 / 360.0
     /// Legacy default and top of the dark brightness slider (`AppSettingsView.swift:17-18`).
@@ -63,11 +71,34 @@ struct ThemeAppearance: Equatable, Sendable {
         return zip(names, palette).map { ($0, ThemeColor(hex: $1)) }
     }
 
-    /// The CSS variables `reader.css` reads: both accents, the dark surfaces at `darkBrightness` and the link colours.
+    /// The dark grey of the classic style's message header at brightness 100 % (`messageClassicHeaderBackgroundCSS`,
+    /// `Common.swift:875-884` @ 87fe0d1c).
+    static let darkClassicHeader = ThemeColor(hex: 0x1E1F22)
+
+    /// The CSS variables `reader.css` reads: both accents, the dark surfaces and the classic header at `darkBrightness`, the link
+    /// colours and the love colours. The header goes with the page (`readerSurface`): legacy scales both with the slider (header
+    /// `Common.swift:875-892`, message background `ThemeColors.m:368-374`), so the header stays the darker of the two at every position.
+    /// The page here is capped at 100 %, and so is the header: scaled alone to 150 % it would reach the page's grey and disappear.
     var readerVariables: [(name: String, value: String)] {
-        [("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB)]
+        let classicHeader = readerSurface("--app-dark-classic-header", Self.darkClassicHeader).cssRGB
+        return [
+            ("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB),
+            ("--app-dark-classic-header", classicHeader)
+        ]
             + readerSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + readerLinkVariables
+            + readerLoveVariables
+    }
+
+    /// The reader's love colours: the tint (`reader.css` mixes it at legacy's 30, 40 or 100 %) and its border, the same hue at full
+    /// saturation and brightness (`ThemeColors.rgba(from:withAlpha:addSaturation:addBrightness:)` with 1 and 1,
+    /// `MessagesView.swift:2849-2851`, `ThemeColors.m:1093-1097` @ 87fe0d1c). The stored opacity is not used: legacy replaces it.
+    private var readerLoveVariables: [(name: String, value: String)] {
+        func border(_ love: ThemeColor) -> ThemeColor { ThemeColor(hue: love.hsb.hue, saturation: 1, brightness: 1) }
+        return [
+            ("--app-love-light", dayLove.cssRGB), ("--app-love-dark", nightLove.cssRGB),
+            ("--app-love-border-light", border(dayLove).cssRGB), ("--app-love-border-dark", border(nightLove).cssRGB)
+        ]
     }
 
     /// The reader's dark surfaces as the page shows them: legacy's grey at `darkBrightness`, capped as `readerSurface` says.

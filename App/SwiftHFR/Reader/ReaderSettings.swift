@@ -28,10 +28,9 @@ struct ReaderSettings: Sendable {
             autoLoadsThirdPartyImages: { true },
             renderOptions: {
                 ReaderRenderOptions(
+                    // Legacy shows a video link as a link (GAP-058) and has no « Vidéos » setting (#1903, #1941): a stored
+                    // `embedded_videos` is never read.
                     showsSignatures: store.value(for: SettingKey.displaySignatures),
-                    // Legacy shows a video link as a link (GAP-058) and has no « Vidéos » setting (#1903): a stored
-                    // `embedded_videos` is ignored.
-                    embedsVideos: false,
                     style: store.value(for: SettingKey.themeStyle),
                     visibility: visibility(store: store, pseudo: pseudo, lists: pseudoLists())
                 )

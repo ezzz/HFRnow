@@ -49,7 +49,7 @@ extension PagedList {
         }
     }
 
-    /// The pager of the list's bottom bar: « page x / y », the ‹ › steps and the page menu.
+    /// The list's pager: legacy's glass row, first, ‹, « n / m » (opens the page picker), ›, last (#1953).
     var pager: PagerToolbar {
         PagerToolbar(
             first: .init(enabled: canGoToPrevious) { Task { await self.goToFirstPage() } },

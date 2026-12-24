@@ -5,7 +5,7 @@ import HFRNetwork
 // of `MessagesView.swift:1150-1235` @ 87fe0d1c. Differences (#912): legacy's tap script read the picture's `longdesc`, not its
 // `<a>`, and opened the viewer only for a small `img3.super-h.fr` thumbnail whose link names the same file; every other tap fell
 // through to the link's own navigation, with no warning. Here a link to an image opens that image in the viewer, and a link to a
-// page asks first (the forum's own links open in the reader, as LOT-137).
+// page opens as any tapped link, with no warning either (#1945; the forum's own links open in the reader, as LOT-137).
 
 /// What a tap on a loaded posted picture does, from the link around it (#912). The page only reports the link; this decides.
 enum ReaderPictureTap: Equatable, Sendable {
@@ -13,7 +13,7 @@ enum ReaderPictureTap: Equatable, Sendable {
     case viewer
     /// The link is an image the viewer may fetch: the viewer opens it at this address, the preview being the fallback.
     case linkedImage(URL)
-    /// The link is anything else: the app routes it (`ReaderLinkAction`), asking first when it leaves the app.
+    /// The link is anything else: the app routes it as any tapped link (`ReaderWebController.route(link:)`).
     case link(URL)
 
     /// Path extensions that make a link an image (legacy `imageExtensions`, `Common.swift:2231-2242`).
@@ -62,16 +62,6 @@ enum ReaderPictureTap: Equatable, Sendable {
         case .pathPrefix(_, let replacement): replacement == "/" ? nil : replacement
         case .fileNameMarkers(let prefix, _): prefix
         case nil: nil
-        }
-    }
-}
-
-extension ReaderLinkAction {
-    /// The web address the user would leave the app for, when it is not a forum page (the confirmation of #912 names its domain).
-    var externalURL: URL? {
-        switch self {
-        case .web(.inAppBrowser(let url)), .web(.defaultBrowser(let url)): url
-        case .web(.ignored), .reader, .profile: nil
         }
     }
 }

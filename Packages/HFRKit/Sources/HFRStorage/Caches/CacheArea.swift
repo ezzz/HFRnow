@@ -4,7 +4,8 @@ public enum CacheArea: String, Sendable, CaseIterable {
     case avatars
     /// Rendered topic pages written for a web view, and other short-lived files.
     case topicPages = "pages"
-    /// Topic pages saved for reading without network (LOT-068, `OfflineTopicStore`).
+    /// Topic pages an earlier build saved for reading without network (LOT-068; the feature is gone, #1948): the app empties
+    /// it at launch.
     case offlineTopics = "offline"
 
     /// The eviction policy applied at launch.

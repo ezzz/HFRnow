@@ -70,11 +70,6 @@ import Testing
         #expect(settings.rawValue(forKey: "mpstorage.alice") == nil)
     }
 
-    @Test func keysTooLongForICloudStayOnTheDevice() {
-        let long = String(repeating: "a", count: SyncedListsStore.maximumKeyLength)
-        #expect(MPStorageSyncStateStore.keys(for: ["Alice", long, ""]) == ["mpstorage.alice"])
-    }
-
     // MARK: The `disabled` list of #859, no longer read
 
     /// A list an earlier build stored is written back unchanged by a state change: nothing erases it.

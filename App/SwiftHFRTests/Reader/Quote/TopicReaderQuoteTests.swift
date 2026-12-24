@@ -55,13 +55,16 @@ struct TopicReaderQuoteTests {
         #expect(model.pendingReply?.quote == ReplyQuote(text: prefill, release: QuoteRelease(token: quoteToken(100), numbers: [100, 101])))
     }
 
-    @Test func aFailedQuoteOpensNothingAndSaysWhy() async {
+    @Test func aFailedQuoteOpensNothingAndSaysWhy() async throws {
         let quoter = ScriptedQuoter()
         quoter.scriptQuote(.failure(.noQuote))
         let model = await reader(quoter: quoter)
         await model.quoteMessage(post: 100)
         #expect(model.pendingReply == nil)
-        #expect(model.menuFeedback == ComposerMessages.quote(.noQuote))
+        let failure = try #require(model.quoteFailure)
+        #expect(failure.title == "Citation impossible")
+        #expect(failure.message == ComposerMessages.quote(.noQuote))
+        #expect(model.menuFeedback == nil)
         #expect(!model.isLoadingQuote)
     }
 
@@ -263,6 +266,7 @@ struct TopicReaderQuoteTests {
         // It opens with no text but the selection to release, so a draft that quotes it frees it once posted.
         #expect(model.pendingReply?.quote == ReplyQuote(text: "", release: QuoteRelease(token: quoteToken(100), numbers: [100])))
         #expect(model.menuFeedback == ComposerMessages.quote(.otherTopic))
+        #expect(model.quoteFailure == nil)
     }
 
     @Test func aPageWithoutAnAnswerFormHasNoReplyToOpen() async {

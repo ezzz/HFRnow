@@ -1,6 +1,7 @@
 # LOT-068 — Offline reading
 
 - **Module:** HFRStorage
+- **Status:** removed by [#1948](https://github.com/ezzz/HFRnow/issues/1948) (parity reset, #1911): legacy has no offline reading. The pages an earlier build saved are purged at launch (`AppLifecycle.evictCaches`).
 - **Difficulty / model:** medium (the plan routes Sonnet → Opus; written by an Opus contributor, `ext/bybifok-opus-1`, and taken over by `ext/francoisgn-opus-1` in #479, so the reviewer is Fable)
 - **Issue:** [#93](https://github.com/ezzz/HFRnow/issues/93)
 - **Depends on:** LOT-011 (#44): `TopicID`; LOT-066 (#91): `CacheDirectory`, `CacheArea`, `CacheEvictionPolicy`, `CacheEvictor`.

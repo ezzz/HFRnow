@@ -1,12 +1,14 @@
+import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/Favorites.swift (toolbar button, :808-846, `showsAllFavoriteSections`, :488-494) @ 87fe0d1c.
-// Differences: GAP-1450 (flat sort), the « Tout replier / Tout déplier » context menu stays in « Options » only; the « Non lus / Tous »
-// filter (#1058) is a toggle of that menu now (#1834, GAP-1058), not a toolbar button.
+// Port of HFRswift/Swift/Favorites.swift (toolbar button and its context menu, :808-846, `showsAllFavoriteSections`, :488-494) @
+// 87fe0d1c. Differences: GAP-1450 (flat sort).
 /// The Favoris top bar's « show all categories » button: the folded and empty sections (grouped sort) or the categories for the moment
-/// (flat sort), filled while on, as legacy's `list.bullet.circle`.
+/// (flat sort), filled while on, as legacy's `list.bullet.circle`. A long press offers « Tout replier » and « Tout déplier », as legacy.
 struct FavoritesAllCategoriesButton: View {
     @Bindable var options: FavoritesOptionsModel
+    /// The favourites page the list shows, for « Tout replier »; nil before it loads.
+    let page: FavoritesPage?
 
     var body: some View {
         let content = Content.make(groupedByCategory: options.groupedByCategory, showsAll: options.showsAllSections)
@@ -14,6 +16,20 @@ struct FavoritesAllCategoriesButton: View {
             options.toggleShowsAllSections()
         } label: {
             Label(content.title, systemImage: content.symbol).foregroundStyle(.primary)
+        }
+        // Legacy's long-press menu (`Favorites.swift:822-837` @ 87fe0d1c), with its empty preview.
+        .contextMenu {
+            Group {
+                Button("Tout replier", systemImage: "rectangle.compress.vertical") {
+                    if let page { Task { await options.collapseAll(in: page) } }
+                }
+                .disabled(page.map { !options.canCollapseMore(in: $0) } ?? true)
+                Button("Tout déplier", systemImage: "rectangle.expand.vertical") { Task { await options.expandAll() } }
+                    .disabled(!options.layout.groupedByCategory || options.collapsedSections.isEmpty)
+            }
+            .menuItemsInLabelColor()
+        } preview: {
+            Color.clear.frame(width: 1, height: 1)
         }
         .accessibilityLabel(content.accessibilityLabel)
         .accessibilityAddTraits(options.showsAllSections ? .isSelected : [])
@@ -33,21 +49,6 @@ struct FavoritesAllCategoriesButton: View {
                     ? (showsAll ? "Masquer les sections repliées" : "Afficher les sections repliées")
                     : (showsAll ? "Masquer les catégories" : "Afficher toutes les catégories")
             )
-        }
-    }
-}
-
-/// « Non lus » is on and no favourite is unread (#1058): say so, and offer « Tous ».
-struct NoUnreadTopicsView: View {
-    let options: FavoritesOptionsModel
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("Aucun sujet non lu", systemImage: "checkmark.circle")
-        } description: {
-            Text("Tous tes sujets sont lus.")
-        } actions: {
-            Button("Afficher tous les sujets") { options.unreadOnly = false }
         }
     }
 }

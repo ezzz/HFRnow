@@ -2,20 +2,18 @@ import HFRParsing
 import SwiftUI
 
 // Port of HFRswift/Swift/UserProfileView.swift (GAP-167: UserProfileView, UserProfileHeaderView, UserProfileQuickActionsView,
-// UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79. Differences: images
-// through the reader's cookie-less fetcher and image policy, not `AsyncImage`; no smiley favourite toggle (LOT-104); a
-// list instead of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy
-// (#1312): the toolbar's « Actualiser » reloads, like legacy's button.
+// UserProfileSectionView, UserProfileFieldRow, UserProfileSmiliesView, UserProfileActionsView) @ 2440d79 (the smileys' button @
+// 87fe0d1c, #1704). Differences: images through the reader's cookie-less fetcher and image policy, not `AsyncImage`; a list instead
+// of cards (LOT-116 spec); the list look of every list (`listLook`, #1107); no pull to refresh, as legacy (#1312): the toolbar's
+// « Actualiser » reloads, like legacy's button. #1309: « Chargement du profil... » and « Profil indisponible » with « Réessayer » are
+// legacy's (`UserProfileView.swift:520-529`, `:569-590` @ 87fe0d1c); a failed reload keeps the profile and says nothing, as legacy
+// (`:521-522`).
 /// A member's public profile in a sheet (LOT-116): header (avatar, pseudo, status, figures), the page's sections, personal
 /// smileys and the page's link rows. Every text the member wrote is shown verbatim, never read as Markdown or HTML.
 struct UserProfileView: View {
     let model: UserProfileModel
     let services: ReaderServices
     @State private var external: ExternalLink?
-    /// The login the error screen opens for the current account (#1531), pushed on this sheet's stack, never a second sheet
-    /// over it (#1176, HIG › Sheets).
-    @State private var loginTarget: LoginTarget?
-    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
 
@@ -35,14 +33,6 @@ struct UserProfileView: View {
                 // A blocklist toggle here can be an account's first one (LOT-131): the sheet covers the root's questions.
                 .blocklistSyncQuestions()
                 .signInToBlockSheet(isPresented: Bindable(model).wantsSignIn)
-                .navigationDestination(item: $loginTarget) { target in
-                    if let accounts { LoginView(target: target, accounts: accounts, presentation: .pushed) }
-                }
-                // Back from the login, done or cancelled: load again. A session still without `md_id` sends nothing and fails
-                // the same way, so this needs no check of the login's outcome.
-                .onChange(of: loginTarget) { old, new in
-                    if old != nil, new == nil { Task { await model.reload() } }
-                }
                 .webLinkOpener($external)
         }
     }
@@ -52,10 +42,6 @@ struct UserProfileView: View {
             List {
                 // #1107: every row of the list takes its look, once for the whole content.
                 Group {
-                    if let error = model.error {
-                        LoadFailureBanner(error: error, retry: model.reload, relogin: relogin)
-                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                    }
                     ProfileHeaderSection(profile: profile, fetcher: services.imageFetcher, model: model).densityRowMargin()
                     ForEach(profile.sections) { section in
                         ThemedSection {
@@ -66,7 +52,8 @@ struct UserProfileView: View {
                     }
                     if !profile.personalSmilies.isEmpty {
                         ProfileSmileysSection(
-                            smileys: profile.personalSmilies, fetcher: services.imageFetcher, generation: model.loadGeneration
+                            smileys: profile.personalSmilies, fetcher: services.imageFetcher, generation: model.loadGeneration,
+                            favorites: model.smileyFavorites
                         )
                         .densityRowMargin()
                     }
@@ -82,19 +69,11 @@ struct UserProfileView: View {
             }
             .listLook()
         } else {
-            ScreenStateView(state: ScreenLoadState(error: model.error, isLoading: true), retry: model.reload, relogin: relogin)
+            ScreenStateView(
+                state: ScreenLoadState(error: model.error, isLoading: model.isLoading || model.error == nil), style: .profile,
+                retry: model.reload
+            )
         }
-    }
-
-    /// « Se reconnecter » for the current account; nil without one, and the failure keeps its retry (#1531).
-    private var relogin: (() -> Void)? {
-        guard accounts?.current != nil else { return nil }
-        return { startRelogin() }
-    }
-
-    private func startRelogin() {
-        guard let current = accounts?.current else { return }
-        loginTarget = .existing(id: current.id, displayName: current.displayName)
     }
 
     private func open(_ url: URL) {
@@ -203,11 +182,12 @@ private struct ProfileFieldRow: View {
     }
 }
 
-/// The member's personal smileys with their codes.
+/// The member's personal smileys with their codes and, for a logged-in account, legacy's « Favori » / « Retirer » button.
 private struct ProfileSmileysSection: View {
     let smileys: [UserProfileSmiley]
     let fetcher: ReaderImageFetcher
     let generation: Int
+    let favorites: ProfileSmileyFavorites?
 
     var body: some View {
         ThemedSection {
@@ -220,14 +200,32 @@ private struct ProfileSmileysSection: View {
                         Text(verbatim: smiley.code)
                             .scaledFont(.caption2).monospaced().multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        if let favorites { ProfileSmileyFavoriteButton(smiley: smiley, favorites: favorites) }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
                 }
             }
+            .task(id: smileys) { await favorites?.refresh(smileys) }
         } header: {
             Text("Smilies persos (\(smileys.count))")
         }
+    }
+}
+
+/// « Favori » or « Retirer » under a smiley (legacy `UserProfileView.swift:854-861` @ 87fe0d1c).
+private struct ProfileSmileyFavoriteButton: View {
+    let smiley: UserProfileSmiley
+    let favorites: ProfileSmileyFavorites
+
+    var body: some View {
+        let title = favorites.title(for: smiley)
+        Button { Task { await favorites.toggle(smiley) } } label: {
+            Label(title, systemImage: favorites.symbol(for: smiley)).scaledFont(.caption2).fontWeight(.semibold)
+        }
+        // Each button of the grid keeps its own tap: a list row would take them all.
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(verbatim: "\(title), \(smiley.code)"))
     }
 }
 

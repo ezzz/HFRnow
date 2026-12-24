@@ -20,6 +20,20 @@ extension ReplyComposerModel {
         if case .edit = target { true } else { false }
     }
 
+    /// The header's title, legacy's wording @ 87fe0d1c: « Répondre » and « Édition » (`MessagesView.swift:3043-3050`), « MP à <pseudo> »
+    /// or « Nouv. MP » (`:4313-4318`), « Nouv. Sujet » (`MainWindow.swift:908`). The pseudo is the one the composer was opened
+    /// for, trimmed: legacy's is fixed at opening, and its recipient is not editable.
+    var title: String {
+        switch target {
+        case .reply: return "Répondre"
+        case .edit: return "Édition"
+        case .newTopic: return "Nouv. Sujet"
+        case .newPrivateMessage(let message):
+            let pseudo = message.recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+            return pseudo.isEmpty ? "Nouv. MP" : "MP à \(pseudo)"
+        }
+    }
+
     /// The sheet shows a subject (a new private message, a new topic, a first post's edit) and keeps it in the draft.
     var hasSubjectField: Bool { isNewMessage || isNewTopic || prefill?.subject != nil }
 
@@ -42,12 +56,11 @@ extension ReplyComposerModel {
     /// The fields differ from what the edit form served; always true for the other composers, which start empty.
     var differsFromPrefill: Bool {
         guard let prefill else { return true }
-        return text != prefill.text || subject != (prefill.subject ?? "")
+        return text != prefill.text || subject != Self.withinSubjectLimit(prefill.subject ?? "")
     }
 
-    /// Closing asks whether to keep the draft (swiping the sheet down is blocked meanwhile, so it never loses the text). An
-    /// edit left as the form served it holds nothing to keep.
-    var closeNeedsChoice: Bool { (hasText || !Self.isBlank(subject)) && differsFromPrefill }
+    /// What `persist()` keeps as the draft: some text or subject that differs from what an edit form served.
+    var keepsDraft: Bool { (hasText || !Self.isBlank(subject)) && differsFromPrefill }
 
     /// What the smiley picker needs: the favourites store, the account key and a fresh search (LOT-105).
     var smileyServices: SmileyPanelServices {

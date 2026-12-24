@@ -4,48 +4,36 @@ import WebKit
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
 // end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
-// end, the page runs under the glass bars; videos on tap
-// (GAP-058, 060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
+// end, the page runs under the glass bars
+// (GAP-060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
 // Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
 // landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
-// the bar, the only way to switch tabs there. The full-screen Plus search and offline readers keep it in regular width too (see GAP-008).
-/// The detail column: one topic page in a web view, page navigation, refresh, links, video players on tap and the composers
+// the bar, the only way to switch tabs there. The full-screen Plus search reader keeps it in regular width too (see GAP-008).
+/// The detail column: one topic page in a web view, page navigation, refresh, links and the composers
 /// (`ReaderComposerPresenter`). A followed forum link pushes another reader (legacy `MessagesView.openInternalTopic`); its
-/// host wraps it in a `NavigationStack` (`ReaderColumn`, `MessageReaderColumn`).
+/// host wraps it in a stack (`ReaderColumnStack` in a detail column).
 struct TopicReaderView: View {
     let model: TopicReaderModel
     let services: ReaderServices
     /// The current account's composer; nil when logged out.
     var composer: ComposerServices?
-    /// Starts the post filter on this topic (LOT-114); nil hides the menu entry.
-    var onFilterPosts: (() -> Void)?
-    /// A filter run is reading pages: the menu entry is disabled meanwhile.
-    var filterIsBusy = false
+    /// The root of a `ReaderColumnStack`, which pushes the readers of its links itself (#2017).
+    var linksPushOnColumn = false
     /// Told how "Marquer comme non lu" ended (LOT-127): the conversation's list; nil when no list hosts this reader.
     var onMarkUnread: MarkUnreadHost?
-    /// The members of a group MP, owner first (`GroupParticipants.names(of:)`, #901); empty elsewhere, which hides the entry.
-    var participants: [String] = []
-    /// The post filter of the readers outside Catégories and Favoris (#1554); a host's own `onFilterPosts` wins.
-    @Environment(\.readerFiltering) private var readerFiltering
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
-    /// The offline save of this topic (LOT-139); nil without offline services (the offline reader, previews).
-    @State private var saver: OfflineSaveModel?
     @State private var search: TopicSearchModel?
-    /// The sign-in prompt of the search entry while logged out (#821), and the accounts screen it leads to.
+    /// The sign-in prompt of the search entry while logged out (#821); its « Se connecter » opens the login (`asksLogin`).
     @State private var askingSignIn = false
-    @State private var showsAccounts = false
     @State private var external: ExternalLink?
-    @State private var video: VideoItem?
-    @State private var pictureLink: PendingPictureLink?
     @State private var smileySheet: ReaderSmileyItem?
     /// The open image viewer (LOT-109); a fresh model per tap.
     @State private var viewer: ImageViewerModel?
     /// The profile sheet, the author menu's MP composer and their handlers (issues #595, #652).
     @State private var authorMenu = AuthorMenuFlow()
     @State private var askingPage = false
-    @State private var showsParticipants = false
     /// The page's end is on screen (`reader.js`): the end-of-page bar (#820).
     @State private var atPageEnd = false
     /// The swipe and reply button settings, and the display settings, followed while the reader is on screen (#750).
@@ -88,12 +76,6 @@ struct TopicReaderView: View {
         .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab), for: .tabBar)
-        .safeAreaInset(edge: .top) {
-            if let error = model.error, model.page != nil, model.hasShownDocument {
-                // "Réessayer" does nothing under an open composer (#653): dimmed, as "Actualiser".
-                LoadFailureBanner(error: error, retry: retry).disabled(model.suspendsPageInteractions)
-            }
-        }
         // At the bottom of the reader, above its page (#853).
         .overlay(alignment: .bottom) { ReaderMenuFeedbackBanner(model: model) }
         .modifier(ReaderReplyFlow(model: model, composer: composer))
@@ -103,53 +85,41 @@ struct TopicReaderView: View {
         .modifier(ReaderAlertFlow(alerts: alerts))
         .modifier(ReaderBookmarkFlow(bookmarks: bookmarks))
         .modifier(ReaderQualityAlertFlow(alerts: qualityAlerts))
-        .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search))
+        .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search, open: openSearch))
         .modifier(ReaderPollFlow(model: model, composer: composer))
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
-        .offlineSave(model: model, saver: saver)
         .toolbar {
-            ReaderTitleToolbar(
-                depth: model.depth, title: model.title, page: model.page,
-                canChoosePage: !model.suspendsPageInteractions && !model.isLoading, askPage: { askingPage = true })
+            ReaderTitleToolbar(depth: model.depth, title: model.title, page: model.page)
             ReaderPageControls(buttons: pageButtons)
             ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
+        .coverScreenBottomBackButton(on: .reader) // `MessagesView.swift:5696` @ 87fe0d1c, GAP-713
         // Always attached (empty under the system bottom bar), so the page's identity never changes with the placement (#565).
         .safeAreaBar(edge: .bottom) { ReaderPageStrip(buttons: pageButtons) }
         .alert("Connexion requise", isPresented: $askingSignIn) {
             Button("Annuler", role: .cancel) {}
-            Button("Se connecter") { showsAccounts = true }
+            Button("Se connecter") { model.asksLogin = true }
         } message: {
-            Text("Connecte-toi pour rechercher dans un sujet.")
+            Text("Connectez-vous pour rechercher dans un sujet.")
         }
-        .sheet(isPresented: $showsAccounts) { AccountsView() }
         .signInToBlockSheet(isPresented: Bindable(model).asksLogin)
-        .sheet(isPresented: $showsParticipants) { GroupParticipantsSheet(pseudos: participants) }
         .modifier(ReaderPageSheetFlow(model: model, isPresented: $askingPage))
         .onChange(of: model.presentedMenu) { _, menu in controller?.showMessageMenu(menu, of: model) }
         .onChange(of: model.document?.token) { atPageEnd = false }
         .readerSmileySheet($smileySheet, composer: composer)
-        .modifier(ReaderPictureLinkPrompt(pending: $pictureLink, open: { act in controller?.openConfirmed(act) { open($0) } ?? open(act) }))
         .webLinkOpener($external)
-        .sheet(item: $video) { item in VideoPlayerSheet(embed: item.embed) }
         .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
         .sheet(item: $authorMenu.profile, onDismiss: { [model, authorMenu] in
             model.applyDisplaySettings()
             authorMenu.profileDidClose() // the MP composer or the toast a quick action asked for (#652)
         }, content: { UserProfileView(model: $0, services: services) })
-        .navigationDestination(item: LinkedReader.binding(of: model)) { linked in
-            // A private conversation too: it answers through its own page, as when opened from Messages (LOT-128, #1189).
-            TopicReaderView(model: linked.model, services: services, composer: composer)
-        }
+        .modifier(LinkedReaderDestination(model: model, services: services, composer: composer, isAttached: !linksPushOnColumn))
         .appScreenBackground().onAppear(perform: makeController)
         // A view that comes back hands the document again: its load may have been stopped before it was ready (issue #566).
         .onAppear {
             controller?.viewAppeared()
             controller?.show(model.document)
-        }
-        .onAppear {
-            if saver == nil { saver = ReaderOfflineSave.saver(services.offline) } // DISABLED(offline, #822): nil, see there
         }
         // The selection menu offers its quotes once the page has an answer form (and not at all logged out).
         .onChange(of: model.canQuote) { controller?.offersSelectionQuote = model.offersSelectionQuote }
@@ -169,14 +139,6 @@ struct TopicReaderView: View {
         }
     }
 
-    /// « Filtrer les posts »: the host's own start, else the root's filter on the page shown (#1554); nil hides the entry.
-    private var filterAction: (() -> Void)? {
-        ReaderFilterEntry.action(
-            explicit: onFilterPosts, fallback: services.isSavedCopy ? nil : readerFiltering, page: model.page,
-            isPrivateConversation: model.isPrivateConversation
-        )
-    }
-
     /// The "…" overflow, in legacy's order (#645): see `ReaderOverflowToolbar`. None under an open composer (#653).
     @ToolbarContentBuilder
     private var overflowToolbar: some ToolbarContent {
@@ -186,27 +148,14 @@ struct TopicReaderView: View {
         let reply = model.overflowReply(behavior: settings.replyButton, hasComposer: composer != nil)
         ReaderOverflowToolbar(
             entries: ReaderOverflow.entries(
-                search: ReaderSearchFlow.isOffered(model: model, composer: composer, services: services),
+                search: ReaderSearchFlow.isOffered(model: model),
                 reply: reply.offered,
-                participants: !participants.isEmpty, // from the list row, so offered while the page loads too
-                offline: ReaderOfflineSave.isOffered(model: model, saver: saver),
-                filter: filterAction != nil && offered,
                 pages: pages && offered),
-            search: {
-                switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
-                case .search(let topic, let searcher): search = TopicSearchModel(topic: topic, searcher: searcher)
-                case .signIn: askingSignIn = true
-                case nil: break
-                }
-            },
+            search: openSearch,
             reply: reply,
-            offline: AnyView(Group { if let saver, let page { ReaderOfflineMenuItems(saver: saver, model: model, page: page) } }),
-            filter: { filterAction?() },
-            filterIsBusy: ReaderFilterEntry.isBusy(explicit: onFilterPosts, explicitBusy: filterIsBusy, fallback: readerFiltering),
             pages: AnyView(Group {
                 if let page { ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true }) }
-            }),
-            participants: { showsParticipants = true })
+            }))
     }
 
     /// The legacy horizontal drag that changes the page, when the setting is on (read at the end of each drag).
@@ -236,8 +185,7 @@ struct TopicReaderView: View {
     /// Does what a tapped link means (LOT-137).
     private var defaultBrowser: Bool { services.settings.opensLinksInDefaultBrowser() }
 
-    private func open(_ action: ReaderLinkAction, asking: Bool = false) {
-        if asking, let pending = PendingPictureLink(action) { return pictureLink = pending }
+    private func open(_ action: ReaderLinkAction) {
         switch action {
         case .reader(let target): model.follow(target)
         // The hook holds the model weakly: the sheet outlives this tap (`UserProfileModel.onListsChanged`).
@@ -255,29 +203,22 @@ struct TopicReaderView: View {
             ready: { [model] token in model.documentDidBecomeReady(token: token) },
             failed: { [model] token in model.documentDidFail(token: token) },
             link: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser)) },
-            video: { [model] post, index, token in
-                if let embed = model.video(post: post, index: index, token: token) { video = VideoItem(embed: embed) }
-            },
-            position: { [model] post, token in Task { await model.recordPosition(post: post, token: token) } },
             menu: { [model] post, source, anchor, token in
                 Task { await model.openMenu(post: post, source: source, anchor: anchor, token: token) }
             },
             quote: { [model] post, text, bold, token in
                 Task { await model.quoteSelection(post: post, text: text, bold: bold, token: token) }
             },
-            image: { images, index, _ in
+            image: { image, _ in
                 // The controller already checked the document token (a stale page's tap never gets here).
-                viewer = ImageViewerModel(images: images, index: index, services: .live(fetcher: services.imageFetcher))
+                viewer = ImageViewerModel(image: image, services: .live(fetcher: services.imageFetcher))
             },
-            // A picture inside a link to a page (#912): a forum link opens as any other, the rest asks first.
-            pictureLink: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser), asking: true) },
             smiley: { tapped, _ in smileySheet = ReaderSmileyItem(smiley: tapped) },
             notice: { [model] in model.showMenuFeedback($0) },
             // Weak and through bindings, not `self`: the controller stores this closure, and `self`'s `@State` holds the
             // controller (LOT-087).
-            left: { [weak controller, model, viewerID, covered = $viewer, saver = $saver, settings] in
+            left: { [weak controller, model, viewerID, covered = $viewer, settings] in
                 Self.leave(model: model, viewerID: viewerID, covered: covered.wrappedValue != nil) {
-                    saver.wrappedValue?.leave()
                     settings.stop()
                     controller?.stopLoading()
                 }
@@ -291,7 +232,7 @@ struct TopicReaderView: View {
             }
         )
         ReaderRefresh.wirePageEnd(of: controller, model: model, atPageEnd: $atPageEnd)
-        model.adopt(services, composer: composer)
+        model.legacyDrafts = composer?.legacyDrafts
         controller.offersSelectionQuote = model.offersSelectionQuote
         controller.ignoresPageTaps = model.suspendsPageInteractions
         self.controller = controller
@@ -307,15 +248,25 @@ extension TopicReaderView {
         await model.retry()
     }
 
+    /// The search sheet, with the query of the match on screen when there is one (#1703), or the sign-in prompt.
+    private func openSearch() {
+        switch ReaderSearchFlow.tap(topic: model.page?.topicID, searcher: composer?.topicSearcher) {
+        case .search(let topic, let searcher):
+            search = TopicSearchModel(topic: topic, searcher: searcher, criteria: model.searchCriteria)
+        case .signIn: askingSignIn = true
+        case nil: break
+        }
+    }
+
     private func refresh() async {
-        await ReaderRefresh.run(model: model, controller: controller)
+        await ReaderRefresh.run(model: model, controller: controller, atPageEnd: atPageEnd)
     }
 
     /// The bottom bar's buttons, for both placements.
     private var pageButtons: ReaderPageButtons {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, askPage: { askingPage = true }, replyButton: replyButton,
-            refresh: refresh, placement: bottomPlacement
+            refresh: refresh, placement: bottomPlacement, replyBehavior: settings.replyButton
         )
     }
 
@@ -326,16 +277,15 @@ extension TopicReaderView {
         )
     }
 
-    /// The reader left the screen: its load, its offline save and its web view stop.
+    /// The reader left the screen: its load and its web view stop.
     private func leave() {
         Self.leave(model: model, viewerID: viewerID, covered: viewer != nil) {
-            saver?.leave()
             settings.stop()
             controller?.stopLoading()
         }
     }
 
-    /// `stop` stops the offline save, the settings watch and the web view.
+    /// `stop` stops the settings watch and the web view.
     private static func leave(model: TopicReaderModel, viewerID: Int, covered: Bool, stop: () -> Void) {
         // Checked again here: `events.left` also comes from the web view leaving its window (issue #750).
         guard model.linkedReader == nil, !covered else { return }
@@ -373,13 +323,12 @@ extension TopicReaderView {
         )
         self.alerts = alerts
         handlers.append(alerts.handler)
-        // The saved copy has no account behind it: no bookmark from it.
         let bookmarks = self.bookmarks.flatMap { $0.isIdle ? nil : $0 }
-            ?? BookmarkActionModel(mpStorage: services.isSavedCopy ? nil : mpStorage, confirm: confirm)
+            ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm)
         self.bookmarks = bookmarks
         handlers.append(bookmarks.handler)
         qualityAlerts = QualityAlertActionModel.reusing(
-            qualityAlerts, services: services.isSavedCopy ? nil : services.qualityAlerts,
+            qualityAlerts, services: services.qualityAlerts,
             page: { [weak model] in model?.page?.title }, confirm: confirm
         )
         if let qualityAlerts { handlers.append(qualityAlerts.handler) }

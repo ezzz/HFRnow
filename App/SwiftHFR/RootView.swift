@@ -16,6 +16,8 @@ struct RootView: View {
     /// Where the user was: a new session generation rebuilds the navigation but keeps the tab or destination (legacy keeps it,
     /// `MainWindow.swift:1276-1278`). Nil until the first creation, which applies the start-screen setting.
     @State private var lastDestination: SidebarDestination?
+    /// Once per launch, not per session generation (#1712).
+    @State private var launchPrefetch = LaunchPrefetch()
 
     /// What the root screen shows.
     enum Content: Equatable {
@@ -35,7 +37,9 @@ struct RootView: View {
             switch Self.content(hasNavigation: built != nil, importIsRunning: legacyImport.isRunning) {
             case .navigation:
                 if let built {
-                    RootNavigationView(environment: built.environment, lastDestination: $lastDestination)
+                    RootNavigationView(
+                        environment: built.environment, lastDestination: $lastDestination, launchPrefetch: launchPrefetch
+                    )
                         .environment(\.memberAvatars, built.environment.memberAvatars)
                         .id(built.generation)
                 }
@@ -82,7 +86,6 @@ struct RootView: View {
     let accounts = AccountsModel.preview()
     RootView()
         .environment(accounts)
-        .environment(AccountDeletionModel(accounts: accounts, eraser: .inMemory()))
         .environment(LegacyImportModel.preview())
         // As `SwiftHFRApp`: the navigation appears once the (empty) preview store is read.
         .task { await accounts.restore() }

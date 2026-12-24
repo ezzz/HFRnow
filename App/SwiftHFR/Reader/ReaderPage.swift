@@ -34,6 +34,9 @@ struct ReaderPage: Equatable, Sendable {
     /// HFR served the page to a logged-in member: the in-topic search form's `hash_check` is non-empty (`R21`, `R122a`), empty
     /// on an anonymous page (`R20`, `R31`), an expired session's included. Only the flag is kept, never the token (#1650).
     var servedLoggedIn = false
+    /// The last page HFR's pager prints (LOT-033), nil when unknown. `maxPage` is never under `currentPage`, which comes from the URL
+    /// alone and can be past the end, so a page asked for past the end is told from a new one by this value (#1700).
+    var pagerMaxPage: Int?
 }
 
 /// One message of a `ReaderPage`.
@@ -58,13 +61,12 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     var content: MessageContent
     /// The quote blocks of `content`, in document order (LOT-032): the visibility policy classes them by author (LOT-117).
     var quotes: [MessageQuote] = []
-    /// The thumbnail cards of the plain YouTube links of `content` (#1037), read once when the page is built, off the main actor,
-    /// so the builder is string work only (#1498).
-    var videoCards: [YouTubeVideoLink] = []
     /// The action links of the message's toolbar (LOT-031); nothing offered when HFR gave none (logged out).
     var actions = MessageActions()
-    /// The `quote_only=1` link of "Message cité N fois" as HFR wrote it (#1039): what a tap on the count pill opens.
+    /// The `quote_only=1` link of "Message cité N fois" as HFR wrote it (#1039): what a tap on the count bubble opens.
     var quotedByURL: URL?
+    /// Set on a filtered post only (#1701): drawn above its text.
+    var unfilteredLink: UnfilteredPostLink?
 
     /// Unique on a page: the continuation block repeats the previous page's last number.
     var id: String { isContinuation ? "continuation-\(numreponse)" : "t\(numreponse)" }
@@ -74,11 +76,5 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     static func quotes(of content: MessageContent) -> [MessageQuote] {
         guard content.html.contains("<table") else { return [] }
         return (try? MessageQuoteAnalyzer.quotes(inContentHTML: content.html)) ?? []
-    }
-
-    /// The cards of `content`, read once when the page is built. Only a backend failure throws; the message is then shown
-    /// with its links alone rather than failing the page.
-    static func videoCards(of content: MessageContent) -> [YouTubeVideoLink] {
-        (try? YouTubeLinkDetector.cards(inNormalizedHTML: content.html)) ?? []
     }
 }

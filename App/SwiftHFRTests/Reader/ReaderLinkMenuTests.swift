@@ -62,8 +62,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         let image = URL(string: "https://example.org/a/photo.jpg")!
         controller.performLinkEntry(.openImage, url: image)
         #expect(recorder.viewers.count == 1)
-        #expect(recorder.viewers.first?.index == 0)
-        #expect(recorder.viewers.first?.images.map(\.shown) == [image])
+        #expect(recorder.viewers.first?.shown == image)
         #expect(recorder.links.isEmpty)
         #expect(await transport.requests.isEmpty)
     }
@@ -102,7 +101,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
     }
 
     @Test(arguments: [
-        (ImageSaveError.permissionDenied, "Autorise l'accès aux Photos pour enregistrer l'image."),
+        (ImageSaveError.permissionDenied, "Autorisez l'accès aux Photos pour enregistrer l'image."),
         (ImageSaveError.invalidImage, "Impossible d'enregistrer cette image."),
         (ImageSaveError.system, "L'enregistrement dans Photos a échoué.")
     ])

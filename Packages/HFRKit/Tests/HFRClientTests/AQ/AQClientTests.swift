@@ -27,7 +27,8 @@ struct AQClientTests {
 
     static func client(_ handler: @escaping MockTransport.Handler) throws -> (AQClient, MockTransport) {
         let transport = MockTransport(handler: handler)
-        return (AQClient(configuration: try AQConfiguration(baseURL: base), transport: transport), transport)
+        let client = AQClient(configuration: try AQConfiguration(baseURL: base), transport: transport, writeLimit: AQWriteLimit())
+        return (client, transport)
     }
 
     static func reply(status: Int, body: String = "", headers: HTTPHeaders = [:]) -> MockTransport.Handler {
@@ -81,6 +82,20 @@ struct AQClientTests {
         #expect(!AQClient.isNew(item(instant.addingTimeInterval(-1)), since: instant))
         #expect(!AQClient.isNew(item(nil), since: .distantPast))
         #expect(AQClient.newCount(in: [item(nil), item(instant), item(.distantPast)], since: instant) == 1)
+    }
+
+    @Test("confirmed only: the badge counts new items reported at least twice; an unknown count is not confirmed (#1067)")
+    func confirmedOnlyCount() throws {
+        let link = try #require(URL(string: "https://forum.hardware.fr/forum2.php?post=1"))
+        let instant = Date(timeIntervalSince1970: 1_800_000_000)
+        func item(_ reports: Int?, at date: Date? = instant) -> AQFeedItem {
+            AQFeedItem(topicTitle: "t", title: "a", comment: "c", initiator: "user1", publishedAt: date, link: link, reportCount: reports)
+        }
+        let items = [item(nil), item(1), item(2), item(5), item(3, at: instant.addingTimeInterval(-1)), item(2, at: nil)]
+        #expect(AQClient.newCount(in: items, since: instant) == 4)
+        #expect(AQClient.newCount(in: items, since: instant, confirmedOnly: true) == 2)
+        #expect(items.map(AQClient.isConfirmed) == [false, false, true, true, true, true])
+        #expect(AQClient.confirmedReportCount == 2)
     }
 
     // MARK: - Per-topic check

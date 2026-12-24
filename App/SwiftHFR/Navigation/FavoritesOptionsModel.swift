@@ -70,11 +70,6 @@ final class FavoritesOptionsModel {
         }
     }
 
-    /// « Non lus » instead of « Tous » (`favorites_unread_only`, new in SwiftHFR, #1058; device-only, default « Tous »).
-    var unreadOnly: Bool {
-        didSet { if unreadOnly != oldValue { settings.set(unreadOnly, for: SettingKey.favoritesUnreadOnly) } }
-    }
-
     /// Folded sections (device-wide).
     private(set) var collapsedSections: Set<String> = []
     /// Super-favourites of the current account.
@@ -102,7 +97,6 @@ final class FavoritesOptionsModel {
         groupedByCategory = settings.value(for: SettingKey.favoritesGroupedByCategory)
         autoRefresh = settings.value(for: SettingKey.favoritesAutoRefresh)
         showsCollapsedSections = settings.value(for: SettingKey.favoritesShowsCollapsedSections)
-        unreadOnly = settings.value(for: SettingKey.favoritesUnreadOnly)
     }
 
     /// Whether the account can mark super-favourites (logged in, stores available).
@@ -117,7 +111,7 @@ final class FavoritesOptionsModel {
         FavoritesPresentation.effectiveLayout(
             of: FavoritesLayoutOptions(
                 groupedByCategory: groupedByCategory, showsCollapsedSections: showsCollapsedSections,
-                showsEmptySections: showsEmptySections, unreadOnly: unreadOnly
+                showsEmptySections: showsEmptySections
             ),
             categoriesOnDemand: showsCategoriesOnDemand, emptySectionsAllowed: mode == .flagsAndFavorites
         )
@@ -160,13 +154,10 @@ final class FavoritesOptionsModel {
             .isSubset(of: collapsedSections)
     }
 
-    /// The sections "Tout replier" folds: the ones the list shows with a row (under « Non lus », the ones with an unread row).
+    /// The sections "Tout replier" folds: the ones the list shows with a row.
     private func foldableSections(of page: FavoritesPage) -> Set<String> {
-        FavoritesPresentation.collapsibleSectionIDs(of: page, superFavorites: superFavorites, unreadOnly: unreadOnly)
+        FavoritesPresentation.collapsibleSectionIDs(of: page, superFavorites: superFavorites)
     }
-
-    /// The Options menu's « Non lus seulement » toggle (#1834): « Tous » becomes « Non lus » and back.
-    func toggleUnreadOnly() { unreadOnly.toggle() }
 
     /// Reads the settings again (Réglages may have changed them).
     func reloadSettings() {
@@ -174,7 +165,6 @@ final class FavoritesOptionsModel {
         groupedByCategory = settings.value(for: SettingKey.favoritesGroupedByCategory)
         autoRefresh = settings.value(for: SettingKey.favoritesAutoRefresh)
         showsCollapsedSections = settings.value(for: SettingKey.favoritesShowsCollapsedSections)
-        unreadOnly = settings.value(for: SettingKey.favoritesUnreadOnly)
     }
 
     /// A store could not be read: « Repartir de zéro » is offered (#1182).
@@ -240,7 +230,7 @@ final class FavoritesOptionsModel {
     }
 
     /// The empty state's « Afficher les sections repliées »: a light impact, then the option (legacy `Favorites.swift:623-625`
-    /// @ 87fe0d1c; the menu's toggle plays none).
+    /// @ 87fe0d1c).
     func showCollapsedSectionsFromEmptyState() {
         haptics.impact(.light)
         showsCollapsedSections = true

@@ -32,7 +32,8 @@ final class ReaderSlot<ID: Hashable> {
     /// The reader on screen, nil when none was built or it was dropped.
     var model: TopicReaderModel? { current?.model }
 
-    /// The column id of the host's view: one per reader, so a new reader replaces the column's whole stack.
+    /// The column id of the host's view: one per reader, so a new reader replaces the root of the column's stack
+    /// (`ReaderColumnStack`), and the drop of the old one pops what its links pushed.
     func columnID(for id: ID) -> String { "\(id)#\(generation)" }
 
     /// The reader of `id`: the same model while `id` stays selected, a new one (a new load) for another id, opened at the row
@@ -59,8 +60,8 @@ final class ReaderSlot<ID: Hashable> {
     }
 
     /// Opens `id` at `opening` (a row menu's "Première page", "Dernière page"…): a new reader, even for the id on screen. The
-    /// caller then selects the row. Dropping here matters when the selection stays the same: only the stack's identity changes
-    /// then, which leaves a link's reader on top (#1089).
+    /// caller then selects the row. The drop pops a link's reader off the column's stack, which stays (`ReaderColumnStack`,
+    /// #2017): without it, the new reader opens under it (#1089).
     func open(id: ID, at opening: TopicOpening) {
         requested = (id, opening)
         drop()
@@ -68,7 +69,7 @@ final class ReaderSlot<ID: Hashable> {
     }
 
     /// The selection moved to `id` (nil: none). Another id, or none, drops the reader with what its links pushed: the detail
-    /// column replaces its stack, SwiftUI keeps on it what a link pushed when only the stack's identity changes, and a covered
+    /// column keeps its stack and only replaces its root (`ReaderColumnStack`), so what a link pushed must be popped, and a covered
     /// reader's view skips its leave and stop path (`TopicReaderView` `onDisappear`), so the closing lets it run (#512, #1089, #1533).
     func selectionChanged(to id: ID?) {
         if id != current?.id { drop() }

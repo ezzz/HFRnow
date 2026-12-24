@@ -4,8 +4,8 @@
 # Since the macOS runner image 20261216, the simulator test step hangs mid-test in a different test each run and was only
 # cut by the step's 85-minute limit, with nothing in the log to say what was stuck. This wrapper watches the test lines
 # (Swift Testing « ◇ Test … started » / « ✔ … passed » / « ✘ … failed », XCTest « Test Case … started/passed/failed »).
-# When none appears for SILENCE_MINUTES (default 10; FIRST_TEST_MINUTES, default 20, before the first one, which covers
-# the build and the app launch; the simulator is booted by an earlier step), it prints the last test lines and a system
+# When none appears for SILENCE_MINUTES (default 10, ci.yml gives 20; FIRST_TEST_MINUTES, default 20, before the first one, which covers
+# the build and the app launch: ci.yml gives 75, for the slow Intel machines), it prints the last test lines and a system
 # snapshot, samples xcodebuild, the app, the test runner and WebContent so the stuck stacks are in the log, stops the
 # command and exits 124. Otherwise it exits with the command's own status.
 # On the old image (20261123) the longest gap between two test lines was under 40 s. On 20261216 tests have stalled past
@@ -92,7 +92,7 @@ while kill -0 "$pid" 2>/dev/null; do
         fi
         sample "$p" 2 -file "$dir/sample-$p.txt" > /dev/null 2>&1 &
         sampler=$!
-        ( sleep 45; kill -KILL "$sampler" 2>/dev/null ) &
+        ( sleep 45; kill -KILL "$sampler" ) > /dev/null 2>&1 &
         killer=$!
         if wait "$sampler" 2>/dev/null && [ -s "$dir/sample-$p.txt" ]; then
           head -n 400 "$dir/sample-$p.txt"

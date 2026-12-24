@@ -66,8 +66,8 @@ enum PhoneDisplayPolicy {
     }
 
     /// Whether the toolbar items are laid out for the cover screen's column on the right edge, where only the bottom is within
-    /// thumb reach (beta feedback on #372). Legacy moves its lists' « Actualiser » and adds a « Retour » there; SwiftHFR has
-    /// neither (#1206, #1239, #1558): today only `AccountMenuButton.placement(on:)` reads it.
+    /// thumb reach (beta feedback on #372): legacy moves its lists' « Actualiser » there (#1309) and adds a « Retour »
+    /// (`showsBottomBackButton`, #1928). `AccountMenuButton.placement(on:)` reads it too.
     ///
     /// Cover-only, not `barsInSideColumn`, by the operator's decision of 2026-12-08 (option A on #1549, which replaces the
     /// decision form's B of the same day). On the inner screen in landscape the account button stays at the top: the sidebar is
@@ -75,6 +75,12 @@ enum PhoneDisplayPolicy {
     /// with a one-sided inset stays as it is too, until a reproducible scenario exists.
     static func placesThumbActionsAtBottom(kind: PhoneDisplayKind) -> Bool {
         kind == .duoCover
+    }
+
+    /// Whether a screen gets the « Retour » at the bottom of the column (`CoverScreenThumbActions.swift:26` @ 87fe0d1c): on the
+    /// cover screen only, and only a pushed one, which has somewhere to go back to.
+    static func showsBottomBackButton(kind: PhoneDisplayKind, isPushed: Bool) -> Bool {
+        isPushed && placesThumbActionsAtBottom(kind: kind)
     }
 
     /// Whether iOS lays the bars' items in a column on the side of the window (#1419): the cover screen, the inner screen in

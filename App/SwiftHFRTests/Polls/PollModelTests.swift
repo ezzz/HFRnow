@@ -8,17 +8,19 @@ import Testing
 /// A scripted voter: answers with `outcome`, records what it was asked.
 private final class ScriptedVoter: PollVoting, @unchecked Sendable {
     private let lock = NSLock()
-    private var asked: [Int] = []
+    private var asked: [Set<Int>] = []
     private let outcome: Result<PollVoteResult, PollVoteError>
 
     init(_ outcome: Result<PollVoteResult, PollVoteError>) { self.outcome = outcome }
 
-    var choices: [Int] { lock.withLock { asked } }
+    var choices: [Set<Int>] { lock.withLock { asked } }
 
-    func vote(_ choice: Int, in poll: Poll) async throws(PollVoteError) -> PollVoteResult {
-        lock.withLock { asked.append(choice) }
+    func vote(_ choices: Set<Int>, in poll: Poll) async throws(PollVoteError) -> PollVoteResult {
+        lock.withLock { asked.append(choices) }
         return try outcome.get()
     }
+
+    func viewResults(of poll: Poll) async throws(PollVoteError) -> PollVoteResult { try outcome.get() }
 }
 
 /// Counts reloads of the topic page.
@@ -51,7 +53,7 @@ struct PollModelTests {
         model.toggle(2)
         #expect(model.canVote)
         model.toggle(2)
-        #expect(model.selected == nil)
+        #expect(model.selected.isEmpty)
         await model.vote()
         #expect(voter.choices.isEmpty)
     }
@@ -59,7 +61,7 @@ struct PollModelTests {
     @Test func anIdThatIsNoAnswerIsIgnored() {
         let (model, _) = make(voter: ScriptedVoter(.success(Self.confirmation)))
         model.toggle(9)
-        #expect(model.selected == nil)
+        #expect(model.selected.isEmpty)
     }
 
     @Test func aConfirmedVoteSendsTheChoiceOnceReloadsAndLocks() async {
@@ -68,7 +70,7 @@ struct PollModelTests {
         model.toggle(2)
         await model.vote()
         await model.vote()
-        #expect(voter.choices == [2])
+        #expect(voter.choices == [[2]])
         #expect(reloads.calls == 1)
         #expect(model.phase == .voted)
         #expect(model.message == "Votre vote a bien été pris en compte !")
@@ -85,7 +87,7 @@ struct PollModelTests {
         #expect(model.message?.contains("peut-être") == true)
         #expect(!model.canVote)
         await model.vote()
-        #expect(voter.choices == [1])
+        #expect(voter.choices == [[1]])
     }
 
     @Test func alreadyVotedReloadsToShowTheResults() async {
@@ -112,7 +114,7 @@ struct PollModelTests {
         #expect(model.canVote)
         #expect(model.message?.isEmpty == false)
         await model.vote()
-        #expect(voter.choices == [1, 1])
+        #expect(voter.choices == [[1], [1]])
     }
 
     @Test func aRefusalShowsHFRsOwnSentence() async {
@@ -127,17 +129,15 @@ struct PollModelTests {
         model.toggle(1)
         #expect(model.voterMissing)
         #expect(!model.offersVote)
-        #expect(model.selected == nil)
+        #expect(model.selected.isEmpty)
         await model.vote()
         #expect(model.phase == .idle)
     }
 
-    @Test func resultsAndMultiChoicePollsOfferNoVote() {
+    @Test func aResultsPollOffersNoVote() {
         let voter = ScriptedVoter(.success(Self.confirmation))
         let results = Poll(question: "Q", kind: .results([PollResult(id: 1, label: "Oui", percentage: 100, voteCount: 3)]))
         #expect(!make(results, voter: voter).0.offersVote)
-        let multi = Poll(question: "Q", maxChoices: 2, kind: .votable(options: Self.options, hiddenFields: [:]))
-        #expect(!make(multi, voter: voter).0.offersVote)
     }
 
     @Test func theReloadedPollReplacesTheOneShownAndAnUnreadablePageKeepsIt() {
@@ -228,8 +228,10 @@ private final class GatedVoter: PollVoting, @unchecked Sendable {
         self.result = result
     }
 
-    func vote(_ choice: Int, in poll: Poll) async throws(PollVoteError) -> PollVoteResult {
+    func vote(_ choices: Set<Int>, in poll: Poll) async throws(PollVoteError) -> PollVoteResult {
         await gate.wait()
         return result
     }
+
+    func viewResults(of poll: Poll) async throws(PollVoteError) -> PollVoteResult { result }
 }

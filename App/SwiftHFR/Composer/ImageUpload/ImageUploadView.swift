@@ -9,7 +9,8 @@ import UIKit
 // LOT-103 (UX evolution b·operator, GAP-091): removal asks first and says the image stays online (legacy :1909 deleted silently).
 // Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; a tapped thumbnail opens the reader's own viewer
 // (legacy `FullScreenPhotoViewer`, `AnswerView.swift:2933-2935`, `previewImage` :2945-2952, the row's button :2989-3002 @ 87fe0d1c);
-// no "Preview" rendition (the engine has none); the first-use notice N1 before any upload.
+// no "Preview" rendition (the engine has none); the first-use notice N1 before any upload. Legacy's wording and structure
+// (`AnswerView.swift:2812-2915` @ 87fe0d1c, #1958): « Insérer image », sections « Upload », « Images uploadées », « URL manuelle ».
 /// The panel "Insérer image": photos or camera, the size and BBCode choices, the uploaded images and a manual link. Thin: every
 /// rule is in `ImageUploadModel`.
 struct ImageUploadView: View {
@@ -29,7 +30,7 @@ struct ImageUploadView: View {
                 historySection
                 manualSection
             }
-            .navigationTitle("Insérer une image")
+            .navigationTitle("Insérer image")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetCloseToolbarItem { dismiss() }
@@ -89,7 +90,7 @@ struct ImageUploadView: View {
     private var canUseCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     private var uploadSection: some View {
-        ThemedSection("Envoyer") {
+        ThemedSection("Upload") {
             if model.canUpload {
                 HStack {
                     PhotosPicker(selection: $photo, matching: .images) {
@@ -102,15 +103,20 @@ struct ImageUploadView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(model.isUploading)
-                Picker("Dimension maximale", selection: Binding(get: { model.maxDimension }, set: { model.maxDimension = $0 })) {
-                    ForEach(RehostMaxDimension.allCases, id: \.self) { Text("\($0.rawValue) px").tag($0) }
+                // Legacy's caption over a segmented picker (`AnswerView.swift:2857-2865` @ 87fe0d1c).
+                VStack(alignment: .leading) {
+                    Text("Dimension maximale").font(.caption).foregroundStyle(.secondary)
+                    Picker("Dimension maximale", selection: Binding(get: { model.maxDimension }, set: { model.maxDimension = $0 })) {
+                        ForEach(RehostMaxDimension.allCases.reversed(), id: \.self) { Text("\($0.rawValue) px").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
-                .pickerStyle(.menu)
             } else {
-                Text("L'envoi d'images n'est pas disponible dans cette version. Tu peux insérer un lien.")
+                Text("L'envoi d'images n'est pas disponible dans cette version. Vous pouvez insérer un lien.")
                     .foregroundStyle(.secondary)
             }
-            if model.isUploading { ProgressView("Envoi en cours…") }
+            if model.isUploading { ProgressView("Upload en cours...") }
             if let message = model.errorMessage {
                 Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
@@ -118,22 +124,22 @@ struct ImageUploadView: View {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)
             }
             if model.historyIsUnreadable {
-                UnreadableDataRecoveryButton(content: "les images envoyées") { await model.discardUnreadableHistory() }
+                UnreadableDataRecoveryButton(content: "les images uploadées") { await model.discardUnreadableHistory() }
                     .font(.footnote)
             }
         }
     }
 
     private var historySection: some View {
-        ThemedSection("Images envoyées") {
-            Picker("Type de BBCode", selection: Binding(get: { model.linkMode }, set: { model.linkMode = $0 })) {
+        ThemedSection("Images uploadées") {
+            Picker("Type de bbcode", selection: Binding(get: { model.linkMode }, set: { model.linkMode = $0 })) {
                 Text("Image et lien").tag(RehostLinkMode.imageWithLink)
                 Text("Image sans lien").tag(RehostLinkMode.imageNoLink)
                 Text("Lien seul").tag(RehostLinkMode.linkOnly)
             }
             .pickerStyle(.segmented)
             if model.history.isEmpty {
-                Text("Aucune image envoyée.").foregroundStyle(.secondary)
+                Text("Aucune image uploadée.").foregroundStyle(.secondary)
             }
             ForEach(model.history) { image in
                 UploadedImageRow(
@@ -154,8 +160,8 @@ struct ImageUploadView: View {
     }
 
     private var manualSection: some View {
-        ThemedSection("Lien manuel") {
-            TextField("https://…", text: $manualURL)
+        ThemedSection("URL manuelle") {
+            TextField("https://...", text: $manualURL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)

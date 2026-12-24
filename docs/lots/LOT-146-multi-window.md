@@ -36,7 +36,7 @@ None: same UX as legacy at `2fe43da3` (GAP-219: each window starts a fresh root;
 | Accounts and the current session | `AccountsModel` (LOT-081) | one session per account; a login, switch or logout bumps `currentSessionGeneration` and every window rebuilds its root |
 | Settings | `UserDefaultsSettingsStore`, `GeneralSettingsModel` | a change in one window shows in the others (`UserDefaults.didChangeNotification` reloads each root's badge and tab-bar settings) |
 | Theme and typography | `ThemeSettingsModel`, `SeasonalThemeModel`, `appTheme`, `appTypography` | `WindowStyle` sets the appearance and tint on each window by its own anchor view |
-| Legacy import, account deletion, avatar cache, drafts | `LegacyImportModel`, `AccountDeletionModel`, `AvatarRefresh`, the `DraftStore` of the process | |
+| Legacy import, avatar cache, drafts | `LegacyImportModel`, `AvatarRefresh`, the `DraftStore` of the process | |
 | The unread private messages count (Messages badge, app icon) | `SharedPrivateMessageCounts` (new), one `PrivateMessageCount` per session generation | was one per root, so a second window showed a stale badge |
 | The background MP check and its ledger | `MPBackgroundScheduler`, `MPBackgroundCheck`, `MPNotificationLedger` | `.backgroundTask(.appRefresh)` belongs to the scene declaration, not to a window |
 | Network monitor, offline store, seasonal scroll activity | process singletons | |

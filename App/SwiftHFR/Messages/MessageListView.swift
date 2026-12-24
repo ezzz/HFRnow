@@ -3,14 +3,14 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/MPListView.swift (MPListView) @ 2440d79. Differences: logged out, the sign-in prompt of
-// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), « Se reconnecter » with a current account;
+// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), with no current account only, as legacy (#1952);
 // paged (legacy shows page 1 only); the conversation opens
-// in the reader column (GAP-110); the Tous / MP / MP multiples switch is new (LOT-171, #899), its last position remembered per account.
-// LOT-185: the pager (legacy shows page 1 only, no counterpart) is the system bottom bar (`PagerToolbar`); GAP-221.
-// #1013: the switch is a row of the list under the large title, so it scrolls away with it.
-// GAP-713: no « Actualiser » button, on the iPhone Duo cover screen either (legacy puts one at the bottom of the toolbar column there,
-// `MPListView.swift:676` @ 87fe0d1c, drawn at the top, a defect): the list refreshes on legacy's system pull
-// (`MPListView.swift:625`, #1904); the Messages root is never pushed, so the cover screen adds nothing to it.
+// in the reader column (GAP-110); one list, as legacy (the Tous / MP / MP multiples switch was removed by #1937).
+// LOT-185: the pager (legacy shows page 1 only, no counterpart) is legacy's glass button row of the lists (`PagerToolbar`, #1953); GAP-221.
+// #1309: « Actualiser » is legacy's toolbar button (`MPListView.swift:668-676` @ 87fe0d1c, `ToolbarRefreshButton`) beside the system
+// pull (`MPListView.swift:625`, #1904); on the iPhone Duo cover screen it is at the bottom of the toolbar column, as legacy
+// (`refreshToolbarPlacement`, GAP-713).
+// #1309: failure and empty are legacy's rows of the list (`MPListView.swift:595-602`, `ListStateRow`), no full-screen state.
 /// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
 /// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
 struct MessageListView: View {
@@ -25,6 +25,8 @@ struct MessageListView: View {
     @State private var rowActions = TopicListRowActions()
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
     @State private var labelsNow = Date.distantPast
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
+    @Environment(\.phoneDisplayKind) private var phoneDisplayKind
 
     var body: some View {
         let loader = model.loader
@@ -32,7 +34,7 @@ struct MessageListView: View {
         // them through their values only.
         let actions = updatedRowActions()
         let now = max(loader.loadedAt, labelsNow)
-        let rows = loader.value == nil ? [] : model.visibleThreads.map { thread in
+        let rows = !model.showsRows ? [] : model.visibleThreads.map { thread in
             MessageListRow(
                 thread: thread, isUnread: model.isUnread(thread), flagLabel: model.flagLabel(for: thread),
                 isSelected: model.selected == thread, now: now, model: model,
@@ -43,9 +45,8 @@ struct MessageListView: View {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 ScreenLargeTitle(title: "Messages", visibility: titleVisibility)
-                // A row of the list under the large title, like the category list's filter: it scrolls away with the content (#1013).
-                if model.showsSegmentSwitch { MessageSegmentSwitch(model: model) }
-                if loader.value != nil {
+                ForEach(model.stateRows(current: accounts?.current)) { ListStateRowView(row: $0) }
+                if model.showsRows {
                     ForEach(rows, id: \.thread.id) { row in
                         // The row background outside the equatable row, beside the tag: set inside it, the selection
                         // highlight was lost on a later layout pass (#1572).
@@ -61,11 +62,14 @@ struct MessageListView: View {
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Messages", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
-        .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
-        )
-        .pagerBar(loader.value.map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
+        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
+        .pagerBar((model.showsRows ? loader.value : nil).map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
+            ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) {
+                ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
+                    Task { await model.refreshFromToolbar() }
+                }
+            }
             if let composer, let target = model.newMessageTarget {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -99,6 +103,7 @@ struct MessageListView: View {
         } message: {
             Text(model.actionFailure ?? "")
         }
+        .modifier(MessageRowActionAlerts(model: model))
     }
 
     /// Hands the rows' menus this list's page prompt (the page prompt opens on the row's current page). Not observed: the menus
@@ -110,23 +115,15 @@ struct MessageListView: View {
 
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<MessageListContent>) -> some View {
-        if let content = loader.value {
-            if model.isSearchingSegment, model.visibleThreads.isEmpty {
-                ProgressView("Recherche dans « \(model.segment.title) »")
-            } else if model.visibleThreads.isEmpty {
-                EmptyReasonView(
-                    reason: content.emptyReason ?? .nothing,
-                    texts: .messages(segment: model.segment), prompt: model.signInPrompt(current:), refresh: model.refresh
-                )
-            }
-        } else {
-            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
+        if model.showsRows, model.visibleThreads.isEmpty, let prompt = model.signInPrompt(current: accounts?.current) {
+            // Logged out: legacy's prompt (`MPListView.swift:580-593` @ 87fe0d1c), not a row.
+            SignInPromptView(prompt: prompt, refresh: model.refresh)
         }
     }
 }
 
 /// One conversation row with its menu (#1510): a view of values and stable references, equal while what it shows is the same
-/// (`.equatable()` at the call site). The menu is `TopicRowMenu`, a view built when it opens.
+/// (`.equatable()` at the call site). The menu is `MessageRowMenu`, a view built when it opens.
 struct MessageListRow: View {
     let thread: PrivateMessageThread
     let isUnread: Bool
@@ -139,14 +136,9 @@ struct MessageListRow: View {
 
     var body: some View {
         MessageRowView(thread: thread, isUnread: isUnread, flagLabel: flagLabel, now: now)
-            // At the call site, not inside the row: the pill is the list's highlight, the row stays measurable alone (#803).
-            .rowPill(MessageRowView.rowTint(isUnread: isUnread))
             // The legacy quick actions, then (#676) "Marquer non lu" and "Supprimer" after a divider.
             .contextMenu {
-                TopicRowMenu(topic: thread.summary, context: .privateMessages, open: { _, opening in
-                    model.open(thread, at: opening)
-                }, askPage: { [actions] topic in actions.askPage(topic) })
-                .menuItemsInLabelColor()
+                MessageRowMenu(thread: thread, model: model, actions: actions).menuItemsInLabelColor()
             }
     }
 }
@@ -156,30 +148,5 @@ extension MessageListRow: Equatable {
     nonisolated static func == (lhs: MessageListRow, rhs: MessageListRow) -> Bool {
         lhs.thread == rhs.thread && lhs.isUnread == rhs.isUnread && lhs.flagLabel == rhs.flagLabel && lhs.isSelected == rhs.isSelected
             && lhs.now == rhs.now && lhs.model === rhs.model && lhs.actions === rhs.actions
-    }
-}
-
-/// The Tous / MP / MP multiples switch, each segment with its own unread count (page-bounded).
-private struct MessageSegmentSwitch: View {
-    let model: MessageListModel
-
-    var body: some View {
-        // Its own section, like the large title above it: a loose row would share the implicit section and take the first
-        // conversation's rounded top corners.
-        Section {
-            Picker("Type de MP", selection: Binding(get: { model.segment }, set: { segment in
-                model.chooseSegment(segment)
-                Task { await model.searchForSegment() }
-            })) {
-                ForEach(MPSegment.allCases, id: \.self) { segment in
-                    let unread = model.unreadCount(in: segment)
-                    Text(unread > 0 ? "\(segment.title) (\(unread))" : segment.title).tag(segment)
-                }
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
-        }
     }
 }

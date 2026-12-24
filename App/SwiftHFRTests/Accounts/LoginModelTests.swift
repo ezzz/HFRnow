@@ -20,6 +20,16 @@ struct LoginModelTests {
         #expect(model.canSubmit)
     }
 
+    /// #1930: legacy's wording (`MainWindow.swift:286`, `AddAccountView.swift:30` @ 87fe0d1c) in the menu, as the form's title and in
+    /// the messages that send the user to that entry.
+    @Test func theFormAndTheMessagesSayAjouterUnPseudo() {
+        #expect(AccountMessages.addAccount == "Ajouter un pseudo")
+        let model = LoginModel(target: .newAccount, accounts: makeModel(store: InMemoryCredentialStore()))
+        #expect(model.title == "Ajouter un pseudo")
+        #expect(AccountMessages.message(for: LoginError.accountMismatch)?.contains("« Ajouter un pseudo »") == true)
+        #expect(AccountMessages.message(for: CredentialStoreError.corrupted).contains("« Ajouter un pseudo »"))
+    }
+
     @Test func refusedLoginShowsWhyAndKeepsTheFields() async {
         let accounts = makeModel(store: InMemoryCredentialStore(), login: ScriptedLogin([.failure(.invalidCredentials)]))
         let model = LoginModel(target: .newAccount, accounts: accounts)
@@ -73,6 +83,51 @@ struct LoginModelTests {
         )
         #expect(model.pseudo == "user two")
         #expect(!model.canEditPseudo)
+    }
+
+    // MARK: - Store problem (#1951: its way out moved from the « Comptes » screen to the login form)
+
+    @Test func anUnreadableStoreIsShownRefusesTheLoginUntouchedAndIsErasedOnRequest() async {
+        let garbage = Data("not json".utf8)
+        let store = InMemoryCredentialStore(envelope: garbage)
+        let success = LoginScript.success(
+            userKey: "user1", displayName: "user1", cookies: Fake.cookies(user: "user1"), hashCheck: "h", avatarURL: nil
+        )
+        let accounts = makeModel(store: store, login: ScriptedLogin([success, success]))
+        await accounts.restore()
+        let model = LoginModel(target: .newAccount, accounts: accounts)
+        #expect(model.storeProblem == .corrupted)
+
+        model.pseudo = "user1"
+        model.password = "fake-password"
+        model.submit()
+        await model.waitForSubmission()
+        #expect(model.errorMessage == AccountMessages.message(for: CredentialStoreError.corrupted))
+        #expect(!model.didSucceed)
+        #expect(store.envelope == garbage)
+
+        await model.eraseStoredAccounts()
+        #expect(model.storeProblem == nil)
+        #expect(store.envelope == nil)
+
+        model.submit()
+        await model.waitForSubmission()
+        #expect(model.didSucceed)
+        #expect(accounts.rows.map(\.id) == ["user1"])
+    }
+
+    @Test func anUnavailableStoreIsShownAndClearedByRetry() async throws {
+        let store = try FlakyStore(accounts: [Fake.account("user1", main: true)])
+        store.failWrites.withLock { $0 = true }
+        let accounts = makeModel(store: store, checker: ScriptedChecker(["user1": .valid], refreshedPass: "fake-pass-2"))
+        await accounts.restore()
+        let model = LoginModel(target: .newAccount, accounts: accounts)
+        #expect(model.storeProblem == .unavailable(status: -25_308))
+
+        store.failWrites.withLock { $0 = false }
+        await model.retryRestore()
+        #expect(model.storeProblem == nil)
+        #expect(!model.isRestoring)
     }
 }
 

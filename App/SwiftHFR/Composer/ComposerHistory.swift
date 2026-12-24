@@ -16,6 +16,9 @@ struct ComposerHistory: Equatable {
     /// Redo has a step.
     var canRedo: Bool { !redoStack.isEmpty }
 
+    /// Whether `text` is one the composer had: what the system's own undo or redo brings back (#437).
+    func holds(_ text: String) -> Bool { undoStack.contains(text) || redoStack.contains(text) }
+
     /// The text was `previous` before a change by the user: one step back, and nothing left to redo.
     mutating func record(_ previous: String) {
         undoStack.append(previous)

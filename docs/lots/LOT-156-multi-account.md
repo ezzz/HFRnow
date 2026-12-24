@@ -28,7 +28,7 @@ At `87fe0d1c` (AGENTS.md §2):
 ## Legacy counterpart (app lots)
 
 - `App/SwiftHFR/Root/RootModel+Notifications.swift` (`appIconBadge`): `HFRswift/Swift/MainWindow.swift (RootTabView.syncAppIconBadge)` and the `nb_mp` reset of `HFRplusAppDelegate.m (logout)`.
-- `App/SwiftHFR/Accounts/AccountsView.swift` (`AccountRowView.statusText`, `footer`): `HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow)`.
+- `App/SwiftHFR/Accounts/AccountsView.swift` (`AccountRowView.statusText`, `footer`): `HFRswift/Swift/AccountMenuViews.swift (AccountMenuRow)`. Removed with the « Comptes » screen, the session-expiry line and its footer by #1951 (parity reset #1911).
 
 ## Audit: what follows the selected account
 
@@ -47,14 +47,14 @@ At `87fe0d1c` (AGENTS.md §2):
 
 ## UX evolutions (app lots)
 
-- **GAP-246** (new, `b·operator`: the scope of #246, "session status shown plainly, expiry ~30 days explained", user feedback ≈12): Comptes shows "Session valable jusqu’au <jour mois>" under an account the forum confirmed, and a footer: HFR keeps an account logged in 30 days, renewed whenever the app opens the forum with it; past that, « Se reconnecter » is enough, and the account's drafts, lists and settings stay. "Session expirée" becomes "Session expirée : reconnectez-vous".
+- **GAP-246** (new, `b·operator`: the scope of #246, "session status shown plainly, expiry ~30 days explained", user feedback ≈12): Comptes shows "Session valable jusqu’au <jour mois>" under an account the forum confirmed, and a footer: HFR keeps an account logged in 30 days, renewed whenever the app opens the forum with it; past that, « Se reconnecter » is enough, and the account's drafts, lists and settings stay. "Session expirée" becomes "Session expirée : reconnectez-vous". Removed with the « Comptes » screen by #1951 (parity reset #1911): legacy shows no session state or expiry.
 - **GAP-192** (edited): the icon badge is cleared by a root logged out or rebuilt on a new session until its first count. Parity, not an evolution: legacy's switch and logout reset `nb_mp`.
 
 ## Behaviour
 
 **Icon badge.** `RootModel.clearsIconBadgeBeforeCount(accountName:initial:)` is true when the root has no account, or when it is rebuilt (`initial` is set: `RootView` passes the destination it kept, which only exists after a first root). `appIconBadge` is then 0, not nil, until `privateMessageCount.latest` has a value; the badge setting off still gives 0. A rebuilt root of the same account (a re-login) clears the icon too, until its home page gives the count back a moment later.
 
-**Session expiry.** `AccountRow.sessionExpiry` is the earliest `expiresDate` of the stored `md_user` and `md_passs` cookies, the `deleted` marker ignored (`AccountRow.sessionExpiry(in:)`). HFR sets both for 30 days at the login and again on the logged-in home page, followed list and profile page 1 (HFR-PROTOCOL §6b, `W03`; doubled `Set-Cookie`, `R74`; other pages not captured), which the app loads at every launch: the footer says "renewed whenever the app opens the forum", not "every page". The date is the **stored** one: the store takes the jar's cookies after a login and after every check that confirms the session (`persistSession`), so after the launch check it is the date the forum last set; pages read since may have pushed it further. It is shown only for a `valid` session (a `restored` session's stored date says nothing about the forum's view yet) and only when it is later than now: a re-login whose store write failed is `valid` with the old cookies still stored. Format: `Date.FormatStyle(locale: fr_FR).day().month(.wide)` in the device's time zone ("18 décembre").
+**Session expiry** (removed by #1951 with the « Comptes » screen; kept here as the record of what LOT-156 shipped). `AccountRow.sessionExpiry` is the earliest `expiresDate` of the stored `md_user` and `md_passs` cookies, the `deleted` marker ignored (`AccountRow.sessionExpiry(in:)`). HFR sets both for 30 days at the login and again on the logged-in home page, followed list and profile page 1 (HFR-PROTOCOL §6b, `W03`; doubled `Set-Cookie`, `R74`; other pages not captured), which the app loads at every launch: the footer says "renewed whenever the app opens the forum", not "every page". The date is the **stored** one: the store takes the jar's cookies after a login and after every check that confirms the session (`persistSession`), so after the launch check it is the date the forum last set; pages read since may have pushed it further. It is shown only for a `valid` session (a `restored` session's stored date says nothing about the forum's view yet) and only when it is later than now: a re-login whose store write failed is `valid` with the old cookies still stored. Format: `Date.FormatStyle(locale: fr_FR).day().month(.wide)` in the device's time zone ("18 décembre").
 
 ## Edge cases
 
@@ -78,7 +78,7 @@ None new: the expiry rule reads cookies whose shape `W03` and `R74` fixed (HFR-P
 ## Device checks owed (#893)
 
 - Switch account with an unread MP on the first one: the icon badge goes to 0, then to the second account's count once the home page loads; log out the last account: the icon badge goes to 0.
-- Comptes: "Session valable jusqu’au …" under a confirmed account, the footer readable in Dynamic Type XL, light and dark.
+- Comptes: "Session valable jusqu’au …" under a confirmed account, the footer readable in Dynamic Type XL, light and dark (screen removed by #1951).
 - Start a reply as account A, switch to B from the account menu during the send: the reply is posted as A (an unconfirmed outcome is not shown, the sheet is gone; A's draft stays), and B's composer holds B's own draft.
 
 ## Tests

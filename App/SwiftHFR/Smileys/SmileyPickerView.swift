@@ -115,11 +115,11 @@ struct SmileyPickerView: View {
         case .loading:
             ProgressView("Recherche…").frame(maxWidth: .infinity).padding(.top, 80)
         case .empty:
-            searchMessage("Aucun smiley trouvé", detail: "Essaie avec un autre mot-clé.", icon: "questionmark.bubble", search: search)
+            searchMessage("Aucun smiley trouvé", detail: "Essayez avec un autre mot-clé.", icon: "questionmark.bubble", search: search)
         case .tooShort:
             searchMessage(
                 "Recherche trop courte",
-                detail: "Saisis au moins \(SmileySearchModel.minimumLength) caractères pour lancer une recherche.",
+                detail: "Saisissez au moins \(SmileySearchModel.minimumLength) caractères pour lancer une recherche.",
                 icon: "text.magnifyingglass", search: search
             )
         case .failed(let reason):
@@ -202,12 +202,13 @@ struct SmileyPickerView: View {
                         Label(entry.text, systemImage: search.text.isEmpty ? "clock" : "magnifyingglass")
                             .font(.subheadline)
                             .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(.quaternary, in: Capsule())
+                            .smileyChip()
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
+        .scrollClipDisabled() // the glass reaches past the chips, as legacy's row (`AnswerView.swift:2177` @ 87fe0d1c)
     }
 
     private func section<Content: View>(
@@ -322,7 +323,7 @@ private struct SmileyDetailView: View {
                             Button(word) { model.searchKeyword(word, requireAll: requireAll) }
                                 .buttonStyle(.plain)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(.quaternary, in: Capsule())
+                                .smileyChip()
                         }
                     }
                 }

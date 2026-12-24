@@ -97,7 +97,7 @@ struct ReplyEntryTests {
         #expect(reader.replyConfirmation == nil)
     }
 
-    @Test func closingWithoutSavingAfterAnUnconfirmedReplyStillShowsTheLatestPost() async throws {
+    @Test func closingWithADraftThatCannotBeWrittenAfterAnUnconfirmedReplyStillShowsTheLatestPost() async throws {
         let pages = FakeTopicPages { target in answerPage(min(target.page, 5)) }
         let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 2), title: "", source: pages)
         await reader.onAppear()
@@ -111,7 +111,8 @@ struct ReplyEntryTests {
         await composer.checkTopic()
         #expect(composer.closeReason == nil)
         // The text is not saved and the reply may be on the last page: the reader must still show it.
-        await composer.closeWithoutSaving()
+        await composer.requestClose()
+        #expect(composer.closeReason == .checkTopic)
         await reader.composerDidClose(try #require(composer.closeReason))
         #expect(pages.requests.map(\.page) == [2, 6])
         #expect(reader.document?.anchor == 501)

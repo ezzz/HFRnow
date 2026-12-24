@@ -22,5 +22,7 @@
 	<string>$(AQ_BASE_URL)</string>
 	<key>ModeratorAlertMailAddress</key>
 	<string>$(MODERATOR_ALERT_MAIL_ADDRESS)</string>
+	<key>AccountDeletionMailAddress</key>
+	<string>$(ACCOUNT_DELETION_MAIL_ADDRESS)</string>
 </dict>
 </plist>

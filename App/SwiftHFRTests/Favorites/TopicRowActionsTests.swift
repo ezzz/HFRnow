@@ -4,7 +4,7 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// The row actions of the lists (LOT-125): "Lu" stays local until the next load, "Supprimer" acts only on HFR's confirmation.
+/// The row actions of the lists (LOT-125): "Lu" stays until the next load, "Supprimer" acts only on HFR's confirmation.
 @MainActor
 struct TopicRowActionsTests {
     func favoritesList(
@@ -40,9 +40,9 @@ struct TopicRowActionsTests {
         let topic = flaggedTopic(1, read: .unread)
         let (model, _) = await forumList([topic], writer: writer)
         #expect(!model.isRead(topic))
-        model.markRead(topic)
+        #expect(model.markRead(topic) == nil, "a forum list's « Lu » is local, as legacy")
         #expect(model.isRead(topic) && model.isMarkedRead(topic))
-        #expect(writer.removed.isEmpty && writer.added.isEmpty)
+        #expect(writer.removed.isEmpty && writer.added.isEmpty && writer.readPages.isEmpty)
         await model.refresh()
         #expect(!model.isRead(topic))
     }
@@ -198,7 +198,7 @@ struct TopicRowActionsTests {
         let (model, _) = await favoritesList([topic], writer: writer)
         await model.removeFlag(topic)
         #expect(writer.removed.count == 1)
-        #expect(model.actionFailure?.contains("Actualise pour vérifier") == true)
+        #expect(model.actionFailure?.contains("Actualisez pour vérifier") == true)
     }
 
     /// Issue #564: `removeFlag` marks the row on the main actor, then the request reaches the writer from another executor;
@@ -285,8 +285,8 @@ extension TopicRowActionsTests {
         #expect(TopicFlagActions.reason(for: .rejected(message: nil)) == "Le forum a refusé l’action.")
     }
 
-    /// #1056: « Reconnectez-vous » only when HFR proved the session logged out; an unconfirmed check says which check failed
-    /// and offers to try again. Every case says nothing left.
+    /// #1056, #1951: « Ajoutez de nouveau votre compte » only when HFR proved the session logged out; an unconfirmed check says
+    /// which check failed and offers to try again. Every case says nothing left.
     @Test func theSessionMessagesTellAnExpiredSessionFromAnUnconfirmedCheck() {
         let expired: [SessionHealth] = [.expired(.noIdentityCookie), .expired(.credentialsRefused)]
         let unconfirmed: [SessionHealth] = [
@@ -295,10 +295,10 @@ extension TopicRowActionsTests {
         for health in expired + unconfirmed {
             #expect(TopicFlagActions.session(health).contains("rien n’a été envoyé"), "\(health)")
         }
-        for health in expired { #expect(TopicFlagActions.session(health).contains("Reconnecte-toi"), "\(health)") }
+        for health in expired { #expect(TopicFlagActions.session(health).contains("Ajoutez de nouveau votre compte"), "\(health)") }
         for health in unconfirmed {
-            #expect(!TopicFlagActions.session(health).contains("Reconnecte"), "\(health)")
-            #expect(TopicFlagActions.session(health).contains("Réessaie"), "\(health)")
+            #expect(!TopicFlagActions.session(health).contains("Ajoutez de nouveau"), "\(health)")
+            #expect(TopicFlagActions.session(health).contains("Réessayez"), "\(health)")
         }
         // Each case reads differently, so a screenshot from a device names the check that failed.
         #expect(Set((expired + unconfirmed).map(TopicFlagActions.session)).count == expired.count + unconfirmed.count)

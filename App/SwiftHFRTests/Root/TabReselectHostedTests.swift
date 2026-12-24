@@ -30,6 +30,15 @@ struct TabReselectHostedTests {
             didSelectCalls += 1
         }
 
+        func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
+            shouldSelectCalls += 1
+            return answer
+        }
+
+        func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+            didSelectCalls += 1
+        }
+
         func tabBarControllerSupportedInterfaceOrientations(_ tabBarController: UITabBarController) -> UIInterfaceOrientationMask {
             .portrait
         }
@@ -122,6 +131,67 @@ struct TabReselectHostedTests {
         #expect(secondReselects.isEmpty)
     }
 
+    /// The iOS 26 delegate (#1740): SwiftUI gives the controller view controllers and no tabs there, so UIKit asks about those.
+    @Test func theObserverHearsViewControllersWhereTheControllerHasNoTabs() {
+        let original = OriginalDelegate()
+        let host = TabBarReselectionObserver.HostController()
+        let pages = (0..<3).map { _ in UIViewController() }
+        pages[0].addChild(host)
+        let controller = UITabBarController()
+        controller.viewControllers = pages
+        controller.delegate = original
+        var reselected: [Int] = []
+        var selected: [Int] = []
+        let coordinator = TabBarReselectionObserver.ViewControllerCoordinator(
+            onReselect: { reselected.append($0) }, onSelect: { selected.append($0) }
+        )
+        coordinator.attach(from: host)
+        // Through the protocol, as UIKit calls it: a method UIKit cannot find by its selector answers nil here.
+        let delegate = controller.delegate
+        #expect(delegate === coordinator)
+
+        original.answer = false
+        #expect(delegate?.tabBarController?(controller, shouldSelect: pages[1]) == false)
+        #expect(delegate?.tabBarController?(controller, shouldSelect: pages[0]) == false)
+        #expect(original.shouldSelectCalls == 2)
+        #expect(reselected.isEmpty)
+        original.answer = true
+        #expect(delegate?.tabBarController?(controller, shouldSelect: pages[1]) == true)
+        #expect(reselected.isEmpty)
+        #expect(delegate?.tabBarController?(controller, shouldSelect: pages[0]) == true)
+        #expect(original.shouldSelectCalls == 4)
+        #expect(reselected == [0])
+        delegate?.tabBarController?(controller, didSelect: pages[2])
+        #expect(original.didSelectCalls == 1)
+        #expect(selected == [2])
+    }
+
+    /// Asks the delegate, as UIKit does on this system, whether the tab at `index` may be selected: iOS 27 asks about the tab, iOS 26
+    /// about its view controller (SwiftUI gives the controller no `tabs` there, #1740). False when the delegate has no such method.
+    private func asksToSelect(_ index: Int, in controller: UITabBarController) throws -> Bool {
+        if #available(iOS 27, *) {
+            try #require(controller.tabs.count == RootTab.allCases.count)
+            return controller.delegate?.tabBarController?(controller, shouldSelectTab: controller.tabs[index]) ?? false
+        }
+        let pages = try #require(controller.viewControllers)
+        try #require(pages.count == RootTab.allCases.count)
+        return controller.delegate?.tabBarController?(controller, shouldSelect: pages[index]) ?? false
+    }
+
+    /// Tells the delegate, as UIKit does on this system, that the tab at `index` was selected after the one at `previous`.
+    private func tellsSelected(_ index: Int, after previous: Int, in controller: UITabBarController) throws {
+        if #available(iOS 27, *) {
+            try #require(controller.tabs.count == RootTab.allCases.count)
+            controller.delegate?.tabBarController?(
+                controller, didSelectTab: controller.tabs[index], previousTab: controller.tabs[previous]
+            )
+        } else {
+            let pages = try #require(controller.viewControllers)
+            try #require(pages.count == RootTab.allCases.count)
+            controller.delegate?.tabBarController?(controller, didSelect: pages[index])
+        }
+    }
+
     @Test func theRootTabBarReselectsOnlyTheSelectedTabAndFollowsTheSelection() async throws {
         let log = HapticLog()
         let hosted = try duo.host(initial: .tab(.favorites), haptics: log.haptics)
@@ -138,6 +208,8 @@ struct TabReselectHostedTests {
         let selectors: [(String, Selector)] = [
             ("shouldSelectTab", #selector(UITabBarControllerDelegate.tabBarController(_:shouldSelectTab:))),
             ("didSelectTab", #selector(UITabBarControllerDelegate.tabBarController(_:didSelectTab:previousTab:))),
+            ("shouldSelect", #selector(UITabBarControllerDelegate.tabBarController(_:shouldSelect:))),
+            ("didSelect", #selector(UITabBarControllerDelegate.tabBarController(_:didSelect:))),
             ("supportedOrientations", #selector(UITabBarControllerDelegate.tabBarControllerSupportedInterfaceOrientations(_:))),
             ("preferredOrientation", #selector(UITabBarControllerDelegate.tabBarControllerPreferredInterfaceOrientationForPresentation(_:)))
         ]
@@ -146,17 +218,16 @@ struct TabReselectHostedTests {
             print("[426] \(name): observer=\(observer.responds(to: selector)) swiftUI(\(previous))="
                 + "\(observer.previousDelegate?.responds(to: selector) ?? false)")
         }
-        let selected = controller.tabs[1]
-        let other = controller.tabs[2]
+        let (selected, other) = (1, 2)
 
-        #expect(delegate.tabBarController?(controller, shouldSelectTab: other) == true)
+        #expect(try asksToSelect(other, in: controller))
         #expect(log.played.isEmpty)
-        #expect(delegate.tabBarController?(controller, shouldSelectTab: selected) == true)
+        #expect(try asksToSelect(selected, in: controller))
         // The reselect reloads Favoris: a light impact at the start and another when the list took its page (#1790).
         #expect(await duo.settle(window) { log.played == [.impact(.light), .impact(.light)] })
 
         // UIKit tells what it selected: the model follows (legacy `handleUIKitTabSelection`, `MainWindow.swift:1613-1625`).
-        delegate.tabBarController?(controller, didSelectTab: other, previousTab: selected)
+        try tellsSelected(other, after: selected, in: controller)
         #expect(hosted.root.selectedTab == .messages)
     }
 }

@@ -15,7 +15,7 @@ struct PseudoListEditorView: View {
         @Bindable var model = model
         Form {
             if model.requiresAccount {
-                Section { ThemedRows { Text("Connecte-toi pour gérer la liste noire de ton compte.").foregroundStyle(.secondary) } }
+                Section { ThemedRows { Text("Connectez-vous pour gérer la liste noire de votre compte.").foregroundStyle(.secondary) } }
             } else {
                 Section {
                     ThemedRows {

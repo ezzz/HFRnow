@@ -28,7 +28,7 @@ extension TopicRowActionsTests {
         #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
     }
 
-    @Test func luClearsAFavouritesRowSendsNothingAndLastsUntilTheNextLoad() async {
+    @Test func luClearsAFavouritesRowWritesNothingAndLastsUntilTheNextLoad() async {
         let writer = FakeFlagWriter()
         let unread = favouriteRow(1, behind: 2)
         let (model, _) = await favoritesList([unread, favouriteRow(2, behind: 3)], writer: writer)
@@ -107,7 +107,7 @@ extension TopicRowActionsTests {
         #expect(!model.isMarkedRead(plain))
     }
 
-    /// #1827: a favourite flagged on its last page is bold, says « Non lu » and is kept by « Non lus »: one rule.
+    /// #1827: a favourite flagged on its last page is bold and says « Non lu »: one rule.
     @Test func aCaughtUpFavouriteIsBoldAndAnnouncedUnread() {
         let caughtUp = favouriteRow(1, behind: 0)
         let behind = favouriteRow(2, behind: 2)

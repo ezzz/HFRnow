@@ -82,7 +82,7 @@ struct GlassLeftoversTests {
     private func topicSheet(scheme: ColorScheme, searching: Bool) throws -> Screen {
         let model = TopicSearchModel(topic: TopicID(category: .forum(13), topic: 28563), searcher: Hanging())
         model.word = "napolitaine"
-        let (window, _) = try window(TopicSearchSheet(model: model, open: { _ in }), scheme: scheme)
+        let (window, _) = try window(TopicSearchSheet(model: model, open: { _, _ in }), scheme: scheme)
         let task = searching ? Task { _ = await model.submit() } : nil
         return Screen(window: window, model: model, stop: { task?.cancel(); model.cancel(); window.isHidden = true })
     }
@@ -142,6 +142,11 @@ struct GlassLeftoversTests {
     // fail (never pass by accident); re-capture the names with `TEST_RUNNER_SHOT_DIR` (see `record`) and update them then.
     private static let glass = "UIPlatformGlassInteractionView"
     private static let backdrop = "CABackdropLayer"
+    /// The glass of a navigation bar's button: the app's own kind on iOS 27, UIKit's platter on iOS 26 (measured on 26.5, #1740).
+    /// The panel is `glass` on both, and adds the same 11 backdrop layers.
+    private static var barButtonGlass: String {
+        if #available(iOS 27, *) { glass } else { "PlatterGlassView" }
+    }
 
     /// The panel adds one glass view to the sheet (a material adds none: the buttons of the bar are the only other glass), and
     /// nothing else under it: a material kept under the glass adds backdrop layers (11 with glass alone, 13 with both). The exact
@@ -150,8 +155,10 @@ struct GlassLeftoversTests {
     func theTopicSearchProgressPanelIsGlass(scheme: ColorScheme) async throws {
         let idleScreen = try topicSheet(scheme: scheme, searching: false)
         defer { idleScreen.stop() }
-        let idleReady = try await eventually(idleScreen.window) { count(Self.glass, in: classes(of: idleScreen.window)) >= 2 }
-        #expect(idleReady)
+        let idleReady = try await eventually(idleScreen.window) {
+            count(Self.barButtonGlass, in: classes(of: idleScreen.window)) >= 2
+        }
+        #expect(idleReady, "the bar's two buttons have no glass")
         let idle = classes(of: idleScreen.window)
         idleScreen.stop()
 
@@ -195,8 +202,9 @@ struct GlassLeftoversTests {
             content.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
         }
         #expect(drawn, "nothing drawn in the bar \(bar) against the page \(page)")
-        // The margin left of the content (16 pt padding): no fill, at any height of the bar.
-        for fraction in [0.25, 0.5, 0.75] {
+        // The margin left of the content (16 pt padding): no fill. Beside the switch's row only: a fill covers the whole bar, and higher
+        // up the margin has the soft shadow of the glass way back (legacy's, #545; 2 levels in light on iOS 26).
+        for fraction in [0.7, 0.75, 0.8] {
             let margin = pixel(screen.window, at: CGPoint(x: bar.minX + 4, y: bar.minY + bar.height * fraction))
             #expect(zip(margin, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(fraction): \(margin) against the page \(page)")
         }
@@ -215,7 +223,7 @@ struct GlassLeftoversTests {
         #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == false)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.2)
-        // The bar holds two rows (field, switch). Probe only below the field (its glass capsule reaches about 9 pt below the text
+        // The bar holds two rows (field, switch). Probe only below the field (its glass reaches about 9 pt below the text
         // field): at the right end, where the switch's track is, down to the bar's bottom. A switch hidden by `.opacity(0)` or a
         // condition draws nothing there, whatever the bar's height or safe area.
         let field = try #require(frame(ofViewNamed: "TextField", in: screen.window), "no text field in the bar")

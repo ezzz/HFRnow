@@ -1,3 +1,4 @@
+import HFRModels
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom bar :5639-5690, `shouldShowBottomRefreshButton` and
@@ -96,7 +97,7 @@ enum ReaderBottomBar {
 
     /// Where the controls go (#649): the system bottom bar of a reader beside a visible tab bar lands in the floating tab bar's
     /// frame (an iPhone regular in both dimensions; the Plus tab's readers on a Pro Max in landscape), so they become a strip
-    /// inset above it, as `PagerPlacement` does for lists.
+    /// inset above it.
     /// `.rail`: wherever iOS lays the bar items in the system's column on the side (`PhoneDisplayPolicy.barsInSideColumn`: the
     /// iPhone Duo cover screen, and its inner screen in landscape beside the split, #1419). The column holds the same items all
     /// along (‹ › and reply under the top « Actualiser » and « … »): one owner per control, and no control that changes the page's
@@ -198,6 +199,8 @@ struct ReaderPageButtons {
     let refresh: @MainActor () async -> Void
     /// Where the controls go: in the side rail the end of the page adds no second refresh (#1418).
     var placement: ReaderBottomBar.Placement = .bottomBar
+    /// `reply_button_behavior`: what a failed prefill of the reply does (#1722).
+    var replyBehavior = ReplyButtonBehavior.quick
 
     func state(_ page: ReaderPage) -> ReaderBottomBar.State {
         ReaderBottomBar.state(
@@ -263,7 +266,7 @@ struct ReaderPageButtons {
                 .disabled(true)
                 .accessibilityHint("Ce sujet n'accepte plus de réponse")
         } else {
-            Button(button.title, systemImage: button.symbol) { Task { await model.requestReply() } }
+            Button(button.title, systemImage: button.symbol) { Task { await model.requestReply(replyBehavior) } }
                 .disabled(model.isLoadingQuote || model.suspendsPageInteractions)
         }
     }

@@ -39,6 +39,9 @@ public enum AQCreateError: Error, Sendable, Equatable {
     case invalidReport(AQReportProblem)
     /// The task was cancelled before the request was handed to the network: nothing was sent, the user may try again.
     case cancelled
+    /// Nothing was sent: this device reached its AQ write limit (`AQWriteLimit`, #1066); one is allowed again in
+    /// `retryAfter` seconds.
+    case tooSoon(retryAfter: Double)
     /// The report may have been recorded; the app must not resend it on its own (check `alerts(topicID:)` first).
     case unconfirmed(AQCreateUncertainty)
 }
