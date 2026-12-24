@@ -3,15 +3,13 @@ import SwiftUI
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView, FavoriteSmileyDetailView) @ 2440d79. Differences: see the
 // doc comment and the specs LOT-104 (GAP-087) and LOT-105 (GAP-088) in docs/lots/.
 // LOT-185: the notice capsule is glass (GAP-221).
-// #600: the forum favourites are a section, and any smiley has a favourite action in its context menu.
-// #1684, #1692 (operator, 2026-12-07; reverses #600's field in the navigation bar): the search field is back at the bottom, as
-// legacy (`AnswerView.swift:2180-2240` @ 87fe0d1c), a glass field in a `safeAreaBar` with « Tous les mots clés » under it, so the
-// switch sits between the field and the keyboard. The switch is on by default (legacy: off), `SmileySearchOptions`.
+// #1684, #1692, #2055 (operator; reverses #600's field in the navigation bar and its long press): the search bar is legacy's, at the
+// bottom (`AnswerView.swift:2154-2240` @ 87fe0d1c), a glass field in a `safeAreaBar` with the suggestions above it and « Tous les
+// mots clés » under it, off by default (`SmileySearchOptions`); the sections are legacy's three (`:2342-2378`).
 /// The smiley panel of the reply sheet (legacy `CombinedSmileyPickerView`, `HFRswift/Swift/AnswerView.swift:1051` @ 2440d79).
 ///
-/// Differences: the search field, history and keywords are LOT-105 (the field is a glass bar at the bottom, #1692);
-/// section collapse states keep legacy's `@AppStorage` keys; "Mes smileys" (the member's own created smileys) is new (#414). A
-/// smiley's detail is legacy's glass card over the dimmed panel (`SmileyDetailCard`, #545; pushed from #1177 to then).
+/// Section collapse states keep legacy's `@AppStorage` keys. A smiley's detail is legacy's glass card over the dimmed panel
+/// (`SmileyDetailCard`, #545; pushed from #1177 to then).
 struct SmileyPickerView: View {
     let model: SmileyPickerModel
     /// Called with the code to insert, right before the panel closes.
@@ -19,9 +17,10 @@ struct SmileyPickerView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("AnswerView.smileys.basic.expanded") private var basicExpanded = true
     @AppStorage("AnswerView.smileys.forumFavorites.expanded") private var forumExpanded = true
-    @AppStorage("AnswerView.smileys.own.expanded") private var ownExpanded = true
     @AppStorage("AnswerView.smileys.appFavorites.expanded") private var favoritesExpanded = true
     @AppStorage(SmileySearchOptions.allKeywordsKey) private var requireAll = SmileySearchOptions.allKeywordsDefault
+    /// Where the panel is scrolled: back to the top with each outcome of a search (legacy `:2098-2102`).
+    @State private var position = ScrollPosition(edge: .top)
     /// The field's focus, owned here so a history chip can drop the keyboard as legacy's `performSearch` does (#1684).
     @FocusState private var searchFocused: Bool
     @Environment(\.colorSchemeContrast) private var contrast
@@ -29,17 +28,16 @@ struct SmileyPickerView: View {
     /// The cells' colours and edge (#1683).
     private var cellLook: SmileyCellLook { .resolve(contrast: contrast) }
 
-    private let basicColumns = [GridItem(.adaptive(minimum: 44, maximum: 60), spacing: 4)]
+    private let basicColumns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
     private let favoriteColumns = [GridItem(.adaptive(minimum: 78, maximum: 90), spacing: 4)]
 
     var body: some View {
         ThemedNavigationStack {
             ScrollView {
-                if let search = model.search, search.isSearching {
+                if let search = model.search, search.isShowingResults {
                     searchResults(search)
                 } else {
                     LazyVStack(alignment: .leading, spacing: 18) {
-                        if let search = model.search, !search.suggestions.isEmpty { suggestionChips(search) }
                         ForEach(model.sections) { section in
                             self.section(section.title, count: section.smileys.count, expanded: expanded(section.kind)) {
                                 sectionBody(section)
@@ -50,10 +48,11 @@ struct SmileyPickerView: View {
                     .padding(.vertical, 10)
                 }
             }
+            .scrollPosition($position)
             // The field and its option stay on screen, as legacy's (#1692): the keyboard pushes the bar up.
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 if let search = model.search {
-                    SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused) { startSearch(search) }
+                    SmileySearchBar(search: search, requireAll: $requireAll, focused: $searchFocused)
                 }
             }
             .navigationTitle("Smileys")
@@ -70,12 +69,10 @@ struct SmileyPickerView: View {
         .presentationDetents([.large])
         .task { await model.loadFavorites() }
         .task { await model.loadForum() }
-        .task { await model.loadOwn() }
         .task { await model.search?.refreshSuggestions() }
-        .onChange(of: model.search?.text) { _, text in
-            // An emptied field is no search any more.
-            if text?.isEmpty == true { model.search?.clear() }
-            Task { await model.search?.refreshSuggestions() }
+        .onChange(of: model.search?.text) { Task { await model.search?.refreshSuggestions() } }
+        .onChange(of: model.search?.outcomeSerial) {
+            withAnimation(.easeOut(duration: 0.18)) { position.scrollTo(edge: .top) }
         }
         .onDisappear { model.search?.stop() }
         .task(id: model.noticeSerial) {
@@ -104,16 +101,8 @@ struct SmileyPickerView: View {
         switch search.phase {
         case .results(let smileys):
             grid(smileys, columns: favoriteColumns, compact: false) { model.tap(result: $0) }.padding(8)
-        case .loading:
-            ProgressView("Recherche…").frame(maxWidth: .infinity).padding(.top, 80)
         case .empty:
             searchMessage("Aucun smiley trouvé", detail: "Essayez avec un autre mot-clé.", icon: "questionmark.bubble", search: search)
-        case .tooShort:
-            searchMessage(
-                "Recherche trop courte",
-                detail: "Saisissez au moins \(SmileySearchModel.minimumLength) caractères pour lancer une recherche.",
-                icon: "text.magnifyingglass", search: search
-            )
         case .failed(let reason):
             searchMessage("Recherche impossible", detail: reason, icon: "wifi.exclamationmark", search: search)
         case .library:
@@ -126,7 +115,7 @@ struct SmileyPickerView: View {
             Image(systemName: icon).font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
             Text(title).font(.headline).foregroundStyle(.secondary)
             Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("Retour aux smileys") { search.clear() }.font(.subheadline)
+            Button("Retour aux smileys") { searchFocused = false; search.clear() }.font(.subheadline)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
@@ -137,7 +126,6 @@ struct SmileyPickerView: View {
         switch kind {
         case .basic: $basicExpanded
         case .forum: $forumExpanded
-        case .own: $ownExpanded
         case .appFavorites: $favoritesExpanded
         }
     }
@@ -149,7 +137,6 @@ struct SmileyPickerView: View {
             switch section.kind {
             case .basic: grid(section.smileys, columns: basicColumns, compact: true) { model.tap(basic: $0) }
             case .forum: grid(section.smileys, columns: favoriteColumns, compact: false) { model.tap(forum: $0) }
-            case .own: grid(section.smileys, columns: favoriteColumns, compact: false) { model.tap(own: $0) }
             case .appFavorites: grid(section.smileys, columns: favoriteColumns, compact: false) { model.tap(favorite: $0) }
             }
         case .loading:
@@ -170,37 +157,12 @@ struct SmileyPickerView: View {
     private func failureAction(_ kind: PickerSectionKind) -> some View {
         switch kind {
         case .forum: Button("Réessayer") { Task { await model.retryForum() } }
-        case .own: Button("Réessayer") { Task { await model.retryOwn() } }
         case .appFavorites:
             if model.favoritesAreUnreadable {
                 UnreadableDataRecoveryButton(content: "les smileys favoris") { await model.discardUnreadableFavorites() }
             }
         case .basic: EmptyView()
         }
-    }
-
-    private func startSearch(_ search: SmileySearchModel) {
-        search.submit(requireAll: requireAll)
-    }
-
-    private func suggestionChips(_ search: SmileySearchModel) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(search.suggestions, id: \.text) { entry in
-                    Button {
-                        searchFocused = false
-                        search.submit(entry.text, requireAll: requireAll)
-                    } label: {
-                        Label(entry.text, systemImage: search.text.isEmpty ? "clock" : "magnifyingglass")
-                            .font(.subheadline)
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .smileyChip()
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .scrollClipDisabled() // the glass reaches past the chips, as legacy's row (`AnswerView.swift:2177` @ 87fe0d1c)
     }
 
     private func section<Content: View>(
@@ -230,16 +192,9 @@ struct SmileyPickerView: View {
     ) -> some View {
         LazyVGrid(columns: columns, spacing: 4) {
             ForEach(smileys) { smiley in
-                Button { action(smiley) } label: { SmileyCell(smiley: smiley, compact: compact, look: cellLook) }
+                Button { searchFocused = false; action(smiley) } label: { SmileyCell(smiley: smiley, compact: compact, look: cellLook) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(smiley.code)
-                    .contextMenu {
-                        Button(
-                            model.isFavorite(smiley) ? "Retirer des favoris" : "Ajouter aux favoris",
-                            systemImage: model.isFavorite(smiley) ? "star.slash" : "star"
-                        ) { Task { await model.toggleFavorite(smiley) } }
-                        .menuItemsInLabelColor()
-                    }
             }
         }
     }

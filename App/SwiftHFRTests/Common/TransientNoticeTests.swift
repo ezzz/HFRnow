@@ -32,7 +32,7 @@ struct TransientNoticeTests {
     private func picker(_ sleeper: ManualSleeper, voiceOver: Bool) -> SmileyPickerModel {
         let model = SmileyPickerModel(
             catalogue: [], store: AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence()), account: "user1",
-            forumLoader: nil, ownLoader: nil
+            forumLoader: nil
         )
         model.noticeTimer.sleep = { try await sleeper.sleep($0) }
         model.noticeTimer.isVoiceOverRunning = { voiceOver }

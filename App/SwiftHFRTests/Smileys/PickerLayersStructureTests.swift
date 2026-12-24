@@ -68,6 +68,25 @@ struct PickerLayersStructureTests {
         #expect(!text.contains("AnswerView.smileys.search.allKeywords\""))
     }
 
+    /// #2055: the magnifier button after the field, off under three characters, and the suggestions above the field, over the catalogue
+    /// only (`AnswerView.swift:2085-2093, 2214-2226` @ 87fe0d1c).
+    @Test func theBarHasLegacysMagnifierAndTheSuggestionsAboveTheField() throws {
+        let bar = try source("Smileys/SmileySearchBar.swift")
+        let start = try #require(bar.range(of: "var body: some View"))
+        let body = bar[start.lowerBound...]
+        let chips = try #require(body.range(of: "if !search.isShowingResults, !search.suggestions.isEmpty { suggestionChips }"))
+        let field = try #require(body.range(of: "field\n"))
+        let magnifier = try #require(body.range(of: "circleButton(\"Rechercher\", symbol: \"magnifyingglass\")"))
+        #expect(chips.lowerBound < field.lowerBound && field.lowerBound < magnifier.lowerBound)
+        #expect(body[magnifier.lowerBound...].contains(".disabled(!search.canSearch)"))
+    }
+
+    /// #2055: legacy's smileys have no long press; the detail adds and removes the favourites.
+    @Test func theSmileysHaveNoLongPressMenu() throws {
+        let text = try source("Smileys/SmileyPickerView.swift")
+        #expect(!text.contains(".contextMenu"))
+    }
+
     // MARK: Cells on the system's card (#1683)
 
     /// A cell is drawn on `SmileyCellLook.fill`, not on the grey `.quaternary`, and the page is the sheet's own background (#545).

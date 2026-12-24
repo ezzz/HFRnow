@@ -7,8 +7,9 @@ import HFRStorage
 import Observation
 
 // Port of HFRswift/Swift/AnswerView.swift (CombinedSmileyPickerView search: performSearch, suggestionChips, FavoriteSmileyDetailView
-// keywords) @ 2440d79. Differences: a failed search says so instead of "Aucun smiley trouvé" (LESSONS 44); a text under 3
-// characters explains itself; results are listed once per code (GAP-088).
+// keywords) @ 2440d79; the search itself as `performSearch`, `clearSearch` (`:2256-2330` @ 87fe0d1c, #2055): a text under 3 characters
+// does nothing, and what is shown stays until the answer. Differences: a failed search says so instead of "Aucun smiley trouvé"
+// (LESSONS 44); results are listed once per code (GAP-088).
 /// State of the smiley search of the picker (LOT-105): the text, the results, the history chips and the wiki keywords.
 ///
 /// Port of the search half of legacy's `CombinedSmileyPickerView` (`AnswerView.swift:1230-1345` @ 2440d79) over LOT-053's
@@ -21,14 +22,10 @@ final class SmileySearchModel {
     enum Phase: Equatable {
         /// The catalogue (no search made, or the search was cleared).
         case library
-        /// A request is in flight.
-        case loading
         /// Smileys found, once per code, in the order served.
         case results([PickerSmiley])
         /// HFR found nothing (its own "no result" answer).
         case empty
-        /// The text is under the minimum length; nothing was sent.
-        case tooShort
         /// The search could not be made or read; the text tells why.
         case failed(String)
     }
@@ -53,6 +50,10 @@ final class SmileySearchModel {
     /// The search field; the view calls `refreshSuggestions()` when it changes.
     var text = ""
     private(set) var phase = Phase.library
+    /// A search is in flight: the magnifier gives way to a spinner, the list stays (legacy `isSearching`, `:2215-2217`).
+    private(set) var isLoading = false
+    /// Grows with every outcome shown, so the panel scrolls back to the top (legacy `searchResultsScrollResetID`).
+    private(set) var outcomeSerial = 0
     private(set) var keywords = Keywords.idle
     /// The history chips: the recent searches first, then the most frequent ones, matching `text`.
     private(set) var suggestions: [SmileySearchHistoryEntry] = []
@@ -72,70 +73,78 @@ final class SmileySearchModel {
     /// The search can be sent: at least `minimumLength` characters once trimmed.
     var canSearch: Bool { trimmed.count >= Self.minimumLength }
 
-    /// Why a typed text cannot be searched yet; nil when it can, or when the field is empty.
-    var tooShortHint: String? {
-        guard !trimmed.isEmpty, !canSearch else { return nil }
-        return "Saisissez au moins \(Self.minimumLength) caractères pour lancer une recherche."
-    }
-
-    /// Whether the results area replaces the catalogue.
-    var isSearching: Bool { phase != .library }
+    /// Whether the outcome of a search replaces the catalogue (legacy `isShowingResults`).
+    var isShowingResults: Bool { phase != .library }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     // MARK: Search
 
-    /// Starts a search for `query` (the field's text when nil), replacing the one in flight.
+    /// Starts a search for `query` (the field's text when nil), replacing the one in flight; a text under the minimum length does
+    /// nothing, as legacy (`performSearch`, `:2258-2259` @ 87fe0d1c).
     func submit(_ query: String? = nil, requireAll: Bool) {
-        // The field shows the text at once, not when the task starts.
-        if let query, query != text { text = query }
+        guard let query = accept(query) else { return }
         searchTask?.cancel()
+        // The spinner shows at once, not when the task starts.
+        isLoading = true
         searchTask = Task { await search(query, requireAll: requireAll) }
     }
 
     /// Searches `query` (the field's text when nil) and shows the outcome; a successful search is remembered.
     func search(_ query: String? = nil, requireAll: Bool) async {
-        if let query, query != text { text = query }
-        // A request cancelled before it started must not touch the phase.
-        guard !Task.isCancelled else { return }
-        let query = trimmed
+        // A request cancelled before it started must not touch anything.
+        guard !Task.isCancelled, let query = accept(query) else { return }
         generation += 1
         let mine = generation
-        guard query.count >= Self.minimumLength else {
-            phase = .tooShort
-            return
-        }
-        phase = .loading
+        isLoading = true
         let found: [ForumSmiley]
         do throws(SmileyLookupError) {
             found = try await lookups.search(query, requireAll: requireAll)
         } catch {
             guard mine == generation, !Task.isCancelled else { return }
-            phase = .failed(Self.message(for: error))
+            show(.failed(Self.message(for: error)))
             return
         }
         guard mine == generation, !Task.isCancelled else { return }
         let smileys = Self.listed(found)
-        phase = smileys.isEmpty ? .empty : .results(smileys)
+        show(smileys.isEmpty ? .empty : .results(smileys))
         // The history is a convenience: a store that refuses the write must not hide the results.
         _ = try? await history.record(query, resultCount: smileys.count)
         await refreshSuggestions()
     }
 
-    /// Back to the catalogue; a search in flight is dropped.
+    /// The text to search, trimmed and put in the field; nil, and the field untouched, under the minimum length.
+    private func accept(_ query: String?) -> String? {
+        let query = (query ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard query.count >= Self.minimumLength else { return nil }
+        if text != query { text = query }
+        return query
+    }
+
+    private func show(_ outcome: Phase) {
+        isLoading = false
+        phase = outcome
+        outcomeSerial += 1
+    }
+
+    /// Back to the catalogue; a search in flight is dropped, the text stays in the field (legacy `clearSearch`).
     func clear() {
-        searchTask?.cancel()
-        generation += 1
+        drop()
         phase = .library
     }
 
-    /// Drops everything in flight when the panel closes; a search dropped while loading goes back to the catalogue, so the
-    /// reopened panel never waits for an answer that will not come.
+    /// Drops everything in flight when the panel closes: the reopened panel shows what this one showed, and never waits for an
+    /// answer that will not come.
     func stop() {
+        drop()
+        keywordsGeneration += 1
+    }
+
+    /// Drops the search in flight.
+    private func drop() {
         searchTask?.cancel()
         generation += 1
-        keywordsGeneration += 1
-        if phase == .loading { phase = .library }
+        isLoading = false
     }
 
     // MARK: History

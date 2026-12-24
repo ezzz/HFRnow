@@ -51,10 +51,10 @@ struct LegacyGlassSurfacesTests {
 
     /// Both rows of chips (suggested searches, keywords) are the one glass chip.
     @Test func theSmileyChipsShareOneStyle() throws {
-        let picker = try source("Smileys/SmileyPickerView.swift")
-        #expect(picker.components(separatedBy: ".smileyChip()").count == 2)
+        let bar = try source("Smileys/SmileySearchBar.swift")
+        #expect(bar.components(separatedBy: ".smileyChip()").count == 2)
         #expect(try source("Smileys/SmileyDetailCard.swift").contains(".smileyChip()"))
-        #expect(!picker.contains(".background(.quaternary"))
+        #expect(!bar.contains(".background(.quaternary"))
     }
 
     /// Legacy's shadow under each floating surface (`LiquidGlass.swift:31-44, 70-76`): opacity 18 % but for a pager's 16 %.

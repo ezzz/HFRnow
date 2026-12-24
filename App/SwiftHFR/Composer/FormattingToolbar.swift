@@ -21,6 +21,35 @@ struct ComposerBarMetrics: Equatable {
     var swatchSize: CGFloat { cellSize / 2 }
     /// Point size of a button's symbol.
     var glyphSize: CGFloat { cellSize * 0.4 }
+    /// Point size of letters legacy draws at `legacy` points beside its 17 pt symbols (#2055).
+    func letterSize(_ legacy: Double) -> CGFloat { glyphSize * legacy / 17 }
+}
+
+/// The glyph of a tag's button (legacy `formattingLabel(for:)`, `AnswerView.swift:1148-1184` @ 87fe0d1c, #2055): a bold G, an italic I,
+/// an underlined S, IMG and CODE, a symbol for the others. The button carries the spoken name.
+private struct BBCodeTagLabel: View {
+    let tag: BBCodeTag
+    let metrics: ComposerBarMetrics
+
+    var body: some View {
+        switch tag.glyph {
+        case .letters(let letters, let size):
+            Text(letters)
+                .font(.system(size: metrics.letterSize(size), weight: weight))
+                .italic(tag == .italic)
+                .underline(tag == .underline)
+        case .symbol(let name):
+            Image(systemName: name)
+        }
+    }
+
+    private var weight: Font.Weight {
+        switch tag {
+        case .bold: .bold
+        case .img, .fixed: .semibold
+        default: .regular
+        }
+    }
 }
 
 /// The BBCode buttons under the editor: tags, then the colour palette. Thin: every rule is in `ComposerFormattingModel`.
@@ -52,7 +81,7 @@ struct FormattingToolbar: View {
     @ViewBuilder
     private var tags: some View {
         ForEach(BBCodeTag.allCases, id: \.rawValue) { tag in
-            button(tag.label) { model.tap(.bbCode(tag)) } content: { Image(systemName: tag.systemImage) }
+            button(tag.label) { model.tap(.bbCode(tag)) } content: { BBCodeTagLabel(tag: tag, metrics: metrics) }
         }
         button("Choisir une couleur") { model.isPaletteShown = true } content: { Image(systemName: "paintpalette") }
         // Legacy's edit-menu item (`AnswerView.swift:3343-3362` @ 87fe0d1c) as a button: `TextEditor` has no hook for the menu (#1707).
@@ -83,7 +112,7 @@ struct FormattingToolbar: View {
             refocus()
         } label: {
             content()
-                .font(.system(size: metrics.glyphSize))
+                .font(.system(size: metrics.glyphSize, weight: .medium))
                 // 44 pt hit cells at least, as the control row's (#1156).
                 .frame(minWidth: cell, minHeight: cell).contentShape(.rect)
         }

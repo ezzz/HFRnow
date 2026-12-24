@@ -106,13 +106,12 @@ struct CaptureComposerTests {
         #expect(!composer.gif.isAvailable)
     }
 
-    /// The smiley panel lists no forum favourite and no own smiley, and reads them without any exchange.
+    /// The smiley panel lists no forum favourite, and reads them without any exchange.
     @Test func theSmileyPanelFetchesNothing() async throws {
         let before = Tripwire.hits.withLock { $0 }
         let composer = try Self.composer()
         let panel = composer.smileyPanel(formURL: try Self.url("https://forum.hardware.fr/hfr/apple/repondre-9800101-513.htm"))
         #expect(panel.search == nil)
-        #expect(panel.ownSmileys == nil)
         let favourites = try #require(panel.forumFavorites)
         #expect(await favourites() == [])
         #expect(Tripwire.hits.withLock { $0 } == before)

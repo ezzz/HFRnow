@@ -1333,6 +1333,26 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2055,
+      "reason": "the smiley panel and formatting bar of SwiftHFR's own: « Mes smileys », the long press on a smiley, the keyword switch on by default, the too-short hint, symbols where legacy has letters, `photo.badge.plus` (legacy @ 87fe0d1c, `AnswerView.swift`: three sections `:2342-2378`, switch off `:2033`, magnifier `:2214-2226`, letters `:1148-1184`, `photo` `:1034`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\"Mes smileys\"|smileys\\.own\\.expanded|ownSmileys|\\.contextMenu|allKeywordsDefault = true|tooShortHint",
+          "files": [
+            "App/SwiftHFR/Smileys/*.swift",
+            "App/SwiftHFR/Composer/ReplyPosting.swift"
+          ]
+        },
+        {
+          "regex": "photo\\.badge\\.plus|\"chevron\\.left\\.forwardslash\\.chevron\\.right\"|\\.(symbol|systemImage)\\(\"(bold|italic|underline)\"\\)",
+          "files": [
+            "App/SwiftHFR/Composer/*.swift"
+          ]
+        }
+      ]
     }
   ]
 }

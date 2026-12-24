@@ -5,7 +5,7 @@ import Foundation
 /// Keeps what a smiley list loader read, for the life of the composer that owns it (#1397).
 ///
 /// Each opening of the picker is a new `SmileyPickerModel`, so its own "already read" guards never hold across openings: three
-/// openings in one composer meant three form GETs and three profile-page GETs. A success is kept; a failure (nil) is not, so the
+/// openings in one composer meant three form GETs. A success is kept; a failure (nil) is not, so the
 /// section's « Réessayer » still reaches the forum.
 actor SmileyListMemo<Item: Sendable> {
     private var kept: [Item]?
@@ -24,8 +24,7 @@ actor SmileyListMemo<Item: Sendable> {
     }
 }
 
-/// The memos of one composer: the forum favourites and the member's own smileys.
+/// The memo of one composer: the forum favourites.
 struct SmileyListMemos: Sendable {
     let forum = SmileyListMemo<ForumSmiley>()
-    let own = SmileyListMemo<OwnSmiley>()
 }

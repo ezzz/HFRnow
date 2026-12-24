@@ -2,8 +2,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (composerToolbar, editionGroup, insertionGroup, ComposerToolbarGroup, ComposerToolbarButton,
 // `:940-1054`, `:1656-1705`) @ 87fe0d1c. Differences: cells sized by density, Dynamic Type and the text scale (#598,
-// `ComposerBarMetrics`); the GIF button only when Giphy is configured (LOT-155); the upload symbol is `photo.badge.plus`, the
-// bar's `[img]` keeping `photo` (LOT-174); GAP-086, GAP-085 (the bar behind "Aa").
+// `ComposerBarMetrics`); the GIF button only when Giphy is configured (LOT-155); GAP-086, GAP-085 (the bar behind "Aa").
 /// The composer's control row (#653), above the keyboard: "Vider le texte", "Annuler", "Rétablir" on the left; Smileys, GIF,
 /// image and "Aa" (the formatting bar, shown above the row) on the right. Two lines when one does not fit (Dynamic Type XL),
 /// as legacy's `ViewThatFits`. Thin: the rules are in
@@ -65,7 +64,7 @@ struct ComposerControlRow: View {
             if offersGif {
                 button("GIF Giphy", symbol: "g.circle", enabled: model.canEdit, action: openGif)
             }
-            button("Insérer image", symbol: "photo.badge.plus", enabled: model.canEdit, action: openImages)
+            button("Insérer image", symbol: "photo", enabled: model.canEdit, action: openImages)
             button(
                 formatting.isBarShown ? "Masquer les styles" : "Afficher les styles", symbol: "textformat",
                 enabled: model.canEdit, tint: formatting.isBarShown ? Color.accentColor : nil

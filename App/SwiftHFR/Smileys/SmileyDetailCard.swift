@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (the dimmed panel, `:2106-2142`, `:2146`; FavoriteSmileyDetailView, `:2458-2615`) @ 87fe0d1c
-// (#545). Difference: a forum favourite can be added to the app's favourites too (GAP-087).
+// (#545); the favourite button is off for a forum favourite, as legacy (`:2112`, `:2537-2538`, #2055).
 /// The card of the smiley the panel shows, over the panel dimmed behind it; a tap beside the card closes it.
 struct SmileyDetailLayer: View {
     let model: SmileyPickerModel
@@ -63,6 +63,8 @@ struct SmileyDetailCard: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
+                .disabled(!model.allowsFavoriteToggle(smiley))
+                .opacity(model.allowsFavoriteToggle(smiley) ? 1 : 0.45)
             }
             if let search = model.search { SmileyDetailKeywords(model: model, state: search.keywords, requireAll: requireAll) }
         }
