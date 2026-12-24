@@ -46,6 +46,14 @@ struct SheetCloseSourceTests {
         #expect(offenders.isEmpty, "use SheetCloseToolbarItem: \(offenders)")
     }
 
+    /// Without the toolbar item, the viewer keeps Escape on a hardware keyboard itself, outside the button a tap shows (#1927).
+    @Test func theImageViewerClosesWithTheEscapeKeyWhileItsButtonIsHidden() throws {
+        let viewer = try #require(try Self.sources().first { $0.file == "Reader/Viewer/ImageViewerView.swift" })
+        #expect(viewer.text.contains(".background { ViewerEscapeKey { dismiss() } }"))
+        let key = try #require(viewer.text.components(separatedBy: "struct ViewerEscapeKey").last?.components(separatedBy: "\n}\n").first)
+        #expect(key.contains(".keyboardShortcut(.cancelAction)") && !key.contains(".disabled("))
+    }
+
     /// The image viewer is no longer one of them: it has no bar, and legacy's close button comes with a tap (#1927).
     @Test func theEightSheetsUseTheSharedItem() throws {
         let sheets = [
