@@ -60,6 +60,11 @@ final class ContentLoader<Value: Sendable> {
         return await task.value
     }
 
+    /// Returns once no load is running: the one in flight, or the one that superseded it, was applied, failed or was stopped.
+    func loadInFlight() async {
+        while isLoading, let task { _ = await task.value }
+    }
+
     /// Runs `refresh` and says whether this loader took a new value meanwhile and holds no failure: false for a failed or
     /// cancelled load (#1790, the completion haptic of a refresh the user asked for). A newer load that applies meanwhile counts:
     /// the list was updated all the same.
