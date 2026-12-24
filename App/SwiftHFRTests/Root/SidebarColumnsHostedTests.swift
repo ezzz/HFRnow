@@ -22,10 +22,13 @@ extension DuoLayoutHostedTests {
     }
 
     /// The widths the split hands UIKit, on any idiom: the CI's iPhone simulator hosts the window on the cover screen's scene,
-    /// where UIKit overlays the columns whatever their widths, so the tiling itself is held by the iPad test below.
+    /// where UIKit overlays the columns whatever their widths, so the tiling itself is held by the iPad test below. The sidebar is
+    /// shown (saved so: two columns is the default since #2036), or its column would not have given UIKit its widths.
     @Test(arguments: [SidebarDestination.tab(.favorites), .plus(.credits)])
     func theSidebarAndTheListTakeLegacysWidths(destination: SidebarDestination) async throws {
-        let hosted = try host(initial: destination)
+        let store = InMemorySettingsStore()
+        store.set("all", for: SettingKey.splitColumnVisibility)
+        let hosted = try host(initial: destination, store: store)
         defer { hosted.window.isHidden = true }
         let window = hosted.window
         unfoldInLandscape(window, host: hosted.host)

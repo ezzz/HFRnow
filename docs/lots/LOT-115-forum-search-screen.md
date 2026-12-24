@@ -44,7 +44,7 @@ Blank text; banned word inside another word (`penguin`, as legacy and LOT-046); 
 
 ## Intentional differences from legacy
 
-- A new query clears the previous rows and pager at once (legacy cleared them only on failure, `ForumSearchView.swift:95-98`).
+- A new query keeps the previous rows while it runs and when it is stopped, and drops them when it fails, as legacy (`ForumSearchView.swift:78-99`, #2037).
 - A failed page keeps its rows (`ContentLoader`); legacy cleared them on any failure.
 - No haptic. The glass banner, its « Annuler » and the pager's glass are legacy's (#1953, #545).
 - The reviewer-account rule hides the Apple *category* only; hiding the entry point itself (research note P450-510 #3) is not in the issue's scope and stays open.

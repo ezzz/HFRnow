@@ -231,7 +231,8 @@ struct RegularWidthListStyleTests {
         var rows = 0
     }
 
-    /// The colours of the content list's last two cells (the selected row, then the other one), sampled after a layout pass.
+    /// The colours of the content list's last two cells (the selected row, then the other one), sampled after a layout pass in the
+    /// middle of the trailing margin: the open topic's accent is a rounded rectangle inside its cell (#2036), so a corner shows the card.
     private func lastTwoRowColours(in window: UIWindow) -> RowColours {
         window.layoutIfNeeded()
         let cells = contentList(in: window)?.visibleCells.sorted { $0.frame.minY < $1.frame.minY } ?? []
@@ -239,8 +240,8 @@ struct RegularWidthListStyleTests {
         let selected = cells[cells.count - 2].convert(cells[cells.count - 2].bounds, to: nil)
         let other = cells[cells.count - 1].convert(cells[cells.count - 1].bounds, to: nil)
         return RowColours(
-            selected: colour(of: window, at: CGPoint(x: selected.maxX - 3, y: selected.maxY - 3)),
-            other: colour(of: window, at: CGPoint(x: other.maxX - 3, y: other.maxY - 3)),
+            selected: colour(of: window, at: CGPoint(x: selected.maxX - 6, y: selected.midY)),
+            other: colour(of: window, at: CGPoint(x: other.maxX - 6, y: other.midY)),
             rows: cells.count
         )
     }
