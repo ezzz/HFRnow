@@ -50,7 +50,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Navigation and Plus](#navigation-and-plus) | 25 | 19 | 6 | 0 | 0 |
 | [Accounts](#accounts) | 12 | 9 | 3 | 0 | 0 |
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 21 | 3 | 0 | 0 |
-| [Lists](#lists) | 38 | 32 | 3 | 3 | 0 |
+| [Lists](#lists) | 38 | 33 | 3 | 2 | 0 |
 | [Forum search](#forum-search) | 13 | 10 | 3 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
 | [Reader](#reader) | 66 | 39 | 20 | 5 | 2 |
@@ -59,7 +59,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Composer](#composer) | 59 | 37 | 19 | 3 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 19 | 3 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 36 | 4 | 1 | 0 |
-| **Total** | **333** | **252** | **66** | **13** | **2** |
+| **Total** | **333** | **253** | **66** | **12** | **2** |
 
 ### Issues opened by this gate
 
@@ -80,7 +80,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1711](https://github.com/ezzz/HFRnow/issues/1711) Topic rows: an opened row reads as visited, Favoris rows bold until opened | LP-073 | needs decision |
 | [#1712](https://github.com/ezzz/HFRnow/issues/1712) Launch: Favoris then the MP list loaded in the background | LP-011 | decided (as legacy), ported |
 | [#1713](https://github.com/ezzz/HFRnow/issues/1713) Themes: stored love and super-favourite colours | LP-337 | done (PR #2019) |
-| [#1715](https://github.com/ezzz/HFRnow/issues/1715) Lists: a read topic opens at its last post (legacy `TopicOpenPolicy`) | LP-072 | blocked (capture) |
+| [#1715](https://github.com/ezzz/HFRnow/issues/1715) Lists: a read topic opens at its last post (legacy `TopicOpenPolicy`) | LP-072 | decided (as legacy), ported |
 | [#1716](https://github.com/ezzz/HFRnow/issues/1716) Forum search: result row with « Dernier message correspondant » and « N pages » | LP-109 | done (PR #2009) |
 | [#1717](https://github.com/ezzz/HFRnow/issues/1717) MP storage: an unreadable storage message turns the storage off with legacy's warning | LP-329 | ready |
 | [#1718](https://github.com/ezzz/HFRnow/issues/1718) Account menu: each account's avatar in the menu rows | LP-029 | ready |
@@ -248,7 +248,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-069 | Topic row rendering: title 14.3 semibold/regular, sticky pin, lock, poll mark ≣, unread-pages capsule, footer « ⚑ cur / max » or « N pages », « author - date » | Common.swift:3602-3666; MainWindow.swift:462-504, 727-737; Favorites.swift:1102-1131 | GAP-026, UXD-07 | Navigation/LegacyTopicRowView.swift, TopicRowCues, TopicRowInfoLine | ported | TopicRowInfoLineTests.swift: "Leading: ⚑ lue / total when flagged…", "Trailing: the last poster…"; TopicRowCuesTests.swift: "Unread pages…", "Footer: ⚑ cur / max…"; pin/lock in #962 |
 | LP-070 | Flag-coloured row tint (yellow/blue/red) in category lists; super-favourite orange tint in Favoris | MainWindow.swift:477-494; Favorites.swift:1134-1138; Common.swift:3677-3684 | GAP-027, GAP-033 | TopicListView.rowTint, RowTint | ported | TopicRowCuesTests.swift: "Accent per flag; the super favourite wins…", "Favoris tints only the super favourite, as legacy…" |
 | LP-071 | Selected row highlight in iPad split (solid accent, white text) | Common.swift:3669-3676, 3372-3392 | GAP-1347 | listLookRow(isSelected:) | intentional difference | Accent at 20/30 %, normal text colours, state pill kept (GAP-1347 UX change) |
-| LP-072 | Row tap opens topic by TopicOpenPolicy (flag URL; « read at load » rows and non-Tous filters → last post; favoritesOnly viewed → last post) | Common.swift:2674-2750, 3466-3488 | — | ReaderTarget(opening:) (flagPath ?? path) | missing | `ReaderTargetTests/aFlaggedRowOpensAtItsFlag`, `anUnflaggedRowOpensItsOwnLink` cover the flag rule; legacy's « last post » branches (`isViewedFromForumAtLoad`, a non-Tous filter without flag link, a viewed favourite in « Favoris uniquement ») are not ported and no GAP row records it. Opened: #1715 (blocked by a capture: *pending capture* whether HFR's row link already lands on the last post) |
+| LP-072 | Row tap opens topic by TopicOpenPolicy (flag URL; « read at load » rows and non-Tous filters → last post; favoritesOnly viewed → last post) | Common.swift:2674-2750, 3466-3488 | — | TopicOpenPolicy, NavigationModel.selectedTopic | ported | TopicOpenPolicyTests, one test per branch: aForumRowReadWhenLoadedOpensAtItsLastPostEvenWithAFlag, anUnreadForumRowWithoutFlagLinkOpensAtItsLastPostUnderAFilter, aFavouritesOnlyRowOpensAtItsFlagUntilItIsOpenedOrMarkedRead, aFavouritesOnlyRowReopensAtItsLastPost… (#1715, ported as legacy has it, no capture: operator, 2026-12-24) |
 | LP-073 | Opened row turns « visited » (regular title) at once; Favoris rows bold until opened | Favorites.swift:1091-1094, 1129, 1181-1188; MainWindow.swift:520-527, 745-751; ForumSearchView.swift:235-242 | — | LegacyTopicRowView (weight from readState only) | missing | Favoris and Drapeaux rows are `readState == .unknown` (LOT-024), never bold; no local visited mark. LOT-024 D1 and LOT-125 defer a read state; no GAP row. Opened: #1711 (needs decision); related #1685 |
 | LP-074 | Row context menu quick actions: Première page, Dernière page, Dernière réponse, Page numéro…, Copier le lien | Common.swift:3557-3600, 3692-3698, 2587-2650 | GAP-028 | Navigation/TopicRowMenu.swift, TopicQuickActions | ported | TopicQuickActionsTests.swift: premierePageOpensPageOneAtItsTop, dernierePageOpensTheLastPageLinkAtItsTop, derniereReponseOpensTheLastPostLinkAtTheLastMessage, derniereReponseOfTheFlagsListOpensTheLastPageAtTheLastMessage, copierLeLienGivesTheFirstPageAsAnAbsoluteForumLink; unavailable entries hidden (#1162) |
 | LP-075 | « Page numéro… » sheet (field, first/last, -10/-1/+1/+10, Valider) from row menu | Common.swift:3092-3220, 3531-3554, 3724-3731 | GAP-028 | TopicPagePrompt (ReaderPageSheet) | ported | The reader's sheet, opened on the row's suggested page (#949); « Valider » only offers a page the topic has. Quick-button fill: system bordered, not `.systemGray3`. PageEntryRuleTests, TopicPagePromptTests, TopicQuickActionsTests.swift: pageNumeroAcceptsOnlyTheTopicsPages |
