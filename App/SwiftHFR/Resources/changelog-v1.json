@@ -440,11 +440,6 @@
   "summary": "Réponse : le sélecteur de smileys montre les sections « Smileys de base », « Smileys du forum » (favoris du compte HFR, lus dans le formulaire), « Favoris de l’app » ; la recherche est le champ de recherche du système en haut ; un appui long sur n’importe quel smiley propose « Ajouter aux favoris » / « Retirer des favoris » (le legacy ne l’offrait que depuis la fiche d’un smiley)."
  },
  {
-  "id": 607,
-  "section": "UX",
-  "summary": "Lecteur : un appui long sur un lien propose Ouvrir, Copier le lien, Ouvrir dans Safari et, pour tout lien qui n'est ni un sujet, ni un MP, ni un profil du forum, Ouvrir dans l'app (ou dans YouTube, Vimeo, Streamable), sans aperçu : rien n'est chargé ; le legacy affichait le menu de WebKit avec aperçu de la destination (menu propre aux seuls liens d'image, repris dans #615)."
- },
- {
   "id": 622,
   "section": "T",
   "summary": "Le choix d'icône n'est enregistré qu'après acceptation par le système : un changement refusé ne laisse plus la clé icon en désaccord avec l'icône affichée, et l'option sélectionnée suit l'icône réellement affichée."
@@ -468,11 +463,6 @@
   "id": 690,
   "section": "T",
   "summary": "Pages de sujet en cache : supprimées après 1 jour et au-delà de 20 Mo, au lieu de 7 jours et 50 Mo dans le legacy."
- },
- {
-  "id": 705,
-  "section": "UX",
-  "summary": "Lecteur : un appui long sur un lien d'image propose aussi Ouvrir l'image (visionneuse) et Enregistrer dans Photos, comme le legacy, sans cookie de session."
  },
  {
   "id": 718,
