@@ -285,8 +285,8 @@ extension TopicRowActionsTests {
         #expect(TopicFlagActions.reason(for: .rejected(message: nil)) == "Le forum a refusé l’action.")
     }
 
-    /// #1056: « Reconnectez-vous » only when HFR proved the session logged out; an unconfirmed check says which check failed
-    /// and offers to try again. Every case says nothing left.
+    /// #1056, #1951: « Ajoute de nouveau ton compte » only when HFR proved the session logged out; an unconfirmed check says
+    /// which check failed and offers to try again. Every case says nothing left.
     @Test func theSessionMessagesTellAnExpiredSessionFromAnUnconfirmedCheck() {
         let expired: [SessionHealth] = [.expired(.noIdentityCookie), .expired(.credentialsRefused)]
         let unconfirmed: [SessionHealth] = [
@@ -295,9 +295,9 @@ extension TopicRowActionsTests {
         for health in expired + unconfirmed {
             #expect(TopicFlagActions.session(health).contains("rien n’a été envoyé"), "\(health)")
         }
-        for health in expired { #expect(TopicFlagActions.session(health).contains("Reconnecte-toi"), "\(health)") }
+        for health in expired { #expect(TopicFlagActions.session(health).contains("Ajoute de nouveau ton compte"), "\(health)") }
         for health in unconfirmed {
-            #expect(!TopicFlagActions.session(health).contains("Reconnecte"), "\(health)")
+            #expect(!TopicFlagActions.session(health).contains("Ajoute de nouveau"), "\(health)")
             #expect(TopicFlagActions.session(health).contains("Réessaie"), "\(health)")
         }
         // Each case reads differently, so a screenshot from a device names the check that failed.
