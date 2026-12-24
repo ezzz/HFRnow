@@ -3,8 +3,8 @@ import UIKit
 
 // Port of HFRswift/Swift/MainWindow.swift (TabBarReselectionObserver, `:2597-2790`; `tabBarReselectionObserver`, `:2444-2451`;
 // `handleUIKitTabReselection`, `:2453-2494`; `handleUIKitTabSelection`, `:1613-1625`) @ 87fe0d1c (GAP-007, UXD-04, #426).
-// Differences: iOS 27 only (the `shouldSelectTab` delegate); no notification, the tapped index goes to a closure; SwiftUI's own
-// delegate is kept and forwarded to.
+// Differences: no notification, the tapped index goes to a closure; SwiftUI's own delegate is kept and forwarded to. As legacy, the
+// tab delegate calls on iOS 27 and the view controller ones on iOS 26 (`ViewControllerCoordinator`, #1740).
 /// Tells when the tab the tab bar already shows is tapped again: SwiftUI's `TabView` does not call its selection binding for it, so
 /// this finds the `UITabBarController` behind the tab bar and listens as its delegate, keeping the delegate SwiftUI installed and
 /// forwarding to it, so SwiftUI's own selection handling still runs. Put it in the `TabView`'s background.
@@ -14,7 +14,13 @@ struct TabBarReselectionObserver: UIViewControllerRepresentable {
     /// Called with the index of the tab UIKit selected, after SwiftUI's delegate has seen it (legacy `onSelect`: the model follows).
     var onSelect: @MainActor (Int) -> Void = { _ in }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onReselect: onReselect, onSelect: onSelect) }
+    func makeCoordinator() -> Coordinator {
+        if #available(iOS 27, *) {
+            Coordinator(onReselect: onReselect, onSelect: onSelect)
+        } else {
+            ViewControllerCoordinator(onReselect: onReselect, onSelect: onSelect)
+        }
+    }
 
     func makeUIViewController(context: Context) -> HostController {
         let host = HostController()
@@ -49,7 +55,7 @@ struct TabBarReselectionObserver: UIViewControllerRepresentable {
     /// Not main-actor isolated as a type: `responds(to:)` and `forwardingTarget(for:)` are `NSObject` overrides, nonisolated by
     /// declaration, and read `previousDelegate`. The delegate methods and everything that touches UIKit state are `@MainActor`
     /// one by one (UIKit sends them on the main thread); the two lookups only read the weak reference (#1364).
-    nonisolated final class Coordinator: NSObject, UITabBarControllerDelegate {
+    nonisolated class Coordinator: NSObject, UITabBarControllerDelegate {
         var onReselect: @MainActor (Int) -> Void
         var onSelect: @MainActor (Int) -> Void
         private weak var tabBarController: UITabBarController?
@@ -104,6 +110,33 @@ struct TabBarReselectionObserver: UIViewControllerRepresentable {
                 if let found = tabBarController(in: child) { return found }
             }
             return root.presentedViewController.flatMap { tabBarController(in: $0) }
+        }
+    }
+
+    /// The same on iOS 26, where SwiftUI's `TabView` gives the tab bar controller view controllers and no `tabs`: UIKit then asks its
+    /// delegate about the view controller, never about a tab, so `Coordinator` alone heard nothing and a re-selection did nothing
+    /// (#1740). Legacy has both paths too (`shouldSelect` and `didSelect`, `MainWindow.swift:2705-2747` @ 87fe0d1c). A type of its own,
+    /// so an iOS 27 delegate answers exactly the calls it did.
+    ///
+    /// The selectors are written out: a subclass's method does not take its Objective-C name from the superclass's protocol.
+    nonisolated final class ViewControllerCoordinator: Coordinator {
+        @MainActor @objc(tabBarController:shouldSelectViewController:)
+        func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
+            let allowed = previousDelegate?.tabBarController?(tabBarController, shouldSelect: viewController) ?? true
+            if allowed, let tapped = Self.index(of: viewController, in: tabBarController), tapped == tabBarController.selectedIndex {
+                onReselect(tapped)
+            }
+            return allowed
+        }
+
+        @MainActor @objc(tabBarController:didSelectViewController:)
+        func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+            previousDelegate?.tabBarController?(tabBarController, didSelect: viewController)
+            if let index = Self.index(of: viewController, in: tabBarController) { onSelect(index) }
+        }
+
+        @MainActor private static func index(of viewController: UIViewController, in tabBarController: UITabBarController) -> Int? {
+            tabBarController.viewControllers?.firstIndex { $0 === viewController }
         }
     }
 }
