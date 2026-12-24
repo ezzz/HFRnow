@@ -124,6 +124,16 @@ public struct NotificationLedger: Sendable, Hashable, Codable {
         return self != before
     }
 
+    /// Forgets the unread conversations, not the count: the next set recorded is a baseline, no news. For an MP announced from the
+    /// count alone, whose conversation is unknown (#2054). Returns false when none was recorded.
+    @discardableResult
+    public mutating func forgetThreads() -> Bool {
+        guard unreadThreads != nil || unreadThreadMarks != nil else { return false }
+        unreadThreads = nil
+        unreadThreadMarks = nil
+        return true
+    }
+
     /// Records a check at `date`, whatever it found. Returns false
     /// when that date is already the last check.
     @discardableResult

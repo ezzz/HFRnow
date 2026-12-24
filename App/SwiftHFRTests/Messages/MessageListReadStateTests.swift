@@ -137,7 +137,7 @@ struct MessageListReadStateTests {
         count.record(badge, ticket: count.ticket())
         let model = MessageListModel(
             source: source, isLoggedIn: { true }, privateMessageCount: count, ledgerSeen: { recorder.add($0) },
-            ledgerThread: { recorder.add(thread: $0, mark: $1) }
+            ledgerThread: { recorder.add(thread: $0, mark: $1) }, threadActions: scriptedThreadActions()
         )
         return (model, count)
     }
@@ -193,7 +193,7 @@ struct MessageListReadStateTests {
         #expect(recorder.summaries.filter { $0.unreadThreads?.contains(10) == true }.count == 1)
     }
 
-    /// The twin for "Marquer comme non lu": the reload after HFR's confirmation applies nothing, the row stays unread.
+    /// The twin for « Marquer non lu »: a reload that applies nothing leaves the row unread.
     @Test func aCancelledReloadKeepsTheMarkedUnreadConversation() async throws {
         let source = FakePrivateMessages()
         let read = messageThread(7)
@@ -202,17 +202,16 @@ struct MessageListReadStateTests {
         let (model, count) = counted(source, badge: 0, recorder: recorder)
         await model.onAppear()
         #expect(!model.isUnread(read))
-        let reader = TopicReaderModel(
-            target: ReaderTarget(source: .topic(TopicID(category: .privateMessages, topic: 7))), title: "", source: FakeTopicPages()
-        )
-        await whileTheReloadIsStopped(model, source) {
-            await model.markUnreadEnded(read, in: reader, .done("Le message a été marqué comme non lu avec succès"))
-        }
+        await model.markUnread(read)
+        await whileTheReloadIsStopped(model, source) { await model.refresh() }
         #expect(model.isUnread(read))
         #expect(count.latest == 1)
         // The member's own mark unread reaches the ledger as that conversation alone (#1006), not as the stale page's set.
         #expect(recorder.summaries.allSatisfy { $0.unreadThreads?.contains(7) != true })
         #expect(recorder.marks == [7])
+        // Seen again to its last page, it is read again; a load from after the mark says what HFR holds.
+        model.markOpened(read, page: 1, of: 1)
+        #expect(!model.isUnread(read) && count.latest == 0)
     }
 
     @Test func aRowWithoutAThreadLinkStaysUnread() async throws {

@@ -215,13 +215,13 @@ struct TopicListRowsHostedTests {
             window.rootViewController = nil
         }
         func shows(_ now: Date) -> Bool {
-            let age = MessageRowInfoLine.age(of: posted, now: now)
+            let age = TopicRowInfoLine.dateLabel(posted, now: now)
             return Self.labels(in: window).contains { $0.contains("user2 - \(age)") }
         }
         let deadline = ContinuousClock.now + .seconds(30)
         while ContinuousClock.now < deadline, !shows(first) { await Self.settle(frames: 1) }
         #expect(shows(first), "\(Self.labels(in: window))")
-        // Three hours later the same page loads again: « 5 min » becomes « 3 h ».
+        // Three hours later the same page loads again: « il y a 5 min » becomes « il y a 3 h ».
         let later = first.addingTimeInterval(3 * 3600)
         model.loader.clock = { later }
         await model.refresh()

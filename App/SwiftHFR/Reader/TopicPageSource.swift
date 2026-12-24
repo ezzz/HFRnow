@@ -104,7 +104,6 @@ struct LiveTopicPageSource: TopicPageSource {
                 answerURL: metadata.answerFormURL,
                 pageURL: ReaderTarget.forumURL(pageURL.absoluteString),
                 poll: parsed.poll,
-                markUnreadURL: metadata.markUnreadURL,
                 servedLoggedIn: !(metadata.searchFormFields?["hash_check"] ?? "").isEmpty,
                 pagerMaxPage: metadata.maxPage
             )

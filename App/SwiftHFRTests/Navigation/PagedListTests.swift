@@ -2,7 +2,7 @@
 import Testing
 
 /// The paging rules both row lists share (#1543), pinned once on a fake conformer: the topic list and the Messages list keep
-/// only what their own load adds (`TopicListPagerTests`, `MessageListModelTests` pin them on the real models).
+/// only what their own load adds (`TopicListPagerTests` pins them on the real model).
 @MainActor
 struct PagedListTests {
     /// Records the loads the shared moves ask for.

@@ -6,7 +6,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1158: VoiceOver hears « Conversation de groupe » on a group row, through the real row (combined element, icon hidden).
+/// #1158: VoiceOver hears that a row is a group, through the real row (combined element, icon hidden): « Interlocuteurs multiples » in
+/// its text, or « Conversation de groupe » when the flag takes that place (#2054).
 @MainActor
 @Suite(.serialized)
 struct MessageRowGroupHostedTests {
@@ -17,14 +18,14 @@ struct MessageRowGroupHostedTests {
         return try PrivateMessageListParser.parse(try #require(String(data: body, encoding: .utf8)), pageURL: Self.listURL).threads
     }
 
-    /// The accessibility values of every element of the hosted row whose label holds the row's title.
-    private func values(of thread: PrivateMessageThread) async throws -> [String] {
+    /// The label and the value of every element of the hosted row whose label holds the row's title.
+    private func spoken(of thread: PrivateMessageThread, flagLabel: String? = nil) async throws -> [String] {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 400)
-        let list = List { MessageRowView(thread: thread, isUnread: false) }.listStyle(.plain)
+        let list = List { MessageRowView(thread: thread, isUnread: false, flagLabel: flagLabel) }.listStyle(.plain)
         window.rootViewController = UIHostingController(rootView: list)
         window.isHidden = false
         defer { window.isHidden = true }
@@ -36,7 +37,7 @@ struct MessageRowGroupHostedTests {
             return !found.isEmpty
         }
         try #require(!found.isEmpty, "the row is not in the accessibility tree")
-        return found.map { $0.accessibilityValue ?? "" }
+        return found.map { "\($0.accessibilityLabel ?? "") | \($0.accessibilityValue ?? "")" }
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -44,7 +45,10 @@ struct MessageRowGroupHostedTests {
         let threads = try rows()
         let group = try #require(threads.first { $0.isGroup })
         let single = try #require(threads.first { !$0.isGroup })
-        #expect(try await values(of: group).contains("Conversation de groupe"))
-        #expect(try await !values(of: single).contains("Conversation de groupe"))
+        let plain = try await spoken(of: group), flagged = try await spoken(of: group, flagLabel: "⚑ 2 / 3")
+        let alone = try await spoken(of: single)
+        #expect(plain.contains { $0.contains("Interlocuteurs multiples") } && !plain.contains { $0.contains("Conversation de groupe") })
+        #expect(flagged.contains { $0.contains("Page 2 sur 3") && $0.contains("Conversation de groupe") }, "\(flagged)")
+        #expect(!alone.contains { $0.contains("Interlocuteurs multiples") || $0.contains("Conversation de groupe") })
     }
 }

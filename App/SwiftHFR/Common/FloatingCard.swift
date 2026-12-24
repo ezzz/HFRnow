@@ -41,25 +41,3 @@ extension View {
     /// @ 87fe0d1c, #545). Goes on the sheet's content.
     func glassSheetBackground() -> some View { presentationBackground(.thinMaterial) }
 }
-
-/// HFR's confirmation of a write (a new topic, a private message, a reply), on a floating card above the content, with a close button.
-struct ConfirmationBanner: View {
-    let text: String
-    var surface: FloatingCard.Surface = .material
-    let close: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
-            Text(text).scaledFont(.subheadline)
-            Spacer()
-            Button(action: close) {
-                Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect) // 44 pt target
-            }
-            .accessibilityLabel("Masquer")
-        }
-        .padding(12)
-        .floatingCard(surface)
-        .padding(.horizontal)
-    }
-}

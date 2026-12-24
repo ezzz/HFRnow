@@ -34,6 +34,18 @@ import Testing
         #expect(ledger.diff(summary: reply).newThreads == [7])
     }
 
+    /// #2054: an MP announced from the count alone; the next list read is a baseline, the count stays.
+    @Test func forgettingTheConversationsKeepsTheCountAndMakesTheNextSetABaseline() {
+        var ledger = Self.ledger([1], marks: [Self.mark(1, replies: 0, at: 1)])
+        ledger.record(NotificationSummary(unreadPrivateMessages: 2))
+        let forgotten = ledger.forgetThreads()
+        #expect(forgotten)
+        #expect(ledger.unreadThreads == nil && ledger.unreadThreadMarks == nil && ledger.unreadPrivateMessages == 2)
+        #expect(ledger.diff(summary: NotificationSummary(unreadThreads: [1, 2])).newThreads.isEmpty)
+        let again = ledger.forgetThreads()
+        #expect(!again)
+    }
+
     @Test func markingOneConversationUnreadAddsItAloneWithoutNews() {
         var ledger = Self.ledger([2], marks: [Self.mark(2, replies: 1, at: 1)])
         let mark = Self.mark(9, replies: 4, at: 3)

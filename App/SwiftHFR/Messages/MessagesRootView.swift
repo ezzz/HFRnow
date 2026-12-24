@@ -20,8 +20,8 @@ struct MessagesRootView: View {
         }
         // A landscape Pro Max reads full width, as legacy's stack (#431).
         .modifier(TabSplitWidth())
-        // A conversation selected by the model (a notification's) is shown on a compact width too, as a tap would; one it
-        // closed (marked unread, LOT-127) goes back to the list, as legacy pops.
+        // A conversation selected by the model is shown on a compact width too, as a tap would; one it closed (deleted, or the list
+        // a notification opens) goes back to the list.
         .onChange(of: model.selected) { _, selected in
             column = selected == nil ? .sidebar : .detail
         }
@@ -56,11 +56,8 @@ struct MessageReaderColumn: View {
             // Its own stack, for the readers a followed link pushes (LOT-137); a new conversation is a new root with nothing above it.
             let column = model.readerSlot.columnID(for: thread.id)
             ReaderColumnStack(id: column, model: readerModel, services: reader, composer: composer) {
-                TopicReaderView(
-                    model: readerModel, services: reader, composer: composer, linksPushOnColumn: true,
-                    onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) }
-                )
-                .hideListColumnToolbarItem()
+                TopicReaderView(model: readerModel, services: reader, composer: composer, linksPushOnColumn: true)
+                    .hideListColumnToolbarItem()
             }
                 // Shown read only once the conversation's last page was fetched: a failed or abandoned load, or an earlier page
                 // with newer messages unseen, leaves the row unread.

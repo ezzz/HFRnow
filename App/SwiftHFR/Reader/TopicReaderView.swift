@@ -19,8 +19,6 @@ struct TopicReaderView: View {
     var composer: ComposerServices?
     /// The root of a `ReaderColumnStack`, which pushes the readers of its links itself (#2017).
     var linksPushOnColumn = false
-    /// Told how "Marquer comme non lu" ended (LOT-127): the conversation's list; nil when no list hosts this reader.
-    var onMarkUnread: MarkUnreadHost?
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
@@ -93,7 +91,6 @@ struct TopicReaderView: View {
         .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search, open: openSearch))
         .modifier(ReaderPollFlow(model: model, composer: composer))
         .modifier(ReaderPostFilterAlert(filter: model.postFilter))
-        .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
         .toolbar {
             ReaderTitleToolbar(
                 depth: model.depth, title: model.title,

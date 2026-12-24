@@ -12,6 +12,6 @@ enum ListRowMetrics {
     static let infoStyle = Font.TextStyle.footnote
     /// Vertical space between the lines (`Common.swift:3610`).
     static let lineSpacing: CGFloat = 4
-    /// Side of a conversation's avatar, before Dynamic Type and the type scale.
-    static let avatarSize: CGFloat = 40
+    /// Side of a conversation's avatar, before Dynamic Type and the type scale (`MPListView.swift:883`).
+    static let avatarSize: CGFloat = 34
 }

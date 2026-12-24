@@ -1,12 +1,11 @@
 import Foundation
-import HFRClient
 import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// LOT-140: the background check, from the forum to the notifications and the badge (spec "Check"). As legacy, there is no
-/// interval or « Notifications » setting since #1903.
+/// LOT-140: the background check, from the forum to the notification and the badge (spec "Check"). As legacy, one general
+/// notification (#2054), no interval and no « Notifications » setting (#1903).
 struct MPBackgroundCheckTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
     private static let account = Account(pseudo: "fakeuser", isMain: true)
@@ -51,7 +50,7 @@ struct MPBackgroundCheckTests {
             MPForumReading(count: 2, page: mpPage(unread: [11, 10]))
         ], settings: settings)
         #expect(await run(ready, times: 2) == [.checked(notifications: 0), .checked(notifications: 1)])
-        #expect(await ready.delivery.delivered.map(\.topic) == [11])
+        #expect(await ready.delivery.announcements == 1)
     }
 
     @Test("No stored account, or a store that cannot be read: nothing is read")
@@ -89,17 +88,17 @@ struct MPBackgroundCheckTests {
         _ = await ready.check.run(now: Self.start)
         let before = await ready.ledger.ledger(for: "fakeuser")
         #expect(await ready.check.run(now: Self.start.addingTimeInterval(1800)) == .noInformation)
-        #expect(await ready.delivery.delivered.isEmpty)
+        #expect(await ready.delivery.announcements == 0)
         #expect(await ready.delivery.badges == [2])
         let after = await ready.ledger.ledger(for: "fakeuser")
         #expect(after.unreadThreads == before.unreadThreads)
         #expect(after.unreadPrivateMessages == before.unreadPrivateMessages)
         // The baseline kept: the conversation that becomes unread afterwards is news.
         #expect(await ready.check.run(now: Self.start.addingTimeInterval(3600)) == .checked(notifications: 1))
-        #expect(await ready.delivery.delivered.map(\.topic) == [2])
+        #expect(await ready.delivery.announcements == 1)
     }
 
-    @Test("The first check is silent; a conversation that becomes unread is notified once; no change gives nothing")
+    @Test("The first check is silent; a conversation that becomes unread is announced once; no change gives nothing")
     func newsOnce() async {
         let ready = ready([
             MPForumReading(count: 1, page: mpPage(unread: [10], read: [11])),
@@ -107,9 +106,7 @@ struct MPBackgroundCheckTests {
             MPForumReading(count: 2, page: mpPage(unread: [11, 10]))
         ])
         #expect(await run(ready, times: 3) == [.checked(notifications: 0), .checked(notifications: 1), .checked(notifications: 0)])
-        #expect(await ready.delivery.delivered == [
-            MPNotificationContent(identifier: "mp-11", threadIdentifier: "mp-11", title: "pseudo11", body: "Sujet 11", topic: 11)
-        ])
+        #expect(await ready.delivery.announcements == 1)
         #expect(await ready.delivery.badges == [1, 2, 2])
     }
 
@@ -122,7 +119,7 @@ struct MPBackgroundCheckTests {
         #expect(await ready.delivery.badges == [0])
     }
 
-    @Test("The list could not be read: the count is recorded; a rise from a recorded count shows the legacy text, opening the list")
+    @Test("The list could not be read: the count is recorded; a rise from a recorded count is announced")
     func listUnreadable() async {
         let ready = ready([
             MPForumReading(count: 1, page: nil),
@@ -131,9 +128,7 @@ struct MPBackgroundCheckTests {
         ])
         // First check: no count recorded before, silent (as the thread baseline).
         #expect(await run(ready, times: 3) == [.checked(notifications: 0), .checked(notifications: 0), .checked(notifications: 1)])
-        let shown = await ready.delivery.delivered
-        #expect(shown.map(\.body) == [MPBackgroundCheck.legacyText])
-        #expect(shown.map(\.topic) == [nil])
+        #expect(await ready.delivery.announcements == 1)
         #expect(await ready.ledger.ledger(for: "fakeuser").unreadPrivateMessages == 3)
     }
 
@@ -143,7 +138,7 @@ struct MPBackgroundCheckTests {
         _ = await ready.check.run(now: Self.start)
         await MPNotificationLedger.recordSeen(NotificationSummary(unreadPrivateMessages: 3), account: "fakeuser", store: ready.ledger)
         #expect(await ready.check.run(now: Self.start.addingTimeInterval(1800)) == .checked(notifications: 0))
-        #expect(await ready.delivery.delivered.isEmpty)
+        #expect(await ready.delivery.announcements == 0)
     }
 
     @Test("A conversation the app showed unread on page 1 is not notified by the next check")
@@ -155,7 +150,7 @@ struct MPBackgroundCheckTests {
         let seen = MPNotificationLedger.seenSummary(of: mpPage(unread: [5]))
         await MPNotificationLedger.recordSeen(seen, account: "fakeuser", store: ready.ledger)
         #expect(await ready.check.run(now: Self.start.addingTimeInterval(1800)) == .checked(notifications: 0))
-        #expect(await ready.delivery.delivered.isEmpty)
+        #expect(await ready.delivery.announcements == 0)
     }
 
     /// An MP list page 1 whose conversation 5 is unread with `replies` replies, last posted `minutes` after `start` (#571).
@@ -166,25 +161,18 @@ struct MPBackgroundCheckTests {
         return PrivateMessageListPage(threads: [thread])
     }
 
-    @Test("A reply in an already-unread conversation is notified once; one the app showed is not (#571)")
+    /// Legacy's count does not move for it (`MPBackgroundService.swift:99` @ 87fe0d1c): the MP was announced already (#2054).
+    @Test("A reply in a conversation still unread is not announced again; once read, its next reply is")
     func replyInAnUnreadConversation() async {
         let ready = ready([
+            MPForumReading(count: 0, page: mpPage(unread: [], read: [5])),
             MPForumReading(count: 1, page: Self.unreadPage(replies: 0, minutes: 1)),
             MPForumReading(count: 1, page: Self.unreadPage(replies: 1, minutes: 2)),
-            MPForumReading(count: 1, page: Self.unreadPage(replies: 1, minutes: 2)),
-            MPForumReading(count: 1, page: Self.unreadPage(replies: 2, minutes: 3))
+            MPForumReading(count: 0, page: mpPage(unread: [], read: [5])),
+            MPForumReading(count: 1, page: Self.unreadPage(replies: 2, minutes: 90))
         ])
-        #expect(await run(ready, times: 1) == [.checked(notifications: 0)])
-        // The second check sees the reply (R336 → R337).
-        #expect(await ready.check.run(now: Self.start.addingTimeInterval(1800)) == .checked(notifications: 1))
-        // Nothing moved since: no second notification.
-        #expect(await ready.check.run(now: Self.start.addingTimeInterval(3600)) == .checked(notifications: 0))
-        // The member saw the next reply in the list before the check: the foreground record is the baseline.
-        await MPNotificationLedger.recordSeen(
-            MPNotificationLedger.seenSummary(of: Self.unreadPage(replies: 2, minutes: 3)), account: "fakeuser", store: ready.ledger
-        )
-        #expect(await ready.check.run(now: Self.start.addingTimeInterval(5400)) == .checked(notifications: 0))
-        #expect(await ready.delivery.delivered.count == 1)
+        #expect(await run(ready, times: 5) == [0, 1, 0, 0, 1].map(MPCheckOutcome.checked(notifications:)))
+        #expect(await ready.delivery.announcements == 2)
     }
 
     @Test("The list was read and no conversation became unread: nothing, even when the count rose (review r3 #1)")
@@ -194,30 +182,41 @@ struct MPBackgroundCheckTests {
             MPForumReading(count: 2, page: mpPage(unread: [10]))
         ])
         #expect(await run(ready, times: 2) == [.checked(notifications: 0), .checked(notifications: 0)])
-        #expect(await ready.delivery.delivered.isEmpty)
+        #expect(await ready.delivery.announcements == 0)
     }
 
-    @Test("A conversation's notification withdraws the legacy text an earlier run sent while the list was unreadable")
-    func conversationReplacesTheLegacyText() async {
+    @Test("An MP announced from the count, the list unreadable, is not announced again once the list is read (#2054)")
+    func anMPAnnouncedFromTheCountIsNotRepeated() async {
         let ready = ready([
             MPForumReading(count: 0, page: mpPage(unread: [])),
             MPForumReading(count: 1, page: nil),
-            MPForumReading(count: 1, page: mpPage(unread: [10]))
+            MPForumReading(count: 1, page: nil),
+            MPForumReading(count: 1, page: mpPage(unread: [10])),
+            MPForumReading(count: 1, page: mpPage(unread: [10])),
+            MPForumReading(count: 2, page: mpPage(unread: [11, 10]))
         ])
-        #expect(await run(ready, times: 3) == [.checked(notifications: 0), .checked(notifications: 1), .checked(notifications: 1)])
-        #expect(await ready.delivery.delivered.map(\.identifier) == ["mp-legacy", "mp-10"])
-        #expect(await ready.delivery.withdrawn == ["mp-legacy"])
+        #expect(await run(ready, times: 6) == [0, 1, 0, 0, 0, 1].map(MPCheckOutcome.checked(notifications:)))
+        #expect(await ready.delivery.announcements == 2)
     }
 
-    @Test("More than five conversations with news collapse into one summary that opens the list")
+    @Test("A new MP that comes with the first list read after an announcement from the count is announced")
+    func aNewMPAfterAnAnnouncementFromTheCount() async {
+        let ready = ready([
+            MPForumReading(count: 0, page: mpPage(unread: [])),
+            MPForumReading(count: 1, page: nil),
+            MPForumReading(count: 2, page: mpPage(unread: [11, 10])),
+            MPForumReading(count: 2, page: mpPage(unread: [11, 10]))
+        ])
+        #expect(await run(ready, times: 4) == [0, 1, 1, 0].map(MPCheckOutcome.checked(notifications:)))
+    }
+
+    @Test("Several new MPs at once give one notification, legacy's")
     func burst() async {
         let ready = ready([
             MPForumReading(count: 0, page: mpPage(unread: [])),
             MPForumReading(count: 6, page: mpPage(unread: [1, 2, 3, 4, 5, 6]))
         ])
-        _ = await run(ready, times: 2)
-        let shown = await ready.delivery.delivered
-        #expect(shown.map(\.identifier) == ["mp-summary"])
-        #expect(shown.map(\.body) == ["6 nouveaux messages privés"])
+        #expect(await run(ready, times: 2) == [.checked(notifications: 0), .checked(notifications: 1)])
+        #expect(await ready.delivery.announcements == 1)
     }
 }

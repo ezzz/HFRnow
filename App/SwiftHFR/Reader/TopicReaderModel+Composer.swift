@@ -28,9 +28,6 @@ extension TopicReaderModel {
 
     /// How that button looks: a vote waits or only results; nil when it is not offered.
     var pollButtonStyle: PollButtonStyle? { offersPoll ? page?.poll.map(PollButtonStyle.init) : nil }
-
-    /// "Marquer comme non lu" in the "…" overflow: the page carries HFR's link and no composer is open over it.
-    var offersMarkUnread: Bool { page?.markUnreadURL != nil && !suspendsPageInteractions }
 }
 
 /// Applies the suspension to the reader's screen: the web view drops the page's taps, the selection menu loses its quotes, and

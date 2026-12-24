@@ -47,7 +47,7 @@ func messageThread(_ number: Int, unread: Bool = false, group: Bool = false, pag
     return PrivateMessageThread(summary: summary, interlocutors: ["pseudo\(number)"], isGroup: group)
 }
 
-/// A list page `page`, with a next link unless it is page 3: one unread thread, one read group thread.
+/// HFR's list page `page` of 3, as the forum gives it: one unread thread, one read group thread.
 func messagePage(page: Int) -> PrivateMessageListPage {
     PrivateMessageListPage(
         threads: [messageThread(page * 10, unread: true), messageThread(page * 10 + 1, group: true)],
@@ -68,58 +68,20 @@ struct MessageListModelTests {
         let model = model(source)
         await model.onAppear()
         #expect(source.requests == [1])
-        #expect(model.currentPage == 1)
-        #expect(model.canGoToNext)
-        #expect(!model.canGoToPrevious)
+        #expect(model.visibleThreads.map(\.summary.topicID?.topic) == [10, 11])
     }
 
-    // #968: one HFR page per screen, page x of the app = page x of `cat=prive`; y is HFR's last page (`messagePage`: 3 pages).
-    @Test func theMenuTargetsFetchExactlyThatHFRPage() async {
+    /// Page 1 only, whatever the forum says of the others (`Classes/ObjCMPTopicsLoaderWorker.m:7-17` @ 87fe0d1c, #2054).
+    @Test func everyLoadAsksForPageOne() async {
         let source = FakePrivateMessages()
         let model = model(source)
         await model.onAppear()
-        #expect(model.pageCount == 3)
-        await model.goToLastPage()
-        #expect(model.currentPage == 3 && !model.canGoToNext)
-        await model.goToPage(2)
-        await model.goToFirstPage()
-        #expect(source.requests == [1, 3, 2, 1])
-        #expect(model.currentPage == 1)
-    }
-
-    @Test func aTypedPageIsClampedAndNeverSearchedPast() async {
-        let source = FakePrivateMessages()
-        let model = model(source)
+        await model.refresh()
         await model.onAppear()
-        await model.goToPage(99)
-        await model.goToPage(0)
-        await model.goToPage(1)
-        #expect(source.requests == [1, 3, 1])
-    }
-
-    @Test func aLowerBoundLastPageIsNotOfferedAndALaterPageCanBeTyped() async {
-        let source = FakePrivateMessages()
-        source.handler = { page in
-            PrivateMessageListPage(
-                threads: [messageThread(page)],
-                navigation: PageNavigation(current: page, last: 10, isExact: false, nextPath: "/next", previousPath: nil)
-            )
-        }
-        let model = model(source)
-        await model.onAppear()
-        #expect(model.pageCount == 10 && !model.pageCountIsExact && model.canGoToNext && !model.canGoToLast)
-        await model.goToLastPage()
-        #expect(source.requests == [1])
-        await model.goToPage(15)
-        #expect(source.requests == [1, 15])
-    }
-
-    @Test func goingToThePageOnScreenFetchesNothing() async {
-        let source = FakePrivateMessages()
-        let model = model(source)
-        await model.onAppear()
-        await model.goToPage(1)
-        #expect(source.requests == [1])
+        await model.refreshFromToolbar()
+        await model.showList()
+        await model.retry()
+        #expect(source.requests == [1, 1, 1, 1, 1, 1])
     }
 
     @Test func rowsKeepGroupFlagAndUnreadStateForTheNextLot() async throws {
@@ -148,41 +110,18 @@ struct MessageListModelTests {
         #expect(model.loader.value?.emptyReason == .nothing)
     }
 
-    @Test func pagingMovesByOneAndRefreshReloadsThePageOnScreen() async {
+    @Test func aFailedRefreshKeepsTheRowsAndRetryAsksAgain() async {
         let source = FakePrivateMessages()
         let model = model(source)
         await model.onAppear()
-        await model.goToNextPage()
-        await model.goToNextPage()
-        #expect(!model.canGoToNext)
-        await model.refresh()
-        await model.goToPreviousPage()
-        await model.goToFirstPage()
-        #expect(source.requests == [1, 2, 3, 3, 2, 1])
-    }
-
-    @Test func appearingAgainRefreshesTheCurrentPage() async {
-        let source = FakePrivateMessages()
-        let model = model(source)
-        await model.onAppear()
-        await model.goToNextPage()
-        await model.onAppear()
-        #expect(source.requests == [1, 2, 2])
-    }
-
-    @Test func aFailedRefreshKeepsTheRowsAndRetryAsksForTheSamePage() async {
-        let source = FakePrivateMessages()
-        let model = model(source)
-        await model.onAppear()
-        await model.goToNextPage()
         source.handler = { _ async throws(ListLoadError) -> PrivateMessageListPage in throw .timedOut }
         await model.refresh()
         #expect(model.loader.error == .timedOut)
-        #expect(model.loader.value?.page == 2)
+        #expect(model.loader.value?.threads.count == 2)
         source.handler = { page in messagePage(page: page) }
         await model.retry()
         #expect(model.loader.error == nil)
-        #expect(source.requests == [1, 2, 2, 2])
+        #expect(source.requests == [1, 1, 1])
     }
 
     @Test func failureWithoutRowsIsReportedNotHidden() async {
