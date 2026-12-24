@@ -13,6 +13,8 @@ protocol TopicFlagWriting: Sendable {
     func addFavorite(link: URL) async throws(TopicFlagError) -> TopicFlagResult
     /// Marks a private conversation unread by following its page's `nonlu.php` link (`TopicFlagFlow.markUnread`).
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult
+    /// GETs a topic's last page in the session, so HFR counts the topic as read (« Lu » in Favoris, #675). The answer is ignored.
+    func readLastPage(_ page: URL) async
 }
 
 /// LOT-051's flow in one account session.
@@ -31,6 +33,13 @@ struct LiveTopicFlagWriter: TopicFlagWriting {
 
     func markUnread(link: URL) async throws(TopicFlagError) -> TopicFlagResult {
         try await flow.markUnread(link: link, in: session)
+    }
+
+    func readLastPage(_ page: URL) async { await Self.readLastPage(page, through: session) }
+
+    /// Legacy `markTopicRead` (`Favorites.swift:44-47` @ 87fe0d1c): one GET, never sent again, a failure says nothing.
+    static func readLastPage(_ page: URL, through transport: any HTTPTransport) async {
+        _ = try? await transport.send(.get(page))
     }
 }
 
@@ -79,6 +88,20 @@ struct TopicFlagActions: Sendable {
         } catch {
             return Self.outcome(for: error)
         }
+    }
+
+    /// Marks `topic` read on the forum by reading its last page (legacy `ForumFavoritesTopicActionService.markTopicRead`); a row with
+    /// no last-page link sends nothing.
+    func markRead(_ topic: TopicSummary) async {
+        guard let page = Self.lastPage(of: topic) else { return }
+        await writer.readLastPage(page)
+    }
+
+    /// The row's last-page link as a forum URL (legacy `lastPageURL`, `Favorites.swift:102-115` @ 87fe0d1c); nil when the row had none
+    /// (`TopicSummary.lastPagePath` is then the title's link) or when it leaves the forum.
+    static func lastPage(of topic: TopicSummary) -> URL? {
+        guard topic.lastPagePath != topic.path else { return nil }
+        return HFREndpoint.forumURL(path: topic.lastPagePath)
     }
 
     private static let log = Logger(subsystem: "SwiftHFR", category: "session")

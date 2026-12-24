@@ -112,8 +112,8 @@ final class TopicListModel: PagedList {
 
     // The row-action state is internal rather than `private(set)` only so `TopicListModel+RowActions.swift` can hold the
     // logic (this type is near its length limit): by convention that file and `load` are the only writers.
-    /// Rows marked "Lu" on this device (legacy `isLocallyViewedInApp`), with the `rowActionSerial` of the mark: nothing is
-    /// sent, and a load that starts after the mark forgets it.
+    /// Rows marked "Lu" on this device (legacy `isLocallyViewedInApp`), with the `rowActionSerial` of the mark: a load that
+    /// starts after the mark forgets it.
     var markedRead: [TopicSummary.ID: Int] = [:]
     /// Rows whose flag HFR confirmed removed, with the `rowActionSerial` of the confirmation; a load that starts after it shows
     /// HFR's own state.

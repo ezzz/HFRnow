@@ -27,7 +27,7 @@ This file holds what is specific to the port.
 - `FavoriteActionHandler.swift`: `MessagesView.swift (the .favorite entry)`.
 - `TopicListView.swift` (swipes, menu, alerts) and `TopicRowView.swift` (read mark, flag icon): already ported by LOT-082 / LOT-124.
 
-**Legacy at `2fe43da3`** (catch-up of #655): in the **Favoris** list "Lu" is no longer local only. `96336bc9` removes the row at once and sends one GET of the topic's last-page link in the session, its answer ignored (`markTopicAsRead`, `HFRswift/Swift/Favorites.swift:922-940`; `ForumFavoritesTopicActionService.markTopicRead`, `:44-47`, URL `:102-115` @ `2fe43da3`). That a last-page GET moves the forum's read state is legacy's assumption, not captured. A forum list row's "Lu" stays local in legacy (`MainWindow.swift:584-591` @ `2fe43da3`), and that is where this lot offers it: parity. The Favoris part is not this lot's (it offers no "Lu" there, see Behaviour): Favoris "Lu" with its forum-side GET is [#675](https://github.com/ezzz/HFRnow/issues/675) (M4), which owns the capture.
+**Legacy at `2fe43da3`** (catch-up of #655): in the **Favoris** list "Lu" is no longer local only. `96336bc9` removes the row at once and sends one GET of the topic's last-page link in the session, its answer ignored (`markTopicAsRead`, `HFRswift/Swift/Favorites.swift:922-940`; `ForumFavoritesTopicActionService.markTopicRead`, `:44-47`, URL `:102-115` @ `2fe43da3`). That a last-page GET moves the forum's read state is legacy's assumption, not captured. A forum list row's "Lu" stays local in legacy (`MainWindow.swift:584-591` @ `2fe43da3`), as here. Favoris "Lu" sends the same GET since [#675](https://github.com/ezzz/HFRnow/issues/675): the row's own last-page link, once, in the account's session, answer ignored; a row without that link sends nothing, as legacy. `R21` / `R08-2` show that one authenticated GET of a topic page moves HFR's read state (HFR-PROTOCOL §7 E25); the favourites list before and after a *last-page* GET stays *pending capture*.
 
 ## UX evolutions (app lots)
 None: same UX as legacy (GAP-028, 029, 034 and 035 keep their legacy half here). Messages are in French and failures say why (GAP-035 "confirmed flag writes").
@@ -46,14 +46,14 @@ A quick action on a row without a topic number reads the row's link; a link that
 None new: the models run on synthetic `TopicSummary` values and a scripted writer; LOT-051's tests cover the writes against `P03*`.
 
 ## Pending capture
-None for this lot. The removal sentence that HFR picks for the browser or the legacy body is LOT-051's open point (both are accepted).
+The favourites list before and after « Lu »'s last-page GET (#675). The removal sentence that HFR picks for the browser or the legacy body is LOT-051's open point (both are accepted).
 
 ## Intentional differences from legacy
 - "Supprimer" checks the session first and succeeds only on HFR's own sentence; legacy treated any 2xx answer as done, whatever its body (`Favorites.swift:43-93`). An answer that may have reached HFR is reported, never resent.
 - "Favoris" shows HFR's sentence or why it failed; legacy showed "Favori mis à jour" for any answer.
 - The page prompt lists the accepted pages ("Entre 1 et N"); legacy's sheet ignored an out-of-range page silently.
 - "Lu" lasts until the next load of the list; legacy kept the opened URL in the view's state, so a mark could outlive a reload while the row's link was the same.
-- "Lu" on the flags and favourites rows (#1685, tester feedback of 2026-12-06): legacy offered it on every such row (`Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c) and removed the row; SwiftHFR offers it on a row drawn bold (a flag link, even flagged on its last page, `LegacyTopicRowView.isBold`, #1711, #1827), clears its capsule and keeps the row in place until the next load (GAP-034). Its forum-side GET is #675.
+- "Lu" on the flags and favourites rows (#1685, tester feedback of 2026-12-06): legacy offered it on every such row (`Favorites.swift:1143-1150`, `:1189-1197` @ 87fe0d1c) and removed the row; SwiftHFR offers it on a row drawn bold (a flag link, even flagged on its last page, `LegacyTopicRowView.isBold`, #1711, #1827), clears its capsule and keeps the row in place until the next load (GAP-034), and reads the topic's last page on the forum (#675).
 
 ## Learnings
 - A row action whose state lives in the list model must survive a failed reload and a reload that left before it, and give way to a later one: HFR's page is the truth only when it was read after the action (Fable round 1).

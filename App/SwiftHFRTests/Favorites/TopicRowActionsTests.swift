@@ -4,7 +4,7 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// The row actions of the lists (LOT-125): "Lu" stays local until the next load, "Supprimer" acts only on HFR's confirmation.
+/// The row actions of the lists (LOT-125): "Lu" stays until the next load, "Supprimer" acts only on HFR's confirmation.
 @MainActor
 struct TopicRowActionsTests {
     func favoritesList(
@@ -40,9 +40,9 @@ struct TopicRowActionsTests {
         let topic = flaggedTopic(1, read: .unread)
         let (model, _) = await forumList([topic], writer: writer)
         #expect(!model.isRead(topic))
-        model.markRead(topic)
+        #expect(model.markRead(topic) == nil, "a forum list's « Lu » is local, as legacy")
         #expect(model.isRead(topic) && model.isMarkedRead(topic))
-        #expect(writer.removed.isEmpty && writer.added.isEmpty)
+        #expect(writer.removed.isEmpty && writer.added.isEmpty && writer.readPages.isEmpty)
         await model.refresh()
         #expect(!model.isRead(topic))
     }
