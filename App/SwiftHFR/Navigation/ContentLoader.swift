@@ -102,7 +102,16 @@ final class ContentLoader<Value: Sendable> {
         return true
     }
 
-    /// Stops the load in flight and forgets the value and the failure (a new query must not show the previous one's rows).
+    /// Forgets the last failure and keeps the value: a new query starts over the previous one's rows (#2037).
+    func forgetError() { error = nil }
+
+    /// Forgets the value and keeps the failure: a new query that failed must not leave the previous one's rows.
+    func forgetValue() {
+        value = nil
+        valueVersion += 1
+    }
+
+    /// Stops the load in flight and forgets the value and the failure.
     func reset() {
         cancel()
         value = nil

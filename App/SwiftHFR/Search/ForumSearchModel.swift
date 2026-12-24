@@ -160,8 +160,8 @@ final class ForumSearchModel {
         guard !words.isEmpty, !loader.isLoading else { return }
         selected = nil
         requestedPath = nil
-        // A new query drops the previous one's rows and pager, as legacy did on failure (`ForumSearchView.swift:95-98`).
-        loader.reset()
+        // The previous query's rows stay while this one runs, and when it is stopped (`ForumSearchView.swift:78-94` @ 87fe0d1c, #2037).
+        loader.forgetError()
         let query = GlobalSearchQuery(
             text: Self.sentText(for: words), category: searchedCategory, matchMode: matchMode, scope: scope, dateRange: dateRange()
         )
@@ -171,6 +171,8 @@ final class ForumSearchModel {
         let arrived = await loader.load(retriesUnrequestedCancellation: false) { () async throws(ListLoadError) -> SearchContent in
             SearchContent(page: try await source.search(query))
         }
+        // A new query that failed drops them, with their pager (`:95-98`).
+        if !arrived, loader.error != nil { loader.forgetValue() }
         // Results arriving play a light impact, an empty answer too; a failure or a superseded search none
         // (legacy `ForumSearchView.swift:92` @ 87fe0d1c).
         if arrived { haptics.impact(.light) }
