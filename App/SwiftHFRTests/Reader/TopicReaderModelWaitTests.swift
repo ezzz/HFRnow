@@ -4,7 +4,7 @@ import HFRNetwork
 @testable import SwiftHFR
 import Testing
 
-/// Issue #750: a topic opened again shows its messages, and "Chargement des messages" never spins forever.
+/// Issue #750: a topic opened again shows its messages, and a page that does not come ends on legacy's timeout (10 s, #2030).
 @MainActor
 struct TopicReaderModelWaitTests {
     private func model(_ pages: FakeTopicPages, clock: ReaderGate? = nil) -> TopicReaderModel {
@@ -43,10 +43,9 @@ struct TopicReaderModelWaitTests {
         #expect(reader.hasShownDocument)
     }
 
-    /// The limit covers the fetch and the web view (#750): it stays at 30 s when the request's idle limit is 10 s (#683).
-    @Test func theWaitLimitIsIndependentOfTheRequestTimeout() {
-        #expect(TopicReaderModel.waitLimit == .seconds(30))
-        #expect(TopicReaderModel.waitLimit > .seconds(RequestTimeout.standard))
+    /// Legacy's timer (`MessagesView.swift:3684-3693` @ 87fe0d1c, #2030).
+    @Test func theWaitLimitIsLegacysTenSeconds() {
+        #expect(TopicReaderModel.waitLimit == .seconds(10))
     }
 
     /// A fetch that never answers: on the limit, the load stops and the screen offers "Réessayer".
@@ -106,52 +105,72 @@ struct TopicReaderModelWaitTests {
         await retrying.value
     }
 
-    /// Fable round 1, finding 1: a wait left before its page was shown is not timed out off screen. Opened again more than
-    /// the limit later (the model kept by `NavigationModel.reader(for:)`), the topic waits for its new web view, with no
-    /// stale timeout.
+    /// Fable round 1, finding 1: a load left before its page came is not timed out off screen. Opened again more than the
+    /// limit later (the model kept by `NavigationModel.reader(for:)`), the topic loads again, with no stale timeout.
     @Test func aWaitLeftOffScreenIsNotATimeoutWhenTheTopicIsOpenedAgain() async {
         let clock = ReaderGate()
-        let reader = model(FakeTopicPages(), clock: clock)
-        await reader.onAppear(viewer: 1)
-        #expect(reader.document?.token == 1)
+        let fetch = ReaderGate()
+        let pages = FakeTopicPages()
+        pages.handler = { target in await fetch.wait(); return readerPage(page: target.page) }
+        let reader = model(pages, clock: clock)
+        let opening = Task { await reader.onAppear(viewer: 1) }
+        await fetch.untilArrived()
         await clock.untilArrived()
         reader.viewDidDisappear(viewer: 1)
         await clock.open() // the limit passes while the topic is off screen
         for _ in 0..<100 { await Task.yield() }
         #expect(reader.error == nil)
+        await fetch.open()
+        await opening.value
         reader.waitClock = { _ in try await Task.sleep(for: .seconds(3_600)) }
         await reader.onAppear(viewer: 2)
         #expect(reader.error == nil)
-        #expect(!reader.hasShownDocument)
+        #expect(reader.page?.currentPage == 1)
     }
 
-    /// A page the web view never shows: on the limit, "Réessayer"; a ready that still comes shows the page.
-    @Test func aDocumentNeverReadyTurnsIntoATimeoutThatALateReadyClears() async {
+    /// Legacy's timer ends with the page's answer (`completeTopicLoad`, `MessagesView.swift:3698-3704` @ 87fe0d1c): the web view's own
+    /// time never becomes a timeout.
+    @Test func aPageReadInTimeIsNotTimedOutWhileTheWebViewDrawsIt() async {
         let clock = ReaderGate()
-        let reader = model(FakeTopicPages(), clock: clock)
+        let fetch = ReaderGate()
+        let pages = FakeTopicPages()
+        pages.handler = { target in await fetch.wait(); return readerPage(page: target.page) }
+        let reader = model(pages, clock: clock)
+        let opening = Task { await reader.onAppear(viewer: 1) }
+        await clock.untilArrived()
+        await fetch.open()
+        await opening.value
+        #expect(reader.page != nil)
+        await clock.open()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(reader.error == nil)
+        #expect(!reader.hasShownDocument)
+        reader.documentDidBecomeReady(token: 1)
+        #expect(reader.hasShownDocument)
+    }
+
+    /// Every load is timed, a refresh too: legacy's sentence then takes the place of the page.
+    @Test func aRefreshThatNeverEndsTimesOutOverThePage() async {
+        let pages = FakeTopicPages()
+        let reader = model(pages)
         await reader.onAppear(viewer: 1)
-        #expect(reader.document?.token == 1)
+        reader.documentDidBecomeReady(token: 1)
+        let clock = ReaderGate()
+        let fetch = ReaderGate()
+        reader.waitClock = { _ in await clock.wait() }
+        pages.handler = { target in await fetch.wait(); return readerPage(page: target.page) }
+        let refreshing = Task { await reader.refresh() }
+        await fetch.untilArrived()
         await clock.untilArrived()
         await clock.open()
         await settle { reader.error != nil }
         #expect(reader.error == .timedOut)
-        #expect(!reader.hasShownDocument)
-        reader.documentDidBecomeReady(token: 1)
-        #expect(reader.error == nil)
-        #expect(reader.hasShownDocument)
-    }
-
-    /// A page shown before the limit: the watch ends with the wait and changes nothing.
-    @Test func aPageShownInTimeIsNotTimedOut() async {
-        let clock = ReaderGate()
-        let reader = model(FakeTopicPages(), clock: clock)
-        await reader.onAppear(viewer: 1)
-        await clock.untilArrived()
-        reader.documentDidBecomeReady(token: 1)
-        await clock.open()
-        for _ in 0..<100 { await Task.yield() }
-        #expect(reader.error == nil)
-        #expect(reader.hasShownDocument)
+        #expect(!reader.isLoading && !reader.isContentLoading)
+        #expect(ReaderOverlay(error: reader.error, isLoading: reader.isLoading, page: reader.page, hasShownDocument: true)
+            == .failed(.timedOut))
+        await fetch.open()
+        await refreshing.value
+        #expect(reader.document?.token == 1, "the timed-out refresh delivered")
     }
 
     /// A screen still showing the spinner with no load running (a load stopped while its screen stayed, the #643 shape):
@@ -179,8 +198,8 @@ struct TopicReaderModelWaitTests {
         #expect(pages.requests.count == 2)
     }
 
-    /// #786 CI: `ReplyEntryTests` lost its reload after a reply when a run took over 30 s. A model no reader view shows has no
-    /// web view to make its page ready, so its wait is never watched (the real clock of a test model fired mid-test).
+    /// #786 CI: `ReplyEntryTests` lost its reload after a reply when a run took long. A model no reader view shows is never
+    /// watched (the real clock of a test model fired mid-test).
     @Test func aReaderNoViewShowsIsNeverTimedOut() async {
         let reader = model(FakeTopicPages { target in readerPage(page: min(target.page, 5)) })
         reader.waitClock = { _ in } // the limit passes at once
@@ -194,27 +213,31 @@ struct TopicReaderModelWaitTests {
         #expect(reader.page?.currentPage == 5)
     }
 
-    /// A load started while the screen already waited (Actualiser, the reload after a reply) gets the whole limit: the
-    /// earlier wait's deadline must not cancel it.
+    /// A load that supersedes another (« Actualiser » during a slow load) gets the whole limit: the earlier one's deadline must
+    /// not cancel it.
     @Test func aLoadStartedLateInAWaitGetsTheWholeLimit() async {
         let pages = FakeTopicPages()
         let clock = ReaderGate()
         let reader = model(pages, clock: clock)
-        await reader.onAppear(viewer: 1)
-        #expect(reader.document?.token == 1)
+        let first = ReaderGate()
+        pages.handler = { target in await first.wait(); return readerPage(page: target.page) }
+        let opening = Task { await reader.onAppear(viewer: 1) }
+        await first.untilArrived()
         await clock.untilArrived()
         reader.waitClock = { _ in try await Task.sleep(for: .seconds(3_600)) }
         let fetch = ReaderGate()
         pages.handler = { target in await fetch.wait(); return readerPage(page: target.page) }
         let refreshing = Task { await reader.refresh() }
         await fetch.untilArrived()
-        await clock.open() // the first wait's limit passes while the refresh loads
+        await clock.open() // the first load's limit passes while the refresh loads
         for _ in 0..<200 { await Task.yield() }
         #expect(reader.error == nil)
         #expect(reader.isLoading)
         await fetch.open()
         await refreshing.value
-        #expect(reader.document?.token == 2)
+        await first.open()
+        await opening.value
+        #expect(reader.document?.token == 1)
         #expect(reader.error == nil)
     }
 }

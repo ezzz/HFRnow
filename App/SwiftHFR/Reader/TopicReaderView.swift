@@ -50,6 +50,7 @@ struct TopicReaderView: View {
     @Environment(MPStorageSyncModel.self) private var mpStorage: MPStorageSyncModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.isSelectedRootTab) private var isSelectedTab
     @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.barsInSideColumn) private var barsInSideColumn
@@ -81,17 +82,26 @@ struct TopicReaderView: View {
         .modifier(ReaderReplyFlow(model: model, composer: composer, controller: controller))
         .modifier(ReaderEditFlow(writes: writes))
         .modifier(ReaderAuthorMenuSheet(flow: authorMenu, model: model))
+        .modifier(AuthorActionSheetFlow(
+            menu: model.authorSheet, fetcher: services.imageFetcher, close: { model.dismissMenu() },
+            perform: { action, menu in await model.perform(action, in: menu) }))
         .modifier(ReaderComposerGuard(model: model, controller: controller, isEditing: writes?.editor != nil))
         .modifier(ReaderAlertFlow(alerts: alerts))
         .modifier(ReaderBookmarkFlow(bookmarks: bookmarks))
         .modifier(ReaderQualityAlertFlow(alerts: qualityAlerts))
         .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search, open: openSearch))
         .modifier(ReaderPollFlow(model: model, composer: composer))
+        .modifier(ReaderPostFilterAlert(filter: model.postFilter))
         .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
         .toolbar {
-            ReaderTitleToolbar(depth: model.depth, title: model.title, page: model.page)
+            ReaderTitleToolbar(
+                depth: model.depth, title: model.title,
+                subtitle: ReaderTitleLine.subtitle(page: model.page, filtered: model.postFilter?.result), isLoading: model.isContentLoading)
             ReaderPageControls(buttons: pageButtons)
-            ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
+            // None in the filter mode: a refresh would read a page of the topic over the filtered posts.
+            if model.postFilter == nil {
+                ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
+            }
             overflowToolbar
         }
         .coverScreenBottomBackButton(on: .reader) // `MessagesView.swift:5696` @ 87fe0d1c, GAP-713
@@ -132,7 +142,7 @@ struct TopicReaderView: View {
         }
         .onDisappear {
             // Covered by the reader of a followed link: this page stays as it is, for the way back.
-            // Same for the image viewer (a full-screen cover calls it): stopping would turn the pending pictures into links.
+            // Same for the image viewer (a full-screen cover calls it): stopping would turn the pending pictures into placeholders.
             guard model.linkedReader == nil, viewer == nil else { return }
             // The controller checks the window first (issue #750), and calls `leave()` back through `events.left`.
             if let controller { controller.viewDisappeared() } else { leave() }
@@ -145,7 +155,7 @@ struct TopicReaderView: View {
         let page = model.page
         let pages = page.map { $0.maxPage > 1 } ?? false
         let offered = !model.suspendsPageInteractions
-        let reply = model.overflowReply(behavior: settings.replyButton, hasComposer: composer != nil)
+        let reply = model.overflowReply(hasComposer: composer != nil)
         ReaderOverflowToolbar(
             entries: ReaderOverflow.entries(
                 search: ReaderSearchFlow.isOffered(model: model),
@@ -172,14 +182,18 @@ struct TopicReaderView: View {
         }
     }
 
-    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, no page yet); greyed « Sujet
-    /// fermé » on a page of messages served logged in without an answer form (#1650).
+    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, an iPhone in landscape, no page yet);
+    /// greyed « Sujet fermé » on a page of messages served logged in without an answer form (#1650).
     private var replyButton: ReaderReplyButton? {
         guard let page = model.page else { return nil }
         let shown = ReaderReplyButton.Page(
             servedLoggedIn: page.servedLoggedIn, hasMessages: !page.messages.isEmpty, hasAnswerForm: page.answerURL != nil,
             hasReplyTarget: model.replyTarget != nil)
-        return ReaderReplyButton.of(behavior: settings.replyButton, loggedIn: composer != nil, page: shown)
+        return ReaderReplyButton.of(
+            behavior: settings.replyButton, loggedIn: composer != nil, page: shown,
+            isHiddenByHeight: ReaderReplyButton.hidesInCompactHeight(
+                isPhone: UIDevice.current.userInterfaceIdiom == .phone, isCompactHeight: verticalSizeClass == .compact)
+        )
     }
 
     /// Does what a tapped link means (LOT-137).
@@ -201,6 +215,7 @@ struct TopicReaderView: View {
         )
         controller.events = ReaderWebController.Events(
             ready: { [model] token in model.documentDidBecomeReady(token: token) },
+            loaded: { [model] token in model.documentDidLoad(token: token) },
             failed: { [model] token in model.documentDidFail(token: token) },
             link: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser)) },
             menu: { [model] post, source, anchor, token in
@@ -304,7 +319,7 @@ extension TopicReaderView {
         let rebuild: @MainActor () -> Void = { [weak model] in model?.applyDisplaySettings() }
         model.quoting = composer?.quoting
         var handlers: [any MessageActionHandler] = [
-            LinkActionHandler(copy: { LinkClipboard.copy($0) }, confirm: confirm)
+            LinkActionHandler(share: { [weak controller = self.controller] in controller?.share($0) })
         ]
         handlers += model.quoteHandlers(confirm: confirm)
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).

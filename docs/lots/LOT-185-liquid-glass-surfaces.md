@@ -16,7 +16,7 @@ No `View` extension mirrors the helpers: every converted site is one modifier (`
 | `Navigation/PagerToolbar.swift` (new), `Navigation/TopicListView.swift` (`PageBar`) | `MainWindow.swift` (`ForumTopicsPaginationBar`, :926-981) |
 | `Messages/MessageListView.swift` (`MessagePageBar`) | none @ 2440d79 (`MPListView.swift` shows page 1 only) |
 | `Search/ForumSearchView.swift` (`pagerToolbar`) | `ForumSearchView.swift:395-432` (own glass capsule) |
-| `FilteredPosts/FilteredPostsView.swift` (`NextBatchBar`, `FilteredPostsBanner`) | `MessagesView.swift:4728-4740`, `Favorites.swift` (`FavoritePostFilterProgressBanner`) |
+| `FilteredPosts/FilteredPostsBanner.swift`, `Reader/TopicReaderModel+PostFilter.swift` (`FilteredPostsNextButton`) | `MessagesView.swift:4728-4740`, `Favorites.swift` (`FavoritePostFilterProgressBanner`) |
 | `Smileys/SmileyPickerView.swift`, `Reader/Viewer/ImageViewerView.swift`, `Root/RootTabsView.swift` | none @ 2440d79 (new screens), or toolbar of `MessagesView.swift` |
 
 ## UX evolutions (app lots)
@@ -46,10 +46,10 @@ HIG: [Materials](https://developer.apple.com/design/human-interface-guidelines/m
 | `TopicListView` pager | converted: `ToolbarItemGroup(.bottomBar)` via `PagerToolbar` | Duo, glass |
 | `MessageListView` pager | converted, same | same |
 | `ForumSearchView` pager (first/prev/next/last) | converted, same | same |
-| `FilteredPostsView` `NextBatchBar` | converted to `safeAreaBar(edge: .bottom)`, fill dropped, button `.glassProminent` (the one primary action). **Not** a toolbar item (legacy used one) | the bar carries a state line, a hint and a Cancel while it runs; a toolbar item cannot hold them without losing information |
+| `FilteredPostsNextButton` | a `.bottomBar` item, as legacy, filled with the accent (#2031; a `safeAreaBar` of the sheet until then) | the one primary action of the filter mode |
 | `TopicListView` top strip (store problem) | converted: `safeAreaBar(edge: .top)`, fill dropped. The sent and failure banners moved to a separate `safeAreaInset(edge: .top)`, like `MessageListView` | Layout |
 | `ReaderOfflineSave` top strip (removed, #1948) | converted, same | Layout |
-| `FilteredPostsView` top banner (`bar` in rounded rect) | `safeAreaBar(edge: .top)` + `glassEffect(in: .rect(cornerRadius: 10))` | floats over the reader |
+| `FilteredPostsBanner` (`bar` in rounded rect) | `glassEffect(in: .rect(cornerRadius: 10))` | floats over the list |
 | `MessageListView` segment switch | converted: `safeAreaBar(edge: .top)`, fill dropped; superseded by #1013: a clear list row under the large title that scrolls away | Layout |
 | `SmileyPickerView` search bar | converted: `safeAreaBar(edge: .bottom)`, fill dropped (a bottom bar, not a top strip as #548 says) | Layout |
 | `SmileyPickerView` notice capsule | converted: `glassEffect(in: .capsule)` | floats over the grid |

@@ -68,6 +68,22 @@ final class ReaderSlot<ID: Hashable> {
         generation += 1
     }
 
+    /// Opens `id` in the filter mode of `filter` (#2031), over whatever it showed: a new reader, as `open(id:at:)`. The caller then
+    /// selects the row, which keeps it (`selectionChanged(to:)`).
+    func open(id: ID, title: String, filter: ReaderPostFilter) {
+        requested = nil
+        drop()
+        generation += 1
+        let target = ReaderTarget(source: .topic(filter.result.topic), page: filter.result.endPage)
+        current = (id, TopicReaderModel(target: target, title: title, source: topicPages, renderOptions: renderOptions, postFilter: filter))
+    }
+
+    /// Whether the reader of `id` on screen is in the filter mode (#2031).
+    func showsFilter(id: ID) -> Bool { current?.id == id && current?.model.postFilter != nil }
+
+    /// Stops what the filter mode of the reader on screen is reading: the session goes away.
+    func cancelFilter() { current?.model.postFilter?.cancel() }
+
     /// The selection moved to `id` (nil: none). Another id, or none, drops the reader with what its links pushed: the detail
     /// column keeps its stack and only replaces its root (`ReaderColumnStack`), so what a link pushed must be popped, and a covered
     /// reader's view skips its leave and stop path (`TopicReaderView` `onDisappear`), so the closing lets it run (#512, #1089, #1533).
@@ -89,6 +105,7 @@ final class ReaderSlot<ID: Hashable> {
 
     private func drop() {
         current?.model.closeLinkedReaders()
+        cancelFilter()
         current = nil
     }
 }

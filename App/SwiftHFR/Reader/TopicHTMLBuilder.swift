@@ -68,9 +68,6 @@ enum TopicHTMLBuilder {
     static func document(
         for page: ReaderPage, token: Int, options: ReaderRenderOptions = ReaderRenderOptions(), separatorAfter: Int? = nil
     ) -> String {
-        var options = options
-        // "Ego" highlights are not applied on private messages (legacy comment, `MessagesTableViewController.m:1401`).
-        if page.topicID?.category == .privateMessages { options.visibility = options.visibility.withoutOwnHighlights() }
         var html = """
         <!DOCTYPE html>
         <html lang="fr" data-token="\(token)" style="--floating-gap: \(Int(FloatingSpacing.gap))px">
@@ -233,14 +230,5 @@ enum TopicHTMLBuilder {
         }
         guard !lines.isEmpty || !bubble.isEmpty else { return "" }
         return "<footer class=\"trailer\">" + lines.map { "<p>\($0)</p>" }.joined() + bubble + "</footer>\n"
-    }
-
-    /// Display name of a video provider (the long-press menu's « Ouvrir dans … »).
-    static func providerName(_ provider: EmbedProvider) -> String {
-        switch provider {
-        case .youtube: "YouTube"
-        case .vimeo: "Vimeo"
-        case .streamable: "Streamable"
-        }
     }
 }

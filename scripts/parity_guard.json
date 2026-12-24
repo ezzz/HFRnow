@@ -1290,6 +1290,49 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2030,
+      "reason": "the reader's own rules where legacy @ 87fe0d1c has another: the 30 s wait, own highlights off in private messages, a failed image shown as its address (legacy: 10 s to the page's answer, `MessagesView.swift:3684-3693`; `isMP:` never read, `LinkItem.m:22`; placeholder pictures, `Classes/ObjCTopicHTMLRenderer.m:43`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "withoutOwnHighlights|image-link|replaceWithLink|waitLimit = Duration\\.seconds\\(30\\)",
+          "files": [
+            "App/SwiftHFR/Reader/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2029,
+      "reason": "the reader's own menus where legacy @ 87fe0d1c has another: an app menu on a plain link (legacy: WebKit's, `MessagesView.swift:1692-1701`), « Link » as a copy (legacy: the share sheet, `:2455-2475`), « Répondre » tied to « Bouton + » (legacy: whenever the page has an answer form, `:5587`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\"Ouvrir dans Safari\"|\"Ouvrir dans l'app\"|LinkActionHandler\\(copy:|offersReply\\(behavior:",
+          "files": [
+            "App/SwiftHFR/Reader/*",
+            "App/SwiftHFR/FilteredPosts/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2031,
+      "reason": "the filtered posts as a read-only sheet with its own view and menus (legacy @ 87fe0d1c opens the topic's reader in a filter mode, `Favorites.swift:1012-1036, 879-898`)",
+      "paths": [
+        "App/SwiftHFR/FilteredPosts/FilteredPostsView.swift",
+        "App/SwiftHFR/FilteredPosts/FilteredPostsMenuModel.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bFilteredPostsView\\b|\\bFilteredPostsMenuModel\\b|\\bNextBatchBar\\b",
+          "files": [
+            "App/SwiftHFR/*"
+          ]
+        }
+      ]
     }
   ]
 }

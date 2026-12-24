@@ -61,7 +61,7 @@ struct LegacyGlassSurfacesTests {
     @Test(arguments: [
         ("Common/FloatingCard.swift", ".glassShadow(radius: 12)"), ("Common/ToastCapsule.swift", ".glassShadow(radius: 10)"),
         ("Common/ResultToast.swift", ".glassEffect(.regular, in: .capsule)"), ("Common/ResultToast.swift", ".glassShadow(radius: 10)"),
-        ("FilteredPosts/FilteredPostsView.swift", ".glassShadow(radius: 12)"),
+        ("FilteredPosts/FilteredPostsBanner.swift", ".glassShadow(radius: 12)"),
         ("Navigation/PagerToolbar.swift", ".glassShadow(opacity: 0.16, radius: 10)"),
         ("Accounts/LoginView.swift", ".glassShadow(opacity: 0.16, radius: 10)"),
         ("Search/ForumSearchView.swift", ".glassShadow(opacity: 0.16, radius: 10)")

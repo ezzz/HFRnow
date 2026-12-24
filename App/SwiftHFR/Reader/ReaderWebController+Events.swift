@@ -5,6 +5,8 @@ extension ReaderWebController {
     struct Events {
         /// The document `token` reached DOMContentLoaded and its images were routed.
         var ready: @MainActor (Int) -> Void = { _ in }
+        /// Every picture of the document `token` has loaded or failed, or their 10 s are over: the spinner beside the title ends (#2030).
+        var loaded: @MainActor (Int) -> Void = { _ in }
         /// The document `token` could not be shown: its navigation failed twice (issue #566).
         var failed: @MainActor (Int) -> Void = { _ in }
         /// The user tapped a link.

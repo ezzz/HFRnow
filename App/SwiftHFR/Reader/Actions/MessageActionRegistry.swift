@@ -58,14 +58,13 @@ struct MessageActionRegistry {
     }
 }
 
-/// "Link": copies the message's permalink. The other actions' handlers live with the flow each one starts (quote, write,
-/// favourite, bookmark, profile, MP, quality alert, moderator alert, pseudo lists).
+/// "Link": opens the share sheet with the message's permalink, as legacy (`MessagesView.swift:2220-2231` @ 87fe0d1c, #2029). The
+/// other actions' handlers live with the flow each one starts (quote, write, favourite, bookmark, profile, MP, quality alert, moderator
+/// alert, pseudo lists).
 @MainActor
 struct LinkActionHandler: MessageActionHandler {
-    /// Puts the URL on the pasteboard (the view's side effect, replaced in tests).
-    let copy: @MainActor (URL) -> Void
-    /// Tells the user the link was copied.
-    let confirm: @MainActor (String) -> Void
+    /// Opens the share sheet (the view's side effect, replaced in tests).
+    let share: @MainActor (URL) -> Void
 
     var kind: MessageMenuAction.Kind { .link }
 
@@ -73,7 +72,6 @@ struct LinkActionHandler: MessageActionHandler {
 
     func perform(with context: MessageMenuContext) async {
         guard let url = context.permalinkURL else { return }
-        copy(url)
-        confirm(LinkClipboard.confirmation)
+        share(url)
     }
 }

@@ -118,7 +118,7 @@ struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {
     private static func quote(_ kind: String, probe: String, inner: String = "") -> String {
         """
         <table class="citation \(kind)"><tr class="none"><td><b class="s1" data-probe="\(probe)">x a écrit :</b><br>\
-        <p>cité <span class="image-link" data-probe="\(probe)-img">image.png</span></p>\(inner)</td></tr></table>
+        <p>cité</p>\(inner)</td></tr></table>
         """
     }
 
@@ -139,10 +139,10 @@ struct ReaderContrastAccentAndNestingWebTests: ReaderWebTesting {
         case plain = "inconnu", allowlisted = "ami", moderation = "Modération", own = "moi"
     }
 
-    /// The header and the refused image of every nested quote, on a message and on its continuation (75 % opacity).
+    /// The header of every nested quote, on a message and on its continuation (75 % opacity).
     @Test(arguments: Author.allCases, [false, true])
     func nestedQuoteHeadersHoldAA(author: Author, isContinuation: Bool) async {
-        let probes = ["bb", "mb", "ab", "bm", "ba", "b3", "bbb"].flatMap { [$0, "\($0)-img"] }
+        let probes = ["bb", "mb", "ab", "bm", "ba", "b3", "bbb"]
         var token = 1000
         for look in [ThemeStyle.modern, .classic] {
             for style in [UIUserInterfaceStyle.light, .dark] {

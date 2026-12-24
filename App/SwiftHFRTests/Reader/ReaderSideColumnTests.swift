@@ -56,9 +56,9 @@ struct ReaderSideColumnSourceTests {
         try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
     }
 
-    @Test(arguments: ["Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift"])
-    func everyHostOfTheReadersWebViewAttachesTheSideColumnBackground(file: String) throws {
-        #expect(try Self.text(file).contains(".modifier(ReaderSideColumnBackground())"))
+    /// The reader is the web view's one host since the filtered posts open in it (#2031).
+    @Test func theHostOfTheReadersWebViewAttachesTheSideColumnBackground() throws {
+        #expect(try Self.text("Reader/TopicReaderView.swift").contains(".modifier(ReaderSideColumnBackground())"))
     }
 
     @Test func theFillPaintsThroughEveryContainerSafeAreaWithThePagesToken() throws {

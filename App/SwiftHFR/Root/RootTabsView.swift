@@ -80,7 +80,7 @@ struct CategoriesTabView: View {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
         .modifier(TabSplitWidth())
-        .filteredPosts(navigation.filtering, reader: reader, composer: composer)
+        .filteredPosts(navigation.filtering)
     }
 }
 
@@ -100,7 +100,7 @@ struct FavoritesTabView: View {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
         .modifier(TabSplitWidth())
-        .filteredPosts(navigation.filtering, reader: reader, composer: composer)
+        .filteredPosts(navigation.filtering)
     }
 }
 

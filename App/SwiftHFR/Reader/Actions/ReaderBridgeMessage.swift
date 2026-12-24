@@ -15,6 +15,8 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case tap(url: String)
     /// The document reached DOMContentLoaded and its images were routed.
     case ready
+    /// The pictures of the ready document have all loaded or failed, or their limit passed (#2030).
+    case loaded
     /// The user tapped the menu button (`message`) or the author (`avatar`) of message `post`.
     /// `anchor` is the button's rectangle in the page's viewport (CSS points); nil when the page sent none or a bad one.
     case menu(post: Int, source: MessageMenuSource, anchor: CGRect?)
@@ -89,6 +91,8 @@ enum ReaderBridgeMessage: Equatable, Sendable {
             return .tap(url: url)
         case "ready":
             return .ready
+        case "loaded":
+            return .loaded
         case "smiley":
             guard let code = object["code"] as? String, let src = object["src"] as? String,
                   code.utf8.count <= maximumSmileyCode, src.utf8.count <= maximumLinkLength else { throw .invalidPayload }
@@ -199,7 +203,7 @@ extension ReaderBridgeMessage {
     var isTapAction: Bool {
         switch self {
         case .menu, .image, .quote, .smiley: true
-        case .images, .tap, .ready, .position, .edge, .scroller: false
+        case .images, .tap, .ready, .loaded, .position, .edge, .scroller: false
         }
     }
 }

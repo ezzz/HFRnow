@@ -39,7 +39,7 @@ struct ReaderStateOverlay: View {
     }
 }
 
-/// A screen whose message menus confirm their actions with a short text: the reader and the filtered posts (LOT-159).
+/// A screen whose message menus confirm their actions with a short text: the reader, the filtered posts included (LOT-159, #2031).
 /// The model owns the timer (`menuFeedbackTimer`), so a covered or rebuilt view cannot leave the text up or cut it short (#1541).
 @MainActor
 protocol MenuFeedbackShowing: AnyObject {

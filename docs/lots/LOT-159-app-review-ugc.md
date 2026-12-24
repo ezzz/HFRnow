@@ -47,8 +47,6 @@ Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2).
 
 - `App/SwiftHFR/Navigation/ForumVisibility.swift`: `Classes/ObjCForumsParser.m` (the Apple rule) and
   `HFRswift/Swift/AQPlusView.swift (AQSupport.shouldFilterCategory25)` @ `87fe0d1c` (LOT-082, LOT-133).
-- `App/SwiftHFR/FilteredPosts/FilteredPostsMenuModel.swift` (new): `HFRswift/Swift/MessagesView.swift (presentPopupMenu,
-  presentAvatarActionSheet, in the favourite post filter mode)` @ `87fe0d1c`.
 - `App/SwiftHFR/Resources/static-credits.html` (the contact, since #1947; before, `AboutContact` and « Nous contacter » in
   `AboutView.swift`): `SuperHFRplus/Assets/HTML/credits.html` (the "Mentions légales" contact block, `:7-12`, its forum contact
   only) @ `87fe0d1c` (operator, 2026-11-24).
@@ -73,7 +71,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R9 | "Alerter" (report) on every message of another member: HFR's alert form with an account, else the mail to the moderators | guideline 1.2 (report); `MessagesView.swift:197-260` | `MessageMenuPolicy`, `ModeratorAlertModel` | `ModeratorAlertModelTests` (LOT-135) |
 | R10 | The mail fallback always ships: the committed build setting reaches the app | Q-10, LOT-135 | `Shared.xcconfig` `MODERATOR_ALERT_MAIL_ADDRESS` | `ModeratorAlertModelTests.theCommittedBuildSettingReachesTheApp` |
 | R11 | "Blacklist" (block) on every message of another member, for an account: hides that member's posts | guideline 1.2 (block); `MessagesView.swift:204-216` | `PseudoListActionHandler`, the author menu, the profile sheet | LOT-118 suites `PseudoListManagerTests`, `PseudoListActionHandlerTests`, `UserProfileListsTests` (file `PseudoListTests.swift`); the own-pseudo check with a URL-encoded key: `PseudoListManagerTests.theOwnPseudoIsFoundFromAURLEncodedAccountKey`, `UserProfileListsTests.theAccountsOwnProfileOffersNoListWithAURLEncodedKey` (LOT-159) |
-| R12 | Report and block also on the filtered posts (the favourite post filter, LOT-114), as in legacy | `MessagesView.swift:4767-4791` | `FilteredPostsMenuModel` (new), `FilteredPostsView` | `FilteredPostsMenuModelTests` (new, red without the change) |
+| R12 | Report and block also on the filtered posts (the favourite post filter, LOT-114), as in legacy | `MessagesView.swift:4767-4791` | the reader's own menus, in its filter mode (#2031) | `ReaderPostFilterMenuTests` |
 | R13 | The forum charter is one tap from the Plus menu | `PlusTab.swift:11-60` | `PlusEntry.charter`, `StaticPage.charter` | `StaticPageTests` (LOT-120) |
 | R14 | Contact: in the credits page (Plus › Crédits › Crédits), as legacy: the "not developed by the hardware.fr team" sentence above legacy's forum contact, the app's topic | `credits.html:7-12` | `static-credits.html` (since #1947; « Nous contacter » and `AboutContact` removed) | `StaticPageTests` (the page loads); D1 |
 | R15 | Account deletion from the Plus menu | guideline 5.1.1(v); `PlusTab.swift:11-60` | `PlusEntry.deleteAccount`, the mail to HFR (#1726) | `AccountDeletionTests` (LOT-157) |
@@ -95,8 +93,8 @@ forum list (R2-R4). See D4.
 
 ### R12, the filtered posts
 
-The filtered posts sheet (LOT-114) now draws the reader's "+" button and makes authors tappable, like the reader, with the
-UGC entries only:
+The filtered posts are the reader in a filter mode since #2031 (LOT-114), so they have its message and author menus. Among them, the
+UGC entries:
 
 - message menu: "Link" (the message's permalink) and "Alerter";
 - author menu: "Blacklist" and "Whitelist" (for an account; the allowlist logged out too, as LOT-118); logged out,
@@ -114,13 +112,11 @@ The posts are read cookie-less (LOT-093), so they carry no toolbar link: no aler
   page never has). The account key is the `md_user` value, URL-encoded (HFR-PROTOCOL §5, `W03`: `user%20two` for "user two"),
   so `isOwn` compares the raw and the percent-decoded key (`+` as a space), as `AccountBook.checkSessionCookie` does; every
   caller of `isOwn` (the profile's list buttons too) gets it;
-- a change to the lists builds the sheet's document again where it was scrolled to, the web view staying on screen, as the
-  reader's `applyDisplaySettings()` does (`keepsScrollPosition`); a blocked member's posts are then masked (the `blocked`
-  collapsed block « Message masqué », as in the reader);
-- the confirmations ("Lien copié", the lists' sentences) show in the reader's banner and are announced to VoiceOver, as in the reader.
+- a change to the lists rebuilds the page where it was scrolled to, as the reader's `applyDisplaySettings()` does; a blocked member's
+  posts are then masked (the `blocked` collapsed block « Message masqué »);
+- the confirmations (the lists' sentences) show in the reader's banner and are announced to VoiceOver, as in the reader.
 
-The other actions of the reader's menus (quote, reply, edit, favourite, bookmark, AQ, profile, MP) are not offered there: the
-sheet stays read-only, as LOT-114 decided.
+"Citer" is not offered there: such a page has no answer form (LOT-114, difference 1).
 
 ## Edge cases
 
@@ -140,8 +136,8 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 ## UX evolutions (app lots)
 
 - **GAP-036** (`UX change`, `b·needed`: App Review guideline 1.2, and the cookie-less reads of LOT-093): the filtered posts
-  offer "Link", "Alerter" (always the mail) and "Blacklist" / "Whitelist", a subset of legacy's menus (difference 3). R12
-  restores what SwiftHFR lacked since LOT-114.
+  offer "Link", "Alerter" (always the mail) and "Blacklist" / "Whitelist". R12 restored what SwiftHFR lacked since LOT-114; the
+  other entries came back with the reader itself (#2031).
 - **GAP-151**: Crédits gets legacy's contact sentence and forum contact back (R14, operator 2026-11-24); legacy's private
   contact is not ported (D1).
 
@@ -150,8 +146,7 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 1. The forum list hides the Apple category for the review account too (legacy: logged out only): decision Q-7, already in
    LOT-082.
 2. Banned search words: silently replaced, as legacy, since #2037 (they were refused with a warning, decision Q-7).
-3. In the filtered posts, "Alerter" is always the mail (no alert link on a cookie-less page) and only the UGC entries are
-   offered (LOT-114's read-only sheet).
+3. In the filtered posts, "Alerter" is always the mail: no alert link on a cookie-less page, as in legacy.
 
 ## Decisions
 
@@ -172,12 +167,12 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
   nothing: `MessagesView.swift:213-216` adds it with no account check, and `BlackList.m:37-47` adds to the throwaway array that
   `getBlackListForActiveCompte` returns without a current pseudo (`:92-94`) @ 87fe0d1c; a legacy bug fixed on purpose. Instead
   of that false success, every author menu (the reader's
-  and the filtered posts sheet's) and the profile sheet show « Connectez-vous pour bloquer », which opens the login
+  in its filter mode too) and the profile sheet show « Connectez-vous pour bloquer », which opens the login
   (`SignInToBlockActionHandler`, `UserProfileModel.offersSignInToBlock`; VoiceOver reads the title, the profile button adds a
   hint). "Blacklist" stays hidden; "Whitelist" keeps its LOT-118 rule (global, offered logged out too); "Alerter" is unchanged;
   logged in, nothing changes. After the login the root is rebuilt and the block the reader asked for is not applied (deliberate:
   the account's list has to be read first; the reader taps Blacklist again). GAP-1297. Tests:
-  `SignInToBlockTests`, `FilteredPostsMenuModelTests.loggedOutTheAuthorMenuSaysToSignInToBlockAndOpensTheLogin`,
+  `SignInToBlockTests`, `ReaderPostFilterMenuTests`,
   `UserProfileListsTests.loggedOutTheProfileSaysToSignInToBlockAndOpensTheLogin`.
 - **D2 — terms (operator, 2026-11-24).** No terms agreement: parity with legacy (the charter is a page, R13).
 - **D5 — the review account (operator, 2026-11-24).** The `applereview` filter stays as legacy (Q-7), and the App Review notes
@@ -213,5 +208,5 @@ No credential here: the sign-in name and password go in App Store Connect's "Sig
 ## Learnings
 
 To copy into AGENTS.md §11 when the lot closes: a sheet that renders forum messages with the reader's document builder must
-also carry the UGC entries (report, block); a new message surface gets `FilteredPostsMenuModel`'s pattern, never a bare
+also carry the UGC entries (report, block); a new message surface is the reader itself (#2031), never a bare
 document.

@@ -32,6 +32,8 @@ final class TopicReaderModel {
     private(set) var document: ReaderDocument?
     /// The token of the last document the web view reported as ready (DOMContentLoaded and images routed).
     private(set) var readyToken: Int?
+    /// The token of the last document whose pictures all loaded or failed (`reader.js`'s `loaded`): ends the title's spinner (#2030).
+    private var loadedToken: Int?
     /// Latest in-page scroll request.
     private(set) var scrollRequest: ScrollRequest?
     /// The reader a followed link opened, shown above this one; going back clears it and finds this page as it was left
@@ -50,7 +52,7 @@ final class TopicReaderModel {
     /// « Connectez-vous pour bloquer » was picked in the author menu (LOT-159 D3), or « Se connecter » in the search entry's
     /// sign-in alert (#821, #1951): the reader opens the login.
     var asksLogin = false
-    /// Short confirmation of the last menu action ("Lien copié"), through `MenuFeedbackShowing`.
+    /// Short confirmation of the last menu action (the lists' sentences), through `MenuFeedbackShowing`.
     var menuFeedbackState = MenuFeedbackState()
     /// Clears that confirmation by itself, and never under VoiceOver (#1541).
     let menuFeedbackTimer = ConfirmationAutoDismiss()
@@ -79,6 +81,12 @@ final class TopicReaderModel {
     private(set) var requested: ReaderTarget
     /// Where the page last asked for opens, kept so "Réessayer" after a failed latest-post load still opens at the end.
     private var requestedAnchor: AnchorRule
+    /// The filter mode (#2031): the reader stands for a filter's batches, for as long as it lives. Nil in every other reader.
+    let postFilter: ReaderPostFilter?
+    /// The page on screen is the batch of `postFilter`, not a page of the topic (one picked in the « … » menu).
+    private(set) var showsFilteredBatch = false
+    /// The page last asked for is that batch: what « Réessayer » shows again.
+    private var requestedBatch = false
     /// The target of the page on screen (topic and page as served), what a refresh reloads.
     private(set) var shown: ReaderTarget?
     /// The reload a confirmed or unconfirmed write asked for and that has not delivered yet (#908): a disappearance that stops
@@ -123,11 +131,10 @@ final class TopicReaderModel {
     /// that document yet (issue #750).
     private var readyViewer: Int?
 
-    /// The longest the reader shows "Chargement des messages" before it offers "Réessayer" (issue #750, operator decision: 30 s).
-    /// It covers the fetch **and** the web view, where most of a first open goes (#750 measurement), so it is its own value, not
-    /// the request's idle limit (`RequestTimeout.standard` is 10 s since #683, as legacy's `HFRNetworkTimeout.content`,
-    /// `MessagesView.swift:3684-3693` @ 87fe0d1c, which covers the fetch only).
-    nonisolated static let waitLimit = Duration.seconds(30)
+    /// The longest a page is waited for before « Le chargement du topic a expiré. » and "Réessayer": legacy's 10 s, from the start of
+    /// the load to the page's answer (`beginTopicLoad` / `completeTopicLoad`, `MessagesView.swift:3668-3704` @ 87fe0d1c, #2030). The
+    /// web view's own time is not in it, as legacy.
+    nonisolated static let waitLimit = Duration.seconds(10)
     /// How the wait is timed; tests replace it with a clock they drive.
     @ObservationIgnored var waitClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     @ObservationIgnored private var waitWatch: Task<Void, Never>?
@@ -135,8 +142,7 @@ final class TopicReaderModel {
     /// retry clears the timeout as it starts.
     private var waitExpired = false
     /// A reader view shows this reader (`onAppear(viewer:)` until that viewer's `viewDidDisappear`): only then is a wait
-    /// watched, so a wait left off screen never comes back as a stale timeout (Fable, #786), and a model no view shows (tests,
-    /// which have no web view to make a page ready) never times out.
+    /// watched, so a wait left off screen never comes back as a stale timeout (Fable, #786).
     private var isOnScreen = false
 
     /// How many readers a followed link stacked below this one: 0 for a reader opened from a list, the opener's plus one for a
@@ -145,15 +151,18 @@ final class TopicReaderModel {
 
     /// A reader that will open `target`; nothing is fetched before `onAppear()`. With `opensAtLastMessage` the first load
     /// (and "Réessayer" after its failure) opens at the page's last message like a reply does, for a link that stands for
-    /// "the latest message" (legacy `#bas`) rather than for a message of its own.
+    /// "the latest message" (legacy `#bas`) rather than for a message of its own. With `postFilter` it opens on the filter's batch,
+    /// without a request.
     init(
         target: ReaderTarget,
         title: String = "",
         source: any TopicPageSource,
         opensAtLastMessage: Bool = false,
         depth: Int = 0,
-        renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
+        renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() },
+        postFilter: ReaderPostFilter? = nil
     ) {
+        self.postFilter = postFilter
         self.depth = max(depth, 0)
         self.requested = target
         self.requestedAnchor = opensAtLastMessage ? .lastMessage : .target
@@ -171,6 +180,12 @@ final class TopicReaderModel {
     /// The web view has shown a document at least once (the first page appears at DOMContentLoaded, not blank before).
     var hasShownDocument: Bool { readyToken != nil }
 
+    /// The spinner beside the title (legacy `isWebContentLoading`, `MessagesView.swift:3496-3512` @ 87fe0d1c, #2030): from the start of
+    /// a load until the page and its pictures are there, or the load failed.
+    var isContentLoading: Bool {
+        isLoading || (error == nil && document != nil && loadedToken != document?.token)
+    }
+
     /// First appearance: loads the target once. A view that appears again (rotation, column change) loads nothing, unless
     /// nothing is shown, loading or failed (a load stopped when a view went away): then it loads again. A write's reload that
     /// a disappearance stopped (`owedFollowUp`, #908) runs again too, unless a composer is open. `viewer` names the view that
@@ -182,7 +197,10 @@ final class TopicReaderModel {
             isOnScreen = true
             self.viewer = viewer
             // A new view (the same topic opened again) has a new web view: the document is not shown until it says so (#750).
-            if readyToken != nil, let shownBy = readyViewer, shownBy != viewer { readyToken = nil }
+            if readyToken != nil, let shownBy = readyViewer, shownBy != viewer {
+                readyToken = nil
+                loadedToken = nil
+            }
         }
         ReaderLog.debug(
             "appear model=\(debugID) viewer=\(viewer ?? -1) page=\(page != nil) loading=\(isLoading) error=\(error != nil)"
@@ -195,7 +213,22 @@ final class TopicReaderModel {
             watchWait()
             return
         }
-        await load(requested, keepsScrollPosition: false, anchor: requestedAnchor) // which starts the watch
+        await openFirst() // which starts the watch
+    }
+
+    /// The first page: the target, or the filter's batch.
+    private func openFirst() async {
+        guard postFilter != nil else {
+            await load(requested, keepsScrollPosition: false, anchor: requestedAnchor)
+            return
+        }
+        await showFilteredBatch()
+    }
+
+    /// Shows the batch of `postFilter` at its top, as a page the reader had just read.
+    func showFilteredBatch() async {
+        guard let result = postFilter?.result else { return }
+        await load(ReaderTarget(source: .topic(result.topic), page: result.endPage), keepsScrollPosition: false, batch: result.page)
     }
 
     /// A reader view went away: stops the load in flight only when that view is the last one that appeared, so a view
@@ -218,7 +251,7 @@ final class TopicReaderModel {
     func refresh(atPageEnd: Bool = false) async {
         guard !suspendsPageInteractions else { return }
         guard let shown else {
-            await load(requested, keepsScrollPosition: false, anchor: requestedAnchor)
+            await openFirst()
             return
         }
         let before = page
@@ -262,7 +295,11 @@ final class TopicReaderModel {
     /// Asks again for the page that failed.
     func retry() async {
         guard !suspendsPageInteractions else { return }
-        await load(requested, keepsScrollPosition: requestedAnchor == .position, anchor: requestedAnchor)
+        if requestedBatch {
+            await showFilteredBatch()
+        } else {
+            await load(requested, keepsScrollPosition: requestedAnchor == .position, anchor: requestedAnchor)
+        }
     }
 
     /// Opens page `number` of the topic (clamped to the known pages), at its top or, `atLastMessage`, at its last message
@@ -270,6 +307,13 @@ final class TopicReaderModel {
     func goToPage(_ number: Int, atLastMessage: Bool = false) async {
         guard !suspendsPageInteractions, let shown, let page else { return }
         let clamped = min(max(1, number), page.maxPage)
+        // The batch counts as the last page it read: legacy scrolls for the page it is on (`navigateToPage`, `MessagesView.swift:4951-4954`
+        // @ 87fe0d1c).
+        if showsFilteredBatch, clamped == page.currentPage {
+            let edge = atLastMessage ? page.messages.last : page.messages.first
+            if let document, let edge { scroll(to: edge.numreponse, in: document) }
+            return
+        }
         await load(shown.atPage(clamped), keepsScrollPosition: false, anchor: atLastMessage ? .lastMessage : .target)
     }
 
@@ -282,6 +326,8 @@ final class TopicReaderModel {
         guard options != appliedOptions else { return }
         self.appliedOptions = options
         nextToken += 1
+        // Not a load: a page whose spinner ended keeps none.
+        if loadedToken == document?.token { loadedToken = nextToken }
         document = ReaderDocument(
             token: nextToken,
             html: TopicHTMLBuilder.document(for: page, token: nextToken, options: options, separatorAfter: separatorAfter),
@@ -295,8 +341,9 @@ final class TopicReaderModel {
 
     /// Follows a page swipe (legacy `DragGesture`): the next page opens at its top, the previous one at its last message.
     func swipe(_ swipe: PageSwipe) async {
-        // Not while the web view still shows the previous document: the page on screen would be the wrong starting point.
-        guard !suspendsPageInteractions, let shown, let page, !isLoading, readyToken == document?.token else { return }
+        // Not while the web view still shows the previous document: the page on screen would be the wrong starting point. Never in the
+        // filter mode, as legacy (`MessagesView.swift:5401` @ 87fe0d1c).
+        guard postFilter == nil, !suspendsPageInteractions, let shown, let page, !isLoading, readyToken == document?.token else { return }
         switch swipe {
         case .next where page.currentPage < page.maxPage:
             await load(shown.atPage(page.currentPage + 1), keepsScrollPosition: false)
@@ -316,18 +363,23 @@ final class TopicReaderModel {
     func follow(_ target: ReaderTarget) {
         // A second tap while the pushed reader is on its way: the first link wins.
         guard !suspendsPageInteractions, linkedReader == nil else { return }
-        // A message link names no page (issue #106): it is on screen when the page shown holds that message.
-        if let shown, let page, let anchor = target.anchor, target.source == shown.source,
+        // A message link names no page (issue #106): it is on screen when the page shown holds that message. A filter's batch is no page
+        // of the topic: « Voir dans le sujet non filtré » always opens above it.
+        if !showsFilteredBatch, let shown, let page, let anchor = target.anchor, target.source == shown.source,
            target.numreponse != nil || target.page == page.currentPage,
            let document, page.messages.contains(where: { !$0.isContinuation && $0.numreponse == anchor }) {
-            nextScrollID += 1
-            scrollRequest = ScrollRequest(id: nextScrollID, token: document.token, anchor: anchor)
+            scroll(to: anchor, in: document)
             return
         }
         linkedReader = TopicReaderModel(
             target: target, title: target.source == shown?.source ? title : "", source: source, depth: depth + 1,
             renderOptions: renderOptions
         )
+    }
+
+    private func scroll(to post: Int, in document: ReaderDocument) {
+        nextScrollID += 1
+        scrollRequest = ScrollRequest(id: nextScrollID, token: document.token, anchor: post)
     }
 
     /// Whether this reader shows a private conversation (`cat=prive`).
@@ -495,6 +547,11 @@ final class TopicReaderModel {
         watchWait()
     }
 
+    /// The web view reports the pictures of a document as loaded or failed; an older document's report is ignored.
+    func documentDidLoad(token: Int) {
+        if token == document?.token { loadedToken = token }
+    }
+
     /// The web view could not show the document `token` (its navigation failed twice): the screen offers a retry instead of
     /// waiting (issue #566). An older document's report is ignored. The controller reports only a navigation of its own that
     /// never became ready, so an earlier ready of the same token (another view's web view) does not hide this failure.
@@ -507,10 +564,9 @@ final class TopicReaderModel {
         watchWait()
     }
 
-    /// Bounds the wait on "Chargement des messages" (issue #750): one watch per wait on screen, from the moment the screen
-    /// starts waiting (no page yet, or a page whose document the web view has not shown) or a load starts, until the wait
-    /// ends or the screen leaves; on `waitLimit` the wait turns into `timedOut` with "Réessayer". A document that becomes
-    /// ready after all still shows and clears it.
+    /// Bounds the wait for a page (issue #750): one watch per wait on screen, from the start of a load until the page is read, the
+    /// load fails or the screen leaves; on `waitLimit` the wait turns into `timedOut` with "Réessayer". A load stopped while its
+    /// screen stays, with no page to show, keeps its watch: legacy's timer runs on too.
     private func watchWait() {
         guard isWaiting, isOnScreen else {
             waitWatch?.cancel()
@@ -526,19 +582,16 @@ final class TopicReaderModel {
         }
     }
 
-    /// The screen shows "Chargement des messages": no error, and no page yet or a page the web view has not shown.
-    private var isWaiting: Bool {
-        error == nil && (page.map { !$0.messages.isEmpty && readyToken == nil } ?? true)
-    }
+    /// A page is asked for, or none was ever read and nothing says why.
+    private var isWaiting: Bool { isLoading || (page == nil && error == nil) }
 
     private func waitDidExpire() {
         waitWatch = nil
         guard isWaiting, isOnScreen else { return }
         ReaderLog.debug("wait expired model=\(debugID) loading=\(isLoading) document=\(document?.token ?? -1)")
-        if page != nil, let document { failedToken = document.token }
         waitExpired = true
         error = .timedOut
-        if task != nil { cancel() } // after `error`: the load's own watch must not start again
+        if task != nil { cancel() } // after `error`: the watch must not start again
     }
 
     // MARK: - Loading
@@ -564,10 +617,12 @@ final class TopicReaderModel {
     }
 
     /// Returns whether this load delivered its result (false when a newer load or `cancel()` superseded it). `followUp` is
-    /// what this load owes a write (#908); once it delivers, it settles what is owed.
+    /// what this load owes a write (#908); once it delivers, it settles what is owed. `batch` is the filter's page to show, already read:
+    /// nothing is requested.
     @discardableResult
     private func load(
-        _ target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule = .target, followUp: WriteFollowUp? = nil
+        _ target: ReaderTarget, keepsScrollPosition: Bool, anchor rule: AnchorRule = .target, followUp: WriteFollowUp? = nil,
+        batch: ReaderPage? = nil
     ) async -> Bool {
         task?.cancel()
         probeTask?.cancel()
@@ -576,6 +631,7 @@ final class TopicReaderModel {
         if let followUp { owedFollowUp = followUp }
         requested = target
         requestedAnchor = rule
+        requestedBatch = batch != nil
         isLoading = true
         failedToken = nil // this load owns `error` now: an old document's ready must not clear its failure
         if waitExpired {
@@ -588,7 +644,7 @@ final class TopicReaderModel {
         waitWatch = nil
         watchWait()
         ReaderLog.debug("load start model=\(debugID) generation=\(mine) page=\(target.page)")
-        let source = self.source
+        let source: any TopicPageSource = if let batch { ReadyTopicPage(page: batch) } else { self.source }
         // The document is built in the load, off the main actor (#1498). Nothing else bumps `nextToken` while this load runs
         // (`applyDisplaySettings()` waits for `isLoading`, a superseded load never delivers), so this is the token `finish` takes.
         let build = DocumentBuild(
@@ -668,6 +724,7 @@ final class TopicReaderModel {
             // Its served URL comes along: the next page of the topic is asked for at its canonical path (#1394).
             shown = ReaderTarget(source: source, page: loaded.currentPage, servedPage: loaded.pageURL)
             page = loaded
+            showsFilteredBatch = requestedBatch
             heldPoll?.pageDidReload(loaded.poll)
             // The topic is open: a draft legacy kept for its number becomes its reply draft (LOT-067 D1).
             if let legacyDrafts, let topic = loaded.topicID { legacyDraftTask = Task { await legacyDrafts.resolve(topic) } }

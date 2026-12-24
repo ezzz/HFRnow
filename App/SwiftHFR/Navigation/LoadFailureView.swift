@@ -20,7 +20,7 @@ struct LoadFailureView: View {
             }
         case .reader:
             VStack(spacing: 12) {
-                Text(ListStateRow.errorText(error.detail))
+                Text(ScreenStateStyle.readerFailureText(error))
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
                 button.buttonStyle(.borderedProminent)

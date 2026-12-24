@@ -55,9 +55,10 @@ struct SheetCloseSourceTests {
     }
 
     /// The image viewer is no longer one of them: it has no bar, and legacy's close button comes with a tap (#1927).
+    /// The filtered posts are none either: they open as a reader (#2031). The author's sheet is one (#2029).
     @Test func theEightSheetsUseTheSharedItem() throws {
         let sheets = [
-            "Polls/PollSheet.swift", "FilteredPosts/FilteredPostsView.swift",
+            "Polls/PollSheet.swift", "Reader/Actions/AuthorActionSheet.swift",
             "Smileys/SmileyPickerView.swift", "Composer/Gif/GifPickerView.swift",
             "Composer/ArchivedDraftsView.swift", "Profile/UserProfileView.swift", "Composer/ImageUpload/ImageUploadView.swift",
             "Reader/ReaderPageSheet.swift"

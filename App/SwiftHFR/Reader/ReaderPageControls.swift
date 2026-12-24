@@ -127,7 +127,16 @@ struct ReaderPageControls: ToolbarContent {
     let buttons: ReaderPageButtons
 
     var body: some ToolbarContent {
-        if let page = buttons.model.page, !buttons.state(page).bar.isEmpty {
+        if let filter = buttons.model.postFilter {
+            // The filter mode has « Résultats suivants » alone, centred (`MessagesView.swift:5610-5626` @ 87fe0d1c, #2031).
+            if buttons.placement != .inset {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    FilteredPostsNextButton(model: buttons.model, filter: filter, isInRail: buttons.placement == .rail)
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+            }
+        } else if let page = buttons.model.page, !buttons.state(page).bar.isEmpty {
             let state = buttons.state(page)
             let bar = state.bar
             if state.separatesArrows {
@@ -161,7 +170,11 @@ struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
 
     var body: some View {
-        if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
+        if let filter = buttons.model.postFilter {
+            if buttons.placement == .inset {
+                FilteredPostsNextButton(model: buttons.model, filter: filter, isInRail: false).padding(.vertical, 4)
+            }
+        } else if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
             let state = buttons.state(page)
             HStack {
                 HStack {

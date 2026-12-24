@@ -14,8 +14,8 @@ import WebKit
 ///   Policy (header and `<meta>`) allows nothing else, and content JavaScript is off;
 /// - the only script is `reader.js`, a user script in the app's own content world, which the page cannot reach;
 /// - images go through policy C and the cookie-less client (`ReaderImageFetcher`), decided per URL here;
-/// - the web view never navigates away: link taps are handed to the app, new windows are refused, and a link's long-press
-///   menu is the app's own, without preview;
+/// - the web view never navigates away: link taps are handed to the app, new windows are refused; a plain link's
+///   long-press menu and its preview are WebKit's, as legacy (#2029), an image link's the app's own;
 /// - the data store is non-persistent: no cookie, cache or storage outlives the reader.
 @MainActor
 final class ReaderWebController: NSObject {
@@ -131,7 +131,7 @@ final class ReaderWebController: NSObject {
         messages.owner = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview); with it off it shows its own sheet.
+        // True for WebKit's link menu with its preview, and for `contextMenuConfigurationForElement` (an image link's menu).
         webView.allowsLinkPreview = true
         webView.isInspectable = false
         webView.isOpaque = false
@@ -221,11 +221,13 @@ final class ReaderWebController: NSObject {
         return handle(decoded.message, in: document)
     }
 
-    /// The boolean messages: the page's end on screen (#820) and whether the last touch began in a sideways block (#672).
+    /// What the page says of itself: its end on screen (#820), whether the last touch began in a sideways block (#672), and its
+    /// pictures loaded (#2030).
     private func flagReported(_ message: ReaderBridgeMessage, token: Int) -> Any? {
         switch message {
         case .edge(let atBottom): return pageEndReported(atBottom, token: token)
         case .scroller(let inside): touchStartedInScroller = inside
+        case .loaded: events.loaded(token)
         default: break
         }
         return nil
@@ -246,7 +248,7 @@ final class ReaderWebController: NSObject {
         case .position(let post):
             positionReported(post, token: document.token)
             return nil
-        case .edge, .scroller: return flagReported(message, token: document.token)
+        case .edge, .scroller, .loaded: return flagReported(message, token: document.token)
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
@@ -357,13 +359,17 @@ extension ReaderWebController {
         URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
     }
 
-    /// The page's one sheet, `reader.css`: legacy's (#1832, #1902).
-    private static let stylesheets: [String: Data] = {
-        var sheets: [String: Data] = [:]
-        if let url = Bundle.main.url(forResource: "reader", withExtension: "css"), let data = try? Data(contentsOf: url) {
-            sheets["/reader.css"] = data
+    /// The page's own files: its one sheet, `reader.css`, legacy's (#1832, #1902), and legacy's two pictures for an image that
+    /// failed (`photoDefaultfailmini.png`, `photoDefaultClic.png` for `reho.st`, #2030).
+    private static let resources: [String: (data: Data, mimeType: String)] = {
+        var files: [String: (data: Data, mimeType: String)] = [:]
+        let names = [("reader", "css", "text/css"), ("photoDefaultfailmini", "png", "image/png"), ("photoDefaultClic", "png", "image/png")]
+        for (name, type, mimeType) in names {
+            if let url = Bundle.main.url(forResource: name, withExtension: type), let data = try? Data(contentsOf: url) {
+                files["/\(name).\(type)"] = (data, mimeType)
+            }
         }
-        return sheets
+        return files
     }()
 
     func start(_ task: any WKURLSchemeTask) {
@@ -376,8 +382,8 @@ extension ReaderWebController {
                 "Cache-Control": "no-store"
             ])
         case "resource":
-            guard let stylesheet = Self.stylesheets[url.path()] else { return fail(task) }
-            respond(task, url: url, data: stylesheet, mimeType: "text/css")
+            guard let file = Self.resources[url.path()] else { return fail(task) }
+            respond(task, url: url, data: file.data, mimeType: file.mimeType)
         case "image":
             startImage(task, url: url)
         default:
@@ -461,7 +467,7 @@ extension ReaderWebController {
 
 extension ReaderWebController {
     /// The ready document is shown again after a stop that cut picture loads: the page asks for exactly those again, where
-    /// they are (an image that failed into a link comes back), so the page keeps its place and nothing else is fetched.
+    /// they are (an image that failed into its placeholder comes back), so the page keeps its place and nothing else is fetched.
     fileprivate func retryCutImages() {
         let sources = Array(Set(cutImageSources))
         cutImageSources = []

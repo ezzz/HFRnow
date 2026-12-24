@@ -103,17 +103,34 @@ struct AuthorActionHandlerTests {
         #expect(opened.count == 1)
     }
 
-    /// #652: without a profile link, the author menu opens at the author, as legacy's fallback sheet.
-    @Test func theAvatarTapOpensTheAuthorMenuWithoutAProfileLink() async throws {
+    /// #652, #2029: without a profile link, the author's sheet opens (legacy `avatarActionSheetState`, `MessagesView.swift:4415-4421`).
+    @Test func theAvatarTapOpensTheAuthorSheetWithoutAProfileLink() async throws {
         var opened = 0
         let reader = await reader(profile: nil)
         reader.install(MessageActionRegistry([ProfileActionHandler { _, _ in opened += 1 }, PrivateMessageActionHandler { _ in }]))
         let token = try #require(reader.document?.token)
         let anchor = CGRect(x: 10, y: 20, width: 40, height: 40)
         await reader.openMenu(post: 7, source: .avatar, anchor: anchor, token: token)
-        #expect(reader.presentedMenu?.entries == [.privateMessage])
-        #expect(reader.presentedMenu?.anchor == anchor)
+        #expect(reader.authorSheet?.entries == [.privateMessage])
         #expect(opened == 0)
+        reader.dismissMenu()
+        #expect(reader.authorSheet == nil)
+    }
+
+    /// Legacy's sheet: Profil, MP, Whitelist, Blacklist (`MessagesView.swift:6345-6393` @ 87fe0d1c), titled with the pseudo.
+    @Test func theAuthorSheetIsInLegacysOrder() {
+        let entries: [MessageMenuAction] = [.privateMessage, .blocklist, .allowlist]
+        #expect(AuthorActionSheet.ordered(entries).map(\.title) == ["MP", "Whitelist", "Blacklist"])
+        #expect(AuthorActionSheet.ordered([.signInToBlock, .allowlist]) == [.allowlist, .signInToBlock])
+        #expect(AuthorActionSheet.title(for: " auteur ") == "auteur" && AuthorActionSheet.title(for: " ") == "Auteur")
+    }
+
+    /// The message menu stays the callout: it opens no sheet.
+    @Test func theMessageMenuOpensNoSheet() async throws {
+        let reader = await reader(profile: nil)
+        reader.install(MessageActionRegistry([LinkActionHandler(share: { _ in })]))
+        reader.requestMenu(post: 7, source: .message, token: try #require(reader.document?.token))
+        #expect(reader.presentedMenu != nil && reader.authorSheet == nil)
     }
 }
 

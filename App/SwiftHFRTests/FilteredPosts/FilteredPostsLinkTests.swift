@@ -11,37 +11,16 @@ import Testing
 /// the filtered posts (`openInternalTopic`, `MessagesView.swift:3996-4027`).
 @MainActor @Suite(.timeLimit(.minutes(5)))
 struct FilteredPostsLinkTests {
-    private struct PassNormalizer: MessageContentNormalizing {
-        func normalize(contentHTML: String, pageURL: URL) throws(ParsingError) -> MessageContent {
-            MessageContent(html: contentHTML)
-        }
-    }
-
-    /// Two posts read on pages 3 and 5.
-    nonisolated private static func batch() -> FilteredPostsBatch {
-        let posts = [(3, 301), (5, 502)].map { page, number in
-            FilteredPost(
-                page: page, block: MessageBlock(numreponse: number, author: "auteur", dateText: "", contentHTML: "<p>texte</p>"), quotes: []
-            )
-        }
-        return FilteredPostsBatch(posts: posts, startPage: 3, endPage: 5, maxPage: 9, isFinished: false)
-    }
-
-    /// The model showing that batch, over a reader source that answers any page.
-    private func shown(_ pages: FakeTopicPages = FakeTopicPages()) async -> FilteredPostsModel {
-        let source = FakeFilteredSource { _, _, _ in Self.batch() }
-        let model = FilteredPostsModel(
-            services: FilteredPostsServices(source: source, criteria: { FilteredPostsCriteria() }, normalizer: PassNormalizer()),
-            topicPages: pages
-        )
-        model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
-        await model.settle()
-        return model
+    /// The reader of a batch of two posts read on pages 3 and 5, loaded.
+    private func shown(_ pages: FakeTopicPages = FakeTopicPages()) async throws -> TopicReaderModel {
+        let filter = try await filterMode(FakeFilteredSource { _, _, _ in filteredBatch(start: 6, end: 6) })
+        let reader = filteredReader(filter, pages: pages)
+        await reader.onAppear()
+        return reader
     }
 
     @Test func eachPostCarriesTheLinkOfItsPageAndMessage() async throws {
-        let result = try #require(await shown().result)
-        let messages = result.page.messages
+        let messages = try #require(await shown().page).messages
         #expect(messages.map { $0.unfilteredLink?.title } == [
             "Voir dans le sujet non filtré - page 3", "Voir dans le sujet non filtré - page 5"
         ])
@@ -52,7 +31,7 @@ struct FilteredPostsLinkTests {
     }
 
     @Test func theLinkIsDrawnBeforeTheTextOfAFilteredPostOnly() async throws {
-        var message = try #require(await shown().result?.page.messages.last)
+        var message = try #require(await shown().page?.messages.last)
         let filtered = TopicHTMLBuilder.article(for: message, options: ReaderRenderOptions())
         #expect(filtered.contains(
             "<div class=\"content\"><a class=\"filteredpostlink\" href=\"https://forum.hardware.fr/forum2.php?config=hfr.inc&amp;cat=13"
@@ -62,53 +41,59 @@ struct FilteredPostsLinkTests {
         #expect(!TopicHTMLBuilder.article(for: message, options: ReaderRenderOptions()).contains("filteredpostlink"))
     }
 
+    /// The batch stands on page 5, the page of its last post: the link of that very post must still open the topic, not scroll the batch.
     @Test func aTapOpensTheTopicAtThatPageAndMessageAboveThePosts() async throws {
         let pages = FakeTopicPages()
-        let model = await shown(pages)
-        let link = try #require(model.result?.page.messages.last?.unfilteredLink)
-        #expect(model.follow(link: link.url))
-        let reader = try #require(model.linkedReader)
+        let filtered = try await shown(pages)
+        let link = try #require(filtered.page?.messages.last?.unfilteredLink)
+        guard case .reader(let target) = filtered.action(forLink: link.url, defaultBrowser: false) else {
+            Issue.record("the link opens no reader")
+            return
+        }
+        filtered.follow(target)
+        let reader = try #require(filtered.linkedReader)
         #expect(reader.requested == ReaderTarget(source: .topic(filterTopic), page: 5, anchor: 502))
         #expect(reader.initialTitle == "Sujet")
         #expect(reader.depth == 1, "legacy's stack capsule: the filtered posts are under it")
+        #expect(reader.postFilter == nil && filtered.scrollRequest == nil)
         #expect(pages.requests.isEmpty, "the reader loads when it appears")
-        // A second tap while it is on its way changes nothing; back finds the same batch.
-        let other = try #require(model.result?.page.messages.first?.unfilteredLink)
-        #expect(model.follow(link: other.url))
-        #expect(model.linkedReader === reader)
-        model.closeLinkedReader()
-        #expect(model.linkedReader == nil && model.result?.count == 2)
+        filtered.closeLinkedReader()
+        #expect(filtered.showsFilteredBatch && filtered.page?.messages.count == 2)
     }
+}
 
-    /// What decides that the sheet coming back from the reader keeps its document: the batch it drew, not another one.
-    @Test func theBatchDrawnIsNotDrawnAgain() async throws {
-        let result = try #require(await shown().result)
-        let menus = FilteredPostsMenuModel(services: filteredPostsReaderServices(), copy: { _ in }, openMail: { _ in })
-        #expect(!menus.hasDrawn(result))
-        _ = menus.document(for: result, token: 1, keepsScrollPosition: false)
-        #expect(menus.hasDrawn(result))
-        #expect(menus.hasDrawn(result.markingFinished()), "finished is no new page")
-        let next = try await FilteredPostsModel.result(
-            of: filteredBatch(start: 6, end: 6), topic: filterTopic, title: "Sujet", normalizer: PassNormalizer()
+/// Two posts of `auteur` and `moi` read on pages 3 and 5, then what `source` answers for « Résultats suivants ».
+@MainActor
+func filterMode(_ source: FakeFilteredSource, isFinished: Bool = false) async throws -> ReaderPostFilter {
+    let posts = [(3, 301, "auteur"), (5, 502, "moi")].map { page, number, author in
+        FilteredPost(
+            page: page, block: MessageBlock(numreponse: number, author: author, dateText: "", contentHTML: "<p>texte</p>"), quotes: [],
+            actions: MessageActions(profileURL: number == 301 ? url("https://forum.hardware.fr/hfr/profil-1234.htm") : nil)
         )
-        #expect(!menus.hasDrawn(next))
     }
+    let batch = FilteredPostsBatch(posts: posts, startPage: 3, endPage: 5, maxPage: 9, isFinished: isFinished)
+    let normalizer = PlainNormalizer()
+    return ReaderPostFilter(
+        result: try await FilteredPostsModel.result(of: batch, topic: filterTopic, title: "Sujet", normalizer: normalizer),
+        services: FilteredPostsServices(source: source, criteria: { FilteredPostsCriteria() }, normalizer: normalizer)
+    )
+}
 
-    @Test(arguments: ["https://example.org/page", "https://forum.hardware.fr/hfr/profil-1234.htm"])
-    func anythingButATopicIsLeftToTheBrowser(link: String) async throws {
-        let model = await shown()
-        let address = try #require(URL(string: link))
-        #expect(!model.follow(link: address))
-        #expect(model.linkedReader == nil)
-    }
+/// The reader `ReaderSlot.open(id:title:filter:)` makes.
+@MainActor
+func filteredReader(
+    _ filter: ReaderPostFilter, pages: FakeTopicPages = FakeTopicPages(),
+    renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
+) -> TopicReaderModel {
+    TopicReaderModel(
+        target: ReaderTarget(source: .topic(filter.result.topic), page: filter.result.endPage), title: "Sujet", source: pages,
+        renderOptions: renderOptions, postFilter: filter
+    )
+}
 
-    @Test func closingTheFilteredPostsClosesTheReaderAboveThem() async throws {
-        let model = await shown()
-        let link = try #require(model.result?.page.messages.first?.unfilteredLink)
-        _ = model.follow(link: link.url)
-        model.closeResult()
-        #expect(model.linkedReader == nil && model.result == nil)
-    }
+/// A message's content as it is.
+struct PlainNormalizer: MessageContentNormalizing {
+    func normalize(contentHTML: String, pageURL: URL) throws(ParsingError) -> MessageContent { MessageContent(html: contentHTML) }
 }
 
 /// Reader services with no network behind them.

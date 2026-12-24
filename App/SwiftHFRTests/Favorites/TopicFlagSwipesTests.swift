@@ -177,3 +177,11 @@ struct TopicFlagSwipesTests {
         #expect(model.actionFailure == (kind == .forum ? FavoritesOptionsModel.superWriteFailure : nil))
     }
 }
+
+/// A super-favourites persistence whose writes are refused.
+private struct RefusingSuperFavoritesPersistence: SmallStorePersistence {
+    struct Refused: Error {}
+    func load() throws -> SuperFavoritesDocument? { nil }
+    func save(_ document: SuperFavoritesDocument) throws { throw Refused() }
+    func quarantineUnreadableData() throws {}
+}

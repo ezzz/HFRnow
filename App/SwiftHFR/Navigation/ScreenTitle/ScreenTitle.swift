@@ -175,13 +175,15 @@ struct BarTitle: View {
     var subtitle: String?
     /// The stack depth of a reader a followed link pushed (`ReaderStackDepthCapsule`, from 1); 0 draws no capsule.
     var depth = 0
+    /// The reader's loading spinner (#2030).
+    var spinner = TitleSpinner.none
 
     /// VoiceOver traits of the title: a header, never a button (#1693).
     static let traits: AccessibilityTraits = .isHeader
 
     var body: some View {
         VStack(spacing: 2) {
-            ReaderTitleWithDepth(depth: depth, title: title)
+            ReaderTitleWithDepth(depth: depth, title: title, spinner: spinner)
             if let subtitle {
                 Text(subtitle)
                     .scaledFont(.caption)

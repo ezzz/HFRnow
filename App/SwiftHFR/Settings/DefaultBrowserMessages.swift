@@ -4,7 +4,7 @@ import Foundation
 /// (`TopicReaderModel.action(forLink:defaultBrowser:)`), verified for #1071: in the reader a topic or private message page of
 /// the forum and a member's profile stay in the app whatever the switch says; every other `http(s)` link goes to Safari inside
 /// the app (`SFSafariViewController`, switch off) or to the system's default browser (switch on, the app goes to the
-/// background). The profile, the filtered posts and the static pages have no reader to open a link in: all their links
+/// background). The profile and the static pages have no reader to open a link in: all their links
 /// follow the switch.
 enum DefaultBrowserMessages {
     /// The switch's title.
