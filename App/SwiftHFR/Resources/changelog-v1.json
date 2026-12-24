@@ -290,16 +290,6 @@
   "summary": "Citation d'une sélection : le texte choisi est cherché dans le texte cité seulement, et les balises [quotemsg=…] restent celles d'HFR. Le legacy cherchait aussi dans la balise (choisir un chiffre pouvait y mettre du gras) et la reconstruisait ; l'ObjC passait les numéros par int, qui déborde sur les grands numéros."
  },
  {
-  "id": 72,
-  "section": "UX",
-  "summary": "Recherche globale : une aide s'affiche pour les mots de moins de 4 lettres (le legacy n'en avait pas)."
- },
- {
-  "id": 73,
-  "section": "UX",
-  "summary": "Favoris : choisir « Drapeaux & Favoris » ou « Favoris uniquement » dans le menu de l'onglet change aussi le réglage (le legacy ne l'avait que dans Réglages) ; les super favoris forment une section en tête (le legacy ne les teintait que) ; le bouton « sections repliées / vides » reste utilisable en liste à plat (le legacy le désactivait)."
- },
- {
   "id": 74,
   "section": "T",
   "summary": "Visionneuse d'images : le Referer envoyé à reho.st est https://forum.hardware.fr/ (avec la barre finale), la valeur relevée avec une vraie image (403 sans Referer, 200 avec) ; le legacy l'envoyait sans la barre."
@@ -385,11 +375,6 @@
   "summary": "MP : l'avatar du correspondant s'affiche enfin dans la liste (le cache d'avatars n'était jamais rempli côté Swift : il se remplit à chaque page lue, sans cookie, depuis l'hébergeur d'images du forum seulement : ce sont des avatars du forum) ; sans avatar, un monogramme coloré (initiales) remplace le disque gris."
  },
  {
-  "id": 96,
-  "section": "UX",
-  "summary": "Menu de pages : les libellés du legacy sont repris (« Page 1 », « Page … », les dernières pages, « Dernier post ») ; le même menu est dans le « … » du haut et dans le « N / M » du bas."
- },
- {
   "id": 590,
   "section": "UX",
   "summary": "Listes de sujets : la capsule des pages non lues (pages entre le drapeau et la fin), le pied « ⚑ cur / max » et la teinte de ligne par drapeau (favori jaune, bleu, rouge) sont rétablis comme dans le legacy, la teinte étant posée par-dessus le fond réel et masquée sur la ligne sélectionnée (iPad)."
@@ -433,11 +418,6 @@
   "id": 690,
   "section": "T",
   "summary": "Pages de sujet en cache : supprimées après 1 jour et au-delà de 20 Mo, au lieu de 7 jours et 50 Mo dans le legacy."
- },
- {
-  "id": 718,
-  "section": "UX",
-  "summary": "Crédits : les liens vers les sujets [TU] Super HFR+ et bêta s'ouvrent dans l'app (lecteur), par identifiants, et non dans Safari."
  },
  {
   "id": 719,
@@ -485,11 +465,6 @@
   "summary": "L'heure du dernier message d'un MP s'affiche « x min » (moins de 2 h), « x h » (moins de 24 h), puis la date."
  },
  {
-  "id": 964,
-  "section": "UX",
-  "summary": "La liste des MP a un pager « page x / y » avec un menu (Première page, Précédente, Suivante, Dernière page, Aller à la page…), visible en fin de liste."
- },
- {
   "id": 994,
   "section": "UX",
   "summary": "Notifications de MP : une notification par conversation (interlocuteur et titre, ou titre du MP de groupe) au lieu d'un texte fixe, qui ouvre la conversation ; au-delà de 5, un résumé."
@@ -530,11 +505,6 @@
   "summary": "Le « + » du message a la taille de celui de l'app legacy : une croix de 16 pt aux traits de 2 pt, dans une zone de toucher de 44 pt."
  },
  {
-  "id": 1080,
-  "section": "UX",
-  "summary": "Favoris : un bouton « Non lus / Tous » dans la barre du haut filtre les sujets selon leurs pages non lues (nouveau, absent de l'app d'origine)."
- },
- {
   "id": 1099,
   "section": "UX",
   "summary": "Multi-citation : chaque compte garde sa propre sélection ; changer de compte ne la perd plus et ne la passe jamais à l’autre compte."
@@ -567,7 +537,7 @@
  {
   "id": 1248,
   "section": "T",
-  "summary": "Vignettes de l'historique d'envoi d'images et des images insérées dans la réponse : chargées par le chargeur d'images sans cookies et sa politique, depuis l'hébergeur configuré seulement, au lieu d'AsyncImage (toute adresse, cookies et cache partagés)."
+  "summary": "Vignettes de l'historique d'envoi d'images : chargées par le chargeur d'images sans cookies et sa politique, depuis l'hébergeur configuré seulement, au lieu d'AsyncImage (toute adresse, cookies et cache partagés)."
  },
  {
   "id": 1254,
@@ -587,7 +557,7 @@
  {
   "id": 1279,
   "section": "UX",
-  "summary": "Une image placée dans un lien ouvre l'image liée en grand dans la visionneuse quand le lien mène à une image, et demande confirmation (« Ce lien ouvre une page externe », avec le domaine) avant d'ouvrir toute autre page ; un lien du forum s'ouvre dans l'app sans avertissement."
+  "summary": "Une image placée dans un lien ouvre l'image liée en grand dans la visionneuse quand le lien mène à une image ; un lien du forum s'ouvre dans l'app."
  },
  {
   "id": 1303,
