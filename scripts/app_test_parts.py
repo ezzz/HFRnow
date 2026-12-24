@@ -3,11 +3,16 @@
 
   app_test_parts.py 1      -> -only-testing:SwiftHFRTests/<Suite> ... (the listed suites)
   app_test_parts.py 2      -> -skip-testing:SwiftHFRTests/<Suite> ... (everything else)
-  app_test_parts.py check  -> validates the list (format, no duplicate, each suite exists in App/SwiftHFRTests)
+  app_test_parts.py check  -> validates the list (format, no duplicate, each suite exists in App/SwiftHFRTests, none quarantined)
+
+A suite with a quarantined test (.github/flaky-tests.txt) is refused in part 1: `-only-testing` wins over `-skip-testing` (man xcodebuild),
+so the quarantined test would run in the required check.
 """
 import re
 import sys
 from pathlib import Path
+
+import flaky_tests
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / ".github/app-test-part1.txt"
@@ -30,13 +35,15 @@ def suites(path=LIST):
     return found
 
 
-def problems(path=LIST, tests=TESTS):
+def problems(path=LIST, tests=TESTS, quarantine=flaky_tests.LIST):
     try:
         listed = suites(path)
     except ValueError as error:
         return [str(error)]
     text = "\n".join(p.read_text() for p in tests.rglob("*.swift"))
     out = [f"{name}: listed twice" for name in sorted({n for n in listed if listed.count(n) > 1})]
+    held = {test_id.split("/")[1] for test_id, _ in flaky_tests.entries(quarantine)}
+    out += [f"{name}: holds a quarantined test, leave it to part 2" for name in listed if name in held]
     return out + [f"{name}: no such suite under {tests.name}" for name in listed if not re.search(rf"\b(?:struct|class)\s+{name}\b", text)]
 
 
