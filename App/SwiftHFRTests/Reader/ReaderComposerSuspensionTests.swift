@@ -133,14 +133,13 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
         #expect(controller.consented.isEmpty)
         #expect(recorder.links.isEmpty)
         #expect(positions == [7], "scrolling still records the reading position")
-        #expect(controller.linkMenuEntries(for: url("https://example.com/page")).isEmpty)
-        #expect(controller.linkMenuConfiguration(for: url("https://example.com/page")) != nil, "ours, never WebKit's")
+        #expect(controller.linkMenuConfiguration(for: url("https://example.com/photo.png")) == nil)
         controller.show(shown)
         controller.ignoresPageTaps = false
         _ = controller.handle(.menu(post: 7, source: .message, anchor: nil), in: shown)
         controller.route(link: url("https://example.com/page"))
         #expect(menus == [7])
         #expect(recorder.links == [url("https://example.com/page")])
-        #expect(!controller.linkMenuEntries(for: url("https://example.com/page")).isEmpty)
+        #expect(controller.linkMenuConfiguration(for: url("https://example.com/photo.png")) != nil)
     }
 }
