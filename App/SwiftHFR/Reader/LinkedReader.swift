@@ -29,7 +29,10 @@ struct LinkedReaderDestination: ViewModifier {
         if isAttached {
             content.navigationDestination(item: LinkedReader.binding(of: model)) { linked in
                 // A private conversation too: it answers through its own page, as when opened from Messages (LOT-128, #1189).
+                // Its identity: a column that stays (Bookmarks and Alertes Qualitay share one) can go from one pushed reader to another
+                // without a pop, and the view's web controller and load belong to the model it was made with (#2017).
                 TopicReaderView(model: linked.model, services: services, composer: composer)
+                    .id(ObjectIdentifier(linked.model))
             }
         } else {
             content

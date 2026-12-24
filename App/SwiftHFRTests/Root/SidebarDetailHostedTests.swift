@@ -12,7 +12,7 @@ import UIKit
 struct SidebarDetailHostedTests: ReaderWebTesting {
     /// #512 (legacy on iPad, video of 2026-11-07): after a link pushed a reader in the detail column and an edit was sent from it,
     /// tapping other Favoris rows left the pushed reader on screen while the rows turned read. On SwiftHFR the reader column's
-    /// stack takes its identity from the selection, so the newly selected topic replaces the whole stack, pushed reader included.
+    /// root takes its identity from the selection, and the newly selected topic pops the pushed reader off the stack (#2017).
     /// The edit is sent as the composer reports it to the reader (open, HFR's sentence, the reload at the message, closed); the
     /// row tap is the list's selection binding (`TopicListView` writes `selectedTopic`).
     @Test(arguments: [RootTab.favorites, .categories], [true, false])
