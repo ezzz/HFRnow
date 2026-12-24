@@ -49,6 +49,8 @@ extension ReaderWebTesting {
         let controller = ReaderWebController(
             imageFetcher: ReaderImageFetcher(transport: transport), autoLoadsThirdPartyImages: { autoLoad }
         )
+        // The bound on a page that never says ready (#2030) would show one early on a slow simulator: its own tests drive it.
+        controller.loadGuardClock = { _ in try await Task.sleep(for: .seconds(3_600)) }
         let recorder = ReaderWebRecorder()
         controller.events = ReaderWebController.Events(
             ready: { recorder.ready.append($0) }, loaded: { recorder.loaded.append($0) }, failed: { recorder.failed.append($0) },

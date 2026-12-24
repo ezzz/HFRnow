@@ -93,6 +93,9 @@ final class ReaderWebController: NSObject {
     /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
     /// restore lands (#1421, `+RefreshCover`; tests set the limit).
     var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
+    /// Bounds a load that never reports ready (`+LoadGuard`, #2030), and how it is timed (tests drive it).
+    var loadGuard: Task<Void, Never>?
+    var loadGuardClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -176,6 +179,7 @@ final class ReaderWebController: NSObject {
     func loadPage(_ document: ReaderDocument) {
         pageLoads += 1
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
+        startLoadGuard(for: document)
     }
 
     /// Scrolls to a message of the shown document, once per request.
@@ -195,6 +199,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        endLoadGuard()
         uncoverRefresh()
         stopped = true
         stoppedDocument = document
@@ -273,14 +278,6 @@ final class ReaderWebController: NSObject {
         events.position(post, token)
     }
 
-    /// The user tapped a placeholder: consent for that exact URL, third-party only, in this document only.
-    private func recordTap(_ text: String?) -> Bool {
-        guard let text, let url = URL(string: text), ImagePolicy.classify(url) == .thirdParty,
-              consented.count < Self.maximumImages else { return false }
-        consented.insert(text)
-        return true
-    }
-
     private func documentIsReady(_ document: ReaderDocument, token: Int) {
         // A size or a colour changed while this document was loading reached the previous one: set them again.
         applyDisplayState()
@@ -295,6 +292,7 @@ final class ReaderWebController: NSObject {
         savedReadingTop = nil
         relandingPost = nil
         readyToken = token
+        endLoadGuard()
         ReaderLog.debug("ready accepted token=\(token)")
         events.ready(token)
     }
@@ -348,6 +346,7 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
         uncoverRefresh()
+        endLoadGuard()
         events.failed(document.token)
     }
 }
@@ -460,6 +459,16 @@ extension ReaderWebController {
 
     private func fail(_ task: any WKURLSchemeTask) {
         task.didFailWithError(URLError(.resourceUnavailable))
+    }
+}
+
+extension ReaderWebController {
+    /// The user tapped a placeholder: consent for that exact URL, third-party only, in this document only.
+    fileprivate func recordTap(_ text: String?) -> Bool {
+        guard let text, let url = URL(string: text), ImagePolicy.classify(url) == .thirdParty,
+              consented.count < Self.maximumImages else { return false }
+        consented.insert(text)
+        return true
     }
 }
 
