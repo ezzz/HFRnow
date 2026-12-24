@@ -61,6 +61,7 @@ struct MessageReaderColumn: View {
                     model: readerModel, services: reader, composer: composer,
                     onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) }
                 )
+                .hideListColumnToolbarItem()
             }
                 .id(model.readerSlot.columnID(for: thread.id))
                 // Shown read only once the conversation's last page was fetched: a failed or abandoned load, or an earlier page

@@ -60,6 +60,14 @@ struct RootSidebarView: View {
         if next != visibility { visibility = next }
     }
 
+    /// What « Masquer la liste » does (#1449); nil when the detail column does not offer it.
+    private var hideListColumn: (@MainActor () -> Void)? {
+        guard HideListColumn.isOffered(
+            visibility: visibility, hasTopic: detailLayout.hasTopic, destination: model.sidebarDestination
+        ) else { return nil }
+        return { visibility = .detailOnly }
+    }
+
     /// What the column visibility follows: the Duo portrait rule, the topic on screen and the destination.
     private var detailLayout: DuoSplitColumns.Layout { DuoSplitColumns.Layout(model: model, detailOnlyTopic: detailOnlyTopic) }
 
@@ -90,6 +98,7 @@ struct RootSidebarView: View {
                     .navigationSplitViewColumnWidth(min: 300, ideal: 380, max: 480) // Legacy's list column (`MainWindow.swift:1859`).
             } detail: {
                 detail.appScreenBackground()
+                    .environment(\.hideListColumn, hideListColumn)
             }
             .navigationSplitViewStyle(.balanced)
         }
@@ -242,6 +251,7 @@ private struct PlusDetailColumn: View {
         if let reader = model.detailReaders[entry] {
             ThemedNavigationStack {
                 TopicReaderView(model: reader, services: environment.reader, composer: environment.composer)
+                    .hideListColumnToolbarItem()
             }
             // A newly opened topic is a new stack, as legacy resets the detail (`detailNavigationResetToken`).
             .id(ObjectIdentifier(reader))
