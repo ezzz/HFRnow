@@ -20,6 +20,16 @@ struct LoginModelTests {
         #expect(model.canSubmit)
     }
 
+    /// #1930: legacy's wording (`MainWindow.swift:286`, `AddAccountView.swift:30` @ 87fe0d1c) in the menu, as the form's title and in
+    /// the messages that send the user to that entry.
+    @Test func theFormAndTheMessagesSayAjouterUnPseudo() {
+        #expect(AccountMessages.addAccount == "Ajouter un pseudo")
+        let model = LoginModel(target: .newAccount, accounts: makeModel(store: InMemoryCredentialStore()))
+        #expect(model.title == "Ajouter un pseudo")
+        #expect(AccountMessages.message(for: LoginError.accountMismatch)?.contains("« Ajouter un pseudo »") == true)
+        #expect(AccountMessages.message(for: CredentialStoreError.corrupted).contains("« Ajouter un pseudo »"))
+    }
+
     @Test func refusedLoginShowsWhyAndKeepsTheFields() async {
         let accounts = makeModel(store: InMemoryCredentialStore(), login: ScriptedLogin([.failure(.invalidCredentials)]))
         let model = LoginModel(target: .newAccount, accounts: accounts)

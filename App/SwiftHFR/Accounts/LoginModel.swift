@@ -54,6 +54,9 @@ final class LoginModel {
     /// The pseudo field is editable only for a new account.
     var canEditPseudo: Bool { target == .newAccount }
 
+    /// The form's title: legacy's for a new account (`AddAccountView.swift:30` @ 87fe0d1c, #1930).
+    var title: String { canEditPseudo ? AccountMessages.addAccount : "Se reconnecter" }
+
     /// Both fields are filled and no attempt runs (legacy `AddAccountView.swift:23-25`).
     var canSubmit: Bool {
         !isSubmitting && !pseudo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty

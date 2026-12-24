@@ -53,7 +53,7 @@ struct AccountMenuButton: View {
                             .accessibilityAddTraits(row.isMain ? .isSelected : [])
                         }
                         Divider()
-                        Button("Ajouter un compte", systemImage: "person.badge.plus") { loginTarget = .newAccount }
+                        Button(AccountMessages.addAccount, systemImage: "person.badge.plus") { loginTarget = .newAccount }
                         Divider()
                         Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             confirmLogOut = true
