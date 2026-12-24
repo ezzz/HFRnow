@@ -30,6 +30,9 @@ final class QualityAlertActionModel {
     var prompt: Draft?
     /// A check or a send is running: a second pick waits.
     private(set) var isWorking = false
+    /// What the notice over the page says while the topic's alerts are read (legacy `isPreparingAQPrompt`, `MessagesView.swift:5387-5394`
+    /// @ 87fe0d1c, #2051); nil shows none.
+    private(set) var progress: String?
 
     @ObservationIgnored private let services: QualityAlertServices
     @ObservationIgnored private let topicTitle: @MainActor () -> String?
@@ -79,6 +82,8 @@ final class QualityAlertActionModel {
         let draft = Draft(
             topic: topic, topicTitle: title, numreponse: context.numreponse, permalink: permalink, author: context.author
         )
+        progress = "Chargement de l'AQ..."
+        defer { progress = nil }
         let alerts: [AQAlert]
         do throws(AQError) {
             alerts = try await services.service.alerts(topicID: topic.topic)
@@ -128,7 +133,9 @@ final class QualityAlertActionModel {
         case .invalidBaseURL:
             confirm(QualityAlertMessages.impossible)
         case .invalidReport(let problem):
-            warn(QualityAlertMessages.problem(problem))
+            // « Données AQ incomplètes » is legacy's sentence, with legacy's ✓; the others are the app's own.
+            let sentence = QualityAlertMessages.problem(problem)
+            if sentence == QualityAlertMessages.incomplete { confirm(sentence) } else { warn(sentence) }
         case .unconfirmed:
             // The POST may have been recorded and no answer is a refusal: read the topic's list before saying anything (LOT-055).
             switch await recorded(draft) {

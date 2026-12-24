@@ -32,7 +32,8 @@ struct TransientNoticeTests {
         for sentence in ["Erreur réseau", "Création d'AQ impossible", "Impossible d'enregistrer cette image.", "Erreur :/"] {
             #expect(!ResultToastState(sentence: sentence).isSuccess, "\(sentence)")
         }
-        for sentence in ["Favori ajouté", "Bookmark créé", "Post déjà signalé", "Aucun autre post trouvé"] {
+        for sentence in ["Favori ajouté", "Bookmark créé", "Post déjà signalé", "Aucun autre post trouvé",
+                         "Autorisez l'accès aux Photos pour enregistrer l'image.", "L'enregistrement dans Photos a échoué."] {
             #expect(ResultToastState(sentence: sentence).isSuccess, "\(sentence)")
         }
     }

@@ -35,12 +35,12 @@ struct ScreenTitleTests {
         #expect(ScreenTitleStyle.inline.presentation(headerVisible: true) == .shown)
     }
 
-    /// A main screen starts on its large title, so the bar title is only reserved until the first crossing.
     /// #2051: a category list has legacy's small bold title (`MainWindow.swift:819-833` @ 87fe0d1c); a main screen keeps the system's.
     @Test func onlyAPushedListHasTheSmallTitle() {
         #expect(ScreenTitleStyle.inline.isSmall && !ScreenTitleStyle.largeThenInline.isSmall)
     }
 
+    /// A main screen starts on its large title, so the bar title is only reserved until the first crossing.
     @MainActor @Test func aMainScreenStartsWithItsLargeTitleOnScreen() {
         let visibility = TitleVisibility()
         #expect(ScreenTitleStyle.largeThenInline.presentation(headerVisible: visibility.isHeaderVisible) == .reserved)
