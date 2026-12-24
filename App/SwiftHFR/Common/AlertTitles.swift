@@ -36,6 +36,8 @@ enum AlertTitles {
     static let blocklistSyncQuestion = "Synchroniser la liste noire ?"
     /// The first bookmark of an account that never chose: switch MPStorage on?
     static let mpStorageQuestion = "Activer le stockage MP ?"
+    /// The storage message cannot be read and the storage went off: legacy's title (`MPStorage.m:889` @ 87fe0d1c, #1717).
+    static let mpStorageUnreadable = "Oups !"
     /// « Non » to the MPStorage creation question: confirm going on without it?
     static let mpStorageRefusalQuestion = "Continuer sans stockage MP ?"
     /// The first image upload: send images to the host?

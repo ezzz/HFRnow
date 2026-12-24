@@ -2,8 +2,9 @@
 import Testing
 
 /// #1175 (HIG › Alerts: a title says what failed or what is asked): the error and question alerts of the app. The icon alert keeps
-/// legacy's « Erreur » (`AppSettingsView.swift:632`, #1901) and the conversation rows' alert legacy's « Action impossible »
-/// (`MPListView.swift:727`, #676): neither is in the list.
+/// legacy's « Erreur » (`AppSettingsView.swift:632`, #1901), the conversation rows' alert legacy's « Action impossible »
+/// (`MPListView.swift:727`, #676) and the unreadable-storage warning legacy's « Oups ! » (`MPStorage.m:889`, #1717): none is in
+/// the list.
 struct AlertTitlesTests {
     private let all = [
         AlertTitles.pseudoAddFailed, AlertTitles.pseudoAlreadyListed, AlertTitles.pseudoRemoveFailed, AlertTitles.listResetFailed,

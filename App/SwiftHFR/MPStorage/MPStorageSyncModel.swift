@@ -11,7 +11,8 @@ typealias MPStorageLocalEdit = @Sendable (inout MPStorageDocument, MPStorageStam
 // Port of HFRswift/Swift/AppSettingsView.swift (handleMPStorageToggle, reloadMPStorage) and Classes/MPStorage.m
 // (initOrResetMP:fromView:) @ 87fe0d1c. Differences: one state per HFR account, on by itself when the account already has
 // a storage thread, the creation question asked when switching on or at the first write, never at launch (GAP-181,
-// ADR 0013 §7); edits are local first and merged (GAP-182, GAP-183); "Dernier accès" is persisted per account.
+// ADR 0013 §7); a storage message that cannot be read switches the account's storage off, not the app's (`MPStorage.m:888-891`,
+// #1717); edits are local first and merged (GAP-182, GAP-183); "Dernier accès" is persisted per account.
 /// MPStorage sync of the current account (LOT-130): its state record, its device copy and the sync loop. One model per
 /// account session (`RootModel`), so no account's state or document ever shows under another.
 @MainActor
@@ -44,6 +45,8 @@ final class MPStorageSyncModel {
 
     /// The legacy question (`MPStorage.m:91`), asked before the thread is created.
     static let creationQuestion = "Le MP de stockage n'a pas été trouvé. Veux-tu qu'il soit créé ?"
+    /// The warning of an unreadable storage message (`MPStorage.m:889`, its two misspellings corrected).
+    static let unreadableWarning = "Le MP de stockage semble être erroné. La fonctionnalité va être désactivée."
     /// How long a search that found no thread is trusted before `start()` searches again: the search walks the MP list.
     static let searchInterval: TimeInterval = 86_400
 
@@ -56,6 +59,8 @@ final class MPStorageSyncModel {
     private(set) var status = Status.idle
     /// True once a sync found no storage thread (deleted elsewhere): switching on again asks to create one.
     private(set) var threadMissing = false
+    /// True while the warning that an unreadable storage message switched the storage off waits to be read (#1717).
+    var warnsUnreadableStorage = false
     /// True while the creation question waits for an answer.
     var asksCreation = false
     /// Where the creation question shows (the last `setEnabled(true, from:)`).
@@ -169,7 +174,7 @@ final class MPStorageSyncModel {
             status = .failed("Connecte-toi pour activer le stockage MP.")
             return
         }
-        await run { [self] () async throws(MPStorageSyncError) in
+        await run(switchingOn: true) { [self] () async throws(MPStorageSyncError) in
             guard try await sync.detect(now: clock()) == .found else {
                 creationPrompt = prompt
                 asksCreation = true
@@ -190,7 +195,7 @@ final class MPStorageSyncModel {
             decide(.declined)
             return
         }
-        await run { [self] () async throws(MPStorageSyncError) in
+        await run(switchingOn: true) { [self] () async throws(MPStorageSyncError) in
             try await sync.create(now: clock())
             decide(.on)
             threadMissing = false
@@ -288,9 +293,20 @@ final class MPStorageSyncModel {
         record = states.record(for: account)
     }
 
+    /// The forum's storage message is not a readable document: the account's storage goes off with legacy's warning
+    /// (`MPStorage.m:888-891` @ 87fe0d1c), so the app never keeps syncing against it. Nothing is deleted; switching on again reads it
+    /// again. An account that never chose is not on: nothing changes for it, as legacy, which then read nothing.
+    private func switchOffUnreadableStorage() {
+        decide(.off)
+        warnsUnreadableStorage = true
+    }
+
     /// Runs one call: `working` while it runs, then the copy is shown again and the status says how it went; `afterSync`
     /// follows a success that found the thread, unless `merges` (read once the call is done) says the call read nothing.
-    private func run(_ work: () async throws(MPStorageSyncError) -> Void, merges: () -> Bool = { true }) async {
+    /// `switchingOn`: the call is the member's switch-on, so an unreadable storage message leaves the account `off`.
+    private func run(
+        switchingOn: Bool = false, _ work: () async throws(MPStorageSyncError) -> Void, merges: () -> Bool = { true }
+    ) async {
         // A write can come before `start()` (the reader, a profile): the copy is the "before" of the merge, never nothing.
         if document == nil { _ = await loadCopy() }
         let before = document
@@ -304,6 +320,7 @@ final class MPStorageSyncModel {
         } catch {
             status = .failed(Self.message(for: error))
             if case .transport(.network) = error { lastFailureWasNetwork = true }
+            if case .transport(.invalidDocument) = error, isOn || switchingOn { switchOffUnreadableStorage() }
         }
         _ = await loadCopy()
         if succeeded, merges(), let document, let afterSync { await afterSync(before, document) }
