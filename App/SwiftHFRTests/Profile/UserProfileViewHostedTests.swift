@@ -1,4 +1,5 @@
 import HFRNetwork
+import HFRParsing
 @testable import SwiftHFR
 import SwiftUI
 import Testing
