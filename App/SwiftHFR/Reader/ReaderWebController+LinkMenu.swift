@@ -4,11 +4,12 @@ import HFRParsing
 import UIKit
 import WebKit
 
-// Port of HFRswift/Swift/MessagesView.swift (WebView.Coordinator `contextMenuConfigurationForElement`, :1241-1278 @ 2440d79;
-// `imageURLForContextMenuElementInfo` :2575-2582 and `saveImageToPhotoLibrary` :2584-2605 @ 2fe43da3) and Common.swift
-// (`MessageImageViewerURLResolver.isImageURL`, :2214-2240 @ 2fe43da3). Differences: legacy returned nil for a plain link (WebKit's own
-// menu, with a preview) and built a menu for image links only; this one is the app's own for every http(s) link, never a preview, and
-// an image link gets "Ouvrir l'image" and "Enregistrer dans Photos" (legacy "Save to Photos", English) before the common entries (#615).
+// Port of HFRswift/Swift/MessagesView.swift (WebView.Coordinator `contextMenuConfigurationForElement`, :1692-1730, and
+// `imageURLForContextMenuElementInfo` / `saveImageToPhotoLibrary`, :2637-2665) and Common.swift (`MessageImageViewerURLResolver`,
+// :2229-2272) @ 87fe0d1c. Differences: a plain link has the app's own menu (#596), kept by the operator on 2026-12-24 (#2029), where
+// legacy answers nil, which WebKit reads as « show no context menu » (`WKUIDelegate.h`): nothing at all. An image link has legacy's three
+// entries; « Save to Photos » is titled « Enregistrer dans Photos » (#615), the copy says « Lien copié », and an image address the policy
+// blocks can only be copied.
 // A picture that is not a link has no entry: WebKit gives the menu no image URL, and the reader's own images are `hfrreader:` ones.
 /// The long-press menu of a link in a message (#596). Nothing here requests a URL: the entries hand it to the app's tap routing
 /// (`events.link`) or to the system, and the member's link is never fetched with the session.
@@ -68,14 +69,13 @@ enum ReaderLinkMenu {
         )
     }
 
-    /// The entries for `url`: none unless it is an `http(s)` link. An image link gets the two image entries after "Ouvrir". A forum
-    /// link (topic, MP or profile) stays in the app, so it has no "app" entry; any other link has one, named for the video hosts the
-    /// reader already recognises.
+    /// The entries for `url`: none unless it is an `http(s)` link. An image link gets legacy's three (#2029). A plain one
+    /// gets the app's own menu, a kept difference: a forum link (topic, MP or profile) stays in the app, so it has no "app" entry; any
+    /// other link has one, named for the video hosts the reader already recognises.
     static func entries(for url: URL) -> [Entry] {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return [] }
-        var entries: [Entry] = [.open]
-        if isImageLink(url) { entries += [.openImage, .saveImage] }
-        entries += [.copy, .safari]
+        if namesImage(url) { return isImageLink(url) ? [.openImage, .saveImage, .copy] : [.copy] }
+        let entries: [Entry] = [.open, .copy, .safari]
         if isForumLink(url) { return entries }
         let provider = scheme == "https" ? MessageEmbedDetector.embed(for: url)?.provider : nil
         return entries + [.app(provider: provider)]
@@ -84,12 +84,16 @@ enum ReaderLinkMenu {
     private static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif"]
 
     /// Legacy `MessageImageViewerURLResolver.isImageURL`: an image extension, or one of the rehost hosts whose links carry none.
-    /// A host policy C blocks gets no image entry: nothing would be fetched for it.
-    static func isImageLink(_ url: URL) -> Bool {
-        if case .blocked = ImagePolicy.classify(url) { return false }
+    static func namesImage(_ url: URL) -> Bool {
         if imageExtensions.contains(url.pathExtension.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) { return true }
         guard let host = url.host()?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() else { return false }
         return host == "reho.st" || host.hasSuffix(".reho.st") || host == "img3.super-h.fr" || host == "rehost.diberie.com"
+    }
+
+    /// An image link the app may fetch: a host policy C blocks gets no image entry.
+    static func isImageLink(_ url: URL) -> Bool {
+        if case .blocked = ImagePolicy.classify(url) { return false }
+        return namesImage(url)
     }
 
     /// The sentence shown after "Enregistrer dans Photos": downloads the image of `url` through `fetcher` (cookie-less, the viewer's
@@ -125,14 +129,13 @@ enum ReaderLinkMenu {
 }
 
 extension ReaderWebController {
-    /// The menu of the element under the finger, or nil for something that is not a link (WebKit's own menu, which loads
-    /// nothing for an image already in the page). A link that is not `http(s)` gets an empty menu, never WebKit's default.
-    /// The entries of a long-pressed link: none under an open composer (#653), where the menu stays ours but empty, never
-    /// WebKit's default one, which previews (loads) the link.
+    /// The entries of a long-pressed link: none under an open composer (#653).
     func linkMenuEntries(for url: URL) -> [ReaderLinkMenu.Entry] {
         ignoresPageTaps ? [] : ReaderLinkMenu.entries(for: url)
     }
 
+    /// The menu of the element under the finger, or nil for something that is not a link. A link that is not `http(s)`, and any link
+    /// under an open composer, gets a menu without entries.
     func linkMenuConfiguration(for url: URL?) -> UIContextMenuConfiguration? {
         guard let url else { return nil }
         let entries = linkMenuEntries(for: url)
@@ -143,7 +146,7 @@ extension ReaderWebController {
                     self?.performLinkEntry(entry, url: url)
                 }
             }
-            return UIMenu(title: url.host() ?? "", children: actions)
+            return UIMenu(title: ReaderLinkMenu.namesImage(url) ? "" : url.host() ?? "", children: actions)
         }
     }
 

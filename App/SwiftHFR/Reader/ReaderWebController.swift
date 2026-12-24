@@ -134,7 +134,7 @@ final class ReaderWebController: NSObject {
         messages.owner = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview); with it off it shows its own sheet.
+        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview).
         webView.allowsLinkPreview = true
         webView.isInspectable = false
         webView.isOpaque = false

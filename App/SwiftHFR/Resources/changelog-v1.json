@@ -442,7 +442,7 @@
  {
   "id": 607,
   "section": "UX",
-  "summary": "Lecteur : un appui long sur un lien propose Ouvrir, Copier le lien, Ouvrir dans Safari et, pour tout lien qui n'est ni un sujet, ni un MP, ni un profil du forum, Ouvrir dans l'app (ou dans YouTube, Vimeo, Streamable), sans aperçu : rien n'est chargé ; le legacy affichait le menu de WebKit avec aperçu de la destination (menu propre aux seuls liens d'image, repris dans #615)."
+  "summary": "Lecteur : un appui long sur un lien propose Ouvrir, Copier le lien, Ouvrir dans Safari et, pour tout lien qui n'est ni un sujet, ni un MP, ni un profil du forum, Ouvrir dans l'app (ou dans YouTube, Vimeo, Streamable), sans aperçu : rien n'est chargé ; le legacy n'affichait rien sur un lien (seuls les liens d'image avaient un menu, repris tel quel)."
  },
  {
   "id": 622,
@@ -468,11 +468,6 @@
   "id": 690,
   "section": "T",
   "summary": "Pages de sujet en cache : supprimées après 1 jour et au-delà de 20 Mo, au lieu de 7 jours et 50 Mo dans le legacy."
- },
- {
-  "id": 705,
-  "section": "UX",
-  "summary": "Lecteur : un appui long sur un lien d'image propose aussi Ouvrir l'image (visionneuse) et Enregistrer dans Photos, comme le legacy, sans cookie de session."
  },
  {
   "id": 718,

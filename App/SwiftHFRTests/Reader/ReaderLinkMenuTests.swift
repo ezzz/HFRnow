@@ -6,7 +6,8 @@ import Testing
 private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
 private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
 
-/// The long-press menu of a link (#596): which entries, what "Ouvrir" does, and that nothing is ever requested.
+/// The long-press menu of a link: the app's own on a plain one (#596, kept in #2029), legacy's three entries on an image link, what
+/// "Ouvrir" does, and that a plain link is never requested.
 @MainActor
 @Suite(.serialized)
 struct ReaderLinkMenuTests: ReaderWebTesting {
@@ -40,20 +41,22 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         "https://example.org/a/photo.jpg", "https://example.org/a/PHOTO.PNG?x=1", "https://forum-images.hardware.fr/a/b.gif",
         "https://reho.st/thumb/abc", "https://img3.super-h.fr/images/a.th.x", "https://rehost.diberie.com/Picture/Get/t/12"
     ])
-    func anImageLinkGetsTheTwoImageEntriesAfterOpen(link: String) throws {
+    func anImageLinkGetsLegacysThreeEntries(link: String) throws {
         let url = try #require(URL(string: link))
         let entries = ReaderLinkMenu.entries(for: url)
-        #expect(Array(entries.prefix(5)) == [.open, .openImage, .saveImage, .copy, .safari])
-        #expect(entries.map(\.title).prefix(3) == ["Ouvrir", "Ouvrir l'image", "Enregistrer dans Photos"])
+        #expect(entries.map(\.title) == ["Ouvrir l'image", "Enregistrer dans Photos", "Copier le lien"])
     }
 
-    @Test(arguments: [
-        "https://example.org/page", "https://example.org/photo.jpg.html", "http://192.168.1.1/a.jpg", "http://localhost/a.png"
-    ])
-    func aLinkThatIsNotAnImageOrIsBlockedHasNoImageEntry(link: String) throws {
-        let url = try #require(URL(string: link))
-        #expect(!ReaderLinkMenu.entries(for: url).contains(.openImage))
-        #expect(!ReaderLinkMenu.entries(for: url).contains(.saveImage))
+    @Test(arguments: ["https://example.org/page", "https://example.org/photo.jpg.html"])
+    func aLinkThatIsNotAnImageHasThePlainMenu(link: String) throws {
+        let entries = ReaderLinkMenu.entries(for: try #require(URL(string: link)))
+        #expect(entries.map(\.title) == ["Ouvrir", "Copier le lien", "Ouvrir dans Safari", "Ouvrir dans l'app"])
+    }
+
+    /// An address the image policy blocks is never fetched: only its copy is offered.
+    @Test(arguments: ["http://192.168.1.1/a.jpg", "http://localhost/a.png"])
+    func aBlockedImageLinkCanOnlyBeCopied(link: String) throws {
+        #expect(ReaderLinkMenu.entries(for: try #require(URL(string: link))) == [.copy])
     }
 
     @Test func openImageOpensTheViewerOnThatImageWithoutRequestingIt() async {
@@ -136,7 +139,7 @@ struct ReaderLinkMenuTests: ReaderWebTesting {
         let (controller, _) = makeController(transport: quietTransport())
         #expect(controller.linkMenuConfiguration(for: nil) == nil)
         #expect(controller.linkMenuConfiguration(for: external) != nil)
-        // Not `http(s)`: an empty menu of ours, never WebKit's default one.
+        // Not `http(s)`: a menu without entries.
         #expect(controller.linkMenuConfiguration(for: URL(string: "javascript:alert(1)")) != nil)
         #expect(controller.webView.allowsLinkPreview, "WebKit consults the delegate only with link previews on")
     }
