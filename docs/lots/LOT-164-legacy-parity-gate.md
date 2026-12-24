@@ -68,7 +68,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1699](https://github.com/ezzz/HFRnow/issues/1699) Reader and topic list: « N / M » page subtitle under the title | LP-098, LP-148 | ready |
 | [#1700](https://github.com/ezzz/HFRnow/issues/1700) Reader: a refresh at the end of the last page finds a new page | LP-154 | blocked (capture) |
 | [#1701](https://github.com/ezzz/HFRnow/issues/1701) Filtered posts: « Voir dans le sujet non filtré – page N » link | LP-165 | ready |
-| [#1702](https://github.com/ezzz/HFRnow/issues/1702) Poll button: votable vs results-only style and VoiceOver labels | LP-209 | ready |
+| [#1702](https://github.com/ezzz/HFRnow/issues/1702) Poll button: votable vs results-only style and VoiceOver labels | LP-209 | done (PR #1989) |
 | [#1703](https://github.com/ezzz/HFRnow/issues/1703) In-topic search: keep the last query, « Effacer » buttons | LP-188, LP-192 | ready |
 | [#1704](https://github.com/ezzz/HFRnow/issues/1704) Profile: « Favori » / « Retirer » on personal smileys | LP-199 | ready |
 | [#1705](https://github.com/ezzz/HFRnow/issues/1705) Composer: send and smiley-favourite haptics | LP-224 | ready |
@@ -116,7 +116,7 @@ The [FEATURES](../FEATURES.md#not-to-lose-legacy-features-missing-from-the-propo
 | Edit / delete own posts | LP-131, LP-262 | ported with recorded differences (GAP-096, GAP-097) |
 | Moderator alert | LP-266 to LP-268 | ported (GAP-070) |
 | AQ creation | LP-134 | ported (GAP-069) |
-| Poll vote and poll draft | LP-208 to LP-215, LP-273 to LP-275 | vote ported for single choice; multi-choice #111, « Voir les résultats » #684, button style #1702; poll draft ported |
+| Poll vote and poll draft | LP-208 to LP-215, LP-273 to LP-275 | vote ported for single choice; multi-choice #111, « Voir les résultats » #684; button style ported (#1702); poll draft ported |
 | Archived drafts | LP-254 to LP-258 | ported (GAP-093) |
 | « + » button modes | LP-174, LP-316 | ported, legacy's default again since #1903 (GAP-102) |
 | Giphy | LP-245 | ported with our own picker (GAP-089) |
@@ -406,7 +406,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | Id | Legacy item | Legacy source @ `87fe0d1c` | GAP / UXD | SwiftHFR | Verdict | Evidence |
 |---|---|---|---|---|---|---|
 | LP-208 | Poll toolbar button shown when the page has a poll | MessagesView.swift:3296-3307, 5561-5565 | GAP-059 | ReaderPollFlow (PollSheet.swift) | ported | PollModelTests: aPageWithoutPollHasNoPollModel, theReaderKeepsTheVoteModelForTheSameAccountAndFeedsItTheReloadedPoll (LOT-136, #462) |
-| LP-209 | Poll button style tells votable (prominent filled glass) from results-only (plain), with distinct VoiceOver labels "Sondage, vote disponible" / "Sondage, résultats" | PollView.swift:89-121 | GAP-059 | ReaderPollFlow: one "Sondage" Label for both | missing | `ReaderPollFlow` draws one « Sondage » label in both cases; `PollSheet.swift` header cites `2440d79`. Opened: #1702. GAP-059 corrected by this PR's ledger |
+| LP-209 | Poll button style tells votable (prominent filled glass) from results-only (plain), with distinct VoiceOver labels "Sondage, vote disponible" / "Sondage, résultats" | PollView.swift:89-121 | GAP-059 | PollToolbarButton, PollButtonStyle | ported | PollButtonStyleTests: aVotablePollIsTheFilledButtonWithItsLabels, aResultsPollIsThePlainButtonWithItsLabels, theReadersButtonFollowsThePageAndTheComposer (#1702) |
 | LP-210 | Poll sheet: question, single-choice selection (tap again clears), footer, Fermer | PollView.swift:126-160, 180-257, 29-41 | GAP-059 | PollSheet, PollModel | ported | PollModelTests: choosingTwiceClearsAndVoteNeedsAChoice, anIdThatIsNoAnswerIsIgnored (#462); also shows HFR's notice |
 | LP-211 | Multi-choice poll: "N choix possibles", checkboxes capped at maxChoices | PollView.swift:29-41, 230-254 | GAP-059 | PollSheet ("Ce sondage à choix multiples n'est pas encore pris en charge : vote depuis le site.") | missing | « Ce sondage à choix multiples n'est pas encore pris en charge : vote depuis le site. » (`PollModelTests/resultsAndMultiChoicePollsOfferNoVote`); *pending capture*. Tracked: #111 (capture) |
 | LP-212 | "Voter" (disabled without a choice) sends the vote, reloads the page's poll and shows results | PollView.swift:43-52, 65-86, 152-159; MessagesView.swift:3866-3890, 5705-5709 | GAP-059 | PollModel / PollVoteFlow | ported | PollModelTests: aConfirmedVoteSendsTheChoiceOnceReloadsAndLocks, anUnconfirmedVoteReloadsAndIsNeverSentAgain, alreadyVotedReloadsToShowTheResults |

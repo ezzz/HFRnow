@@ -1,10 +1,10 @@
 import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/PollView.swift (PollToolbarButton, PollSheet, PollContentView, PollResultRow) and HFRswift/Swift/
-// MessagesView.swift:4675-4680 (toolbar button) @ 2440d79. Differences: the button shows for a results poll too (legacy only for a
-// poll not yet voted); the closed / already-voted notice HFR prints is shown; results bars use system colors (GAP-059).
-/// The reader's poll entry (LOT-136): the "Sondage" toolbar button when the page has a poll, and the sheet.
+// Port of HFRswift/Swift/PollView.swift (PollSheet, PollContentView, PollResultRow) and HFRswift/Swift/MessagesView.swift:3296-3307,
+// 5561-5565 (the toolbar button, `PollToolbarButton`) @ 87fe0d1c. Differences: the closed / already-voted notice HFR prints is shown;
+// results bars use system colors (GAP-059).
+/// The reader's poll entry (LOT-136): the poll button when the page has a poll, and the sheet.
 struct ReaderPollFlow: ViewModifier {
     let model: TopicReaderModel
     /// The current account's services; its voter is nil when logged out, which shows the poll without a vote button.
@@ -15,10 +15,10 @@ struct ReaderPollFlow: ViewModifier {
         content
             .toolbar {
                 // None under an open composer (#653): its sheet could not show over the composer's.
-                if model.offersPoll {
+                if let style = model.pollButtonStyle {
                     ToolbarItem(placement: .primaryAction) {
-                        Button { sheet = model.pollModel(voter: composer?.pollVoter, account: composer?.account) } label: {
-                            Label("Sondage", systemImage: "chart.bar.doc.horizontal")
+                        PollToolbarButton(style: style) {
+                            sheet = model.pollModel(voter: composer?.pollVoter, account: composer?.account)
                         }
                     }
                 }
