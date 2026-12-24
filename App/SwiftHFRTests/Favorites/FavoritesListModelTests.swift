@@ -60,7 +60,7 @@ struct FavoritesListModelTests {
         #expect(options.superFavorites == [TopicID(category: .forum(1), topic: 1)])
         #expect(model.displayedGroups.map(\.id) == ["cat:1", "cat:2"])
         #expect(model.displayedGroups.map { $0.topics.map(\.title) } == [["Sujet 1"], ["Sujet 2"]])
-        #expect(model.displayedGroups.allSatisfy(\.isCollapsible), "a category that holds only super favourites folds like the others")
+        #expect(model.displayedGroups.allSatisfy { $0.isCollapsible }, "a category that holds only super favourites folds like the others")
     }
 
     /// « Lu » on the last row of a category (#2053): the category goes with it, « Tout replier » no longer folds it, and once every row is

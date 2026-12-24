@@ -1,6 +1,7 @@
 import Foundation
 import HFRClient
 import HFRModels
+import HFRParsing
 @testable import SwiftHFR
 import Testing
 
