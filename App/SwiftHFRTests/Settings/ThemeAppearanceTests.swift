@@ -57,7 +57,7 @@ struct ThemeAppearanceTests {
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
         #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
         #expect(variables["--app-dark-separator"] == appearance.adjustedDark(ThemeColor(hex: 0x4A4B50)).cssRGB)
-        #expect(variables.count == 13)
+        #expect(variables.count == 11)
     }
 
     /// #1713: legacy's love defaults, the colours `reader.css` had fixed: hsb(0.9, 0.1, 1) and hsb(0.9, 0.9, 0.3), their border at full
@@ -118,11 +118,11 @@ struct ThemeAppearanceTests {
         #expect(script.hasPrefix("(() => { const s = document.documentElement.style; "))
         #expect(script.hasSuffix(" })();"))
         #expect(script.contains("s.setProperty('--app-action-light', 'rgb(89, 227, 255)');"))
-        // Nothing but the thirteen setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
+        // Nothing but the eleven setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
         // header tint or light-style variable is set or removed any more.
         let statements = script.split(separator: ";").dropFirst().dropLast()
         let setters = statements.filter { $0.contains("s.setProperty(") }
-        #expect(setters.count == 13)
+        #expect(setters.count == 11)
         #expect(setters.allSatisfy { $0.contains("s.setProperty('--app-") && $0.contains("'rgb(") })
         #expect(setters.count == statements.count)
         #expect(!script.contains("data-app-theme") && !script.contains("removeProperty"))
