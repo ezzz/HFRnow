@@ -19,7 +19,7 @@ private final class ScriptedResultsVoter: PollVoting, @unchecked Sendable {
 
     var resultsRequests: Int { lock.withLock { asked } }
 
-    func vote(_ choice: Int, in poll: Poll) async throws(PollVoteError) -> PollVoteResult {
+    func vote(_ choices: Set<Int>, in poll: Poll) async throws(PollVoteError) -> PollVoteResult {
         Issue.record("« Voir les résultats » never votes")
         throw .invalidChoice
     }
@@ -86,7 +86,7 @@ struct PollShowResultsTests {
         #expect(voter.resultsRequests == 1)
         #expect(rig.reloads == 1)
         #expect(model.poll == Self.results)
-        #expect(model.selected == nil)
+        #expect(model.selected.isEmpty)
         #expect(model.message == nil, "HFR's sentence speaks of a vote nobody cast")
         #expect(!model.offersVote && !model.canShowResults && !model.isBusy)
         await model.showResults()

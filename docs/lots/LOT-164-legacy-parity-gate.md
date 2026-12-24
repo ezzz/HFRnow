@@ -55,11 +55,11 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
 | [Reader](#reader) | 66 | 40 | 20 | 4 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
-| [Polls](#polls) | 8 | 7 | 0 | 1 | 0 |
+| [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
 | [Composer](#composer) | 59 | 37 | 19 | 3 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 19 | 3 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 37 | 4 | 0 | 0 |
-| **Total** | **333** | **255** | **66** | **10** | **2** |
+| **Total** | **333** | **256** | **66** | **9** | **2** |
 
 ### Issues opened by this gate
 
@@ -116,7 +116,7 @@ The [FEATURES](../FEATURES.md#not-to-lose-legacy-features-missing-from-the-propo
 | Edit / delete own posts | LP-131, LP-262 | ported with recorded differences (GAP-096, GAP-097) |
 | Moderator alert | LP-266 to LP-268 | ported (GAP-070) |
 | AQ creation | LP-134 | ported (GAP-069) |
-| Poll vote and poll draft | LP-208 to LP-215, LP-273 to LP-275 | vote ported for single choice; multi-choice #111, « Voir les résultats » ported (#684); button style ported (#1702); poll draft ported |
+| Poll vote and poll draft | LP-208 to LP-215, LP-273 to LP-275 | vote ported (multi-choice: #2018), « Voir les résultats » ported (#684); button style ported (#1702); poll draft ported |
 | Archived drafts | LP-254 to LP-258 | ported (GAP-093) |
 | « + » button modes | LP-174, LP-316 | ported, legacy's default again since #1903 (GAP-102) |
 | Giphy | LP-245 | ported with our own picker (GAP-089) |
@@ -408,7 +408,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-208 | Poll toolbar button shown when the page has a poll | MessagesView.swift:3296-3307, 5561-5565 | GAP-059 | ReaderPollFlow (PollSheet.swift) | ported | PollModelTests: aPageWithoutPollHasNoPollModel, theReaderKeepsTheVoteModelForTheSameAccountAndFeedsItTheReloadedPoll (LOT-136, #462) |
 | LP-209 | Poll button style tells votable (prominent filled glass) from results-only (plain), with distinct VoiceOver labels "Sondage, vote disponible" / "Sondage, résultats" | PollView.swift:89-121 | GAP-059 | PollToolbarButton, PollButtonStyle | ported | PollButtonStyleTests: aVotablePollIsTheFilledButtonWithItsLabels, aResultsPollIsThePlainButtonWithItsLabels, theReadersButtonFollowsThePageAndTheComposer (#1702) |
 | LP-210 | Poll sheet: question, single-choice selection (tap again clears), footer, Fermer | PollView.swift:126-160, 180-257, 29-41 | GAP-059 | PollSheet, PollModel | ported | PollModelTests: choosingTwiceClearsAndVoteNeedsAChoice, anIdThatIsNoAnswerIsIgnored (#462); also shows HFR's notice |
-| LP-211 | Multi-choice poll: "N choix possibles", checkboxes capped at maxChoices | PollView.swift:29-41, 230-254 | GAP-059 | PollSheet ("Ce sondage à choix multiples n'est pas encore pris en charge : vote depuis le site.") | missing | « Ce sondage à choix multiples n'est pas encore pris en charge : vote depuis le site. » (`PollModelTests/resultsAndMultiChoicePollsOfferNoVote`); *pending capture*. Tracked: #111 (capture) |
+| LP-211 | Multi-choice poll: "N choix possibles", checkboxes capped at maxChoices | PollView.swift:29-41, 230-254; PollData.swift:55-72, 200-225 | GAP-059 | PollSheet, PollModel.toggle, PollVoteFlow, PollParser | ported | PollMultiChoiceTests: anAnswerBeyondTheMaximumIsIgnored, theCheckedAnswersAreSentTogetherOnce, theHintIsLegacys; PollMultiChoiceVoteTests: multiChoiceVote; PollMultiChoiceParserTests: multiChoiceForm (#2018). The logged-in form and HFR's answer to such a vote are not captured |
 | LP-212 | "Voter" (disabled without a choice) sends the vote, reloads the page's poll and shows results | PollView.swift:43-52, 65-86, 152-159; MessagesView.swift:3866-3890, 5705-5709 | GAP-059 | PollModel / PollVoteFlow | ported | PollModelTests: aConfirmedVoteSendsTheChoiceOnceReloadsAndLocks, anUnconfirmedVoteReloadsAndIsNeverSentAgain, alreadyVotedReloadsToShowTheResults |
 | LP-213 | "Voir les résultats" with confirmation alert (forfeits the vote) | PollView.swift:54-63, 167-175, 258-259 | GAP-059 | PollModel.askToShowResults / showResults, PollSheet, PollVoteFlow.viewResults | ported | PollShowResultsTests: theButtonOnlyAsksAndNothingIsSent, confirmedItSendsOnceAndShowsTheResultsWithoutClaimingAVote, theQuestionIsLegacys, onlyTheConfirmButtonSendsTheRequest; PollViewResultsTests: viewResultsIsW684Request (#684, PR #2008) |
 | LP-214 | Results rows (label, percentage, vote count) | PollView.swift:262-320 | GAP-059 | PollSheet.resultsSection | ported | PollModelTests: theReloadedPollReplacesTheOneShownAndAnUnreadablePageKeepsIt (#462) |

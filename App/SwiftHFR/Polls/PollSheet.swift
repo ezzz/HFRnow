@@ -93,30 +93,37 @@ struct PollSheet: View {
     private func votingSection(_ options: [PollOption]) -> some View {
         Section {
             ThemedRows {
+                if let hint = PollMessages.choicesHint(maxChoices: model.poll.maxChoices) {
+                    Text(hint).font(.subheadline).foregroundStyle(.secondary)
+                }
                 ForEach(options) { option in
+                    let isSelected = model.selected.contains(option.id)
                     Button { model.toggle(option.id) } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: model.selected == option.id ? "circle.inset.filled" : "circle")
-                                .foregroundStyle(model.selected == option.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                            Image(systemName: symbol(isSelected: isSelected))
+                                .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                 .accessibilityHidden(true)
                             Text(option.text).foregroundStyle(.primary).multilineTextAlignment(.leading)
                         }
                     }
                     .buttonStyle(.plain)
                     .disabled(!model.offersVote || model.phase == .sending)
-                    .accessibilityAddTraits(model.selected == option.id ? .isSelected : [])
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
                 if model.offersVote {
                     Button(AlertVerbs.showPollResults) { model.askToShowResults() }.disabled(!model.canShowResults)
                 }
                 if model.voterMissing {
                     Text("Connectez-vous pour voter.").font(.footnote).foregroundStyle(.secondary)
-                } else if model.poll.maxChoices > 1 {
-                    Text("Ce sondage à choix multiples n’est pas encore pris en charge : votez depuis le site.")
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
+    }
+
+    /// A radio button, or a checkbox when the poll takes several answers (`PollView.swift:240-244` @ 87fe0d1c).
+    private func symbol(isSelected: Bool) -> String {
+        if model.poll.maxChoices == 1 { return isSelected ? "circle.inset.filled" : "circle" }
+        return isSelected ? "checkmark.square.fill" : "square"
     }
 
     @ViewBuilder
