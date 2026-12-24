@@ -41,11 +41,13 @@ struct LinkedPrivateConversationTests {
     /// The view hands a linked reader its own composer, a private conversation included: no branch on the conversation kind
     /// is left at the destination (the reason it had, "no composer in Messages", ended with LOT-128).
     @Test func theLinkedReaderGetsTheComposerWhateverItShows() throws {
-        let source = URL(fileURLWithPath: #filePath)
+        let folder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "SwiftHFR/Reader/TopicReaderView.swift")
-        let text = try String(contentsOf: source, encoding: .utf8)
-        #expect(text.contains("TopicReaderView(model: linked.model, services: services, composer: composer)"))
-        #expect(!text.contains("isPrivateConversation ? nil"))
+            .appending(path: "SwiftHFR/Reader")
+        let destination = try String(contentsOf: folder.appending(path: "LinkedReader.swift"), encoding: .utf8)
+        let reader = try String(contentsOf: folder.appending(path: "TopicReaderView.swift"), encoding: .utf8)
+        #expect(destination.contains("TopicReaderView(model: linked.model, services: services, composer: composer)"))
+        #expect(!destination.contains("isPrivateConversation ? nil"))
+        #expect(!reader.contains("isPrivateConversation ? nil"))
     }
 }

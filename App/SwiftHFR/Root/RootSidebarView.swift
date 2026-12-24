@@ -249,12 +249,15 @@ private struct PlusDetailColumn: View {
 
     var body: some View {
         if let reader = model.detailReaders[entry] {
-            ThemedNavigationStack {
-                TopicReaderView(model: reader, services: environment.reader, composer: environment.composer)
-                    .hideListColumnToolbarItem()
+            // A newly opened topic is a new root with nothing above it, as legacy resets the detail (`detailNavigationResetToken`).
+            ReaderColumnStack(
+                id: ObjectIdentifier(reader), model: reader, services: environment.reader, composer: environment.composer
+            ) {
+                TopicReaderView(
+                    model: reader, services: environment.reader, composer: environment.composer, linksPushOnColumn: true
+                )
+                .hideListColumnToolbarItem()
             }
-            // A newly opened topic is a new stack, as legacy resets the detail (`detailNavigationResetToken`).
-            .id(ObjectIdentifier(reader))
         } else if let placeholder = entry.detailPlaceholder {
             ContentUnavailableView(
                 placeholder.title, systemImage: placeholder.symbol, description: Text(placeholder.description)
