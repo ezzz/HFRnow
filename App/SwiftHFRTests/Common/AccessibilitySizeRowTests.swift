@@ -69,8 +69,8 @@ struct AccessibilitySizeRowTests {
         )
     }
 
-    /// What VoiceOver hears for the hosted row: the stacked row reads in the same order as the side-by-side one (the unread dot,
-    /// now above the text, is still read last).
+    /// What VoiceOver hears for the hosted row: the stacked row reads in the same order as the side-by-side one: the
+    /// correspondent's state, the title, the info line. The member's own « Non lu » is the row's value (`MessageRowCuesTests`, #1931).
     private func spokenLabel(of thread: PrivateMessageThread, size: DynamicTypeSize) async throws -> String {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
@@ -96,7 +96,7 @@ struct AccessibilitySizeRowTests {
         let row = thread(title: "Sujet")
         let standard = try await spokenLabel(of: row, size: .large)
         let large = try await spokenLabel(of: row, size: Self.accessibilitySize)
-        #expect(standard.hasSuffix("Non lu"), "default: \(standard)")
+        #expect(standard.hasPrefix("Non lu par le destinataire, Sujet, "), "default: \(standard)")
         #expect(large == standard, "accessibility size: \(large); default: \(standard)")
     }
 
