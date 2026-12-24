@@ -29,9 +29,12 @@ struct SplitColumnsTests {
     @Test func theNamesAreLegacys() {
         #expect(SettingKey.splitColumnVisibility.key == "HFRswiftIPadSplitColumnVisibilityV3")
         for columns in [SplitColumns.automatic, .all, .doubleColumn, .detailOnly] {
-            #expect(SplitColumns(columns.visibility) == columns)
             #expect(SplitColumns(stored: columns.rawValue) == columns)
         }
+        for columns in [SplitColumns.all, .doubleColumn, .detailOnly] { #expect(SplitColumns(columns.visibility) == columns) }
+        // SwiftUI resolves `.automatic` for the device: on an iPhone it equals `.detailOnly`, which legacy then saves (`:1552-1562`).
+        let automatic = SplitColumns.automatic.visibility
+        #expect(SplitColumns(automatic) == (automatic == .detailOnly ? .detailOnly : .automatic))
         #expect(SplitColumns.detailOnly.rawValue == "detailOnly" && SplitColumns.doubleColumn.rawValue == "doubleColumn")
         #expect(SplitColumns(stored: "unknown") == .automatic)
     }
