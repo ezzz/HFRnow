@@ -78,7 +78,7 @@ extension PollVoteFlowTests {
         let result = await Self.submit(.viewResults, of: try Self.multiChoicePoll(), in: session)
         let requests = await session.requests
         #expect(requests.count == 1)
-        #expect(Self.body(of: requests.first) == Self.multiChoiceFields + "&sondage_submit=Voir%20les%20r%C3%A9sultats")
+        #expect(Self.body(of: requests.first) == Self.multiChoiceFields + "&sondage_submit=Voir+les+r%C3%A9sultats")
         #expect(try result.get().choices.isEmpty)
     }
 
