@@ -68,10 +68,11 @@ struct ThemeAppearance: Equatable, Sendable {
     static let darkClassicHeader = ThemeColor(hex: 0x1E1F22)
 
     /// The CSS variables `reader.css` reads: both accents, the dark surfaces and the classic header at `darkBrightness`, and the link
-    /// colours. The header is scaled exactly as legacy scales it (`adjustedSurfaceColor`, minimum 0, `Common.swift:886-892`), with no cap:
-    /// at 150 % it only reaches the page's own grey.
+    /// colours. The header goes with the page (`readerSurface`): legacy scales both with the slider (header `Common.swift:875-892`, message
+    /// background `ThemeColors.m:368-374`), so the header stays the darker of the two at every position. The page here is capped at
+    /// 100 %, and so is the header: scaled alone to 150 % it would reach the page's grey and disappear.
     var readerVariables: [(name: String, value: String)] {
-        let classicHeader = adjustedDark(Self.darkClassicHeader).cssRGB
+        let classicHeader = readerSurface("--app-dark-classic-header", Self.darkClassicHeader).cssRGB
         return [
             ("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB),
             ("--app-dark-classic-header", classicHeader)

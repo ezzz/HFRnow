@@ -61,15 +61,31 @@ struct ThemeAppearanceTests {
     }
 
     /// #1845: the classic header's dark grey is `adjustedSurfaceColor(rgb(30, 31, 34))` (`Common.swift:875-892` @ 87fe0d1c): the slider
-    /// multiplies its brightness, up to 150 %, with no floor and no cap of its own.
+    /// multiplies its brightness. Above 100 % it stops, as the page does (`readerSurface`).
     @Test(arguments: [
-        (0.0, "rgb(0, 0, 0)"), (0.6, "rgb(18, 19, 20)"), (1.0, "rgb(30, 31, 34)"), (1.2, "rgb(36, 37, 41)")
+        (0.0, "rgb(0, 0, 0)"), (0.6, "rgb(18, 19, 20)"), (1.0, "rgb(30, 31, 34)"), (1.2, "rgb(30, 31, 34)"),
+        (1.5, "rgb(30, 31, 34)")
     ])
     func theClassicHeaderFollowsTheDarkBrightnessAsLegacy(brightness: Double, expected: String) {
         var appearance = ThemeAppearance.standard
         appearance.darkBrightness = brightness
         let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
         #expect(variables["--app-dark-classic-header"] == expected)
+    }
+
+    /// Legacy's header is darker than its message background at every position but 0 %, where both are black (rgb(30, 31, 34) and
+    /// rgb(36, 37, 41), scaled together): the band never melts into the page.
+    @Test(arguments: [0.25, 0.6, 1.0, 1.2, 1.5])
+    func theClassicHeaderStaysDarkerThanThePage(brightness: Double) throws {
+        var appearance = ThemeAppearance.standard
+        appearance.darkBrightness = brightness
+        func red(_ name: String) throws -> Double {
+            let value = try #require(appearance.readerVariables.first { $0.name == name }?.value)
+            return try #require(Double(value.dropFirst(4).prefix { $0 != "," }))
+        }
+        let (header, page) = (try red("--app-dark-classic-header"), try red("--app-dark-background"))
+        // 30 / 46 of the page's grey, 30 / 36 in legacy.
+        #expect(header < page * 0.75, "header \(header), page \(page)")
     }
 
     @Test func theReaderScriptOnlyEverWritesFormattedColours() {
