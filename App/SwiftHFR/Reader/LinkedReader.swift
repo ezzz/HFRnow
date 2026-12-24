@@ -26,13 +26,17 @@ struct LinkedReaderDestination: ViewModifier {
     var isAttached = true
 
     func body(content: Content) -> some View {
-        if isAttached {
+        if isAttached || DiagColumn.usesOld {
             content.navigationDestination(item: LinkedReader.binding(of: model)) { linked in
                 // A private conversation too: it answers through its own page, as when opened from Messages (LOT-128, #1189).
                 // Its identity: a column that stays (Bookmarks and Alertes Qualitay share one) can go from one pushed reader to another
                 // without a pop, and the view's web controller and load belong to the model it was made with (#2017).
+                if DiagColumn.usesOld {
+                    TopicReaderView(model: linked.model, services: services, composer: composer)
+                } else {
                 TopicReaderView(model: linked.model, services: services, composer: composer)
                     .id(ObjectIdentifier(linked.model))
+                }
             }
         } else {
             content
@@ -55,10 +59,23 @@ struct ReaderColumnStack<ID: Hashable, Root: View>: View {
     @ViewBuilder let root: Root
 
     var body: some View {
-        ThemedNavigationStack {
-            root
-                .id(id)
-                .modifier(LinkedReaderDestination(model: model, services: services, composer: composer))
+        if DiagColumn.usesOld {
+            let _ = DiagColumn.drew("old")
+            ThemedNavigationStack { root }.id(id)
+        } else {
+            let _ = DiagColumn.drew("new")
+            ThemedNavigationStack {
+                root
+                    .id(id)
+                    .modifier(LinkedReaderDestination(model: model, services: services, composer: composer))
+            }
         }
     }
+}
+
+/// Temporary: which code the column runs. `usesOld` is dev-swift's: the identity on the stack, the destination in the root.
+@MainActor enum DiagColumn {
+    static var usesOld = false
+    static var drawn: Set<String> = []
+    static func drew(_ name: String) { drawn.insert(name) }
 }

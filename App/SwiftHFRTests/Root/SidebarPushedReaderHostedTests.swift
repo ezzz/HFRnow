@@ -124,4 +124,79 @@ extension SidebarDetailHostedTests {
             #expect(shown, "\(entry): \(stacks(in: window)), loaded \(linked[entry]?.page != nil)")
         }
     }
+
+    private struct Opening { let title: String; let topic: TopicID; let reader: TopicReaderModel; let replace: () -> Void; let replaced: String }
+
+    private func opening(_ list: String, in hosted: Hosted) throws -> Opening {
+        let root = hosted.root
+        switch list {
+        case "Categories":
+            let navigation = root.categories
+            navigation.selectedSource = .forum(.forum(13), title: "Catégorie 13")
+            let topic = try #require(favoriteTopic(1).topicID)
+            navigation.selectedTopic = favoriteTopic(1)
+            return Opening(title: "Sujet 1 p1", topic: topic, reader: try #require(navigation.reader(for: favoriteTopic(1))), replace: {
+                navigation.open(favoriteTopic(1), at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: 2)))
+            }, replaced: "Sujet 1 p2")
+        case "Messages":
+            let messages = root.messages
+            let topic = TopicID(category: .privateMessages, topic: 4242)
+            let thread = messageThread(4242)
+            messages.selected = thread
+            return Opening(title: "Sujet 4242 p1", topic: topic, reader: try #require(messages.reader(for: thread)), replace: {
+                messages.open(thread, at: TopicOpening(target: ReaderTarget(source: .topic(topic), page: 2)))
+            }, replaced: "Sujet 4242 p2")
+        default:
+            let open = RootSidebarView.detailOpener(model: root, environment: hosted.environment, entry: .bookmarks)
+            let topic = TopicID(category: .forum(13), topic: 5)
+            open(ReaderTarget(source: .topic(topic)), title: "Sujet 5")
+            return Opening(title: "Sujet 5 p1", topic: topic, reader: try #require(root.detailReaders[.bookmarks]), replace: {
+                open(ReaderTarget(source: .topic(TopicID(category: .forum(13), topic: 6))), title: "Sujet 6")
+            }, replaced: "Sujet 6 p1")
+        }
+    }
+
+    @Test func diagOldAgainstNew() async throws {
+        defer { DiagColumn.usesOld = false }
+        var lost: [String: Int] = [:], total: [String: Int] = [:]
+        let clock = ContinuousClock()
+        let start = clock.now
+        let cases: [(String, Pushed)] = [
+            ("Categories", .one), ("Categories", .oneInFlight), ("Messages", .one), ("Bookmarks", .oneInFlight), ("Bookmarks", .one)
+        ]
+        var round = 0
+        while clock.now - start < .seconds(45 * 60) {
+            let (list, pushed) = cases[(round / 2) % cases.count]
+            let expected = round.isMultiple(of: 2) ? "old" : "new"
+            DiagColumn.usesOld = expected == "old"
+            DiagColumn.drawn = []
+            let initial: SidebarDestination = list == "Categories" ? .tab(.categories) : list == "Messages" ? .tab(.messages) : .plus(.bookmarks)
+            let hosted = try host(initial: initial)
+            let window = hosted.window
+            let opening = try opening(list, in: hosted)
+            try await push(pushed, over: opening.reader, titled: opening.title, of: opening.topic, in: window)
+            try #require(DiagColumn.drawn == [expected], "the switch did not take: \(DiagColumn.drawn), expected \(expected)")
+            let wasIdle = isIdle(window)
+            opening.replace()
+            // Kept: the new root under another reader for 4 s. Neither that nor alone after 40 s: reported apart.
+            var outcome = "TIMEOUT"
+            var keptSince: ContinuousClock.Instant?
+            let deadline = clock.now + .seconds(40)
+            while clock.now < deadline {
+                window.layoutIfNeeded()
+                let detail = stacks(in: window).first { $0.first == opening.replaced }
+                if detail?.count == 1 { outcome = "ok"; break }
+                if detail != nil { keptSince = keptSince ?? clock.now } else { keptSince = nil }
+                if let since = keptSince, clock.now - since > .seconds(4) { outcome = "KEPT"; break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let key = "\(expected) \(list) \(pushed)"
+            total[key, default: 0] += 1
+            if outcome != "ok" { lost[key, default: 0] += 1 }
+            print("[D1740] \(round) code \(DiagColumn.drawn.sorted()) \(list) \(pushed) idle \(wasIdle): \(outcome) \(outcome == "ok" ? "" : "\(stacks(in: window))")")
+            window.isHidden = true
+            round += 1
+        }
+        for key in total.keys.sorted() { print("[D1740] TOTAL \(key): \(lost[key] ?? 0) kept of \(total[key] ?? 0)") }
+    }
 }

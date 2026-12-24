@@ -1,0 +1,53 @@
+name: tmp focus 1740
+on:
+  push:
+    branches: [tmp/1740-focus]
+permissions:
+  contents: read
+concurrency: { group: tmp-focus-1740, cancel-in-progress: true }
+jobs:
+  focus:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Pick simulator
+        id: sim
+        run: |
+          id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          for prefix in ("iOS-26-5", "iOS-26-"):
+              for runtime, devices in sorted(runtimes.items()):
+                  if runtime.rsplit(".", 1)[-1].startswith(prefix):
+                      for device in devices:
+                          if device["name"].startswith("iPhone"):
+                              print(runtime, device["name"], file=sys.stderr)
+                              print(device["udid"])
+                              sys.exit(0)
+          sys.exit("none")
+          ')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env: { SIMULATOR_ID: "${{ steps.sim.outputs.id }}" }
+        run: |
+          xcodebuild build-for-testing -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -destination "id=$SIMULATOR_ID" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -40; tail -30 build.log; exit 1; }
+      - name: Test
+        timeout-minutes: 60
+        env: { SIMULATOR_ID: "${{ steps.sim.outputs.id }}" }
+        run: |
+          set -o pipefail
+          only=(); for s in $(cat .github/focus-suites.txt); do only+=("-only-testing:SwiftHFRTests/$s"); done
+          run() { xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -destination "id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO "$@" -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee -a test.log | grep -E "D1740|✘|✔|error|===|Restarting"; }
+          status=0
+          T=SwiftHFRTests/SidebarDetailHostedTests
+          run -only-testing:"$T/diagOldAgainstNew()" || status=1
+          exit $status
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with: { name: diag, path: "/tmp/diag1740\ntest.log\nbuild.log\nui.log", if-no-files-found: ignore }
