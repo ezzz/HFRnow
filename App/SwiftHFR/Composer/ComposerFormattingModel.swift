@@ -129,6 +129,16 @@ final class ComposerFormattingModel {
         cursorRevision += 1
     }
 
+    /// The editor's text changed (#437).
+    func type(_ newText: String) { composer.type(newText, selection: selectedRange) }
+
+    /// The editor took the refused text: gives it back the real text and the selection it had, as legacy leaves both alone (#437).
+    func dropRefusedInsertion() {
+        guard let range = composer.takeRefusedInsertion() else { return }
+        selectedRange = range
+        cursorRevision += 1
+    }
+
     /// Whether the buttons act (the composer can edit).
     var isEnabled: Bool { composer.canEdit }
 

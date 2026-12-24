@@ -37,6 +37,8 @@ final class ReplyComposerModel: Identifiable {
     let target: ComposerTarget
     /// The text being written.
     private(set) var text = ""
+    /// The editor's text with an insertion the composer refused, until the editor takes the real one back (`editorText`, #437).
+    var refused: RefusedInsertion?
     /// Recipient of a new private message: the link's `dest`, editable; empty for a reply.
     private(set) var recipient = ""
     /// Subject of a new private message, kept in its draft; empty for a reply.

@@ -43,9 +43,18 @@ the operator): a ban or a category the account may not post in (not captured), a
 `replyTarget` refuses (another topic or port) shows no button. If HFR serves no form at send time, the
 composer shows HFR's own sentence (`PostingError.formUnavailable(message:)`).
 
+**Typing** (#437, `KeyboardEmoji`). An insertion in the text that holds a keyboard emoji is refused whole, with no message, as
+legacy (`AnswerView.swift:3292-3297`, `:3367-3373` @ 87fe0d1c): typed, or pasted with other text, nothing goes in and the caret or
+selection stays. Legacy's rule is a scalar shown as an emoji by default or able to take a skin tone, so ✅ and ☝ are refused although
+HFR keeps them, and 🌶 goes in although HFR cuts the message there: the check at send catches it. The subject and recipient fields
+have no such rule, as in legacy. `TextEditor` gives the text after the change, not the insertion: a change is refused when it
+adds a keyboard emoji to the ones already there, and the selection given back is the part of the old text it replaced. The system's
+undo, which legacy does not filter, cannot be told from typing: a text the composer already had is accepted, so typing again an emoji
+just deleted, at the same place, goes in too.
+
 **Sending** (`ReplyComposerModel.send`). Refused locally, nothing requested: blank text (Send disabled) and characters
 with a scalar above U+FFFF (Q-3: HFR cuts the message at the first one and answers success, `W12`), listed in the
-message. Then the exact text is written to the draft, and `ReplyPosting.reply(_:formURL:)` runs: `LiveReplyPoster` fetches
+message. Most emoji never get that far: see Typing. Then the exact text is written to the draft, and `ReplyPosting.reply(_:formURL:)` runs: `LiveReplyPoster` fetches
 the composer at `formURL` through the **current account's** session (`AppEnvironment.session`, decision Q-8) and posts
 with LOT-048's `reply`. One send at a time; the editor, Cancel and swipe-to-dismiss are disabled while it runs.
 
@@ -131,6 +140,9 @@ scripted outcomes; the posting itself is LOT-048's, tested on `R61b`, `W30`–`W
   before any request (BMP characters sent); blank text; one send at a time, typing and Cancel ignored meanwhile; the
   draft holds the exact text before the request leaves; a pending autosave never brings the draft back; "Voir le sujet"
   only after `unconfirmed`; typing clears the failure message.
+- `KeyboardEmojiTests`: what is refused whole and silently, what goes in, the refusal at send of what goes in, deletion and undo around
+  an emoji already there, text and selection given back to the editor, nothing of it in the draft; `KeyboardEmojiHostedTests`: the
+  real editor drops the emoji.
 - `ReplyComposerDraftTests`: restore per topic and account; one write per typing pause; restore after a kill (new store
   on the same file); background flush; nothing written before the restore; « Fermer » keeps the text without asking, with
   no late write, or removes an emptied draft; a blank text leaves no draft; "Voir le sujet" stays open when the draft
@@ -173,7 +185,8 @@ order.
    ported here: it is [LOT-101](LOT-101-archived-drafts.md) (M4, legacy at `2fe43da3`, #655), which keeps it in the same store.
 3. Cancel asks keep / discard; swipe-down is blocked while there is text (legacy: swipe kept or lost the text depending
    on the path, user feedback p. 498-506).
-4. Non-BMP characters refused before sending, with the list (legacy Swift sent them and HFR cut the message).
+4. The non-BMP characters that typing lets through (« Typing » above) refused before sending, with the list (legacy Swift sent them
+   and HFR cut the message).
 5. After a reply the reader opens the topic's latest post wherever the user was reading (legacy reloaded only when the
    last page was on screen).
 6. Every failure message says whether something may have been posted (legacy: `localizedDescription` or "Ooops").
@@ -182,13 +195,14 @@ order.
 Classification of directive H.1 (2026-11-01): the `H.1` column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1). The decision of each UXD row (2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02). The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
 - GAP-092 draft per topic and account, autosaved: kept (no lost text; `master` has per-topic drafts). Swipe-down blocked while text is present: `b`, shipped, decided 2026-11-02, **UXD-15** (recommendation: dismiss saves the draft, as legacy).
 - GAP-100 errors that say whether anything was posted, never resent: `a` (safety; same toast flow, better wording).
-- GAP-095 emoji refused at send: `b`, decided 2026-11-02, **UXD-16**.
+- GAP-095 emoji: refused while typing as legacy (`a`, #437); the refusal at send stays for what legacy's rule lets through (`b`, **UXD-16**).
 
 ### Decisions of 2026-11-02 (UXD)
 
 Operator decisions on [#379](https://github.com/ezzz/HFRnow/issues/379): every UXD row takes its recommendation. M4 is the validated legacy parity, M5 the evolutions.
 - **UXD-15:** per-topic and per-account drafts are kept (an operator exception to "defaults keep the legacy UX": no lost text, and `master` has them). **A** for swipe-down: dismissing saves the draft ([#429](https://github.com/ezzz/HFRnow/issues/429), M2).
 - **UXD-16: A.** Keyboard emoji are silently blocked while typing, as in the legacy app: this lot shipped the opposite (free typing, refusal at send), so the port is a follow-up ([#437](https://github.com/ezzz/HFRnow/issues/437), M2); the send-time refusal stays as the safety net for pasted text.
+  Replaced for pasted text by the 1:1 parity reset ([#1911](https://github.com/ezzz/HFRnow/issues/1911), 2026-12-23): a paste that holds a keyboard emoji is refused whole while typing, as legacy; the refusal at send catches what legacy's rule lets through.
 - **UXD-19: A.** Session expired while composing: the "Session expirée" toast keeps the text and nothing is ever resent automatically (already here).
 
 ## Learnings
