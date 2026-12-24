@@ -162,9 +162,9 @@ final class MPStorageSyncModel {
         if !isOn, !asksCreation, warning == nil { switchError = Self.switchFailure }
     }
 
-    /// The answer to the creation question. « OK » creates the thread (LOT-052 searches first, unless this account's own search found
-    /// nothing under 2 min ago, #1395) and the switch is on; a creation that fails turns it off and says so. « Annuler » turns it off,
-    /// for every account (`MPStorage.m:88-130`).
+    /// The answer to the creation question. « OK » creates the thread (LOT-052 searches the MP list again just before) and the switch is
+    /// on; a creation that fails turns it off and says so. What the device held then goes to the thread: a failure there leaves the
+    /// storage on and the edits waiting, as any write. « Annuler » turns it off, for every account (`MPStorage.m:88-130`).
     func answerCreation(_ create: Bool) async {
         asksCreation = false
         threadMissing = false
@@ -175,9 +175,10 @@ final class MPStorageSyncModel {
         }
         var created = false
         await run(switchingOn: true) { [self] () async throws(MPStorageSyncError) in
-            try await sync.create(now: clock())
+            let hasEdits = try await sync.create(now: clock())
             turn(true)
             created = true
+            if hasEdits { try await syncOnce() }
         }
         guard !created else { return }
         turn(false)

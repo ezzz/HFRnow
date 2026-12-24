@@ -178,6 +178,66 @@
       "kind": "added",
       "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
       "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRClient/MPStorage/MPStorageSync.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Sources/HFRClient/MPStorage/MPStorageSyncTypes.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Sources/HFRClient/MPStorage/MPStorageTransport.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Sources/HFRModels/MPStorage/MPStorageMerge.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a merge without base keeps the items this app cannot read of both sides",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageSyncTests.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageSyncFreshSearchTests.swift",
+      "kind": "removed",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageSyncThreadChangeTests.swift",
+      "kind": "added",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageTransportCreateTests.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/ScriptedMPStorageRemote.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRModelsTests/MPStorage/MPStorageMergeTests.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a merge without base keeps the items this app cannot read of both sides",
+      "ref": "ezzz/HFRnow#2035"
     }
   ]
 }
