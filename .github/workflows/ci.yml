@@ -140,7 +140,7 @@ jobs:
           fi
           # No pipe into grep -q: on a large diff the writer gets SIGPIPE and pipefail turns a match into a miss.
           changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
-          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$|\.github/flaky-tests\.txt$|scripts/flaky_tests\.py$)' <<< "$changed"; then
+          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$|\.github/(flaky-tests|app-test-part1)\.txt$|scripts/(flaky_tests|app_test_parts)\.py$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -151,31 +151,32 @@ jobs:
             echo "engine=false" >> "$GITHUB_OUTPUT"
           fi
 
-  app:
-    name: App build + tests (iOS 27 simulator)
+  # The app tests in two parts, each on its own machine (#2044): on a slow Intel machine the whole suite passed the 85 minutes of the
+  # step and was cut with tests left (jobs 159434114703, 159435949271, 159436334114). Each part builds, then runs its half
+  # (scripts/app_test_parts.py: part 1 the listed suites, part 2 every other test). The required check is `app` below.
+  app-tests:
+    name: App tests (part ${{ matrix.part }} of 2)
     needs: [app-changes]
-    # A required check since #477. A job skipped by this condition reports "skipped", which satisfies it;
-    # it runs anyway if change detection failed. On a draft PR a Linux gate fails it at once (see engine-apple).
     if: >-
       ${{ !cancelled()
+      && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
+    strategy:
+      fail-fast: false  # both halves of the failures in one run
+      matrix:
+        part: [1, 2]
     # Runner (#1740): a pull request runs on the standard `macos-26-intel` image (default Xcode 26.6, iOS 26 simulators):
     # the `xcode-27` image is saturated and GitHub is short of macOS arm64 machines, `macos-26` included (#1932). Intel is
     # on trial against that shortage. A push to dev-swift keeps `xcode-27` (Xcode 27,
     # iOS 27) and blocks no PR. The minimum is iOS 26.0 (#1688), and `#if IOS27_SDK` keeps iOS 27-only symbols out of an
     # iOS 26 SDK build (#1740). The job names stay as the ruleset requires them.
-    runs-on: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft && 'ubuntu-latest' || 'macos-26-intel') || 'xcode-27' }}
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'xcode-27' }}
     # Least privilege: the checkout only.
     permissions: { contents: read }
     # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
     # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
     timeout-minutes: 115
     steps:
-      - name: Draft PR (the macOS run starts when the PR is marked ready for review)
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
-        run: |
-          echo "::error title=Draft PR::macOS jobs run when the PR is marked ready for review (#477)."
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: xcodebuild -version && xcrun simctl list runtimes
@@ -203,17 +204,20 @@ jobs:
           sys.exit("no iPhone simulator on an iOS 27 or iOS 26 runtime")
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          # Booted now, so that it is up when the build ends: the first test waited 11 to 20 minutes for it on Intel (#2044).
+          xcrun simctl boot "$id" || echo "::notice::the simulator is not booted yet; xcodebuild boots it"
       - name: Build and test on the simulator (unsigned)
         id: tests
         # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
         # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
-        # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
+        # (#801, PR #810): fail it at 85 minutes instead. Those times are the whole suite's; a part runs half of it (#2044).
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         timeout-minutes: 85
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+          PART: ${{ matrix.part }}
         # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
         # step runs them from the same build products and reports them.
         run: |
@@ -221,17 +225,20 @@ jobs:
           list=$(python3 scripts/flaky_tests.py skip)
           skips=()
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          selection=$(python3 scripts/app_test_parts.py "$PART")
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$selection"
           xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
+        if: ${{ matrix.part == 1 }}
         run: >-
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
           -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Quarantined tests (reported, never blocking, #1571)
         # Only after a green test step: on a red one the PR is red anyway, and 15 more macOS minutes help nobody.
-        if: ${{ steps.tests.outcome == 'success' }}
+        if: ${{ matrix.part == 2 && steps.tests.outcome == 'success' }}
         # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
         # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
         continue-on-error: true
@@ -258,3 +265,30 @@ jobs:
             echo "::warning title=Quarantined tests::at least one quarantined test failed or the run did not finish (exit $status); see .github/flaky-tests.txt for each test's issue. Not blocking."
           fi
           exit "$status"
+
+  app:
+    name: App build + tests (iOS 27 simulator)
+    needs: [app-changes, app-tests]
+    # A required check since #477, and the only one of the app tests: green only when both parts of `app-tests` are (#2044). A job
+    # skipped by this condition reports "skipped", which satisfies it: hence `always()`, so that a cancelled run is red, not skipped. It
+    # runs anyway if change detection failed. On a draft PR it fails at once: the parts, which take a macOS runner, are skipped there
+    # (see engine-apple).
+    if: >-
+      ${{ always()
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true') }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Draft PR (the macOS run starts when the PR is marked ready for review)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          echo "::error title=Draft PR::macOS jobs run when the PR is marked ready for review (#477)."
+          exit 1
+      - name: Both parts of the app tests passed
+        env:
+          RESULT: ${{ needs.app-tests.result }}
+        # Anything but success is red: a failed, cancelled or skipped part ran none or not all of its tests.
+        run: |
+          echo "App tests: $RESULT"
+          [ "$RESULT" = success ]
