@@ -220,7 +220,7 @@ extension ReplyComposerView {
         .animation(.easeInOut(duration: 0.2), value: formatting.isBarShown)
     }
 
-    /// Off while the subject has focus; a tap never takes focus from them (`ComposerBarFocus`, #599).
+    /// Off while the subject has focus; a tap never takes focus from it (`ComposerBarFocus`, #599).
     private var formattingBar: some View {
         let allowsBar = ComposerBarFocus.allowsBar(focused: focused)
         // `.plain` buttons draw no disabled state: the bar dims itself, as `FormattingToolbar` does for `isEnabled`.
