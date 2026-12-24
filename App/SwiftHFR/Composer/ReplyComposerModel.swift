@@ -200,7 +200,7 @@ final class ReplyComposerModel: Identifiable {
     @ObservationIgnored var haptics = HapticFeedback.live
 
     /// Legacy's toast after a confirmed send (`AnswerView.swift:1495` @ 87fe0d1c).
-    static let sentToast = "Hooray"
+    nonisolated static let sentToast = "Hooray"
     /// How long it shows before the composer closes (`AnswerView.swift:1496`).
     static let successDelay: Duration = .milliseconds(800)
     /// That wait, replaceable in tests so no real second passes.
