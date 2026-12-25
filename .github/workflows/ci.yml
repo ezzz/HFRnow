@@ -213,12 +213,17 @@ jobs:
         # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
         # (#801, PR #810): fail it at 120 minutes instead. Those times are the whole suite's; a part runs half of it (#2044). It was 85 minutes
         # until a slow Intel machine took 33 to build, 29 to launch the simulator, and was cut with 1684 tests passed and none failed (job 159540335174).
+        # Since runner image 20261216 a run can stall (#1932): scripts/test_watchdog.sh stops it when no test starts or finishes for 20 minutes
+        # (one took 9.6 in that job; 75 before the first test, it took 62; 40 after the last one, 9.5 seen), with the last test lines, the load and samples in the log.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         timeout-minutes: 120
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
           PART: ${{ matrix.part }}
+          FIRST_TEST_MINUTES: 75
+          SILENCE_MINUTES: 20
+          AFTER_TESTS_MINUTES: 40
         # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here (part 2 holds them all), so a known flake cannot block a PR; the next
         # step runs them from the same build products and reports them.
         run: |
@@ -231,7 +236,7 @@ jobs:
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
           selection=$(python3 scripts/app_test_parts.py "$PART")
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$selection"
-          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+          scripts/test_watchdog.sh -- xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
