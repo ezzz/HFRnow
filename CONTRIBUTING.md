@@ -29,8 +29,8 @@ A PR into `dev-swift` is merged only when **all** of these hold (enforced by the
   |---|---|
   | `SwiftLint` | Style and conventions of the Swift code |
   | `HFRKit tests (Linux)` | The engine builds and its tests pass on Linux (Swift 6.2) |
-  | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS, plus a build for iOS; skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml` (if change detection fails, the gated checks run anyway) |
-  | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on an iPhone simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml` |
+  | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS, plus a build for iOS; skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml`, a licence header added at the top of a Swift file not counting (`scripts/ci_header_only.py`, #2071; if change detection fails, the gated checks run anyway) |
+  | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on an iPhone simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml`, a licence header not counting (#2071) |
   | `Analyze (actions)` | CodeQL analysis of the workflows |
   | `gitleaks` | No secret (password, cookie, key) in the PR's commits |
   | `review` | Dependency review (SCA): no dependency with a known vulnerability of moderate severity or more |

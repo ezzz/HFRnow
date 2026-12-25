@@ -139,7 +139,8 @@ jobs:
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # No pipe into grep -q: on a large diff the writer gets SIGPIPE and pipefail turns a match into a miss.
-          changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
+          # Swift files that only gain a licence header are left out (#2071). If the script fails, so does this job, and the macOS jobs run.
+          changed=$(python3 scripts/ci_header_only.py "origin/$BASE_REF")
           if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$|\.github/(flaky-tests|app-test-part1)\.txt$|scripts/(flaky_tests|app_test_parts)\.py$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
