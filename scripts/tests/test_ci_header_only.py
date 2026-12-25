@@ -78,9 +78,9 @@ class HeaderOnlyTests(unittest.TestCase):
         self.assertEqual(self.paths(), {MANIFEST})
 
     def test_only_real_manifests_take_it_after_line_1(self):
-        for name, kept in (("Package@swift-6.3.swift", False), ("PackageList.swift", True)):
-            with self.subTest(name):
-                path = f"Packages/K/{name}"
+        for path, kept in (("Packages/K/Package@swift-6.3.swift", False), ("Packages/K/PackageList.swift", True),
+                           ("App/Package.swift", True)):
+            with self.subTest(path):
                 self.write(path, 'let a = """\nb\n"""\n')
                 self.rebase()
                 self.write(path, 'let a = """\n' + HEADER + 'b\n"""\n')
@@ -93,6 +93,31 @@ class HeaderOnlyTests(unittest.TestCase):
         (self.root / SOURCE).chmod(0o755)
         self.assertEqual(self.paths(), {"Packages/K/Sources/New.swift", DATA, APP, SOURCE})
 
+    def test_a_move_out_of_the_app_keeps_both_paths(self):
+        self.git("mv", APP, "moved.swift")
+        self.assertEqual(self.paths(), {APP, "moved.swift"})
+
+    def test_a_quote_in_a_name_is_printed_as_is(self):
+        self.write('App/a "b".swift', CODE)
+        self.assertEqual(self.paths(), {'App/a "b".swift'})
+
+    def test_two_undecodable_names_stay_two(self):
+        # The index only: macOS cannot hold such names on disk.
+        def stage(text):
+            blob = subprocess.run(["git", "-C", str(self.root), "hash-object", "-w", "--stdin"], input=text.encode("utf-8"),
+                                  capture_output=True, check=True).stdout.strip().decode()
+            return f"100644 {blob}\t".encode()
+
+        def commit(first, second):
+            entries = stage(first) + b"App/\xff.swift\0" + stage(second) + b"App/\xfe.swift\0"
+            subprocess.run(["git", "-C", str(self.root), "update-index", "-z", "--index-info"], input=entries, check=True)
+            self.git("commit", "-qm", "x")
+        commit(CODE, CODE)
+        self.git("update-ref", "refs/remotes/origin/base", "HEAD")
+        commit(HEADER + CODE, "let a = 2\n")
+        result = subprocess.run([sys.executable, str(SCRIPT), "origin/base"], cwd=self.root, capture_output=True, check=True)
+        self.assertEqual(result.stdout, b"App/\xfe.swift\n")
+
     def test_a_failing_git_fails(self):
         self.assertNotEqual(self.run_script("origin/missing").returncode, 0)
 
@@ -100,6 +125,7 @@ class HeaderOnlyTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         job = workflow.split("\n  app-changes:\n", 1)[1].split("\n  app-tests:\n", 1)[0]
         self.assertIn('changed=$(python3 scripts/ci_header_only.py "origin/$BASE_REF")\n', job)
+        self.assertEqual(job.count(r"ci_header_only\.py$"), 2)  # a change of the rule runs what the rule can skip
 
 
 if __name__ == "__main__":

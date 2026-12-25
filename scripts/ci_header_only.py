@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-MANIFEST = re.compile(r"(^|/)Package(@swift-[^/]+)?\.swift$")
+MANIFEST = re.compile(r"^Packages/[^/]+/Package(@swift-[^/]+)?\.swift$")
 # A pure insertion before line 1, or after it in a package manifest.
 TOP_HUNK = re.compile(r"^@@ -0,0 \+1(,\d+)? @@")
 MANIFEST_HUNK = re.compile(r"^@@ -1,0 \+2(,\d+)? @@")
@@ -44,13 +44,14 @@ def header_only(diff):
 
 def changed_paths(base):
     """The changed paths since `base`, header-only Swift files left out."""
-    def diff(option):
-        output = subprocess.run([*GIT_DIFF, option, f"{base}...HEAD"], capture_output=True, check=True).stdout
-        return output.decode("utf-8", errors="replace")
+    def diff(*options):
+        output = subprocess.run([*GIT_DIFF, *options, f"{base}...HEAD"], capture_output=True, check=True).stdout
+        return output.decode("utf-8", errors="surrogateescape")  # two odd names stay two names
     skipped = header_only(diff("--unified=0"))
-    return [path for path in diff("--name-only").split("\n") if path and path not in skipped]
+    return [path for path in diff("--name-only", "-z").split("\0") if path and path not in skipped]
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="surrogateescape")
     for changed in changed_paths(sys.argv[1]):
         print(changed)
