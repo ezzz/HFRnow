@@ -44,6 +44,10 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// `MessagesView.swift:1102-1142` @ 87fe0d1c, #672), sent only on a change: the page swipe ignores a drag that began in one.
     case scroller(inside: Bool)
 
+    /// A text of the page is selected, or a long press just asked for the system menu (`active`), or neither any more (legacy's
+    /// `textInteractionState`, `MessagesView.swift:1050-1097` @ 87fe0d1c, #534), sent only on a change: no page swipe meanwhile.
+    case selecting(active: Bool)
+
     /// Why a body was rejected.
     enum Failure: Error, Equatable, Sendable {
         /// The body is not a dictionary, or has no string `type` and integer `token`.
@@ -121,7 +125,8 @@ enum ReaderBridgeMessage: Equatable, Sendable {
         }
     }
 
-    /// The names whose payload is one real boolean: the page's end on screen (#820) and a touch in a sideways block (#672).
+    /// The names whose payload is one real boolean: the page's end on screen (#820), a touch in a sideways block (#672) and a
+    /// text selection (#534).
     private static func flagMessage(ofType type: String, in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
         switch type {
         case "edge":
@@ -130,6 +135,9 @@ enum ReaderBridgeMessage: Equatable, Sendable {
         case "scroller":
             guard let inside = boolean(object["inside"]) else { throw .invalidPayload }
             return .scroller(inside: inside)
+        case "selecting":
+            guard let active = boolean(object["active"]) else { throw .invalidPayload }
+            return .selecting(active: active)
         default:
             throw .unknownType
         }
@@ -203,7 +211,7 @@ extension ReaderBridgeMessage {
     var isTapAction: Bool {
         switch self {
         case .menu, .image, .quote, .smiley: true
-        case .images, .tap, .ready, .loaded, .position, .edge, .scroller: false
+        case .images, .tap, .ready, .loaded, .position, .edge, .scroller, .selecting: false
         }
     }
 }

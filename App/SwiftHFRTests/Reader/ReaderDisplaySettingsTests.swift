@@ -122,7 +122,7 @@ struct ReaderDisplaySettingsTests {
         func swipe(_ across: CGFloat, down: CGFloat = 0, predicted: CGFloat, page: Int = 2, max: Int = 5) -> PageSwipe? {
             PageSwipe.of(
                 translation: CGSize(width: across, height: down), predictedEnd: CGSize(width: predicted, height: down),
-                page: page, maxPage: max, startedInHorizontalScroller: false
+                page: page, maxPage: max, contentOwnsDrag: false
             )
         }
         #expect(swipe(-150, predicted: -300) == .next)
@@ -141,12 +141,12 @@ struct ReaderDisplaySettingsTests {
     }
 
     /// #672: a drag that began inside a block scrolling sideways is that block's, never a page change (legacy
-    /// `guard !isTouchInHorizontalScroller`, `MessagesView.swift:5398-5402` @ 87fe0d1c).
+    /// `guard !isTouchInHorizontalScroller`, `MessagesView.swift:5398-5403` @ 87fe0d1c); the same for a text selection (#534).
     @Test func aDragThatStartedInASidewaysBlockIsNeverAPageSwipe() {
         func swipe(inBlock: Bool, _ across: CGFloat) -> PageSwipe? {
             PageSwipe.of(
                 translation: CGSize(width: across, height: 0), predictedEnd: CGSize(width: across * 2, height: 0),
-                page: 2, maxPage: 5, startedInHorizontalScroller: inBlock
+                page: 2, maxPage: 5, contentOwnsDrag: inBlock
             )
         }
         #expect(swipe(inBlock: true, -150) == nil)

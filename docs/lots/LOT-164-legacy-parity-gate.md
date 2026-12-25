@@ -53,13 +53,13 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Lists](#lists) | 41 | 40 | 1 | 0 | 0 |
 | [Forum search](#forum-search) | 13 | 13 | 0 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 74 | 60 | 10 | 2 | 2 |
+| [Reader](#reader) | 74 | 61 | 10 | 1 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
 | [Composer](#composer) | 59 | 53 | 6 | 0 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 25 | 23 | 2 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 39 | 2 | 0 | 0 |
-| **Total** | **347** | **313** | **30** | **2** | **2** |
+| **Total** | **347** | **314** | **30** | **1** | **2** |
 
 ### Issues opened by this gate
 
@@ -345,7 +345,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-148 | Navigation title is the topic title taken from the served page, with "N / M" (page / last page) under it | MessagesView.swift:3461-3473, 3492-3520 | — | ReaderTitleLine, ReaderTitleWithDepth | ported | #1699: the reader half was done in #1978. The « Recherche » variants come with the search mode (LP-191, #491). ReaderTitleLineTests |
 | LP-149 | Swipe left / right changes page (≥120 pt, hard-coded thresholds), behind the "swipe pages" setting | MessagesView.swift:5398-5420 | GAP-071 | ReaderPageSwipe | ported | ReaderDisplaySettingsTests/theSwipeRuleIsTheLegacyOne, swipeSettingDefaultsOnAndFollowsTheStore, swipingOpensTheNextPageFromItsTopAndThePreviousFromItsEnd, swipingPastTheEndsDoesNothing; #460 |
 | LP-150 | No page swipe from a touch that starts inside a sideways-scrolling [fixed] block | MessagesView.swift:1102-1142, 1658-1675 | GAP-071 | ReaderWebController (horizontal-scroller report), ReaderPageSwipe | ported | ReaderHorizontalScrollerWebTests/aTouchInsideASidewaysBlockIsReportedAndTheNextOutsideResetsIt; ReaderDisplaySettingsTests/aDragThatStartedInASidewaysBlockIsNeverAPageSwipe; #1301. [code] blocks are covered too, deliberately (GAP-071) |
-| LP-151 | No page swipe while a text selection is active | MessagesView.swift:1055-1100, 1645-1657 | — | none | missing | `ReaderPageSwipe.swift` header: not ported. Tracked: #534 |
+| LP-151 | No page swipe while a text selection is active | MessagesView.swift:1055-1100, 1645-1657 | GAP-071 | ReaderWebController.isSelectingText, ReaderPageSwipe | ported | #534. ReaderTextSelectionWebTests; ReaderDisplaySettingsTests/aDragThatStartedInASidewaysBlockIsNeverAPageSwipe |
 | LP-152 | Opens at the right place: message anchor (#tN or flag), the page bottom (last post) or the top; anchor read from the topic URL | MessagesView.swift:1497-1579, 2681-2798, 3431-3435 | GAP-063 | TopicReaderModel, ReaderWebController+Scroll | ported | TopicReaderModelTests/theDocumentScrollsToTheAnchorOnlyWhenThePostIsOnThePage, aDeletedFlagMessageLandsOnTheNextOneWithoutSeparator; ReaderWebControllerTests/aDocumentLandsOnItsAnchorAndReportsTheTopmostMessageOnceScrollingStops; #257 |
 | LP-153 | New-messages separator line after the flag message | MessagesView.swift:3106 (separatorNewMessages); style-liste-light.css:134-136 | GAP-807, GAP-063, UXD-11 | TopicHTMLBuilder, reader.css | ported | Legacy's 2 px solid line in both looks, no label (#1832). TopicHTMLBuilderTests/theFlagMessageIsFollowedByTheLegacySeparatorUnlessLast; ReaderSeparatorStyleTests/bothLooksDrawLegacysTwoPixelSolidLine, theLineHasNoChip; #1112 |
 | LP-154 | After a refresh at the bottom of the last page, legacy probes page max+1 to find a new page (the › arrow and the page count update) | MessagesView.swift:3736-3775; Common.swift:1935-1956 (TopicPageRefreshProbePolicy) | — | TopicPageRefreshProbePolicy, TopicReaderModel.refresh(atPageEnd:) | ported | TopicPageRefreshProbePolicyTests, one test per branch; TopicPageRefreshProbeTests: theNewPageIsFoundAndNothingElseChanges, aFailedProbeIsSilentAndNotRepeated, anAnswerThatComesAfterThePageChangedIsDropped… (#1700, ported as legacy has it, no capture: operator, 2026-12-24) |

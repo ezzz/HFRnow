@@ -34,6 +34,8 @@ struct ReaderBridgeMessageTests {
             == .success(.init(token: 3, message: .scroller(inside: true))))
         #expect(decode(["type": "scroller", "token": 3, "inside": false])
             == .success(.init(token: 3, message: .scroller(inside: false))))
+        #expect(decode(["type": "selecting", "token": 3, "active": true])
+            == .success(.init(token: 3, message: .selecting(active: true))))
     }
 
     /// #1941: the video placeholder and the YouTube card are gone, so are their messages: an unknown type, rejected whole.
@@ -68,6 +70,9 @@ struct ReaderBridgeMessageTests {
         #expect(decode(["type": "edge", "token": 3, "bottom": "true"]) == .failure(.invalidPayload))
         #expect(!ReaderBridgeMessage.edge(atBottom: true).isTapAction)
         #expect(!ReaderBridgeMessage.scroller(inside: true).isTapAction)
+        #expect(decode(["type": "selecting", "token": 3]) == .failure(.invalidPayload))
+        #expect(decode(["type": "selecting", "token": 3, "active": NSNumber(value: 1)]) == .failure(.invalidPayload))
+        #expect(!ReaderBridgeMessage.selecting(active: true).isTapAction)
     }
 
     @Test func aQuoteNeedsAMessageANonBlankTextOfBoundedSizeAndARealBoolean() {
