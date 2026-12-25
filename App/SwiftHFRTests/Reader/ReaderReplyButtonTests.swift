@@ -49,6 +49,18 @@ struct ReaderReplyButtonTests {
         #expect(button(.hidden, form: form, target: form) == nil)
     }
 
+    /// #2030: legacy's `shouldHideReplyComposerButton` (`MessagesView.swift:3274-3279` @ 87fe0d1c): a phone in compact height only.
+    @Test func anIPhoneInLandscapeHasNoButton() {
+        #expect(ReaderReplyButton.hidesInCompactHeight(isPhone: true, isCompactHeight: true))
+        #expect(!ReaderReplyButton.hidesInCompactHeight(isPhone: true, isCompactHeight: false))
+        #expect(!ReaderReplyButton.hidesInCompactHeight(isPhone: false, isCompactHeight: true))
+        for form in [true, false] {
+            let page = ReaderReplyButton.Page(servedLoggedIn: true, hasMessages: true, hasAnswerForm: form, hasReplyTarget: form)
+            #expect(ReaderReplyButton.of(behavior: .quick, loggedIn: true, page: page, isHiddenByHeight: true) == nil)
+            #expect(ReaderReplyButton.of(behavior: .quick, loggedIn: true, page: page) != nil)
+        }
+    }
+
     /// A form whose link `replyTarget` refuses (another topic or port) is a parser slip, not a locked topic: no button, as before.
     @Test func aRefusedFormLinkIsNotAClosedTopic() {
         #expect(button(form: true, target: false) == nil)

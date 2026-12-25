@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// The HTML shapes of the raw blocks and inline tags (LOT-097 spec "Rendering table").

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// Dates as HFR prints them: `dd-MM-yyyy à HH:mm` (lists, `ObjCTopicListParser.m:421-424`, `Favorite.m:119-123`)

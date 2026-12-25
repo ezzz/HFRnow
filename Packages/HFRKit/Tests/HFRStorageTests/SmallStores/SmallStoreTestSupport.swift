@@ -30,7 +30,7 @@ final class FailingSmallStorePersistence<Document: SmallStoreDocument>: SmallSto
     var failsToSave = false
     var quarantined = false
     var saved: Document?
-    /// Read from another thread by a save hook that waits for a write (`SyncedListsStoreRehostEraseTests`): locked.
+    /// Read from another thread by a save hook that waits for a write: locked.
     private let saves = Mutex(0)
     var saveCount: Int { saves.withLock { $0 } }
 

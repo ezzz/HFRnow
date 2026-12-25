@@ -12,9 +12,9 @@ struct TransientNoticeTests {
 
     @Test func aRepeatedTextIsANewNoticeAndAnOldSerialClearsNothing() {
         var state = MenuFeedbackState()
-        state.show("Lien copié")
+        state.show(ResultToastState(sentence: "Lien copié"))
         let first = state.serial
-        state.show("Lien copié")
+        state.show(ResultToastState(sentence: "Lien copié"))
         #expect(state.serial == first + 1)
         // `clear` mutates: `#expect` would call it on an immutable copy, so each result is read first.
         let oldSerialCleared = state.clear(serial: first)
@@ -27,12 +27,52 @@ struct TransientNoticeTests {
         #expect(!hiddenCleared, "an already hidden notice reports no change")
     }
 
+    /// Legacy's rule (`PostSuccessToastBanner.isError`, `MessagesView.swift:7527-7530` @ 87fe0d1c, #2051), on legacy's sentences.
+    @Test func theSymbolFollowsLegacysWords() {
+        for sentence in ["Erreur réseau", "Création d'AQ impossible", "Impossible d'enregistrer cette image.", "Erreur :/"] {
+            #expect(!ResultToastState(sentence: sentence).isSuccess, "\(sentence)")
+        }
+        for sentence in ["Favori ajouté", "Bookmark créé", "Post déjà signalé", "Aucun autre post trouvé",
+                         "Autorisez l'accès aux Photos pour enregistrer l'image.", "L'enregistrement dans Photos a échoué."] {
+            #expect(ResultToastState(sentence: sentence).isSuccess, "\(sentence)")
+        }
+    }
+
+    // MARK: The reader's one toast
+
+    /// One toast at a time: the newest message takes the place of the other, whichever kind it is.
+    @Test func theReadersNewestMessageReplacesTheOther() {
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), source: FakeTopicPages())
+        #expect(reader.toast == nil)
+        reader.showMenuFeedback("Favori ajouté")
+        #expect(reader.toast == ResultToastState(text: "Favori ajouté", isSuccess: true))
+        reader.showConfirmation("Hooray")
+        #expect(reader.toast == ResultToastState(text: "Hooray", isSuccess: true) && reader.menuFeedback == nil)
+        reader.showFailure(TopicReaderModel.replyDropped)
+        #expect(reader.toast == ResultToastState(text: TopicReaderModel.replyDropped, isSuccess: false))
+        #expect(reader.replyConfirmation == nil)
+        reader.dismissToast()
+        #expect(reader.toast == nil)
+    }
+
+    @Test func theReadersToastGoesAfterLegacysDelay() async {
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), source: FakeTopicPages())
+        let sleeper = ManualSleeper()
+        reader.menuFeedbackTimer.sleep = { try await sleeper.sleep($0) }
+        reader.menuFeedbackTimer.isVoiceOverRunning = { false }
+        reader.showMenuFeedback("Lien copié")
+        await sleeper.waitUntilAsked(1)
+        #expect(sleeper.asked == [.milliseconds(1_600)])
+        await sleeper.finish(0)
+        #expect(reader.toast == nil)
+    }
+
     // MARK: The smiley picker
 
     private func picker(_ sleeper: ManualSleeper, voiceOver: Bool) -> SmileyPickerModel {
         let model = SmileyPickerModel(
             catalogue: [], store: AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence()), account: "user1",
-            forumLoader: nil, ownLoader: nil
+            forumLoader: nil
         )
         model.noticeTimer.sleep = { try await sleeper.sleep($0) }
         model.noticeTimer.isVoiceOverRunning = { voiceOver }
@@ -48,7 +88,7 @@ struct TransientNoticeTests {
         let model = picker(sleeper, voiceOver: false)
         await model.setFavorite(smiley(), true)
         await sleeper.waitUntilAsked(1)
-        #expect(sleeper.asked == [MenuFeedbackState.noticeDelay])
+        #expect(sleeper.asked == [ResultToastState.delay])
         #expect(model.notice == "Smiley ajouté aux favoris")
         await sleeper.finish(0)
         #expect(model.notice == nil)
@@ -66,44 +106,6 @@ struct TransientNoticeTests {
         #expect(model.noticeSerial == serial + 1, "the same text twice is a new notice, announced again")
         model.clearNotice() // the tap on the capsule, or « Fermer »
         #expect(model.notice == nil)
-    }
-
-    // MARK: The image viewer
-
-    private func viewer(_ sleeper: ManualSleeper, voiceOver: Bool) -> ImageViewerModel {
-        let shown = url("https://reho.st/thumb/0.jpg")
-        let full = url("https://reho.st/0.jpg")
-        let model = ImageViewerModel(
-            images: [GalleryImage(shown: shown, full: full, allowsThirdParty: true)], index: 0,
-            services: ImageViewerServices(
-                load: { _, _ in ViewerImage(data: Data([1]), mimeType: "image/png") }, save: { _ in }, copy: { _ in }
-            )
-        )
-        model.feedbackTimer.sleep = { try await sleeper.sleep($0) }
-        model.feedbackTimer.isVoiceOverRunning = { voiceOver }
-        return model
-    }
-
-    @Test func theViewerBannerGoesByItselfAfterTheToastDelay() async {
-        let sleeper = ManualSleeper()
-        let model = viewer(sleeper, voiceOver: false)
-        model.copyLink()
-        await sleeper.waitUntilAsked(1)
-        #expect(sleeper.asked == [MenuFeedbackState.noticeDelay])
-        #expect(model.feedback == "Lien copié")
-        await sleeper.finish(0)
-        #expect(model.feedback == nil)
-    }
-
-    @Test func theViewerBannerStaysWhileVoiceOverRuns() async {
-        let sleeper = ManualSleeper()
-        let model = viewer(sleeper, voiceOver: true)
-        model.copyLink()
-        for _ in 0..<20 { await Task.yield() }
-        #expect(sleeper.asked.isEmpty)
-        #expect(model.feedback == "Lien copié")
-        model.dismissFeedback()
-        #expect(model.feedback == nil)
     }
 
     // MARK: The title prompt sheet

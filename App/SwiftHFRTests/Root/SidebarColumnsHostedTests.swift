@@ -1,3 +1,4 @@
+import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Testing
@@ -21,10 +22,13 @@ extension DuoLayoutHostedTests {
     }
 
     /// The widths the split hands UIKit, on any idiom: the CI's iPhone simulator hosts the window on the cover screen's scene,
-    /// where UIKit overlays the columns whatever their widths, so the tiling itself is held by the iPad test below.
+    /// where UIKit overlays the columns whatever their widths, so the tiling itself is held by the iPad test below. The sidebar is
+    /// shown (saved so: two columns is the default since #2036), or its column would not have given UIKit its widths.
     @Test(arguments: [SidebarDestination.tab(.favorites), .plus(.credits)])
     func theSidebarAndTheListTakeLegacysWidths(destination: SidebarDestination) async throws {
-        let hosted = try host(initial: destination)
+        let store = InMemorySettingsStore()
+        store.set("all", for: SettingKey.splitColumnVisibility)
+        let hosted = try host(initial: destination, store: store)
         defer { hosted.window.isHidden = true }
         let window = hosted.window
         unfoldInLandscape(window, host: hosted.host)
@@ -40,12 +44,14 @@ extension DuoLayoutHostedTests {
         #expect(split.maximumSupplementaryColumnWidth == 480)
     }
 
-    /// At the Duo's inner landscape size, the sidebar shown (at launch, and again after a hide and a show as the toolbar button
+    /// At the Duo's inner landscape size, the sidebar shown (saved so, #2036, and again after a hide and a show as the toolbar button
     /// does) tiles beside the list and the topic: UIKit's `twoBesideSecondary`, not `twoOverSecondary` over the list. Measured on
     /// the iPad idiom: the phone-idiom simulator cannot unfold (its scene is the cover screen's, LOT-147).
     @Test(.enabled { await TestDevice.isPad })
     func theSidebarOpensBesideTheListOnTheInnerScreenInLandscape() async throws {
-        let hosted = try host()
+        let store = InMemorySettingsStore()
+        store.set("all", for: SettingKey.splitColumnVisibility)
+        let hosted = try host(store: store)
         defer { hosted.window.isHidden = true }
         let window = hosted.window
         unfoldInLandscape(window, host: hosted.host)
@@ -60,6 +66,7 @@ extension DuoLayoutHostedTests {
         let columns = try #require(split(in: window))
         columns.hide(.primary)
         #expect(await settle(window) { columns.displayMode == .oneBesideSecondary }, "hidden: \(mode())")
+        #expect(await settle(window) { store.value(for: SettingKey.splitColumnVisibility) == "doubleColumn" }, "the choice was not saved")
         columns.show(.primary)
         #expect(await settle(window) { tiled() }, "shown again: \(mode())")
     }

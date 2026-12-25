@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Pagination of a list page; defaults describe a single page, as the legacy parser did.
 public struct PageNavigation: Sendable, Hashable, Codable {
     /// Page being shown (1-based).

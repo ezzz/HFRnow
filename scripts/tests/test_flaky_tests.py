@@ -33,7 +33,7 @@ class QuarantineListTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
 
     def test_wrong_labels_or_a_function_of_another_suite_are_reported(self):
-        wrong_labels = flaky_tests.problems(listing("SwiftHFRTests/ReaderLinkContrastWebTests/linksHoldAAAtEveryHue()  #1\n"))
+        wrong_labels = flaky_tests.problems(listing("SwiftHFRTests/ReaderCoverRailHostedTests/theBarsAndThePageStayStillAtTheEnd()  #1\n"))
         self.assertTrue(any("labels" in line for line in wrong_labels), wrong_labels)
         other_suite = flaky_tests.problems(listing("SwiftHFRTests/QualityAlertActionModelTests/aPageChangeIsNeverCovered()  #1\n"))
         self.assertTrue(any("no function" in line for line in other_suite), other_suite)

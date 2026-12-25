@@ -19,7 +19,8 @@ struct MPStorageCopyPersistence: MPStorageSyncPersistence {
             throw .storage(reason: failure.map { String(describing: $0) } ?? "unreadable")
         }
         return MPStorageSyncCopy(
-            post: copy.post, base: copy.base, pending: copy.pending, lastSync: copy.lastSync, lastSearch: copy.lastSearch
+            post: copy.post, base: copy.base, basePost: copy.basePost, pending: copy.pending, lastSync: copy.lastSync,
+            lastSearch: copy.lastSearch
         )
     }
 
@@ -27,7 +28,8 @@ struct MPStorageCopyPersistence: MPStorageSyncPersistence {
         do {
             try await store.save(
                 MPStorageCopy(
-                    post: copy.post, base: copy.base, pending: copy.pending, lastSync: copy.lastSync, lastSearch: copy.lastSearch
+                    post: copy.post, base: copy.base, basePost: copy.basePost, pending: copy.pending, lastSync: copy.lastSync,
+                    lastSearch: copy.lastSearch
                 ),
                 for: account
             )

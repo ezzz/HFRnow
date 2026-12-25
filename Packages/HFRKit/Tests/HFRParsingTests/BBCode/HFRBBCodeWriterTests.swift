@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import Testing
@@ -197,13 +194,19 @@ struct HFRBBCodeWriterTests {
         let perso = try #require(URL(string: "https://forum-images.hardware.fr/images/perso/user.gif"))
         for number in 0..<1_000 { smileys["[:user\(number)]"] = perso }
         let writer = HFRBBCodeWriter(smileysEnabled: true, smileys: smileys)
-        /// The faster of two runs, so a stall of the runner during one of them does not count.
+        /// This thread's CPU time, not the clock on the wall: the tests that run beside it on a small runner do not count (#1740).
+        func cpuTime() -> Duration {
+            var now = timespec()
+            clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now)
+            return .seconds(now.tv_sec) + .nanoseconds(now.tv_nsec)
+        }
+        /// The faster of two runs, so a disturbed one does not count.
         func time(_ source: String) -> (Duration, String) {
             var best = Duration.seconds(1_000), html = ""
             for _ in 0..<2 {
-                let start = ContinuousClock.now
+                let start = cpuTime()
                 html = writer.html(for: source)
-                best = min(best, ContinuousClock.now - start)
+                best = min(best, cpuTime() - start)
             }
             return (best, html)
         }

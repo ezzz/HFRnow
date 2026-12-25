@@ -78,6 +78,21 @@ final class CancellingNormalizer: MessageContentNormalizing, @unchecked Sendable
     }
 }
 
+/// What a run hands over (`onResult`): the row and the filter mode its reader opens in.
+@MainActor
+final class OpenedFilters {
+    private(set) var rows: [TopicSummary] = []
+    private(set) var filters: [ReaderPostFilter] = []
+    var result: FilteredPostsResult? { filters.last?.result }
+
+    init(_ model: FilteredPostsModel) {
+        model.onResult = { [weak self] row, filter in
+            self?.rows.append(row)
+            self?.filters.append(filter)
+        }
+    }
+}
+
 extension FilteredPostsModel {
     /// Returns when the latest run has ended, whatever it delivered; resumed by the run's own completion, never by polling.
     func settle() async {
@@ -101,26 +116,28 @@ struct FilteredPostsModelTests {
         await model.settle()
     }
 
-    @Test func aRunShowsTheBatchWithLegacysSubtitleAndAsksForTheCriteriaOfTheSettings() async {
+    @Test func aRunHandsTheBatchOverWithLegacysSubtitleAndAsksForTheCriteriaOfTheSettings() async {
         let criteria = FilteredPostsCriteria(minimumQuoteCount: 5, pseudo: "moi", allowlist: ["ami"], includesAllowlist: false)
         let source = FakeFilteredSource { _, _, _ in filteredBatch(start: 3, end: 4, posts: 3) }
         let model = model(source, criteria: criteria)
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 3, after: 77)
         #expect(model.isRunning)
         await settle(model)
         #expect(source.calls == [.init(topic: filterTopic, page: 3, after: 77, criteria: criteria)])
-        #expect(model.result?.subtitle == "3 posts | 3 à 4")
-        #expect(model.result?.page.messages.map(\.numreponse) == [300, 301, 302])
-        #expect(model.result?.page.currentPage == 4)
+        #expect(opened.result?.subtitle == "3 posts | 3 à 4")
+        #expect(opened.result?.page.messages.map(\.numreponse) == [300, 301, 302])
+        #expect(opened.result?.page.currentPage == 4)
         #expect(model.progress == nil)
         #expect(model.errorMessage == nil)
     }
 
     @Test func aSinglePageBatchSaysOnePage() async {
         let model = model(FakeFilteredSource { _, _, _ in filteredBatch(start: 3, end: 3, posts: 1) })
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
         await settle(model)
-        #expect(model.result?.subtitle == "1 post | 3")
+        #expect(opened.result?.subtitle == "1 post | 3")
     }
 
     @Test func progressIsShownWhileTheRunReadsPagesAndReadsLikeLegacy() async {
@@ -142,9 +159,10 @@ struct FilteredPostsModelTests {
 
     @Test func aRunThatKeepsNothingSaysSoAndShowsNoResult() async {
         let model = model(FakeFilteredSource { _, _, _ in filteredBatch(start: 3, end: 5, posts: 0) })
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
         await settle(model)
-        #expect(model.result == nil)
+        #expect(opened.result == nil)
         #expect(model.statusMessage == "Aucun post n'a été trouvé")
         model.dismissStatus()
         #expect(model.bannerText == nil)
@@ -157,6 +175,7 @@ struct FilteredPostsModelTests {
             return filteredBatch(start: 1, end: 1)
         }
         let model = model(source)
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 1, after: nil)
         await gate.untilArrived()
         model.cancel()
@@ -164,7 +183,7 @@ struct FilteredPostsModelTests {
         await gate.open()
         await stale?.value
         #expect(!model.isRunning)
-        #expect(model.result == nil)
+        #expect(opened.result == nil)
         #expect(model.errorMessage == nil)
         #expect(model.statusMessage == nil)
     }
@@ -176,15 +195,16 @@ struct FilteredPostsModelTests {
             criteria: { FilteredPostsCriteria() }, normalizer: canceller
         )
         let model = FilteredPostsModel(services: services)
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 1, after: nil)
         // The run cannot start before this test first suspends, so the handle is set before the first message.
         canceller.cancel(model.lastRun)
         await model.settle()
         #expect(canceller.normalizedCount == 1)
-        #expect(model.result == nil)
+        #expect(opened.result == nil)
         #expect(model.statusMessage == nil)
         #expect(model.errorMessage == nil)
-        #expect(!model.isBusy)
+        #expect(!model.isRunning)
     }
 
     /// The transport answered `.cancelled` while nothing cancelled the run (#1191): it is asked once more.
@@ -194,10 +214,11 @@ struct FilteredPostsModelTests {
             if calls.next() == 1 { throw .network(.cancelled) }
             return filteredBatch(start: 1, end: 1)
         })
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 1, after: nil)
         await settle(model)
         #expect(calls.calls == 2)
-        #expect(model.result?.page.messages.count == 2)
+        #expect(opened.result?.page.messages.count == 2)
         #expect(model.errorMessage == nil)
     }
 
@@ -208,10 +229,11 @@ struct FilteredPostsModelTests {
             _ = calls.next()
             throw .network(.cancelled)
         })
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 1, after: nil)
         await settle(model)
         #expect(calls.calls == 2)
-        #expect(!model.isBusy && model.result == nil)
+        #expect(!model.isRunning && opened.result == nil)
         #expect(model.errorMessage == "Une page n'a pas pu être lue.")
     }
 
@@ -233,127 +255,12 @@ struct FilteredPostsModelTests {
 
     @Test func aFailureIsShownInFrenchAndDismissed() async {
         let model = model(FakeFilteredSource { _, _, _ throws(FilteredPostsError) in throw .network(.offline) })
+        let opened = OpenedFilters(model)
         model.start(topic: filterTopic, title: "Sujet", page: 1, after: nil)
         await settle(model)
-        #expect(model.errorMessage == "Pas de connexion. Réessaie une fois connecté.")
-        #expect(model.result == nil)
+        #expect(model.errorMessage == "Pas de connexion. Réessayez une fois connecté.")
+        #expect(opened.result == nil)
         model.dismissError()
         #expect(model.errorMessage == nil)
-    }
-
-    // MARK: - Résultats suivants
-
-    @Test func nextResultsStartAfterTheLastPageReadAndReplaceTheBatch() async {
-        let source = FakeFilteredSource { page, _, _ in
-            page == 3 ? filteredBatch(start: 3, end: 4) : filteredBatch(start: 5, end: 7, posts: 1)
-        }
-        let model = model(source)
-        model.start(topic: filterTopic, title: "Sujet", page: 3, after: 10)
-        await settle(model)
-        #expect(model.nextBatchHint == "Lit les pages suivantes à partir de la page 5 et affiche les prochains posts retenus.")
-        model.showNextBatch()
-        #expect(model.isAdvancing)
-        await settle(model)
-        #expect(source.calls.map(\.page) == [3, 5])
-        #expect(source.calls.last?.after == nil)
-        #expect(model.result?.subtitle == "1 post | 5 à 7")
-    }
-
-    @Test func nextResultsWithNothingLeftMarkTheTopicFinished() async {
-        let source = FakeFilteredSource { page, _, _ in
-            page == 3 ? filteredBatch(start: 3, end: 4) : filteredBatch(start: 5, end: 9, posts: 0, finished: true)
-        }
-        let model = model(source)
-        model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
-        await settle(model)
-        model.showNextBatch()
-        await settle(model)
-        #expect(model.result?.isFinished == true)
-        #expect(model.result?.count == 2)
-        #expect(model.statusMessage == "Aucun autre post trouvé")
-        #expect(model.nextBatchHint == nil)
-        model.showNextBatch()
-        #expect(source.calls.count == 2)
-    }
-
-    @Test func aFinishedTopicOffersNoNextResults() async {
-        let source = FakeFilteredSource { _, _, _ in filteredBatch(start: 8, end: 9, finished: true) }
-        let model = model(source)
-        model.start(topic: filterTopic, title: "Sujet", page: 8, after: nil)
-        await settle(model)
-        model.showNextBatch()
-        #expect(!model.isAdvancing)
-        #expect(source.calls.count == 1)
-    }
-
-    @Test func cancellingNextResultsLeavesTheBatchShown() async {
-        let gate = ReaderGate()
-        let source = FakeFilteredSource { page, _, _ in
-            if page != 3 { await gate.wait() }
-            return filteredBatch(start: page, end: page + 1)
-        }
-        let model = model(source)
-        model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
-        await settle(model)
-        let shown = model.result
-        model.showNextBatch()
-        await gate.untilArrived()
-        model.cancel()
-        let stale = model.lastRun
-        await gate.open()
-        await stale?.value
-        #expect(!model.isAdvancing)
-        #expect(model.result == shown)
-        #expect(model.errorMessage == nil)
-    }
-
-    @Test func aFailureOfNextResultsLeavesTheBatchShownAndAllowsAnotherTry() async {
-        let failing = LockedFlag()
-        let source = FakeFilteredSource { page, _, _ throws(FilteredPostsError) in
-            if page != 3, failing.value { throw .network(.timedOut) }
-            return filteredBatch(start: page, end: page)
-        }
-        failing.value = true
-        let model = model(source)
-        model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
-        await settle(model)
-        model.showNextBatch()
-        await settle(model)
-        #expect(model.result?.subtitle == "2 posts | 3")
-        #expect(model.errorMessage == "Le forum n'a pas répondu à temps.")
-        failing.value = false
-        model.showNextBatch()
-        await settle(model)
-        #expect(model.result?.subtitle == "2 posts | 4")
-        #expect(model.errorMessage == nil)
-    }
-
-    @Test func closingTheResultStopsTheRunAndForgetsTheBatch() async {
-        let gate = ReaderGate()
-        let source = FakeFilteredSource { page, _, _ in
-            if page != 3 { await gate.wait() }
-            return filteredBatch(start: page, end: page)
-        }
-        let model = model(source)
-        model.start(topic: filterTopic, title: "Sujet", page: 3, after: nil)
-        await settle(model)
-        model.showNextBatch()
-        await gate.untilArrived()
-        model.closeResult()
-        let stale = model.lastRun
-        await gate.open()
-        await stale?.value
-        #expect(model.result == nil)
-        #expect(!model.isAdvancing)
-    }
-}
-
-/// A flag a scripted handler reads from another task.
-final class LockedFlag: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored = false
-    var value: Bool {
-        get { lock.withLock { stored } }
-        set { lock.withLock { stored = newValue } }
     }
 }

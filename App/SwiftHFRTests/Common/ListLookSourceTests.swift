@@ -9,14 +9,13 @@ struct ListLookSourceTests {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "SwiftHFR")
 
-    /// Not part of #572's list set (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts,
-    /// profile; the sidebar joined them in #1627): the rest are forms and sheets built from `ThemedSection`.
+    /// Not part of #572's list set (Catégories, topic lists, favourites, MPs, search, filtered posts, accounts,
+    /// the Plus lists; the profile is legacy's cards since #2056): the rest are forms and sheets built from `ThemedSection`.
     private static let exempt: [String: String] = [
-        "Settings/AboutView.swift": "Réglages-style forms of `ThemedSection`",
+        "Root/SidebarList.swift": "the split's sidebar: the system's style, as legacy (#2056)",
         "Polls/PollSheet.swift": "a sheet form",
         "Composer/ImageUpload/ImageUploadView.swift": "a sheet form of `ThemedSection`",
-        "LegacyImport/LegacyImportSummaryView.swift": "a sheet form",
-        "Messages/GroupParticipants.swift": "a sheet of pseudos"
+        "LegacyImport/LegacyImportSummaryView.swift": "a sheet form"
     ]
 
     private static func sources() throws -> [(file: String, text: String)] {
@@ -61,7 +60,7 @@ struct ListLookSourceTests {
         #expect(Self.allListsCallListLook("List {\n}\n.listLook()\nList {\n}\n.listLook()"))
     }
 
-    /// Every list of the app takes `listLook()`: Offline was the one screen of the set that did not.
+    /// Every list of the app takes `listLook()`.
     @Test func everyListCallsListLook() throws {
         let missing = try Self.sources()
             .filter { Self.exempt[$0.file] == nil }

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import SwiftSoup
@@ -57,7 +54,8 @@ public enum AQFeedParser {
             comment: details.comment ?? "",
             initiator: details.initiator ?? missingInitiator,
             publishedAt: text(of: "pubDate", in: element).flatMap(RFC822Date.date(from:)),
-            link: link
+            link: link,
+            reportCount: details.reportCount
         )
     }
 
@@ -69,11 +67,15 @@ public enum AQFeedParser {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    /// The four fields legacy extracted from the CDATA description (`AQPlusView.swift:182-199`).
+    /// The four fields legacy extracted from the CDATA description (`AQPlusView.swift:182-199`), and the report count, which
+    /// legacy did not read (#1067).
     private struct Details {
         var topicTitle: String?
         var initiator: String?
         var comment: String?
+        /// « Elle a été signalée <b>N fois</b> » (`T01`; the service writes the number of reporter rows of the AQ,
+        /// `toyo@96c0aea:rss.php:99-105`); nil when absent or not a positive number.
+        var reportCount: Int?
 
         init(description: String) {
             // The feed's own channel blurb is not an item description (`AQPlusView.swift:183-185`).
@@ -81,6 +83,8 @@ public enum AQFeedParser {
             topicTitle = Self.capture(of: /detect[ée]e[^<]*<b>([^<]+)/, in: description)
             initiator = Self.capture(of: />([^<]+)\s+\(initiateur\)/, in: description)
             comment = Self.capture(of: /\(initiateur\)<\/b>\s*:\s*([^<]+)/, in: description)
+            reportCount = description.firstMatch(of: /signal[ée]e\s*<b>\s*([0-9]+)\s+fois\s*<\/b>/.ignoresCase())
+                .flatMap { PositiveInteger.parse($0.output.1) }
         }
 
         /// First capture, trimmed and entity-decoded; nil when absent or empty (legacy tested the raw capture, then trimmed).

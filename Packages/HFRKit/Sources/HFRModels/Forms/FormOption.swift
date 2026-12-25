@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// An `<option>` of a form `<select>`.
 public struct FormOption: Sendable, Hashable, Codable {
     /// The `value` attribute.

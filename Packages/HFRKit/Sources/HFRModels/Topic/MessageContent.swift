@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Normalised, display-independent content of one message (ADR 0006): sanitised HTML plus typed lists.
 public struct MessageContent: Sendable, Hashable, Codable {
     /// Sanitised content HTML, signature excluded.

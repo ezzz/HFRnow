@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// One labelled row of a public profile (`td.profilCase2` label, `td.profilCase3` value).

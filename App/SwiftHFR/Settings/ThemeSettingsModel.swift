@@ -52,6 +52,10 @@ final class ThemeSettingsModel {
     private(set) var dayAccent: ThemeColor
     /// Accent of the dark theme.
     private(set) var nightAccent: ThemeColor
+    /// The love colours an older version stored (`theme_day_color_love`, `theme_night_color_love`), or legacy's defaults when the key is
+    /// absent or unreadable (`ThemeUserColorStore.loveColor`, `Common.swift:618-621` @ 87fe0d1c). Legacy's settings have no row for them.
+    private let dayLove: ThemeColor
+    private let nightLove: ThemeColor
 
     /// The scheme the app forces, or nil to follow iOS (`AppThemeResolver.preferredColorScheme`).
     var preferredColorScheme: ColorScheme? {
@@ -62,7 +66,9 @@ final class ThemeSettingsModel {
     }
     /// The colours every screen and the reader use.
     var appearance: ThemeAppearance {
-        ThemeAppearance(dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness)
+        ThemeAppearance(
+            dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, dayLove: dayLove, nightLove: nightLove
+        )
     }
 
     @ObservationIgnored private let store: any SettingsStore
@@ -75,6 +81,8 @@ final class ThemeSettingsModel {
         let storedDay = store.value(for: SettingKey.dayActionColor)
         dayAccent = storedDay ?? ThemeAppearance.standard.dayAccent
         nightAccent = store.value(for: SettingKey.nightActionColor) ?? ThemeAppearance.standard.nightAccent
+        dayLove = store.value(for: SettingKey.dayLoveColor) ?? ThemeAppearance.defaultDayLove
+        nightLove = store.value(for: SettingKey.nightLoveColor) ?? ThemeAppearance.defaultNightLove
         // The slider shows the hue of the light accent, as legacy's `resolvedTintHue` did.
         accentHue = storedDay?.hsb.hue ?? ThemeAppearance.defaultHue
         darkBrightness = Self.clamp(

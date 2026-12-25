@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import SwiftSoup
 
 /// A `MessageBlock` together with the DOM elements it was read from, for the stages that keep working on the

@@ -4,10 +4,10 @@ import SwiftUI
 // Port of HFRswift/Swift/MainWindow.swift (ForumTopicsListView, ForumTopicsPaginationBar) @ 87fe0d1c and HFRswift/Swift/Favorites.swift
 // (FavoritesListView) @ 2440d79; the section title opens its category (`Favorites.swift:344-372` @ 87fe0d1c). Differences: « page x / y »
 // (« y+ » while HFR's pager gives a lower bound, no « last » then; GAP-024, #980); the sub-forum menu and the filter are `ForumScopeBar`
-// (GAP-022, 023). LOT-185: the pager is the system bottom bar (`PagerToolbar`), the store-problem strip a `safeAreaBar`; GAP row pending
-// #545. #770: "+" is hidden, not greyed, when the account cannot post (legacy `.disabled`, `MainWindow.swift:842` @ 87fe0d1c); the pull
+// (GAP-022, 023). LOT-185: the pager is legacy's glass row (`PagerToolbar`, #1953), the store-problem strip a `safeAreaBar`;
+// GAP row pending #545. "+" is greyed when the account cannot post (`.disabled`, `MainWindow.swift:842` @ 87fe0d1c, #2036); the pull
 // is the system's `.refreshable`, top only, with legacy's completion haptic (`refreshCompleted`, `:99-100`, pull `:791-792`; #1904).
-// #1206: no refresh button in the top bar (legacy `:835-846`); the pull refreshes.
+// #1309: « Actualiser » is legacy's toolbar button (`:835-852`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c), beside the pull.
 // List look (#803): one rounded block per section, flat rows, highlights as pills (`RowTint`), as legacy (`Favorites.swift:429, 738`,
 // `MainWindow.swift:738-740`, `Common.swift:3677-3684` @ 87fe0d1c). Differences: Favoris and Drapeaux (legacy's one
 // Favoris view, `vos_sujets` 0 or 1) pill only super favourites, as legacy; the category lists pill every flagged row, as legacy's
@@ -22,7 +22,7 @@ struct TopicListView: View {
     @Binding var selection: TopicSummary?
     /// The post filter, offered on a favourite's context menu (LOT-114); nil hides the entry.
     var filtering: FilteredPostsModel?
-    /// The current account's composer (LOT-089); nil when logged out, which hides "Nouveau sujet".
+    /// The current account's composer (LOT-089); nil when logged out, which greys "Nouveau sujet".
     var composer: ComposerServices?
     /// Opens a row's topic at a page its menu names (LOT-125); nil hides those entries.
     var open: ((TopicSummary, TopicOpening) -> Void)?
@@ -36,7 +36,9 @@ struct TopicListView: View {
     /// The account button after the back button of a pushed list (`MainWindow.swift:803-818` @ 87fe0d1c, #425); off on the Favoris root.
     var showsAccountMenu = false
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
-    @Environment(\.listDensity) private var density
+    @Environment(\.favoritesDensity) private var favoritesDensity
+    @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
+    @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @State private var titleVisibility = TitleVisibility()
     @State private var newTopic: ReplyComposerModel?
     /// The row whose page prompt is shown.
@@ -46,21 +48,40 @@ struct TopicListView: View {
     /// The time the rows' relative dates are told against, besides the load's own (`RelativeDateClock`, #1510).
     @State private var labelsNow = Date.distantPast
 
+    /// « Mode compact » tightens the Favoris lists alone (`Favorites.swift:484-486` @ 87fe0d1c; `MainWindow.swift:771` is fixed, #2053).
+    private var density: ListDensity { Self.density(for: model.source, favorites: favoritesDensity) }
+
+    /// The density of the list of `source`, `favorites` being the one « Mode compact » asks for.
+    static func density(for source: TopicSource, favorites: ListDensity) -> ListDensity {
+        source.isFavoritesList ? favorites : .regular
+    }
+
+    /// The owner's selection, less the « none » the list may write when the open topic's row leaves it (`keepsSelection`, #2053).
+    private var rowSelection: Binding<TopicSummary?> {
+        Binding(
+            get: { selection },
+            set: { written in
+                if !model.keepsSelection(selection, over: written, inStack: selectionIsTransient) { selection = written }
+            }
+        )
+    }
+
     var body: some View {
         let loader = counting(.body, model.loader, title: titleVisibility)
         // Read here, in the list's body, not in the rows' lazy builders (#1510): the rows' builds read no model property, so a
         // model change reaches them through their values only.
-        let groups = loader.value == nil ? [] : model.displayedGroups
+        let groups = model.showsRows ? model.displayedGroups : []
         let states = model.rowStates(of: groups, selection: selection, now: max(loader.loadedAt, labelsNow))
         let actions = updatedRowActions()
-        List(selection: $selection) {
+        List(selection: rowSelection) {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
                 if titleStyle == .largeThenInline {
                     ScreenLargeTitle(title: model.source.navigationTitle, visibility: titleVisibility)
                 }
                 if let scope { ForumScopeBar(model: model, scope: scope) }
-                if loader.value != nil {
+                ForEach(model.stateRows(accounts: accounts)) { ListStateRowView(row: $0) }
+                if model.showsRows {
                     ForEach(groups) { group in
                         if let title = group.title {
                             Section {
@@ -77,7 +98,10 @@ struct TopicListView: View {
             .listLookRows()
         }
         // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
-        .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
+        .onChange(of: selection) { _, opened in
+            // Not for its filtered posts: they are read without the account, so HFR still has the topic unread (#2031).
+            if let opened, !(filtering?.isShowing(opened.id) ?? false) { model.markOpened(opened) }
+        }
         .listLook(legacyPalette: true) // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
@@ -99,25 +123,33 @@ struct TopicListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .listScreenFooter(
-            loader: loader, confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation, retry: model.retry
-        )
-        .pagerBar(Self.isPagerShown(for: loader.value, source: model.source) ? model.pager : nil)
+        .pagerBar(Self.isPagerShown(for: model.showsRows ? loader.value : nil, source: model.source) ? model.pager : nil)
         .toolbar {
             if showsAccountMenu { ToolbarItem(placement: AccountMenuButton.placement(on: phoneDisplayKind)) { AccountMenuButton() } }
-            // Trailing group: "+" only. Legacy adds a refresh button after it (`MainWindow.swift:835-846` @ 87fe0d1c); here the list
-            // refreshes on a pull (`.refreshable`), on the Duo cover screen too (GAP-713).
+            // Trailing group: "+" then « Actualiser » (`MainWindow.swift:835-846`, Favoris `MainToolbar.swift:46-58` @ 87fe0d1c, #1309),
+            // beside the pull (`.refreshable`). On the Duo cover screen it is its own bottom-bar item (`:844-852`, GAP-713).
             ToolbarItemGroup(placement: .topBarTrailing) {
-                // Legacy's « show all categories » button (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only on the Favoris lists.
-                // The « Non lus / Tous » filter (#1058) is a toggle of the « Options » menu.
-                if let favorites = model.favorites { FavoritesAllCategoriesButton(options: favorites) }
-                if let composer, let target = model.newTopicTarget {
-                    Button { newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer) } label: {
-                        Label("Nouveau sujet", systemImage: "plus")
-                    }
+                // Legacy's « show all categories » button and its long-press menu (#1834, `Favorites.swift:808-846` @ 87fe0d1c), only
+                // on the Favoris lists.
+                if let favorites = model.favorites {
+                    FavoritesAllCategoriesButton(options: favorites, page: model.displayedFavoritesPage)
                 }
+                if model.source.isForumList {
+                    let target = model.newTopicTarget
+                    Button("Nouveau sujet", systemImage: "plus") {
+                        guard let composer, let target else { return }
+                        newTopic = ReplyComposerModel(composing: .newTopic(target), services: composer)
+                    }
+                    .disabled(composer == nil || target == nil) // `MainWindow.swift:842` @ 87fe0d1c
+                }
+                if !phoneDisplayKind.placesThumbActionsAtBottom { refreshButton }
+            }
+            if phoneDisplayKind.placesThumbActionsAtBottom {
+                ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) { refreshButton }
             }
         }
+        // « Retour » on the cover screen, on a category's pushed list (`MainWindow.swift:854` @ 87fe0d1c); the Favoris root is no push.
+        .coverScreenBottomBackButton(on: .topicList)
         .sheet(item: $newTopic) { composer in
             ReplyComposerView(model: composer) { reason in
                 Task { await model.newTopicDidClose(reason) }
@@ -128,6 +160,7 @@ struct TopicListView: View {
         .refreshable { await UserRefresh.run(model.loader, startsWithHaptic: false) { await model.refresh() } }
         .sceneAwareListLoad(model, id: model.wantedFilter)
         .relativeDateClock($labelsNow, clock: model.loader.clock)
+        .environment(\.listDensity, density) // read by the rows: their insets and pill
         .modifier(RowActionFailureAlert(model: model))
         .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
             model.markOpened(topic) // the prompt can open the topic already selected, which changes no selection (#1711)
@@ -135,7 +168,13 @@ struct TopicListView: View {
         })
     }
 
-    /// « page x / y » with its menu and the ‹ › pills show on a paged list of more than one page (legacy `shouldShowPagination`,
+    private var refreshButton: some View {
+        ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
+            Task { await model.refreshFromToolbar() }
+        }
+    }
+
+    /// The pager (legacy's glass row) shows on a paged list of more than one page (legacy `shouldShowPagination`,
     /// `MainWindow.swift:407-409` @ 87fe0d1c); the pager itself is `PagedList.pager` (#980, #1543).
     static func isPagerShown(for content: TopicListContent?, source: TopicSource) -> Bool {
         source.isPaged && content.map { $0.page > 1 || $0.hasNext } == true
@@ -151,8 +190,8 @@ struct TopicListView: View {
     /// Whether a flagged row is a pill: not in Favoris and Drapeaux, legacy's one Favoris view (`Favorites.swift:1134` @ 87fe0d1c).
     static func flagPills(for source: TopicSource) -> Bool { !source.isFavoritesList }
 
-    /// The tint of a row: the super favourite's orange or the flag's colour, nil when nothing is highlighted. The selected row keeps
-    /// its pill over the selection tint (#1073).
+    /// The tint of a row: the super favourite's orange or the flag's colour, nil when nothing is highlighted. The open topic's row
+    /// draws legacy's solid rectangle instead (`RowPill`).
     /// `flagPills` false (Favoris) leaves only the super favourite a pill: legacy tints no other row there (`Favorites.swift:1134`
     /// @ 87fe0d1c); the default row shows no flag colour there.
     static func rowTint(
@@ -178,7 +217,8 @@ struct TopicListView: View {
                 .listLookRow(isSelected: state.isSelected)
                 // Also outside the equatable row: set inside it, the insets never reached the list (#1677).
                 .densityRowInsets()
-                .reselectOnTap(topic, in: $selection) // A re-tap of the open topic closes the Duo's list column (#1852).
+                // A re-tap of the open topic closes the Duo's list column (#1852) and leaves its filtered posts (#2031).
+                .reselectOnTap(topic, in: $selection) { filtering?.onRowTap(topic) }
                 .tag(topic)
         }
     }
@@ -232,25 +272,20 @@ struct TopicListView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(group.isCollapsed ? "Déplier \(title)" : "Plier \(title)")
             }
-        }
-        .densityHeaderMargin())
+        })
     }
 }
 
 extension TopicListView {
     @ViewBuilder
     private func overlay(_ loader: ContentLoader<TopicListContent>) -> some View {
-        if let content = loader.value {
-            if content.isEmpty, let reason = content.emptyReason {
-                EmptyReasonView(reason: reason, texts: .topics, prompt: model.signInPrompt(current:), refresh: model.refresh)
-            } else if model.showsNoUnreadFavorites, let favorites = model.favorites {
-                // Nothing unread only when no row is: an unread row inside a folded section is hidden, not absent.
-                NoUnreadTopicsView(options: favorites)
-            } else if model.allSectionsHidden, let favorites = model.favorites {
+        if let prompt = model.signInPrompt(accounts: accounts) {
+            // Logged out Favoris: legacy's prompt at once, not a row, whatever the load does (`Favorites.swift:666-681` @ 87fe0d1c).
+            SignInPromptView(prompt: prompt, refresh: model.refresh)
+        } else if model.showsRows {
+            if model.allSectionsHidden, let favorites = model.favorites {
                 AllSectionsCollapsedView(options: favorites)
             }
-        } else {
-            ScreenStateView(state: ScreenLoadState(error: loader.error, isLoading: loader.isLoading), retry: model.retry)
         }
     }
 }

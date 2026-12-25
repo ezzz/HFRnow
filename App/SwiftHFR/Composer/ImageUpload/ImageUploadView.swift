@@ -6,10 +6,11 @@ import UIKit
 
 // Port of HFRswift/Swift/AnswerView.swift (ReplyImageInsertionView :1801-1982, ReplyUploadedImageRow :1984-2046) @ 2440d79
 // (GAP-090, GAP-091).
-// LOT-103 (UX evolution b·operator, GAP-091): removal asks first and says the image stays online (legacy :1909 deleted silently).
 // Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; a tapped thumbnail opens the reader's own viewer
 // (legacy `FullScreenPhotoViewer`, `AnswerView.swift:2933-2935`, `previewImage` :2945-2952, the row's button :2989-3002 @ 87fe0d1c);
-// no "Preview" rendition (the engine has none); the first-use notice N1 before any upload.
+// no "Preview" rendition (the engine has none). Legacy's wording and structure
+// (`AnswerView.swift:2812-2915` @ 87fe0d1c, #1958): « Insérer image », sections « Upload », « Images uploadées », « URL manuelle »; its
+// glass buttons and sheet background (`:2820-2856, 2909-2913, 2936, 3012-3021`, #545).
 /// The panel "Insérer image": photos or camera, the size and BBCode choices, the uploaded images and a manual link. Thin: every
 /// rule is in `ImageUploadModel`.
 struct ImageUploadView: View {
@@ -21,6 +22,7 @@ struct ImageUploadView: View {
     @State private var isShowingCamera = false
     @State private var manualURL = ""
     @State private var viewer: ImageViewerModel?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ThemedNavigationStack {
@@ -29,25 +31,10 @@ struct ImageUploadView: View {
                 historySection
                 manualSection
             }
-            .navigationTitle("Insérer une image")
+            .navigationTitle("Insérer image")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetCloseToolbarItem { dismiss() }
-            }
-            .alert(AlertTitles.imageHostQuestion, isPresented: askingNotice) {
-                Button("Annuler", role: .cancel) { model.declineNotice() }
-                Button("Continuer") { model.acceptNotice() }
-            } message: {
-                Text(model.noticeMessage)
-            }
-            .confirmationDialog(
-                UploadHistoryActions.removalDialogTitle, isPresented: askingRemoval, titleVisibility: .visible,
-                presenting: model.pendingRemoval
-            ) { image in
-                Button(UploadHistoryActions.removeTitle, role: .destructive) { Task { await model.confirmRemoval(image) } }
-                Button("Annuler", role: .cancel) {}
-            } message: { _ in
-                Text(ImageUploadModel.removalMessage)
             }
             // The full-size image of a tapped thumbnail, in the reader's own viewer (legacy `AnswerView.swift:2933-2935` @ 87fe0d1c).
             .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
@@ -69,6 +56,7 @@ struct ImageUploadView: View {
         }
         .task { await model.load() }
         .presentationDetents([.large])
+        .glassSheetBackground()
     }
 
     private func submit(_ data: Data?) async {
@@ -76,41 +64,34 @@ struct ImageUploadView: View {
         await model.submit(data)
     }
 
-    private var askingNotice: Binding<Bool> {
-        // The alert's buttons decide: SwiftUI also sets this to false on "Continuer", before the accept runs.
-        Binding(get: { model.isAskingNotice }, set: { _ in })
-    }
-
-    private var askingRemoval: Binding<Bool> {
-        // A tap outside the dialog cancels; the confirm button gets the image from `presenting`, not from the cleared state.
-        Binding(get: { model.pendingRemoval != nil }, set: { if !$0 { model.cancelRemoval() } })
-    }
-
     private var canUseCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     private var uploadSection: some View {
-        ThemedSection("Envoyer") {
+        ThemedSection("Upload") {
             if model.canUpload {
-                HStack {
-                    PhotosPicker(selection: $photo, matching: .images) {
-                        Label("Photos", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity)
-                    }
-                    Button { isShowingCamera = true } label: {
-                        Label("Caméra", systemImage: "camera").frame(maxWidth: .infinity)
-                    }
-                    .disabled(!canUseCamera)
+                HStack(spacing: 12) {
+                    PhotosPicker(selection: $photo, matching: .images) { Label("Photos", systemImage: "photo.on.rectangle") }
+                    Button { isShowingCamera = true } label: { Label("Caméra", systemImage: "camera") }
+                        .disabled(!canUseCamera)
                 }
-                .buttonStyle(.bordered)
+                .labelStyle(SourceLabelStyle(isWhite: colorScheme == .light))
+                .modifier(SourceButtonStyle(isProminent: colorScheme == .light))
+                .controlSize(.large)
                 .disabled(model.isUploading)
-                Picker("Dimension maximale", selection: Binding(get: { model.maxDimension }, set: { model.maxDimension = $0 })) {
-                    ForEach(RehostMaxDimension.allCases, id: \.self) { Text("\($0.rawValue) px").tag($0) }
+                // Legacy's caption over a segmented picker (`AnswerView.swift:2857-2865` @ 87fe0d1c).
+                VStack(alignment: .leading) {
+                    Text("Dimension maximale").font(.caption).foregroundStyle(.secondary)
+                    Picker("Dimension maximale", selection: Binding(get: { model.maxDimension }, set: { model.maxDimension = $0 })) {
+                        ForEach(RehostMaxDimension.allCases.reversed(), id: \.self) { Text("\($0.rawValue) px").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
-                .pickerStyle(.menu)
             } else {
-                Text("L'envoi d'images n'est pas disponible dans cette version. Tu peux insérer un lien.")
+                Text("L'envoi d'images n'est pas disponible dans cette version. Vous pouvez insérer un lien.")
                     .foregroundStyle(.secondary)
             }
-            if model.isUploading { ProgressView("Envoi en cours…") }
+            if model.isUploading { ProgressView("Upload en cours...") }
             if let message = model.errorMessage {
                 Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
@@ -118,22 +99,22 @@ struct ImageUploadView: View {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)
             }
             if model.historyIsUnreadable {
-                UnreadableDataRecoveryButton(content: "les images envoyées") { await model.discardUnreadableHistory() }
+                UnreadableDataRecoveryButton(content: "les images uploadées") { await model.discardUnreadableHistory() }
                     .font(.footnote)
             }
         }
     }
 
     private var historySection: some View {
-        ThemedSection("Images envoyées") {
-            Picker("Type de BBCode", selection: Binding(get: { model.linkMode }, set: { model.linkMode = $0 })) {
+        ThemedSection("Images uploadées") {
+            Picker("Type de bbcode", selection: Binding(get: { model.linkMode }, set: { model.linkMode = $0 })) {
                 Text("Image et lien").tag(RehostLinkMode.imageWithLink)
                 Text("Image sans lien").tag(RehostLinkMode.imageNoLink)
                 Text("Lien seul").tag(RehostLinkMode.linkOnly)
             }
             .pickerStyle(.segmented)
             if model.history.isEmpty {
-                Text("Aucune image envoyée.").foregroundStyle(.secondary)
+                Text("Aucune image uploadée.").foregroundStyle(.secondary)
             }
             ForEach(model.history) { image in
                 UploadedImageRow(
@@ -141,29 +122,48 @@ struct ImageUploadView: View {
                     onOpen: { viewer = UploadedImageViewer.model(for: image, host: model.services.thumbnailHost) },
                     onInsert: { variant in onInsert(model.snippet(for: image, variant: variant)) }
                 )
-                    .swipeActions(allowsFullSwipe: false) {
-                        Button(UploadHistoryActions.removeTitle, systemImage: "trash") { model.requestRemoval(image) }
-                            .accessibilityLabel(UploadHistoryActions.removeAccessibilityLabel)
-                            .tint(.red)
+                    // Forgets the entry at once, as legacy (`AnswerView.swift:2892-2898` @ 87fe0d1c, #2033).
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button("Supprimer", systemImage: "trash", role: .destructive) { Task { await model.remove(image) } }
                     }
-            }
-            if let notice = model.removalNotice {
-                Text(notice).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
 
     private var manualSection: some View {
-        ThemedSection("Lien manuel") {
-            TextField("https://…", text: $manualURL)
+        ThemedSection("URL manuelle") {
+            TextField("https://...", text: $manualURL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
             Button("Insérer") {
                 if let snippet = model.manualSnippet(for: manualURL) { onInsert(snippet) }
             }
+            .buttonStyle(.glass)
+            .foregroundStyle(.primary)
             .disabled(ImageUploadModel.manualURL(manualURL) == nil)
         }
+    }
+}
+
+/// « Photos » and « Caméra »: half the width each, white on the prominent glass of the light theme (`AnswerView.swift:2810, 2820-2856`
+/// @ 87fe0d1c). A style, not a helper of the view: the label closure of `PhotosPicker` is not on the main actor.
+private struct SourceLabelStyle: LabelStyle {
+    let isWhite: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Label(configuration)
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(isWhite ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+    }
+}
+
+/// Prominent glass in light, glass in dark (`prefersProminentPrimaryButtons`, `AnswerView.swift:2810` @ 87fe0d1c).
+private struct SourceButtonStyle: ViewModifier {
+    let isProminent: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isProminent { content.buttonStyle(.glassProminent) } else { content.buttonStyle(.glass) }
     }
 }
 
@@ -205,12 +205,13 @@ private struct UploadedImageRow: View {
                     Text(image.fullURL.absoluteString).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            HStack {
+            HStack(spacing: 8) {
                 ForEach(image.availableVariants, id: \.self) { variant in
-                    Button(Self.title(variant)) { onInsert(variant) }.frame(maxWidth: .infinity)
+                    Button { onInsert(variant) } label: { Text(Self.title(variant)).frame(maxWidth: .infinity) }
                 }
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.glass)
+            .foregroundStyle(.primary)
             .controlSize(.small)
         }
     }

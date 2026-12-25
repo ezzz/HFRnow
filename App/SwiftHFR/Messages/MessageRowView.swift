@@ -1,17 +1,17 @@
 import HFRModels
 import SwiftUI
 
-// Port of HFRswift/Swift/MPListView.swift (MPRowView) @ 87fe0d1c (earlier pointer: @ 2440d79). Differences: one info line under the title
-// (`MessageRowInfoLine`, #900; legacy `MPListView.swift:775-793`, laid out by `TopicRowView`'s bottom row); unread from the member's icon
-// state (GAP-111); accent tint on unread rows (GAP-227); a stronger secondary colour for read titles in light (#651, GAP-227); "non lu"
-// capsule for the correspondent's state (GAP-111); capsule at 4.5:1, outlined at half strength (LOT-162, #646); at accessibility sizes the
-// avatar and marker sit on a line above the text and the capsule above the title (#1439).
+// Port of HFRswift/Swift/MPListView.swift (MPRowView, :736-855) @ 87fe0d1c, one info line under the title (`MessageRowInfoLine`, #2054).
+// Differences: unread from the member's icon
+// state (GAP-111), shown by the title alone as legacy, no dot and no row tint (GAP-227, #1931); a stronger secondary colour for read
+// titles in light (#651, GAP-227); "non lu" capsule for the correspondent's state (GAP-111), legacy's (`NonLuCapsule`, #1931); at
+// accessibility sizes the avatar sits on a line above the text and the capsule above the title (#1439).
 /// One conversation row: avatar, subject, interlocutor(s), last message. Pure display.
 struct MessageRowView: View {
     let thread: PrivateMessageThread
     /// The member's unread state as the list shows it (HFR's, until the thread is opened).
     let isUnread: Bool
-    /// A group row's MPStorage position, `⚑ <page> / <max>` (LOT-130); nil shows the interlocutors.
+    /// A group row's MPStorage position, `⚑ <page> / <max>` (LOT-130); nil shows « Interlocuteurs multiples ».
     var flagLabel: String?
     /// The time the last message's age is told against; nil reads the clock when the row is drawn. The list passes its load's
     /// time, so a row kept by SwiftUI and one drawn again agree (#1510).
@@ -19,48 +19,36 @@ struct MessageRowView: View {
     @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// 1 at the default Dynamic Type size; multiplies the avatar and marker sizes.
+    /// 1 at the default Dynamic Type size; multiplies the avatar size.
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
     var body: some View {
-        let spacing = scale.scaled(dynamicType * (density == .compact ? 8 : 12))
+        let spacing = scale.scaled(dynamicType * 12)
         Group {
             // HIG (Typography): at accessibility sizes, content laid out side by side is stacked, so the title takes the row's
-            // whole width instead of the column the avatar and the marker leave it (#1439: one word per line).
+            // whole width instead of the column the avatar leaves it (#1439: one word per line).
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: density.lineSpacing) {
-                    HStack(spacing: spacing) {
-                        avatar
-                        Spacer(minLength: 0)
-                        // Read after the text, as in the side-by-side row: the combined label keeps one order at every size.
-                        unreadMarker.accessibilitySortPriority(-1)
-                    }
+                VStack(alignment: .leading, spacing: ListRowMetrics.lineSpacing) {
+                    avatar
                     textColumn
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                HStack(spacing: spacing) {
+                // Top-aligned (`Common.swift:3606` @ 87fe0d1c): the avatar stays by the first line of a long title.
+                HStack(alignment: .top, spacing: spacing) {
                     avatar
                     textColumn.frame(maxWidth: .infinity, alignment: .leading)
-                    unreadMarker
                 }
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(Self.accessibilityValue(of: thread))
+        .accessibilityValue(Self.accessibilityValue(of: thread, isUnread: isUnread, showsFlag: flagLabel != nil))
         .listRowInsets(density.rowInsets)
     }
 
     private var avatar: some View {
         let subject = Self.avatarSubject(of: thread)
         return MessageAvatarView(pseudo: subject.pseudo, isGroup: subject.isGroup).frame(width: avatarSide, height: avatarSide)
-    }
-
-    @ViewBuilder private var unreadMarker: some View {
-        if isUnread {
-            let marker = scale.scaled(dynamicType * (density.markerSize + 2))
-            Circle().fill(.tint).frame(width: marker, height: marker).accessibilityLabel("Non lu")
-        }
     }
 
     /// The shared title + info line row (#1551): the capsule before the title (above it at accessibility sizes), the title in the
@@ -75,11 +63,8 @@ struct MessageRowView: View {
             )
         ) {
             if let label = MessageRowView.unreadByLabel(thread) {
-                // The correspondent's state, not the member's: legacy's leading badge (`MPListView.swift:430-436, 470` @ 2440d79),
-                // at half strength once the member has viewed the thread (legacy line 435).
-                // Outlined instead of half-strength once the member has viewed it: the half-strength fill measured 1.7:1 (#646).
-                BadgeCapsule(text: "non lu", isOutlined: !isUnread)
-                    .accessibilityLabel(label)
+                // The correspondent's state, not the member's: legacy's leading badge.
+                NonLuCapsule(isViewed: !isUnread).accessibilityLabel(label)
             }
         }
     }
@@ -95,29 +80,25 @@ struct MessageRowView: View {
     /// starter cell names the other member), and the group icon for a group, whether the parser read the tooltip or only
     /// HFR's "Interlocuteurs multiples" label (legacy `MPListView.swift:895-901` @ `87fe0d1c`, which tests the word "multiples";
     /// here the whole label, so a member whose pseudo holds that word keeps their avatar). A blank name has no avatar:
-    /// the view then draws the monogram.
+    /// the view then draws the silhouette.
     nonisolated static func avatarSubject(of thread: PrivateMessageThread) -> (pseudo: String?, isGroup: Bool) {
-        let label = "Interlocuteurs multiples"
         let candidate = thread.interlocutors.first ?? thread.summary.starterOrInterlocutors
         let name = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-        if thread.isGroup || name.caseInsensitiveCompare(label) == .orderedSame { return (nil, true) }
+        if thread.isGroup || name.caseInsensitiveCompare(MessageRowInfoLine.groupLabel) == .orderedSame { return (nil, true) }
         return (name.isEmpty ? nil : name, false)
     }
 
-    /// What VoiceOver hears for a group row besides its text: the group icon is hidden from it and the visible row no longer says
-    /// « Interlocuteurs multiples » (#900), so the state is spoken (#1158; legacy read that text, `MPListView.swift:775-787` @ 87fe0d1c).
-    static func accessibilityValue(of thread: PrivateMessageThread) -> String {
-        avatarSubject(of: thread).isGroup ? "Conversation de groupe" : ""
-    }
-
-    /// The accent tint of an unread row (the selected one too, over the selection tint, #1073); nil leaves the system background (#570).
-    static func rowTint(isUnread: Bool) -> RowTint? {
-        isUnread ? RowTint() : nil
+    /// What VoiceOver hears besides the row's text. « Non lu »: the title's weight and colour alone show it (#1931). A group whose
+    /// flag takes the place of « Interlocuteurs multiples » (`showsFlag`): its icon is hidden from VoiceOver, so the state is spoken
+    /// (#1158).
+    static func accessibilityValue(of thread: PrivateMessageThread, isUnread: Bool, showsFlag: Bool) -> String {
+        [isUnread ? "Non lu" : nil, showsFlag && avatarSubject(of: thread).isGroup ? "Conversation de groupe" : nil]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
     /// Primary and semibold when unread, secondary and regular when read (#651).
     private var titleTone: MessageTitleTone { .of(isUnread: isUnread) }
 
     /// Capped, so an accessibility size leaves the text its room.
-    private var avatarSide: CGFloat { min(scale.scaled(dynamicType * density.avatarSize), 64) }
+    private var avatarSide: CGFloat { min(scale.scaled(dynamicType * ListRowMetrics.avatarSize), 64) }
 }

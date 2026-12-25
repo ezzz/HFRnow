@@ -14,13 +14,13 @@ struct FavorisLegacyMetricsTests {
         )
     }
 
-    @Test("Regular rows: 14.3 pt title and 13 pt info line at the default size, as legacy (`titleBaseSize`, footer 13)")
+    @Test("14.3 pt title and 13 pt info line at the default size, as legacy (`titleBaseSize`, footer 13)")
     func regularFonts() {
         let scale = TextScale.standard
-        #expect(ListDensity.regular.titleBaseSize == 14.3)
-        let title = scale.pointSize(base: ListDensity.regular.titleBaseSize, relativeTo: ListDensity.regular.titleSizeStyle, at: .large)
+        #expect(ListRowMetrics.titleBaseSize == 14.3)
+        let title = scale.pointSize(base: ListRowMetrics.titleBaseSize, relativeTo: ListRowMetrics.titleSizeStyle, at: .large)
         #expect(abs(title - 14.3) < 0.001)
-        #expect(scale.pointSize(ListDensity.regular.infoStyle, at: .large) == 13)
+        #expect(scale.pointSize(ListRowMetrics.infoStyle, at: .large) == 13)
     }
 
     @Test("A sized text grows with Dynamic Type as its style does, and with the in-app percentage")
@@ -35,17 +35,26 @@ struct FavorisLegacyMetricsTests {
         #expect(TextScale(percent: 70).pointSize(base: 14.3, relativeTo: style, at: .large) >= TextScale.minimumPointSize)
     }
 
-    @Test("Compact rows keep their 13 pt title and 12 pt info line")
-    func compactFonts() {
-        #expect(ListDensity.compact.titleBaseSize == 13)
-        #expect(TextScale.standard.pointSize(ListDensity.compact.infoStyle, at: .large) == 12)
+    @Test("Compact Favoris rows: legacy's 3 pt instead of 4 above and below, the same sides (`Favorites.swift:195-217`, #2053)")
+    func compactRowMetrics() {
+        let regular = ListDensity.regular.rowInsets, compact = ListDensity.compact.rowInsets
+        #expect(regular.top - compact.top == 1 && regular.bottom - compact.bottom == 1)
+        #expect(compact.leading == 18 && compact.trailing == 18 && regular.leading == 18 && regular.trailing == 18)
+    }
+
+    @Test("« Mode compact » changes the Favoris lists only (`MainWindow.swift:771` is fixed, #2053)")
+    func compactIsForFavorisOnly() {
+        #expect(TopicListView.density(for: .favorites, favorites: .compact) == .compact)
+        #expect(TopicListView.density(for: .flagged, favorites: .compact) == .compact)
+        #expect(TopicListView.density(for: .forum(.forum(13), title: "Discussions"), favorites: .compact) == .regular)
+        #expect(EnvironmentValues().listDensity == .regular && EnvironmentValues().favoritesDensity == .regular)
     }
 
     @Test("Regular insets: 7.5 pt above and below, so a one-line row is about 52 pt high; sections are 12 pt apart (#1677)")
     func regularRowMetrics() {
         #expect(ListDensity.regular.rowInsets.top == 7.5)
         #expect(ListDensity.regular.rowInsets.bottom == 7.5)
-        #expect(ListDensity.regular.lineSpacing == 4)
+        #expect(ListRowMetrics.lineSpacing == 4)
         #expect(ListDensity.regular.groupSpacing == 12)
         #expect(ListDensity.compact.groupSpacing == 6)
     }

@@ -25,12 +25,11 @@ let readerHostileContent = """
 /// What the controller reported to the screen, and the window hosting its web view.
 final class ReaderWebRecorder {
     var ready: [Int] = []
+    var loaded: [Int] = []
     var failed: [Int] = []
     var links: [URL] = []
-    /// Video taps as (post, index, token).
-    var videos: [[Int]] = []
     /// Image viewer openings as (images, selected index).
-    var viewers: [(images: [GalleryImage], index: Int)] = []
+    var viewers: [GalleryImage] = []
     /// The personal smileys the page asked the sheet for (#1682).
     var smileys: [PickerSmiley] = []
     /// The feedback sentences the controller sent.
@@ -50,11 +49,13 @@ extension ReaderWebTesting {
         let controller = ReaderWebController(
             imageFetcher: ReaderImageFetcher(transport: transport), autoLoadsThirdPartyImages: { autoLoad }
         )
+        // The bound on a page that never says ready (#2030) would show one early on a slow simulator: its own tests drive it.
+        controller.loadGuardClock = { _ in try await Task.sleep(for: .seconds(3_600)) }
         let recorder = ReaderWebRecorder()
         controller.events = ReaderWebController.Events(
-            ready: { recorder.ready.append($0) }, failed: { recorder.failed.append($0) }, link: { recorder.links.append($0) },
-            video: { recorder.videos.append([$0, $1, $2]) },
-            image: { images, index, _ in recorder.viewers.append((images, index)) },
+            ready: { recorder.ready.append($0) }, loaded: { recorder.loaded.append($0) }, failed: { recorder.failed.append($0) },
+            link: { recorder.links.append($0) },
+            image: { image, _ in recorder.viewers.append(image) },
             smiley: { smiley, _ in recorder.smileys.append(smiley) },
             notice: { recorder.notices.append($0) }
         )
@@ -69,7 +70,7 @@ extension ReaderWebTesting {
         let message = ReaderMessage(
             numreponse: 7, author: "auteur", isDeleted: false, isContinuation: false,
             avatarURL: URL(string: "https://forum-images.hardware.fr/avatars/a.png"), dateText: "27-10-2026 10:00:00",
-            editNote: nil, quotedByCount: nil, content: messageContent, videoCards: ReaderMessage.videoCards(of: messageContent)
+            editNote: nil, quotedByCount: nil, content: messageContent
         )
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
         return ReaderDocument(

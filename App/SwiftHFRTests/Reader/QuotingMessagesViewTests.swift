@@ -75,25 +75,12 @@ struct QuotingMessagesViewTests {
         #expect(pages.requests.map(\.source) == [.quotingMessages(Self.quotingLink), .quotingMessages(Self.quotingLink)])
     }
 
-    /// A reply written in the quote view is shown in its topic: HFR appends it at the topic's end, not among the quoting posts.
-    @Test func aReplySentFromTheQuoteViewIsShownInItsTopic() async {
-        let pages = FakeTopicPages()
+    /// The quote view has no pager: a reply written there reloads it in place, as legacy reloads the last page shown.
+    @Test func aReplySentFromTheQuoteViewReloadsIt() async {
+        let pages = FakeTopicPages { _ in readerPage(page: 1, maxPage: 1) }
         let model = reader(on: ReaderTarget(source: .quotingMessages(Self.quotingLink)), pages: pages)
         await model.onAppear()
-        await model.showLatestPost()
-        #expect(pages.requests.last?.source == .topic(readerTopic))
-    }
-
-    /// The quote view shows posts of other pages of the topic: none is recorded as where the user is reading (positions only
-    /// move forward and sync).
-    @Test func theQuoteViewRecordsNoReadingPosition() async throws {
-        let recorder = RecordingPositions()
-        let model = reader(on: ReaderTarget(source: .quotingMessages(Self.quotingLink)))
-        model.positions = recorder
-        await model.onAppear()
-        let token = try #require(model.document?.token)
-        let post = try #require(model.page?.messages.first { !$0.isContinuation }?.numreponse)
-        await model.recordPosition(post: post, token: token)
-        #expect(await recorder.records.isEmpty)
+        await model.composerDidClose(.sent(replyConfirmed))
+        #expect(pages.requests.map(\.source) == [.quotingMessages(Self.quotingLink), .quotingMessages(Self.quotingLink)])
     }
 }

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Typed failure of an HFR parser.
 ///
 /// Payloads name what was looked for (a selector, an attribute, a field), never the page content:

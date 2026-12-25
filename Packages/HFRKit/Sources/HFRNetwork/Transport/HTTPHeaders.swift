@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 /// Case-insensitive HTTP header fields (names are stored trimmed and lowercased, so ` Cookie` and `cookie` are one).
 public struct HTTPHeaders: Sendable, Equatable, ExpressibleByDictionaryLiteral {

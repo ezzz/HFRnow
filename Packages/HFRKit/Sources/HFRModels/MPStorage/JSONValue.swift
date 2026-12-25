@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Any JSON value, used to keep parts of the MPStorage document this app does not model (other clients write them).
 /// Numbers keep their exact text when the document goes through `MPStorageCodec`; a plain `JSONDecoder` /
 /// `JSONEncoder` round trip goes through `Int64` or `Double` instead.

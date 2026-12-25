@@ -86,7 +86,7 @@ struct DuoLayoutTests {
     @Test func otherChangesKeepTheUsersChoice() {
         // An iPad whose user hid the columns keeps them hidden while a topic is open.
         #expect(DuoSplitColumns.visibility(.detailOnly, detailOnlyTopic: false, wasDetailOnlyTopic: false, hasTopic: true) == .detailOnly)
-        // No topic in portrait: the columns stay as they are (SwiftHFR starts with all of them, an intentional difference).
+        // No topic in portrait: the columns stay as they are (what was saved).
         #expect(DuoSplitColumns.visibility(.all, detailOnlyTopic: true, wasDetailOnlyTopic: false, hasTopic: false) == .all)
         let shown = DuoSplitColumns.visibility(.doubleColumn, detailOnlyTopic: false, wasDetailOnlyTopic: true, hasTopic: true)
         #expect(shown == .doubleColumn)
@@ -104,7 +104,7 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
         let root: RootModel
         let messages: FakePrivateMessages
         /// Messages list loads that got past their selection decision: `ledgerSeen` runs right after a page-1 load kept or
-        /// closed the open conversation (`MessageListModel.load`, `recordReadState`); only `advanceWhileSegmentEmpty` follows.
+        /// closed the open conversation (`MessageListModel.load`, `recordReadState`), the last step of a load.
         let listLoadsEnded: ReaderCallCounter
         let environment: AppEnvironment
     }
@@ -116,9 +116,10 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
         return page
     }
 
-    /// `mpStorage` gives the Bookmarks list its rows (nil: « Connectez-vous »).
+    /// `mpStorage` gives the Bookmarks list its rows (nil: « Connectez-vous »); `store` holds the saved columns.
     func host(
-        initial: SidebarDestination = .tab(.favorites), mpStorage: MPStorageSyncModel? = nil, haptics: HapticFeedback = .live
+        initial: SidebarDestination = .tab(.favorites), mpStorage: MPStorageSyncModel? = nil, haptics: HapticFeedback = .live,
+        store: InMemorySettingsStore = InMemorySettingsStore()
     ) throws -> Hosted {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
@@ -136,7 +137,7 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
             messages: MessageListModel(
                 source: messages, isLoggedIn: { true }, topicPages: pages, ledgerSeen: { _ in _ = listLoadsEnded.next() }
             ),
-            store: InMemorySettingsStore(), initial: initial, mpStorage: mpStorage, haptics: haptics
+            store: store, initial: initial, mpStorage: mpStorage, haptics: haptics
         )
         let services = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),

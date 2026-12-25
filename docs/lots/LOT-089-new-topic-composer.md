@@ -1,5 +1,8 @@
 # LOT-089 — New topic composer
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A confirmed topic shows « Hooray » in the composer, then the
+> list reloads page 1 with no banner; a failure is legacy's toast ("Voir les sujets" is gone).
+
 - **Module:** App (`App/SwiftHFR/Composer/`, entry point in `App/SwiftHFR/Navigation/TopicListView.swift`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
 - **Issue:** [#181](https://github.com/ezzz/HFRnow/issues/181) (post-MVP, legacy parity)
@@ -64,7 +67,7 @@ topic id. #181's "on success open the new topic" is therefore met as far as HFR 
 and shows HFR's sentence. The new row appears there (observed on `W40`'s category list); on a sub-category list only if it was posted
 in that sub-category.
 
-**Drafts.** Context `.newTopic(forum:)`, same autosave, close choices, warnings and "Fermer sans enregistrer" as the reply composer
+**Drafts.** Context `.newTopic(forum:)`, same autosave, close (no question since #1943) and warnings as the reply composer
 (LOT-084). Subject and text are kept; the sub-category is not (a draft has no such field). A subject alone is a draft.
 
 ## Edge cases
@@ -106,4 +109,5 @@ PR's "Mac check needed".
 - Draft per forum (legacy: one global text, shared with nothing else but cleared on success).
 - No "Chargement…" screen: the editor is usable while the options load (only Send waits for them); a failure does not block sending.
 - Errors say whether anything was posted (GAP-100); never resent after an uncertain send.
-- The 70-character limit is enforced by the engine at send (`tooLong`), not by truncating while typing.
+- The subject is cut at 70 characters while typing, under « N/70 », as legacy (`AnswerView.swift:832-845`, `:1381-1384` @ 87fe0d1c,
+  #1720); the engine still checks the 70 code units at send (`tooLong`), which legacy did not.

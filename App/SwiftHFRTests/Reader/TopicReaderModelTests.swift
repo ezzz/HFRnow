@@ -245,8 +245,9 @@ struct TopicReaderModelTests {
         #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 2, servedPage: served))
         await reader.refresh()
         #expect(pages.requests.last == ReaderTarget(source: .topic(readerTopic), page: 2, servedPage: served))
-        await reader.showLatestPost()
-        #expect(pages.requests.last?.page == 6)
+        await reader.goToPage(5)
+        await reader.reloadAfterReply(nearPageEnd: false)
+        #expect(pages.requests.map(\.page) == [1, 2, 2, 5, 5])
         #expect(pages.requests.last?.servedPage == served)
     }
 
@@ -335,38 +336,6 @@ extension TopicReaderModelTests {
         #expect(reader.action(forLink: answer, defaultBrowser: false) == .inAppBrowser(answer))
         let quoteOnly = url("https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=28563&page=2&quote_only=1")
         #expect(reader.action(forLink: quoteOnly, defaultBrowser: false) == .inAppBrowser(quoteOnly))
-    }
-
-    /// #1564: a YouTube embed never opens the player, even if a page claims its index.
-    @Test func aYouTubeEmbedIsNeverHandedToThePlayer() async {
-        let embed = MessageEmbed(
-            provider: .youtube, sourceURL: url("https://youtu.be/abc"), embedURL: url("https://www.youtube.com/embed/abc")
-        )
-        let pages = FakeTopicPages { target in
-            var page = readerPage(page: target.page)
-            page.messages[0].content.embeds = [embed]
-            return page
-        }
-        let reader = model(pages)
-        await reader.onAppear()
-        #expect(reader.video(post: 100, index: 0, token: reader.document?.token ?? 0) == nil)
-    }
-
-    @Test func aVideoIsFoundOnlyInTheCurrentDocument() async {
-        let embed = MessageEmbed(
-            provider: .vimeo, sourceURL: url("https://vimeo.com/1"), embedURL: url("https://player.vimeo.com/video/1")
-        )
-        let pages = FakeTopicPages { target in
-            var page = readerPage(page: target.page)
-            page.messages[0].content.embeds = [embed]
-            return page
-        }
-        let reader = model(pages)
-        await reader.onAppear()
-        let token = reader.document?.token ?? 0
-        #expect(reader.video(post: 100, index: 0, token: token) == embed)
-        #expect(reader.video(post: 100, index: 1, token: token) == nil)
-        #expect(reader.video(post: 100, index: 0, token: token + 1) == nil)
     }
 
     @Test func navigationKeepsOneReaderPerSelectedTopic() {

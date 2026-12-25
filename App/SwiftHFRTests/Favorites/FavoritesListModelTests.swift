@@ -47,7 +47,9 @@ struct FavoritesListModelTests {
         #expect(!model.allSectionsHidden)
     }
 
-    @Test func superFavouritesAreTintedOnAListThatHasOptions() async {
+    /// #2053: a super favourite is tinted in its category, at its place; no section of its own (`Favorites.swift:687-715, 1134` @
+    /// 87fe0d1c). Its stored mark is untouched.
+    @Test func aSuperFavouriteIsTintedAndStaysInItsCategory() async {
         let options = favoritesOptions()
         let model = TopicListModel(source: .favorites, dataSource: source(), favorites: options)
         await model.loadIfNeeded()
@@ -55,7 +57,30 @@ struct FavoritesListModelTests {
         #expect(!model.isSuperFavorite(topic))
         await options.toggleSuperFavorite(topic)
         #expect(model.isSuperFavorite(topic))
-        #expect(model.displayedGroups.first?.id == "super-favorites")
+        #expect(options.superFavorites == [TopicID(category: .forum(1), topic: 1)])
+        #expect(model.displayedGroups.map(\.id) == ["cat:1", "cat:2"])
+        #expect(model.displayedGroups.map { $0.topics.map(\.title) } == [["Sujet 1"], ["Sujet 2"]])
+        #expect(model.displayedGroups.allSatisfy { $0.isCollapsible }, "a category that holds only super favourites folds like the others")
+    }
+
+    /// « Lu » on the last row of a category (#2053): the category goes with it, « Tout replier » no longer folds it, and once every row is
+    /// gone the list says « Aucun favori », not that its sections are folded (`Favorites.swift:581-615` @ 87fe0d1c).
+    @Test func aCategoryLuEmptiedLeavesTheList() async throws {
+        let options = favoritesOptions()
+        let model = TopicListModel(source: .favorites, dataSource: source(), isLoggedIn: { true }, favorites: options)
+        await model.loadIfNeeded()
+        model.markRead(favoriteTopic(1, category: 1, day: 1))
+        #expect(model.displayedGroups.map(\.id) == ["cat:2"])
+        let page = try #require(model.displayedFavoritesPage)
+        await options.collapseAll(in: page)
+        #expect(options.collapsedSections == ["cat:2"])
+        #expect(model.allSectionsHidden)
+        await options.expandAll()
+        model.markRead(favoriteTopic(2, category: 2, day: 2))
+        #expect(model.displayedGroups.isEmpty && !model.allSectionsHidden)
+        #expect(model.stateRows(current: nil) == [.empty("Aucun favori")])
+        await model.refresh()
+        #expect(model.displayedGroups.map(\.id) == ["cat:1", "cat:2"], "HFR's own list again")
     }
 
     @Test func aForumListIgnoresTheFavouritesOptions() async {

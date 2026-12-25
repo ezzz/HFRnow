@@ -98,7 +98,8 @@ struct ReaderLegacySheetSourceTests {
         #expect(sheet.contains("@media (prefers-color-scheme: dark)"))
         let darkSheet = sheet.components(separatedBy: "@media (prefers-color-scheme: dark)").dropFirst().joined()
         let dark = try #require(Self.body(of: "body.style-classic", in: darkSheet))
-        #expect(dark.contains("--color-message-header-background: rgb(30, 31, 34)"))
+        // The grey the app scales with the dark brightness (#1845), legacy's at 100 % until it is set.
+        #expect(dark.contains("--color-message-header-background: var(--app-dark-classic-header, rgb(30, 31, 34))"))
         // `textColor2`, the rule's colour: rgb(224, 224, 224) in light, rgb(60, 60, 60) in dark (`ThemeColors.m:251-257`).
         #expect(darkSheet.contains("--color-text2: rgb(60, 60, 60)"))
         let lightRoot = try #require(Self.body(of: ":root", in: sheet.components(separatedBy: "@media")[0]))

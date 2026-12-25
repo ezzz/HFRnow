@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import Testing
 @testable import HFRNetwork
@@ -67,16 +64,16 @@ struct ImageHostTableTests {
         }
     }
 
-    @Test func img3MediumAndThumbnailBothOpenTheFullImage() throws {
-        // `.md.` shape: legacy upload history (`upload-history-after-corrupt-rewrite.json`), not yet captured (#917).
+    /// Legacy rewrites the thumbnail only (`normalizedViewerURL`, `HFRswift/Swift/Common.swift:2258-2263` @ 87fe0d1c): a medium
+    /// rendition (`.md.`) stays as posted.
+    @Test func img3ThumbnailOpensTheFullImageAndAMediumStaysAsPosted() throws {
         let base = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5"
-        #expect(table.fullSizeURL(for: try url("\(base).md.jpg")).absoluteString == "\(base).jpg")
         #expect(table.fullSizeURL(for: try url("\(base).th.jpg")).absoluteString == "\(base).jpg")
-        #expect(table.fullSizeURL(for: try url("\(base).md.jpg?x=1")).absoluteString == "\(base).jpg?x=1")
-        // Unchanged: the full image itself, a `.md.` outside `/images/`, another host, a marker in the directory part.
+        #expect(table.fullSizeURL(for: try url("\(base).th.jpg?x=1")).absoluteString == "\(base).jpg?x=1")
+        // Unchanged: the medium, the full image itself, a `.th.` outside `/images/`, another host, a marker in the directory part.
         for text in [
-            "\(base).jpg", "https://img3.super-h.fr/other/pic.md.jpg", "https://img4.super-h.fr/images/a.md.jpg",
-            "https://evil.example/images/a.md.jpg", "https://img3.super-h.fr/images/x.md.d/pic.jpg"
+            "\(base).md.jpg", "\(base).jpg", "https://img3.super-h.fr/other/pic.th.jpg", "https://img4.super-h.fr/images/a.th.jpg",
+            "https://evil.example/images/a.th.jpg", "https://img3.super-h.fr/images/x.th.d/pic.jpg"
         ] {
             #expect(table.fullSizeURL(for: try url(text)).absoluteString == text, "\(text)")
         }

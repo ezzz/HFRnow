@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 /// An ordered `multipart/form-data` body (RFC 7578), for the image upload.
 public struct MultipartBody: Sendable, Equatable {

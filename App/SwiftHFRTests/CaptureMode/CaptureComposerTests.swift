@@ -106,13 +106,12 @@ struct CaptureComposerTests {
         #expect(!composer.gif.isAvailable)
     }
 
-    /// The smiley panel lists no forum favourite and no own smiley, and reads them without any exchange.
+    /// The smiley panel lists no forum favourite, and reads them without any exchange.
     @Test func theSmileyPanelFetchesNothing() async throws {
         let before = Tripwire.hits.withLock { $0 }
         let composer = try Self.composer()
         let panel = composer.smileyPanel(formURL: try Self.url("https://forum.hardware.fr/hfr/apple/repondre-9800101-513.htm"))
         #expect(panel.search == nil)
-        #expect(panel.ownSmileys == nil)
         let favourites = try #require(panel.forumFavorites)
         #expect(await favourites() == [])
         #expect(Tripwire.hits.withLock { $0 } == before)
@@ -146,11 +145,11 @@ struct CaptureComposerTests {
         #expect(stored.images.isEmpty && !stored.isUnreadable)
     }
 
-    /// Accepting notice N1, choosing a link mode or a maximum dimension in a capture leaves the device's defaults as they were, so a
-    /// later normal launch still asks N1 and keeps the member's choices (review of #1879).
+    /// Choosing a link mode or a maximum dimension in a capture leaves the device's defaults as they were, so a later normal launch
+    /// keeps the member's choices (review of #1879).
     @Test func theImagePanelSettingsAreNotTheDevices() throws {
         let device = UserDefaultsSettingsStore()
-        let keys = [ImageUploadModel.noticeKey, "rehost_use_link", "rehost_resize_before_upload"]
+        let keys = ["rehost_use_link", "rehost_resize_before_upload"]
         let before = keys.map { device.rawValue(forKey: $0) }
         defer {
             for (key, value) in zip(keys, before) {
@@ -161,11 +160,8 @@ struct CaptureComposerTests {
         let model = ImageUploadModel(services: composer.imageUpload)
         model.linkMode = model.linkMode == .linkOnly ? .imageNoLink : .linkOnly
         model.maxDimension = model.maxDimension == .px400 ? .px600 : .px400
-        // The write `acceptNotice()` makes once the member accepts N1.
-        composer.imageUpload.settings.setRawValue(.bool(true), forKey: ImageUploadModel.noticeKey)
         #expect(keys.map { device.rawValue(forKey: $0) } == before)
         #expect(!(composer.imageUpload.settings is UserDefaultsSettingsStore))
-        #expect(!(composer.gif.settings is UserDefaultsSettingsStore))
     }
 }
 #endif

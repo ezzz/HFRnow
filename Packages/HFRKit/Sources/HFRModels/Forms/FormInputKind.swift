@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// The `type` of an `<input>` of an HFR form; unknown types map to `.other`.
 public enum FormInputKind: String, Sendable, Codable {
     /// Plain text input (also the default when `type` is absent).

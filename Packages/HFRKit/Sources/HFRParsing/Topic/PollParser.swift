@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import SwiftSoup
@@ -9,27 +6,29 @@ import SwiftSoup
 ///
 /// Two states are proven by captures and handled:
 /// - the **voting form** (`R32a` logged out, `R32b` logged in, not voted): `<div class="sondage">` inside
-///   `<form method="post" action="/user/vote.php?config=hfr.inc">`, radio answers;
+///   `<form method="post" action="/user/vote.php?config=hfr.inc">`, radio answers, or one checkbox per answer under HFR's
+///   « Sondage à N choix possibles. » (`R111a`, logged out);
 /// - the **results** (`R33a` closed poll, `R33b` already voted): the same block with `div.sondageLeft` bars
 ///   (percentage and vote count) each followed by a `div.sondageRight` label, and a "Total" line.
 ///
-/// A plain "already voted" page without the multi-pseudo notice and multi-choice polls were not captured; their shapes are
-/// refused with a typed error instead of being guessed (see `docs/lots/LOT-026-poll-parser.md`, "Pending").
+/// A plain "already voted" page without the multi-pseudo notice was not captured; a shape no capture shows is refused with a
+/// typed error instead of being guessed (see `docs/lots/LOT-026-poll-parser.md`, "Pending").
 /// Legacy took the first element whose class is exactly `sondage` (`ObjCTopicPageWorker.m:159-162`) and parsed it with
 /// regexes (`PollData.swift:104-355`).
 public enum PollParser {
     /// The poll of a topic page or of a `div.sondage` fragment; nil when the page has no `div.sondage`.
     ///
-    /// Mode rule (captures): answer rows (`li` with a radio) make a voting form, otherwise `div.sondageLeft` bars make results.
+    /// Mode rule (captures): answer rows (`li` with an input) make a voting form, otherwise `div.sondageLeft` bars make results.
     /// - `question`: text of the `s2` element, whitespace collapsed.
-    /// - Voting form: `id` = 1-based position, required to equal the radio `value`; `fieldName` = the input `name`;
-    ///   `hiddenFields` = every `input[type=hidden]` inside the block. `footer` and `notice` are nil.
+    /// - Voting form: `id` = 1-based position, required to equal a radio's `value` (a checkbox's is `1`); `fieldName` = the input
+    ///   `name`; `hiddenFields` = every `input[type=hidden]` inside the block. `footer` and `notice` are nil.
     /// - Results: one line per bar, `id` = position, `label` without the printed "N." prefix, `percentage` (decimal point or
     ///   comma) and `voteCount`. `footer` = the "Total : N votes (M votes blancs)" line, `notice` = the text HFR adds: the
     ///   multi-pseudo notice inside the block, or the "Ce sondage est clos…" line that follows it.
-    /// - `maxChoices` is 1: no capture shows a multi-choice hint.
+    /// - `maxChoices`: the N of a voting form's « Sondage à N choix possibles. » (`R111a`; legacy `extractMaxChoices`,
+    ///   `PollData.swift:200-225` @ 87fe0d1c), else 1. Above 1 the answers must be checkboxes, otherwise radios. 1 on results.
     /// - Throws: `missingElement` when the block has no question and neither answers nor bars, `invalidValue` when an answer is
-    ///   not a radio or its `value` is not its position, or when bars and labels do not pair up or a percentage is out of range.
+    ///   not the input or has not the `value` its form expects, or when bars and labels do not pair up or a percentage is out of range.
     public static func poll(in html: String) throws(ParsingError) -> Poll? {
         try poll(in: try HTMLDocumentLoader.document(from: html))
     }
@@ -40,8 +39,9 @@ public enum PollParser {
         let question = try block.requiredDescendant(matching: .classToken("s2"))
         let text = cleanedText(of: question)
         if hasAnswerRows(block) {
-            let options = try options(in: block)
-            return Poll(question: text, kind: .votable(options: options, hiddenFields: hiddenFields(in: block)))
+            let maxChoices = maxChoices(in: block)
+            let options = try options(in: block, multiChoice: maxChoices > 1)
+            return Poll(question: text, maxChoices: maxChoices, kind: .votable(options: options, hiddenFields: hiddenFields(in: block)))
         }
         let lines = try resultLines(in: block)
         return Poll(question: text, footer: totalLine(in: block), notice: notice(of: block), kind: .results(lines))
@@ -53,17 +53,29 @@ public enum PollParser {
         descendants(tagged: "li", in: block).contains { !descendants(tagged: "input", in: $0).isEmpty }
     }
 
-    /// Answer rows: `<li><input type="radio" value="N" id="sondN" name="reponse"><label for="sondN">text</label></li>`.
-    private static func options(in block: Element) throws(ParsingError) -> [PollOption] {
+    /// N of the « Sondage à N choix possibles. » HFR prints directly in the block, between the question and the answers; 1 without it.
+    private static func maxChoices(in block: Element) -> Int {
+        for node in block.textNodes() {
+            if let match = cleanedText(node.text()).firstMatch(of: /([0-9]{1,2}) choix possible/) {
+                return Int(match.output.1) ?? 1
+            }
+        }
+        return 1
+    }
+
+    /// Answer rows: `<li><input type="radio" value="N" id="sondN" name="reponse"><label for="sondN">text</label></li>`, or in a
+    /// multi-choice form `<li><input type="checkbox" value="1" id="sondN" name="reponseN"><label for="sondN">text</label></li>`.
+    private static func options(in block: Element, multiChoice: Bool) throws(ParsingError) -> [PollOption] {
+        let type = multiChoice ? "checkbox" : "radio"
         var options: [PollOption] = []
         for row in descendants(tagged: "li", in: block) {
             guard let input = descendants(tagged: "input", in: row).first else { throw .missingElement("input in poll answer") }
-            guard (try? input.attr("type"))?.lowercased() == "radio" else { throw .invalidValue(field: "poll answer input type") }
+            guard (try? input.attr("type"))?.lowercased() == type else { throw .invalidValue(field: "poll answer input type") }
             let name = try input.requiredAttribute("name")
             guard let label = descendants(tagged: "label", in: row).first else { throw .missingElement("label in poll answer") }
-            // The server receives the radio `value`, so it must be the position the model advertises as `id`.
+            // The server receives the `value`: a radio's must be the position the model advertises as `id`, a checkbox's is 1.
             let position = options.count + 1
-            guard let value = try? input.attr("value"), HFRURL.positiveInteger(value) == position else {
+            guard let value = try? input.attr("value"), HFRURL.positiveInteger(value) == (multiChoice ? 1 : position) else {
                 throw .invalidValue(field: "poll answer value")
             }
             options.append(PollOption(id: position, text: cleanedText(of: label), fieldName: name))

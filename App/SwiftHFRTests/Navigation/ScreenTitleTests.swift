@@ -35,6 +35,11 @@ struct ScreenTitleTests {
         #expect(ScreenTitleStyle.inline.presentation(headerVisible: true) == .shown)
     }
 
+    /// #2051: a category list has legacy's small bold title (`MainWindow.swift:819-833` @ 87fe0d1c); a main screen keeps the system's.
+    @Test func onlyAPushedListHasTheSmallTitle() {
+        #expect(ScreenTitleStyle.inline.isSmall && !ScreenTitleStyle.largeThenInline.isSmall)
+    }
+
     /// A main screen starts on its large title, so the bar title is only reserved until the first crossing.
     @MainActor @Test func aMainScreenStartsWithItsLargeTitleOnScreen() {
         let visibility = TitleVisibility()
@@ -77,5 +82,16 @@ struct ScreenTitleTests {
         let window = content(page: 3, last: 3, hasNext: true, isExact: false)
         #expect(TopicListView.pageLine(for: window, source: source, style: .inline) == "Page 3 / 4+")
         #expect(TopicListView.pageLine(for: paged, source: .favorites, style: .inline) == nil)
+    }
+
+    /// iOS 26 (#1740): the large title counts as gone once more than half of it is under the bar, whatever its height.
+    @Test func theLargeTitleIsGoneOnceHalfOfItIsUnderTheBar() {
+        let top = LargeTitleScrollTracking.titleTop
+        for height in [CGFloat(40), 90] {
+            #expect(LargeTitleScrollTracking.showsTitle(scrolled: -80, height: height), "pulled down")
+            #expect(LargeTitleScrollTracking.showsTitle(scrolled: top + height / 2 - 1, height: height))
+            #expect(!LargeTitleScrollTracking.showsTitle(scrolled: top + height / 2 + 1, height: height))
+        }
+        #expect(LargeTitleScrollTracking.showsTitle(scrolled: 500, height: nil), "not laid out yet: as at landing")
     }
 }

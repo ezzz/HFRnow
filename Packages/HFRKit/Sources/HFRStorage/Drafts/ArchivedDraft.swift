@@ -9,6 +9,10 @@ public enum ArchivedDraftSource: String, Sendable, Hashable, Codable {
     case quickReply
     /// Started from a quote ("Citation").
     case quote
+    /// Started from the forum's own answer form ("Répondre forum").
+    case forumReply
+    /// The draft on screen when a message was edited ("Brouillon archivé").
+    case archived
 }
 
 /// A reply set aside in a topic, to pick up again later (LOT-101).

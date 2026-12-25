@@ -31,9 +31,9 @@ struct ModeratorAlertReaderTests {
         reader.install(MessageActionRegistry([alerts.handler]))
         await reader.onAppear()
 
-        // The message is collapsed, and its menu button is inside the disclosure the user opens.
+        // The message is folded, and its menu button is in the part the user opens.
         let html = try #require(reader.document?.html)
-        let disclosure = try #require(html.components(separatedBy: "<details class=\"blocked-post\">").last)
+        let disclosure = try #require(html.components(separatedBy: "data-blocked=\"open\"").last)
         #expect(disclosure.contains("class=\"menu-button\" data-menu=\"message\" data-post=\"2666649\""))
 
         reader.requestMenu(post: 2666649, source: .message, token: try #require(reader.document?.token))

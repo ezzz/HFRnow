@@ -26,14 +26,15 @@ concurrency:
 
 jobs:
   compile:
-    name: Compile check (iOS 27 simulator, build-for-testing)
+    name: Compile check (iOS simulator, build-for-testing)
     # Draft only: a ready PR already gets the full app job. The label is re-read from the event payload.
     if: >-
       ${{ github.event.pull_request.draft
       && contains(github.event.pull_request.labels.*.name, 'compile-check')
       && (github.event.action != 'labeled' || github.event.label.name == 'compile-check') }}
-    runs-on: xcode-27
-    timeout-minutes: 30
+    # The standard Intel macOS 26 image (Xcode 26.6), like the PR app checks (#1740, #1932).
+    runs-on: macos-26-intel
+    timeout-minutes: 75  # 9 to 25 minutes usually; a slow Intel machine was cut at 30 (job 159599553308, #1932)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

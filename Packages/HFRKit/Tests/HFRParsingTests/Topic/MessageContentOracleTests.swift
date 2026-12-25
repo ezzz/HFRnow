@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import SwiftSoup
@@ -78,7 +75,7 @@ struct MessageContentOracleTests {
     }
 
     /// With `display_sig=yes` legacy keeps HFR's `span.signature`; the normalizer returns it whatever the setting, and the
-    /// app decides whether to show it. Images and videos off are app policies (LOT-108), not compared here.
+    /// app decides whether to show it. Images and videos off are app policies, not compared here.
     @Test("Signatures equal legacy's with display_sig=yes, and none is kept with display_sig=no", arguments: settingsCases)
     func signaturesFollowTheSettingsOracle(caseID: String) throws {
         let map = try TopicOracle.loadMap(folder: "LOT-003-settings")

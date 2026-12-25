@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A quote block found in a message.
 public struct MessageQuote: Sendable, Hashable, Codable {
     /// Quoted author; nil for anonymous quotes.

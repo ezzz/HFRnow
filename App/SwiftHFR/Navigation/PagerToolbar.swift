@@ -1,10 +1,10 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/MainWindow.swift (ForumTopicsPaginationBar, `:926-981`) and of the pager of HFRswift/Swift/ForumSearchView.swift
-// (`:395-432`) @ 2440d79. Differences: legacy drew its own glass capsule; the iPad sidebar root uses the system bottom bar, the tab bar
-// root (every iPhone, compact iPad) a glass strip inset above the tab bar (#565); GAP-221 (LOT-185).
-/// The page controls of a list: system bottom-bar items under the iPad sidebar root (Liquid Glass), a glass strip above the tab bar
-/// under the tab bar root (`PagerPlacement`), instead of a hand-built strip with an opaque fill.
+// Port of HFRswift/Swift/MainWindow.swift (ForumTopicsPaginationBar, `:1013-1065`) and of the pager of HFRswift/Swift/ForumSearchView.swift
+// (`:395-432`) @ 87fe0d1c: legacy's glass button row, first, previous, « n / m », next, last (#1953). Differences: the row is a bar
+// inset at the bottom of the list, shown once the list is scrolled to its end (#898); its buttons keep the 44 pt hit region of the
+// HIG (#1155); where the full row does not fit (Slide Over, accessibility sizes) first and last go.
+/// The page controls of a list: legacy's glass button row at the bottom of the list.
 struct PagerToolbar {
     /// The first / previous / next / last page actions; a nil action hides its button. A list whose last page is only a lower bound
     /// disables "last" (#980).
@@ -17,16 +17,15 @@ struct PagerToolbar {
     let previous: Step
     let next: Step
     let last: Step?
-    /// "Page N", « page x / y » with its menu, or a spinner while a page loads.
+    /// « n / m » with its page picker, or a spinner while a page loads.
     let status: Status
-    /// Goes to a page chosen in the « page x / y » menu (`Status.pageOf`); nil leaves that pill a plain label.
+    /// Goes to the page chosen in the page picker (`Status.pageOf`); nil leaves « n / m » a plain label.
     var jump: (@MainActor (PagerJump) -> Void)?
-    /// A page is loading: the `.pageOf` pill shows a spinner and keeps its place, so the bar does not change shape on each move.
+    /// A page is loading: « n / m » shows a spinner and keeps its place, so the row does not change shape on each move.
     var isLoading = false
 
     enum Status {
-        case page(Int)
-        /// « page x / y » in its own glass pill, left of the ‹ › pills; a tap opens `PagerPageMenu` when `jump` is set (#968, #980).
+        /// « n / m » between the arrows; a tap opens the page picker sheet when `jump` is set (legacy `onPagePicker`, #968, #980).
         case pageOf(Int, Int, isExact: Bool = true)
         case loading
     }
@@ -42,82 +41,40 @@ struct PagerToolbar {
         return actions
     }
 
-    /// The system bottom-bar items, for the iPad sidebar root (no tab bar, nothing to overlap).
-    @MainActor @ToolbarContentBuilder
-    var toolbarContent: some ToolbarContent {
-        // « page x / y »: the pill on the left, then ‹ and › (first and last are in its menu); any other status keeps the
-        // classic order. Same five items either way, so the content varies, never the structure.
-        let isMenu = usesPageMenu
-        ToolbarItemGroup(placement: .bottomBar) {
-            if isMenu {
-                statusView(in: .bottomBar)
-            } else {
-                Button("Première page", systemImage: "backward.end", action: first.action).disabled(!first.enabled)
-                Button("Page précédente", systemImage: "chevron.left", action: previous.action).disabled(!previous.enabled)
-            }
-        }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            if isMenu {
-                Button("Page précédente", systemImage: "chevron.left", action: previous.action).disabled(!previous.enabled)
-            } else {
-                statusView(in: .bottomBar)
-            }
-        }
-        ToolbarSpacer(isMenu ? .fixed : .flexible, placement: .bottomBar)
-        ToolbarItemGroup(placement: .bottomBar) {
-            Button("Page suivante", systemImage: "chevron.right", action: next.action).disabled(!next.enabled)
-            if let last, !isMenu {
-                Button("Dernière page", systemImage: "forward.end", action: last.action).disabled(!last.enabled)
-            }
-        }
-    }
-
-    /// Whether the « page x / y » pill draws its own glass capsule in `placement`: the system bottom bar's item group already draws
-    /// one behind it (a second would nest), the strip above the tab bar has none (#1155). Both placements read this.
-    static func pillDrawsGlass(in placement: PagerPlacement) -> Bool { placement == .inset }
-
-    private var usesPageMenu: Bool {
-        if case .pageOf = status { true } else { false }
-    }
-
     @MainActor @ViewBuilder
-    private func statusView(in placement: PagerPlacement) -> some View {
+    private var statusView: some View {
         switch status {
-        case .page(let number): Text("Page \(number)").monospacedDigit()
         case .pageOf(let number, let total, let isExact):
-            PagerPageMenuPill(
-                current: number, total: total, isExact: isExact, isLoading: isLoading, onJump: jump,
-                drawsGlass: Self.pillDrawsGlass(in: placement)
-            )
+            PagerPageButton(current: number, total: total, isExact: isExact, isLoading: isLoading, onJump: jump)
         case .loading: ProgressView().accessibilityLabel("Chargement")
         }
     }
 
-    /// The same controls as a strip, for the layouts with a tab bar. The full row (first/last included) falls back to previous,
-    /// status, next when it does not fit (Slide Over, accessibility sizes).
+    /// Legacy's row (`MainWindow.swift:1036-1065` @ 87fe0d1c): glass buttons on a glass surface. The full row (first/last included)
+    /// falls back to previous, status, next when it does not fit (Slide Over, accessibility sizes).
     @MainActor fileprivate var strip: some View {
         ViewThatFits(in: .horizontal) {
-            stripRow(full: true)
-            stripRow(full: false)
+            row(full: true)
+            row(full: false)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.glass)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .rect(cornerRadius: 10))
+        .glassShadow(opacity: 0.16, radius: 10)
         .padding(.horizontal)
     }
 
-    @MainActor @ViewBuilder
-    private func stripRow(full: Bool) -> some View {
-        if usesPageMenu {
-            // The menu carries first and last: the pill on the left, then the two arrow pills.
-            HStack {
-                statusView(in: .inset)
-                Spacer()
-                stripArrow("Page précédente", "chevron.left", previous)
-                stripArrow("Page suivante", "chevron.right", next)
-            }
-        } else {
-            classicRow(full: full)
+    @MainActor private func row(full: Bool) -> some View {
+        HStack(spacing: 8) {
+            if full { stripArrow("Première page", "backward.end", first) }
+            stripArrow("Page précédente", "chevron.left", previous)
+            Spacer(minLength: 8)
+            statusView
+            Spacer(minLength: 8)
+            stripArrow("Page suivante", "chevron.right", next)
+            if full { stripArrow("Dernière page", "forward.end", last) }
         }
     }
 
@@ -135,38 +92,10 @@ struct PagerToolbar {
             .disabled(!step.enabled)
         }
     }
-
-    @MainActor private func classicRow(full: Bool) -> some View {
-        HStack {
-            if full { stripArrow("Première page", "backward.end", first) }
-            stripArrow("Page précédente", "chevron.left", previous)
-            Spacer()
-            statusView(in: .inset)
-            Spacer()
-            stripArrow("Page suivante", "chevron.right", next)
-            if full { stripArrow("Dernière page", "forward.end", last) }
-        }
-    }
-}
-
-/// Where a list's pager goes (#565): the system bottom bar of a list inside the iPhone tab bar's TabView lands in the floating
-/// tab bar's frame and cannot be used, so the root with a tab bar gets an inset above it. The size class does not tell the roots
-/// apart (a Plus or Pro Max iPhone in landscape is regular width WITH the tab bar): `RootNavigationView` says which root it built.
-///
-/// It reads the root, not `\.barsInSideColumn` (the reader's rule, `ReaderBottomBar.placement`), by the operator's decision
-/// (2026-12-08, #1549): on the iPhone Duo's inner screen in landscape the reader moves its controls to the side column while a list
-/// keeps its system bottom bar, and the controls stay where they are (that row of `BarsPlacementTableTests`).
-enum PagerPlacement: Equatable {
-    case bottomBar
-    case inset
-
-    init(rootHasTabBar: Bool) {
-        self = rootHasTabBar ? .inset : .bottomBar
-    }
 }
 
 private struct RootHasTabBarKey: EnvironmentKey {
-    /// A screen outside the two roots (a sheet, a preview) assumes the tab bar: a duplicated pager beats a hidden one.
+    /// A screen outside the two roots (a sheet, a preview) assumes the tab bar.
     static let defaultValue = true
 }
 
@@ -235,12 +164,11 @@ private struct ScrollEnd: Equatable {
 }
 
 private struct PagerBarModifier: ViewModifier {
-    @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Shown until the first geometry says otherwise (a list not measured yet is not scrolled away from anything).
     @State private var visibility = PagerVisibility.State()
-    /// The strip's measured height (tab root); the sidebar bottom bar is measured by the inset it adds (`PagerVisibility.step`).
+    /// The strip's measured height (`PagerVisibility.step`).
     @State private var stripHeight: CGFloat = 0
     let pager: PagerToolbar?
     let hidden: Bool
@@ -268,22 +196,13 @@ private struct PagerBarModifier: ViewModifier {
                 }
             }
             .modifier(PagerActions(pager: pager))
-        switch PagerPlacement(rootHasTabBar: rootHasTabBar) {
-        case .bottomBar:
-            tracked
-                .toolbar {
-                    if let pager { pager.toolbarContent }
-                }
-                .toolbar(shown ? .visible : .hidden, for: .bottomBar)
-        case .inset:
-            // Always attached, with empty content when there is nothing to show: attaching it only when a pager exists would change
-            // the identity of `content` (search focus, list scroll) each time the results or the focus change.
-            tracked.safeAreaBar(edge: .bottom) {
-                if let pager, !hidden, shown {
-                    pager.strip.padding(.vertical, 4)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+        // Always attached, with empty content when there is nothing to show: attaching it only when a pager exists would change
+        // the identity of `content` (search focus, list scroll) each time the results or the focus change.
+        tracked.safeAreaBar(edge: .bottom) {
+            if let pager, !hidden, shown {
+                pager.strip.padding(.vertical, 4)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
     }
@@ -304,7 +223,7 @@ private struct PagerActions: ViewModifier {
 }
 
 extension View {
-    /// Shows `pager` (nil hides it) in the placement that fits the root; see `PagerPlacement`. `hidden` hides the strip
+    /// Shows `pager` (nil hides it) at the bottom of the list. `hidden` hides the strip
     /// (a focused text field: the inset would float over the form above the keyboard). The bar shows only when the list is
     /// scrolled to its end (#898, `PagerVisibility`).
     func pagerBar(_ pager: PagerToolbar?, hidden: Bool = false) -> some View {

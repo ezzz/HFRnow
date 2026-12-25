@@ -6,7 +6,8 @@ import Testing
 @MainActor
 struct TopicRowCuesTests {
     private func topic(
-        flag: TopicFlag? = nil, flagPath: String? = nil, current: Int? = nil, pages: Int = 1, poll: Bool = false
+        flag: TopicFlag? = nil, flagPath: String? = nil, current: Int? = nil, pages: Int = 1, poll: Bool = false,
+        read: TopicReadState = .unread
     ) -> TopicSummary {
         TopicSummary(
             topicID: TopicID(category: .privateMessages, topic: 3_207_033),
@@ -16,6 +17,7 @@ struct TopicRowCuesTests {
             flag: flag,
             flagPath: flagPath ?? (flag == nil ? nil : "/user/delflag.php?topic=1"),
             currentPage: current,
+            readState: read,
             isPoll: poll
         )
     }
@@ -49,6 +51,21 @@ struct TopicRowCuesTests {
         #expect(TopicRowCues.pageFooter(topic(flagPath: "/user/delflag.php?topic=1", current: 2, pages: 5)) == "⚑ 2 / 5")
         #expect(TopicRowCues.pageFooter(topic(flag: .blue, current: 0, pages: 5)) == nil)
         #expect(TopicRowCues.pageFooter(topic(flag: .blue, current: 9, pages: 5)) == nil)
+        #expect(TopicRowCues.pageFooter(topic(flag: .blue, current: 2, pages: 5), showsFlag: false) == nil)
+    }
+
+    @Test("A topic read to its end shows ⚑ max / max in a category list, flag or not (`MainWindow.swift:468-470` @ 87fe0d1c, #2053)")
+    func readFooter() {
+        #expect(TopicRowCues.pageFooter(topic(pages: 237, read: .read)) == "⚑ 237 / 237")
+        #expect(TopicRowCues.pageFooter(topic(flag: .blue, current: 12, pages: 237, read: .read)) == "⚑ 237 / 237")
+        #expect(TopicRowCues.pageFooter(topic(pages: 3, poll: true, read: .read), showsFlag: false) == "⚑ \u{2263} 3 / 3")
+        #expect(TopicRowCues.spokenPageFooter(topic(pages: 237, read: .read)) == "Page 237 sur 237")
+    }
+
+    @Test("A favourite without a flag link shows the page its row opens at (`Favorites.swift:1102-1109`, `Favorite.m:163-199`, #2053)")
+    func favouriteFooter() {
+        #expect(TopicRowCues.pageFooter(topic(current: 5, pages: 5, read: .unknown)) == "⚑ 5 / 5")
+        #expect(TopicRowCues.pageFooter(topic(pages: 5, read: .unknown)) == nil)
     }
 
     @Test("Accent per flag; the super favourite wins; the selected row keeps it (#1073)")
@@ -70,12 +87,10 @@ struct TopicRowCuesTests {
 
     @Test("A narrow row inset keeps the 4 pt gap to the block edge, and the vertical reach never passes the cell (#803, #804)")
     func pillGapSurvivesNarrowInsets() {
-        // #804's compact insets (7 side, 3 vertical), read from the density so a change there shows here.
-        let compact = ListDensity.compact.rowInsets
-        #expect(compact.leading == 7)
-        let edge = RowTint.overflow(isSuperFavorite: true, insets: compact)
+        let narrow = EdgeInsets(top: 3, leading: 7, bottom: 3, trailing: 7)
+        let edge = RowTint.overflow(isSuperFavorite: true, insets: narrow)
         #expect(edge == EdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 3))
-        #expect(compact.leading - edge.leading == RowTint.edgeGap)
+        #expect(narrow.leading - edge.leading == RowTint.edgeGap)
         #expect(RowTint.overflow(isSuperFavorite: false, insets: EdgeInsets()) == EdgeInsets())
     }
 

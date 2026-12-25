@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The top bar of a topic list (#1206): no refresh button (a pull refreshes), « Afficher les catégories » (#1834) on Favoris only.
+/// The top bar of a topic list: legacy's « Actualiser » (#1309, beside the pull), « Afficher les catégories » on Favoris only (#1834).
 @MainActor
 @Suite(.serialized)
 struct TopicListToolbarTests {
@@ -54,8 +54,9 @@ struct TopicListToolbarTests {
         return found
     }
 
-    /// A category list: the account button (leading) tells the bar is installed; nothing trails. Today the refresh button does.
-    @Test func aCategoryListHasNoRefreshButtonInItsBar() async throws {
+    /// A category list: the account button (leading) tells the bar is installed; « + » (greyed: no account to
+    /// post a topic, `MainWindow.swift:836-842` @ 87fe0d1c, #2036) and « Actualiser » trail.
+    @Test func aCategoryListHasTheNewTopicAndTheRefreshButtonsInItsBar() async throws {
         let navigation = NavigationModel(dataSource: FakeDataSource())
         let model = navigation.topicList(for: .forum(.forum(13), title: "Matériel"))
         let view = NavigationStack {
@@ -66,18 +67,18 @@ struct TopicListToolbarTests {
         let found = try await bar(of: view, ready: { $0.leading > 0 })
         print("TopicListToolbarTests category: \(found.diagnostics)")
         #expect(found.leading > 0, "the bar was never installed: \(found.diagnostics)")
-        #expect(found.trailing == 0, "a category list shows no trailing button without an account to post: \(found.diagnostics)")
+        #expect(found.trailing == 2, "« + » and « Actualiser » trail on a category list, account or not: \(found.diagnostics)")
     }
 
-    /// Favoris: the « show all categories » button (#1834) is the only trailing item (positive control: the bar did install its trailing
-    /// group). Its tap is `FavoritesOptionsModelTests`' toggle; the tap on the real bar is a device check (#893).
-    @Test func favorisHasOnlyTheAllCategoriesButtonInItsTrailingGroup() async throws {
+    /// Favoris: the « show all categories » button (#1834) and « Actualiser » are the trailing items (positive control: the bar did
+    /// install its trailing group). Its tap is `FavoritesOptionsModelTests`' toggle; the tap on the real bar is a device check (#893).
+    @Test func favorisHasTheAllCategoriesAndTheRefreshButtonsInItsTrailingGroup() async throws {
         let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
         let navigation = NavigationModel(dataSource: FakeDataSource(), startupSource: .favorites, favorites: options)
         let model = navigation.topicList(for: .favorites)
         let view = NavigationStack { TopicListView(model: model, selection: .constant(nil)) }
         let found = try await bar(of: view, ready: { $0.trailing > 0 })
         print("TopicListToolbarTests favoris: \(found.diagnostics)")
-        #expect(found.trailing == 1, "only the all-categories button trails on Favoris: \(found.diagnostics)")
+        #expect(found.trailing == 2, "the all-categories and refresh buttons trail on Favoris: \(found.diagnostics)")
     }
 }

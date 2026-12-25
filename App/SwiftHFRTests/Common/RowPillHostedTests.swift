@@ -106,7 +106,7 @@ struct RowPillHostedTests {
     @Test("Regular rows: the pill is 4 pt short of the block edge, the block's own colour shows through")
     func pillIsInsetInsideTheBlock() async throws { try await checkGap(density: .regular, dark: false) }
 
-    @Test("Compact rows (#804, inset 7): the 4 pt gap remains")
+    @Test("Compact Favoris rows: the 4 pt gap remains")
     func pillIsInsetInCompactRows() async throws { try await checkGap(density: .compact, dark: false) }
 
     @Test("Dark: the gap keeps the block's colour, no base colour under the pill (#647's device check stays in the PR)")

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// The catalogue smileys to suggest for an emoji (LOT-096, FEAT-012 proposed by Bybifok).

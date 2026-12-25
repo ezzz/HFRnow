@@ -75,8 +75,8 @@ struct UserProfileSourceTests {
     @Test func theTwoStatesSayWhatToDo() {
         #expect(ListLoadError.profileLoginRequired != ListLoadError.profileAccessDenied)
         #expect(ListLoadError.profileLoginRequired.title == "Connexion requise")
-        #expect(ListLoadError.profileLoginRequired.detail.contains("Connecte-toi"))
-        #expect(ListLoadError.profileAccessDenied.detail.contains("reconnecte-toi"))
+        #expect(ListLoadError.profileLoginRequired.detail.contains("Connectez-vous"))
+        #expect(ListLoadError.profileAccessDenied.detail.contains("ajoutez de nouveau votre compte"))
     }
 
     /// A page served at another URL (a redirect no capture shows) is not read as a profile, even when it parses as one.

@@ -1,5 +1,8 @@
 # LOT-071 — Third-party services: inventory, data sent, notices, configuration
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** The first-use notice N1 before the first image upload and the
+> first GIF search is gone: legacy has none. What is sent, and to whom, does not change.
+
 - **Module:** docs
 - **Difficulty / model:** easy · Opus → Fable (author → reviewer)
 - **Issue:** [#95](https://github.com/ezzz/HFRnow/issues/95); old [francoisgn/ios-app_SwiftHFR#91](https://github.com/francoisgn/ios-app_SwiftHFR/issues/91) (frozen history)
@@ -50,7 +53,7 @@ Owner = who runs the host; none of them is this project or HFR.
 |---|---|---|---|---|---|---|---|
 | T1 | AQ RSS feed (badge "new since") | `aq.super-h.fr` | automatic, at launch | nothing else | community operator of `super-h.fr` | LOT-028 (parser), LOT-055 (client), FEAT-001 | kept as legacy: fetched at launch (D-071-3) |
 | T2 | AQ per-topic check | `aq.super-h.fr` | user opens the AQ action | topic id (says which topic the user reads) | same | LOT-055 | kept (Q-4, D-071-3) |
-| T3 | AQ create | `aq.super-h.fr` | user confirms an AQ | pseudo (lower case), topic id and title, post id and permalink, post author, free-text title, comment `post de <author>`, and a client name (`from=SwiftHFR`, decided on #573); unauthenticated, so anyone can post as anyone. The server stores a keyed hash of the IP address whose key is published, so an IPv4 address can be recovered, and tries to e-mail its operator after each insert attempt, even one that creates no AQ (`-1`, `-4`), and on each blacklisted or banned attempt (HFR-PROTOCOL §8, server source) | same | LOT-055 | kept, notice before the first creation (Q-4, D-071-3) |
+| T3 | AQ create | `aq.super-h.fr` | user confirms an AQ | pseudo (lower case), topic id and title, post id and permalink, post author, free-text title, comment `post de <author>`, and a client name (`from=SwiftHFR`, decided on #573); unauthenticated, so anyone can post as anyone. The server stores a keyed hash of the IP address whose key is published, so an IPv4 address can be recovered, and tries to e-mail its operator after each insert attempt, even one that creates no AQ (`-1`, `-4`), and on each blacklisted or banned attempt (HFR-PROTOCOL §8, server source) | same | LOT-055 | kept; the notice before the first creation (Q-4, D-071-3) was removed by #1946, as in legacy |
 | T4 | Image rehost (Chevereto) | `img3.super-h.fr` | user uploads an image in the composer | the image (re-encoded JPEG, downscaled to the user setting), the API key in the query; no cookie. The uploaded image becomes public; no delete API is evidenced (HFR-PROTOCOL §7b B12). Whether the re-encode strips EXIF/GPS is unverified (audit D §10 Q9) | community operator of `super-h.fr` (also owns the key, ADR 0007) | LOT-056 | kept, notice N1 |
 | T5 | GIF search (Giphy) | Giphy API and CDN | user opens the GIF picker | search terms only (REST API, no SDK: the closed SDK of legacy may have sent more, not audited). The chosen GIF URL is posted, so every reader then loads it from Giphy's CDN (T6) | Giphy | LOT-098 (client), LOT-155 (picker) | kept: REST API, no SDK, notice N1, search terms only |
 | T6 | Images in messages and signatures | any host a poster chose | displaying a page | an image request per URL; `Referer` and cookies depend on who fetches (see rules R3, R4) | the host's operator, unknown | LOT-034 (lists `MessageImage`), LOT-045 (cookie-less client), LOT-056 (host table), LOT-083 (loading) | **decided**: D-071-1 |
@@ -70,7 +73,7 @@ Not third-party services of the app:
   pages) and a tracking pixel (`tracking.groupe-ldlc.com`, 65 pages). SwiftHFR never renders the chrome: parsers read the page and fetch nothing, the reader renders only the
   normalized `MessageContent` without remote scripts (LOT-034, LOT-083). Legacy did the same.
 - **`marc@hardware.fr`** (Q-10): an HFR address used through the system mail composer, so the user sends the mail. It is a public contact address, not a key:
-  committed as configuration in `Shared.xcconfig` (Q-10, operator, 2026-11-10, #751).
+  committed as configuration in `Shared.xcconfig` (Q-10, operator, 2026-11-10, #751). The « Supprimer mon compte » mail uses the same address, as legacy, through its own setting (#1726).
 - **Apple**: App Store crash reports and analytics are the device owner's choice in iOS settings; the app links no SDK for them.
 
 ## Rules for SwiftHFR
@@ -104,7 +107,9 @@ implementing a row of the inventory applies them and tests them.
 ### First-use notices
 
 Q-4 and D-071-3 decided the AQ case: a notice before the first AQ creation. N1 to N3 extend it and are **proposed**, applied by
-LOT-055, LOT-056 and the GIF lots (LOT-098, LOT-155) unless the operator objects.
+LOT-055, LOT-056 and the GIF lots (LOT-098, LOT-155) unless the operator objects. *Amended by #1946 (parity reset, #1911): the AQ
+notice is gone; « AQ » asks the title with no notice first, as legacy does, and an `aq_notice_accepted` value already stored is never
+read. N1 still applies to T4 and T5.*
 
 - **N1 — Before the first request** that sends user data (T3, T4, T5), a notice says: the host and who runs it (not HFR, not this app),
   what is sent (the "Data sent" cell above, in plain words), that the result is public when it is (AQ, uploaded images), and that the
@@ -141,8 +146,7 @@ What C means, for LOT-083 (which applies it):
    `0300.0250.1.1`, `192.168.1`), unless it is a canonical dotted-quad of four decimal labels outside those ranges, because Foundation's
    `URL.host()` returns such text unchanged and the system resolver (`inet_aton`) reads it as an address; names without a dot (this is
    what catches a single-number host such as `3232235777`) and `.local` names; and `*.hardware.fr` URLs that are not an image path (the
-   `forum-images.hardware.fr` smiley and avatar paths are images). The image shows as a link, which the user may still open in the browser
-   (T8). The block happens before any request, in the reader, not in the parser.
+   `forum-images.hardware.fr` smiley and avatar paths are images). Legacy's picture of a failed image shows in its place (#2030). The block happens before any request, in the reader, not in the parser.
 2. **Third-party images** (*amended by #902 and #1898: they always load*) load on tap, unless the image-loading setting (`display_images`, `ImageDisplayMode`) allows
    automatic loading (`always`, or `wifiOnly` on Wi-Fi). Legacy's "never" mode becomes the tap-to-load placeholder. The setting
    defaults to `always`, legacy's forced value, and no screen changes it.
@@ -166,14 +170,19 @@ included, since #1564 below), shows a card under the text: the thumbnail `https:
 when the thumbnail is refused (images on tap, or on Wi-Fi without it), fails or times out
 (`RequestTimeout.standard`, as every reader image, #683). The thumbnail is an ordinary image of the page: policy C, the cookie-less client, no
 `Referer`, a 15 MB cap, one hop at a time. A tap on the card or the link opens the video as a universal link only (the YouTube app),
-else through the ordinary link route, the browser Réglages chooses, in-app or default (#1564), never the player sheet; the long press stays the #596 menu. **Amendment (operator, 2026-11-30, #1564): one rule for YouTube.** LOT-108's player is gone for YouTube: a link LOT-035 would turn into a player (a `youtube.com/watch?v=` or `youtu.be` link alone in a top-level paragraph) gets the same card as any plain YouTube link, with no placeholder and no pill, whatever « Vidéos » says in « Intégrée »; the tap rule above applies to it. With « Vidéos: Lien » (no card, a plain link) a tap on a YouTube video link still tries the YouTube app first, then the browser Réglages chooses: `route(link:)` sends a link `YouTubeLinkDetector` recognises through the same decision as the card, wherever the link is (a quote, around a picture, including a loaded picture after the #912 confirmation). `YouTubeLinkDetector` accepts `gaming.youtube.com` like LOT-035, but not every `youtube.com/<path>?v=` that LOT-035 embeds (`/results?v=` and the like are no video): such a link has no card and its tap goes to the browser without the app. Vimeo and Streamable keep their LOT-108 placeholder and player. The reader drops a YouTube embed from the placeholders (`TopicHTMLBuilder.videos`) and refuses it as a player (`TopicReaderModel.video`). A Shorts link or an upper-case host gets the card as before. The link text counts as the address when it is the
+else through the ordinary link route, the browser Réglages chooses, in-app or default (#1564), never the player sheet; the long press stays the #596 menu. **Amendment (operator, 2026-11-30, #1564): one rule for YouTube.** LOT-108's player is gone for YouTube: a link LOT-035 would turn into a player (a `youtube.com/watch?v=` or `youtu.be` link alone in a top-level paragraph) gets the same card as any plain YouTube link, with no placeholder and no pill, whatever « Vidéos » says in « Intégrée »; the tap rule above applies to it. With « Vidéos: Lien » (no card, a plain link) a tap on a YouTube video link still tries the YouTube app first, then the browser Réglages chooses: `route(link:)` sends a link `YouTubeLinkDetector` recognises through the same decision as the card, wherever the link is (a quote, around a picture, including a loaded picture, opened with no confirmation since #1945). `YouTubeLinkDetector` accepts `gaming.youtube.com` like LOT-035, but not every `youtube.com/<path>?v=` that LOT-035 embeds (`/results?v=` and the like are no video): such a link has no card and its tap goes to the browser without the app. Vimeo and Streamable keep their LOT-108 placeholder and player. The reader drops a YouTube embed from the placeholders (`TopicHTMLBuilder.videos`) and refuses it as a player (`TopicReaderModel.video`). A Shorts link or an upper-case host gets the card as before. The link text counts as the address when it is the
 address or HFR's shortened form `<start> [...] <last 10 characters>` (captures `R20`, `R21`, `R27`); the id is ASCII, and a link with a port is no video. The page tells
 the app only the card's address; the app re-parses it (`YouTubeLinkDetector.video(for:)`) and opens it over `https`, start time kept.
+
+**Amendment (#1941, parity reset #1911): no card, no player.** The thumbnail cards (T9), the player placeholder and `VideoPlayerSheet`
+(T7, the R3 exception above) are removed: legacy shows a video link as a plain link. What stays of #1564 is the tap on a YouTube video
+link: the YouTube app first (universal link only), else the browser Réglages chooses.
 
 ## Decision D-071-3 — AQ requests
 
 **Decided by the operator (francoisgn), 2026-10-27:** keep the legacy behaviour. The AQ badge (RSS feed) is fetched at launch as legacy
-does, and the per-topic check runs on the AQ action; the first-use notice of Q-4 is shown before the first AQ creation.
+does, and the per-topic check runs on the AQ action; the first-use notice of Q-4 is shown before the first AQ creation
+(*that notice was removed by #1946: see First-use notices*).
 
 Options considered: (a) legacy behaviour with the notice before the first creation: **chosen**; (b) no contact with `aq.super-h.fr`,
 badge included, before the notice is accepted (proposed by this lot as N3 in the first draft): not adopted.
@@ -203,7 +212,7 @@ No new fixture. Facts come from the legacy code above and from the topic capture
 
 ## Intentional differences from legacy
 
-- AQ: a notice before the first creation (legacy: none); badge and check unchanged (D-071-3).
+- AQ: badge and check unchanged (D-071-3); no notice before the first creation since #1946, as in legacy.
 - No forum cookie on any image or third-party request (legacy viewer used the shared jar).
 - Images: D-071-1 replaces automatic loading of every host; video players load on tap (D-071-2).
 - Third-party keys and base URLs out of source (ADR 0007).

@@ -16,6 +16,8 @@ final class ScriptedQuoter: QuoteOpening {
         var selected: [Int] = []
         var quote: Result<String, QuoteError> = .success("")
         var selection: Result<String, QuoteError> = .success("")
+        var answer: Result<String, QuoteError> = .success("")
+        var answerLinks: [URL] = []
         var quoteLinks: [URL?] = []
         var servedPages: [URL?] = []
         var selectionLinks: [URL] = []
@@ -38,6 +40,11 @@ final class ScriptedQuoter: QuoteOpening {
     func scriptQuote(_ result: Result<String, QuoteError>) { state.withLock { $0.quote = result } }
     /// Scripts the answer of `selectionQuote` (its text; the release names the selection as it is at the call).
     func scriptSelection(_ result: Result<String, QuoteError>) { state.withLock { $0.selection = result } }
+
+    /// Scripts what the answer form holds without a selection (`answerPrefill`).
+    func scriptAnswer(_ result: Result<String, QuoteError>) { state.withLock { $0.answer = result } }
+    /// Answer links `answerPrefill` was asked for, in order.
+    var answerLinks: [URL] { state.withLock { $0.answerLinks } }
 
     /// Quote links `quote` was asked for, in order.
     var quoteLinks: [URL?] { state.withLock { $0.quoteLinks } }
@@ -81,7 +88,18 @@ final class ScriptedQuoter: QuoteOpening {
             return (state.selection, state.selected)
         }
         await gate?.wait()
-        return ReplyQuote(text: try answer.text.get(), release: QuoteRelease(token: token, numbers: answer.numbers))
+        return ReplyQuote(
+            text: try answer.text.get(), source: .forumReply, release: QuoteRelease(token: token, numbers: answer.numbers)
+        )
+    }
+
+    func answerPrefill(formURL: URL) async throws(QuoteError) -> String {
+        let answer = state.withLock { state in
+            state.answerLinks.append(formURL)
+            return state.answer
+        }
+        await gate?.wait()
+        return try answer.get()
     }
 
     func release(_ release: QuoteRelease, postedText: String) async {

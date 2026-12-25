@@ -26,6 +26,24 @@ struct StaticPageTests {
         }
     }
 
+    /// #2036: legacy's credits CSS in both themes (`Common.swift:632-649` @ 87fe0d1c), the dark greys at the brightness slider.
+    @Test func thePagesTakeTheThemesColours() {
+        var dimmed = ThemeAppearance.standard
+        dimmed.darkBrightness = 0.5
+        for page in StaticPage.allCases {
+            let html = page.html()
+            #expect(html.contains("--dark-page: rgb(30, 31, 33); --dark-heading: rgb(36, 37, 41);"))
+            #expect(html.contains("@media (prefers-color-scheme: dark)"))
+            for colour in ["#efeff4", "rgb(109, 109, 114)", "rgb(146, 147, 151)", "rgb(42, 153, 250)"] {
+                #expect(html.contains(colour), "\(page.title): \(colour)")
+            }
+            #expect(page.html(appearance: dimmed) != html)
+            var accent = ThemeAppearance.standard
+            accent.dayAccent = ThemeAppearance.dayTint(hue: 0.5)
+            #expect(page.html(appearance: accent) == html, "the page reloads for a colour it does not show")
+        }
+    }
+
     @Test func aPageHoldsNoScript() {
         for page in StaticPage.allCases {
             #expect(!page.html().lowercased().contains("<script"))

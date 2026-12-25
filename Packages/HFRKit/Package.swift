@@ -1,7 +1,4 @@
 // swift-tools-version: 6.2
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import PackageDescription
 
 // HFRKit is the UI-free engine of SwiftHFR: models, HTML parsing, networking, storage.

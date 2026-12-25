@@ -1,84 +1,33 @@
 import HFRClient
 import HFRNetwork
 
-/// User-facing texts of the moderator alert (French, LOT-135). Each says whether anything was sent; HFR's own sentence is
-/// shown when it gave one. Never the reason, a token or a cookie.
+/// What « Alerte impossible » says (LOT-135): legacy's sentences, for the form as for the send (`ReplyPostingError`,
+/// `ReplyService.swift:21-46`; `submitAlert` and `openModerationAlertComposer`, `MessagesView.swift:4603-4607, 7512-7516` @ 87fe0d1c,
+/// #2033). HFR's own sentence is shown when it refused. Never the reason, a token or a cookie.
 enum ModeratorAlertMessages {
-    /// The alert page could not be used: nothing was sent.
-    static func prepare(_ error: ModeratorAlertError) -> String {
+    static func failure(_ error: ModeratorAlertError) -> String {
         switch error {
-        case .formUnavailable(let message?):
-            message
-        case .formUnavailable(nil):
-            "Le forum ne propose pas d’alerter les modérateurs sur ce message. Rien n’a été envoyé."
-        case .network(let failure):
-            network(failure)
-        default:
-            closed(error)
-        }
-    }
-
-    /// What the sheet does after a failed send: keep the reason for another try (nothing was sent and the form still
-    /// holds), or close because the form is no longer usable or the alert may have left.
-    enum SubmitFailure: Equatable {
-        /// Nothing was sent; the sheet stays open with the reason.
-        case keep(String)
-        /// Nothing was sent, but this form cannot be sent any more.
-        case close(String)
-        /// The alert may have reached the moderators: never offered again.
-        case unconfirmed(String)
-    }
-
-    /// How the sheet reacts to `error` from a send.
-    static func submit(_ error: ModeratorAlertError) -> SubmitFailure {
-        switch error {
+        case .notLoggedIn, .sessionChanged:
+            "Session expirée. Merci de vous reconnecter."
+        case .invalidLink, .formUnavailable, .unsupportedForm:
+            "Impossible de charger le formulaire de réponse."
         case .emptyReason:
-            .keep("Décris le problème avant d’envoyer.")
+            "Le message est vide."
         case .unsupportedCharacters(let characters):
-            .keep(
-                "Le forum ne peut pas enregistrer ces caractères : \(characters.map(String.init).joined(separator: " ")). "
-                    + "Retire-les puis envoie."
-            )
-        case .rejected(let message):
-            .keep(message ?? "Le forum a refusé l’alerte : rien n’a été envoyé.")
-        case .network(let failure):
-            .keep(network(failure))
-        case .unconfirmed(let uncertainty):
-            .unconfirmed(unconfirmed(uncertainty))
-        case .notLoggedIn, .sessionChanged, .invalidLink, .formUnavailable, .unsupportedForm:
-            .close(closed(error))
+            ComposerMessages.unsupported(characters)
+        case .rejected(let message), .unconfirmed(.unrecognizedAnswer(let message)), .unconfirmed(.unexpectedConfirmation(let message)):
+            message.flatMap { $0.isEmpty ? nil : $0 } ?? "Le serveur a refusé le message."
+        case .network(let failure), .unconfirmed(.transport(let failure)):
+            network(failure)
         }
     }
 
-    /// The form is no longer usable: nothing was sent, and what to do.
-    private static func closed(_ error: ModeratorAlertError) -> String {
-        switch error {
-        case .notLoggedIn:
-            WriteFailureText.sessionExpired(then: "alerte à nouveau")
-        case .sessionChanged:
-            "Le compte connecté a changé depuis l’ouverture de l’alerte : rien n’a été envoyé. Alerte à nouveau."
-        case .invalidLink:
-            "Le lien d’alerte de ce message ne mène pas au forum : rien n’a été envoyé."
-        case .formUnavailable(let message?):
-            message
-        default:
-            "Le formulaire d’alerte du forum n’est pas pris en charge : rien n’a été envoyé. Actualise le sujet puis réessaie."
-        }
-    }
-
-    /// The alert may have left: say so, never offer to send it again.
-    private static func unconfirmed(_ uncertainty: PostingUncertainty) -> String {
-        let base = "Le forum n’a pas confirmé l’alerte : elle a peut-être été transmise aux modérateurs, "
-            + "elle n’est donc pas renvoyée."
-        switch uncertainty {
-        case .unrecognizedAnswer(let message?), .unexpectedConfirmation(let message?):
-            return base + " Réponse du forum : « \(message) »"
-        case .unrecognizedAnswer(nil), .unexpectedConfirmation(nil), .transport:
-            return base
-        }
-    }
-
+    /// Legacy reads the status itself and has one sentence for any other `URLError`.
     private static func network(_ error: NetworkError) -> String {
-        WriteFailureText.network(error, cancelled: "Alerte annulée")
+        switch error {
+        case .httpStatus(let code, _): "Erreur serveur (\(code))."
+        case .invalidResponse: "Réponse serveur invalide."
+        case .offline, .timedOut, .cancelled, .invalidRequest, .transport, .unscripted: "Alerte impossible."
+        }
     }
 }

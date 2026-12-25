@@ -15,15 +15,12 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case tap(url: String)
     /// The document reached DOMContentLoaded and its images were routed.
     case ready
-    /// The user tapped a YouTube thumbnail card or the plain link it belongs to (#1037): the link as the page holds it, a claim
-    /// the app checks again before opening it.
-    case videoLink(url: String)
-    /// The user tapped the placeholder of video `index` of message `post`.
-    case video(post: Int, index: Int)
+    /// The pictures of the ready document have all loaded or failed, or their limit passed (#2030).
+    case loaded
     /// The user tapped the menu button (`message`) or the author (`avatar`) of message `post`.
     /// `anchor` is the button's rectangle in the page's viewport (CSS points); nil when the page sent none or a bad one.
     case menu(post: Int, source: MessageMenuSource, anchor: CGRect?)
-    /// Scrolling paused with message `post` topmost (LOT-111: recorded as the reading position).
+    /// Scrolling paused with message `post` topmost (LOT-111; `WebKitResetWatch` reads it).
     case position(post: Int)
 
     /// The user chose "Citer extrait" (`bold` false) or "Citer gras" over `text`, selected inside message `post` (LOT-086). The
@@ -31,8 +28,8 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     case quote(post: Int, text: String, bold: Bool)
 
     /// The user tapped a posted picture: the `src` of the pictures the page shows (in order) and the tapped one's position
-    /// among them (LOT-109), and the `href` of the link around the tapped one, nil when it is in none (#912). The app re-checks
-    /// every entry and decides what the link means; the page's list and link are claims.
+    /// among them (LOT-109), and the `href` of the link around the tapped one when it is a small picture (#2052), nil otherwise.
+    /// The app re-checks every entry and decides what the link means; the page's list and link are claims.
     case image(urls: [String], index: Int, link: String? = nil)
 
     /// The user tapped a personal smiley (#1682): its `alt` and the `src` the page loaded it from. Both are claims; the app checks
@@ -46,6 +43,10 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// A touch started inside a block that scrolls sideways (`inside`) or outside any (legacy's `horizontalScrollTouch`,
     /// `MessagesView.swift:1102-1142` @ 87fe0d1c, #672), sent only on a change: the page swipe ignores a drag that began in one.
     case scroller(inside: Bool)
+
+    /// A text of the page is selected, or a long press just asked for the system menu (`active`), or neither any more (legacy's
+    /// `textInteractionState`, `MessagesView.swift:1050-1097` @ 87fe0d1c, #534), sent only on a change: no page swipe meanwhile.
+    case selecting(active: Bool)
 
     /// Why a body was rejected.
     enum Failure: Error, Equatable, Sendable {
@@ -94,13 +95,12 @@ enum ReaderBridgeMessage: Equatable, Sendable {
             return .tap(url: url)
         case "ready":
             return .ready
+        case "loaded":
+            return .loaded
         case "smiley":
             guard let code = object["code"] as? String, let src = object["src"] as? String,
                   code.utf8.count <= maximumSmileyCode, src.utf8.count <= maximumLinkLength else { throw .invalidPayload }
             return .smiley(code: code, src: src)
-        case "videolink":
-            guard let url = object["url"] as? String, url.utf8.count <= maximumLinkLength else { throw .invalidPayload }
-            return .videoLink(url: url)
         default:
             return try messageAboutAPost(ofType: type, in: object)
         }
@@ -109,8 +109,6 @@ enum ReaderBridgeMessage: Equatable, Sendable {
     /// The names whose payload starts with a message number.
     private static func messageAboutAPost(ofType type: String, in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
         switch type {
-        case "video":
-            return try video(in: object)
         case "menu":
             guard let post = positivePost(in: object), let name = object["source"] as? String,
                   let source = MessageMenuSource(rawValue: name) else { throw .invalidPayload }
@@ -127,7 +125,8 @@ enum ReaderBridgeMessage: Equatable, Sendable {
         }
     }
 
-    /// The names whose payload is one real boolean: the page's end on screen (#820) and a touch in a sideways block (#672).
+    /// The names whose payload is one real boolean: the page's end on screen (#820), a touch in a sideways block (#672) and a
+    /// text selection (#534).
     private static func flagMessage(ofType type: String, in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
         switch type {
         case "edge":
@@ -136,6 +135,9 @@ enum ReaderBridgeMessage: Equatable, Sendable {
         case "scroller":
             guard let inside = boolean(object["inside"]) else { throw .invalidPayload }
             return .scroller(inside: inside)
+        case "selecting":
+            guard let active = boolean(object["active"]) else { throw .invalidPayload }
+            return .selecting(active: active)
         default:
             throw .unknownType
         }
@@ -151,13 +153,6 @@ enum ReaderBridgeMessage: Equatable, Sendable {
               let height = number(object["height"]), width >= 0, height >= 0,
               [x, y, width, height].allSatisfy({ abs($0) <= maximumAnchorExtent }) else { return nil }
         return CGRect(x: x, y: y, width: width, height: height)
-    }
-
-    private static func video(in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
-        guard let post = positivePost(in: object), let index = integer(object["index"]), index >= 0 else {
-            throw .invalidPayload
-        }
-        return .video(post: post, index: index)
     }
 
     private static func quote(in object: [String: Any]) throws(Failure) -> ReaderBridgeMessage {
@@ -211,12 +206,12 @@ enum ReaderBridgeMessage: Equatable, Sendable {
 }
 
 extension ReaderBridgeMessage {
-    /// A tap that opens something, dropped under an open composer (#653): a menu, a video, the image viewer, or a quote of the
+    /// A tap that opens something, dropped under an open composer (#653): a menu, the image viewer, or a quote of the
     /// selection (the `tap` of a third-party placeholder answers with a consent and is handled on its own).
     var isTapAction: Bool {
         switch self {
-        case .menu, .video, .videoLink, .image, .quote, .smiley: true
-        case .images, .tap, .ready, .position, .edge, .scroller: false
+        case .menu, .image, .quote, .smiley: true
+        case .images, .tap, .ready, .loaded, .position, .edge, .scroller, .selecting: false
         }
     }
 }

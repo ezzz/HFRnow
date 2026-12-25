@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Reads JSON text into a `JSONValue`, every number kept as its exact text (LOT-073), for `MPStorageCodec`.
 ///
 /// RFC 8259, plus what Foundation's `JSONDecoder` also accepts, so a document it read still reads: a byte order mark

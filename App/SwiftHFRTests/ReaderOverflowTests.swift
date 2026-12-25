@@ -4,38 +4,31 @@ import HFRNetwork
 import Testing
 @testable import SwiftHFR
 
-/// #645: the reader's "…" overflow reads like legacy's (`MessagesView.swift:5589-5604` @ 87fe0d1c): Rechercher, then the
-/// offline save, the post filter, and the page items last.
+/// #645: the reader's "…" overflow reads like legacy's (`MessagesView.swift:5589-5604` @ 87fe0d1c): Rechercher, then
+/// Répondre, and the page items last; no post filter (#1940), no offline save (#1948).
 struct ReaderOverflowTests {
     @Test func theFullMenuEndsWithThePageItems() {
-        let all = ReaderOverflow.entries(search: true, offline: true, filter: true, pages: true)
-        #expect(all == [.search, .offline, .filter, .pages])
+        #expect(ReaderOverflow.entries(search: true, pages: true) == [.search, .pages])
     }
 
     @Test func absentEntriesLeaveTheOthersInOrder() {
-        #expect(ReaderOverflow.entries(search: false, offline: true, filter: true, pages: true) == [.offline, .filter, .pages])
-        #expect(ReaderOverflow.entries(search: true, offline: false, filter: false, pages: true) == [.search, .pages])
-        #expect(ReaderOverflow.entries(search: false, offline: false, filter: false, pages: false).isEmpty)
+        #expect(ReaderOverflow.entries(search: false, pages: true) == [.pages])
+        #expect(ReaderOverflow.entries(search: false, pages: false).isEmpty)
     }
 
     /// #1452: legacy's order, Rechercher then Répondre (`MessagesView.swift:5575-5600` @ 87fe0d1c).
     @Test func replyComesRightAfterSearch() {
-        let all = ReaderOverflow.entries(search: true, reply: true, offline: true, filter: true, pages: true)
-        #expect(all == [.search, .reply, .offline, .filter, .pages])
-        #expect(ReaderOverflow.entries(search: false, reply: true, offline: false, filter: false, pages: true) == [.reply, .pages])
+        #expect(ReaderOverflow.entries(search: true, reply: true, pages: true) == [.search, .reply, .pages])
+        #expect(ReaderOverflow.entries(search: false, reply: true, pages: true) == [.reply, .pages])
     }
 
-    /// #1452: the bottom bar keeps the button in every mode but « Pas d'icône », so the overflow adds none there.
-    @Test func replyIsInTheOverflowOnlyWithoutABarButton() {
-        func offered(_ behavior: ReplyButtonBehavior, composer: Bool = true, target: Bool = true, suspended: Bool = false) -> Bool {
-            ReaderOverflow.offersReply(behavior: behavior, hasComposer: composer, hasReplyTarget: target, suspended: suspended)
-        }
-        #expect(offered(.hidden))
-        #expect(!offered(.forum))
-        #expect(!offered(.quick))
-        #expect(!offered(.hidden, composer: false))
-        #expect(!offered(.hidden, target: false))
-        #expect(!offered(.hidden, suspended: true))
+    /// #2029: legacy's menu has it whenever the page has an answer form (`MessagesView.swift:5587-5600` @ 87fe0d1c), whatever
+    /// « Bouton + » says.
+    @Test func replyIsInTheOverflowWheneverThePageHasAnAnswerForm() {
+        #expect(ReaderOverflow.offersReply(hasComposer: true, hasReplyTarget: true, suspended: false))
+        #expect(!ReaderOverflow.offersReply(hasComposer: false, hasReplyTarget: true, suspended: false))
+        #expect(!ReaderOverflow.offersReply(hasComposer: true, hasReplyTarget: false, suspended: false))
+        #expect(!ReaderOverflow.offersReply(hasComposer: true, hasReplyTarget: true, suspended: true))
     }
 }
 
@@ -49,38 +42,25 @@ struct ReaderSearchLoggedOutTests {
         }
     }
 
-    private func offered(
-        topic: Bool = true, isPrivate: Bool = false, suspended: Bool = false, searcher: Bool = false, savedCopy: Bool = false
-    ) -> Bool {
-        ReaderSearchFlow.isOffered(
-            hasTopic: topic, isPrivate: isPrivate, suspended: suspended, hasSearcher: searcher, isSavedCopy: savedCopy)
+    private func offered(topic: Bool = true, suspended: Bool = false) -> Bool {
+        ReaderSearchFlow.isOffered(hasTopic: topic, suspended: suspended)
     }
 
     @Test func theEntryIsInTheMenuWithoutAnAccount() {
-        #expect(offered(searcher: false))
-        #expect(offered(searcher: true))
-        #expect(ReaderOverflow.entries(search: offered(), offline: false, filter: false, pages: true) == [.search, .pages])
+        #expect(offered())
+        #expect(ReaderOverflow.entries(search: offered(), pages: true) == [.search, .pages])
     }
 
-    @Test func theLiveAppsServicesAreNotASavedCopy() {
-        // Built as `AppEnvironment` does while offline saving is disabled (#822): `offline` nil, and still the live reader.
-        let services = ReaderServices(
-            imageFetcher: ReaderImageFetcher(transport: MockTransport(replies: [])),
-            settings: ReaderSettings(
-                autoLoadsThirdPartyImages: { false }, renderOptions: { ReaderRenderOptions() }, swipesPages: { false }
-            ),
-            profiles: FakeUserProfiles([]), offline: nil)
-        #expect(!services.isSavedCopy)
-        #expect(offered(searcher: false, savedCopy: services.isSavedCopy))
+    /// #2052: a private conversation has it too, as legacy (`MessagesView.swift:5576-5585` @ 87fe0d1c).
+    @Test func aPrivateConversationHasTheEntry() async {
+        let topic = TopicID(category: .privateMessages, topic: 77)
+        let pages = FakeTopicPages { _ in ReaderPage(topicID: topic, title: "MP", currentPage: 1, maxPage: 1, messages: []) }
+        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(topic)), source: pages)
+        await reader.onAppear()
+        #expect(ReaderSearchFlow.isOffered(model: reader))
     }
 
-    @Test func theOfflineReaderHasNoEntryWithoutASearcher() {
-        // Signed in or not, the saved copy has no composer: no search to run and no sign-in to ask for.
-        #expect(!offered(searcher: false, savedCopy: true))
-    }
-
-    @Test func theEntryStaysOutOfPrivateConversationsAndUnderAnOpenComposer() {
-        #expect(!offered(isPrivate: true))
+    @Test func theEntryStaysOutUnderAnOpenComposer() {
         #expect(!offered(suspended: true))
         #expect(!offered(topic: false))
     }
@@ -102,19 +82,5 @@ struct ReaderSearchLoggedOutTests {
 
     @Test func aPageWithoutTopicDoesNothing() {
         #expect(ReaderSearchFlow.tap(topic: nil, searcher: nil) == nil)
-    }
-}
-
-/// #901: « Participants » sits right after Répondre, and only a group MP offers it.
-struct ReaderOverflowParticipantsTests {
-    @Test func participantsComeAfterReplyAndBeforeTheOtherItems() {
-        let all = ReaderOverflow.entries(search: true, reply: true, participants: true, offline: true, filter: true, pages: true)
-        #expect(all == [.search, .reply, .participants, .offline, .filter, .pages])
-        let some = ReaderOverflow.entries(search: false, participants: true, offline: false, filter: false, pages: true)
-        #expect(some == [.participants, .pages])
-    }
-
-    @Test func noParticipantsEntryByDefault() {
-        #expect(!ReaderOverflow.entries(search: true, offline: true, filter: true, pages: true).contains(.participants))
     }
 }

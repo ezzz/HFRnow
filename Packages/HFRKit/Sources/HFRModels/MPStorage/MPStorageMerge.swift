@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// Three-way merge of the MPStorage document (Q-6). `base` is the copy this app last read, `ours` is `base` plus
@@ -209,9 +206,9 @@ public enum MPStorageMerge {
             return item
         }
 
-        /// Raw undecodable items: never edited here, so `theirs` unless this app's copy dropped or added some.
+        /// Raw undecodable items: never edited here, so `theirs` unless this app's copy dropped or added some; without `base`, both sides'.
         private func mergeRaw(base: [JSONValue]?, ours: [JSONValue], theirs: [JSONValue]) -> [JSONValue] {
-            guard let base else { return theirs }
+            guard let base else { return theirs + ours.filter { !theirs.contains($0) } }
             let removed = base.filter { !ours.contains($0) }
             let added = ours.filter { !base.contains($0) && !theirs.contains($0) }
             return theirs.filter { !removed.contains($0) } + added

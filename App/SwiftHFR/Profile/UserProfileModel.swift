@@ -21,6 +21,8 @@ final class UserProfileModel: Identifiable {
 
     /// The pseudo lists the "Liste noire" / "Love list" buttons edit; nil hides them (LOT-118).
     let lists: PseudoListManager?
+    /// The « Favori » / « Retirer » buttons of the member's smileys (#1704); nil hides them (no account).
+    let smileyFavorites: ProfileSmileyFavorites?
 
     private let source: any UserProfileSource
     private let loader = ContentLoader<UserProfile>()
@@ -28,9 +30,10 @@ final class UserProfileModel: Identifiable {
     /// Creates the model of member `memberID`'s profile.
     init(
         memberID: Int, source: any UserProfileSource, onPrivateMessage: (@MainActor (String) -> Void)? = nil,
-        lists: PseudoListManager? = nil
+        lists: PseudoListManager? = nil, smileyFavorites: SmileyFavoritesAccess? = nil
     ) {
         self.lists = lists
+        self.smileyFavorites = smileyFavorites.map { ProfileSmileyFavorites(access: $0) }
         self.memberID = memberID
         self.source = source
         self.onPrivateMessage = onPrivateMessage
@@ -47,12 +50,6 @@ final class UserProfileModel: Identifiable {
     private(set) var loadGeneration = 0
     /// Failure of the latest load; cleared by the next success.
     var error: ListLoadError? { loader.error }
-
-    /// Title of the screen: the member's pseudo once known.
-    var title: String {
-        guard let pseudo = profile?.pseudo, !pseudo.isEmpty else { return "Profil" }
-        return pseudo
-    }
 
     /// The pseudo the "MP" button writes to: shown only when a composer is wired and the page named the member.
     var privateMessageRecipient: String? {
@@ -170,7 +167,7 @@ extension ReaderServices {
     /// `listsChanged` runs after each toggle that changed a list, once the snapshot is refreshed (the reader rebuilds its page).
     @MainActor
     func profileModel(memberID: Int, listsChanged: (@MainActor () -> Void)? = nil) -> UserProfileModel {
-        let model = UserProfileModel(memberID: memberID, source: profiles, lists: pseudoLists)
+        let model = UserProfileModel(memberID: memberID, source: profiles, lists: pseudoLists, smileyFavorites: smileyFavorites)
         model.onListsChanged = listsChanged
         return model
     }

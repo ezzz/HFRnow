@@ -19,6 +19,8 @@ struct RootNavigationView: View {
     /// Taps on MP notifications, taken once the root is built (LOT-140).
     @State private var notificationRouter = MPNotificationRouter.shared
     private let environment: AppEnvironment
+    /// The load of Favoris and Messages at launch, kept by `RootView` across session generations.
+    private let launchPrefetch: LaunchPrefetch
     /// Where the app icon badge goes: the notification center in the app, a recorder in tests.
     private let badges: any MPNotificationDelivering
     /// The app icon badge iOS did not show (no badge permission yet, the first launch's count can come under the permission
@@ -30,9 +32,11 @@ struct RootNavigationView: View {
 
     init(
         environment: AppEnvironment, lastDestination: Binding<SidebarDestination?> = .constant(nil),
+        launchPrefetch: LaunchPrefetch = LaunchPrefetch(),
         store: any SettingsStore = UserDefaultsSettingsStore(), badges: any MPNotificationDelivering = MPNotificationCenter()
     ) {
         self.environment = environment
+        self.launchPrefetch = launchPrefetch
         self.badges = badges
         _lastDestination = lastDestination
         _model = State(initialValue: RootModel(environment: environment, store: store, initial: lastDestination.wrappedValue))
@@ -40,6 +44,10 @@ struct RootNavigationView: View {
 
     var body: some View {
         RootLayout(model: model, environment: environment)
+        // Favoris, then the MP list, in the background (#1712).
+        .modifier(LaunchPrefetchTask(
+            prefetch: launchPrefetch, model: model, hasAccount: environment.currentAccountName != nil
+        ))
         // Above the root, so the root and its lists know when the window is away (#1404).
         .tracksSceneAway()
         .task { await model.forums.loadIfNeeded() }
@@ -50,9 +58,9 @@ struct RootNavigationView: View {
         }
         // The Plus badge: the AQ feed is read about 3 s after the root appears, logged out too (legacy `MainWindow.swift:1178-1192`).
         .task { await model.qualityAlerts.checkAtLaunch() }
-        // The blocklist's MPStorage sync (LOT-131): its changes in order for the session, and its questions.
+        // The blocklist's MPStorage sync (LOT-131): its changes in order for the session; the storage's question and warnings.
         .task { await model.blocklistSync?.run() }
-        .blocklistSyncQuestions()
+        .mpStorageAlerts()
         .environment(model.blocklistSync)
         // The readers' « Bookmark » writes the session's document (LOT-132).
         .environment(model.mpStorage)
@@ -79,9 +87,8 @@ struct RootNavigationView: View {
         .onChange(of: model.appIconBadge, initial: true) { _, badge in setBadge(badge) }
         // A new session rebuilds the root: a filter run of the discarded one would keep reading pages with no control.
         .onDisappear {
-            model.categories.filtering.cancel()
-            model.favorites.filtering.cancel()
-            model.readerFiltering.cancel()
+            model.categories.cancelFiltering()
+            model.favorites.cancelFiltering()
         }
     }
 

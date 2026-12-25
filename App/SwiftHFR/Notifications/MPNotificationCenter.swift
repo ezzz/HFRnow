@@ -1,42 +1,28 @@
-import HFRClient
+import Foundation
 import OSLog
 import UserNotifications
 
-// Port of HFRswift/Swift/MPBackgroundService.swift (updateAppIconBadge, scheduleNotification) @ 87fe0d1c. Differences: the
-// identifier and thread identifier of `MPNotificationPlan` instead of a random one, the `mp` category for hidden previews,
-// delivered at once instead of after 3 s (GAP-191; operator decisions of 2026-11-07 on #230). The permission request
+// Port of HFRswift/Swift/MPBackgroundService.swift (updateAppIconBadge, scheduleNotification, :60-66, 140-160) @ 87fe0d1c. No difference
+// in the notification (#2054): one fixed text, no title, no pseudo, no category. The permission request
 // (`requestNotificationAuthorization`) is `MPNotificationPrompt`'s and `LiveNotificationPermission`'s (#1172).
-/// The live notification center of the MP check: the `mp` category, notifications and the icon badge.
+/// The live notification center of the MP check: the notification and the icon badge.
 struct MPNotificationCenter: MPNotificationDelivering {
-    /// The category of every MP notification: its placeholder replaces the text when iOS hides previews.
-    static let categoryIdentifier = "mp"
+    /// The one text of an MP notification (`:100`).
+    static let text = "Vous avez un nouveau message privé"
 
     private static let log = Logger(subsystem: "SwiftHFR", category: "MPNotificationCenter")
 
-    /// Registers the category at launch. The permission is not asked here (legacy asked at every launch,
-    /// `HFRswiftApp.swift:27-29` @ 87fe0d1c): `MPNotificationPrompt` asks once an account is current (#1172).
-    static func registerCategory() {
-        UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(
-                identifier: categoryIdentifier, actions: [], intentIdentifiers: [],
-                hiddenPreviewsBodyPlaceholder: "%u nouveaux messages privés", options: []
-            )
-        ])
-    }
-
-    func deliver(_ content: MPNotificationContent) async {
-        let request = UNNotificationRequest(identifier: content.identifier, content: Self.content(content), trigger: nil)
+    func announceNewMessage() async {
+        // 3 s later and under a random identifier, as legacy (`:148-153`).
+        let request = UNNotificationRequest(
+            identifier: UUID().uuidString, content: Self.content(),
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)
+        )
         do {
             try await UNUserNotificationCenter.current().add(request)
         } catch {
             Self.log.error("Notification not added")
         }
-    }
-
-    func withdraw(_ identifier: String) async {
-        let center = UNUserNotificationCenter.current()
-        center.removeDeliveredNotifications(withIdentifiers: [identifier])
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 
     @discardableResult
@@ -53,16 +39,12 @@ struct MPNotificationCenter: MPNotificationDelivering {
         return allowed
     }
 
-    /// The system content: no message text, sound default, `.active` (never time-sensitive), and where a tap leads.
-    static func content(_ content: MPNotificationContent) -> UNMutableNotificationContent {
-        let system = UNMutableNotificationContent()
-        system.title = content.title
-        system.body = content.body
-        system.threadIdentifier = content.threadIdentifier
-        system.categoryIdentifier = categoryIdentifier
-        system.sound = .default
-        system.interruptionLevel = .active
-        system.userInfo = MPNotificationDestination(topic: content.topic).userInfo
-        return system
+    /// The text, the default sound and where a tap leads: the MP list (`:141-146`).
+    static func content() -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.body = text
+        content.sound = .default
+        content.userInfo = MPNotificationDestination.list.userInfo
+        return content
     }
 }

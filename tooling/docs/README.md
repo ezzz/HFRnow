@@ -5,7 +5,6 @@ Python standard library only.
 | Script | Who runs it | What it does |
 |---|---|---|
 | `check_legacy_pointers.py` | CI (Docs consistency), anyone | Checks that each `// Port of <path> (<Symbol> :a-b, lines c-d, …) @ <sha>` header of `App/` finds its symbol in lines a-b of `git show <sha>:<path>` (#1252); see below |
-| `export-app-changelog.py` | anyone, before a build (`--check` reports a stale copy) | Exports the "Résumé (FR)" column of `docs/CHANGELOG-LEGACY.md` to `App/SwiftHFR/Resources/changelog-v1.json`, the "Nouveautés" screen of the app ([LOT-120](../../docs/lots/LOT-120-maintenance-about.md)); not wired into CI |
 
 ## The legacy-pointer check
 

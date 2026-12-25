@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// The extra data a search result row carries about the matching message.
 public struct SearchHit: Sendable, Hashable, Codable {
     /// Path of the matching message, relative to the forum base URL.

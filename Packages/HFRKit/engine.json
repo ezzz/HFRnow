@@ -1,0 +1,327 @@
+{
+  "version": "1.0.0",
+  "core": [
+    "Package.swift",
+    "Package.resolved",
+    "Sources/HFRClient",
+    "Sources/HFRModels",
+    "Sources/HFRNetwork",
+    "Sources/HFRParsing",
+    "Tests/HFRClientTests",
+    "Tests/HFRModelsTests",
+    "Tests/HFRNetworkTests",
+    "Tests/HFRParsingTests"
+  ],
+  "local": [
+    "Sources/HFRModels/Settings",
+    "Sources/HFRModels/Theme",
+    "Sources/HFRStorage",
+    "Tests/HFRModelsTests/Settings",
+    "Tests/HFRModelsTests/Theme",
+    "Tests/HFRStorageTests"
+  ],
+  "meta": [
+    "CHANGELOG.md",
+    "ENGINE.md",
+    "VERSION",
+    "engine.json",
+    "Sources/HFRModels/HFRKitVersion.swift",
+    "Tests/HFRModelsTests/HFRKitVersionTests.swift"
+  ],
+  "deviations": [
+    {
+      "path": "Sources/HFRModels/Rehost/RehostDeleteLink.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Rehost/RehostLifetime.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Rehost/RehostRetention.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Rehost/RehostedImage.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link); JSON format unchanged",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/RehostClient.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/RehostResponse.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRModelsTests/Rehost/RehostDeleteLinkTests.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRModelsTests/Rehost/RehostRetentionTests.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRModelsTests/Rehost/RehostedImageTests.swift",
+      "kind": "modified",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/RehostClientRetentionTests.swift",
+      "kind": "removed",
+      "reason": "Rehost retention removed with the parity reset (upload limits, lifetime, delete link)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRClient/Posting/PostingFlow.swift",
+      "kind": "modified",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-175)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRModels/Accounts/StoredCookie+MemberID.swift",
+      "kind": "modified",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (account sync)",
+      "ref": "ezzz/HFRnow#1921"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/MessageContentOracleTests.swift",
+      "kind": "modified",
+      "reason": "Comment only: cites a spec or feature removed from this repository by the parity reset (LOT-107, LOT-108)",
+      "ref": "ezzz/HFRnow#1923"
+    },
+    {
+      "path": "Sources/HFRParsing/Topic/YouTubeLinkDetector.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/YouTubeLinkDetectorTests.swift",
+      "kind": "modified",
+      "reason": "YouTube cards removed with the parity reset: only the link's recognition is left (no thumbnail, no card detection)",
+      "ref": "ezzz/HFRnow#1964"
+    },
+    {
+      "path": "Sources/HFRNetwork/Endpoints/HFREndpoint+PrivateMessages.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Marquer non lu » of an MP row (parity reset): the E6 request built from the row's thread",
+      "ref": "ezzz/HFRnow#2007"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/Endpoints/HFREndpointReadTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Marquer non lu » of an MP row (parity reset): the E6 request built from the row's thread",
+      "ref": "ezzz/HFRnow#2007"
+    },
+    {
+      "path": "Sources/HFRClient/Polls/PollVoteFlow.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Voir les résultats » of a poll (parity reset): the voting form's second submit; legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2008, ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRClient/Polls/PollVoteResult.swift",
+      "kind": "modified",
+      "reason": "Legacy's « Voir les résultats » of a poll (parity reset): the voting form's second submit; legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2008, ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRClientTests/Polls/PollViewResultsTests.swift",
+      "kind": "added",
+      "reason": "Legacy's « Voir les résultats » of a poll (parity reset): the voting form's second submit",
+      "ref": "ezzz/HFRnow#2008"
+    },
+    {
+      "path": "Sources/HFRClient/Polls/PollVoteError.swift",
+      "kind": "modified",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRParsing/Topic/PollParser.swift",
+      "kind": "modified",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRClientTests/Polls/PollMultiChoiceVoteTests.swift",
+      "kind": "added",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRClientTests/Polls/PollVoteFlowTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Tests/HFRParsingTests/Topic/PollMultiChoiceParserTests.swift",
+      "kind": "added",
+      "reason": "Legacy's vote in a multi-choice poll (parity reset): the checkbox form and one field per checked answer",
+      "ref": "ezzz/HFRnow#2018"
+    },
+    {
+      "path": "Sources/HFRClient/FilteredPosts/FilteredPost.swift",
+      "kind": "modified",
+      "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Sources/HFRClient/FilteredPosts/FilteredPostsFlow.swift",
+      "kind": "modified",
+      "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Tests/HFRClientTests/FilteredPosts/FilteredPostsFlowTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's filter reader (parity reset): the profile and quote links of a kept message, which a visitor's page gives",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Sources/HFRClient/MPStorage/MPStorageSync.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Sources/HFRClient/MPStorage/MPStorageSyncTypes.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Sources/HFRClient/MPStorage/MPStorageTransport.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Sources/HFRModels/MPStorage/MPStorageMerge.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a merge without base keeps the items this app cannot read of both sides",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageSyncTests.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageSyncFreshSearchTests.swift",
+      "kind": "removed",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageSyncThreadChangeTests.swift",
+      "kind": "added",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/MPStorageTransportCreateTests.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPStorage/ScriptedMPStorageRemote.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a new or another storage thread never takes the old thread's base; a creation always searches first and writes nothing else",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRModelsTests/MPStorage/MPStorageMergeTests.swift",
+      "kind": "modified",
+      "reason": "Member data (#2035): a merge without base keeps the items this app cannot read of both sides",
+      "ref": "ezzz/HFRnow#2035"
+    },
+    {
+      "path": "Tests/HFRClientTests/Posting/QuoteLinkReplyTests.swift",
+      "kind": "added",
+      "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Tests/HFRClientTests/Support/ScriptedPostingSession.swift",
+      "kind": "modified",
+      "reason": "Legacy's quote of a filtered post (parity reset): where a kept message's page was served, and tests of a reply through the quote link",
+      "ref": "ezzz/HFRnow#2031"
+    },
+    {
+      "path": "Sources/HFRClient/MPPoll/MPNotificationContent.swift",
+      "kind": "removed",
+      "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
+      "ref": "ezzz/HFRnow#2054"
+    },
+    {
+      "path": "Sources/HFRClient/MPPoll/MPNotificationPlan.swift",
+      "kind": "removed",
+      "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
+      "ref": "ezzz/HFRnow#2054"
+    },
+    {
+      "path": "Tests/HFRClientTests/MPPoll/MPNotificationPlanTests.swift",
+      "kind": "removed",
+      "reason": "One general MP notification, legacy's text, in place of one per conversation (parity reset)",
+      "ref": "ezzz/HFRnow#2054"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/ImageHostRule.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Sources/HFRNetwork/ImageHosts/ImageHostTable.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/ImageHostTableTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/ImageHosts/RehostClientCaptureTests.swift",
+      "kind": "modified",
+      "reason": "Legacy's picture rules (parity reset): only an img3 thumbnail (.th.) has a full size, a medium (.md.) stays as posted",
+      "ref": "ezzz/HFRnow#2052"
+    },
+    {
+      "path": "Tests/HFRNetworkTests/URLSessionTransportTests.swift",
+      "kind": "modified",
+      "reason": "Test only: a longer request time limit, so that only the cancellation ends the request on a small runner",
+      "ref": "ezzz/HFRnow#1985"
+    },
+    {
+      "path": "Tests/HFRParsingTests/BBCode/HFRBBCodeWriterTests.swift",
+      "kind": "modified",
+      "reason": "Test only: the scan test measures CPU time, not the wall clock, for a small runner",
+      "ref": "ezzz/HFRnow#1985"
+    }
+  ]
+}

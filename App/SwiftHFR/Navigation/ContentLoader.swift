@@ -24,6 +24,9 @@ final class ContentLoader<Value: Sendable> {
     /// The clock `loadedAt` reads; a test sets it.
     @ObservationIgnored var clock: @MainActor () -> Date = { .now }
 
+    /// How many results `finish` applied (a value or a failure; a cancelled or superseded load applies none).
+    @ObservationIgnored private var appliedCount = 0
+
     private var generation = 0
     private var task: Task<Bool, Never>?
 
@@ -60,13 +63,27 @@ final class ContentLoader<Value: Sendable> {
         return await task.value
     }
 
+    /// Returns once no load is running: the one in flight, or the one that superseded it, was applied, failed or was stopped.
+    func loadInFlight() async {
+        while isLoading, let task { _ = await task.value }
+    }
+
     /// Runs `refresh` and says whether this loader took a new value meanwhile and holds no failure: false for a failed or
     /// cancelled load (#1790, the completion haptic of a refresh the user asked for). A newer load that applies meanwhile counts:
     /// the list was updated all the same.
     func didUpdate(during refresh: () async -> Void) async -> Bool {
-        let before = valueVersion
+        await outcome(during: refresh) == .updated
+    }
+
+    /// What `refresh` did to this loader: it took a new value and holds no failure (`updated`), it ended on a failure the loader
+    /// applied (`failed`), or nothing was applied: cancelled by `cancel()` / `suspend()` or superseded (`dropped`).
+    func outcome(during refresh: () async -> Void) async -> RefreshOutcome {
+        let version = valueVersion
+        let applied = appliedCount
         await refresh()
-        return valueVersion != before && error == nil
+        if valueVersion != version && error == nil { return .updated }
+        if appliedCount != applied && error != nil { return .failed }
+        return .dropped
     }
 
     /// Stops the load in flight without changing the content.
@@ -85,7 +102,16 @@ final class ContentLoader<Value: Sendable> {
         return true
     }
 
-    /// Stops the load in flight and forgets the value and the failure (a new query must not show the previous one's rows).
+    /// Forgets the last failure and keeps the value: a new query starts over the previous one's rows (#2037).
+    func forgetError() { error = nil }
+
+    /// Forgets the value and keeps the failure: a new query that failed must not leave the previous one's rows.
+    func forgetValue() {
+        value = nil
+        valueVersion += 1
+    }
+
+    /// Stops the load in flight and forgets the value and the failure.
     func reset() {
         cancel()
         value = nil
@@ -97,6 +123,7 @@ final class ContentLoader<Value: Sendable> {
     private func finish(_ result: Result<Value, ListLoadError>, generation mine: Int) -> Bool {
         // A superseded load is dropped whatever it carries.
         guard mine == generation else { return false }
+        appliedCount += 1
         isLoading = false
         switch result {
         case .success(let loaded):

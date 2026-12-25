@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// The `<form name="hop">` HFR serves for replies, edits, new topics and private messages (and the moderation variant).
 public struct ForumForm: Sendable, Hashable, Codable {
     /// The form `action` as a path on the forum origin, resolved against the page (never assume `bddpost.php`).

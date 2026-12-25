@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A titled link to a forum (sub-category) page, as the home page and the favourites page present them.
 public struct ForumLink: Sendable, Hashable, Codable {
     /// Display title of the forum.

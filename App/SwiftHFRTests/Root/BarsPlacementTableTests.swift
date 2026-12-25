@@ -5,16 +5,15 @@ import SwiftUI
 import Testing
 
 /// #1549: every placement that depends on « where are the bars » in one table, per display and orientation: the reader's controls
-/// (`ReaderBottomBar.placement`), a list's pager (`PagerPlacement`), the thumb actions, the account button and the reader's
-/// composer. It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests`
-/// stay): it is the one place where the placements are read side by side, so two of them disagreeing is a line to read, not a
-/// finding for the next device check. The rows marked `DISAGREE` stay as they are, by the operator's decision (2026-12-08, #1549).
+/// (`ReaderBottomBar.placement`), the thumb actions and the account button; the reader's composer is full screen on every one of
+/// them (#2032). It replaces nothing (`ReaderBottomBarTests`, `PagerPlacementTests`, `ComposerPlacementTests` stay): it is the one
+/// place where the placements are read side by side, so two of them disagreeing is a line to read, not a finding for the next
+/// device check. The rows marked `DISAGREE` stay as they are, by the operator's decision (2026-12-08, #1549).
 @MainActor
 struct BarsPlacementTableTests {
     /// What each placement answers on one display.
     struct Row: Equatable {
         var reader: ReaderBottomBar.Placement
-        var pager: PagerPlacement
         var thumbActionsAtBottom: Bool
         var sideColumn: Bool
     }
@@ -30,7 +29,6 @@ struct BarsPlacementTableTests {
         let tabBar = ReaderTabBar.visibility(sizeClass: compact ? .compact : .regular, isSelectedTab: true)
         return Row(
             reader: ReaderBottomBar.placement(rootHasTabBar: rootHasTabBar, tabBar: tabBar, sideColumn: sideColumn),
-            pager: PagerPlacement(rootHasTabBar: rootHasTabBar),
             thumbActionsAtBottom: kind.placesThumbActionsAtBottom,
             sideColumn: sideColumn
         )
@@ -40,7 +38,7 @@ struct BarsPlacementTableTests {
         for isPortrait in [true, false] {
             #expect(
                 row(kind: .duoCover, isPortrait: isPortrait, rootHasTabBar: true, compact: true)
-                    == Row(reader: .rail, pager: .inset, thumbActionsAtBottom: true, sideColumn: true)
+                    == Row(reader: .rail, thumbActionsAtBottom: true, sideColumn: true)
             )
         }
     }
@@ -48,15 +46,16 @@ struct BarsPlacementTableTests {
     @Test func theInnerScreenInPortraitHasNoColumn() {
         #expect(
             row(kind: .duoInner, isPortrait: true, rootHasTabBar: false, compact: false)
-                == Row(reader: .bottomBar, pager: .bottomBar, thumbActionsAtBottom: false, sideColumn: false)
+                == Row(reader: .bottomBar, thumbActionsAtBottom: false, sideColumn: false)
         )
     }
 
-    /// DISAGREE (#1549): the reader and the iOS bars are in the column, the list's pager and the thumb actions are not.
+    /// DISAGREE (#1549): the reader and the iOS bars are in the column, the thumb actions are not (a list's pager is legacy's
+    /// glass row at the bottom under every root, #1953).
     @Test func theInnerScreenInLandscapeHasAColumnOnlyTheReaderFollows() {
         #expect(
             row(kind: .duoInner, isPortrait: false, rootHasTabBar: false, compact: false)
-                == Row(reader: .rail, pager: .bottomBar, thumbActionsAtBottom: false, sideColumn: true)
+                == Row(reader: .rail, thumbActionsAtBottom: false, sideColumn: true)
         )
     }
 
@@ -65,7 +64,7 @@ struct BarsPlacementTableTests {
     @Test func aWindowWithOnlyASideInsetIsARailForTheReaderAlone() {
         #expect(
             row(kind: .other, isPortrait: false, hasOneSidedInset: true, rootHasTabBar: true, compact: true)
-                == Row(reader: .rail, pager: .inset, thumbActionsAtBottom: false, sideColumn: true)
+                == Row(reader: .rail, thumbActionsAtBottom: false, sideColumn: true)
         )
     }
 
@@ -73,16 +72,9 @@ struct BarsPlacementTableTests {
         for isPortrait in [true, false] {
             #expect(
                 row(kind: .other, isPortrait: isPortrait, rootHasTabBar: true, compact: true)
-                    == Row(reader: .bottomBar, pager: .inset, thumbActionsAtBottom: false, sideColumn: false)
+                    == Row(reader: .bottomBar, thumbActionsAtBottom: false, sideColumn: false)
             )
         }
-    }
-
-    /// The composer's placement per idiom the root decided (#1549: the root's idiom, not the device's): the last column of the
-    /// table, the same on every row of it, whatever the display kind.
-    @Test(arguments: [(UIUserInterfaceIdiom.phone, ComposerPlacement.cover), (.pad, .sheet)])
-    func theComposerPlacementFollowsTheRootsIdiom(idiom: UIUserInterfaceIdiom, expected: ComposerPlacement) {
-        #expect(ComposerPlacement.reader(rootIdiom: idiom) == expected)
     }
 
     /// The whole grid of the bars' rule against literal answers written before #1549 (the rule itself is untouched by it): a
@@ -116,11 +108,6 @@ struct BarsPlacementTableTests {
                 #expect(!PhoneDisplayPolicy.barsInSideColumn(isPhone: false, kind: kind, window: window), "\(window) on a non-phone")
             }
         }
-    }
-
-    /// Outside the roots (a reader hosted alone, a preview) the device's idiom stands in.
-    @Test func withoutARootTheDevicesIdiomStandsIn() {
-        #expect(ComposerPlacement.isPhone(rootIdiom: nil) == (UIDevice.current.userInterfaceIdiom == .phone))
     }
 
     /// #1549: `RootLayout` publishes the idiom it decided, so a descendant reads it and not the device.

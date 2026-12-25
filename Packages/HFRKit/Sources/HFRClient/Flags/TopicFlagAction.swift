@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A topic flag write, each with the sentence HFR confirms it with.
 public enum TopicFlagAction: String, Sendable, Hashable, CaseIterable {
     /// Puts the topic in the favourites: GET of a message's `addflag.php` link (`P03a`; again, `P03b`).

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// A read position of a conversation in the MPStorage document (`{"post":n,"p":s,"href":s,"page":n,"uri":s}`);

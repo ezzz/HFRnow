@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import Testing
@@ -86,6 +83,17 @@ struct HFREndpointReadTests {
         #expect(try HFREndpoint.privateMessages().url.absoluteString == "\(Self.host)/forum1.php?config=hfr.inc&cat=prive&page=1")
         #expect(try HFREndpoint.privateMessages(page: 3).url.absoluteString == "\(Self.host)/forum1.php?config=hfr.inc&cat=prive&page=3")
         #expect(throws: NetworkError.self) { try HFREndpoint.privateMessages(page: 0) }
+    }
+
+    /// `W18`'s request, which legacy's MP list builds (`MPListView.swift:92-106` @ 87fe0d1c); a later page only changes `page`.
+    @Test func markUnread() throws {
+        let request = try HFREndpoint.markUnread(post: 3_207_033)
+        #expect(request.url.absoluteString == "\(Self.host)/user/nonlu.php?config=hfr.inc&cat=prive&subcat=0&post=3207033&page=1"
+            + "&p=1&sondage=0&owntopic=0&new=0")
+        #expect(request.method == .get && request.body == nil && request.redirectPolicy == .doNotFollow)
+        #expect(try HFREndpoint.markUnread(post: 7, page: 57).url.absoluteString.contains("&post=7&page=57&p=1&"))
+        #expect(throws: NetworkError.self) { try HFREndpoint.markUnread(post: 0) }
+        #expect(throws: NetworkError.self) { try HFREndpoint.markUnread(post: 7, page: 0) }
     }
 
     /// `R60a`'s URL, the legacy MPStorage read (`MPStorage.m:769-777`), never following a redirect.

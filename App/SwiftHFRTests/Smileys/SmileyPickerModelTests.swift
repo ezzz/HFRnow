@@ -22,12 +22,11 @@ struct SmileyPickerModelTests {
     private func picker(
         store: AppSmileyFavoritesStore = AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence()),
         account: String = "user1",
-        forumLoader: (@Sendable () async -> [ForumSmiley]?)? = nil,
-        ownLoader: (@Sendable () async -> [OwnSmiley]?)? = nil
+        forumLoader: (@Sendable () async -> [ForumSmiley]?)? = nil
     ) -> SmileyPickerModel {
         SmileyPickerModel(
             catalogue: [entry(":)", editor: true), entry(":hidden:", editor: false), entry(":o", editor: true)],
-            store: store, account: account, forumLoader: forumLoader, ownLoader: ownLoader
+            store: store, account: account, forumLoader: forumLoader
         )
     }
 
@@ -148,7 +147,7 @@ struct SmileyPickerModelTests {
         let store = AppSmileyFavoritesStore(persistence: UnreadableFavoritesPersistence())
         let model = picker(store: store)
         await model.loadFavorites()
-        #expect(model.notice?.contains("illisibles") == true)
+        #expect(model.notice?.contains("illisibles") == true && model.toast?.isSuccess == false, "the app's own failure: ⚠")
         #expect(model.favorites.isEmpty)
         await model.setFavorite(favorite("[:fav]"), true)
         #expect(model.notice == "Erreur :/")
@@ -156,73 +155,19 @@ struct SmileyPickerModelTests {
 
     // MARK: Sections and favourites (#600)
 
-    @Test func sectionsComeInTheOperatorsOrder() async {
+    /// #2055: legacy's three sections, in its order and words (`AnswerView.swift:2342-2375` @ 87fe0d1c).
+    @Test func theSectionsAreLegacysThree() async {
         let listed = [forumSmiley("[:forum]")]
         let model = picker(forumLoader: { listed })
         await model.loadForum()
-        #expect(model.sections.map(\.kind) == [.basic, .forum, .own, .appFavorites])
-        #expect(model.sections.map(\.title) == ["Smileys de base", "Smileys du forum", "Mes smileys", "Favoris de l’app"])
+        #expect(model.sections.map(\.kind) == [.basic, .forum, .appFavorites])
+        #expect(model.sections.map(\.title) == ["Smileys basiques", "Smileys du forum", "Favoris de l’app"])
         #expect(model.sections[1].smileys.map(\.code) == ["[:forum]"])
-    }
-
-    // MARK: Mes smileys (#414)
-
-    private func ownSmiley(_ code: String) -> OwnSmiley {
-        OwnSmiley(code: code, imageURL: url(Self.base + "own.gif"))
     }
 
     /// The app favourites section, whatever its place among the others.
     private func appFavorites(of model: SmileyPickerModel) -> PickerSection {
         model.sections.first { $0.kind == .appFavorites } ?? PickerSection(kind: .appFavorites, smileys: [], state: .loading)
-    }
-
-    private func ownSmileys(_ codes: String...) -> [OwnSmiley] { codes.map(ownSmiley) }
-
-    @Test func theOwnSectionIsLoadingThenListsTheMembersSmileys() async {
-        let listed = ownSmileys("[:me]", "[:me:1]")
-        let model = picker(ownLoader: { listed })
-        #expect(model.sections[2].state == .loading)
-        await model.loadOwn()
-        #expect(model.sections[2].state == .smileys)
-        #expect(model.sections[2].smileys.map(\.code) == ["[:me]", "[:me:1]"])
-    }
-
-    @Test func aMemberWithoutSmileysSeesHowToCreateOneNotAFailure() async {
-        let model = picker(ownLoader: { [] })
-        await model.loadOwn()
-        #expect(model.sections[2].state == .empty(SmileyPickerModel.noOwnSmileysText))
-    }
-
-    @Test func aFailedReadIsShownAndRetriedNeverShownAsEmpty() async {
-        let calls = LoadCounter()
-        let listed = ownSmileys("[:me]")
-        let model = picker(ownLoader: { await calls.next() == 1 ? nil : listed })
-        await model.loadOwn()
-        #expect(model.sections[2].state == .failed("Tes smileys sont indisponibles pour le moment."))
-        await model.retryOwn()
-        #expect(model.sections[2].smileys.map(\.code) == ["[:me]"])
-        #expect(await calls.count == 2)
-    }
-
-    @Test func withoutALoaderTheOwnSectionSaysSoAndALoadedListIsNotReadTwice() async {
-        let none = picker()
-        await none.loadOwn()
-        #expect(none.sections[2].state == .empty("Tes smileys sont indisponibles ici."))
-        let calls = LoadCounter()
-        let listed = ownSmileys("[:me]")
-        let model = picker(ownLoader: { _ = await calls.next(); return listed })
-        await model.loadOwn()
-        await model.loadOwn()
-        #expect(await calls.count == 1)
-    }
-
-    @Test func aTapOnOneOfTheMembersSmileysInsertsItAtOnce() async throws {
-        let listed = ownSmileys("[:me]")
-        let model = picker(ownLoader: { listed })
-        await model.loadOwn()
-        let smiley = try #require(model.sections[2].smileys.first)
-        model.tap(own: smiley)
-        #expect(model.chosen?.code == "[:me]")
     }
 
     @Test func theForumSectionIsLoadingThenListsTheAccountFavourites() async {
@@ -254,24 +199,24 @@ struct SmileyPickerModelTests {
     @Test func anAccountWithoutForumFavouritesSaysSo() async {
         let model = picker(forumLoader: { [] })
         await model.loadForum()
-        #expect(model.sections[1].state == .empty("Aucun smiley favori sur ton compte HFR."))
+        #expect(model.sections[1].state == .empty("Aucun smiley forum disponible."))
+        #expect(picker().sections[1].state == .empty("Aucun smiley forum disponible."), "without a form to read")
     }
 
-    @Test func theEmptyAppFavouritesExplainHowToAddOne() {
-        let section = appFavorites(of: picker())
-        #expect(section.state == .empty(SmileyPickerModel.noFavoritesText))
-        #expect(SmileyPickerModel.noFavoritesText.contains("Ajouter aux favoris"))
+    @Test func theEmptyAppFavouritesSayLegacysSentence() {
+        #expect(appFavorites(of: picker()).state == .empty("Aucun favori dans l’app pour le moment."))
     }
 
-    @Test func theContextMenuActionAddsThenRemovesAnyKindOfSmiley() async {
-        let model = picker()
-        let basic = model.basic[0]
-        await model.toggleFavorite(basic)
-        #expect(model.isFavorite(basic))
-        #expect(appFavorites(of: model).smileys == [basic])
-        await model.toggleFavorite(basic)
-        #expect(!model.isFavorite(basic))
-        #expect(appFavorites(of: model).state == .empty(SmileyPickerModel.noFavoritesText))
+    /// #2055: the detail's favourite button is off for a forum favourite only (`allowsFavoriteToggle`, `AnswerView.swift:2119` @
+    /// 87fe0d1c); a smiley already stored, basic ones included, stays listed and can be removed.
+    @Test func aForumFavouriteIsNotAddedToTheAppsFavourites() async {
+        let listed = [forumSmiley("[:forum]")]
+        let model = picker(forumLoader: { listed })
+        #expect(model.allowsFavoriteToggle(favorite("[:fav]")))
+        await model.loadForum()
+        #expect(!model.allowsFavoriteToggle(model.sections[1].smileys[0]))
+        #expect(model.allowsFavoriteToggle(favorite("[:fav]")))
+        #expect(model.allowsFavoriteToggle(model.basic[0]))
     }
 
     @Test func tappingAForumFavouriteOpensItsDetail() async {
@@ -304,10 +249,4 @@ private final class LockedAnswers: @unchecked Sendable {
         defer { lock.unlock() }
         return answers.isEmpty ? nil : answers.removeFirst()
     }
-}
-
-/// Counts the reads of a scripted loader.
-private actor LoadCounter {
-    private(set) var count = 0
-    func next() -> Int { count += 1; return count }
 }

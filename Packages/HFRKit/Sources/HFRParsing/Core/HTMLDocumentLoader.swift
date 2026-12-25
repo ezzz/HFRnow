@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import SwiftSoup
 
 /// Entry point from an HTML string to the backend's document. Internal: SwiftSoup never leaves HFRParsing (ADR 0002).

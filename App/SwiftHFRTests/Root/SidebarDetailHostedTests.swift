@@ -12,7 +12,7 @@ import UIKit
 struct SidebarDetailHostedTests: ReaderWebTesting {
     /// #512 (legacy on iPad, video of 2026-11-07): after a link pushed a reader in the detail column and an edit was sent from it,
     /// tapping other Favoris rows left the pushed reader on screen while the rows turned read. On SwiftHFR the reader column's
-    /// stack takes its identity from the selection, so the newly selected topic replaces the whole stack, pushed reader included.
+    /// root takes its identity from the selection, and the newly selected topic pops the pushed reader off the stack (#2017).
     /// The edit is sent as the composer reports it to the reader (open, HFR's sentence, the reload at the message, closed); the
     /// row tap is the list's selection binding (`TopicListView` writes `selectedTopic`).
     @Test(arguments: [RootTab.favorites, .categories], [true, false])
@@ -285,19 +285,29 @@ extension SidebarDetailHostedTests {
         return Hosted(window: window, root: root, pages: pages, environment: environment)
     }
 
-    /// The title stacks of the navigation controllers on screen, outermost first: a pushed reader is a second title.
-    func stacks(in window: UIWindow) -> [[String]] {
-        var result: [[String]] = []
+    /// The navigation controllers on screen, outermost first.
+    private func navigations(in window: UIWindow) -> [UINavigationController] {
+        var result: [UINavigationController] = []
         var queue: [UIViewController] = window.rootViewController.map { [$0] } ?? []
         while !queue.isEmpty {
             let controller = queue.removeFirst()
             if let navigation = controller as? UINavigationController, navigation.viewIfLoaded?.window != nil {
-                result.append(navigation.viewControllers.map { $0.navigationItem.title ?? "" })
+                result.append(navigation)
             }
             queue.append(contentsOf: controller.children)
             if let presented = controller.presentedViewController { queue.append(presented) }
         }
         return result
+    }
+
+    /// The title stacks of the navigation controllers on screen, outermost first: a pushed reader is a second title.
+    func stacks(in window: UIWindow) -> [[String]] {
+        navigations(in: window).map { $0.viewControllers.map { $0.navigationItem.title ?? "" } }
+    }
+
+    /// No stack on screen is in a push or a pop.
+    func isIdle(_ window: UIWindow) -> Bool {
+        navigations(in: window).allSatisfy { $0.transitionCoordinator == nil }
     }
 
     /// The stack whose top shows `title`, nil when no stack on screen shows it on top.
@@ -309,7 +319,7 @@ extension SidebarDetailHostedTests {
         await until({
             window.layoutIfNeeded()
             return condition()
-        }, timeout: .seconds(30))
+        }, timeout: .seconds(90)) // a web process took 38 s to launch on a slow machine; a reader that stays on screen (#2017) never leaves
     }
 
     /// The split views on screen and their styles.

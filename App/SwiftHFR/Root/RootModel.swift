@@ -22,9 +22,6 @@ final class RootModel {
     let messages: MessageListModel
     /// The favourites options the Favoris tab shares with its lists (LOT-124); nil in tests that do not need them.
     let favoriteOptions: FavoritesOptionsModel?
-    /// The post filter of the readers outside Catégories and Favoris (search, Plus, a followed link, #1554), shared by the tab
-    /// bar and the sidebar; each root shows its banner and sheet.
-    let readerFiltering: FilteredPostsModel
     /// The forum search form and results (LOT-115), shared by the tab bar and the sidebar so a size-class change keeps them.
     let search: ForumSearchModel
     /// MPStorage sync of the current account (LOT-130), shared by the Messages list (flags) and Réglages; nil logged out.
@@ -101,6 +98,15 @@ final class RootModel {
     /// `reloadSettings()`.
     private(set) var minimizesTabBarOnScroll: Bool
 
+    /// The columns the split root shows beside a list of topics, saved across launches (legacy's `@AppStorage`,
+    /// `MainWindow.swift:1378, 1489-1507` @ 87fe0d1c, #2036). Not observed: the split root keeps the live value.
+    @ObservationIgnored var splitColumns: SplitColumns {
+        didSet { if splitColumns != oldValue { store.set(splitColumns.rawValue, for: SettingKey.splitColumnVisibility) } }
+    }
+    /// How many times something outside the list asked for it (an MP notification): legacy shows two columns again then
+    /// (`showMessagesList`, `MainWindow.swift:1641-1643` @ 87fe0d1c).
+    var splitListRequests = 0
+
     @ObservationIgnored private let store: any SettingsStore
     @ObservationIgnored private let haptics: HapticFeedback
 
@@ -113,12 +119,9 @@ final class RootModel {
         store: any SettingsStore, initial: SidebarDestination? = nil, favoriteOptions: FavoritesOptionsModel? = nil,
         mpStorage: MPStorageSyncModel? = nil, privateMessageCount: PrivateMessageCount = PrivateMessageCount(),
         blocklistSync: BlocklistSyncModel? = nil, clearsIconBadgeBeforeCount: Bool = false,
-        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live,
-        readerFiltering: FilteredPostsModel = FilteredPostsModel()
+        qualityAlerts: QualityAlertsModel? = nil, haptics: HapticFeedback = .live
     ) {
         self.haptics = haptics
-        self.readerFiltering = readerFiltering
-        readerFiltering.siblings = [categories.filtering, favorites.filtering]
         self.clearsIconBadgeBeforeCount = clearsIconBadgeBeforeCount
         self.mpStorage = mpStorage
         self.blocklistSync = blocklistSync
@@ -141,6 +144,7 @@ final class RootModel {
         if case .plus(let entry) = destination { lastPlusEntry = entry }
         privateMessageBadgeEnabled = store.value(for: SettingKey.privateMessageBadge)
         minimizesTabBarOnScroll = store.value(for: SettingKey.tabBarMinimizesOnScroll)
+        splitColumns = SplitColumns(stored: store.value(for: SettingKey.splitColumnVisibility))
     }
 
     /// The source Catégories opens on: none (the user picks a forum). The Favoris tab opens on the list its favourites mode names
@@ -150,12 +154,11 @@ final class RootModel {
     /// The Messages model over this session; the reader opens a conversation with the same page source. Private on purpose:
     /// the tab and the sidebar must take `messages`, never build a second model that would lose the open conversation.
     private static func messageList(
-        _ environment: AppEnvironment, store: any SettingsStore, mpStorage: MPStorageSyncModel?, count: PrivateMessageCount
+        _ environment: AppEnvironment, mpStorage: MPStorageSyncModel?, count: PrivateMessageCount
     ) -> MessageListModel {
         MessageListModel(
             source: environment.privateMessages, isLoggedIn: environment.isLoggedIn, topicPages: environment.topicPages,
-            renderOptions: environment.reader.settings.renderOptions, settings: store,
-            account: environment.currentAccountName, mpStorage: mpStorage,
+            renderOptions: environment.reader.settings.renderOptions, mpStorage: mpStorage,
             privateMessageCount: count,
             // What the list shows is not notified by the next background check (LOT-140).
             ledgerSeen: environment.currentAccountName.map { account in
@@ -167,7 +170,8 @@ final class RootModel {
                 { @Sendable (topic: Int, unread: UnreadThreadMark?) async in
                     await MPNotificationLedger.recordThread(topic, unread: unread, account: account)
                 }
-            }
+            },
+            threadActions: environment.threadActions
         )
     }
 
@@ -201,18 +205,17 @@ final class RootModel {
                 dataSource: dataSource, forums: forums, sessionIsLoggedIn: environment.isLoggedIn,
                 topicPages: environment.topicPages, renderOptions: environment.reader.settings.renderOptions,
                 filteredPosts: environment.filteredPosts, startupSource: startup, favorites: favorites,
-                superFavorites: options, flagActions: environment.flagActions, topicFilter: topicFilter
+                flagActions: environment.flagActions, topicFilter: topicFilter
             )
         }
         // The Favoris tab opens on the list the favourites mode names (legacy default: "Drapeaux & Favoris").
         self.init(
             forums: forums, categories: navigation(startup: Self.categoriesStartupSource, topicFilter: topicFilter),
             favorites: navigation(startup: TopicSource(mode: options.mode), favorites: options, topicFilter: topicFilter),
-            messages: Self.messageList(environment, store: store, mpStorage: mpStorage, count: count),
+            messages: Self.messageList(environment, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
                 source: environment.searchSource, topicPages: environment.topicPages,
-                renderOptions: environment.reader.settings.renderOptions, store: store,
-                flagActions: environment.flagActions, superFavorites: options
+                renderOptions: environment.reader.settings.renderOptions, store: store
             ),
             store: store, initial: initial, favoriteOptions: options, mpStorage: mpStorage, privateMessageCount: count,
             blocklistSync: Self.blocklistSync(environment, mpStorage: mpStorage),
@@ -221,8 +224,7 @@ final class RootModel {
                 source: environment.qualityAlertsSource,
                 visibility: environment.visibility, isLoggedIn: environment.isLoggedIn, accountName: environment.accountName,
                 store: store, launchFeed: environment.qualityAlertsFeed ?? QualityAlertsLaunchFeed()
-            ),
-            readerFiltering: FilteredPostsModel(services: environment.filteredPosts)
+            )
         )
     }
 
@@ -262,7 +264,7 @@ final class RootModel {
     /// The badge of the Plus tab: what its entries announce.
     var plusBadge: Int { badge(for: .qualityAlerts) }
 
-    /// Shows `reader` as the reader of `entry`, a topic-list Plus entry, in place of what it showed (a new stack: what a link had
+    /// Shows `reader` as the reader of `entry`, a topic-list Plus entry, in place of what it showed (a new root: what a link had
     /// pushed there goes). Another entry is ignored: it has no detail column for a topic.
     func openInDetail(_ reader: TopicReaderModel, for entry: PlusEntry) {
         guard entry.usesTopicList else { return }
@@ -315,6 +317,7 @@ final class RootModel {
         }
         if badge != privateMessageBadgeEnabled { privateMessageBadgeEnabled = badge }
         if minimize != minimizesTabBarOnScroll { minimizesTabBarOnScroll = minimize }
+        mpStorage?.reloadSwitch() // turned in another window: one switch for the app
     }
 
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`
@@ -352,9 +355,6 @@ final class RootModel {
         guard case .tab(let tab) = destination else { return nil }
         return Task { await reselect(tab) }
     }
-
-    /// Sources the Favoris tab can show, in legacy's order (`AppSettingsView.swift:129-132` @ 87fe0d1c).
-    static let favoritesSources: [TopicSource] = [.flagged, .favorites]
 }
 
 extension RootModel {

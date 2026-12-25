@@ -26,8 +26,8 @@ extension TopicReaderModel {
     /// "Sondage" in the top bar: the page has a poll and no composer is open over it (a second sheet would not show).
     var offersPoll: Bool { page?.poll != nil && !suspendsPageInteractions }
 
-    /// "Marquer comme non lu" in the "…" overflow: the page carries HFR's link and no composer is open over it.
-    var offersMarkUnread: Bool { page?.markUnreadURL != nil && !suspendsPageInteractions }
+    /// How that button looks: a vote waits or only results; nil when it is not offered.
+    var pollButtonStyle: PollButtonStyle? { offersPoll ? page?.poll.map(PollButtonStyle.init) : nil }
 }
 
 /// Applies the suspension to the reader's screen: the web view drops the page's taps, the selection menu loses its quotes, and
@@ -38,10 +38,13 @@ struct ReaderComposerGuard: ViewModifier {
     let controller: ReaderWebController?
     /// "Editer" has its composer open.
     let isEditing: Bool
+    /// A sheet of the reader's screen is open: a filter's batch waits for it (#2031).
+    let isCovered: Bool
 
     func body(content: Content) -> some View {
         content
             .onChange(of: isEditing, initial: true) { _, isOpen in model.composer(.edit, isOpen: isOpen) }
+            .onChange(of: isCovered, initial: true) { _, isOpen in model.cover(.sheet, isOpen: isOpen) }
             .onChange(of: model.suspendsPageInteractions) { _, suspended in
                 controller?.ignoresPageTaps = suspended
                 controller?.offersSelectionQuote = model.offersSelectionQuote

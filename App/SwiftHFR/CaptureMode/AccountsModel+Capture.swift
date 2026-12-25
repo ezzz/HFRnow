@@ -27,7 +27,7 @@ extension AppLifecycle {
     static func capture(accounts: AccountsModel) -> AppLifecycle {
         AppLifecycle(steps: Steps(
             importLegacy: {}, restoreAccounts: { await accounts.restore() },
-            importForAccount: { _ in }, recheckSessions: {}, scheduleBackgroundCheck: {}, evictOffline: {},
+            importForAccount: { _ in }, recheckSessions: {}, scheduleBackgroundCheck: {}, evictCaches: {},
             askNotificationPermission: { _ in }
         ))
     }

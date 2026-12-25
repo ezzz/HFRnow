@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// A blocked pseudo in the synced MPStorage document (wire namespace `blacklist`: `{"createDate":ms,"username":s}`).

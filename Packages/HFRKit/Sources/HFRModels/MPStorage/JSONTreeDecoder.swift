@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Decodes `Decodable` values from a `JSONValue` tree read by `JSONTokenizer`, with `JSONDecoder`'s conversions: a
 /// number decodes as an integer when its value is one (`1.0`, `1e2`), never from a string; a string never from a number.
 ///

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// One entry of the AQ ("Alerte Qualitay") RSS feed.
@@ -19,14 +16,20 @@ public struct AQFeedItem: Sendable, Hashable, Identifiable, Codable {
     public var publishedAt: Date?
     /// Link to the reported message; its `cat` parameter lets callers filter categories.
     public var link: URL
+    /// How many times members reported the alert (« signalée N fois », every reporter row of every message, #1067); nil when the
+    /// description does not say. Optional, so an item saved before #1067 still decodes.
+    public var reportCount: Int?
 
     /// Creates a feed item.
-    public init(topicTitle: String, title: String, comment: String, initiator: String, publishedAt: Date?, link: URL) {
+    public init(
+        topicTitle: String, title: String, comment: String, initiator: String, publishedAt: Date?, link: URL, reportCount: Int? = nil
+    ) {
         self.topicTitle = topicTitle
         self.title = title
         self.comment = comment
         self.initiator = initiator
         self.publishedAt = publishedAt
         self.link = link
+        self.reportCount = reportCount
     }
 }

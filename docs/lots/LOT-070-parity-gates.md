@@ -59,7 +59,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 - `LOT-002/R73b` (favourites, `defaut` theme): `FavoritesDifferentialTests.pendingCases`, #384.
 - `LOT-002/R12`, `R70b` (legacy raised): their own tests in `FavoritesDifferentialTests` check the exception and the port's notice.
 - `LOT-002/R50a` (the search waiting page, a redirect for the list parser): compared as LOT-005 `R50a` by `SmallParsersOracleTests`.
-- `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (images always load; LOT-108 video placeholder; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
+- `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (images always load; a video link stays a plain link, #1941; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
 
 **M3 lots** (the 43 of `tooling/roadmap/milestones.json` "M3"; all closed but LOT-070 itself and LOT-168, which does not gate). Evidence: **O** = differential against a legacy oracle; **C** = captures (no legacy oracle exists: legacy had no such code, or the flow is Swift-only in legacy, LESSONS 52); **S** = on-device store or pure value, no HFR page (its legacy formats are gate B).
 
@@ -92,7 +92,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 | LOT-064 small stores | S | gate B | `SuperFavoritesStoreTests`, `AppSmileyFavoritesStoreTests`, `RehostUploadHistoryStoreTests`, `SmileySearchHistoryStoreTests` |
 | LOT-066 caches | S | gate B | `AvatarCacheTests`, `CacheEvictorTests`, `TemporaryFileCacheTests` |
 | LOT-067 legacy import | S | `tooling/legacy-oracle/samples/legacy-stores/` (legacy-written) | `LegacyImporterTests`, `LegacyFormatsTests`, `LegacyListsDraftsSamplesTests` |
-| LOT-068 offline reading | S | — (no offline save in the `HFRswift` UI, gate B) | `OfflineTopicStoreTests`, `OfflinePageFormatTests` |
+| LOT-068 offline reading | S | — (no offline save in the `HFRswift` UI, gate B) | `OfflineTopicStoreTests`, `OfflinePageFormatTests` (removed with the store, #1948) |
 | LOT-072 pseudo normaliser | S | — | `PseudoNormalizerTests` |
 | LOT-073 JSON tokenizer | S | `LOT-004/R60a` | `JSONTokenizerTests`, `MPStorageCodecTests` |
 | LOT-090 reading positions | S | — (new store) | `ReadingPositionStoreTests` |
@@ -105,7 +105,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 | LOT-097 BBCode renderer | C | HFR's own rendering: `R95d`, `R95h`, `R20` (no legacy renderer) | `BBCodeRendererOracleTests`, `BBCodeRendererBatch2OracleTests` |
 | LOT-098 Giphy | C | Giphy captures | `GiphyClientTests` |
 | LOT-167 pager exactness | O | `LOT-002` `topics` | `TopicListDifferentialTests` |
-| LOT-172 iCloud KVS | S | — (new store) | `SyncedSettingsStoreTests` |
+| LOT-172 iCloud KVS | S | — (new store; removed, #1949) | `SyncedSettingsStoreTests` (removed with it) |
 | LOT-168 forum list completeness | — | open, does not gate (operator, 2026-11-12) | — |
 
 The M1 engine lots (LOT-010 to LOT-045, LOT-048) are in M1, not in this table; their oracles are in the 195 above.
@@ -132,7 +132,7 @@ The M1 engine lots (LOT-010 to LOT-045, LOT-048) are in M1, not in this table; t
 | B5 | `smiley_favorites_cache2` (keyed archive) | `Classes/SmileyCache.m:18` | LOT-064 `AppSmileyFavoritesStore` | imported (step 5) | `LegacyFormatsTests`, `BinaryPropertyListTests`, `AppSmileyFavoritesStoreTests` |
 | B6 | `rehostImagesSwiftUI.json` | `HFRswift/Swift/ReplyService.swift:1936` | LOT-064 `RehostUploadHistoryStore` | imported (step 7) | `LegacyFormatsTests`, `RehostUploadHistoryStoreTests` |
 | B7 | `forumsCache.plist` | read only, `HFRswift/Swift/ForumSearchView.swift:456`; written by the legacy-only `ForumsTableViewController` | LOT-014 catalogue and the live forum list | not kept: `HFRswift` never writes it | — |
-| B8 | `offlineTopicsDico.plist`, `offlineImageCacheDico.plist` | `Classes/Constants.h:94-95`, `Classes/OfflineStorage.m:92, 125` | LOT-068 `OfflineTopicStore` (new format) | not kept: no `HFRswift` screen saves a topic ([E](../audit/E-storage-vendors.md) §2.3) | — |
+| B8 | `offlineTopicsDico.plist`, `offlineImageCacheDico.plist` | `Classes/Constants.h:94-95`, `Classes/OfflineStorage.m:92, 125` | LOT-068 `OfflineTopicStore` (new format; removed, #1948) | not kept: no `HFRswift` screen saves a topic ([E](../audit/E-storage-vendors.md) §2.3) | — |
 
 **`UserDefaults` (standard suite)**
 

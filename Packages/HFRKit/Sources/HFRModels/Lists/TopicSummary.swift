@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// One row of a topic list (forum, private messages, favourites or search results).
 public struct TopicSummary: Sendable, Hashable, Identifiable, Codable {
     /// Stable identity: the category/topic pair when known, else the title path. Never empty, never random.

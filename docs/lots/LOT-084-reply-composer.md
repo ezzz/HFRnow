@@ -1,5 +1,10 @@
 # LOT-084 — Reply composer (send, drafts, errors)
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A confirmed send shows « Hooray », closes after 0.8 s and
+> reloads the last page in place (`reloadAfterReply`), at its end when nothing newer is on it; from another page nothing moves. A failed send, unconfirmed ones included,
+> is legacy's sentence in a toast (`ComposerMessages.sendFailure`), the text kept: no banner, no "Voir le sujet", no `.checkTopic`,
+> no `showLatestPost`. Nothing is resent by the app. The reader's composer is a full-screen cover on the iPad too.
+
 - **Module:** App (`App/SwiftHFR/Composer/`, entry point in `App/SwiftHFR/Reader/`)
 - **Difficulty / model:** medium (Opus 5.5 → Fable)
 - **Issue:** [#176](https://github.com/ezzz/HFRnow/issues/176) (MVP, roadmap [#166](https://github.com/ezzz/HFRnow/issues/166))
@@ -43,9 +48,18 @@ the operator): a ban or a category the account may not post in (not captured), a
 `replyTarget` refuses (another topic or port) shows no button. If HFR serves no form at send time, the
 composer shows HFR's own sentence (`PostingError.formUnavailable(message:)`).
 
+**Typing** (#437, `KeyboardEmoji`). An insertion in the text that holds a keyboard emoji is refused whole, with no message, as
+legacy (`AnswerView.swift:3292-3297`, `:3367-3373` @ 87fe0d1c): typed, or pasted with other text, nothing goes in and the caret or
+selection stays. Legacy's rule is a scalar shown as an emoji by default or able to take a skin tone, so ✅ and ☝ are refused although
+HFR keeps them, and 🌶 goes in although HFR cuts the message there: the check at send catches it. The subject and recipient fields
+have no such rule, as in legacy. `TextEditor` gives the text after the change, not the insertion: a change is refused when it
+adds a keyboard emoji to the ones already there, and the selection given back is the part of the old text it replaced. The system's
+undo, which legacy does not filter, cannot be told from typing: a text the composer already had is accepted, so typing again an emoji
+just deleted, at the same place, goes in too.
+
 **Sending** (`ReplyComposerModel.send`). Refused locally, nothing requested: blank text (Send disabled) and characters
 with a scalar above U+FFFF (Q-3: HFR cuts the message at the first one and answers success, `W12`), listed in the
-message. Then the exact text is written to the draft, and `ReplyPosting.reply(_:formURL:)` runs: `LiveReplyPoster` fetches
+message. Most emoji never get that far: see Typing. Then the exact text is written to the draft, and `ReplyPosting.reply(_:formURL:)` runs: `LiveReplyPoster` fetches
 the composer at `formURL` through the **current account's** session (`AppEnvironment.session`, decision Q-8) and posts
 with LOT-048's `reply`. One send at a time; the editor, Cancel and swipe-to-dismiss are disabled while it runs.
 
@@ -74,21 +88,24 @@ per topic). The account is the current one (`md_user` key). `ComposerServices.li
   draft is never overwritten unseen.
 - Saved while typing, 1 s after the last keystroke (one write per pause, LOT-063 asks to debounce), through the same
   `persist` as every other save (LESSONS 48); written at once when the app leaves the foreground and when the sheet goes
-  away without a choice (account switch rebuilds the screens).
-- Cancel with text asks "Garder le brouillon" / "Supprimer le brouillon" / "Continuer la saisie"; with no text it removes
-  the draft. Swiping the sheet down is blocked while there is text (user feedback p. 498-506: "sheet swipe-down destroys
-  the draft").
-- Discarded only after a confirmed send or on request. A pending autosave is cancelled and a running one awaited before
+  away without « Fermer » (a swipe down, or an account switch rebuilds the screens).
+- « Fermer » asks nothing (#1943, parity reset #1911): it writes the text as the draft and closes, as legacy's dismiss
+  (`AnswerView.swift:603-619`, `ReplyDraftStore.saveActiveText` `:166-189` @ `87fe0d1c`); an emptied text removes the draft.
+  Swiping the sheet down is allowed again and keeps the text the same way (UXD-15); it stays blocked while a send runs and
+  after an unconfirmed one, so that close goes through « Fermer » or « Voir le sujet » as `.checkTopic` (legacy has no
+  unconfirmed state: any failure is a toast, `AnswerView.swift:1518-1524`). The
+  "Garder ce texte ?" question (« Garder le brouillon » / « Supprimer le brouillon » / « Continuer la saisie ») is gone.
+- Discarded only after a confirmed send or when the text is emptied. A pending autosave is cancelled and a running one awaited before
   any discard (each autosave waits for the one it replaced), so it never brings the draft back.
 - A blank (whitespace-only) text is stored as no draft.
-- A draft file that cannot be read or written shows a warning; the text on screen stays and can be sent. "Garder le
-  brouillon", "Supprimer le brouillon" and "Voir le sujet" close only once the draft is written or deleted; otherwise the
-  sheet stays open with the warning. While the warning is shown, it offers "Fermer sans enregistrer"
-  (`closeWithoutSaving`, `.closedWithoutSaving`): it cancels the pending autosave, writes nothing and leaves a stored
-  draft as it was, so a store that refuses every write (a read failure blocks writes until `reload()`) never traps the
-  user in the sheet; after an unconfirmed send it closes as `.checkTopic`, so the reader still opens the latest post
-  (the text is gone, a retyped reply could post twice). The store is not reloaded on the way: a read that works again would let a write replace a stored
-  draft the editor never showed.
+- A draft file that cannot be read or written shows a warning; the text on screen stays and can be sent. "Voir le sujet"
+  closes only once the draft is written; otherwise the sheet stays open with the warning. « Fermer » always closes
+  (#1943: the warning's « Fermer sans enregistrer » exit is gone): when the write is refused it closes as
+  `.closedWithoutSaving`, the pending autosave cancelled, nothing written afterwards and a stored draft left as it was,
+  so a store that refuses every write never traps the user in the sheet; after an unconfirmed send it closes as
+  `.checkTopic`, so the reader still opens the latest post (the text is gone, a retyped reply could post twice). The
+  store is not reloaded on the way: a read that works again would let a write replace a stored draft the editor never
+  showed.
 
 **Editor.** SwiftUI `TextEditor`, `.body` (Dynamic Type), default keyboard (no `asciiCapable`, third-party keyboards work),
 focused on open. The sheet's keyboard safe area keeps the caret above the keyboard; the editor never rewrites its text
@@ -128,11 +145,14 @@ scripted outcomes; the posting itself is LOT-048's, tested on `R61b`, `W30`–`W
   before any request (BMP characters sent); blank text; one send at a time, typing and Cancel ignored meanwhile; the
   draft holds the exact text before the request leaves; a pending autosave never brings the draft back; "Voir le sujet"
   only after `unconfirmed`; typing clears the failure message.
+- `KeyboardEmojiTests`: what is refused whole and silently, what goes in, the refusal at send of what goes in, deletion and undo around
+  an emoji already there, text and selection given back to the editor, nothing of it in the draft; `KeyboardEmojiHostedTests`: the
+  real editor drops the emoji.
 - `ReplyComposerDraftTests`: restore per topic and account; one write per typing pause; restore after a kill (new store
-  on the same file); background flush; nothing written before the restore; Cancel asks and keeps, or discards, or
-  removes an emptied draft without asking; a blank text leaves no draft; keep and "Voir le sujet" stay open when the draft
-  cannot be written; write and read failures reported; a store that refuses every write still lets the sheet close
-  ("Fermer sans enregistrer"), which leaves the stored draft and writes nothing afterwards.
+  on the same file); background flush; nothing written before the restore; « Fermer » keeps the text without asking, with
+  no late write, or removes an emptied draft; a blank text leaves no draft; "Voir le sujet" stays open when the draft
+  cannot be written; write and read failures reported; « Fermer » with a store that refuses the write still closes, leaves
+  the stored draft and writes nothing afterwards (#1943).
 - `ReplyEntryTests`: the reply is offered only with an answer form and a topic, and not when the answer link names
   another topic; after a confirmed reply the reader asks
   for `maxPage + 1`, opens at the last message (not the continuation block) and shows HFR's sentence, on `forum2.php` and
@@ -170,7 +190,8 @@ order.
    ported here: it is [LOT-101](LOT-101-archived-drafts.md) (M4, legacy at `2fe43da3`, #655), which keeps it in the same store.
 3. Cancel asks keep / discard; swipe-down is blocked while there is text (legacy: swipe kept or lost the text depending
    on the path, user feedback p. 498-506).
-4. Non-BMP characters refused before sending, with the list (legacy Swift sent them and HFR cut the message).
+4. The non-BMP characters that typing lets through (« Typing » above) refused before sending, with the list (legacy Swift sent them
+   and HFR cut the message).
 5. After a reply the reader opens the topic's latest post wherever the user was reading (legacy reloaded only when the
    last page was on screen).
 6. Every failure message says whether something may have been posted (legacy: `localizedDescription` or "Ooops").
@@ -179,13 +200,14 @@ order.
 Classification of directive H.1 (2026-11-01): the `H.1` column of [GAP-LEGACY-VS-SWIFT.md](../migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1). The decision of each UXD row (2026-11-02) is in [the decisions table](../migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02). The code names its legacy counterparts in `// Port of …` comments (AGENTS.md §4), added by [#378](https://github.com/ezzz/HFRnow/pull/378).
 - GAP-092 draft per topic and account, autosaved: kept (no lost text; `master` has per-topic drafts). Swipe-down blocked while text is present: `b`, shipped, decided 2026-11-02, **UXD-15** (recommendation: dismiss saves the draft, as legacy).
 - GAP-100 errors that say whether anything was posted, never resent: `a` (safety; same toast flow, better wording).
-- GAP-095 emoji refused at send: `b`, decided 2026-11-02, **UXD-16**.
+- GAP-095 emoji: refused while typing as legacy (`a`, #437); the refusal at send stays for what legacy's rule lets through (`b`, **UXD-16**).
 
 ### Decisions of 2026-11-02 (UXD)
 
 Operator decisions on [#379](https://github.com/ezzz/HFRnow/issues/379): every UXD row takes its recommendation. M4 is the validated legacy parity, M5 the evolutions.
 - **UXD-15:** per-topic and per-account drafts are kept (an operator exception to "defaults keep the legacy UX": no lost text, and `master` has them). **A** for swipe-down: dismissing saves the draft ([#429](https://github.com/ezzz/HFRnow/issues/429), M2).
 - **UXD-16: A.** Keyboard emoji are silently blocked while typing, as in the legacy app: this lot shipped the opposite (free typing, refusal at send), so the port is a follow-up ([#437](https://github.com/ezzz/HFRnow/issues/437), M2); the send-time refusal stays as the safety net for pasted text.
+  Replaced for pasted text by the 1:1 parity reset ([#1911](https://github.com/ezzz/HFRnow/issues/1911), 2026-12-23): a paste that holds a keyboard emoji is refused whole while typing, as legacy; the refusal at send catches what legacy's rule lets through.
 - **UXD-19: A.** Session expired while composing: the "Session expirée" toast keeps the text and nothing is ever resent automatically (already here).
 
 ## Learnings

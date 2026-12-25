@@ -26,24 +26,26 @@ struct MessageRowInfoLineTests {
         let row = thread(group: false, last: post("autre", minutesAgo: 5))
         let line = MessageRowInfoLine.make(thread: row, flagLabel: "⚑ 1 / 2", now: now)
         #expect(line.leading == "membre")
-        #expect(line.trailing == "autre - 5 min")
+        #expect(line.trailing == "autre - il y a 5 min")
     }
 
-    @Test("A group row: the flag on the left, never « Interlocuteurs multiples », even with that label as the starter")
+    @Test("A group row: the flag on the left, « Interlocuteurs multiples » without one (`MPListView.swift:775-787` @ 87fe0d1c, #2054)")
     func group() {
         let group = thread(group: true, starter: "Interlocuteurs multiples", last: post("autre", minutesAgo: 90))
         #expect(MessageRowInfoLine.make(thread: group, flagLabel: "⚑ 2 / 3", now: now).leading == "⚑ 2 / 3")
-        #expect(MessageRowInfoLine.make(thread: group, flagLabel: nil, now: now).leading == nil)
+        #expect(MessageRowInfoLine.make(thread: group, flagLabel: nil, now: now).leading == "Interlocuteurs multiples")
     }
 
-    @Test("« x min » under 2 h, « x h » under 24 h, the date beyond")
+    @Test("The time reads as in the topic lists: « il y a 13 min », « il y a 3 h », « 13/01/27 »")
     func timeFormats() {
-        #expect(MessageRowInfoLine.age(of: now.addingTimeInterval(-10), now: now) == "1 min")
-        #expect(MessageRowInfoLine.age(of: now.addingTimeInterval(-119 * 60), now: now) == "119 min")
-        #expect(MessageRowInfoLine.age(of: now.addingTimeInterval(-120 * 60), now: now) == "2 h")
-        #expect(MessageRowInfoLine.age(of: now.addingTimeInterval(-23.9 * 3600), now: now) == "23 h")
-        #expect(MessageRowInfoLine.age(of: now.addingTimeInterval(-24 * 3600), now: now) == "14/01/2027")
-        #expect(MessageRowInfoLine.age(of: now.addingTimeInterval(60), now: now) == "1 min")
+        func time(_ minutes: Double) -> String? {
+            let row = thread(group: false, last: post("autre", minutesAgo: minutes))
+            return MessageRowInfoLine.make(thread: row, flagLabel: nil, now: now).trailing
+        }
+        #expect(time(13) == "autre - il y a 13 min")
+        #expect(time(90) == "autre - il y a 1 h")
+        #expect(time(3 * 60) == "autre - il y a 3 h")
+        #expect(time(36 * 60) == "autre - 13/01/27")
     }
 
     @Test("A post without a date shows its author alone; no post shows nothing on the right")
@@ -53,11 +55,11 @@ struct MessageRowInfoLineTests {
         #expect(MessageRowInfoLine.make(thread: thread(group: false), flagLabel: nil, now: now).trailing == nil)
     }
 
-    @Test("A row whose list cell says « Interlocuteurs multiples » is a group: the flag, never that label")
+    @Test("A row whose list cell says « Interlocuteurs multiples » is a group too")
     func groupLabelWithoutTooltip() {
         let row = thread(group: false, starter: "Interlocuteurs multiples")
         #expect(MessageRowInfoLine.make(thread: row, flagLabel: "⚑ 1 / 2", now: now).leading == "⚑ 1 / 2")
-        #expect(MessageRowInfoLine.make(thread: row, flagLabel: nil, now: now).leading == nil)
+        #expect(MessageRowInfoLine.make(thread: row, flagLabel: nil, now: now).leading == "Interlocuteurs multiples")
     }
 
     @Test("Spoken leading: a group's flag in words, other text as it is (#1161)")

@@ -118,7 +118,7 @@ LOT-090 to LOT-098 (2026-10-27) and LOT-172 (2026-10-28, [ADR 0013](adr/0013-sto
 | LOT-068 | Offline reading: save topics/pages for reading without network, list and evict them (Q-5) | HFRStorage | medium | Sonnet → Opus | 011, 066 | E-8, `OfflineStorage.m` | medium | [#93](https://github.com/ezzz/HFRnow/issues/93) |
 | LOT-090 | Reading-position store (device store; the fine position is also mirrored to iCloud KVS by LOT-172, ADR 0013 Q13) | HFRStorage | easy | Sonnet → Opus | 013 | FEAT-001, FEAT-015 | medium | [#182](https://github.com/ezzz/HFRnow/issues/182) |
 | LOT-091 | Notification ledger (already-notified state) | HFRStorage | easy | Sonnet → Opus | 013 | FEAT-005 | medium | [#183](https://github.com/ezzz/HFRnow/issues/183) |
-| LOT-172 | iCloud key-value sync store ([ADR 0013](adr/0013-storage-tiers.md)): `SyncedKeyValueStore` protocol, `NSUbiquitousKeyValueStore` implementation under `#if canImport(Darwin)` + in-memory, UserDefaults mirror, `Setting.scope`, list envelopes (allowlist, super-favourites, smiley favourites), bounded reading positions, initial-sync and account-change rules, budget test | HFRStorage | medium | Sonnet → Opus | 060, 061, 064, 090 | ADR 0013, FEAT-015 | medium | [#311](https://github.com/ezzz/HFRnow/issues/311) |
+| LOT-172 | iCloud key-value sync store ([ADR 0013](adr/0013-storage-tiers.md); removed by #1949): `SyncedKeyValueStore` protocol, `NSUbiquitousKeyValueStore` implementation under `#if canImport(Darwin)` + in-memory, UserDefaults mirror, `Setting.scope`, list envelopes (allowlist, super-favourites, smiley favourites), bounded reading positions, initial-sync and account-change rules, budget test | HFRStorage | medium | Sonnet → Opus | 060, 061, 064, 090 | ADR 0013, FEAT-015 | medium | [#311](https://github.com/ezzz/HFRnow/issues/311) |
 
 ### Gates
 
@@ -151,7 +151,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 |---|---|---|---|---|---|---|---|---|
 | LOT-084 | Reply composer (send, drafts, errors) | App | medium | Opus → Fable | 048, 063, 081, 083 | legacy parity · MVP | high | [#176](https://github.com/ezzz/HFRnow/issues/176) |
 | LOT-085 | Composer insertion engine and Edit-menu BBCode actions, plus the legacy clear / undo / redo and quote splitting (the visible toolbar is LOT-174, M4) | App | medium | Sonnet → Opus | 084 | legacy parity | medium | [#177](https://github.com/ezzz/HFRnow/issues/177) |
-| LOT-174 | Visible formatting toolbar in the composer: cells of 48 pt (40 pt in compact density) scaled with the text size, `[url]` in both forms, a distinct upload icon (beta-test finding #592; the Edit-menu actions stay in LOT-085) | App | medium | Sonnet → Opus | 085 | UXD-18 · GAP 084, 085, 086 | low | [#414](https://github.com/ezzz/HFRnow/issues/414) |
+| LOT-174 | Visible formatting toolbar in the composer: cells of 48 pt (40 pt in compact density) scaled with the text size, `[url]` in both forms (beta-test finding #592; the Edit-menu actions stay in LOT-085) | App | medium | Sonnet → Opus | 085 | UXD-18 · GAP 084, 085, 086 | low | [#414](https://github.com/ezzz/HFRnow/issues/414) |
 | LOT-086 | Quote and multi-quote into the composer | App | medium | Opus → Fable | 049, 084, 087 | legacy parity | high | [#178](https://github.com/ezzz/HFRnow/issues/178) |
 | LOT-088 | Edit own messages (the first post too, with its title and subcategory) and delete them, except the first post | App | medium | Opus → Fable | 048, 084, 087 | legacy parity | medium | [#180](https://github.com/ezzz/HFRnow/issues/180) |
 | LOT-089 | New topic composer | App | medium | Opus → Fable | 048, 084, 082 | legacy parity | medium | [#181](https://github.com/ezzz/HFRnow/issues/181) |
@@ -169,8 +169,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 |---|---|---|---|---|---|---|---|---|
 | LOT-087 | Message actions menu and typed JS bridge | App | medium | Opus → Fable | 083, 031 | legacy parity | high | [#179](https://github.com/ezzz/HFRnow/issues/179) |
 | LOT-106 | Reader display settings (layout, signatures, swipe pages; text size moved to LOT-169) | App | medium | Sonnet → Opus | 083, 060 | legacy parity | medium | [#197](https://github.com/ezzz/HFRnow/issues/197) |
-| LOT-108 | Video placeholder, player on tap | App | easy | Sonnet → Opus | 035, 083 | legacy parity (H.1: the placeholder is new, LOT-071 D-071-2) | low | [#199](https://github.com/ezzz/HFRnow/issues/199) |
-| LOT-109 | Image viewer: full screen, save, copy link, and the HD gallery with swipe (shipped together, #472) | App | medium | Sonnet → Opus | 083, 056, 160 | FEAT-014 | medium | [#200](https://github.com/ezzz/HFRnow/issues/200) |
+| LOT-109 | Image viewer: one picture full screen, as legacy (the gallery, share, save and copy link went with #1938) | App | medium | Sonnet → Opus | 083, 056, 160 | — | medium | [#200](https://github.com/ezzz/HFRnow/issues/200) |
 | LOT-111 | First-unread landing and the legacy separator | App | medium | Sonnet → Opus | 083, 090 | legacy parity | high | [#202](https://github.com/ezzz/HFRnow/issues/202) |
 | LOT-113 | Search inside a topic | App | easy | Sonnet → Opus | 046, 083 | legacy parity | medium | [#204](https://github.com/ezzz/HFRnow/issues/204) |
 | LOT-114 | Filter posts view | App | medium | Sonnet → Opus | 093, 083, 061 | legacy parity | medium | [#205](https://github.com/ezzz/HFRnow/issues/205) |
@@ -193,13 +192,13 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 | LOT-126 | MP list screen and unread badge | App | medium | Sonnet → Opus | 023, 045, 082 | legacy parity | high | [#217](https://github.com/ezzz/HFRnow/issues/217) |
 | LOT-127 | MP actions: mark unread in the reader (the MP list row menu, mark unread and delete, is [#676](https://github.com/ezzz/HFRnow/issues/676), M4) | App | easy | Opus → Fable | 058, 094, 126 | legacy parity (H.1: mark unread; list-row mark unread and delete are legacy at 2fe43da3, `4a4f493f`, operator 2026-11-09 on #676; members are new) | medium | [#218](https://github.com/ezzz/HFRnow/issues/218) |
 | LOT-128 | New MP to one recipient from a message and from the list button, MP reply composer | App | medium | Opus → Fable | 048, 084, 126 | legacy parity | high | [#219](https://github.com/ezzz/HFRnow/issues/219) |
-| LOT-171 | One-to-one and group MP lists (setting, default one list; switch MP / MP multiples), group MPs read and answered like topics (operator 2026-10-28) | App | medium | Sonnet → Opus | 126, 119, 083, 128 | legacy parity | medium | [#297](https://github.com/ezzz/HFRnow/issues/297) |
+| LOT-171 | One-to-one and group MP lists (setting, default one list; switch MP / MP multiples, removed by #1937), group MPs read and answered like topics (operator 2026-10-28) | App | medium | Sonnet → Opus | 126, 119, 083, 128 | legacy parity | medium | [#297](https://github.com/ezzz/HFRnow/issues/297) |
 
 ### MPStorage sync
 
 | Lot | Scope | Module | Difficulty | Model | Depends on | Audit | Priority | Issue |
 |---|---|---|---|---|---|---|---|---|
-| LOT-130 | MPStorage sync service and settings; a per-HFR-account state record `mpstorage.<account key>` (key = LOT-172's frozen `accountKey`, ADR 0013 §7; `unasked` / `on` / `declined` / `off`, iCloud KVS) replaces the app-wide `mpstorage_active`: `on` by itself when the account already has a storage thread, else asked at the first bookmark or blacklist write (creating the thread is a write), one account's choice never applies to another; remote load merges instead of replacing ([ADR 0013](adr/0013-storage-tiers.md) §7, operator 2026-10-28); the state record lives in the LOT-172 synced store | App | difficult | Opus → Fable | 052, 062, 060, 119, 081, 126, 172 | legacy parity | medium | [#220](https://github.com/ezzz/HFRnow/issues/220) |
+| LOT-130 | MPStorage sync service and settings; a per-HFR-account state record `mpstorage.<account key>` (key = LOT-172's frozen `accountKey`, ADR 0013 §7; `unasked` / `on` / `declined` / `off`, iCloud KVS) replaces the app-wide `mpstorage_active`: `on` by itself when the account already has a storage thread, else asked at the first bookmark or blacklist write (creating the thread is a write), one account's choice never applies to another; remote load merges instead of replacing ([ADR 0013](adr/0013-storage-tiers.md) §7, operator 2026-10-28); the state record lives in the LOT-172 synced store. Since #2035 (operator, 2026-12-24) one app-wide switch again, as legacy (ADR 0013, Amendment 12) | App | difficult | Opus → Fable | 052, 062, 060, 119, 081, 126, 172 | legacy parity | medium | [#220](https://github.com/ezzz/HFRnow/issues/220) |
 | LOT-131 | Blacklist sync with MPStorage | App | medium | Opus → Fable | 130, 061, 118 | legacy parity | low | [#221](https://github.com/ezzz/HFRnow/issues/221) |
 | LOT-132 | Bookmarks | App | medium | Opus → Fable | 130, 087 | legacy parity | medium | [#222](https://github.com/ezzz/HFRnow/issues/222) |
 
@@ -221,7 +220,7 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 |---|---|---|---|---|---|---|---|---|
 | LOT-116 | User profile screen | App | medium | Sonnet → Opus | 027, 045, 080 | legacy parity | medium | [#207](https://github.com/ezzz/HFRnow/issues/207) |
 | LOT-156 | Multi-account consistency | App | medium | Opus → Fable | 081, 084, 130, 140 | legacy parity | medium | [#246](https://github.com/ezzz/HFRnow/issues/246) |
-| LOT-157 | Account deletion screen (HFR procedure) and local data wipe | App | easy | Opus → Fable | 081, 119 | legacy parity | medium | [#247](https://github.com/ezzz/HFRnow/issues/247) |
+| LOT-157 | « Supprimer mon compte »: deletion request by mail | App | easy | Opus → Fable | 081, 119 | legacy parity | medium | [#247](https://github.com/ezzz/HFRnow/issues/247) |
 | LOT-158 | Legacy data import on first launch | App | medium | Opus → Fable | 067, 081, 119 | legacy parity | high | [#248](https://github.com/ezzz/HFRnow/issues/248) |
 
 ### Background and notifications
@@ -250,11 +249,11 @@ Every legacy function and the Phase 4 features, one reviewable PR per lot; each 
 | LOT-160 | Privacy manifest, permissions and entitlements | App | easy | Sonnet → Opus | 080 | legacy parity · MVP | high | [#250](https://github.com/ezzz/HFRnow/issues/250) |
 | LOT-162 | Accessibility pass: lists, navigation, accounts, settings | App | medium | Sonnet → Opus | 119, 125, 126 | legacy parity | medium | [#252](https://github.com/ezzz/HFRnow/issues/252) |
 | LOT-163 | Accessibility pass: reader and composer | App | medium | Sonnet → Opus | 083, 084, 106 | legacy parity | medium | [#253](https://github.com/ezzz/HFRnow/issues/253) |
-| LOT-164 | Legacy parity gate | App | medium | Opus → Fable | 070, 081, 083, 084, 085, 086, 087, 088, 089, 100, 101, 102, 103, 104, 105, 106, 108, 109, 113, 114, 115, 116, 117, 118, 119, 120, 121, 123, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 139, 140, 146, 147, 155, 156, 157, 158, 169, 170, 179, 185, 186 | legacy parity | high | [#254](https://github.com/ezzz/HFRnow/issues/254) |
+| LOT-164 | Legacy parity gate | App | medium | Opus → Fable | 070, 081, 083, 084, 085, 086, 087, 088, 089, 100, 101, 102, 103, 104, 105, 106, 109, 113, 114, 115, 116, 117, 118, 119, 120, 121, 123, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 139, 140, 146, 147, 155, 156, 157, 158, 169, 170, 179, 185, 186 | legacy parity | high | [#254](https://github.com/ezzz/HFRnow/issues/254) |
 
 ### Liquid Glass and the iOS 27 HIG
 
-Operator decision of 2026-11-07 on [#545](https://github.com/ezzz/HFRnow/issues/545): Liquid Glass is M4 parity, and where the HIG and legacy differ the HIG wins, each divergence recorded in [GAP-LEGACY-VS-SWIFT.md](migration/GAP-LEGACY-VS-SWIFT.md#liquid-glass-and-the-ios-27-hig-decided-2026-11-07-545) (GAP-220 to GAP-226, with GAP-008 and GAP-142). Two exceptions keep the HIG precedence off on purpose and must not be changed to match the HIG: the reader's tab bar, hidden while a topic is open (UXD-02), and the in-app light / dark / auto setting.
+Operator decision of 2026-11-07 on [#545](https://github.com/ezzz/HFRnow/issues/545): Liquid Glass is M4 parity, and where the HIG and legacy differ the HIG wins, each divergence recorded in [GAP-LEGACY-VS-SWIFT.md](migration/GAP-LEGACY-VS-SWIFT.md#liquid-glass-and-the-ios-27-hig-decided-2026-11-07-545) (GAP-220 to GAP-226, with GAP-008 and GAP-142). Two exceptions keep the HIG precedence off on purpose and must not be changed to match the HIG: the reader's tab bar, hidden while a topic is open (UXD-02), and the in-app light / dark / auto setting. On 2026-12-24 the operator reversed the precedence of the HIG: glass is legacy's everywhere (GAP-222, GAP-223, GAP-226).
 
 | Lot | Scope | Module | Difficulty | Model | Depends on | Audit | Priority | Issue |
 |---|---|---|---|---|---|---|---|---|

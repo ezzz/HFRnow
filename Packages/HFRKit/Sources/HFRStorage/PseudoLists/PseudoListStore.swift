@@ -11,7 +11,6 @@
 /// Server synchronisation (MPStorage) is not here; `replaceBlocklist` lets the app store a list it fetched.
 public actor PseudoListStore {
     private var state: SmallStoreState<PseudoListDocument>
-    private var allowlistFeed = ChangeFeed()
 
     /// Creates a store over `persistence`; nothing is read until the first call.
     public init(persistence: any SmallStorePersistence<PseudoListDocument>) {
@@ -48,12 +47,6 @@ public actor PseudoListStore {
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
     public func loadFailure() -> SmallStoreError? {
         state.failure()
-    }
-
-    /// A signal after each saved change of the allowlist, for its iCloud copy (LOT-172). The blocklists, which
-    /// MPStorage carries, send none.
-    public func allowlistChanges() -> AsyncStream<Void> {
-        allowlistFeed.stream()
     }
 
     // MARK: Writing
@@ -97,13 +90,13 @@ public actor PseudoListStore {
     /// Adds a pseudo to the allowlist. Returns false when it was already there.
     @discardableResult
     public func allow(_ pseudo: String) throws(SmallStoreError) -> Bool {
-        try allowlistSaved(state.mutate { (document) throws(SmallStoreError) in try Self.insert(pseudo, into: &document.allowlist) })
+        try state.mutate { (document) throws(SmallStoreError) in try Self.insert(pseudo, into: &document.allowlist) }
     }
 
     /// Removes a pseudo from the allowlist. Returns false when it was not there.
     @discardableResult
     public func disallow(_ pseudo: String) throws(SmallStoreError) -> Bool {
-        try allowlistSaved(state.mutate { document in Self.remove(pseudo, from: &document.allowlist) })
+        try state.mutate { document in Self.remove(pseudo, from: &document.allowlist) }
     }
 
     /// Replaces the allowlist with `entries` (another device's list, through iCloud, LOT-172): pseudos cleaned, each
@@ -116,11 +109,11 @@ public actor PseudoListStore {
             guard Self.index(of: entry.pseudo, in: list) == nil else { continue }
             list.append(PseudoListEntry(pseudo: PseudoNormalizer.cleaned(entry.pseudo), alias: entry.alias, mode: entry.mode))
         }
-        return try allowlistSaved(state.mutate { document in
+        return try state.mutate { document in
             guard list != document.allowlist else { return false }
             document.allowlist = list
             return true
-        })
+        }
     }
 
     // MARK: Recovery
@@ -134,15 +127,10 @@ public actor PseudoListStore {
     /// Sets the unreadable data aside (a `.corrupt` copy for files, never a deletion) and starts from empty lists.
     /// Only call it after the user agreed: this is the single way out of a failed load.
     public func discardUnreadableData() throws(SmallStoreError) {
-        if try state.discardUnreadableData() { allowlistFeed.signal() }
+        try state.discardUnreadableData()
     }
 
     // MARK: Internals
-
-    private func allowlistSaved(_ changed: Bool) -> Bool {
-        if changed { allowlistFeed.signal() }
-        return changed
-    }
 
     private static func index(of pseudo: String, in list: [PseudoListEntry]) -> Int? {
         let target = PseudoNormalizer.comparisonForm(pseudo)

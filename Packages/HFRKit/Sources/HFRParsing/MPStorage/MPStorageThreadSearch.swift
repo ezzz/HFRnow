@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import HFRModels
 
 /// What one page of the private messages list says about the MPStorage thread (LOT-038).

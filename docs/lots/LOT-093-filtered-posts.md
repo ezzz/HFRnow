@@ -43,7 +43,7 @@ Pseudos compare by `HFRText.pseudoComparisonKey` (= `PseudoKey.comparisonKey` si
 - **On each page**:
   - the continuation block (pages 2 and later) is never kept;
   - on the first page only, the messages up to `after` (the last message read) are skipped;
-  - the other messages go through the criteria, with their LOT-032 quotes;
+  - the other messages go through the criteria, with their LOT-032 quotes; each kept one carries the links of its toolbar as a visitor's page gives them (`FilteredPost.actions`, #2031: the profile and the quote link);
   - `progress` gets `(page, maxPage, resultCount)`, where `maxPage` comes from that page's pager.
 - **End of a batch**:
   - after the topic's last page: `isFinished`, no `resumePage`;

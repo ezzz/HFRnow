@@ -16,8 +16,8 @@ No `View` extension mirrors the helpers: every converted site is one modifier (`
 | `Navigation/PagerToolbar.swift` (new), `Navigation/TopicListView.swift` (`PageBar`) | `MainWindow.swift` (`ForumTopicsPaginationBar`, :926-981) |
 | `Messages/MessageListView.swift` (`MessagePageBar`) | none @ 2440d79 (`MPListView.swift` shows page 1 only) |
 | `Search/ForumSearchView.swift` (`pagerToolbar`) | `ForumSearchView.swift:395-432` (own glass capsule) |
-| `FilteredPosts/FilteredPostsView.swift` (`NextBatchBar`, `FilteredPostsBanner`) | `MessagesView.swift:4728-4740`, `Favorites.swift` (`FavoritePostFilterProgressBanner`) |
-| `Smileys/SmileyPickerView.swift`, `Offline/ReaderOfflineSave.swift`, `Reader/Viewer/ImageViewerView.swift`, `Root/RootTabsView.swift` | none @ 2440d79 (new screens), or toolbar of `MessagesView.swift` |
+| `FilteredPosts/FilteredPostsBanner.swift`, `Reader/TopicReaderModel+PostFilter.swift` (`FilteredPostsNextButton`) | `MessagesView.swift:4728-4740`, `Favorites.swift` (`FavoritePostFilterProgressBanner`) |
+| `Smileys/SmileyPickerView.swift`, `Reader/Viewer/ImageViewerView.swift`, `Root/RootTabsView.swift` | none @ 2440d79 (new screens), or toolbar of `MessagesView.swift` |
 
 ## UX evolutions (app lots)
 GAP rows are written by the docs child of #545 (`ext/francoisgn-docs-545`); this lot lists its divergences here.
@@ -46,21 +46,48 @@ HIG: [Materials](https://developer.apple.com/design/human-interface-guidelines/m
 | `TopicListView` pager | converted: `ToolbarItemGroup(.bottomBar)` via `PagerToolbar` | Duo, glass |
 | `MessageListView` pager | converted, same | same |
 | `ForumSearchView` pager (first/prev/next/last) | converted, same | same |
-| `FilteredPostsView` `NextBatchBar` | converted to `safeAreaBar(edge: .bottom)`, fill dropped, button `.glassProminent` (the one primary action). **Not** a toolbar item (legacy used one) | the bar carries a state line, a hint and a Cancel while it runs; a toolbar item cannot hold them without losing information |
+| `FilteredPostsNextButton` | a `.bottomBar` item, as legacy, filled with the accent (#2031; a `safeAreaBar` of the sheet until then) | the one primary action of the filter mode |
 | `TopicListView` top strip (store problem) | converted: `safeAreaBar(edge: .top)`, fill dropped. The sent and failure banners moved to a separate `safeAreaInset(edge: .top)`, like `MessageListView` | Layout |
-| `ReaderOfflineSave` top strip | converted, same | Layout |
-| `FilteredPostsView` top banner (`bar` in rounded rect) | `safeAreaBar(edge: .top)` + `glassEffect(in: .rect(cornerRadius: 10))` | floats over the reader |
+| `ReaderOfflineSave` top strip (removed, #1948) | converted, same | Layout |
+| `FilteredPostsBanner` (`bar` in rounded rect) | `glassEffect(in: .rect(cornerRadius: 10))` | floats over the list |
 | `MessageListView` segment switch | converted: `safeAreaBar(edge: .top)`, fill dropped; superseded by #1013: a clear list row under the large title that scrolls away | Layout |
 | `SmileyPickerView` search bar | converted: `safeAreaBar(edge: .bottom)`, fill dropped (a bottom bar, not a top strip as #548 says) | Layout |
 | `SmileyPickerView` notice capsule | converted: `glassEffect(in: .capsule)` | floats over the grid |
-| Notice cards `LoadFailureView:36`, `TopicSentBanner`, `MessageSentBanner`, `LoadFailureBanner` | **kept** `regularMaterial` | content layer: they push the list down |
+| Notice cards `TopicSentBanner`, `MessageSentBanner` | **kept** `regularMaterial` | content layer: they push the list down. The failure card kept with them was removed by #1309: a failed load is a row of the list, as legacy |
 | Cards of `ReaderReplyFlow`, `ReplyComposerView`, `TopicSearchSheet` | not touched | LOT-186 / LOT-174 |
-| Buttons `LoadFailureView:15`, `SmileyPickerView:261`, `ImageUploadView:98,193`, `AccountsView:149` | **kept** | content-layer buttons, not floating |
+| Buttons `LoadFailureView:15`, `SmileyPickerView:261`, `ImageUploadView:98,193`, `AccountsView:149` (removed by #1951) | **kept** | content-layer buttons, not floating |
 | `RootTabsView` `ellipsis.circle` | converted: `ellipsis` | Toolbars |
-| `FormattingToolbar` `.background(.bar)` | **kept** | composer bar: LOT-174 |
+| `FormattingToolbar` `.background(.bar)` | **kept** here (LOT-174), then legacy's glass capsule (below, #545) | composer bar |
 | `LOT-115` glass buttons dropped without a UXD | reversed for the search pager only through the system bar | operator 2026-11-07 |
 
-Acceptance grep: `.background(.bar)` outside `Reader/` leaves only `Composer/FormattingToolbar.swift:16` (LOT-174).
+Acceptance grep: `.background(.bar)` appears nowhere in the app since #545 (`scripts/parity_guard.json`).
+
+### Legacy's surfaces, 1:1 (#545, 2026-12-24)
+Scope « Liquid Glass surfaces as legacy's » (#545, 2026-12-13), every glass use of legacy @ 87fe0d1c compared with the app. Brought back, each citation in `HFRswift/Swift/`:
+
+| Site | Legacy |
+|---|---|
+| `FormattingToolbar`: a glass capsule, 16 pt from the sides | `AnswerView.swift:942-945, 1056-1062` |
+| `ComposerSubjectRow`: the field in a glass rectangle (corner 10) | `AnswerView.swift:914-921` |
+| `SmileySearchBar`: the field in a glass rectangle (corner 10), the way back a glass circle | `AnswerView.swift:2183-2213, 1763-1779` |
+| `smileyChip()`: suggested searches and keywords in glass capsules | `AnswerView.swift:2154-2171, 2553-2566, 1786-1788` |
+| `AccountMenuButton`: the avatar, or the person placeholder, on a glass circle | `MainToolbar.swift:74-112` |
+| `TopicSearchSheet`: the progress panel at a 14-pt corner | `TopicSearchSheetView.swift:165` |
+| `glassShadow`: the shadow under toasts, glass panels, the filter banner and the pager | `LiquidGlass.swift:31-44, 70-76` |
+
+Then the sites GAP-222, GAP-223, GAP-226, #1830 and #1177 kept different (operator, 2026-12-24: glass as legacy everywhere):
+
+| Site | Legacy |
+|---|---|
+| `LoginView`: the glass card (corner 24) with « Valider » on prominent glass | `AddAccountView.swift:27-97` |
+| `ForumSearchStatusBanner`: the glass banner (corner 10), « Annuler » on glass | `ForumSearchView.swift:252-259, 362-381` |
+| `PollSheet`: the dimmed sheet and the glass panel | `PollView.swift:210-216` |
+| `glassSheetBackground`: the smiley panel, the image panel, the profile | `LiquidGlass.swift:20-29`; `AnswerView.swift:2145, 2936`; `MessagesView.swift:5228, 5739, 5946` |
+| `ImageUploadView`: « Photos » and « Caméra » (prominent in light), « Insérer », the sizes | `AnswerView.swift:2810-2856, 2909-2913, 3012-3021` |
+| `SmileyDetailLayer`, `SmileyDetailCard`: the glass card over the dimmed panel, no longer a pushed page (#1177) | `AnswerView.swift:2106-2142, 2458-2615` |
+| `ReaderSmileySheet`: the favourite button | `MessagesView.swift:6177-6191` |
+| `UserProfileView`: « MP », « Ajouter WL », « Ajouter BL », and the « Actions » grid | `UserProfileView.swift:692-741, 787-810` |
+| `readerProminent`, `PollToolbarButton`: prominent glass with the system's label colour (#1830) | `MessagesView.swift:7371-7403`; `PollView.swift:89-107` |
 
 ## Edge cases
 - A pager appears only when the old strip did (paged source with content; MP page > 1 or next; search with a previous or next path).

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// The poll of a topic page, either open for voting or showing results.
 public struct Poll: Sendable, Hashable, Codable {
     /// What the page lets the user do.

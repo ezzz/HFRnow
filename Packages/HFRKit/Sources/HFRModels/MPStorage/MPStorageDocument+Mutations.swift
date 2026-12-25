@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// Local edits of the document (legacy `MPStorage.m:230-310, 313-400, 463-525`). Each edit touches the `0.1`

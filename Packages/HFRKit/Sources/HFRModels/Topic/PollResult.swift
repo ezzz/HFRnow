@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// One line of poll results.
 public struct PollResult: Sendable, Hashable, Identifiable, Codable {
     /// 1-based position in the poll.

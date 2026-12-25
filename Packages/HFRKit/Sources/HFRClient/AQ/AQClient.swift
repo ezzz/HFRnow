@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import HFRNetwork
@@ -22,11 +19,16 @@ public struct AQClient: Sendable {
 
     private let configuration: AQConfiguration
     let transport: any HTTPTransport
+    let writeLimit: AQWriteLimit
 
-    /// Creates a client; the transport is an injection point for tests.
-    public init(configuration: AQConfiguration, transport: any HTTPTransport = AnonymousTransport.shared) {
+    /// Creates a client; the transport and the write limit are injection points for tests.
+    public init(
+        configuration: AQConfiguration, transport: any HTTPTransport = AnonymousTransport.shared,
+        writeLimit: AQWriteLimit = .shared
+    ) {
         self.configuration = configuration
         self.transport = transport
+        self.writeLimit = writeLimit
     }
 
     /// Every feed item, in document order and with its category (hiding category 25 is app policy, Q-7).
@@ -56,9 +58,18 @@ public struct AQClient: Sendable {
 
     /// Number of `items` published at or after `lastCheck`, the "new since" badge (legacy `aqDate >= lastCheckDate`,
     /// `AQPlusView.swift:202-204` @ 2440d79). An item without a readable date is not counted: legacy dated it "now", so it
-    /// stayed new on every check and the badge never cleared. Filter the items first when the app hides a category.
-    public static func newCount(in items: [AQFeedItem], since lastCheck: Date) -> Int {
-        items.count { isNew($0, since: lastCheck) }
+    /// stayed new on every check and the badge never cleared. Filter the items first when the app hides a category. With
+    /// `confirmedOnly` (Réglages « Alertes confirmées seulement », #1067), only confirmed items count (`isConfirmed(_:)`).
+    public static func newCount(in items: [AQFeedItem], since lastCheck: Date, confirmedOnly: Bool = false) -> Int {
+        items.count { isNew($0, since: lastCheck) && (!confirmedOnly || isConfirmed($0)) }
+    }
+
+    /// Reports from which an alert counts as confirmed (operator, 2026-12-15, #1067: « signalée ≥ 2 fois »).
+    public static let confirmedReportCount = 2
+
+    /// Whether members reported `item` at least `confirmedReportCount` times; an item whose count is unknown is not confirmed.
+    public static func isConfirmed(_ item: AQFeedItem) -> Bool {
+        (item.reportCount ?? 0) >= confirmedReportCount
     }
 
     /// Whether `item` is new since `lastCheck` (see `newCount(in:since:)`).
@@ -77,7 +88,8 @@ public struct AQClient: Sendable {
     /// The report is validated first (`AQCreateError.invalidReport`, nothing sent). Success is only status 200 with the body `1`
     /// (`T50`, `T51`); every other answer, a redirect and any failure after the request left is `unconfirmed`: refusals are
     /// not captured on the live host (and some ban the client), so none is read as a refusal and none as a success. Never
-    /// retried, never followed; the app sends one create at a time and tells the user first (LOT-071 N1).
+    /// retried, never followed; the app sends one create at a time and tells the user first (LOT-071 N1). Over the device's
+    /// write limit (`AQWriteLimit`, #1066) it throws `tooSoon` and sends nothing.
     public func create(_ report: AQNewReport) async throws(AQCreateError) {
         let form = try AQReportEncoder.form(for: report)
         let url: URL
@@ -86,6 +98,7 @@ public struct AQClient: Sendable {
         request.maximumBodyBytes = Self.maximumCreateAnswerBytes
         // Nothing has left the device yet: a cancellation here is a plain failure, not an unknown outcome (LOT-048).
         if Task.isCancelled { throw .cancelled }
+        if let wait = writeLimit.reserve() { throw .tooSoon(retryAfter: wait) }
         let response: HTTPResponse
         do {
             response = try await transport.perform(request)

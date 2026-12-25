@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// What HFR does with a character of a post, as far as it is captured (LOT-096).
 public enum PostCharacterRisk: Sendable, Hashable {
     /// HFR cuts the post at it: the character holds a scalar above U+FFFF (Q-3, `W12`). LOT-048 refuses it.

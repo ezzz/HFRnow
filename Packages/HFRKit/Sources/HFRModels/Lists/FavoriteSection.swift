@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// One category section of the favourites page (not a single favourite topic).
 public struct FavoriteSection: Sendable, Hashable, Identifiable, Codable {
     /// Stable identity: `cat:<id>` when the category id is known, else `path:<forum path>`.

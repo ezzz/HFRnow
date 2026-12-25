@@ -1,9 +1,8 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (stickyAccentColor :894-899, unreadBadgeTextColor :906-908, unreadBadgeBackgroundColor :910-915,
-// pin Image :3611-3616, unread capsule Text :3629-3638) @ 87fe0d1c. Differences: under Legacy only (operator, 2026-12-09, #1848, option a);
-// the selected row's white pin and capsule (`:3371-3384`) are not ported: legacy draws them over a solid dark fill, SwiftHFR's
-// selected row is a light accent tint (`ListLook.rowBackground`), where white cannot be read (GAP row of #1848).
+// pin Image :3611-3616, unread capsule Text :3629-3638) @ 87fe0d1c (#1848). Differences: none; the open topic's row has them in white
+// (`:3371-3384`, `SelectedTopicRow`, #2036).
 /// Legacy's own pin and unread-pages capsule, drawn even where less readable than the #646 contrast colours.
 enum LegacyRowCues {
     /// A colour in 0...1 sRGB components, as legacy writes them.
@@ -47,9 +46,6 @@ enum LegacyRowCues {
     static let capsuleHorizontalPadding: CGFloat = 4
     static let capsuleVerticalPadding: CGFloat = 2
     static let capsuleMinimumWidth: CGFloat = 20
-
-    /// Whether a selected row recolours the pin and capsule white, as legacy over its solid dark fill: not here (see the header).
-    static let selectedRowOverridesColours = false
 }
 
 /// The unread-pages capsule of a topic row, legacy's own.
@@ -58,17 +54,20 @@ struct UnreadPagesCapsule: View {
     /// Legacy's `isVisited`: the row is not drawn bold.
     let isVisited: Bool
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isOnSelectedTopicRow) private var isOnSelectedTopicRow
 
     var body: some View {
         let dark = colorScheme == .dark
+        let fill = isOnSelectedTopicRow ? SelectedTopicRow.capsuleFill : LegacyRowCues.capsuleFill(dark: dark, isVisited: isVisited).color
+        let number = LegacyRowCues.capsuleTextIsBlack(dark: dark) ? Color.black : Color.white
         Text(text)
             .scaledFont(.caption2)
             .bold()
             .padding(.horizontal, LegacyRowCues.capsuleHorizontalPadding)
             .padding(.vertical, LegacyRowCues.capsuleVerticalPadding)
             .frame(minWidth: LegacyRowCues.capsuleMinimumWidth)
-            .background(Capsule().fill(LegacyRowCues.capsuleFill(dark: dark, isVisited: isVisited).color))
-            .foregroundStyle(LegacyRowCues.capsuleTextIsBlack(dark: dark) ? Color.black : Color.white)
+            .background(Capsule().fill(fill))
+            .foregroundStyle(isOnSelectedTopicRow ? SelectedTopicRow.text : number)
     }
 }
 
@@ -80,11 +79,33 @@ extension View {
 /// The pinned-topic icon of a topic row: legacy's `stickyAccentColor` (#1848).
 struct PinnedTopicIcon: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isOnSelectedTopicRow) private var isOnSelectedTopicRow
 
     var body: some View {
         Image(systemName: "pin.fill")
             .legacyMarkFont()
-            .foregroundStyle(LegacyRowCues.pinColor(dark: colorScheme == .dark))
+            .foregroundStyle(isOnSelectedTopicRow ? SelectedTopicRow.text : LegacyRowCues.pinColor(dark: colorScheme == .dark))
             .accessibilityLabel("Post-it")
+    }
+}
+
+/// The lock of a closed topic's row, in the row's secondary colour (`Common.swift:3617-3621`).
+struct ClosedTopicIcon: View {
+    var body: some View {
+        Image(systemName: "lock.fill").legacyMarkFont().rowSecondaryStyle().accessibilityLabel("Fermé")
+    }
+}
+
+extension View {
+    /// A row's secondary colour (lock, info line, detail text): white at 82 % on the open topic's row (`secondaryForegroundColor`,
+    /// `Common.swift:3391-3393` @ 87fe0d1c).
+    func rowSecondaryStyle() -> some View { modifier(RowSecondaryStyle()) }
+}
+
+private struct RowSecondaryStyle: ViewModifier {
+    @Environment(\.isOnSelectedTopicRow) private var isOnSelectedTopicRow
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(isOnSelectedTopicRow ? AnyShapeStyle(SelectedTopicRow.secondaryText) : AnyShapeStyle(.secondary))
     }
 }

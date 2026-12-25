@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The close button of a sheet or full-screen panel (#1150): the system close symbol on the leading edge (HIG › Toolbars, › Sheets).
-/// Legacy's panels use an `xmark` symbol; the label « Fermer » stays for VoiceOver, which reads the role's own title anyway.
+/// Legacy's panels use an `xmark` symbol, and three sheets the word (`SheetCloseTextToolbarItem`, #2056); the label
+/// « Fermer » stays for VoiceOver, which reads the role's own title anyway.
 struct SheetCloseToolbarItem: ToolbarContent {
     /// Disables the button while the sheet must not close (a send in flight).
     var isDisabled = false

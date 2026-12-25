@@ -36,13 +36,17 @@ enum StoreProblem: Sendable, Equatable {
 
 /// User-facing texts (French, as the legacy app). Messages never include a password, cookie or page content.
 enum AccountMessages {
+    /// The account menu's entry and the title of the form it opens, legacy's wording (`MainWindow.swift:286`,
+    /// `AddAccountView.swift:30` @ 87fe0d1c, #1930); the messages below that send the user there name it.
+    static let addAccount = "Ajouter un pseudo"
+
     /// What to tell the user about a failed account action; nil when nothing must be shown (a cancelled login).
     static func message(for error: AccountActionError) -> String? {
         switch error {
         case .login(let error): message(for: error)
         case .store(let error): message(for: error)
-        case .unknownAccount: "Ce compte n’est plus enregistré. Ajoute-le de nouveau."
-        case .storeFailed: "L’enregistrement du compte a échoué. Réessaie."
+        case .unknownAccount: "Ce compte n’est plus enregistré. Ajoutez-le de nouveau."
+        case .storeFailed: "L’enregistrement du compte a échoué. Réessayez."
         }
     }
 
@@ -50,17 +54,17 @@ enum AccountMessages {
     static func message(for error: LoginError) -> String? {
         switch error {
         case .missingCredentials:
-            "Saisis ton pseudo et ton mot de passe."
+            "Saisissez votre pseudo et votre mot de passe."
         case .invalidCredentials:
-            "Pseudo ou mot de passe incorrect. Vérifie-les puis réessaie."
+            "Pseudo ou mot de passe incorrect."
         case .unrecognizedResponse:
-            "Le forum a répondu de façon inattendue (maintenance ou trop de tentatives ?). Réessaie dans quelques minutes."
+            "Le forum a répondu de façon inattendue (maintenance ou trop de tentatives ?). Réessayez dans quelques minutes."
         case .missingIdentityCookie:
-            "Le forum n’a pas ouvert de session. Vérifie que les cookies ne sont pas bloqués, puis réessaie."
+            "Le forum n’a pas ouvert de session. Vérifiez que les cookies ne sont pas bloqués, puis réessayez."
         case .accountMismatch:
-            "Ces identifiants ouvrent un autre compte que celui-ci. Pour l’ajouter, utilise « Ajouter un compte »."
+            "Ces identifiants ouvrent un autre compte que celui-ci. Pour l’ajouter, utilisez « \(addAccount) »."
         case .missingHashCheck:
-            "La session ouverte par le forum est incomplète. Réessaie."
+            "La session ouverte par le forum est incomplète. Réessayez."
         case .network(let error):
             message(for: error)
         }
@@ -76,13 +80,13 @@ enum AccountMessages {
     static func message(for error: CredentialStoreError) -> String {
         switch error {
         case .corrupted:
-            "Les comptes enregistrés sont illisibles. Ouvre « Comptes » pour les effacer."
+            "Les comptes enregistrés sont illisibles. Effacez-les depuis « \(addAccount) »."
         case .unsupportedVersion:
-            "Les comptes ont été enregistrés par une version plus récente de l’app. Mets l’app à jour."
+            "Les comptes ont été enregistrés par une version plus récente de l’app. Mettez l’app à jour."
         case .invalidPseudo, .pseudoMismatch:
-            "Le forum a renvoyé une session qui ne correspond pas à ce pseudo. Réessaie."
+            "Le forum a renvoyé une session qui ne correspond pas à ce pseudo. Réessayez."
         case .keychain(let status):
-            "Le trousseau a refusé l’enregistrement (code \(status)). Réessaie."
+            "Le trousseau a refusé l’enregistrement (code \(status)). Réessayez."
         }
     }
 
@@ -90,13 +94,13 @@ enum AccountMessages {
     static func message(for problem: StoreProblem) -> String {
         switch problem {
         case .corrupted:
-            "Les comptes enregistrés sont illisibles. Efface-les, puis ajoute de nouveau tes comptes."
+            "Les comptes enregistrés sont illisibles. Effacez-les, puis ajoutez de nouveau vos comptes."
         case .newerVersion:
-            "Les comptes ont été enregistrés par une version plus récente de l’app. Mets l’app à jour pour les retrouver."
+            "Les comptes ont été enregistrés par une version plus récente de l’app. Mettez l’app à jour pour les retrouver."
         case .unavailable(let status?):
-            "Le trousseau est inaccessible (code \(status)). Déverrouille l’appareil puis réessaie."
+            "Le trousseau est inaccessible (code \(status)). Déverrouillez l’appareil puis réessayez."
         case .unavailable(nil):
-            "Les comptes enregistrés sont inaccessibles. Déverrouille l’appareil puis réessaie."
+            "Les comptes enregistrés sont inaccessibles. Déverrouillez l’appareil puis réessayez."
         }
     }
 }

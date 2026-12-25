@@ -7,7 +7,7 @@ import UIKit
 import WebKit
 
 private let rehostMedium = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.md.jpg"
-private let rehostFull = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.jpg"
+private let rehostThumb = "https://img3.super-h.fr/images/2024/01/01/f0e1d2c3b4a5.th.jpg"
 
 /// The real web view, driven end to end: what the page may run, request and navigate to.
 ///
@@ -34,19 +34,67 @@ struct ReaderWebControllerTests: ReaderWebTesting {
         #expect(controller.imageRequests.allSatisfy { $0.allowed }, "image requests: \(controller.imageRequests)")
         let placeholders = try await evaluate("return document.querySelectorAll('button.image-tap').length;", in: controller)
         #expect((placeholders as? NSNumber)?.intValue == 1)
+        // A refused picture shows legacy's picture of a failed one, never its address (#2030).
         let blocked = try await evaluate(
-            "return Array.from(document.querySelectorAll('.image-link')).map(e => e.textContent);", in: controller
-        ) as? [String]
-        #expect(blocked == ["http://192.168.1.1/admin.png"])
+            "return document.querySelector('img[alt=lan]').getAttribute('src');", in: controller
+        ) as? String
+        #expect(blocked == "hfrreader://resource/photoDefaultfailmini.png")
+        let text = try await evaluate("return document.body.textContent;", in: controller) as? String
+        #expect(text?.contains("192.168.1.1") == false)
         let frames = try await evaluate("return document.querySelectorAll('iframe').length;", in: controller)
         #expect((frames as? NSNumber)?.intValue == 1) // present in the markup, refused by frame-src and navigation
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
     }
 
+    /// #2030: legacy's rule (`Classes/ObjCTopicHTMLRenderer.m:43` @ 87fe0d1c): `photoDefaultClic.png` when the address holds
+    /// `https://reho.st`, `photoDefaultfailmini.png` otherwise; the link around the picture stays, and the page is then loaded.
+    @Test func aFailedPictureShowsLegacysPlaceholder() async throws {
+        let transport = MockTransport { request in HTTPResponse(statusCode: 404, url: request.url) }
+        let (controller, recorder) = makeController(transport: transport, autoLoad: true)
+        controller.show(document(token: 1, content: """
+            <p><a href="https://example.com/x"><img id="linked" class="hfrplusimg" src="https://i.imgur.com/photo.jpg" alt="a"></a></p>
+            <p><img id="rehost" class="hfrplusimg" src="https://reho.st/self/abc.jpg" alt="b"></p>
+            """))
+        let script = "return ['a img', 'p > img'].map((name) => { const img = document.querySelector(name);"
+            + " return img.getAttribute('src') + ' ' + img.naturalWidth; });"
+        let expected = ["hfrreader://resource/photoDefaultfailmini.png 40", "hfrreader://resource/photoDefaultClic.png 200"]
+        #expect(await until(async: { (try? await self.evaluate(script, in: controller)) as? [String] == expected }))
+        #expect(await until { recorder.loaded == [1] }, "ready: \(recorder.ready), loaded: \(recorder.loaded)")
+        #expect(try await evaluate("return document.querySelector('a img').closest('a').href;", in: controller) as? String
+            == "https://example.com/x")
+    }
+
+    /// #2030: a page that never says ready is shown after 5 s and its spinner ends after 10 s (`scheduleLoadGuards`,
+    /// `MessagesView.swift:1417-1440` @ 87fe0d1c). The clock runs out at once here, long before WebKit can answer.
+    @Test func aPageThatNeverSaysReadyIsShownAfterLegacysLimits() async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let waits = Locked<[Duration]>([])
+        controller.loadGuardClock = { waits.set(waits.value + [$0]) }
+        controller.show(document(token: 1))
+        await controller.loadGuard?.value
+        #expect(waits.value == [.seconds(5), .seconds(5)])
+        #expect(recorder.ready == [1] && recorder.loaded == [1])
+    }
+
+    /// A page that is ready ends the watch: nothing is reported twice.
+    @Test func aReadyPageEndsTheWatch() async {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let clock = ReaderGate()
+        controller.loadGuardClock = { _ in await clock.wait() }
+        controller.show(document(token: 1))
+        let watch = controller.loadGuard
+        #expect(await until { recorder.ready == [1] })
+        #expect(controller.loadGuard == nil)
+        await clock.open()
+        await watch?.value
+        #expect(recorder.ready == [1])
+    }
+
     /// A loopback server stands for the provider: the embed and source URLs of one video point at it, so any request WebKit
     /// itself makes for them (frame, preload, prefetch, link) is a connection it counts. A second video names the real
     /// providers, for the page text.
-    @Test func aVideoPlaceholderRequestsNothingFromTheProviderUntilTapped() async throws {
+    /// A video link is a plain link (#1941): no placeholder, no frame, nothing of the provider before a tap on the link.
+    @Test func aVideoLinkRequestsNothingFromTheProvider() async throws {
         let server = try ConnectionCounter()
         defer { server.stop() }
         try await server.ready()
@@ -70,18 +118,10 @@ struct ReaderWebControllerTests: ReaderWebTesting {
         #expect((frames as? NSNumber)?.intValue == 0)
         #expect(server.connections == 0, "WebKit contacted the provider stand-in before the tap")
         let page = try await evaluate("return document.documentElement.outerHTML;", in: controller) as? String
-        #expect(page?.contains("button.video") == false && page?.contains("class=\"video\"") == true)
+        #expect(page?.contains("class=\"video\"") == false && page?.contains("video-card") == false)
         #expect(page?.contains("youtube") == false && page?.contains("ytimg") == false && page?.contains("/embed/") == false)
         let hosts = await transport.requests.compactMap { $0.url.host() } + controller.imageRequests.compactMap { $0.requested.host() }
         #expect(!hosts.contains { $0.contains("youtube") || $0.contains("ytimg") || $0 == "127.0.0.1" })
-        #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
-        #expect(recorder.videos.isEmpty)
-
-        _ = try await evaluate("document.querySelector('button.video').click(); return true;", in: controller)
-        #expect(await until { recorder.videos == [[7, 0, 1]] }, "videos: \(recorder.videos)")
-        // The tap only reports the video: the reader itself still loads no provider page.
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(server.connections == 0)
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1))
     }
 
@@ -169,28 +209,20 @@ struct ReaderWebControllerTests: ReaderWebTesting {
 
     /// The page's own forum images (avatar) always load: only the rendition's host tells what these tests are about.
     private func renditionPage() -> ReaderDocument {
-        document(token: 1, content: "<p><img class=\"hfrplusimg\" src=\"\(rehostMedium)\" alt=\"capture\"></p>")
+        document(token: 1, content: """
+            <p><img class="hfrplusimg" src="\(rehostThumb)" alt="capture"><img class="hfrplusimg" src="\(rehostMedium)" alt="capture"></p>
+            """)
     }
 
-    @Test func aPageImageIsLoadedAtItsFullSizeAddress() async throws {
+    /// #2052: a thumbnail and a medium are shown as posted, as legacy, which rewrites no `src` (`LinkItem.m:172-181` @ 87fe0d1c).
+    @Test func aPageImageIsLoadedAsPosted() async throws {
         let transport = imageTransport()
         let (controller, recorder) = makeController(transport: transport, autoLoad: true)
         controller.show(renditionPage())
         #expect(await until { recorder.ready == [1] })
-        #expect(await until(async: { await transport.rehostRequests().count >= 1 }))
-        #expect(await transport.rehostRequests() == [rehostFull])
-    }
-
-    @Test func aFailingFullSizeFetchLoadsThePostedAddressInstead() async throws {
-        let transport = MockTransport { request in
-            if request.url.absoluteString == rehostFull { return HTTPResponse(statusCode: 404, headers: [:], url: request.url) }
-            return HTTPResponse(statusCode: 200, headers: ["Content-Type": "image/png"], url: request.url, body: readerTestPixel)
-        }
-        let (controller, recorder) = makeController(transport: transport, autoLoad: true)
-        controller.show(renditionPage())
-        #expect(await until { recorder.ready == [1] })
         #expect(await until(async: { await transport.rehostRequests().count >= 2 }))
-        #expect(await transport.rehostRequests() == [rehostFull, rehostMedium])
+        #expect(await settled(controller))
+        #expect(Set(await transport.rehostRequests()) == [rehostThumb, rehostMedium])
     }
 
     @Test func withoutATapNothingIsFetchedForARendition() async throws {
@@ -207,7 +239,7 @@ struct ReaderWebControllerTests: ReaderWebTesting {
 @MainActor
 @Suite(.serialized)
 struct ReaderLandingWebTests: ReaderWebTesting {
-    private func landingDocument(anchor: Int) -> ReaderDocument {
+    private func landingDocument(anchor: Int?) -> ReaderDocument {
         func message(_ number: Int, height: Int) -> ReaderMessage {
             ReaderMessage(
                 numreponse: number, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
@@ -244,6 +276,21 @@ struct ReaderLandingWebTests: ReaderWebTesting {
         let reported = await until { reports.posts.contains(1) }
         let reportedState = await reported ? "" : scrollState(of: controller)
         #expect(reported, "reported: \(reports.posts), \(reportedState)")
+    }
+
+    /// A document that opens at its end shows the end of the page, not the start of a last message taller than the screen (legacy
+    /// `scrollToBottom`, `MessagesView.swift:2681-2718` @ 87fe0d1c, #2032).
+    @Test func aDocumentThatOpensAtItsEndLandsThere() async throws {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        var document = landingDocument(anchor: nil)
+        document.opensAtEnd = true
+        controller.show(document)
+        #expect(await until { recorder.ready == [1] })
+        let below = "return Math.round(document.documentElement.scrollHeight - window.scrollY - window.innerHeight);"
+        let landed = await until(async: { ((try? await self.evaluate(below, in: controller) as? Int) ?? 999) <= 2 })
+        let state = await landed ? "" : scrollState(of: controller)
+        #expect(landed, "\(state)")
+        #expect(await until { controller.isNearPageEnd }, "the scroll view follows the page")
     }
 }
 

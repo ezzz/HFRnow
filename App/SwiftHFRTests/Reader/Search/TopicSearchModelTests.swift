@@ -102,8 +102,8 @@ struct TopicSearchModelTests {
     }
 
     @Test(arguments: [
-        (TopicSearchError.missingToken, "Connecte-toi pour rechercher dans ce sujet."),
-        (TopicSearchError.notLoggedIn(message: nil), "Connecte-toi pour rechercher dans ce sujet."),
+        (TopicSearchError.missingToken, "Connectez-vous pour rechercher dans ce sujet."),
+        (TopicSearchError.notLoggedIn(message: nil), "Connectez-vous pour rechercher dans ce sujet."),
         (TopicSearchError.rejected(message: "Token invalide"), "Token invalide"),
         (TopicSearchError.rejected(message: nil), "Le forum a refusé la recherche."),
         (TopicSearchError.network(.offline), "Impossible de joindre le forum."),

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import HFRNetwork
 
 /// Why a write that may have reached HFR is not reported as done: one type for every write (#1544), named after each

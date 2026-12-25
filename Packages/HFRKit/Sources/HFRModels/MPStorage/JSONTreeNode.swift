@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A node of `JSONTreeEncoder`'s tree under construction: containers are filled after they are handed out, so they are
 /// shared references until the tree is read back as a `JSONValue`.
 final class JSONTreeNode {

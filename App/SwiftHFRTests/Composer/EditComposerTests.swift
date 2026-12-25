@@ -199,7 +199,7 @@ struct EditComposerTests {
         #expect(!model.canSend)
     }
 
-    /// An unconfirmed edit is never reported as sent nor sent again; the text stays and the message says it may have gone.
+    /// An unconfirmed edit is never reported as sent nor sent again; the text stays, under legacy's toast.
     @Test func anUnconfirmedEditIsNotASuccessAndIsNotResent() async throws {
         let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
@@ -207,8 +207,7 @@ struct EditComposerTests {
         model.update(text: "corrigé")
         await model.send()
         #expect(model.closeReason == nil)
-        #expect(model.mayHavePosted)
-        #expect(model.errorMessage?.contains("peut-être été modifié") == true)
+        #expect(model.toast == ResultToastState(text: "Ooops", isSuccess: false))
         #expect(model.text == "corrigé")
         #expect(try await stored(drafts)?.text == "corrigé")
         #expect(poster.calls.count == 1)
@@ -219,8 +218,7 @@ struct EditComposerTests {
         let model = try await composer(EditCapture.laterPostForm, poster: poster)
         model.update(text: "corrigé")
         await model.send()
-        #expect(model.errorMessage == "Réponse du forum")
-        #expect(!model.mayHavePosted)
+        #expect(model.toast == ResultToastState(text: "Réponse du forum", isSuccess: false))
         #expect(model.closeReason == nil)
     }
 
@@ -232,7 +230,7 @@ struct EditComposerTests {
         model.select(subcategory: "169")
         await model.send()
         #expect(poster.prefillRequests.count == 1)
-        #expect(model.errorMessage?.contains("sous-catégorie") == true)
+        #expect(model.toast?.text.contains("sous-catégorie") == true)
         #expect(model.picker.selected == "173")
         #expect(poster.calls.count == 1)
     }
@@ -252,11 +250,11 @@ struct EditComposerTests {
         #expect(poster.calls.count == 1)
     }
 
-    /// Nothing changed: closing asks nothing and stores nothing.
+    /// Nothing changed: closing stores nothing.
     @Test func closingAnUntouchedEditLeavesNoDraft() async throws {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let model = try await composer(EditCapture.laterPostForm, poster: ScriptedPoster([]), drafts: drafts)
-        #expect(!model.closeNeedsChoice)
+        #expect(!model.keepsDraft)
         await model.requestClose()
         #expect(model.closeReason == .discardedDraft)
         #expect(try await stored(drafts) == nil)
@@ -268,8 +266,8 @@ struct EditComposerTests {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let model = try await composer(EditCapture.laterPostForm, poster: ScriptedPoster([]), drafts: drafts)
         model.update(text: "corrigé")
-        #expect(model.closeNeedsChoice)
-        await model.keepDraftAndClose()
+        #expect(model.keepsDraft)
+        await model.requestClose()
         #expect(model.closeReason == .keptDraft)
         #expect(try await stored(drafts)?.text == "corrigé")
         #expect(await ComposerFixture.storedText(drafts) == nil)
@@ -297,14 +295,5 @@ struct EditComposerTests {
         model.update(text: "corrigé")
         await model.send()
         #expect(try await stored(drafts) == nil)
-    }
-
-    /// Each message names the edit, never a reply.
-    @Test func theMessagesTalkAboutTheEdit() {
-        #expect(ComposerMessages.message(for: .formUnavailable(message: nil), edit: true).contains("modifier ce message"))
-        #expect(ComposerMessages.message(for: .sessionChanged, edit: true).contains("la modification"))
-        #expect(ComposerMessages.message(for: .unconfirmed(.transport(.timedOut)), edit: true).contains("Vérifie le sujet"))
-        #expect(!ComposerMessages.message(for: .subjectNotEditable, edit: true).contains("réponse"))
-        #expect(ComposerMessages.message(for: .unknownSubcategory, edit: true).contains("sous-catégorie"))
     }
 }

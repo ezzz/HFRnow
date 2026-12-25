@@ -4,12 +4,12 @@
 import Foundation
 import HFRModels
 
-/// What the upload history persists: device-wide, personal data (ADR 0013 §1). With iCloud on, the 100 newest uploads
-/// and the newest removals also follow the Apple ID through `SyncedListsStore` (ADR 0013 Amendment 4, #966).
+/// What the upload history persists: device-wide, personal data (ADR 0013 §1). The removals were kept for an iCloud copy
+/// (ADR 0013 Amendment 4, #966) whose sync went with #1949; the format keeps them.
 public struct RehostUploadHistoryDocument: SmallStoreDocument {
     /// Format version written by this code.
     public static let currentVersion = 1
-    /// The number of removals kept, the newest: as many as the uploads the iCloud copy holds (`SyncedListsStore`). A
+    /// The number of removals kept, the newest: as many as the uploads the iCloud copy held. A
     /// device that merges only after more removals than this were made elsewhere forgets the oldest ones, and can bring
     /// those uploads back (ADR 0013 Amendment 4, accepted limit).
     public static let removalsLimit = 100

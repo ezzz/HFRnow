@@ -207,7 +207,7 @@ struct TopicListRowsHostedTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        window.rootViewController = UIHostingController(rootView: NavigationStack { MessageListView(model: model, composer: nil) }
+        window.rootViewController = UIHostingController(rootView: NavigationStack { MessageListView(model: model) }
             .environment(AccountsModel.preview()))
         window.isHidden = false
         defer {
@@ -215,13 +215,13 @@ struct TopicListRowsHostedTests {
             window.rootViewController = nil
         }
         func shows(_ now: Date) -> Bool {
-            let age = MessageRowInfoLine.age(of: posted, now: now)
+            let age = TopicRowInfoLine.dateLabel(posted, now: now)
             return Self.labels(in: window).contains { $0.contains("user2 - \(age)") }
         }
         let deadline = ContinuousClock.now + .seconds(30)
         while ContinuousClock.now < deadline, !shows(first) { await Self.settle(frames: 1) }
         #expect(shows(first), "\(Self.labels(in: window))")
-        // Three hours later the same page loads again: « 5 min » becomes « 3 h ».
+        // Three hours later the same page loads again: « il y a 5 min » becomes « il y a 3 h ».
         let later = first.addingTimeInterval(3 * 3600)
         model.loader.clock = { later }
         await model.refresh()

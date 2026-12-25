@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import HFRNetwork
 
 /// Why a flag write or a read mark did not end with HFR's confirmation.

@@ -21,7 +21,7 @@ let newMessageConfirmed = PostingResult(
     refreshURL: url("https://forum.hardware.fr/forum1.php?config=hfr.inc&cat=prive&page=1&subcat=0&sondage=0&owntopic=0")
 )
 
-/// The new private message composer (LOT-128): recipient, subject and text, its draft, and what it sends.
+/// The new private message composer (LOT-128): its read-only recipient, subject and text, what it sends, and no draft (#2034).
 @MainActor
 struct NewMessageComposerTests {
     private let target = newMessageTarget
@@ -37,15 +37,38 @@ struct NewMessageComposerTests {
 
     // MARK: Target
 
-    @Test func theLinkNamesTheRecipientAndTheListButtonNobody() throws {
+    /// The message's author, as legacy (`MessagesView.swift:4313` @ 87fe0d1c), whatever the link's `dest` became on the way: a `+` read
+    /// as a space or not, a raw `&` or `#` that cuts it. What the composer shows is what is sent.
+    @Test(arguments: [
+        ("Jean + Luc", "Jean+%2B+Luc"), ("Jean + Luc", "Jean%20+%20Luc"), ("Zoé & Cie", "Zo%E9%20&%20Cie"), (" Noël\n", "autre")
+    ])
+    func theRecipientIsTheMessagesAuthor(author: String, dest: String) async throws {
+        let link = url("https://forum.hardware.fr/message.php?config=hfr.inc&cat=prive&dest=\(dest)&subcatgroup=0")
+        let context = MessageMenuContext(numreponse: 42, author: author, actions: MessageActions(privateMessageURL: link))
+        let target = try #require(PrivateMessageActionHandler.target(of: context))
+        let pseudo = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        let poster = ScriptedPoster([.success(newMessageConfirmed)])
+        let model = ReplyComposerModel(composing: .newPrivateMessage(target), services: ComposerFixture.services(poster: poster))
+        model.successWait = { _ in }
+        await model.start()
+        #expect(model.recipient == pseudo)
+        #expect(model.title == "MP à \(pseudo)")
+        model.update(subject: "Sujet")
+        model.update(text: "Bonjour")
+        await model.send()
+        #expect(poster.calls.map(\.recipient) == [pseudo])
+        #expect(poster.calls.first?.formURL == link)
+    }
+
+    /// Without an author the link's `dest` stands in.
+    @Test func withoutAnAuthorTheLinkNamesTheRecipient() {
+        #expect(NewMessageTarget(link: newMessageLink, author: " \n")?.recipient == "user1")
+    }
+
+    @Test func theLinkNamesTheRecipient() {
         #expect(target.recipient == "user1")
         #expect(target.formURL == newMessageLink)
-        #expect(target.draftContext == .privateMessage(recipient: "user1"))
-        // The MP list's `md_btn_new_topic` (`R13a`): `dest=` empty.
-        let list = try #require(NewMessageTarget(link: url(
-            "https://forum.hardware.fr/message.php?config=hfr.inc&cat=prive&sond=0&p=1&subcat=0&dest=&subcatgroup=0"
-        )))
-        #expect(list.recipient.isEmpty)
+        #expect(ComposerTarget.newPrivateMessage(target).draftContext == nil)
     }
 
     @Test(arguments: [
@@ -60,107 +83,85 @@ struct NewMessageComposerTests {
 
     // MARK: Sending
 
-    @Test func aConfirmedMessageSendsTheThreeFieldsOnceAndClearsTheDraft() async {
-        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
+    @Test func aConfirmedMessageSendsTheThreeFieldsOnce() async {
         let poster = ScriptedPoster([.success(newMessageConfirmed)])
-        let model = composer(poster, drafts: drafts)
+        let model = composer(poster)
         await model.start()
         #expect(model.recipient == "user1")
-        model.update(recipient: " user2 ")
         model.update(subject: " Rendez-vous ")
         model.update(text: "Bonjour\nà demain")
         await model.send()
         #expect(poster.calls == [
-            .init(text: "Bonjour\nà demain", formURL: newMessageLink, recipient: "user2", subject: "Rendez-vous")
+            .init(text: "Bonjour\nà demain", formURL: newMessageLink, recipient: "user1", subject: "Rendez-vous")
         ])
+        #expect(model.toast?.text == "Hooray")
         #expect(model.closeReason == .sent(newMessageConfirmed))
-        #expect(await drafts.draft(for: target.draftContext, account: ComposerFixture.account) == nil)
     }
 
-    @Test func sendNeedsARecipientASubjectAndAText() async {
-        let poster = ScriptedPoster([])
-        let model = composer(poster)
+    @Test func sendNeedsASubjectAndAText() async {
+        let model = composer(ScriptedPoster([]))
         await model.start()
         model.update(text: "Bonjour")
         #expect(!model.canSend)
         model.update(subject: "Sujet")
         #expect(model.canSend)
-        model.update(recipient: "  ")
+        model.update(text: " ")
         #expect(!model.canSend)
-        await model.send()
-        #expect(poster.calls.isEmpty)
     }
 
-    @Test(arguments: ["recipient", "subject"])
-    func aCharacterHFRWouldCutIsRefusedInEveryField(_ field: String) async {
-        let poster = ScriptedPoster([.success(newMessageConfirmed)])
-        let model = composer(poster)
-        await model.start()
-        model.update(subject: field == "subject" ? "Fête 🎉" : "Fête")
-        model.update(recipient: field == "recipient" ? "user😀" : "user1")
-        model.update(text: "Bonjour")
-        await model.send()
-        #expect(poster.calls.isEmpty)
-        #expect(model.errorMessage?.contains(field == "subject" ? "🎉" : "😀") == true)
-    }
-
-    @Test func anUnconfirmedMessageSaysToCheckThePrivateMessages() async {
-        let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
-        let model = composer(poster)
+    /// A link that names nobody has no one to write to, and the recipient cannot be typed.
+    @Test func aLinkThatNamesNobodyCannotBeSent() async throws {
+        let nobody = try #require(NewMessageTarget(link: url("https://forum.hardware.fr/message.php?config=hfr.inc&cat=prive&dest=")))
+        let model = ReplyComposerModel(
+            composing: .newPrivateMessage(nobody), services: ComposerFixture.services(poster: ScriptedPoster([]))
+        )
         await model.start()
         model.update(subject: "Sujet")
         model.update(text: "Bonjour")
+        #expect(model.recipient.isEmpty)
+        #expect(!model.canSend)
+    }
+
+    @Test func aCharacterHFRWouldCutIsRefusedInTheSubject() async {
+        let poster = ScriptedPoster([.success(newMessageConfirmed)])
+        let model = composer(poster)
+        await model.start()
+        model.update(subject: "Fête 🎉")
+        model.update(text: "Bonjour")
         await model.send()
-        #expect(model.mayHavePosted)
-        #expect(model.errorMessage?.contains("messages privés") == true)
-        await model.checkTopic()
-        #expect(model.closeReason == .checkTopic)
-        #expect(poster.calls.count == 1)
+        #expect(poster.calls.isEmpty)
+        #expect(model.toast?.text.contains("🎉") == true)
     }
 
     @Test func aRefusalNamesTheField() {
-        #expect(ComposerMessages.message(for: .tooLong(.subject, maximum: 70), newMessage: true).contains("Le sujet dépasse 70"))
-        #expect(ComposerMessages.message(for: .lineBreak(.recipient), newMessage: true).contains("Le destinataire"))
-        #expect(ComposerMessages.message(for: .emptyInput(.recipient), newMessage: true).contains("destinataire"))
-        #expect(ComposerMessages.message(for: .notLoggedIn, newMessage: true).hasSuffix("renvoie le message."))
-        #expect(!ComposerMessages.message(for: .tooLong(.subject, maximum: 70), newMessage: true).contains("peut-être"))
-        #expect(ComposerMessages.message(for: .formUnavailable(message: nil), newMessage: true).contains("message privé"))
+        #expect(ComposerMessages.sendFailure(.tooLong(.subject, maximum: 70)).contains("Le sujet dépasse 70"))
+        #expect(ComposerMessages.sendFailure(.lineBreak(.recipient)).contains("Le destinataire"))
+        #expect(ComposerMessages.sendFailure(.emptyInput(.recipient)).contains("destinataire"))
     }
 
     // MARK: Draft
 
-    @Test func theSubjectAndTextAreKeptPerRecipientAndRestored() async {
-        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
-        let first = composer(ScriptedPoster([]), drafts: drafts)
-        await first.start()
-        first.update(subject: "Sujet gardé")
-        #expect(first.closeNeedsChoice)
-        first.update(text: "Texte gardé")
-        first.update(recipient: "autre")
-        await first.keepDraftAndClose()
-        let stored = await drafts.draft(for: .privateMessage(recipient: "user1"), account: ComposerFixture.account)
-        #expect(stored?.subject == "Sujet gardé")
-        #expect(stored?.text == "Texte gardé")
-
-        let second = composer(ScriptedPoster([]), drafts: drafts)
-        await second.start()
-        #expect(second.subject == "Sujet gardé")
-        #expect(second.text == "Texte gardé")
-        // The link's recipient, not the one typed: a draft keeps no recipient (LOT-063).
-        #expect(second.recipient == "user1")
-    }
-
-    @Test func aSubjectWithoutTextIsKeptAsADraft() async {
-        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
-        let first = composer(ScriptedPoster([]), drafts: drafts)
-        await first.start()
-        first.update(subject: "Sujet seul")
-        await first.keepDraftAndClose()
-        #expect(first.closeReason == .keptDraft)
-        let second = composer(ScriptedPoster([]), drafts: drafts)
-        await second.start()
-        #expect(second.subject == "Sujet seul")
-        #expect(second.text.isEmpty)
+    /// Legacy keeps no draft of a new MP (`composerPersistsDraft = false`, `MessagesView.swift:4320` @ 87fe0d1c): nothing is written while
+    /// typing, on a failed send, in the background or on close, and an earlier version's stored draft is ignored, not deleted.
+    @Test func aNewMessageKeepsNoDraftAndIgnoresAStoredOne() async throws {
+        let persistence = CountingDraftPersistence()
+        let drafts = DraftStore(persistence: persistence)
+        let context = DraftContext.privateMessage(recipient: "user1")
+        try await drafts.save("Texte d’avant", subject: "Sujet d’avant", for: context, account: ComposerFixture.account)
+        let model = composer(ScriptedPoster([.failure(.network(.offline))]), drafts: drafts)
+        await model.start()
+        #expect(model.subject.isEmpty && model.text.isEmpty)
+        persistence.failSaves(true) // a write would show the drafts' warning
+        model.update(subject: "Sujet")
+        model.update(text: "Bonjour")
+        #expect(!model.keepsDraft)
+        await model.send()
+        #expect(model.text == "Bonjour", "a failed send keeps the text on screen")
+        await model.flushDraft()
+        await model.requestClose()
+        #expect(model.closeReason == .discardedDraft)
+        #expect(model.draftWarning == nil)
+        #expect(await drafts.draft(for: context, account: ComposerFixture.account)?.text == "Texte d’avant")
     }
 
     @Test func aReplyHasNoSubjectNorRecipient() async {
@@ -168,11 +169,10 @@ struct NewMessageComposerTests {
         let model = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts)
         await model.start()
         model.update(subject: "Sujet")
-        model.update(recipient: "user1")
         #expect(!model.isNewMessage)
         #expect(model.subject.isEmpty)
         #expect(model.recipient.isEmpty)
-        #expect(!model.closeNeedsChoice)
+        #expect(!model.keepsDraft)
     }
 
     // MARK: Live poster

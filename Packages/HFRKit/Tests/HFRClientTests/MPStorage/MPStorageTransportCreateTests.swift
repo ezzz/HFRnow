@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 import HFRNetwork
@@ -51,25 +48,6 @@ struct MPStorageTransportCreateTests {
         #expect(outcome.postField("sujet") == MPStorageDocument.subject)
         let posted = try #require(outcome.postField("content_form"))
         #expect(posted == (try MPStorageCodec.encodeForWriting(MPStorageTransport.emptyDocument(stamp: Self.stamp))))
-    }
-
-    @Test("#1395: a creation after a fresh empty search skips the first walk of the list")
-    func aFreshSearchIsNotRepeatedBeforeThePOST() async throws {
-        let outcome = await MPStorageHarness.run(
-            [
-                try PostingCapture.form("R45b"), try PostingCapture.answer("W10"),
-                try MPStorageCapture.list("R13u1"), try MPStorageCapture.threadPage(), try MPStorageCapture.threadPage(),
-                try MPStorageCapture.editForm()
-            ]
-        ) { transport, session throws(MPStorageTransportError) in
-            try await transport.create(stamp: Self.stamp, searching: false, through: session)
-        }
-        guard case .created = outcome.value else {
-            Issue.record("expected a created thread, got \(outcome.result)")
-            return
-        }
-        // Form, POST, then the search after it (list, candidate page), thread page, edit form.
-        #expect(outcome.requests.map(\.method) == [.get, .post, .get, .get, .get, .get])
     }
 
     @Test("W440a: a storage creation is answered by the ordinary new-MP success")

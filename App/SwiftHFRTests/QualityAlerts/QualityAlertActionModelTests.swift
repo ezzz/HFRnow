@@ -12,15 +12,12 @@ import Testing
 struct QualityAlertActionModelTests {
     typealias Support = QualityAlertAQTestSupport
 
-    @Test func aMessageNoAQHoldsAsksForTheNoticeThenTheTitleAndCreates() async throws {
+    @Test func aMessageNoAQHoldsAsksForTheTitleAndCreates() async throws {
         let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
         await rig.model.start(Support.context())
-        // The check ran; nothing was created and the notice comes first.
-        #expect(rig.model.prompt == .notice(Support.draft()))
+        // The check ran; nothing was created and the title is asked, with no notice first (#1946, legacy `:4535`).
+        #expect(rig.model.prompt == Support.draft())
         #expect(await rig.transport.posts == 0)
-        rig.model.answerNotice(true, for: Support.draft())
-        #expect(rig.model.prompt == .title(Support.draft()))
-        #expect(rig.model.isNoticeAccepted)
         await rig.model.create(Support.draft(), title: "  Titre  ")
         #expect(rig.model.prompt == nil)
         #expect(await rig.transport.posts == 1)
@@ -29,71 +26,33 @@ struct QualityAlertActionModelTests {
         #expect(rig.messages.last == QualityAlertMessages.created)
     }
 
-    @Test func decliningTheNoticeCreatesNothingAndKeepsAsking() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
-        await rig.model.start(Support.context())
-        rig.model.answerNotice(false, for: Support.draft())
-        #expect(rig.model.prompt == nil && !rig.model.isNoticeAccepted)
-        #expect(await rig.transport.posts == 0)
-        await rig.model.start(Support.context())
-        #expect(rig.model.prompt == .notice(Support.draft()))
-    }
-
-    @Test func noPathCreatesBeforeTheNoticeWasAccepted() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
-        await rig.model.create(Support.draft(), title: "Titre")
-        #expect(rig.model.prompt == .notice(Support.draft()))
-        #expect(await rig.transport.posts == 0)
-    }
-
-    @Test func anAcceptedNoticeIsNotAskedAgain() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt", accepted: true)
-        await rig.model.start(Support.context())
-        #expect(rig.model.prompt == .title(Support.draft()))
-    }
-
     @Test func aBlankTitleCreatesNothing() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt", accepted: true)
+        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
         await rig.model.create(Support.draft(), title: " \n ")
         #expect(await rig.transport.posts == 0)
     }
 
-    @Test func aMessageHeldByAnotherMembersAQOffersToJoinIt() async throws {
-        let rig = try Support.rig(alerts: "T56-aq-alerts-after-add-local.xml", create: "T55-aq-add-existing-ok-local.txt", accepted: true)
-        // `T56`: AQ 13636 by user3 holds 700102 and 700101; the reporter is user4.
-        await rig.model.start(Support.context(numreponse: 700_101))
-        guard case .addition(let draft)? = rig.model.prompt else {
-            Issue.record("no addition prompt: \(String(describing: rig.model.prompt))")
-            return
-        }
-        #expect(draft.existing?.id == 13_636)
-        await rig.model.add(draft)
-        let body = try #require(await rig.transport.lastPostBody)
-        #expect(body.hasPrefix("alerte_qualitay_id=13636&pseudo=user4&post_id=700101"))
-        #expect(rig.messages.last == QualityAlertMessages.added)
-    }
-
-    @Test func aMessageTheMemberAlreadyReportedIsRefusedBeforeAnyQuestion() async throws {
-        let rig = try Support.rig(
-            alerts: "T56-aq-alerts-after-add-local.xml", create: "T55-aq-add-existing-ok-local.txt", accepted: true, pseudo: "USER3"
-        )
+    @Test(arguments: ["USER3", "user4"])
+    func aMessageAnAQHoldsIsRefusedBeforeAnyQuestionWhoeverRaisedIt(pseudo: String) async throws {
+        // `T56`: AQ 13636 by user3 holds 700102 and 700101. Legacy refuses both the initiator and anyone else (`:4525-4528`, #1946).
+        let rig = try Support.rig(alerts: "T56-aq-alerts-after-add-local.xml", create: "T55-aq-add-existing-ok-local.txt", pseudo: pseudo)
         await rig.model.start(Support.context(numreponse: 700_101))
         #expect(rig.model.prompt == nil)
-        #expect(rig.messages == [QualityAlertMessages.ownReport])
+        #expect(rig.messages == [QualityAlertMessages.alreadyReported] && rig.model.progress == nil)
         #expect(await rig.transport.posts == 0)
     }
 
     @Test func anUnreadableCheckSaysSoAndAsksNothing() async throws {
-        let rig = try Support.rig(alerts: nil, create: "T53-aq-create-ok-local.txt", accepted: true)
+        let rig = try Support.rig(alerts: nil, create: "T53-aq-create-ok-local.txt")
         await rig.model.start(Support.context())
         #expect(rig.model.prompt == nil)
-        #expect(rig.messages == [QualityAlertMessages.impossible])
+        #expect(rig.messages == [QualityAlertMessages.impossible] && rig.model.progress == nil)
     }
 
     @Test func anUnconfirmedCreateReadsTheTopicBeforeSayingAnything() async throws {
         // The POST gets no usable answer (no refusal is captured), the list then shows the member's report: it was recorded (`T54`).
         // The account pseudo has capitals, the service stores it lower-cased (`pseudoInitiateur="user3"`).
-        let rig = try Support.rig(alerts: "T54-aq-alerts-after-create-local.xml", create: nil, accepted: true, pseudo: "USER3")
+        let rig = try Support.rig(alerts: "T54-aq-alerts-after-create-local.xml", create: nil, pseudo: "USER3")
         await rig.model.create(Support.draft(numreponse: 700_101), title: "Titre")
         #expect(await rig.transport.posts == 1)
         #expect(await rig.transport.gets == 1)
@@ -102,15 +61,27 @@ struct QualityAlertActionModelTests {
 
     @Test func anUnconfirmedCreateTheListDoesNotShowIsNotRecordedAndNotRetriedByItself() async throws {
         let rig = try Support.rig(
-            alerts: "T52-aq-alerts-empty-local.xml", create: nil, accepted: true
+            alerts: "T52-aq-alerts-empty-local.xml", create: nil
         )
         await rig.model.create(Support.draft(), title: "Titre")
         #expect(await rig.transport.posts == 1)
         #expect(rig.messages == [QualityAlertMessages.notRecorded])
+        #expect(!QualityAlertMessages.notRecorded.contains("Réessayez"))
+    }
+
+    @Test func aThirdCreateWithinTheMinuteIsNotSentAndSaysWhy() async throws {
+        // #1066: the device's write limit (2 in 90 s) refuses the third before any request; the message invites no retry.
+        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
+        for numreponse in [700_101, 700_102, 700_103] {
+            await rig.model.create(Support.draft(numreponse: numreponse), title: "Titre")
+        }
+        #expect(await rig.transport.posts == 2)
+        #expect(rig.messages == [QualityAlertMessages.created, QualityAlertMessages.created, QualityAlertMessages.tooSoon])
+        #expect(!QualityAlertMessages.tooSoon.lowercased().contains("réessa"))
     }
 
     @Test func aSecondPickWaitsWhileTheFirstRuns() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt", accepted: true)
+        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
         await rig.model.start(Support.context())
         // A question is on screen: another pick is ignored.
         let before = await rig.transport.gets
@@ -127,44 +98,22 @@ struct QualityAlertActionModelTests {
         #expect(!(try Support.rig(alerts: nil, create: nil, pseudo: "")).model.canReport(Support.context()))
     }
 
-    @Test func anUnconfirmedAdditionIsRecordedOnlyWhenTheMessageNumberAppearsOnceMore() async throws {
-        // Before: AQ 13636 holds 700101 (`T54`); after: it holds 700102 and 700101 (`T56`).
-        let before = try #require(try await Support.alerts("T54-aq-alerts-after-create-local.xml").first)
-        var draft = Support.draft(numreponse: 700_101)
-        draft.existing = before
-        let recorded = try Support.rig(alerts: "T56-aq-alerts-after-add-local.xml", create: nil, accepted: true, pseudo: "user4")
-        await recorded.model.add(draft)
-        #expect(await recorded.transport.posts == 1)
-        // 700101 occurs once in both lists: not recorded, whatever else changed.
-        #expect(recorded.messages == [QualityAlertMessages.additionNotRecorded])
-        var added = Support.draft(numreponse: 700_102)
-        added.existing = before
-        let rig = try Support.rig(alerts: "T56-aq-alerts-after-add-local.xml", create: nil, accepted: true, pseudo: "user4")
-        await rig.model.add(added)
-        #expect(rig.messages == [QualityAlertMessages.added])
-        let refused = try Support.rig(alerts: "T54-aq-alerts-after-create-local.xml", create: nil, accepted: true, pseudo: "user4")
-        await refused.model.add(added)
-        #expect(refused.messages == [QualityAlertMessages.additionNotRecorded])
-        #expect(!QualityAlertMessages.additionNotRecorded.contains("Réessaie"))
-        #expect(!QualityAlertMessages.notRecorded.contains("Réessaie"))
-    }
-
     @Test func aSecondPickWhileTheCheckIsStillRunningDoesNothing() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: nil, accepted: true)
+        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: nil)
         await rig.transport.host.holdGets()
         let first = Task { @MainActor in await rig.model.start(Support.context()) }
         while await rig.transport.gets == 0 { await Task.yield() }
-        #expect(rig.model.isWorking)
+        #expect(rig.model.isWorking && rig.model.progress == "Chargement de l'AQ...")
         await rig.model.start(Support.context())
         #expect(await rig.transport.gets == 1)
         await rig.transport.host.release()
         await first.value
-        #expect(rig.model.prompt == .title(Support.draft()))
+        #expect(rig.model.prompt == Support.draft() && rig.model.progress == nil)
         #expect(await rig.transport.gets == 1)
     }
 
     @Test func aDoubleTapOnCreateSendsOneReport() async throws {
-        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt", accepted: true)
+        let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
         async let first: Void = rig.model.create(Support.draft(), title: "Titre")
         async let second: Void = rig.model.create(Support.draft(), title: "Titre")
         _ = await (first, second)
@@ -173,7 +122,7 @@ struct QualityAlertActionModelTests {
     }
 
     @Test func anUnconfirmedCreateWhoseListCannotBeReadSaysItIsUnverified() async throws {
-        let rig = try Support.rig(alerts: nil, create: nil, accepted: true)
+        let rig = try Support.rig(alerts: nil, create: nil)
         await rig.model.create(Support.draft(), title: "Titre")
         #expect(await rig.transport.posts == 1)
         #expect(rig.messages == [QualityAlertMessages.unverified])

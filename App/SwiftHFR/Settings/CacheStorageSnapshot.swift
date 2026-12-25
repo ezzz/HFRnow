@@ -2,16 +2,16 @@ import Foundation
 import HFRStorage
 
 // Port of HFRswift/Swift/HTMLPageCacheManager.swift (AppCacheStorageSnapshot, storageSnapshot, cachedHTMLFiles,
-// directoryAllocatedSize) @ 87fe0d1c. Differences: "Pages HTML" counts the pages saved for offline reading (LOT-068,
-// `Caches/cache/offline/<topic>/<page>.json`), the only HTML SwiftHFR keeps on disk, not the `topic-*.htm` files legacy
-// wrote directly under `Caches/cache`; "fichier" is singular below two (GAP-152, LOT-179 spec, operator 2026-11-17).
-/// What Réglages > Maintenance shows about the app's caches: all of `Library/Caches`, and the saved pages among it.
+// directoryAllocatedSize) @ 87fe0d1c. Differences: "Pages HTML" counts the `Caches/cache/offline/<topic>/<page>.json`
+// files offline reading wrote (LOT-068, removed by #1948: the launch empties the area, so it shows 0), not the `topic-*.htm`
+// files legacy wrote directly under `Caches/cache`; "fichier" is singular below two (GAP-152, LOT-179 spec, operator 2026-11-17).
+/// What Réglages > Maintenance shows about the app's caches: all of `Library/Caches`, and the `offline` area among it.
 struct CacheStorageSnapshot: Equatable, Sendable {
     /// Allocated size of every visible regular file under `Caches`, recursively ("Caches de l'app").
     let totalBytes: Int64
-    /// Allocated size of the saved offline pages ("Pages HTML").
+    /// Allocated size of the pages in the `offline` area ("Pages HTML"; 0 since #1948).
     let htmlBytes: Int64
-    /// Number of saved offline pages (one file each).
+    /// Number of pages in the `offline` area (one file each).
     let htmlFileCount: Int
 
     /// The figures of `Library/Caches` and of the `offline` area of the standard cache folder.
@@ -21,7 +21,7 @@ struct CacheStorageSnapshot: Equatable, Sendable {
     }
 
     /// Measures `cachesDirectory` (hidden files and folders skipped, as legacy) and the pages `cache` holds in its `offline` area,
-    /// the folder `OfflineTopicStore` writes. A missing, unreadable or unsafe (linked) folder counts as empty.
+    /// the folder the removed offline store wrote (#1948). A missing, unreadable or unsafe (linked) folder counts as empty.
     static func measure(cachesDirectory: URL, cache: CacheDirectory) -> CacheStorageSnapshot {
         let pages = (try? cache.safeURL(for: .offlineTopics)).map(savedPageSizes(in:)) ?? []
         return CacheStorageSnapshot(
@@ -49,7 +49,7 @@ struct CacheStorageSnapshot: Equatable, Sendable {
         return total
     }
 
-    /// Sizes of the pages of the offline area, with the names `OfflineTopicStore` gives them: `<category>-<topic>/<n>.json`,
+    /// Sizes of the pages of the offline area, with the names the removed offline store gave them (#1948): `<category>-<topic>/<n>.json`,
     /// numbers in decimal without sign or leading zero, regular files only (links, strays, deeper folders and hidden entries
     /// are not pages).
     private static func savedPageSizes(in area: URL) -> [Int64] {
@@ -95,21 +95,7 @@ enum CacheStorageText {
         "\(count) \(count < 2 ? "fichier" : "fichiers")"
     }
 
-    /// The footer: SwiftHFR's own rule for the saved pages (`CacheEvictionPolicy.offlineTopics`), worded as legacy
-    /// ("Les pages HTML de plus de 7 jours sont supprimées automatiquement. Leur cache est limité à 50 Mo.").
-    static func purgeRule(for policy: CacheEvictionPolicy = .offlineTopics) -> String {
-        var sentences: [String] = []
-        if let age = policy.maximumAge {
-            let days = max(1, Int((age / 86_400).rounded()))
-            let span = days == 1 ? "d’un jour" : "de \(days) jours"
-            sentences.append("Les pages HTML de plus \(span) sont supprimées automatiquement.")
-        } else {
-            sentences.append("Les pages HTML enregistrées sont conservées quel que soit leur âge.")
-        }
-        if let bytes = policy.maximumTotalBytes {
-            // Legacy counts a megabyte as 1 000 000 bytes (`maximumSize`, `HTMLPageCacheManager.swift:22`).
-            sentences.append("Leur cache est limité à \(bytes / 1_000_000) Mo.")
-        }
-        return sentences.joined(separator: " ")
-    }
+    /// The footer, legacy's text (`AppSettingsView.swift:575` @ 87fe0d1c). It names legacy's HTML cache rule; SwiftHFR writes
+    /// no page to that area any more (#1948), so the row above shows 0.
+    static let footer = "Les pages HTML de plus de 7 jours sont supprimées automatiquement. Leur cache est limité à 50 Mo."
 }

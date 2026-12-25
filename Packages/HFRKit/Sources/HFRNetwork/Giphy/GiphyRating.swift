@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// The `rating` request parameter: a ceiling, not a filter (the captured `rating=r` answers all carried `g`).
 public enum GiphyRating: String, Sendable, Equatable, CaseIterable {
     /// `g`.

@@ -139,18 +139,6 @@ import Testing
         #expect(await store.images() == [limited], "the device's own limit wins")
     }
 
-    @Test func everySavedChangeIsSignalled() async throws {
-        let store = RehostUploadHistoryStore(persistence: InMemorySmallStorePersistence())
-        var changes = await store.changes().makeAsyncIterator()
-        let image = try Self.image("one", at: 1)
-        try await store.add(image)
-        #expect(await changes.next() != nil)
-        try await store.merge(images: [Self.image("two", at: 2)], removals: [])
-        #expect(await changes.next() != nil)
-        try await store.remove(id: image.id)
-        #expect(await changes.next() != nil)
-    }
-
     /// The document as a build before #966 declared it.
     private struct DocumentBefore966: Codable {
         var version: Int

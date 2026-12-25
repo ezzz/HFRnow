@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// How HFR answered the login POST, read from the page text (the HTTP status is 200 either way, HFR-PROTOCOL §5).
 enum LoginResponse: Equatable {
     /// "Vérification de votre identification..." with a refresh to `login_redirection.php` (`W03`, `W01b`).

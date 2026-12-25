@@ -12,7 +12,6 @@ import HFRModels
 /// `RehostUploadHistoryDocument.removalsLimit`), so the iCloud merge of #966 does not bring the image back.
 public actor RehostUploadHistoryStore {
     private var state: SmallStoreState<RehostUploadHistoryDocument>
-    private var feed = ChangeFeed()
     private let clock: @Sendable () -> Date
 
     /// Creates a store over `persistence`; nothing is read until the first call. `clock` dates the removals.
@@ -34,11 +33,6 @@ public actor RehostUploadHistoryStore {
         state.document()
     }
 
-    /// A signal after each saved change, for the iCloud sync (LOT-172, #966).
-    public func changes() -> AsyncStream<Void> {
-        feed.stream()
-    }
-
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
     public func loadFailure() -> SmallStoreError? {
         state.failure()
@@ -47,11 +41,11 @@ public actor RehostUploadHistoryStore {
     /// Adds an uploaded image at the top. Returns false when an image with the same `id` is already there.
     @discardableResult
     public func add(_ image: RehostedImage) throws(SmallStoreError) -> Bool {
-        try saved(state.mutate { document in
+        try state.mutate { document in
             guard !document.images.contains(where: { $0.id == image.id }) else { return false }
             document.images.insert(image, at: 0)
             return true
-        })
+        }
     }
 
     /// Removes every image whose `RehostedImage.id` is `id`, as legacy's swipe did (`AnswerView.swift:1909`), and
@@ -59,13 +53,13 @@ public actor RehostUploadHistoryStore {
     @discardableResult
     public func remove(id: String) throws(SmallStoreError) -> Bool {
         let now = clock()
-        return try saved(state.mutate { document in
+        return try state.mutate { document in
             let count = document.images.count
             document.images.removeAll { $0.id == id }
             guard document.images.count != count else { return false }
             document = document.merging(images: [], removals: [RehostUploadRemoval(id: id, removedAt: now)])
             return true
-        })
+        }
     }
 
     /// Merges another copy's uploads and removals (the iCloud one, #966) and returns the document as saved; see
@@ -74,12 +68,12 @@ public actor RehostUploadHistoryStore {
     public func merge(
         images: [RehostedImage], removals: [RehostUploadRemoval]
     ) throws(SmallStoreError) -> RehostUploadHistoryDocument {
-        _ = try saved(state.mutate { document in
+        _ = try state.mutate { document in
             let merged = document.merging(images: images, removals: removals)
             guard merged != document else { return false }
             document = merged
             return true
-        })
+        }
         return state.document() ?? .empty
     }
 
@@ -87,12 +81,12 @@ public actor RehostUploadHistoryStore {
     /// false when it already held exactly that.
     @discardableResult
     public func replace(with document: RehostUploadHistoryDocument) throws(SmallStoreError) -> Bool {
-        try saved(state.mutate { current in
+        try state.mutate { current in
             guard current.images != document.images || current.removals != document.removals else { return false }
             current.images = document.images
             current.removals = document.removals
             return true
-        })
+        }
     }
 
     /// Reads the stored data again, for example after the user restored a file. Returns the failure if any.
@@ -105,11 +99,5 @@ public actor RehostUploadHistoryStore {
     /// history. Only call it after the user agreed: this is the single way out of a failed load.
     public func discardUnreadableData() throws(SmallStoreError) {
         try state.discardUnreadableData()
-        feed.signal()
-    }
-
-    private func saved(_ changed: Bool) -> Bool {
-        if changed { feed.signal() }
-        return changed
     }
 }

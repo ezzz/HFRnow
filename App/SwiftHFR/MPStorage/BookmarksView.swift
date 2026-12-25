@@ -3,7 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/BookmarksPlusView.swift (BookmarksPlusView) @ 87fe0d1c. Differences: the rows are the app's own
 // (title, author, date, as legacy's `TopicListRowView` call); « Connectez-vous » when no account is current (legacy
-// « MPStorage indisponible »); the error is LOT-130's sentence in the status colour. GAP-040. #1107: the list look of every list
+// « MPStorage indisponible »); the error is LOT-130's sentence in legacy's red row, « Aucun bookmark » legacy's grey row
+// (`BookmarksPlusView.swift:180-188`, #1309). GAP-040. #1107: the list look of every list
 // (`listLook`); the selected row keeps its accent background.
 /// Plus › Bookmarks (LOT-132): the account's bookmarks, newest first. A row opens its message as the entry's reader, beside the
 /// list on the regular-width iPad (#1089) or pushed on the Plus stack (`PlusStackReader`); a swipe deletes it.
@@ -31,9 +32,10 @@ struct BookmarksView: View {
                 case .notSyncing:
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Stockage MP désactivé", systemImage: "tray").scaledFont(.headline)
-                        Text("Active « Activer le stockage MP » dans Réglages pour récupérer tes bookmarks.")
+                        Text("Activez \"Activer le stockage MP\" dans Réglages pour récupérer vos bookmarks.")
                             .scaledFont(.footnote).foregroundStyle(.secondary)
                     }
+                    ForEach(model.stateRows) { ListStateRowView(row: $0) }
                 case .syncing:
                     listContent
                 }
@@ -62,20 +64,17 @@ struct BookmarksView: View {
         .task { await model.load() }
     }
 
-    /// What stands in for the rows: the sign-in prompt, or the empty list (the shared states, #1553).
+    /// What stands in for the rows logged out: the sign-in prompt (#1553). The error and the empty list are rows (#1309).
     @ViewBuilder private var placeholder: some View {
         if let prompt = model.signInPrompt(current: accounts?.current) {
             SignInPromptView(prompt: prompt, refresh: model.refresh)
-        } else if model.state == .syncing, model.bookmarks.isEmpty {
-            EmptyStateView(title: "Aucun bookmark", symbol: "bookmark", refresh: model.refresh)
         }
     }
 
     @ViewBuilder
     private var listContent: some View {
-        if let error = model.errorMessage {
-            StatusLabel(text: "Erreur : \(error)", symbol: "exclamationmark.triangle.fill", tint: AccessibleColors.errorText)
-        }
+        // Legacy's order: the error, « Aucun bookmark », then the rows (`BookmarksPlusView.swift:180-188` @ 87fe0d1c).
+        ForEach(model.stateRows) { ListStateRowView(row: $0) }
         let bookmarks = model.bookmarks
         if !bookmarks.isEmpty {
             ForEach(bookmarks) { bookmark in
@@ -85,7 +84,6 @@ struct BookmarksView: View {
                     .contextMenu { rowMenu(bookmark).menuItemsInLabelColor() }
                     // On the button, not in its label: a list ignores `listRowInsets` set inside a button's label.
                     .listRowInsets(density.rowInsets)
-                    // #1073 (the light selection tint), as the other lists.
                     .listLookRow(isSelected: isSelected(bookmark))
                     .accessibilityAddTraits(isSelected(bookmark) ? .isSelected : [])
             }
@@ -120,9 +118,9 @@ struct BookmarksView: View {
         openInDetail?(opening.target, title: BookmarkList.title(of: bookmark))
     }
 
-    /// Selected only while it shows beside the list.
+    /// Selected only while its topic shows beside the list.
     private func isSelected(_ bookmark: MPStorageBookmark) -> Bool {
-        openInDetail?.besideTheList == true && model.selectedID == bookmark.id
+        openInDetail?.besideTheList == true && BookmarkList.isSelected(bookmark, openID: model.selectedID, in: model.bookmarks)
     }
 
     private func open(_ bookmark: MPStorageBookmark) {

@@ -91,8 +91,8 @@ struct TopicHTMLBuilderTests {
         let html = TopicHTMLBuilder.document(for: page([trailed]), token: 1)
         #expect(html.contains("<p>édité par auteur le 27-10-2026</p>"))
         #expect(!html.contains("Message édité"))
-        #expect(html.contains("<span class=\"quoted-bubble\" role=\"img\" aria-label=\"Message cité 3 fois\">Cité 3×</span>"))
-        // The count is a pill now (#1039, #1561): the text line of before is gone.
+        #expect(html.contains("<span class=\"quoted-bubble\" role=\"img\" aria-label=\"Message cité 3 fois\">3</span>"))
+        // The count is legacy's bubble (#1039, #1956): the text line of before is gone.
         #expect(!html.contains("<p>Message cité"))
         #expect(html.contains("<img class=\"avatar\" src=\"https://forum-images.hardware.fr/a.png\" alt=\"\">"))
     }
@@ -119,7 +119,7 @@ struct TopicHTMLBuilderTests {
         let html = TopicHTMLBuilder.document(for: page([cited]), token: 1)
         let href = Self.quotingLink.replacingOccurrences(of: "&", with: "&amp;")
         let expected = "<a class=\"quoted-bubble\" role=\"button\" href=\"\(href)\""
-            + " aria-label=\"Voir les 3 messages qui citent celui-ci\">Cité 3×</a>"
+            + " aria-label=\"Voir les 3 messages qui citent celui-ci\">3</a>"
         #expect(html.contains(expected))
         #expect(!html.contains("<span class=\"quoted-bubble\""))
     }
@@ -129,7 +129,7 @@ struct TopicHTMLBuilderTests {
         cited.quotedByCount = 1
         cited.quotedByURL = url(Self.quotingLink)
         let html = TopicHTMLBuilder.document(for: page([cited]), token: 1)
-        #expect(html.contains("aria-label=\"Voir le message qui cite celui-ci\">Cité 1×</a>"))
+        #expect(html.contains("aria-label=\"Voir le message qui cite celui-ci\">1</a>"))
     }
 
     /// No link, or one the app does not open (another host, another view): the count stays inert text, never an anchor the reader
@@ -141,12 +141,13 @@ struct TopicHTMLBuilderTests {
         cited.quotedByCount = 1
         cited.quotedByURL = link.map(url)
         let html = TopicHTMLBuilder.document(for: page([cited]), token: 1)
-        #expect(html.contains("aria-label=\"Message cité 1 fois\">Cité 1×</span>"))
+        #expect(html.contains("aria-label=\"Message cité 1 fois\">1</span>"))
         #expect(!html.contains("quote_only"))
         #expect(!html.contains("<a class=\"quoted-bubble\""))
     }
 
-    @Test func aVideoIsAPlaceholderThatNamesNoProviderURL() {
+    /// #1941: a video link is a plain link, as legacy; an embed gets no placeholder and names no provider URL.
+    @Test func aVideoEmbedGetsNoPlaceholder() {
         let embed = MessageEmbed(
             provider: .vimeo, sourceURL: url("https://vimeo.com/123"),
             embedURL: url("https://player.vimeo.com/video/123")
@@ -154,29 +155,9 @@ struct TopicHTMLBuilderTests {
         let html = TopicHTMLBuilder.document(
             for: page([message(content: MessageContent(html: "<p>v</p>", embeds: [embed]))]), token: 1
         )
-        #expect(html.contains("<button type=\"button\" class=\"video\" data-post=\"42\" data-video=\"0\""))
+        #expect(!html.contains("class=\"video\"") && !html.contains("class=\"videos\""))
         #expect(!html.contains("player.vimeo.com"))
         #expect(!html.contains("<iframe"))
-    }
-
-    /// #1564: YouTube never gets LOT-108's placeholder, whatever the embed list holds; another provider's keeps its own index.
-    @Test func aYouTubeEmbedGetsNoPlaceholderAndTheOthersKeepTheirIndex() {
-        let youtube = MessageEmbed(
-            provider: .youtube, sourceURL: url("https://www.youtube.com/watch?v=abc"),
-            embedURL: url("https://www.youtube.com/embed/abc")
-        )
-        let vimeo = MessageEmbed(
-            provider: .vimeo, sourceURL: url("https://vimeo.com/123"), embedURL: url("https://player.vimeo.com/video/123")
-        )
-        let alone = TopicHTMLBuilder.document(
-            for: page([message(content: MessageContent(html: "<p>v</p>", embeds: [youtube]))]), token: 1
-        )
-        #expect(!alone.contains("class=\"video\"") && !alone.contains("class=\"videos\""))
-        let both = TopicHTMLBuilder.document(
-            for: page([message(content: MessageContent(html: "<p>v</p>", embeds: [youtube, vimeo]))]), token: 1
-        )
-        #expect(both.contains("data-post=\"42\" data-video=\"1\""))
-        #expect(!both.contains("data-video=\"0\"") && !both.contains("Vidéo YouTube"))
     }
 
     // MARK: Avatar and monogram (issue #595)
@@ -292,10 +273,17 @@ struct TopicHTMLBuilderMenuTests {
         #expect(!html.contains("<b>x</b>"))
     }
 
-    @Test func theContinuationCopyHasNoMenu() {
+    /// #2052: the message repeated at the top of a page is legacy's ordinary one (`LinkItem.m`): the same markup, menus included, but for
+    /// the anchor, which stays the original's.
+    @Test func theRepeatedMessageIsDrawnLikeTheOthers() throws {
         let options = ReaderRenderOptions(showsMessageMenus: true, showsAuthorMenus: true)
-        let html = TopicHTMLBuilder.document(for: page(continuation: true), token: 1, options: options)
-        #expect(!html.contains("data-menu"))
+        let copy = try #require(page(continuation: true).messages.first)
+        let original = try #require(page().messages.first)
+        let repeated = TopicHTMLBuilder.article(for: copy, options: options)
+        let ordinary = TopicHTMLBuilder.article(for: original, options: options)
+        #expect(repeated.contains("data-menu=\"message\"") && repeated.contains("data-menu=\"avatar\""))
+        #expect(!repeated.contains("id=\"t42\""))
+        #expect(repeated.replacing(" continuation", with: "") == ordinary.replacing(" id=\"t42\"", with: ""))
     }
 
     @Test func theTwoMenusAreDrawnIndependently() {

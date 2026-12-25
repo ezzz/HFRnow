@@ -7,8 +7,8 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// Where the reply sheet comes from and where the reader goes after it: the page's own answer link (`#repondre_form`),
-/// the topic's last page after a confirmed reply, and the texts shown on failure.
+/// Where the reply composer comes from: the page's own answer link (`#repondre_form`). Where the reader goes after it is
+/// `TopicReaderWriteFollowUpTests`.
 @MainActor
 struct ReplyEntryTests {
     @Test func theReplyIsOfferedOnlyWhenThePageHasAnAnswerForm() async {
@@ -46,19 +46,6 @@ struct ReplyEntryTests {
         }
     }
 
-    @Test func retryingAFailedLatestPostLoadStillOpensAtTheLastMessage() async {
-        let pages = FakeTopicPages { target in answerPage(min(target.page, 5)) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        pages.handler = { (_) async throws(ListLoadError) -> ReaderPage in throw .offline }
-        await reader.composerDidClose(.sent(replyConfirmed))
-        #expect(reader.error == .offline)
-        pages.handler = { target in answerPage(min(target.page, 5)) }
-        await reader.retry()
-        #expect(pages.requests.map(\.page) == [2, 6, 6])
-        #expect(reader.document?.anchor == 501)
-    }
-
     @Test func aPageThatNamesNoTopicOffersNoReply() async {
         let pages = FakeTopicPages { target in
             var served = answerPage(target.page)
@@ -68,67 +55,6 @@ struct ReplyEntryTests {
         let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), title: "", source: pages)
         await reader.onAppear()
         #expect(reader.replyTarget == nil)
-    }
-
-    @Test func afterAReplyTheReaderOpensTheLastPageAtItsLastMessage() async {
-        let pages = FakeTopicPages { target in answerPage(min(target.page, 5)) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 2, anchor: 200), title: "", source: pages)
-        await reader.onAppear()
-        await reader.composerDidClose(.sent(replyConfirmed))
-        // Page 6 is asked for (the reply may have opened it); HFR serves the last page (`R24`), here 5.
-        #expect(pages.requests.map(\.page) == [2, 6])
-        #expect(reader.page?.currentPage == 5)
-        #expect(reader.document?.anchor == 501)
-        #expect(reader.document?.keepsScrollPosition == false)
-        #expect(reader.replyConfirmation == "Votre réponse a été postée avec succès !")
-        reader.clearReplyConfirmation()
-        #expect(reader.replyConfirmation == nil)
-    }
-
-    @Test func anUnconfirmedReplyShowsTheLatestPostWithoutConfirmationAndClosingDoesNothing() async {
-        let pages = FakeTopicPages { target in answerPage(min(target.page, 5)) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        await reader.composerDidClose(.keptDraft)
-        await reader.composerDidClose(.discardedDraft)
-        #expect(pages.requests.map(\.page) == [2])
-        await reader.composerDidClose(.checkTopic)
-        #expect(pages.requests.map(\.page) == [2, 6])
-        #expect(reader.replyConfirmation == nil)
-    }
-
-    @Test func closingWithoutSavingAfterAnUnconfirmedReplyStillShowsTheLatestPost() async throws {
-        let pages = FakeTopicPages { target in answerPage(min(target.page, 5)) }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 2), title: "", source: pages)
-        await reader.onAppear()
-        let persistence = CountingDraftPersistence()
-        let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
-        let composer = ComposerFixture.model(poster: poster, drafts: DraftStore(persistence: persistence))
-        await composer.start()
-        composer.update(text: "Peut-être postée")
-        persistence.failSaves(true)
-        await composer.send()
-        await composer.checkTopic()
-        #expect(composer.closeReason == nil)
-        // The text is not saved and the reply may be on the last page: the reader must still show it.
-        await composer.closeWithoutSaving()
-        await reader.composerDidClose(try #require(composer.closeReason))
-        #expect(pages.requests.map(\.page) == [2, 6])
-        #expect(reader.document?.anchor == 501)
-        #expect(reader.replyConfirmation == nil)
-    }
-
-    @Test func theLastMessageIsNeverTheContinuationBlock() async {
-        let pages = FakeTopicPages { target in
-            var served = answerPage(5)
-            served.messages = [served.messages[0]]
-            served.messages[0].isContinuation = true
-            return target.page == 1 ? answerPage(1) : served
-        }
-        let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), title: "", source: pages)
-        await reader.onAppear()
-        await reader.showLatestPost()
-        #expect(reader.document?.anchor == nil)
     }
 
     // MARK: Captured pages
@@ -181,34 +107,13 @@ struct ReplyEntryTests {
         #expect(page.answerURL == nil)
     }
 
-    // MARK: Live poster and texts
+    // MARK: Live poster
 
     @Test func theLivePosterRefusesALinkOffTheForumWithoutARequest() async {
         let poster = LiveReplyPoster(session: HFRSession())
         await #expect(throws: PostingError.invalidFormURL) {
             try await poster.reply("texte", formURL: url("http://forum.hardware.fr/message.php?config=hfr.inc"))
         }
-    }
-
-    @Test func hfrsOwnSentenceIsShownOnARefusal() {
-        // `W33` (public reply with an empty body) and the flood sentence (HFR-PROTOCOL §7 E15).
-        let empty = "Vous devez remplir tous les champs avant de poster ce message"
-        #expect(ComposerMessages.message(for: .rejected(message: empty)) == empty)
-        #expect(ComposerMessages.message(for: .formUnavailable(message: "Sujet verrouillé")) == "Sujet verrouillé")
-        let unknown = ComposerMessages.message(for: .unconfirmed(.unrecognizedAnswer(message: "Texte inattendu")))
-        #expect(unknown.contains("peut-être été postée"))
-        #expect(unknown.contains("« Texte inattendu »"))
-    }
-
-    @Test func onlyUnconfirmedSaysTheReplyMayHaveBeenPosted() {
-        let notPosted: [PostingError] = [
-            .rejected(message: nil), .notLoggedIn, .formUnavailable(message: nil), .network(.offline), .network(.cancelled),
-            .invalidFormURL, .missingAction, .unsupportedForm(reason: "x"), .emptyInput(.text), .sessionChanged
-        ]
-        for error in notPosted {
-            #expect(!ComposerMessages.message(for: error).contains("peut-être"))
-        }
-        #expect(ComposerMessages.message(for: .unconfirmed(.transport(.timedOut))).contains("peut-être"))
     }
 }
 

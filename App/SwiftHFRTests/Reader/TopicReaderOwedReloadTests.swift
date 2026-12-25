@@ -1,27 +1,26 @@
 import Foundation
 import HFRClient
 import HFRModels
-import Observation
 @testable import SwiftHFR
 import Testing
 
 /// Issue #908, after #950: the reload a write still owes (`owedFollowUp`) runs when the last composer closes only while it
-/// is still owed and the reader can run it (on screen, nothing loading, no composer open), and a conversation's reply
-/// stays owed until its second load (the page its pager names) has delivered.
+/// is still owed and the reader can run it (on screen, nothing loading, no composer open).
 @MainActor
 struct TopicReaderOwedReloadTests {
     typealias Kind = TopicReaderWriteFollowUpTests.Kind
 
-    /// A reader on page 2 whose confirmed edit's reload a disappearance stopped: `.page(message: 201)` is owed, the reader
-    /// is off screen, and every later request is answered at once with page 2.
-    private func owingAnEdit(_ thread: Kind) async -> FollowUpFixture {
-        let fixture = await followUpFixture(thread, onPage: 2)
+    /// A reader on `page` whose confirmed edit's reload a disappearance stopped: the page at its second message is owed, the
+    /// reader is off screen, and every later request is answered at once with that page.
+    private func owingAnEdit(_ thread: Kind, onPage page: Int = 2) async -> FollowUpFixture {
+        let fixture = await followUpFixture(thread, onPage: page)
         let gate = ReaderGate()
         fixture.pages.handler = { target in
             await gate.wait()
             return followUpPage(thread, target.page, text: "after-edit")
         }
-        let close = Task { await fixture.writes.editorDidClose(.sent(TopicReaderWriteFollowUpTests.edited), post: 201) }
+        let post = page * 100 + 1
+        let close = Task { await fixture.writes.editorDidClose(.sent(TopicReaderWriteFollowUpTests.edited), post: post) }
         await gate.untilArrived()
         fixture.reader.viewDidDisappear(viewer: 1)
         await gate.open()
@@ -35,66 +34,18 @@ struct TopicReaderOwedReloadTests {
     /// The task finds a newer reload owed and a load running, and does nothing: the reader ends at the reply.
     @Test(arguments: Kind.allCases)
     func aStaleOwedEditDoesNotCancelTheReplysReload(_ thread: Kind) async throws {
-        let fixture = await owingAnEdit(thread)
+        let fixture = await owingAnEdit(thread, onPage: 3)
         fixture.reader.composer(.reply, isOpen: true)
         await fixture.reader.onAppear(viewer: 1)
-        #expect(fixture.reader.owedFollowUp == .page(message: 201))
-        fixture.pages.handler = { target in followUpPage(thread, min(target.page, 4), maxPage: 4, text: "the-reply") }
+        #expect(fixture.reader.owedFollowUp == .page(message: 301))
+        fixture.pages.handler = { target in followUpPage(thread, target.page, text: "the-reply") }
         fixture.reader.composer(.reply, isOpen: false)
         await fixture.reader.composerDidClose(.sent(replyConfirmed))
         await fixture.reader.owedTask?.value
-        #expect(fixture.pages.requests.map(\.page) == (thread == .topic ? [2, 2, 4] : [2, 2, 3, 4]))
-        #expect(fixture.reader.page?.currentPage == 4)
-        #expect(fixture.reader.document?.anchor == 401)
+        #expect(fixture.pages.requests.map(\.page) == [3, 3, 3])
+        #expect(fixture.reader.document?.keepsScrollPosition == true, "the reply's reload, not the edit's")
         #expect(try #require(fixture.reader.document).html.contains("the-reply"))
         #expect(fixture.reader.owedFollowUp == nil)
-    }
-
-    /// A conversation's reply asks its last known page, then the page its pager names (LOT-128). A disappearance that
-    /// stops that second load leaves the reply owed, and the screen coming back shows the new page (finding 2).
-    @Test func aConversationReplyStoppedBeforeItsSecondLoadStaysOwed() async throws {
-        let fixture = await followUpFixture(.conversation, onPage: 3)
-        let gate = ReaderGate()
-        fixture.pages.handler = { target in
-            if target.page == 4 { await gate.wait() }
-            return followUpPage(.conversation, min(target.page, 4), maxPage: 4, text: "the-reply")
-        }
-        let close = Task { await fixture.reader.composerDidClose(.sent(replyConfirmed)) }
-        await gate.untilArrived()
-        fixture.reader.viewDidDisappear(viewer: 1)
-        await gate.open()
-        await close.value
-        #expect(fixture.pages.requests.map(\.page) == [3, 3, 4])
-        #expect(fixture.reader.page?.currentPage == 3)
-        #expect(fixture.reader.owedFollowUp == .latestPost)
-        await fixture.reader.onAppear(viewer: 1)
-        #expect(fixture.pages.requests.map(\.page) == [3, 3, 4, 4])
-        #expect(fixture.reader.page?.currentPage == 4)
-        #expect(fixture.reader.document?.anchor == 401)
-        #expect(try #require(fixture.reader.document).html.contains("the-reply"))
-        #expect(fixture.reader.owedFollowUp == nil)
-    }
-
-    /// The same stop between the two loads: the first one has delivered, the second one has not started. The reader goes
-    /// away as the first page is delivered (the page's observer fires in that very turn, before `showLatestPost` goes on),
-    /// so the second load is never asked; the first load must not have settled the reply, which stays owed.
-    @Test func aConversationReplyStoppedBetweenItsTwoLoadsStaysOwed() async throws {
-        let fixture = await followUpFixture(.conversation, onPage: 3)
-        let reader = fixture.reader
-        fixture.pages.handler = { target in followUpPage(.conversation, min(target.page, 4), maxPage: 4, text: "the-reply") }
-        withObservationTracking { _ = reader.page } onChange: {
-            MainActor.assumeIsolated { reader.viewDidDisappear(viewer: 1) }
-        }
-        await reader.composerDidClose(.sent(replyConfirmed))
-        #expect(fixture.pages.requests.map(\.page) == [3, 3])
-        #expect(reader.page?.currentPage == 3)
-        #expect(reader.owedFollowUp == .latestPost)
-        await reader.onAppear(viewer: 1)
-        #expect(fixture.pages.requests.map(\.page) == [3, 3, 4])
-        #expect(reader.page?.currentPage == 4)
-        #expect(reader.document?.anchor == 401)
-        #expect(try #require(reader.document).html.contains("the-reply"))
-        #expect(reader.owedFollowUp == nil)
     }
 
     /// A composer closing while the reader is off screen runs nothing: the reload stays owed for the screen's return.

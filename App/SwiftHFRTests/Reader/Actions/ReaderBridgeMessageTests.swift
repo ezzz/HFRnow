@@ -2,7 +2,7 @@ import Foundation
 @testable import SwiftHFR
 import Testing
 
-/// The typed bridge: ten known names, exact shapes, everything else rejected (LOT-087, audit C14).
+/// The typed bridge: eleven known names, exact shapes, everything else rejected (LOT-087, audit C14).
 struct ReaderBridgeMessageTests {
     private func decode(_ body: Any) -> Result<ReaderBridgeMessage.Decoded, ReaderBridgeMessage.Failure> {
         do throws(ReaderBridgeMessage.Failure) { return .success(try ReaderBridgeMessage.decode(body)) } catch { return .failure(error) }
@@ -10,10 +10,10 @@ struct ReaderBridgeMessageTests {
 
     @Test func everyKnownMessageDecodes() {
         #expect(decode(["type": "ready", "token": 3]) == .success(.init(token: 3, message: .ready)))
+        #expect(decode(["type": "loaded", "token": 3]) == .success(.init(token: 3, message: .loaded)))
+        #expect(!ReaderBridgeMessage.loaded.isTapAction)
         #expect(decode(["type": "tap", "token": 3, "url": "https://x.test/a.png"])
             == .success(.init(token: 3, message: .tap(url: "https://x.test/a.png"))))
-        #expect(decode(["type": "video", "token": 3, "post": 42, "index": 0])
-            == .success(.init(token: 3, message: .video(post: 42, index: 0))))
         #expect(decode(["type": "menu", "token": 3, "post": 42, "source": "message"])
             == .success(.init(token: 3, message: .menu(post: 42, source: .message, anchor: nil))))
         #expect(decode(["type": "menu", "token": 3, "post": 42, "source": "avatar"])
@@ -34,16 +34,14 @@ struct ReaderBridgeMessageTests {
             == .success(.init(token: 3, message: .scroller(inside: true))))
         #expect(decode(["type": "scroller", "token": 3, "inside": false])
             == .success(.init(token: 3, message: .scroller(inside: false))))
+        #expect(decode(["type": "selecting", "token": 3, "active": true])
+            == .success(.init(token: 3, message: .selecting(active: true))))
     }
 
-    /// #1037: the tap of a YouTube thumbnail card carries the link; the app re-checks it, so only a string of a sane length decodes.
-    @Test func aVideoLinkTapCarriesOnlyAString() {
-        #expect(decode(["type": "videolink", "token": 3, "url": "https://youtu.be/abc123"])
-            == .success(.init(token: 3, message: .videoLink(url: "https://youtu.be/abc123"))))
-        #expect(decode(["type": "videolink", "token": 3]) == .failure(.invalidPayload))
-        #expect(decode(["type": "videolink", "token": 3, "url": 7]) == .failure(.invalidPayload))
-        #expect(decode(["type": "videolink", "token": 3, "url": String(repeating: "a", count: 5_000)]) == .failure(.invalidPayload))
-        #expect(ReaderBridgeMessage.videoLink(url: "https://youtu.be/abc123").isTapAction)
+    /// #1941: the video placeholder and the YouTube card are gone, so are their messages: an unknown type, rejected whole.
+    @Test func theVideoMessagesAreUnknown() {
+        #expect(decode(["type": "video", "token": 3, "post": 42, "index": 0]) == .failure(.unknownType))
+        #expect(decode(["type": "videolink", "token": 3, "url": "https://youtu.be/abc123"]) == .failure(.unknownType))
     }
 
     /// #1682: the tap of a personal smiley carries its code and its address as strings of a sane length; both are claims the app
@@ -72,6 +70,9 @@ struct ReaderBridgeMessageTests {
         #expect(decode(["type": "edge", "token": 3, "bottom": "true"]) == .failure(.invalidPayload))
         #expect(!ReaderBridgeMessage.edge(atBottom: true).isTapAction)
         #expect(!ReaderBridgeMessage.scroller(inside: true).isTapAction)
+        #expect(decode(["type": "selecting", "token": 3]) == .failure(.invalidPayload))
+        #expect(decode(["type": "selecting", "token": 3, "active": NSNumber(value: 1)]) == .failure(.invalidPayload))
+        #expect(!ReaderBridgeMessage.selecting(active: true).isTapAction)
     }
 
     @Test func aQuoteNeedsAMessageANonBlankTextOfBoundedSizeAndARealBoolean() {
@@ -150,8 +151,6 @@ struct ReaderBridgeMessageTests {
         #expect(decode(base.merging(["post": "42", "source": "message"]) { $1 }) == .failure(.invalidPayload))
         #expect(decode(base.merging(["post": 4.2, "source": "message"]) { $1 }) == .failure(.invalidPayload))
         #expect(decode(base.merging(["post": true, "source": "message"]) { $1 }) == .failure(.invalidPayload))
-        #expect(decode(["type": "video", "token": 1, "post": 42, "index": -1]) == .failure(.invalidPayload))
-        #expect(decode(["type": "video", "token": 1, "post": 42]) == .failure(.invalidPayload))
         #expect(decode(["type": "position", "token": 1]) == .failure(.invalidPayload))
         #expect(decode(["type": "position", "token": 1, "post": 0]) == .failure(.invalidPayload))
         #expect(decode(["type": "position", "token": 1, "post": "42"]) == .failure(.invalidPayload))

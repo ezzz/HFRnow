@@ -68,7 +68,7 @@ Réglages is an entry of the LOT-170 root navigation: the first row of the Plus 
 
 Where settings live (MPStorage, iCloud or device) is decided by a pending ADR: until then every key here is in the device store (`HFRStorage`, `UserDefaults`), nothing is synced.
 
-Settings with no UI in legacy's screen but in `SettingKey` (`embedded_videos`, `display_images`, `rehost_*`, `recherche_categorie`) belong to LOT-108, LOT-102 and LOT-115.
+Settings with no UI in legacy's screen but in `SettingKey` (`embedded_videos`, `display_images`, `rehost_*`, `recherche_categorie`) belong to LOT-102 and LOT-115; `embedded_videos` is no longer read (#1903, #1941).
 
 ## Edge cases
 - A stored start screen that is not one of the three legacy values reads as favourites (legacy `rootTab(for:)`), as does an empty string.

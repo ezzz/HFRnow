@@ -289,46 +289,33 @@ extension BackgroundListLoadHostedTests {
 
 // MARK: Round 1 of the review of #1414
 
-/// A page of private messages `page` of `last`.
-private func messagesPage(_ threads: [PrivateMessageThread], page: Int, last: Int) -> PrivateMessageListPage {
-    PrivateMessageListPage(
-        threads: threads,
-        navigation: PageNavigation(
-            current: page, last: last, nextPath: page < last ? "/next" : nil, previousPath: page > 1 ? "/prev" : nil
-        )
-    )
-}
-
 extension BackgroundListLoadHostedTests {
-    /// Finding 1: « MP multiples » searching later pages when the window goes away. Stopping only the load let the search's
-    /// loop ask for the same page again, in the background (`[1, 2, 2]`); it stops, and `retry()` resumes it on return.
+    /// Finding 1: a Messages page load stopped when the window goes away sends nothing more in the background, and `retry()`
+    /// resumes it on return.
     @Test(.timeLimit(.minutes(2)))
-    func aSegmentSearchStoppedByTheLockSendsNothingMoreAndResumesOnReturn() async {
+    func aMessagesLoadStoppedByTheLockSendsNothingMoreAndResumesOnReturn() async {
         let source = FakePrivateMessages()
         let gate = CheckGate()
-        source.handler = { page in
-            if page == 2 { await gate.wait() }
-            let group = page == 3 ? [messageThread(99, group: true)] : []
-            return messagesPage([messageThread(page)] + group, page: page, last: 4)
-        }
-        let store = InMemorySettingsStore()
-        MPListSegmentStore(settings: store).set(.oneToOne, for: "Alice")
-        let model = MessageListModel(source: source, isLoggedIn: { true }, settings: store, account: "Alice")
+        let model = MessageListModel(source: source, isLoggedIn: { true })
         await model.onAppear()
-        let search = gate.run { await model.select(.group) }
-        guard await gate.entered() else { Issue.record("The search never asked for page 2"); return }
+        source.handler = { _ in
+            await gate.wait()
+            return PrivateMessageListPage(threads: [messageThread(2)])
+        }
+        let next = gate.run { await model.refresh() }
+        guard await gate.entered() else { Issue.record("The refresh never asked for its page"); return }
 
         #expect(model.suspendLoad())
         await gate.open()
-        await search.value
+        await next.value
         try? await Task.sleep(for: .milliseconds(300))
-        #expect(source.requests == [1, 2], "the search went on in the background")
+        #expect(source.requests == [1, 1], "the load went on in the background")
         #expect(!model.loader.isLoading)
         #expect(model.loader.wasSuspended)
 
         await model.retry()
-        #expect(source.requests == [1, 2, 2, 3])
-        #expect(model.visibleThreads.map(\.id) == [messageThread(99, group: true).id])
+        #expect(source.requests == [1, 1, 1])
+        #expect(model.visibleThreads.map(\.id) == [messageThread(2).id])
         #expect(!model.loader.wasSuspended)
     }
 

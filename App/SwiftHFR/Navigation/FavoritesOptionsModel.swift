@@ -70,11 +70,6 @@ final class FavoritesOptionsModel {
         }
     }
 
-    /// « Non lus » instead of « Tous » (`favorites_unread_only`, new in SwiftHFR, #1058; device-only, default « Tous »).
-    var unreadOnly: Bool {
-        didSet { if unreadOnly != oldValue { settings.set(unreadOnly, for: SettingKey.favoritesUnreadOnly) } }
-    }
-
     /// Folded sections (device-wide).
     private(set) var collapsedSections: Set<String> = []
     /// Super-favourites of the current account.
@@ -102,7 +97,6 @@ final class FavoritesOptionsModel {
         groupedByCategory = settings.value(for: SettingKey.favoritesGroupedByCategory)
         autoRefresh = settings.value(for: SettingKey.favoritesAutoRefresh)
         showsCollapsedSections = settings.value(for: SettingKey.favoritesShowsCollapsedSections)
-        unreadOnly = settings.value(for: SettingKey.favoritesUnreadOnly)
     }
 
     /// Whether the account can mark super-favourites (logged in, stores available).
@@ -117,7 +111,7 @@ final class FavoritesOptionsModel {
         FavoritesPresentation.effectiveLayout(
             of: FavoritesLayoutOptions(
                 groupedByCategory: groupedByCategory, showsCollapsedSections: showsCollapsedSections,
-                showsEmptySections: showsEmptySections, unreadOnly: unreadOnly
+                showsEmptySections: showsEmptySections
             ),
             categoriesOnDemand: showsCategoriesOnDemand, emptySectionsAllowed: mode == .flagsAndFavorites
         )
@@ -144,9 +138,9 @@ final class FavoritesOptionsModel {
         showsCategoriesOnDemand.toggle()
     }
 
-    /// The groups of `page` under the current options, folded sections and super-favourites.
+    /// The groups of `page` under the current options and folded sections.
     func groups(for page: FavoritesPage) -> [TopicGroup] {
-        FavoritesPresentation.groups(of: page, options: layout, collapsed: collapsedSections, superFavorites: superFavorites)
+        FavoritesPresentation.groups(of: page, options: layout, collapsed: collapsedSections)
     }
 
     /// Whether any section of `page` can be folded.
@@ -160,13 +154,10 @@ final class FavoritesOptionsModel {
             .isSubset(of: collapsedSections)
     }
 
-    /// The sections "Tout replier" folds: the ones the list shows with a row (under « Non lus », the ones with an unread row).
+    /// The sections "Tout replier" folds: the ones the list shows with a row.
     private func foldableSections(of page: FavoritesPage) -> Set<String> {
-        FavoritesPresentation.collapsibleSectionIDs(of: page, superFavorites: superFavorites, unreadOnly: unreadOnly)
+        FavoritesPresentation.collapsibleSectionIDs(of: page)
     }
-
-    /// The Options menu's « Non lus seulement » toggle (#1834): « Tous » becomes « Non lus » and back.
-    func toggleUnreadOnly() { unreadOnly.toggle() }
 
     /// Reads the settings again (Réglages may have changed them).
     func reloadSettings() {
@@ -174,7 +165,6 @@ final class FavoritesOptionsModel {
         groupedByCategory = settings.value(for: SettingKey.favoritesGroupedByCategory)
         autoRefresh = settings.value(for: SettingKey.favoritesAutoRefresh)
         showsCollapsedSections = settings.value(for: SettingKey.favoritesShowsCollapsedSections)
-        unreadOnly = settings.value(for: SettingKey.favoritesUnreadOnly)
     }
 
     /// A store could not be read: « Repartir de zéro » is offered (#1182).
@@ -240,7 +230,7 @@ final class FavoritesOptionsModel {
     }
 
     /// The empty state's « Afficher les sections repliées »: a light impact, then the option (legacy `Favorites.swift:623-625`
-    /// @ 87fe0d1c; the menu's toggle plays none).
+    /// @ 87fe0d1c).
     func showCollapsedSectionsFromEmptyState() {
         haptics.impact(.light)
         showsCollapsedSections = true
@@ -275,13 +265,10 @@ final class FavoritesOptionsModel {
             superWriteProblem = nil
             return true
         } catch {
-            superWriteProblem = Self.superWriteFailure
+            superWriteProblem = "Impossible d’enregistrer les super favoris."
             return false
         }
     }
-
-    /// What a refused super-favourite write says, in French.
-    static let superWriteFailure = "Impossible d’enregistrer les super favoris."
 
     /// Places the legacy super-favourites the import left pending (LOT-067 D2): each number `page` lists becomes a
     /// super-favourite in every category where it is listed, as legacy matched the number alone (`Favorites.swift:132-157` @

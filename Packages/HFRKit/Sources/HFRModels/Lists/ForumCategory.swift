@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A forum category of the home page with its sub-forums.
 public struct ForumCategory: Sendable, Hashable, Identifiable, Codable {
     /// Stable identity: the forum path, which HFR makes unique per forum.

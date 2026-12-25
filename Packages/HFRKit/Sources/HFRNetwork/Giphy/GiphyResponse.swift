@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 /// Decoder of Giphy's `{data, meta, pagination}` envelope, limited to the fields `T40`/`T41` show.
 enum GiphyResponse {

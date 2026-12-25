@@ -30,7 +30,7 @@ GAP rows: GAP-030, GAP-031, GAP-032, GAP-033 (`docs/migration/GAP-LEGACY-VS-SWIF
 
 ## Behaviour
 
-Code: `FavoritesPresentation` (pure layout rules), `FavoritesOptionsModel` (`@Observable @MainActor`: settings, folded sections, super-favourites), `FavoritesStores` (process-wide file stores under `Application Support/Favorites/`), views in `TopicListView`, `FavoritesSourceMenu` and `SettingsView`. Tests in `App/SwiftHFRTests/Favorites/`.
+Code: `FavoritesPresentation` (pure layout rules), `FavoritesOptionsModel` (`@Observable @MainActor`: settings, folded sections, super-favourites), `FavoritesStores` (process-wide file stores under `Application Support/Favorites/`), views in `TopicListView`, `FavoritesAllCategoriesButton` and `SettingsView`. Tests in `App/SwiftHFRTests/Favorites/`.
 
 - **Settings** keep their legacy keys and shapes (`vos_sujets` stored as a string, the others as booleans); creating the model writes nothing. Rows are in Réglages > "Général" (after "Écran de démarrage", legacy order) and in the Favoris tab's "Options" menu, so they are reachable from the screen itself (comment of 2026-10-28 on #215).
 - **Mode** (`vos_sujets`): "Drapeaux & Favoris" is the flags list (`owntopic=1`, source `.flagged`), "Favoris uniquement" the favourites list (`owntopic=3`, source `.favorites`). Picking a list in the tab's menu writes the mode, and the tab opens on the list the mode names (default: "Drapeaux & Favoris", as legacy). This is GAP-032's "merged mode back".
@@ -38,7 +38,7 @@ Code: `FavoritesPresentation` (pure layout rules), `FavoritesOptionsModel` (`@Ob
 - **Folding**: a section with at least one topic has a chevron; the folded ids persist per device. A folded section is hidden unless "Afficher les sections repliées" is on, then it shows its header only (legacy; the bottom group of folded categories of #1791 was reverted by #1859, operator 2026-12-10). "Tout replier" / "Tout déplier" are in the menu. After each successful load, folded ids the page no longer has are forgotten; an empty page forgets nothing (a failed or logged-out load never loses the user's choices).
 - **Empty categories** (the fix asked on HFR+ topic p. 507): with "Afficher les sections repliées" on **and** the mode "Drapeaux & Favoris", categories without a topic are listed too (legacy rule). The toggle stays usable in both sorts: flat has no section to show or hide, so it changes nothing there (legacy disabled it in flat mode; here it keeps its state so switching sort back finds it).
 - **All folded**: when the page has topics but the options hide every section, the screen says "Toutes les sections sont repliées" with "Afficher les sections repliées" and "Tout déplier" (`Favorites.swift:617-633` @ 87fe0d1c).
-- **Super favourites**: marked from a row's context menu ("Ajouter aux / Retirer des super favoris"; swipes are LOT-125), local, per account, keyed by category and topic (LOT-064). Grouped: a "Super favoris" section first, each topic only there (a row never appears twice, so the list selection stays unambiguous); flat: no section, the row carries the mark. Rows are tinted orange and carry a "Super favori" icon. Logged out: no entry. Setting `daySuperFavoriteColor` / `nightSuperFavoriteColor` (LOT-121) will replace the fixed orange.
+- **Super favourites** (as legacy since #2053): marked from a Favoris row's context menu (« Super favori » / « Retirer super favori »), local, per account, keyed by category and topic (LOT-064). The row stays at its place in its category, tinted orange, and VoiceOver says « Super favori »; no section of its own. Logged out: no entry. Category lists and the search do not offer it.
 - **Automatic refresh** (`favorites_auto_refresh`, default off): the lists refresh on re-appearance only when on; otherwise pull-to-refresh (and the button of the empty state) reloads. Forum lists are unchanged.
 - **No write**: this lot sends nothing to HFR. Flag writes (remove a favourite, mark read) stay in `TopicFlagFlow` and come with the swipes of LOT-125.
 - A store that cannot be read or written (LOT-064 failure guard) leaves the list as it was and `storeProblem` is shown as a banner above the list; a write problem is not cleared by a later read, only by a write that works. The choices are never overwritten.
@@ -49,7 +49,7 @@ Code: `FavoritesPresentation` (pure layout rules), `FavoritesOptionsModel` (`@Ob
 
 - Same topic number in two categories: only the marked one is a super-favourite (tested).
 - A row without `topicID` cannot be marked; no account: nothing can be marked.
-- A category whose topics are all super-favourites shows no section of its own (unless empty categories are on) and is not foldable.
+- A category « Lu » or « Supprimer » emptied leaves the list like one HFR gave empty (#2053).
 - Settings changed in Réglages while the tab is alive are read again by `RootModel.reloadSettings()` (UserDefaults change notification); Réglages reads them again when it shows, so the tab's menu and the screen agree.
 - Both lists share one device-wide fold set, and each successful load forgets the folds its own sections do not have (legacy did the same when the mode changed).
 - The menu is the tab's primary toolbar action ("Options"), holding the list picker and the options.
@@ -67,7 +67,6 @@ None new: layout rules run on synthetic `FavoritesPage` values; the parser's out
 
 - Super-favourites per account and per category+topic (LOT-064, CHANGELOG-LEGACY 30 and 41); a legacy `SuperFavoritesIds` import is LOT-067's.
 - Folded-section ids are `cat:<id>` / `path:<forum path>` (`FavoriteSection.id`), not legacy's `forum-id:` / `forum-url:` / `forum-title:` strings: LOT-067 maps them or drops them.
-- Super-favourites are a section, not only a tint (GAP-033).
 - Store failures are shown instead of ignored.
 - "Afficher les sections repliées" stays enabled in flat mode.
 

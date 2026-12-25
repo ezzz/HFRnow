@@ -32,6 +32,12 @@ extension TopicListModel {
         return states
     }
 
+    /// « Lu » from a row: a favourites row leaves with legacy's animation (`Favorites.swift:933-937` @ 87fe0d1c), a forum row changes in
+    /// place without one (`MainWindow.swift:605-612`).
+    func markReadFromRow(_ topic: TopicSummary) {
+        withAnimation(source.isFavoritesList ? .easeOut(duration: 0.18) : nil) { _ = markRead(topic) }
+    }
+
     /// The values `topic`'s row draws from.
     func rowState(_ topic: TopicSummary, isSelected: Bool, now: Date) -> TopicListRowState {
         TopicListRowState(
@@ -78,14 +84,14 @@ struct TopicListRow: View {
         )
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if state.canMarkRead {
-                Button { model.markRead(topic) } label: { Label("Lu", systemImage: "checkmark") }
+                Button { model.markReadFromRow(topic) } label: { Label("Lu", systemImage: "checkmark") }
             }
         }
         // Legacy's one trailing button, « Supprimer », only on a flagged row (`MainWindow.swift:761`, `Favorites.swift:1198` @ 87fe0d1c).
         .swipeActions(edge: .trailing, allowsFullSwipe: false) { TopicFlagButtons(model: model).swipe(topic, state.flags) }
         .accessibilityActions {
             // The swipes, for VoiceOver (a swipe is not reachable there; HIG › Context menus, #866 note on #869).
-            if state.canMarkRead { Button("Lu") { model.markRead(topic) } }
+            if state.canMarkRead { Button("Lu") { model.markReadFromRow(topic) } }
             TopicFlagButtons(model: model).voiceOver(topic, state.flags)
         }
         .contextMenu {
@@ -102,8 +108,8 @@ extension TopicListRow: Equatable {
     }
 }
 
-/// The row menu, in legacy order: the quick actions, then Lu, super favourite, Supprimer and the post filter. What cannot run
-/// now is left out, not dimmed (HIG › Context menus, #1162). A view of its own (#1510): SwiftUI builds its body when the menu
+/// The row menu, in legacy order: the quick actions, then Lu, super favourite, Supprimer (disabled while it runs) and the post
+/// filter, left out while a run is busy (#1162). A view of its own (#1510): SwiftUI builds its body when the menu
 /// opens, so the row's links are routed then, not for every row the list shows (measured on device: about 45 % of the main
 /// thread of a return to Favoris went to routing them).
 struct TopicListRowMenu: View {
@@ -116,10 +122,10 @@ struct TopicListRowMenu: View {
         TopicRowMenu(topic: topic, context: .topicList(model.source), open: actions.open, askPage: actions.askPage)
         Divider()
         if model.canMarkRead(topic) {
-            Button("Lu", systemImage: "checkmark") { model.markRead(topic) }
+            Button("Lu", systemImage: "checkmark") { model.markReadFromRow(topic) }
         }
         TopicFlagButtons(model: model).menu(topic)
-        if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isBusy) {
+        if let filtering, model.menuOffersFilter(topic, filterIsBusy: filtering.isRunning) {
             Divider()
             Button { filtering.start(opening: topic) } label: {
                 Label("Filtrer les posts", systemImage: "line.3.horizontal.decrease.circle")

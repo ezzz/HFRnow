@@ -101,6 +101,8 @@ struct ReplyTextInsertionEngineTests {
 
     @Test func tagsAndLabelsFollowTheLegacyOrder() {
         #expect(BBCodeTag.allCases.map(\.rawValue) == ["b", "i", "u", "strike", "spoiler", "quote", "url", "img", "fixed"])
-        #expect(BBCodeTag.allCases.map(\.label).first == "Gras")
+        #expect(BBCodeTag.allCases.map(\.label) == [
+            "Gras", "Italique", "Souligné", "Barré", "Spoiler", "Citation", "Lien", "Image", "Code"
+        ])
     }
 }

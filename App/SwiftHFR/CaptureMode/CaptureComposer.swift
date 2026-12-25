@@ -17,14 +17,14 @@ extension ComposerServices {
             poster: CapturePoster(), drafts: DraftStore(persistence: InMemoryDraftPersistence()), account: account,
             smileyFavorites: AppSmileyFavoritesStore(persistence: InMemorySmallStorePersistence()),
             smileySearchHistory: SmileySearchHistoryStore(persistence: InMemorySmallStorePersistence()),
-            imageUpload: .capture(), gif: GifServices(client: nil, hostName: nil, settings: InMemorySettingsStore())
+            imageUpload: .capture(), gif: GifServices(client: nil)
         )
     }
 }
 
 extension ImageUploadServices {
     /// The image panel of the capture mode (#1878): an uploader that refuses at once, an empty history in memory, its settings in
-    /// memory (notice N1, link mode and dimension never reach the device's defaults), and no host, so no thumbnail is ever asked
+    /// memory (link mode and dimension never reach the device's defaults), and no host, so no thumbnail is ever asked
     /// for (`thumbnailHost` is nil).
     static func capture() -> ImageUploadServices {
         ImageUploadServices(

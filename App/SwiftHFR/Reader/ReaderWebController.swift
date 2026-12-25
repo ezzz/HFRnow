@@ -33,8 +33,9 @@ final class ReaderWebController: NSObject {
     let messageMenu = ReaderMessageEditMenu()
     var events = Events()
     /// The last touch started inside a block that scrolls sideways (#672): the page swipe ignores its drag. Reset by the next
-    /// touch (legacy) and by a new document, so the first swipe after a page change works.
+    /// touch (legacy) and by a page load, so the first swipe after a page change works.
     private(set) var touchStartedInScroller = false
+    private(set) var isSelectingText = false // a text of the page is selected (#534): the page swipe ignores every drag, as legacy
     var ignoresPageTaps = false // a composer is open over the page (#653): it scrolls, its taps (`isTapAction`) do nothing
     /// What the link menu does outside the web view (`ReaderWebController+LinkMenu`); tests replace it.
     var linkMenuEnvironment = ReaderLinkMenu.Environment.live
@@ -93,6 +94,9 @@ final class ReaderWebController: NSObject {
     /// The page on screen kept over the web view while a refresh is put back in place, and the longest it stays when no
     /// restore lands (#1421, `+RefreshCover`; tests set the limit).
     var refreshCover: ReaderRefreshCover?, refreshCoverLimit: Duration = .seconds(3)
+    /// Bounds a load that never reports ready (`+LoadGuard`, #2030), and how it is timed (tests drive it).
+    var loadGuard: Task<Void, Never>?
+    var loadGuardClock: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     /// Holds a new document's landing or restore until WebKit has reset its scroll view (#772).
     let resetWatch = WebKitResetWatch()
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -131,7 +135,7 @@ final class ReaderWebController: NSObject {
         messages.owner = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview); with it off it shows its own sheet.
+        // True so WebKit consults `contextMenuConfigurationForElement` (our menu, no preview).
         webView.allowsLinkPreview = true
         webView.isInspectable = false
         webView.isOpaque = false
@@ -165,7 +169,6 @@ final class ReaderWebController: NSObject {
         resetWatch.stop()
         self.document = document
         readyToken = nil
-        touchStartedInScroller = false
         reloadedAfterFailure = false
         imageRequests.removeAll()
         consented.removeAll()
@@ -175,7 +178,9 @@ final class ReaderWebController: NSObject {
     /// Starts the main-frame navigation of `document`, remembered to tell its failures from those of another navigation.
     func loadPage(_ document: ReaderDocument) {
         pageLoads += 1
+        (touchStartedInScroller, isSelectingText) = (false, false) // a reloaded page (its process died) never says « no longer »
         pageNavigation = webView.load(URLRequest(url: Self.pageURL(token: document.token)))
+        startLoadGuard(for: document)
     }
 
     /// Scrolls to a message of the shown document, once per request.
@@ -195,6 +200,7 @@ final class ReaderWebController: NSObject {
         if wasReady { cutImageSources += inFlightSources.values }
         inFlightSources.removeAll()
         webView.stopLoading()
+        endLoadGuard()
         uncoverRefresh()
         stopped = true
         stoppedDocument = document
@@ -221,11 +227,14 @@ final class ReaderWebController: NSObject {
         return handle(decoded.message, in: document)
     }
 
-    /// The boolean messages: the page's end on screen (#820) and whether the last touch began in a sideways block (#672).
+    /// What the page says of itself: its end on screen (#820), whether the last touch began in a sideways block (#672), whether a
+    /// text is selected (#534), and its pictures loaded (#2030).
     private func flagReported(_ message: ReaderBridgeMessage, token: Int) -> Any? {
         switch message {
         case .edge(let atBottom): return pageEndReported(atBottom, token: token)
         case .scroller(let inside): touchStartedInScroller = inside
+        case .selecting(let active): isSelectingText = active
+        case .loaded: events.loaded(token)
         default: break
         }
         return nil
@@ -246,11 +255,11 @@ final class ReaderWebController: NSObject {
         case .position(let post):
             positionReported(post, token: document.token)
             return nil
-        case .edge, .scroller: return flagReported(message, token: document.token)
+        case .edge, .scroller, .selecting, .loaded: return flagReported(message, token: document.token)
         case .quote(let post, let text, let bold):
             events.quote(post, text, bold, document.token)
             return nil
-        case .video, .videoLink, .smiley:
+        case .smiley:
             openTapped(message, token: document.token)
             return nil
         case .menu(let post, let source, let anchor):
@@ -271,14 +280,6 @@ final class ReaderWebController: NSObject {
         events.position(post, token)
     }
 
-    /// The user tapped a placeholder: consent for that exact URL, third-party only, in this document only.
-    private func recordTap(_ text: String?) -> Bool {
-        guard let text, let url = URL(string: text), ImagePolicy.classify(url) == .thirdParty,
-              consented.count < Self.maximumImages else { return false }
-        consented.insert(text)
-        return true
-    }
-
     private func documentIsReady(_ document: ReaderDocument, token: Int) {
         // A size or a colour changed while this document was loading reached the previous one: set them again.
         applyDisplayState()
@@ -287,12 +288,15 @@ final class ReaderWebController: NSObject {
             resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scroll(to: post, landing: true) }
         } else if let anchor = document.anchor {
             resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scroll(to: anchor, landing: true) }
+        } else if document.opensAtEnd {
+            resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scrollToEnd() }
         } else if let readingTop = savedReadingTop {
             resetWatch.perform(token: token, on: scrollView) { [weak self] in self?.scroll(toReadingTop: readingTop) }
         }
         savedReadingTop = nil
         relandingPost = nil
         readyToken = token
+        endLoadGuard()
         ReaderLog.debug("ready accepted token=\(token)")
         events.ready(token)
     }
@@ -346,6 +350,7 @@ final class ReaderWebController: NSObject {
         }
         ReaderLog.debug("\(reason) again token=\(document.token): reported")
         uncoverRefresh()
+        endLoadGuard()
         events.failed(document.token)
     }
 }
@@ -357,13 +362,17 @@ extension ReaderWebController {
         URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
     }
 
-    /// The page's one sheet, `reader.css`: legacy's (#1832, #1902).
-    private static let stylesheets: [String: Data] = {
-        var sheets: [String: Data] = [:]
-        if let url = Bundle.main.url(forResource: "reader", withExtension: "css"), let data = try? Data(contentsOf: url) {
-            sheets["/reader.css"] = data
+    /// The page's own files: its one sheet, `reader.css`, legacy's (#1832, #1902), and legacy's two pictures for an image that
+    /// failed (`photoDefaultfailmini.png`, `photoDefaultClic.png` for `reho.st`, #2030).
+    private static let resources: [String: (data: Data, mimeType: String)] = {
+        var files: [String: (data: Data, mimeType: String)] = [:]
+        let names = [("reader", "css", "text/css"), ("photoDefaultfailmini", "png", "image/png"), ("photoDefaultClic", "png", "image/png")]
+        for (name, type, mimeType) in names {
+            if let url = Bundle.main.url(forResource: name, withExtension: type), let data = try? Data(contentsOf: url) {
+                files["/\(name).\(type)"] = (data, mimeType)
+            }
         }
-        return sheets
+        return files
     }()
 
     func start(_ task: any WKURLSchemeTask) {
@@ -376,8 +385,8 @@ extension ReaderWebController {
                 "Cache-Control": "no-store"
             ])
         case "resource":
-            guard let stylesheet = Self.stylesheets[url.path()] else { return fail(task) }
-            respond(task, url: url, data: stylesheet, mimeType: "text/css")
+            guard let file = Self.resources[url.path()] else { return fail(task) }
+            respond(task, url: url, data: file.data, mimeType: file.mimeType)
         case "image":
             startImage(task, url: url)
         default:
@@ -415,7 +424,7 @@ extension ReaderWebController {
             self.running[key] = Task { [weak self] in
                 let result: Result<(data: Data, mimeType: String), ReaderImageFetcher.Failure>
                 do throws(ReaderImageFetcher.Failure) {
-                    result = .success(try await fetcher.imagePreferringFullSize(at: imageURL, allowsThirdParty: allowsThirdParty))
+                    result = .success(try await fetcher.image(at: imageURL, allowsThirdParty: allowsThirdParty))
                 } catch {
                     result = .failure(error)
                 }
@@ -457,11 +466,21 @@ extension ReaderWebController {
     }
 }
 
+extension ReaderWebController {
+    /// The user tapped a placeholder: consent for that exact URL, third-party only, in this document only.
+    fileprivate func recordTap(_ text: String?) -> Bool {
+        guard let text, let url = URL(string: text), ImagePolicy.classify(url) == .thirdParty,
+              consented.count < Self.maximumImages else { return false }
+        consented.insert(text)
+        return true
+    }
+}
+
 // MARK: - Pictures cut by a stop (#1187)
 
 extension ReaderWebController {
     /// The ready document is shown again after a stop that cut picture loads: the page asks for exactly those again, where
-    /// they are (an image that failed into a link comes back), so the page keeps its place and nothing else is fetched.
+    /// they are (an image that failed into its placeholder comes back), so the page keeps its place and nothing else is fetched.
     fileprivate func retryCutImages() {
         let sources = Array(Set(cutImageSources))
         cutImageSources = []

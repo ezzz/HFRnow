@@ -39,7 +39,7 @@ The engine is tested on Linux CI, so Apple-only APIs are isolated:
 - Cookies cross module boundaries only as the Codable value type `StoredCookie` (HFRModels), never as `HTTPCookie`.
 - Keychain (`Security`) is used only behind a protocol, with the Keychain implementation under `#if canImport(Security)` and in-memory/file implementations for Linux tests.
 - `XMLParser` (RSS) comes from `FoundationXML` on Linux.
-- `NSUbiquitousKeyValueStore` (iCloud key-value store, [ADR 0013](adr/0013-storage-tiers.md)) is not in swift-corelibs-foundation: it is used only behind the `SyncedKeyValueStore` protocol in `HFRStorage`, with the Apple implementation under `#if canImport(Darwin)` and an in-memory implementation for Linux tests. Secrets never go through it.
+- `NSUbiquitousKeyValueStore` (iCloud key-value store) is not used: the sync of [ADR 0013](adr/0013-storage-tiers.md) was removed by #1949 (Amendment 11), as legacy syncs nothing through iCloud.
 
 ## Abstractions
 
@@ -55,7 +55,7 @@ Protocols exist only where a second implementation is realistic ([ADR 0001](adr/
 
 One definition of a row, a separator and a state tint, so no screen draws its own:
 
-- **Native lists** (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts, profile): one explicit `List` style, set only by `listLook()` (`App/SwiftHFR/Common/ListLook.swift`: the inset-grouped card), with system separators and system background colours. A row's state (unread, super favourite, flag, selection) goes through `RowTint`, always with a dot or a text cue too. Insets, avatar size and density come from `ListDensity` only.
+- **Native lists** (Catégories, topic lists, favourites, MPs, search, filtered posts, offline, accounts, profile): one explicit `List` style, set only by `listLook()` (`App/SwiftHFR/Common/ListLook.swift`: the inset-grouped card), with system separators and system background colours. A row's state (unread, super favourite, flag, selection) goes through `RowTint`, always with a dot or a text cue too. Row text sizes, gaps and the avatar size come from `ListRowMetrics`, insets and the density of Favoris and Réglages (« Mode compact ») from `ListDensity` only.
 - **Held by a test**: `ListLookSourceTests` fails a `List` that does not call `listLook()` (the sidebar and the sheet forms are on its allowlist, with their reason) and any `.listStyle(` outside `ListLook.swift`.
 - **Reader**: one stylesheet, `reader.css`, legacy's (#1832, #1902). The rule between messages is legacy's: the header's own 1 px top border in `--color-text2` (`style-liste-light.css:153-160` @ `87fe0d1c`), one token for light and dark. There is no alternating tint since #1210 (legacy has none).
 

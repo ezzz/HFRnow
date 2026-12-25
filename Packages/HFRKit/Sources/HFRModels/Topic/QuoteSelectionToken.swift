@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// The arguments of the site's `quoter('hardwarefr', cat, post, numreponse)` link, used for multi-quote.
 public struct QuoteSelectionToken: Sendable, Hashable, Codable {
     /// Forum config name, `hardwarefr`.

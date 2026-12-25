@@ -11,11 +11,6 @@ enum ReaderAccessibility {
         return "Page \(new) sur \(maxPage)"
     }
 
-    /// Name of picture `position` (0-based) of `count` in the image viewer.
-    static func imageLabel(position: Int, count: Int) -> String {
-        count > 1 ? "Image \(position + 1) sur \(count)" : "Image"
-    }
-
     /// Speaks `text` through VoiceOver; nothing for an empty text.
     @MainActor
     static func announce(_ text: String?) {
@@ -24,8 +19,8 @@ enum ReaderAccessibility {
     }
 }
 
-/// Speaks what the reader shows without moving VoiceOver's focus (LOT-163): the feedback toast, whoever set it (each call to
-/// `showMenuFeedback` grows the serial, so the same text twice is said twice), and a page change.
+/// Speaks what the reader shows without moving VoiceOver's focus (LOT-163): the toast of an action, whoever set it (each call to
+/// `showToast` grows the serial, so the same text twice is said twice), and a page change.
 struct ReaderAnnouncements: ViewModifier {
     let model: TopicReaderModel
 

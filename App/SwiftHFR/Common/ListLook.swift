@@ -4,39 +4,60 @@ import SwiftUI
 // palette (`Favorites.swift:666`, `MainWindow.swift:663` @ 87fe0d1c); the look is #803's rounded block per section, the Favoris card.
 /// The look of every list: one rounded grey card per section, the system's wide side margins (the Favoris look, #803).
 enum ListLook {
-    /// #1073 item 4 (operator, 2026-11-17: a solid accent fill is « un gros bloc de couleur »): the background of a row a list
-    /// can select. A selected row is a light accent tint, twice a state pill's strength (`selectedStrength`) so it stays the
-    /// strongest mark of the row, and the pill of a super favourite, a flag or an unread MP still shows over it. Nil on an
-    /// unselected row keeps the card's own background. Legacy's split-view topic row is a solid `actionTintColor` rounded
-    /// rectangle with white text (`Common.swift:3669-3676`, `:3372-3392` @ 87fe0d1c), so the light tint is the operator's
-    /// decision, not a port. `cardFill` is the card's colour where legacy's palette sets one (`legacyListFill`); nil keeps the
-    /// system's.
-    static func rowBackground(isSelected: Bool, scheme: ColorScheme, contrast: ColorSchemeContrast, cardFill: Color? = nil) -> Color? {
-        isSelected ? Color.accentColor.opacity(selectedStrength(scheme: scheme, contrast: contrast)) : cardFill
-    }
-
-    /// Opacity of the selected row's tint: twice `RowTint.strength`, held at `maxSelectedStrength`: 0.20 in light, 0.30 in dark and
-    /// with Increase Contrast (the cap). It stays a tint and above every pill (the strongest is 0.24).
-    static func selectedStrength(scheme: ColorScheme, contrast: ColorSchemeContrast) -> Double {
-        min(RowTint.strength(scheme: scheme, contrast: contrast) * 2, maxSelectedStrength)
-    }
-
     /// The light fill of a row being tapped in a stack (#1679): the system's own fill colour, so a custom row background
     /// (legacy's palette) does not hide the tap's feedback.
     static let pressedRowBackground = Color(uiColor: .systemFill)
-
-    /// The most opaque a selection tint gets: 30 %, dark mode and Increase Contrast included.
-    static let maxSelectedStrength = 0.30
 }
 
 extension EnvironmentValues {
     /// The list's rows open their reader over the list (a stack), so a selected row is a tap on its way to the push, not a row that
     /// stays selected beside the reader (#1679). Set by `TabSplitWidth` where the tab's split collapsed; false everywhere else.
     @Entry var rowSelectionIsTransient = false
+    /// The row is the open topic's in the split, drawn on the solid accent: its texts, icons and capsule turn white (`SelectedTopicRow`).
+    @Entry var isOnSelectedTopicRow = false
 }
 
-/// Sets the list's style and margins. The margins and row backgrounds are values (nil for the system's), so a change of density
-/// or palette keeps the list's identity: no reload, no lost scroll position (#1107).
+extension ListRowFill: Equatable {
+    nonisolated static func == (lhs: ListRowFill, rhs: ListRowFill) -> Bool {
+        lhs.card == rhs.card && lhs.showsOpenTopic == rhs.showsOpenTopic
+    }
+}
+
+// Port of HFRswift/Swift/Common.swift (TopicListRowView: `unreadBadgeTextColor`, `unreadBadgeBackgroundColor`, `stickySymbolColor`,
+// `titleForegroundColor`, `secondaryForegroundColor`, `:3371-3393`; the selected background, `:3668-3676`) @ 87fe0d1c. Difference: the
+// rectangle is placed from the cell's edges, where Swift's row insets hold what legacy's `contentPadding` does (as `RowTint`).
+/// The row of the topic open beside the list: a solid accent rectangle, everything written on it in white.
+enum SelectedTopicRow {
+    /// The title, the pin and the unread capsule's number.
+    static let text = Color.white
+    /// The lock, the info line and a detail text.
+    static let secondaryText = Color.white.opacity(0.82)
+    /// The unread capsule's fill.
+    static let capsuleFill = Color.white.opacity(0.22)
+    /// The rectangle's corner (`Common.swift:3671`).
+    static let cornerRadius: CGFloat = 6
+    /// What is left of the card around the rectangle: legacy's row insets (4 or 5 pt, 12 at the sides) less its overflow (2 and 10).
+    static let edgeGap: CGFloat = 2
+}
+
+/// A row's background: `card`, and over it legacy's solid accent rectangle on the open topic's row.
+struct ListRowFill: View {
+    let card: Color
+    var showsOpenTopic = false
+
+    var body: some View {
+        card.overlay {
+            if showsOpenTopic {
+                RoundedRectangle(cornerRadius: SelectedTopicRow.cornerRadius, style: .continuous)
+                    .fill(Color.accentColor)
+                    .padding(SelectedTopicRow.edgeGap)
+            }
+        }
+    }
+}
+
+/// Sets the list's style. The row backgrounds are values (nil for the system's), so a change of palette keeps the list's identity: no
+/// reload, no lost scroll position (#1107).
 private struct ListLookModifier: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
@@ -50,7 +71,6 @@ private struct ListLookModifier: ViewModifier {
             .listStyle(.insetGrouped)
             .scrollContentBackground(legacyBackground != nil ? .hidden : .automatic)
             .background(legacyBackground ?? Color.clear)
-            .densityListMargins()
             .environment(\.listUsesLegacyPalette, legacyPalette)
     }
 }
@@ -66,50 +86,65 @@ private struct ListLookRows: ViewModifier {
     }
 }
 
-/// The background of a row a list can select: a light tint (`ListLook.rowBackground`), where the system's fill is solid.
+/// The background of a row a list can select, and the colours of what is written on it.
 struct ListLookRow: ViewModifier {
+    /// What selecting the row means, which decides what a selected row draws.
+    enum Role {
+        /// A topic, a conversation, a bookmark or an alert: it stays open beside the list.
+        case topic
+        /// A category: its topics are pushed over the list. Legacy never marks it (`MainWindow.swift:170-189` @ 87fe0d1c, plain rows).
+        case category
+    }
+
     let isSelected: Bool
+    var role = Role.topic
     @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.backgroundProminence) private var backgroundProminence
     @Environment(\.listUsesLegacyPalette) private var legacyPalette
 
-    /// What a selected row draws (#1679). In a stack (the tab root's split collapsed: iPhone, a large iPhone in landscape, a narrow
-    /// iPad window; `TabSplitWidth` says so) the selection is the moment before the push, not a row that stays selected: the tint
-    /// of #1347 flashed as « un gros bloc de couleur ». The row shows the system's light fill (`pressedRowBackground`) instead;
-    /// in the split, and everywhere `TabSplitWidth` does not apply, it keeps the tint. Legacy marks a row selected only by the open
-    /// topic's id (`isSelected`, `Common.swift:3395-3397` @ 87fe0d1c), never by the tap.
+    /// What a selected row draws. Legacy marks a row selected only by the open topic's id in the split (`isSelected`,
+    /// `Common.swift:3395-3397` @ 87fe0d1c), never by the tap: where the tap pushes a screen (the tab root's stack, `TabSplitWidth`;
+    /// a category's row) the row shows the system's light press fill until the push (#1679).
     enum Selection: Equatable {
-        case none, tint, pressed
+        case none, openTopic, pressed
 
         /// The rule, apart from the view: `transient` is `\.rowSelectionIsTransient`.
-        static func of(isSelected: Bool, transient: Bool) -> Selection {
-            isSelected ? (transient ? .pressed : .tint) : .none
+        static func of(isSelected: Bool, transient: Bool, role: Role = .topic) -> Selection {
+            guard isSelected else { return .none }
+            return switch role {
+            case .category: .pressed
+            case .topic: transient ? .pressed : .openTopic
+            }
+        }
+    }
+
+    /// The row's background; nil keeps the card's own. A selected row always sets one, or the list would draw its own selection.
+    static func fill(_ selection: Selection, cardFill: Color?) -> ListRowFill? {
+        switch selection {
+        case .none: cardFill.map { ListRowFill(card: $0) }
+        case .openTopic: ListRowFill(card: cardFill ?? Color(uiColor: .secondarySystemGroupedBackground), showsOpenTopic: true)
+        case .pressed: ListRowFill(card: ListLook.pressedRowBackground)
         }
     }
 
     func body(content: Content) -> some View {
-        let selection = Selection.of(isSelected: isSelected, transient: selectionIsTransient)
-        // #1073: the list no longer leaves the system's solid accent fill on the selected row (iPad split).
-        // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
-        // that is for its solid fill. On the light tint, and on the press fill, the text keeps its normal colours.
+        let selection = Selection.of(isSelected: isSelected, transient: selectionIsTransient, role: role)
+        // A selected row is a prominent background to the system, which would draw the primary text white on every selection: the
+        // rows take their colours from `isOnSelectedTopicRow` instead, on legacy's solid row only.
         content
             .environment(\.backgroundProminence, isSelected ? .standard : backgroundProminence)
+            .environment(\.isOnSelectedTopicRow, selection == .openTopic)
+            .animation(nil, value: isSelected) // `Common.swift:3690` @ 87fe0d1c
             .listRowBackground(
-                selection == .pressed
-                    ? ListLook.pressedRowBackground
-                    : ListLook.rowBackground(
-                        isSelected: isSelected, scheme: scheme, contrast: contrast,
-                        cardFill: legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil
-                    )
+                Self.fill(selection, cardFill: legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
             )
     }
 }
 
 extension View {
-    /// The look of a list (#1107): the inset-grouped style and its margins. Every list of #572's definition sets it instead of its
+    /// The look of a list (#1107): the inset-grouped style. Every list of #572's definition sets it instead of its
     /// own style.
     /// `legacyPalette` is for the three lists whose legacy screen sets `AppThemePalette` (Catégories, Favoris, the category lists):
     /// in dark, their background, cards and head rows follow the brightness slider (#1846).
@@ -119,9 +154,9 @@ extension View {
     /// .listLookRows() }`). A row's own `listRowBackground` (a selected row's accent) wins over it.
     func listLookRows() -> some View { modifier(ListLookRows()) }
 
-    /// The background of a row of a list with a selection (Catégories, the topic lists, Messages): the selected row keeps a
-    /// highlight (#1107, iPad columns).
-    func listLookRow(isSelected: Bool) -> some View {
-        modifier(ListLookRow(isSelected: isSelected))
+    /// The background of a row of a list with a selection (Catégories, the topic lists, Messages, the Plus lists), and
+    /// the colours of what it holds.
+    func listLookRow(isSelected: Bool, role: ListLookRow.Role = .topic) -> some View {
+        modifier(ListLookRow(isSelected: isSelected, role: role))
     }
 }

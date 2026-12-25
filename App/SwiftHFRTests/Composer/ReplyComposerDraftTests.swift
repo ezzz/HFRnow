@@ -75,41 +75,37 @@ struct ReplyComposerDraftTests {
         #expect(await ComposerFixture.storedText(drafts) == "Ancien brouillon")
     }
 
-    @Test func closingWithTextAsksAndKeepsTheDraft() async {
+    /// #1943: « Fermer » asks nothing and keeps the text, as legacy's dismiss (`AnswerView.swift:603-619` @ 87fe0d1c).
+    @Test func closingWithTextKeepsTheDraftWithoutAsking() async {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts)
         await composer.start()
         composer.update(text: "À garder")
         await composer.requestClose()
-        #expect(composer.isAskingClose)
-        #expect(composer.closeReason == nil)
-        await composer.keepDraftAndClose()
         #expect(composer.closeReason == .keptDraft)
         #expect(await ComposerFixture.storedText(drafts) == "À garder")
     }
 
-    @Test func closingWithTextCanDiscardTheDraft() async throws {
+    @Test func closingRightAfterTypingKeepsTheLastTextAndNoLateWriteFollows() async throws {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         try await drafts.save("Ancien", for: replyTarget.draftContext, account: ComposerFixture.account)
         let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts, autosaveDelay: .milliseconds(20))
         await composer.start()
-        composer.update(text: "À jeter")
+        composer.update(text: "Nouveau")
         await composer.requestClose()
-        await composer.discardDraftAndClose()
-        // Returns at once when the discard settled the autosave; waits for the pending write, so a late one fails below.
+        // Returns at once when the close settled the autosave; waits for the pending write, so a late one shows below.
         await composer.waitForAutosave()
-        #expect(composer.closeReason == .discardedDraft)
-        #expect(await ComposerFixture.storedText(drafts) == nil)
+        #expect(composer.closeReason == .keptDraft)
+        #expect(await ComposerFixture.storedText(drafts) == "Nouveau")
     }
 
-    @Test func closingAnEmptiedTextRemovesTheDraftWithoutAsking() async throws {
+    @Test func closingAnEmptiedTextRemovesTheDraft() async throws {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         try await drafts.save("Ancien", for: replyTarget.draftContext, account: ComposerFixture.account)
         let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts)
         await composer.start()
         composer.update(text: "")
         await composer.requestClose()
-        #expect(!composer.isAskingClose)
         #expect(composer.closeReason == .discardedDraft)
         #expect(await ComposerFixture.storedText(drafts) == nil)
     }
@@ -125,11 +121,11 @@ struct ReplyComposerDraftTests {
         let first = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts, autosaveDelay: .milliseconds(10))
         await first.start()
         #expect(first.draftsNotice == ReplyComposerModel.draftsSetAsideNotice)
-        // Not a failure: no « Fermer sans enregistrer », and a working save keeps it on screen.
-        #expect(first.draftWarning == nil && !first.canCloseWithoutSaving)
+        // Not a failure, and a working save keeps it on screen.
+        #expect(first.draftWarning == nil)
         first.update(text: "Bonjour")
         await first.waitForAutosave()
-        #expect(first.draftsNotice == ReplyComposerModel.draftsSetAsideNotice && !first.canCloseWithoutSaving)
+        #expect(first.draftsNotice == ReplyComposerModel.draftsSetAsideNotice && first.draftWarning == nil)
         let second = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts)
         await second.start()
         #expect(second.draftsNotice == nil)
@@ -149,55 +145,24 @@ struct ReplyComposerDraftTests {
         #expect(composer.draftWarning == nil)
     }
 
-    @Test func keepingADraftThatCannotBeWrittenLeavesTheSheetOpen() async {
-        let persistence = CountingDraftPersistence()
-        let drafts = DraftStore(persistence: persistence)
-        let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts)
-        await composer.start()
-        composer.update(text: "À ne pas perdre")
-        persistence.failSaves(true)
-        await composer.keepDraftAndClose()
-        #expect(composer.closeReason == nil)
-        #expect(composer.draftWarning != nil)
-        #expect(composer.canEdit)
-        persistence.failSaves(false)
-        await composer.keepDraftAndClose()
-        #expect(composer.closeReason == .keptDraft)
-        #expect(await ComposerFixture.storedText(drafts) == "À ne pas perdre")
-    }
-
-    @Test func checkingTheTopicWithADraftThatCannotBeWrittenLeavesTheSheetOpen() async {
-        let persistence = CountingDraftPersistence()
-        let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
-        let composer = ComposerFixture.model(poster: poster, drafts: DraftStore(persistence: persistence))
-        await composer.start()
-        composer.update(text: "Peut-être postée")
-        persistence.failSaves(true)
-        await composer.send()
-        #expect(poster.calls.count == 1)
-        await composer.checkTopic()
-        #expect(composer.closeReason == nil)
-        #expect(composer.mayHavePosted)
-        persistence.failSaves(false)
-        await composer.checkTopic()
-        #expect(composer.closeReason == .checkTopic)
-    }
-
-    @Test func discardingADraftThatCannotBeDeletedLeavesTheSheetOpen() async throws {
+    /// A store that refuses the write does not hold the sheet open (#1943: no « Fermer sans enregistrer » exit, legacy closes):
+    /// « Fermer » closes without keeping the text, the stored draft stays as it was and no write lands afterwards.
+    @Test func closingWithADraftThatCannotBeWrittenClosesAndWritesNothingAfterwards() async throws {
         let persistence = CountingDraftPersistence()
         let drafts = DraftStore(persistence: persistence)
         try await drafts.save("Ancien", for: replyTarget.draftContext, account: ComposerFixture.account)
-        let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts)
+        let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts, autosaveDelay: .milliseconds(20))
         await composer.start()
         persistence.failSaves(true)
-        await composer.discardDraftAndClose()
-        #expect(composer.closeReason == nil)
-        #expect(composer.draftWarning != nil)
-        #expect(composer.canEdit)
+        composer.update(text: "Nouveau")
+        await composer.requestClose()
+        #expect(composer.closeReason == .closedWithoutSaving)
+        #expect(!composer.canEdit)
+        // The store works again: the autosave scheduled by the last keystroke must not land after the close.
         persistence.failSaves(false)
-        await composer.discardDraftAndClose()
-        #expect(composer.closeReason == .discardedDraft)
-        #expect(await ComposerFixture.storedText(drafts) == nil)
+        await composer.waitForAutosave()
+        await composer.flushDraft()
+        #expect(await ComposerFixture.storedText(drafts) == "Ancien")
     }
 
     @Test func aStoreThatRefusesEveryWriteStillLetsTheSheetClose() async {
@@ -205,37 +170,7 @@ struct ReplyComposerDraftTests {
         await composer.start()
         composer.update(text: "Sans brouillon")
         await composer.requestClose()
-        #expect(composer.isAskingClose)
-        await composer.keepDraftAndClose()
-        await composer.discardDraftAndClose()
-        // Both choices write and the store refuses: the sheet is still open, and the warning's exit is the way out.
-        #expect(composer.closeReason == nil)
-        #expect(composer.canCloseWithoutSaving)
-        await composer.closeWithoutSaving()
         #expect(composer.closeReason == .closedWithoutSaving)
-    }
-
-    @Test func closingWithoutSavingLeavesTheStoredDraftAndWritesNothingAfterwards() async throws {
-        let persistence = CountingDraftPersistence()
-        let drafts = DraftStore(persistence: persistence)
-        try await drafts.save("Ancien", for: replyTarget.draftContext, account: ComposerFixture.account)
-        let composer = ComposerFixture.model(poster: ScriptedPoster([]), drafts: drafts, autosaveDelay: .milliseconds(20))
-        await composer.start()
-        #expect(!composer.canCloseWithoutSaving)
-        persistence.failSaves(true)
-        composer.update(text: "")
-        // Cancel on an emptied text deletes the draft without asking; the store refuses, so the sheet stays open.
-        await composer.requestClose()
-        #expect(!composer.isAskingClose)
-        #expect(composer.closeReason == nil)
-        #expect(composer.canCloseWithoutSaving)
-        composer.update(text: "Nouveau")
-        await composer.closeWithoutSaving()
-        #expect(composer.closeReason == .closedWithoutSaving)
-        // The store works again: the autosave scheduled by the last keystroke must not land after the choice.
-        persistence.failSaves(false)
-        await composer.waitForAutosave() // a write that outlived the choice lands here, before the check
-        #expect(await ComposerFixture.storedText(drafts) == "Ancien")
     }
 
     @Test func aWhitespaceOnlyTextLeavesNoDraft() async throws {

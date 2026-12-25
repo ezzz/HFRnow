@@ -8,10 +8,12 @@ import UIKit
 
 /// LOT-147 (GAP-713): the real roots (`RootLayout`) in a cover-screen window (466 × 678 pt, compact width, the system chrome as
 /// a side safe-area inset, the model not taken for a foldable so the inset alone is the signal) and, off a foldable, in a regular
-/// iPhone window. On the cover screen no pushed screen gets a « Retour » (#1558, operator 2026-11-30: the system back button is the
-/// column's only one; it was added by LOT-147 and removed from the topic, then the lists); no list gets an
-/// « Actualiser » there (a pull refreshes it, #1206, operator on #1239); on a regular iPhone nothing is added. Read from the items
-/// SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups).
+/// iPhone window. On the cover screen a pushed topic list and a topic get « Retour » as a bottom-bar item, as legacy (#1928, back
+/// after #1558 had removed it); the four lists have their « Actualiser » in the bottom bar there (#1309, legacy's
+/// `refreshToolbarPlacement`), the topic has one at the end of its last page only, never at the top (#2051);
+/// on a regular iPhone nothing is added. Read
+/// from the items SwiftUI hands UIKit (`toolbarItems`, the navigation item's groups); the strip probe reads the `UIButton`s UIKit
+/// draws for them.
 @MainActor
 @Suite(.serialized)
 struct CoverScreenThumbActionsTests: ReaderWebTesting {
@@ -22,6 +24,7 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
 
     private struct Hosted {
         let window: UIWindow
+        let root: RootModel
     }
 
     /// The titles of the bar items on screen (spacers left out): the bottom bar's (`toolbarItems`) and the top bar's trailing ones.
@@ -35,9 +38,9 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
     /// control is meaningful only where the device is not a foldable (CI's iPhone simulator).
     nonisolated private static var isNotAFoldable: Bool { !PhoneDisplayPolicy.isFoldableModel(PhoneDisplayPolicy.currentModelIdentifier) }
 
-    nonisolated private static func page(for target: ReaderTarget) -> ReaderPage {
+    nonisolated private static func page(for target: ReaderTarget, maxPage: Int) -> ReaderPage {
         guard case .topic(let topic) = target.source else { return readerPage(page: target.page) }
-        var page = readerPage(page: target.page, title: "Sujet \(topic.topic) p\(target.page)")
+        var page = readerPage(page: target.page, maxPage: maxPage, title: "Sujet \(topic.topic) p\(target.page)")
         page.topicID = topic
         return page
     }
@@ -64,10 +67,10 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         )
     }
 
-    private func host(_ screen: Screen, cover: Bool) throws -> Hosted {
+    private func host(_ screen: Screen, cover: Bool, maxPage: Int = 5) throws -> Hosted {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
-        let pages = FakeTopicPages { target in Self.page(for: target) }
+        let pages = FakeTopicPages { target in Self.page(for: target, maxPage: maxPage) }
         let forums = ForumListModel(dataSource: data)
         let messages = FakePrivateMessages()
         let initial: SidebarDestination = switch screen {
@@ -109,7 +112,7 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         case .reader: root.favorites.selectedTopic = favoriteTopic(1)
         default: break
         }
-        return Hosted(window: window)
+        return Hosted(window: window, root: root)
     }
 
     private func controllers(in window: UIWindow) -> [UIViewController] {
@@ -167,37 +170,118 @@ struct CoverScreenThumbActionsTests: ReaderWebTesting {
         return items
     }
 
-    /// On the cover screen no screen carries a « Retour » (#1558, operator 2026-11-30: the system back button heading the column is
-    /// the only one; a second « ‹ » sat on « Page précédente » on a topic): the lists' bottom bar is empty
-    /// (Catégories, Favoris and Messages are refreshed by a pull, #1206, operator on #1239), the topic's holds at most its page
-    /// controls and it keeps its top « Actualiser ».
+    /// On the cover screen a pushed topic list and a topic get « Retour » in the bottom bar (first on a topic, above the page controls,
+    /// legacy Mac check 2c); the Catégories, Favoris and Messages roots, never pushed, do not. The lists' bottom bar holds their
+    /// « Actualiser » (#1309, legacy's placement); the topic, on page 1 of 5, has none (`MessagesView.swift:4972-4974` @ 87fe0d1c, #2051).
     @Test(arguments: Screen.allCases)
-    func theCoverScreenHasNoRetourButton(screen: Screen) async throws {
+    func theCoverScreenPutsRetourInTheBottomBarOfAPushedScreen(screen: Screen) async throws {
         let hosted = try host(screen, cover: true)
         defer { hosted.window.isHidden = true }
-        _ = await settle(screen, in: hosted.window) { screen != .reader || $0.topTrailing.contains("Actualiser") }
+        let isPushed = screen == .topicList || screen == .reader
+        _ = await settle(screen, in: hosted.window) {
+            (!isPushed || $0.bottom.contains("Retour")) && (screen == .reader || $0.bottom.contains("Actualiser"))
+        }
         // Nothing to wait for: a later layout pass is given its chance to add an item it should not.
         try await Task.sleep(for: .milliseconds(500))
         let items = await settle(screen, in: hosted.window)
         print("CoverScreenThumbActionsTests cover \(screen): \(items)")
-        #expect(!items.bottom.contains("Retour"), "\(screen): \(items)")
+        #expect(items.bottom.filter { $0 == "Retour" }.count == (isPushed ? 1 : 0), "\(screen): \(items)")
+        if screen == .reader { #expect(items.bottom.first == "Retour", "\(screen): \(items)") }
         #expect(!items.topTrailing.contains("Retour"), "\(screen): \(items)")
-        #expect(items.topTrailing.contains("Actualiser") == (screen == .reader), "\(screen): \(items)")
-        if screen != .reader { #expect(items.bottom.isEmpty, "\(screen): \(items)") }
-        #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
+        if screen == .reader {
+            #expect(!(items.topTrailing + items.bottom).contains("Actualiser"), "\(screen): \(items)")
+        } else {
+            // Legacy's `refreshToolbarPlacement`: the bottom of the toolbar column, nowhere else (`MainWindow.swift:844-852`), with
+            // « Retour » beside it on a pushed list (`:854`).
+            #expect(items.bottom.sorted() == (isPushed ? ["Actualiser", "Retour"] : ["Actualiser"]), "\(screen): \(items)")
+            #expect(!items.topTrailing.contains("Actualiser"), "\(screen): \(items)")
+        }
     }
 
-    /// Off the cover screen nothing is added: the lists have no bottom-bar item (the pager is an inset there, #565) and no
-    /// « Actualiser » button (a pull refreshes them, #1206), the topic's bottom bar is its page controls with no « Retour ».
+    /// Off the cover screen nothing is added: the lists have no bottom-bar item (the pager is an inset there, #565) and their
+    /// « Actualiser » is at the top (#1309), the topic's bottom bar is its page controls with no « Retour », and
+    /// no « Actualiser » anywhere on page 1 of 5 (#2051).
     @Test(.enabled(if: Self.isNotAFoldable), arguments: Screen.allCases)
     func aRegularIPhoneKeepsItsBars(screen: Screen) async throws {
         let hosted = try host(screen, cover: false)
         defer { hosted.window.isHidden = true }
-        let hasTopRefresh = screen == .reader
-        let items = await settle(screen, in: hosted.window) { !hasTopRefresh || $0.topTrailing.contains("Actualiser") }
+        let items = await settle(screen, in: hosted.window) {
+            screen == .reader ? $0.bottom.contains("Page suivante") : $0.topTrailing.contains("Actualiser")
+        }
         print("CoverScreenThumbActionsTests regular \(screen): \(items)")
         #expect(!items.bottom.contains("Retour"), "\(screen): \(items)")
         #expect(!items.bottom.contains("Actualiser"), "\(screen): \(items)")
-        #expect(items.topTrailing.contains("Actualiser") == hasTopRefresh, "\(screen): \(items)")
+        #expect(items.topTrailing.contains("Actualiser") == (screen != .reader), "\(screen): \(items)")
+        if screen == .reader { #expect(items.bottom.contains("Page suivante"), "\(items)") }
+    }
+
+    /// #2051: at the end of the last page (a short page, on screen whole) the topic has legacy's « Actualiser » in the bottom bar, and
+    /// still none at the top (`MessagesView.swift:4972-4974, 5560-5607, 5666-5678` @ 87fe0d1c).
+    @Test(arguments: [true, false])
+    func theEndOfTheLastPageHasTheReadersRefreshAtTheBottom(cover: Bool) async throws {
+        guard cover || Self.isNotAFoldable else { return }
+        let hosted = try host(.reader, cover: cover, maxPage: 1)
+        defer { hosted.window.isHidden = true }
+        let items = await settle(.reader, in: hosted.window) { $0.bottom.contains("Actualiser") }
+        #expect(items.bottom.filter { $0 == "Actualiser" }.count == 1, "\(items)")
+        #expect(!items.topTrailing.contains("Actualiser"), "\(items)")
+    }
+
+    /// On a foldable (the Duo simulator's own cover screen, 466 × 678 pt), a pushed list's « Retour » is drawn in the lower half of
+    /// the column, right above the tab bar, not under the top items: iOS 27.2 honours its flexible spacer only once the trailing slot
+    /// holds an item (`AccountMenuButton.placement(on:)`; measured at y 387–395, the tab bar at 442, #1239).
+    @Test(.enabled(if: !Self.isNotAFoldable))
+    func onTheDuoTheListsRetourSitsAboveTheTabBar() async throws {
+        let hosted = try host(.topicList, cover: true)
+        defer { hosted.window.isHidden = true }
+        let window = hosted.window
+        _ = await settle(.topicList, in: window) { $0.bottom.contains("Retour") }
+        try await Task.sleep(for: .milliseconds(500))
+        window.layoutIfNeeded()
+        // The strip's bar buttons: the `UIButton`s drawn in the right-edge column, outside the tab bar.
+        let tops = Self.views(in: window).compactMap { $0 as? UIButton }
+            .filter { $0.window != nil && !$0.isHidden && $0.alpha > 0.01 && !Self.isInTabBar($0) }
+            .map { window.convert($0.bounds, from: $0) }
+            .filter { $0.minX > window.bounds.width - 70 }
+            .map(\.minY).sorted()
+        let lowest = try #require(tops.last, "no button in the strip")
+        #expect(lowest > window.bounds.midY, "strip buttons at \(tops)")
+    }
+
+    /// « Retour » goes back: on the pushed topic list it pops to Catégories (the collapsed split clears the forum), on the topic it
+    /// closes it (the selection cleared, so an unfold does not bring it back, as the system back button does).
+    @Test(arguments: [Screen.topicList, .reader])
+    func retourGoesBack(screen: Screen) async throws {
+        let hosted = try host(screen, cover: true)
+        defer { hosted.window.isHidden = true }
+        let (window, root) = (hosted.window, hosted.root)
+        let items = await settle(screen, in: window) { $0.bottom.contains("Retour") }
+        let retour = try #require(
+            controllers(in: window).flatMap { $0.toolbarItems ?? [] }.first { Self.title(of: $0) == "Retour" }, "\(screen): \(items)"
+        )
+        // SwiftUI's bar items carry a target or a `UIAction`; a control given that action runs it, as a tap on the button does.
+        if let target = retour.target, let action = retour.action {
+            _ = UIApplication.shared.sendAction(action, to: target, from: retour, for: nil)
+        } else {
+            // Typed as non-optional: `UIButton` takes a `UIAction?`, and `#require` in place would then accept nil.
+            let primary: UIAction = try #require(retour.primaryAction, "\(screen): « Retour » has no action")
+            UIButton(primaryAction: primary).sendActions(for: .primaryActionTriggered)
+        }
+        let back = await until({
+            window.layoutIfNeeded()
+            return screen == .topicList ? root.categories.selectedSource == nil : root.favorites.selectedTopic == nil
+        }, timeout: .seconds(30))
+        let left = "forum \(String(describing: root.categories.selectedSource)), topic \(String(describing: root.favorites.selectedTopic))"
+        #expect(back, "\(screen): « Retour » did not go back; \(left)")
+    }
+
+    /// Every view of the tree under `view`, itself included.
+    private static func views(in view: UIView) -> [UIView] {
+        [view] + view.subviews.flatMap { views(in: $0) }
+    }
+
+    /// Whether `view` is drawn inside a `UITabBar` (the strip's tab buttons, never a bar item).
+    private static func isInTabBar(_ view: UIView) -> Bool {
+        sequence(first: view, next: \.superview).contains { $0 is UITabBar }
     }
 }

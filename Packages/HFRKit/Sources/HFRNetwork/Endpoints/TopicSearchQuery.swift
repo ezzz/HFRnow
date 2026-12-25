@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import HFRModels
 
 /// Parameters of the intra-topic search form (HFR-PROTOCOL S3), ported from `TopicSearchParams` (`TopicSearchService.swift:11-62`).

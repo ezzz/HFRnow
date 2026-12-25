@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A parsed topic list page: forum topics, private messages or search results.
 public struct TopicListPage: Sendable, Hashable, Codable {
     /// Rows in page order; empty when the page has no results.

@@ -7,19 +7,19 @@ import SwiftUI
 /// The reader's one refresh and the end of the page (#820).
 @MainActor
 enum ReaderRefresh {
-    /// The refresh behind the top bar's button and the end-of-page button: one code path.
+    /// The refresh behind the end-of-page button and an empty page's: one code path.
     ///
     /// Legacy plays a light impact when a refresh starts and another when it completes, loaded or failed
     /// (`AppHaptics.refreshStarted` / `refreshCompleted`, `MessagesView.swift:5051-5053, 5153-5157` @ 87fe0d1c). A refresh the
-    /// model refuses (a composer is open) is silent.
+    /// model refuses (a composer is open) is silent. `atPageEnd`: the page's end is on screen when the button is tapped (#1700).
     static func run(
-        model: TopicReaderModel, controller: ReaderWebController?,
+        model: TopicReaderModel, controller: ReaderWebController?, atPageEnd: Bool = false,
         haptic: @escaping @MainActor () -> Void = { HapticFeedback.live.impact(.light) }
     ) async {
         let refuses = model.suspendsPageInteractions
         if !refuses { haptic() }
         controller?.resume()
-        await model.refresh()
+        await model.refresh(atPageEnd: atPageEnd)
         if !refuses { haptic() }
     }
 

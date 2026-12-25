@@ -1,77 +1,33 @@
 import Foundation
-import HFRNetwork
 
-// Port of HFRswift/Swift/Common.swift (`MessageImageViewerURLResolver.isImageURL`, `:2243-2256`) @ 87fe0d1c and of the tap script
-// of `MessagesView.swift:1150-1235` @ 87fe0d1c. Differences (#912): legacy's tap script read the picture's `longdesc`, not its
-// `<a>`, and opened the viewer only for a small `img3.super-h.fr` thumbnail whose link names the same file; every other tap fell
-// through to the link's own navigation, with no warning. Here a link to an image opens that image in the viewer, and a link to a
-// page asks first (the forum's own links open in the reader, as LOT-137).
-
-/// What a tap on a loaded posted picture does, from the link around it (#912). The page only reports the link; this decides.
-enum ReaderPictureTap: Equatable, Sendable {
-    /// No usable link: today's viewer on the page's pictures.
-    case viewer
-    /// The link is an image the viewer may fetch: the viewer opens it at this address, the preview being the fallback.
-    case linkedImage(URL)
-    /// The link is anything else: the app routes it (`ReaderLinkAction`), asking first when it leaves the app.
-    case link(URL)
-
-    /// Path extensions that make a link an image (legacy `imageExtensions`, `Common.swift:2231-2242`).
+// Port of the tap on a posted picture @ 87fe0d1c: the `onClick` legacy writes on every picture, in a link or not
+// (`HFRswift/Wrapped/LinkItem.m:172-181`; `display_images` is set to "yes" at each launch, `Classes/HFRplusAppDelegate.m:118-119`),
+// which opens the viewer and returns false, so the link is never followed; and the script for a small thumbnail
+// (`linkedViewerURLForImage`, `HFRswift/Swift/MessagesView.swift:1146-1220`). Differences: none (#2052; it replaces #912 and #1945).
+/// What a tap on a posted picture opens: always the viewer, on the picture itself or, for a small thumbnail of `img3.super-h.fr`, on the
+/// image its link names when it is the same file. `reader.js` sends the link of a small picture only (200 px at most).
+enum ReaderPictureTap {
+    /// Path extensions that make a link an image (legacy `imageExtensions`, `MessagesView.swift:1153-1164`).
     static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif"]
+    /// The one host whose thumbnails are matched with their link (legacy `allowedHosts`, `:1152`).
+    static let host = "img3.super-h.fr"
 
-    /// The outcome for the picture `shown` wrapped in `link` (the `href` the page reports, nil when it is in no link).
-    static func decide(
-        shown: String?, link: String?, consented: Set<String> = [], autoLoadsThirdParty: Bool, hosts: ImageHostTable = .standard
-    ) -> ReaderPictureTap {
-        guard let link, let target = URL(string: link), let scheme = target.scheme?.lowercased(),
-              scheme == "http" || scheme == "https" else { return .viewer }
-        let shownURL = shown.flatMap { URL(string: $0) }
-        guard isImage(target, hosts: hosts) else {
-            // The host's own viewer page of a thumbnail it can enlarge (img3: `/image/<id>` around `/images/<hash>.th.png`, R298a/b/e)
-            // stays today's viewer, which opens the table's full size: a warning there would be a regression (#917).
-            if let shownURL, hosts.rule(for: shownURL) != nil, shownURL.host()?.lowercased() == target.host()?.lowercased(),
-               hosts.fullSizeURL(for: shownURL) != shownURL { return .viewer }
-            return .link(target)
-        }
-        guard let shownURL,
-              let full = ImageGallery.linkedFull(
-                  of: shownURL, linked: target, consented: consented, autoLoadsThirdParty: autoLoadsThirdParty, hosts: hosts)
-        else { return .link(target) }
-        return .linkedImage(full)
+    /// The image `link` names when it is the full size of the thumbnail `shown`; nil otherwise. Both are on the same host, so the consent
+    /// given for the picture covers it.
+    static func linkedImage(shown: String?, link: String?) -> URL? {
+        guard let shown = shown.flatMap(URL.init(string:)), let linked = link.flatMap(URL.init(string:)),
+              imageExtensions.contains(linked.pathExtension.lowercased()),
+              let file = identity(of: shown), file == identity(of: linked) else { return nil }
+        return linked
     }
 
-    /// Whether `url` names an image. A host with a rule that serves extension-less images (`reho.st`, `img3.super-h.fr`,
-    /// `rehost.diberie.com`) also has viewer pages that look alike (`img3.super-h.fr/image/<id>`, `reho.st/view/self/<hash>.png`,
-    /// captures R298a/b/e and R122c), so there the path must have the shape of the rule's image (`imagePathPrefix`), whatever its
-    /// extension; a host without such a rule is read by extension (legacy `imageExtensions`).
-    static func isImage(_ url: URL, hosts: ImageHostTable = .standard) -> Bool {
-        if hosts.servesExtensionlessImages(url) {
-            guard let prefix = imagePathPrefix(of: url, hosts: hosts) else { return false }
-            return url.path().hasPrefix(prefix) && url.path().count > prefix.count
-        }
-        return imageExtensions.contains(url.pathExtension.lowercased())
-    }
-
-    /// The path under which the rule's host serves an image itself, from the rule's rewrite (`/images/` for img3, captured as
-    /// full images such as R298c/d `/images/…` links equal to the picture; `/Picture/Get/f/` for diberie, the target of its rewrite,
-    /// linked in the corpus). Nil when no capture shows the shape: `reho.st` rewrites to `/`, and no capture of a link around
-    /// its thumbnail shows an image (`/view/self/…` only), so its links are pages until #1280's capture says otherwise (a `/thumb/`
-    /// picture with a same-host link still takes the `.viewer` exception of `decide`).
-    static func imagePathPrefix(of url: URL, hosts: ImageHostTable) -> String? {
-        switch hosts.rule(for: url)?.thumbnailRewrite {
-        case .pathPrefix(_, let replacement): replacement == "/" ? nil : replacement
-        case .fileNameMarkers(let prefix, _): prefix
-        case nil: nil
-        }
-    }
-}
-
-extension ReaderLinkAction {
-    /// The web address the user would leave the app for, when it is not a forum page (the confirmation of #912 names its domain).
-    var externalURL: URL? {
-        switch self {
-        case .web(.inAppBrowser(let url)), .web(.defaultBrowser(let url)): url
-        case .web(.ignored), .reader, .profile: nil
-        }
+    /// The path of an image of the host without its `.th` marker, whatever its case (legacy `imageIdentity`, `:1185-1189`).
+    private static func identity(of url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", url.host()?.lowercased() == host
+        else { return nil }
+        let path = url.path(percentEncoded: false).lowercased()
+        let suffix = "." + url.pathExtension.lowercased()
+        let stem = path.hasSuffix(suffix) ? String(path.dropLast(suffix.count)) : path
+        return (stem.hasSuffix(".th") ? String(stem.dropLast(3)) : stem) + suffix
     }
 }

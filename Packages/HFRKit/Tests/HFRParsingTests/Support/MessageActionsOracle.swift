@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// The per-message action links of a LOT-003 topic oracle: `result.messages[]` (the raw `LinkItem` fields, read with

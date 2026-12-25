@@ -1,20 +1,15 @@
 import Foundation
-import HFRClient
 import HFRModels
 import HFRStorage
 import OSLog
 
-// Port of HFRswift/Swift/MPBackgroundService.swift (MPBackgroundService.performBackgroundCheck) @ 87fe0d1c. Differences: the
-// current account's stored session instead of the shared jar, the per-account ledger (LOT-091) instead of `nb_mp`, one
-// notification per conversation with news from MP list page 1, the icon badge set here too, nothing on an unknown or expired
-// answer (GAP-190, GAP-191, GAP-192; operator decisions of 2026-11-07 on #230; docs/lots/LOT-140-background-mp-check.md). As legacy,
-// every check may notify and there is no minimum between two checks (no interval or « Notifications » setting since #1903).
-/// One background MP check (LOT-140): due check, the forum's count and list, the ledger's news, notifications and badge.
+// Port of HFRswift/Swift/MPBackgroundService.swift (MPBackgroundService.performBackgroundCheck, :70-108) @ 87fe0d1c. As legacy: one
+// general notification when an MP is new, no interval between two checks (#1903, #2054). Differences: the current account's stored
+// session instead of the shared jar; the per-account ledger (LOT-091) instead of `nb_mp`, so an MP the app showed, or already
+// announced, is not announced again; the icon badge set here too; nothing on an unknown or expired answer (GAP-190, GAP-191, GAP-192;
+// docs/lots/LOT-140-background-mp-check.md).
+/// One background MP check (LOT-140): the forum's count and list, the ledger's news, the notification and the badge.
 struct MPBackgroundCheck: Sendable {
-    /// The legacy text, kept for a count that went up while the list could not be read (`MPBackgroundService.swift:100`).
-    static let legacyText = "Tu as un nouveau message privé"
-    /// Its own identifier, apart from the burst summary's, so withdrawing it never removes a summary.
-    static let legacyIdentifier = "mp-legacy"
     /// The current (main) account; nil when none is stored. Throws when the store cannot be read.
     let currentAccount: @Sendable () throws -> Account?
     let ledger: NotificationLedgerStore
@@ -50,23 +45,27 @@ struct MPBackgroundCheck: Sendable {
             // Not recorded: notifying now would notify the same news again at the next run.
             return .noInformation
         }
-        let notifications = Self.notifications(news: news, page: reading.page, hadCount: before.unreadPrivateMessages != nil)
-        // A conversation's own notification says more than the legacy text an earlier run sent for it (list unreadable then).
-        if notifications.contains(where: { $0.topic != nil }) { await delivery.withdraw(Self.legacyIdentifier) }
-        for content in notifications { await delivery.deliver(content) }
+        let announces = Self.announces(news, after: before, listWasRead: reading.page != nil)
+        if announces {
+            // Announced from the count alone, the list unreadable: which conversation it was is unknown, so the next list read is a new
+            // baseline, not news of the same MP. A failed write costs that second notification, no more.
+            if reading.page == nil { _ = try? await ledger.forgetThreads(account: account.pseudo) }
+            await delivery.announceNewMessage()
+        }
         await delivery.setBadge(settings.value(for: SettingKey.privateMessageBadge) ? count : 0)
-        return .checked(notifications: notifications.count)
+        return .checked(notifications: announces ? 1 : 0)
     }
 
-    /// The conversations with news, from the list. Without the list, the legacy text when the count went up from a count
-    /// already recorded (a first check stays silent, as the ledger's thread baseline does). A list that was read and shows
-    /// no new conversation sends nothing: the count alone can rise from a count the app recorded earlier (review r3).
-    static func notifications(news: NotificationNews, page: PrivateMessageListPage?, hadCount: Bool) -> [MPNotificationContent] {
-        if let page { return MPNotificationPlan.make(newThreads: news.newThreads, in: page).notifications }
-        guard hadCount, news.newPrivateMessages > 0 else { return [] }
-        return [MPNotificationContent(
-            identifier: legacyIdentifier, threadIdentifier: legacyIdentifier, title: "", body: legacyText, topic: nil
-        )]
+    /// Whether an MP is new since `before`: a conversation that became unread, when the list was read now and before; else the count
+    /// that went up from a recorded one, legacy's rule (`:93-101`). A reply in a conversation recorded unread, on page 1 or pushed off
+    /// it since, is news only if the count went up too: still unread, legacy's count does not move. A first check has nothing to compare
+    /// with and says nothing.
+    static func announces(_ news: NotificationNews, after before: NotificationLedger, listWasRead: Bool) -> Bool {
+        if listWasRead, let known = before.unreadThreads {
+            if news.newThreads.contains(where: { !known.contains($0) }) { return true }
+            return !news.newThreads.isEmpty && news.newPrivateMessages > 0
+        }
+        return before.unreadPrivateMessages != nil && news.newPrivateMessages > 0
     }
 }
 

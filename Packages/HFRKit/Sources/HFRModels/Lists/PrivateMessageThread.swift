@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// One conversation of the private messages list: the row as a topic summary, plus what only this list says.
 public struct PrivateMessageThread: Sendable, Hashable, Identifiable, Codable {
     /// Same identity as the underlying row (`topic:prive-<post>`).

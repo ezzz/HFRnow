@@ -1,6 +1,7 @@
 import Foundation
 import HFRModels
 import HFRParsing
+import HFRStorage
 @testable import SwiftHFR
 import Testing
 import UIKit
@@ -29,9 +30,12 @@ struct VisibilityWebTests: ReaderWebTesting {
     }
 
     private func show(
-        _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false
+        _ messages: [ReaderMessage], policy: VisibilityPolicy, showsSignatures: Bool = false,
+        theme: ThemeAppearance = .standard, style: UIUserInterfaceStyle = .unspecified
     ) async -> (ReaderWebController, ReaderWebRecorder) {
         let (controller, recorder) = makeController(transport: imageTransport())
+        recorder.window?.overrideUserInterfaceStyle = style
+        controller.theme = theme
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
         let options = ReaderRenderOptions(showsSignatures: showsSignatures, visibility: policy)
         controller.show(ReaderDocument(
@@ -204,44 +208,83 @@ struct VisibilityWebTests: ReaderWebTesting {
         #expect((quote?[5] as? NSNumber)?.intValue == 0)
     }
 
-    @Test func aBlockedMessageIsOneClosedLineUntilItsSummaryIsTapped() async throws {
-        let policy = VisibilityPolicy(blocklist: ["Troll"])
-        let (controller, _) = await show([plain("Troll", 1, "<p>message masqué</p>"), plain("Inconnu", 2)], policy: policy)
-        let hidden = "return document.querySelector('article.blocked .content').checkVisibility();"
-        #expect(try await evaluate(hidden, controller) as? Bool == false)
-        let summary = try await evaluate("return document.querySelector('article.blocked summary').textContent;", controller) as? String
-        #expect(summary == "TrollMessage masqué")
-        _ = try await evaluate("document.querySelector('article.blocked summary').click(); return true;", controller)
-        #expect(try await evaluate(hidden, controller) as? Bool == true)
-        #expect((try await evaluate("return document.querySelectorAll('details').length;", controller) as? NSNumber)?.intValue == 1)
+    /// #1713: a stored love colour is what the page draws, light and dark: the header and content bars and the quote's in its border
+    /// colour, the quote filled at 30 % of the tint (`MessagesView.swift:2849-2851` @ 87fe0d1c).
+    @Test(arguments: [false, true])
+    func aStoredLoveColourTintsTheAllowlistedAuthorsPostsAndQuotes(dark: Bool) async throws {
+        var theme = ThemeAppearance.standard
+        theme.dayLove = ThemeColor(red: 0.8, green: 1, blue: 0.8)
+        theme.nightLove = ThemeColor(red: 0, green: 0, blue: 0.4)
+        let quoting = try Self.message(in: "R20-topic-p1-anon.html", quoting: "user4")
+        let (controller, _) = await show(
+            [quoting, plain("user4", 1)], policy: VisibilityPolicy(allowlist: ["user4"]), theme: theme,
+            style: dark ? .dark : .light
+        )
+        let tint = dark ? "rgb(0, 0, 102)" : "rgb(204, 255, 204)"
+        let drawn = try await evaluate(
+            """
+            const mix = document.createElement('span');
+            mix.style.backgroundColor = 'color-mix(in srgb, \(tint) 30%, transparent)';
+            document.body.append(mix);
+            const love = document.createElement('span');
+            love.style.backgroundColor = 'var(--love)';
+            document.body.append(love);
+            const of = (selector) => getComputedStyle(document.querySelector(selector));
+            return [String(of('table.quote-allowed').backgroundColor === getComputedStyle(mix).backgroundColor),
+                    getComputedStyle(love).backgroundColor, of('table.quote-allowed').borderLeftColor,
+                    of('.message.whitelist .header').borderLeftColor, of('.message.whitelist .content').borderLeftColor];
+            """, controller
+        ) as? [String]
+        let border = dark ? "rgb(0, 0, 255)" : "rgb(0, 255, 0)"
+        #expect(drawn == ["true", tint, border, border, border])
     }
 
-    @Test func anOpenedBlockedMessageKeepsItsMarginsAndItsBottomPadding() async throws {
+    /// #2052, legacy's folded message (`LinkItem.m:270-287` @ 87fe0d1c): the avatar, the pseudo and ▼ alone; ▼ opens the ordinary
+    /// message and takes the line away; ▲ folds it again. The rest of the line does nothing.
+    @Test func aBlockedMessageIsOneLineThatItsArrowsOpenAndFold() async throws {
         let policy = VisibilityPolicy(blocklist: ["Troll"])
-        var message = plain("Troll", 1)
-        message.editNote = "Troll le 27-10-2026"
-        message.content.signatureHTML = "<i>signature</i>"
-        let (controller, _) = await show([message], policy: policy, showsSignatures: true)
-        _ = try await evaluate("document.querySelector('article.blocked summary').click(); return true;", controller)
+        let (controller, _) = await show([plain("Troll", 1, "<p>message masqué</p>"), plain("Inconnu", 2)], policy: policy)
+        let state = """
+            const article = document.querySelector('article.blocked');
+            return ['.blocked-line', '.blocked-avatar', '.header', '.content'].map((s) => article.querySelector(s).checkVisibility());
+            """
+        #expect(try await evaluate(state, controller) as? [Bool] == [true, true, false, false])
+        let line = try await evaluate("return document.querySelector('.blocked-line').textContent;", controller) as? String
+        #expect(line == "Troll\u{25BC}")
+        _ = try await evaluate("document.querySelector('.blocked-author').click(); return true;", controller)
+        #expect(try await evaluate(state, controller) as? [Bool] == [true, true, false, false], "only the arrow opens")
+        _ = try await evaluate("document.querySelector('[data-blocked=open]').click(); return true;", controller)
+        #expect(try await evaluate(state, controller) as? [Bool] == [false, false, true, true])
+        _ = try await evaluate("document.querySelector('[data-blocked=close]').click(); return true;", controller)
+        #expect(try await evaluate(state, controller) as? [Bool] == [true, true, false, false])
+    }
+
+    /// Once open, a blocked message is laid out like any other.
+    @Test func anOpenedBlockedMessageIsLaidOutLikeTheOthers() async throws {
+        let messages = ["Troll", "Inconnu"].enumerated().map { index, author in
+            var message = plain(author, index + 1)
+            message.editNote = "\(author) le 27-10-2026"
+            message.content.signatureHTML = "<i>signature</i>"
+            return message
+        }
+        let (controller, _) = await show(messages, policy: VisibilityPolicy(blocklist: ["Troll"]), showsSignatures: true)
+        _ = try await evaluate("document.querySelector('[data-blocked=open]').click(); return true;", controller)
         let layout = try await evaluate(
             """
-            const open = document.querySelector('.blocked-post');
-            const left = (element) => element.getBoundingClientRect().left - open.getBoundingClientRect().left;
-            return [left(open.querySelector('.header')), left(open.querySelector('.content')),
-                    left(open.querySelector('.trailer')), left(open.querySelector('.signature')),
-                    parseFloat(getComputedStyle(open).paddingBottom)];
+            return Array.from(document.querySelectorAll('article')).flatMap((article) =>
+                ['.header', '.content', '.content p', '.trailer', '.signature'].map((s) =>
+                    article.querySelector(s).getBoundingClientRect().left));
             """, controller
         ) as? [Double]
         let measured = try #require(layout)
-        #expect(measured.prefix(4).allSatisfy { $0 > 8 })
-        #expect(measured[4] > 4)
+        #expect(measured.count == 10 && Array(measured.prefix(5)) == Array(measured.suffix(5)), "\(measured)")
     }
 
     @Test func hidingThePseudoRemovesItFromTheCollapsedLine() async throws {
         var policy = VisibilityPolicy(blocklist: ["Troll"])
         policy.hidesBlockedPseudo = true
         let (controller, _) = await show([plain("Troll", 1)], policy: policy)
-        let summary = try await evaluate("return document.querySelector('article.blocked summary').textContent;", controller) as? String
-        #expect(summary == "Message masqué")
+        let line = try await evaluate("return document.querySelector('.blocked-line').textContent;", controller) as? String
+        #expect(line == "\u{25BC}")
     }
 }

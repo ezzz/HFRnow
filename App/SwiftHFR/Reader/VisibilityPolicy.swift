@@ -5,7 +5,8 @@ import HFRStorage
 // Port of the visibility rules of HFRswift/Wrapped/LinkItem.m (toHTML:isMP:, :26-55, 80-93, 277-296) and
 // HFRswift/Wrapped/ParseMessagesOperation.m:205-224 @ 2440d79, GAP-066.
 // Differences: one pure policy instead of string replacement on a template (ADR 0006); pseudos compare with the store's
-// rule (`PseudoNormalizer`, LOT-072); the author's own message is never collapsed; own highlights are off on private messages.
+// rule (`PseudoNormalizer`, LOT-072); the author's own message is never
+// collapsed. Own highlights show in private messages too, as legacy (its `isMP:` argument is never read, #2030).
 /// What the reader does with a message or a quote, from who wrote it: pure, so every case is tested without a web view.
 ///
 /// Precedence is legacy's: a moderator message, then your own, then an allowlisted author (a blocklisted pseudo is never
@@ -43,9 +44,9 @@ struct VisibilityPolicy: Equatable, Sendable {
     /// Show nothing about the author of a collapsed message and of a collapsed quote (`blacklist_hide_pseudo`,
     /// `LinkItem.m:81, 290`).
     var hidesBlockedPseudo: Bool
-    private var ownKeys: Set<String>
-    private var blockedKeys: Set<String>
-    private var allowedKeys: Set<String>
+    private let ownKeys: Set<String>
+    private let blockedKeys: Set<String>
+    private let allowedKeys: Set<String>
 
     /// A policy over the account's `ownPseudo` and its lists; pseudos are compared by `PseudoNormalizer.comparisonForm`.
     init(ownPseudo: String? = nil, blocklist: [String] = [], allowlist: [String] = [], hidesBlockedPseudo: Bool = false) {
@@ -63,15 +64,6 @@ struct VisibilityPolicy: Equatable, Sendable {
 
     /// Whether the policy can change how anything is shown.
     var isNeutral: Bool { ownKeys.isEmpty && blockedKeys.isEmpty && allowedKeys.isEmpty }
-
-    /// The same lists without the highlights of the account's own messages and of quotes of it. Legacy states that "ego quote"
-    /// is not applied on private messages (`MessagesTableViewController.m:1401`); its `isMP:` parameter is never read, so
-    /// the intent is applied here (issue #208).
-    func withoutOwnHighlights() -> VisibilityPolicy {
-        var copy = self
-        copy.ownKeys = []
-        return copy
-    }
 
     /// How a message by `author` is shown.
     func post(by author: String) -> Post {

@@ -31,9 +31,9 @@ struct MultiWindowTests {
 
     @Test func launchWorkRunsOncePerProcess() {
         let events = AppWideEvents()
-        #expect(events.firstTime("offlineEviction"))
-        #expect(!events.firstTime("offlineEviction"))
-        #expect(!events.firstTime("offlineEviction"))
+        #expect(events.firstTime("cacheEviction"))
+        #expect(!events.firstTime("cacheEviction"))
+        #expect(!events.firstTime("cacheEviction"))
         #expect(events.firstTime("other"))
     }
 
@@ -82,7 +82,7 @@ struct MultiWindowTests {
         for _ in 0..<2 { await lifecycle.scenePhaseChanged(to: .active) }
         for _ in 0..<2 { await lifecycle.scenePhaseChanged(to: .background) }
         await lifecycle.scenePhaseChanged(to: .active)
-        for _ in 0..<2 { await lifecycle.evictOfflineOnce() }
+        for _ in 0..<2 { await lifecycle.evictCachesOnce() }
         #expect(log.entries.filter { $0 == "importForAccount" }.count == 1)
         // The notification prompt follows the account change, once for it (#1172), never the launch.
         #expect(log.entries.filter { $0.hasPrefix("ask:") } == ["ask:a"])
@@ -93,11 +93,11 @@ struct MultiWindowTests {
 
     @Test func aTapStaysInTheRouterUntilAWindowIsActive() {
         let router = MPNotificationRouter()
-        router.receive(.thread(7))
+        router.receive(.list)
         #expect(RootNavigationView.takeNotification(phase: .background, from: router) == nil)
         #expect(RootNavigationView.takeNotification(phase: .inactive, from: router) == nil)
-        #expect(router.pending == .thread(7))
-        #expect(RootNavigationView.takeNotification(phase: .active, from: router) == .thread(7))
+        #expect(router.pending == .list)
+        #expect(RootNavigationView.takeNotification(phase: .active, from: router) == .list)
         #expect(RootNavigationView.takeNotification(phase: .active, from: router) == nil)
     }
 
@@ -199,7 +199,7 @@ private final class Log {
             importForAccount: { _ in self.add("importForAccount") },
             recheckSessions: { self.add("recheck") },
             scheduleBackgroundCheck: { self.add("schedule") },
-            evictOffline: { self.add("evict") },
+            evictCaches: { self.add("evict") },
             askNotificationPermission: { account in self.add("ask:\(account ?? "nil")") }
         )
     }

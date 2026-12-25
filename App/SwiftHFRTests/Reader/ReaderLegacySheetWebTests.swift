@@ -23,9 +23,12 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
     }
 
     /// [header background, content padding top / px, pseudo padding top / px], read once the page is ready.
-    private func measure(style: ThemeStyle, system: UIUserInterfaceStyle, token: Int) async -> [String] {
+    private func measure(
+        style: ThemeStyle, system: UIUserInterfaceStyle, token: Int, theme: ThemeAppearance = .standard
+    ) async -> [String] {
         let (controller, recorder) = makeController(transport: imageTransport())
         recorder.window?.overrideUserInterfaceStyle = system
+        controller.theme = theme
         controller.show(page(token: token, style: style))
         guard await until({ recorder.ready == [token] }) else { return [] }
         let script = """
@@ -47,6 +50,51 @@ struct ReaderLegacySheetWebTests: ReaderWebTesting {
         #expect(seen[0] == grey, "classic header: \(seen[0]), legacy \(grey)")
         #expect(seen[1] == "8", "classic content padding top: \(seen[1])")
         #expect(seen[2] == "8", "classic pseudo top: \(seen[2])")
+    }
+
+    /// #1845: in dark the classic header follows « Luminosité du thème sombre » (`Common.swift:875-892` @ 87fe0d1c); in light, and in the
+    /// modern style, the slider changes nothing.
+    @Test(arguments: [
+        (ThemeStyle.classic, UIUserInterfaceStyle.dark, "rgb(18, 19, 20)"), (.classic, .light, "rgb(244, 244, 244)"),
+        (.modern, .dark, "rgba(0, 0, 0, 0)")
+    ])
+    func theClassicDarkHeaderFollowsTheDarkBrightness(style: ThemeStyle, system: UIUserInterfaceStyle, header: String) async {
+        var theme = ThemeAppearance.standard
+        theme.darkBrightness = 0.6
+        let seen = await measure(style: style, system: system, token: 25, theme: theme)
+        #expect(seen.first == header, "seen: \(seen)")
+    }
+
+    /// The 2 px bar of an own or whitelisted post is inside the text's inset (`reader.css`, the `- 2px` rule): the text starts at
+    /// `--edge + --text-inset`, not 2 px further (carried from the review of #1841).
+    @Test(arguments: [ThemeStyle.classic, .modern], ["moi", "ami"])
+    func theBarOfAnOwnOrLovePostDoesNotMoveItsText(style: ThemeStyle, author: String) async throws {
+        let message = ReaderMessage(
+            numreponse: 1, author: author, isDeleted: false, isContinuation: false, avatarURL: nil,
+            dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>texte</p>")
+        )
+        let readerPage = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
+        let options = ReaderRenderOptions(style: style, visibility: VisibilityPolicy(ownPseudo: "moi", allowlist: ["ami"]))
+        let (controller, recorder) = makeController(transport: imageTransport())
+        controller.show(ReaderDocument(
+            token: 51, html: TopicHTMLBuilder.document(for: readerPage, token: 51, options: options),
+            anchor: nil, keepsScrollPosition: false
+        ))
+        try #require(await until { recorder.ready == [51] })
+        let script = """
+            const article = document.querySelector('article.message'), content = article.querySelector('.content');
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position: absolute; width: calc(var(--edge) + var(--text-inset))'; article.appendChild(probe);
+            const inset = probe.getBoundingClientRect().width; probe.remove();
+            const range = document.createRange(); range.selectNodeContents(content.querySelector('p'));
+            const start = range.getBoundingClientRect().left - article.getBoundingClientRect().left;
+            return JSON.stringify([parseFloat(getComputedStyle(content).borderLeftWidth), start - inset]);
+            """
+        let json = try #require(try await evaluate(script, in: controller) as? String)
+        let seen = try JSONDecoder().decode([Double].self, from: Data(json.utf8))
+        try #require(seen.count == 2)
+        #expect(seen[0] == 2, "bar: \(seen[0])")
+        #expect(abs(seen[1]) < 0.5, "the text is \(seen[1]) px off its inset")
     }
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])

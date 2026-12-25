@@ -29,9 +29,6 @@ enum HTMLEscaping {
 struct ReaderRenderOptions: Equatable, Sendable {
     /// Append each message's `signatureHTML` (`display_sig`, off by default as in legacy).
     var showsSignatures = false
-    /// A placeholder per video link, the player opening on a tap (« Vidéos: Intégrée », the default, #691); off leaves the link
-    /// a plain link (legacy @ 2fe43da3, `d645f525`).
-    var embedsVideos = true
     /// Give each message a `+` button (LOT-087, the legacy glyph again: #594). Off until a message-menu handler is registered.
     var showsMessageMenus = false
     /// Make each author tappable (legacy avatar popup). Off until an author-menu handler is registered.
@@ -71,9 +68,6 @@ enum TopicHTMLBuilder {
     static func document(
         for page: ReaderPage, token: Int, options: ReaderRenderOptions = ReaderRenderOptions(), separatorAfter: Int? = nil
     ) -> String {
-        var options = options
-        // "Ego" highlights are not applied on private messages (legacy comment, `MessagesTableViewController.m:1401`).
-        if page.topicID?.category == .privateMessages { options.visibility = options.visibility.withoutOwnHighlights() }
         var html = """
         <!DOCTYPE html>
         <html lang="fr" data-token="\(token)" style="--floating-gap: \(Int(FloatingSpacing.gap))px">
@@ -103,7 +97,8 @@ enum TopicHTMLBuilder {
     }
 
     /// One message. The anchor id `t<numreponse>` is set on the original message only: the continuation block repeats the
-    /// number, and the content keeps no `id` of its own (LOT-034 drops them), so ids cannot collide.
+    /// number, and the content keeps no `id` of its own (LOT-034 drops them), so ids cannot collide. Everything else is the same on both:
+    /// legacy draws the repeated message like the others, « + » and profile included (`LinkItem.m`, #2052).
     static func article(for message: ReaderMessage, options: ReaderRenderOptions) -> String {
         let author = HTMLEscaping.text(message.author)
         let date = HTMLEscaping.text(message.dateText)
@@ -118,25 +113,26 @@ enum TopicHTMLBuilder {
         if hidesAuthor { label = "Message masqué" }
         var html = "<article class=\"\(classes.joined(separator: " "))\"\(anchor) data-post=\"\(message.numreponse)\""
         html += " aria-label=\"\(label)\">\n"
-        if visibility == .blocked { html += Self.blockedSummary(author: author, hidesAuthor: hidesAuthor) }
-        html += header(of: message, author: author, date: date, options: options)
+        if visibility == .blocked { html += Self.blockedLine(author: hidesAuthor ? nil : author) }
+        html += header(of: message, author: author, date: date, isBlocked: visibility == .blocked, options: options)
         // No « Reprise du message précédent » line of ours (#1678): the copied block opens with HFR's own bold one, as in legacy.
         if message.isDeleted { html += "<p class=\"deleted-note\">Message supprimé</p>\n" }
         // Body markup context only (LOT-034 contract).
         let content = QuoteMarkup.annotate(message.content.html, quotes: message.quotes, policy: options.visibility)
-        html += "<div class=\"content\">\(content)</div>\n"
-        // « Vidéos: Lien » (#691) leaves every video link a plain link: no player placeholder, no thumbnail card (#1037).
-        if options.embedsVideos {
-            html += videos(of: message)
-            html += videoCards(of: message)
-        }
+        html += "<div class=\"content\">\(unfilteredLink(of: message))\(content)</div>\n"
         if options.showsSignatures, let signature = message.content.signatureHTML {
             html += "<div class=\"signature\">\(signature)</div>\n"
         }
         html += trailer(of: message)
-        if visibility == .blocked { html += "</details>\n" }
         html += "</article>\n"
         return html
+    }
+
+    /// A filtered post's link to its place in the topic, before the text as in legacy (`LinkItem.m:243-250` @ 87fe0d1c, #1701);
+    /// nothing in the topic itself.
+    private static func unfilteredLink(of message: ReaderMessage) -> String {
+        guard let link = message.unfilteredLink else { return "" }
+        return "<a class=\"filteredpostlink\" href=\"\(HTMLEscaping.text(link.url.absoluteString))\">\(HTMLEscaping.text(link.title))</a>"
     }
 
     /// The "+" of the message button (#1068): a 16 pt cross with 2 pt strokes, drawn rather than typeset so that its size depends on
@@ -149,11 +145,13 @@ enum TopicHTMLBuilder {
 
     /// The message header: avatar, author (a button when the author menu is on), date and the `+` button (legacy
     /// `templatev2.htm:6` @ 87fe0d1c, operator decision of 2026-11-15 on #594: "+" again instead of "⋯").
-    private static func header(of message: ReaderMessage, author: String, date: String, options: ReaderRenderOptions) -> String {
+    private static func header(
+        of message: ReaderMessage, author: String, date: String, isBlocked: Bool, options: ReaderRenderOptions
+    ) -> String {
         var html = ""
         html += "<header class=\"header\">"
-        let showsMessageMenu = options.showsMessageMenus && !message.isContinuation
-        let opensAuthorMenu = options.showsAuthorMenus && !message.isContinuation
+        let showsMessageMenu = options.showsMessageMenus
+        let opensAuthorMenu = options.showsAuthorMenus
         html += avatar(of: message, opensMenu: opensAuthorMenu)
         // The author is the message's heading (LOT-163): the web rotor's "Titres" steps from message to message.
         html += "<span class=\"byline\" role=\"heading\" aria-level=\"2\">"
@@ -171,6 +169,7 @@ enum TopicHTMLBuilder {
             html += "<button type=\"button\" class=\"menu-button\" data-menu=\"message\" data-post=\"\(message.numreponse)\""
             html += " aria-haspopup=\"menu\" aria-label=\"Actions du message de \(author)\">\(plusIcon)</button>"
         }
+        if isBlocked { html += blockedToggle("close", arrow: "&#9650;", isOpen: true, label: "Masquer le message") }
         html += "</header>\n"
         return html
     }
@@ -207,44 +206,20 @@ enum TopicHTMLBuilder {
         }
     }
 
-    /// A native disclosure: no script is needed to read it, and the message menu (alert included) stays in the body.
-    private static func blockedSummary(author: String, hidesAuthor: Bool) -> String {
-        var html = "<details class=\"blocked-post\"><summary class=\"blocked-summary\">"
-        if !hidesAuthor { html += "<span class=\"blocked-author\">\(author)</span>" }
-        return html + "<span class=\"blocked-note\">Message masqué</span></summary>\n"
+    // Port of HFRswift/Wrapped/LinkItem.m:270-287 @ 87fe0d1c. Difference: the ▲ that folds the message again shows beside the « + »; legacy
+    // writes it in the place of the « + », but the text it looks for is not in `templatev2.htm:6`, so it never shows there.
+    /// The one line of a blocklisted author's message (#2052): the grey avatar, the pseudo (nil when « blacklist_hide_pseudo » hides it)
+    /// and ▼. The message itself follows, hidden until ▼ is tapped (reader.js).
+    private static func blockedLine(author: String?) -> String {
+        let label = author.map { "Afficher le message de \($0)" } ?? "Afficher le message"
+        return "<div class=\"blocked-line\"><span class=\"avatar avatar-default blocked-avatar\" aria-hidden=\"true\"></span>"
+            + "<span class=\"blocked-author\">\(author ?? "")</span>"
+            + blockedToggle("open", arrow: "&#9660;", isOpen: false, label: label) + "</div>\n"
     }
 
-    /// A placeholder per video (LOT-071 D-071-2): nothing of the provider loads before a tap, which opens the player. Not for YouTube:
-    /// its links are thumbnail cards (`videoCards`) that open the YouTube app or the browser of Réglages, never the player (#1564).
-    private static func videos(of message: ReaderMessage) -> String {
-        guard message.content.embeds.contains(where: { $0.provider != .youtube }) else { return "" }
-        var html = "<div class=\"videos\">"
-        // The index stays the embed's own in the message: the tap looks it up there.
-        for (index, embed) in message.content.embeds.enumerated() where embed.provider != .youtube {
-            let name = providerName(embed.provider)
-            html += "<button type=\"button\" class=\"video\" data-post=\"\(message.numreponse)\" data-video=\"\(index)\""
-            html += " aria-label=\"Lire la vidéo \(name)\">Vidéo \(name) · toucher pour lire</button>"
-        }
-        return html + "</div>\n"
-    }
-
-    /// A thumbnail card per plain YouTube link of the message (#1037), under the text, which keeps the link. The card is hidden
-    /// (CSS) until `reader.js` has the thumbnail: it goes through policy C and the cookie-less client like every image, and a
-    /// thumbnail that is refused, late or failed leaves nothing in its place, the link alone (#1564, no pill). The hidden card stays
-    /// in the page: it is how the reader recognises the message's link and opens it like the card. The card's address is the posted
-    /// one, byte for byte (the reader tells the card from its link by it; the app opens it over `https`); the thumbnail comes from the
-    /// video id.
-    private static func videoCards(of message: ReaderMessage) -> String {
-        let cards = message.videoCards
-        guard !cards.isEmpty else { return "" }
-        var html = "<div class=\"videolinks\">"
-        for card in cards {
-            let address = HTMLEscaping.text(card.postedAddress)
-            html += "<a class=\"video-card\" href=\"\(address)\" data-post=\"\(message.numreponse)\" aria-label=\"Vidéo YouTube\">"
-            html += "<img class=\"video-thumb\" src=\"\(HTMLEscaping.text(card.thumbnailURL.absoluteString))\" alt=\"\">"
-            html += "<span class=\"video-play\" aria-hidden=\"true\"></span></a>"
-        }
-        return html + "</div>\n"
+    private static func blockedToggle(_ action: String, arrow: String, isOpen: Bool, label: String) -> String {
+        "<button type=\"button\" class=\"blocked-toggle\" data-blocked=\"\(action)\" aria-expanded=\"\(isOpen)\""
+            + " aria-label=\"\(label)\">\(arrow)</button>"
     }
 
     // Port of HFRswift/Wrapped/LinkItem.m:241, SuperHFRplus/Assets/HTML/style-liste-light.css:465-473 @ 87fe0d1c.
@@ -252,25 +227,24 @@ enum TopicHTMLBuilder {
     private static func trailer(of message: ReaderMessage) -> String {
         var lines: [String] = []
         if let note = message.editNote, !note.isEmpty { lines.append("édité par \(HTMLEscaping.text(note))") }
-        // Legacy's count bubble (`LinkItem.m:237-238`, `.quotedhfrlink` of `style-liste.css:419-431` @ 87fe0d1c, a speech-bubble
-        // image), here an outlined pill « Cité N× » (#1561, operator 2026-11-30: a deliberate difference), at the right of the
-        // footer, a link to HFR's `quote_only=1` page (capture `R126a`, #1039): a button for VoiceOver, with the link only when it
-        // is one the app can open (`HFRQuotingLink`); otherwise it stays the inert count.
+        // Legacy's count bubble with the bare number (`LinkItem.m:237-238`, `.quotedhfrlink` of `style-liste.css:419-431`
+        // @ 87fe0d1c, #1956), at the right of the footer, a link to HFR's `quote_only=1` page (capture `R126a`, #1039): a button
+        // for VoiceOver, with the link only when it is one the app can open (`HFRQuotingLink`); otherwise it stays the inert count.
         var bubble = ""
         if let count = message.quotedByCount, count > 0 {
             if let link = message.quotedByURL, HFRQuotingLink(url: link) != nil {
                 let label = count == 1 ? "Voir le message qui cite celui-ci" : "Voir les \(count) messages qui citent celui-ci"
                 bubble = "<a class=\"quoted-bubble\" role=\"button\" href=\"\(HTMLEscaping.text(link.absoluteString))\""
-                    + " aria-label=\"\(label)\">Cité \(count)×</a>"
+                    + " aria-label=\"\(label)\">\(count)</a>"
             } else {
-                bubble = "<span class=\"quoted-bubble\" role=\"img\" aria-label=\"Message cité \(count) fois\">Cité \(count)×</span>"
+                bubble = "<span class=\"quoted-bubble\" role=\"img\" aria-label=\"Message cité \(count) fois\">\(count)</span>"
             }
         }
         guard !lines.isEmpty || !bubble.isEmpty else { return "" }
         return "<footer class=\"trailer\">" + lines.map { "<p>\($0)</p>" }.joined() + bubble + "</footer>\n"
     }
 
-    /// Display name of a video provider.
+    /// Display name of a video provider (the long-press menu's « Ouvrir dans … »).
     static func providerName(_ provider: EmbedProvider) -> String {
         switch provider {
         case .youtube: "YouTube"

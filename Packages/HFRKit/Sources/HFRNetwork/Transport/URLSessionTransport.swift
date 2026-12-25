@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -48,6 +45,7 @@ public final class URLSessionTransport: HTTPTransport {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
+        UserAgent.apply(to: configuration)
         return URLSession(configuration: configuration)
     }
 
@@ -77,6 +75,8 @@ public final class URLSessionTransport: HTTPTransport {
         urlRequest.httpMethod = request.method.rawValue
         urlRequest.httpBody = request.body
         for (name, value) in request.headers.fields { urlRequest.setValue(value, forHTTPHeaderField: name) }
+        // After the caller's headers: the User-Agent is the app's, one value on every request (#1059).
+        if let userAgent = UserAgent.current { urlRequest.setValue(userAgent, forHTTPHeaderField: "User-Agent") }
         return urlRequest
     }
 

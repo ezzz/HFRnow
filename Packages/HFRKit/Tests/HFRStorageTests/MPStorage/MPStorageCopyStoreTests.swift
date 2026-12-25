@@ -58,6 +58,27 @@ import Testing
         #expect(await store.copy(for: "alice") == Self.copy)
     }
 
+    /// The file as builds before #2035 read and write it.
+    private struct EarlierCopy: Codable, Equatable {
+        var post: Int?
+        var base: String?
+        var pending: String?
+        var lastSync: Date?
+        var lastSearch: Date?
+    }
+
+    /// `basePost` came without a new format version: a file without it reads, and an earlier build reads one with it (#2035).
+    @Test func theThreadOfTheBaseIsReadByEarlierAndLaterBuilds() throws {
+        let earlier = EarlierCopy(post: 42, base: "b", pending: "p")
+        #expect(try JSONDecoder().decode(MPStorageCopy.self, from: JSONEncoder().encode(earlier)) == MPStorageCopy(
+            post: 42, base: "b", pending: "p"
+        ))
+        let later = MPStorageCopy(post: 42, base: "b", basePost: 7, pending: "p")
+        #expect(try JSONDecoder().decode(MPStorageCopy.self, from: JSONEncoder().encode(later)) == later)
+        #expect(try JSONDecoder().decode(EarlierCopy.self, from: JSONEncoder().encode(later)) == earlier)
+        #expect(MPStorageCopyDocument.currentVersion == 1, "a new version would make an earlier build refuse the whole file")
+    }
+
     @Test func theFileRoundTrips() async throws {
         let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "MPStorageCopyStoreTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }

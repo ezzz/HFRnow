@@ -41,7 +41,7 @@ final class GeneralSettingsModel {
             if minimizesTabBarOnScroll != oldValue { store.set(minimizesTabBarOnScroll, for: SettingKey.tabBarMinimizesOnScroll) }
         }
     }
-    /// Density: compact rows; every list reads it as `listDensity` (LOT-169).
+    /// Tighter Favoris rows and sections, tighter Réglages sections, as legacy (#2053).
     var compactMode: Bool {
         didSet { if compactMode != oldValue { store.set(compactMode, for: SettingKey.compactMode) } }
     }
@@ -54,7 +54,7 @@ final class GeneralSettingsModel {
 
     /// The app-wide type scale of `textSize`.
     var textScale: TextScale { TextScale(percent: textSize.rawValue) }
-    /// The list density of `compactMode`.
+    /// The density `compactMode` asks for, on the Favoris lists and in Réglages.
     var listDensity: ListDensity { ListDensity(compactMode: compactMode) }
 
     /// Filtrer les posts: how many times a post must be quoted to be kept (`filter_posts_min_quotes`, legacy choices 3, 4, 5,

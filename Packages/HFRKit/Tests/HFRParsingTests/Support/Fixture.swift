@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// Loads files of the shared capture corpus (`Fixtures/captures`, LOT-001) and per-lot synthetic pages.

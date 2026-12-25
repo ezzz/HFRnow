@@ -1,6 +1,7 @@
 # LOT-139 — Offline reading (app)
 
 - **Module:** App
+- **Status:** removed by [#1948](https://github.com/ezzz/HFRnow/issues/1948) (parity reset, #1911): legacy has no offline reading. The pages an earlier build saved are purged at launch (`AppLifecycle.evictCaches`).
 - **Difficulty / model:** medium (Sonnet → Opus; written by a Sonnet 5.5 Mac session, reviewed by another model)
 - **Issue:** [#229](https://github.com/ezzz/HFRnow/issues/229)
 - **Depends on:** LOT-068 (#93): `OfflineTopicStore`, merged in #479; LOT-083 (#101): the reader.

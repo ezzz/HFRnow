@@ -47,21 +47,21 @@ struct LiveImageUploadHistory: ImageUploadHistoryStoring {
     func discardUnreadable() async throws { try await store.discardUnreadableData() }
 }
 
-/// What the image panel needs: the uploader (nil when this build has no key), its settings and its notice.
+/// What the image panel needs: the uploader (nil when this build has no key) and its settings.
 struct ImageUploadServices: Sendable {
     /// The host client; nil when the build carries no key (ADR 0007): uploading is then off, manual links still work.
     let uploader: (any ImageUploading)?
-    /// The host's name for the first-use notice (N1), from the injected base URL.
+    /// The host's name, from the injected base URL.
     let hostName: String?
     let preparer: any ImagePreparing
     let history: any ImageUploadHistoryStoring
-    /// Holds `rehost_use_link`, `rehost_resize_before_upload` and the notice flag.
+    /// Holds `rehost_use_link` and `rehost_resize_before_upload`.
     let settings: any SettingsStore
     /// The `RehostBaseURL` host even when the build has no key (#1193): an imported or synced history still shows its
     /// thumbnails; nil when the base URL is not configured either.
     var configuredHost: String?
 
-    /// The host the history's and the chips' thumbnails may come from: the one the panel uploads to (#1193).
+    /// The host the history's thumbnails may come from: the one the panel uploads to (#1193).
     var thumbnailHost: String? { hostName ?? configuredHost }
     /// Loads those thumbnails through `fetcher` (the cookie-less client by default), on that host only.
     func thumbnails(fetcher: ReaderImageFetcher = ReaderImageFetcher()) -> SmileyImageLoader {

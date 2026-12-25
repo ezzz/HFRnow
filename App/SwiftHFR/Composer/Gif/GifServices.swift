@@ -1,15 +1,10 @@
 import Foundation
 import HFRNetwork
-import HFRStorage
 
-/// What the GIF panel needs: the Giphy client (nil when this build has no key), its host name and the settings.
+/// What the GIF panel needs: the Giphy client (nil when this build has no key).
 struct GifServices: Sendable {
     /// The Giphy client; nil when the build carries no key (ADR 0007): the composer then shows no GIF button.
     let client: GiphyClient?
-    /// The host's name for the first-use notice (N1), from the injected base URL.
-    let hostName: String?
-    /// Holds the notice flag.
-    let settings: any SettingsStore
 
     /// Build settings read from the app's `Info.plist`: `GiphyBaseURL` and `GiphyAPIKey` (ADR 0007, `App/Config/`).
     static let baseURLKey = "GiphyBaseURL"
@@ -20,12 +15,7 @@ struct GifServices: Sendable {
 
     /// The app's live services: the key comes from the bundle, never from the source. Nothing is contacted here.
     static func live(bundle: Bundle = .main) -> GifServices {
-        let configuration = Self.configuration(from: bundle.infoDictionary ?? [:])
-        return GifServices(
-            client: configuration.map { GiphyClient(configuration: $0) },
-            hostName: configuration?.baseURL.host,
-            settings: UserDefaultsSettingsStore()
-        )
+        GifServices(client: configuration(from: bundle.infoDictionary ?? [:]).map { GiphyClient(configuration: $0) })
     }
 
     /// The injected configuration, nil when a value is absent, blank or an unexpanded `$(NAME)` build setting.

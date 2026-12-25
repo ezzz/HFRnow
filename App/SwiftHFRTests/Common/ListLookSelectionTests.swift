@@ -2,63 +2,64 @@
 import SwiftUI
 import Testing
 
-/// #1073 item 4: a selected row is a light accent tint in the classic look too, not the system's solid accent fill.
+/// #2036: the open topic's row is legacy's solid accent rectangle with white texts, icons and capsule (`Common.swift:3371-3393,
+/// 3668-3676` @ 87fe0d1c); a row a tap pushes from keeps the press fill (#1679).
 @MainActor
 struct ListLookSelectionTests {
-    private static let schemes: [ColorScheme] = [.light, .dark]
-    private static let contrasts: [ColorSchemeContrast] = [.standard, .increased]
+    typealias Selection = ListLookRow.Selection
 
-    @Test func aSelectedRowDrawsTheLightTint() {
-        for scheme in Self.schemes {
-            for contrast in Self.contrasts {
-                let strength = ListLook.selectedStrength(scheme: scheme, contrast: contrast)
-                #expect(ListLook.rowBackground(isSelected: true, scheme: scheme, contrast: contrast)
-                    == Color.accentColor.opacity(strength))
-                #expect(strength <= ListLook.maxSelectedStrength)
-            }
-        }
+    private func fill(_ selection: Selection, card: Color? = nil) -> ListRowFill? {
+        ListLookRow.fill(selection, cardFill: card)
     }
 
-    @Test func selectionStrengthIsPinned() {
-        #expect(ListLook.selectedStrength(scheme: .light, contrast: .standard) == 0.20)
-        #expect(ListLook.selectedStrength(scheme: .light, contrast: .increased) == 0.30)
-        #expect(ListLook.selectedStrength(scheme: .dark, contrast: .standard) == 0.30)
-        #expect(ListLook.selectedStrength(scheme: .dark, contrast: .increased) == 0.30)
+    @Test func theOpenTopicsRowDrawsTheSolidRectangleOverItsCard() {
+        let warm = Color(red: 0.18, green: 0.18, blue: 0.20)
+        #expect(fill(.openTopic, card: warm) == ListRowFill(card: warm, showsOpenTopic: true))
+        // Without a palette a fill is still set: nil would let the list draw its own selection.
+        #expect(fill(.openTopic)?.showsOpenTopic == true)
+        #expect(SelectedTopicRow.cornerRadius == 6 && SelectedTopicRow.edgeGap == 2)
     }
 
-    @Test func selectionIsStrongerThanAStatePill() {
-        for scheme in Self.schemes {
-            for contrast in Self.contrasts {
-                #expect(ListLook.selectedStrength(scheme: scheme, contrast: contrast)
-                    > RowTint.strength(scheme: scheme, contrast: contrast))
-            }
-        }
+    @Test func everythingOnTheOpenTopicsRowIsWhite() {
+        #expect(SelectedTopicRow.text == .white)
+        #expect(SelectedTopicRow.secondaryText == .white.opacity(0.82))
+        #expect(SelectedTopicRow.capsuleFill == .white.opacity(0.22))
+        #expect(EnvironmentValues().isOnSelectedTopicRow == false)
     }
 
-    @Test func unselectedRowsKeepTheirBackground() {
-        #expect(ListLook.rowBackground(isSelected: false, scheme: .light, contrast: .standard) == nil)
+    @Test func anUnselectedRowKeepsItsBackground() {
+        #expect(fill(.none) == nil)
         // Legacy's list palette (#1846): the card takes its fill.
         let warm = Color(red: 0.18, green: 0.18, blue: 0.20)
-        #expect(ListLook.rowBackground(isSelected: false, scheme: .light, contrast: .standard, cardFill: warm) == warm)
+        #expect(fill(.none, card: warm) == ListRowFill(card: warm))
     }
 
-    @Test func aSelectedRowKeepsItsStatePill() {
-        #expect(TopicRowCues.accent(flag: nil, isSuperFavorite: true) == .superFavorite)
-        #expect(MessageRowView.rowTint(isUnread: true) != nil)
-    }
-
-    /// #1679: the tap of a stack is the moment before the push, not a row that stays selected: a light press fill, not the tint; the
-    /// split keeps the tint (#1347).
-    @Test func aTappedRowOfAStackDrawsThePressFillAndASplitRowTheTint() {
-        typealias Selection = ListLookRow.Selection
+    /// #1679: the tap of a stack is the moment before the push, not a row that stays selected: a light press fill. A category's row
+    /// always pushes, in the split too, and legacy never marks it.
+    @Test func onlyATopicOpenBesideTheListIsMarked() {
+        #expect(Selection.of(isSelected: true, transient: false) == .openTopic)
         #expect(Selection.of(isSelected: true, transient: true) == .pressed)
-        #expect(Selection.of(isSelected: true, transient: false) == .tint)
-        #expect(Selection.of(isSelected: false, transient: true) == .none)
-        #expect(Selection.of(isSelected: false, transient: false) == .none)
+        #expect(Selection.of(isSelected: true, transient: false, role: .category) == .pressed)
+        for role in [ListLookRow.Role.topic, .category] {
+            #expect(Selection.of(isSelected: false, transient: true, role: role) == .none)
+            #expect(Selection.of(isSelected: false, transient: false, role: role) == .none)
+        }
     }
+
+    /// Every text, icon, capsule and state pill of a row reads the mark (`Common.swift:3371-3393, 3670-3684`).
+    @Test(arguments: [
+        "Common/TitledInfoRow.swift": 2, "Navigation/LegacyRowCues.swift": 7, "Common/RowTint.swift": 2
+    ])
+    func theRowsPartsReadTheMark(file: String, uses: Int) throws {
+        let text = try String(contentsOf: Self.sources.appending(path: file), encoding: .utf8)
+        #expect(text.components(separatedBy: "isOnSelectedTopicRow").count - 1 >= uses, "\(file)")
+    }
+
+    private static let sources = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "SwiftHFR")
 
     /// The host decides, once: only `TabSplitWidth`'s compact class (the collapsed split) makes selection transient; the default
-    /// everywhere else keeps the tint, so the sidebar root and the Duo's inner screen are unchanged.
+    /// everywhere else marks the open topic's row (the sidebar root, the Duo's inner screen).
     @Test func onlyTheCollapsedTabSplitMakesTheSelectionTransient() throws {
         #expect(EnvironmentValues().rowSelectionIsTransient == false)
         let root = URL(fileURLWithPath: #filePath)
@@ -72,7 +73,7 @@ struct ListLookSelectionTests {
         let look = try String(contentsOf: root.appending(path: "Common/ListLook.swift"), encoding: .utf8)
         let rowBody = try #require(look.range(of: "struct ListLookRow: ViewModifier")).upperBound
         #expect(look[rowBody...].contains("@Environment(\\.rowSelectionIsTransient)"))
-        #expect(look[rowBody...].contains("Selection.of(isSelected: isSelected, transient: selectionIsTransient)"))
-        #expect(look[rowBody...].contains("selection == .pressed"), "the row is given the press fill")
+        #expect(look[rowBody...].contains("Selection.of(isSelected: isSelected, transient: selectionIsTransient, role: role)"))
+        #expect(look[rowBody...].contains(".environment(\\.isOnSelectedTopicRow, selection == .openTopic)"))
     }
 }

@@ -3,7 +3,8 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// Port of `HFRswiftTests/MessagePopupMenuPolicyTests.swift` @ 2440d79: same cases, same titles, same order.
+/// Port of `HFRswiftTests/MessagePopupMenuPolicyTests.swift` @ 2440d79: same cases, same titles; the order is legacy's @ 87fe0d1c
+/// (`priority(for:)`, `HFRswift/Swift/MessagesView.swift:277-306`).
 struct MessageMenuPolicyTests {
     private static let forum = "https://forum.hardware.fr"
     private static let selection = QuoteSelectionToken(forum: "hardwarefr", topic: readerTopic, numreponse: 42)
@@ -25,13 +26,13 @@ struct MessageMenuPolicyTests {
 
     private func link(_ path: String) -> URL { url(Self.forum + path) }
 
-    @Test func ownMessageKeepsQuoteFirstAndEditThird() {
+    @Test func ownMessagePutsEditFirstThenQuote() {
         let actions = MessageActions(
-            quoteURL: link("/message.php?post=42"), editURL: link("/message.php?edit=1"), quoteSelection: Self.selection
+            quoteURL: link("/message.php?post=42"), editURL: link("/message.php?edit=1"),
+            favoriteURL: link("/user/addflag.php?numreponse=42"), quoteSelection: Self.selection
         )
         let result = titles(context(actions: actions, permalink: true, canQualityAlert: true, canBookmark: true))
-        #expect(Array(result.prefix(3)) == ["Citer", "Citer ☐", "Editer"])
-        #expect(result.contains("AQ") && result.contains("Bookmark") && result.contains("Supprimer"))
+        #expect(result == ["Editer", "Citer", "Citer ☐", "Favoris", "Link", "AQ", "Bookmark", "Supprimer"])
     }
 
     @Test func anotherMembersMessageMatchesTheLegacyOrder() {
@@ -49,7 +50,7 @@ struct MessageMenuPolicyTests {
             privateMessageURL: link("/message.php?cat=prive&dest=x")
         )
         #expect(titles(context(actions: actions, author: "Pseudo", permalink: true), .avatar)
-            == ["Profil", "MP", "Blacklist", "Connecte-toi pour bloquer", "Whitelist"])
+            == ["Profil", "MP", "Blacklist", "Connectez-vous pour bloquer", "Whitelist"])
     }
 
     @Test func anOwnMessageHidesMPListsAndAlert() {

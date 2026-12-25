@@ -1,52 +1,35 @@
 import SwiftUI
 
-/// A failed load: full-screen when nothing is on screen yet, a compact banner when old content stays.
+/// A failed load of a screen without content, full-screen: the profile's « Profil indisponible » page
+/// (`UserProfileView.swift:576-587` @ 87fe0d1c) or the reader's red « Erreur : … » line with « Réessayer »
+/// (`MessagesView.swift:5199-5207`). The lists have neither: their failure is a row (`ListStateRow`, #1309).
 struct LoadFailureView: View {
     let error: ListLoadError
+    let style: ScreenStateStyle
     let retry: () async -> Void
-    /// Opens the login of the current account; nil when there is none, and the failure keeps its retry (#1531).
-    var relogin: (() -> Void)?
 
     var body: some View {
-        ContentUnavailableView {
-            Label(error.title, systemImage: error.symbol)
-        } description: {
-            Text(error.detail)
-        } actions: {
-            switch error.action(canRelogin: relogin != nil) {
-            case .retry:
-                Button(FailureAction.retry.title) { Task { await retry() } }
-                    .buttonStyle(.borderedProminent)
-            case .relogin:
-                Button(FailureAction.relogin.title) { relogin?() }
-                    .buttonStyle(.borderedProminent)
+        switch style {
+        case .profile:
+            ContentUnavailableView {
+                Label(ScreenStateStyle.profileFailureTitle, systemImage: ScreenStateStyle.profileFailureSymbol)
+            } description: {
+                Text(error.detail)
+            } actions: {
+                button.buttonStyle(.glassProminent)
             }
+        case .reader:
+            VStack(spacing: 12) {
+                Text(ScreenStateStyle.readerFailureText(error))
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                button.buttonStyle(.borderedProminent)
+            }
+            .padding()
         }
     }
-}
 
-/// Banner above kept content.
-struct LoadFailureBanner: View {
-    let error: ListLoadError
-    let retry: () async -> Void
-    /// Opens the login of the current account; nil when there is none, and the failure keeps its retry (#1531).
-    var relogin: (() -> Void)?
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: error.symbol).foregroundStyle(.orange).accessibilityHidden(true)
-            VStack(alignment: .leading) {
-                Text(error.title).scaledFont(.subheadline).bold()
-                Text(error.detail).scaledFont(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            switch error.action(canRelogin: relogin != nil) {
-            case .retry: Button(FailureAction.retry.title) { Task { await retry() } }
-            case .relogin: Button(FailureAction.relogin.title) { relogin?() }
-            }
-        }
-        .padding(12)
-        .floatingCard()
-        .padding(.horizontal)
+    private var button: some View {
+        Button("Réessayer") { Task { await retry() } }
     }
 }

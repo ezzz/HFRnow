@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import SwiftSoup
 
 /// Descendant lookups with legacy `HTMLNode` semantics (`HTMLNode.m:105-139, 232-298`).

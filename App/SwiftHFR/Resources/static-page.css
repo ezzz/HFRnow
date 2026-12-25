@@ -1,19 +1,29 @@
+/* Colours: legacy's credits CSS (HFRswift/Swift/Common.swift:632-649 @ 87fe0d1c); --dark-page and --dark-heading come from StaticPage. */
 :root { color-scheme: light dark; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   font: -apple-system-body;
   margin: 0;
-  padding: 8px 16px 32px;
-  background: transparent;
-  color: CanvasText;
+  padding: 0 0 32px;
+  background: #efeff4;
+  color: #000;
   overflow-wrap: anywhere;
 }
-h1 { font: -apple-system-headline; font-weight: 700; margin: 1.4em 0 0.4em; }
-h1.first { margin-top: 0.4em; }
+h1 { font: -apple-system-headline; font-weight: 700; margin: 0; padding: 1.2em 16px 0.4em; background: #efeff4; color: rgb(109, 109, 114); }
+h1.first { padding-top: 0.8em; }
 p, li { line-height: 1.4; }
-ul { padding-left: 1.2em; }
+p { margin: 0; padding: 10px 16px; background: #fff; }
+ul { margin: 0; padding: 10px 16px 10px calc(16px + 1.2em); background: #fff; }
 a { color: LinkText; }
-table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
-th, td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+table { border-collapse: collapse; width: 100%; margin: 0; background: #fff; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+th:first-child, td:first-child { padding-left: 16px; }
+th:last-child, td:last-child { padding-right: 16px; }
 th { font-weight: 600; }
-.note { color: color-mix(in srgb, CanvasText 60%, transparent); font: -apple-system-footnote; }
+.note { font: -apple-system-footnote; }
+@media (prefers-color-scheme: dark) {
+  body, p, ul, table { background: var(--dark-page); }
+  body { color: rgb(146, 147, 151); }
+  h1 { background: var(--dark-heading); }
+  a { color: rgb(42, 153, 250); }
+}

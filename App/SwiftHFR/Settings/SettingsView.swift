@@ -2,7 +2,8 @@ import HFRModels
 import HFRStorage
 import SwiftUI
 
-// Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 87fe0d1c: legacy's sections, rows and order (`:374-596`, #1903).
+// Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 87fe0d1c: legacy's sections, rows and order (`:374-596`, #1903),
+// no ⓘ (#2056).
 // Differences: the rows are built from the app's models; « Liste noire » and « Liste blanche » need the reader's lists.
 /// The settings screen (LOT-119), legacy's « Réglages »: Général, Thème, Sujets, Filtrer les posts, Notifications MP, Stockage MP,
 /// Maintenance and À propos, in that order.
@@ -14,7 +15,7 @@ struct SettingsView: View {
     /// The favourites options (LOT-124); only the settings here, the folded sections and super-favourites belong to the Favoris tab.
     @State private var favorites: FavoritesOptionsModel
 
-    /// The reader services, for the offline list (LOT-139); nil hides its row (previews).
+    /// The reader services, for « Liste noire » and « Liste blanche »; nil hides them (previews).
     private let reader: ReaderServices?
     /// Where the « Icône » row reads and writes the choice (`icon`).
     private let store: any SettingsStore
@@ -28,15 +29,6 @@ struct SettingsView: View {
 
     private var sectionSpacing: ListSectionSpacing {
         .custom(ListDensity(compactMode: general.compactMode).settingsSectionSpacing)
-    }
-
-    /// Whether the "Hors ligne" section and its saved topics are shown: never while offline save is disabled (#822).
-    static var showsOfflineSection: Bool { OfflineSaveAvailability.isReachable }
-
-    /// The offline services the "Hors ligne" section opens; nil hides it, even for a reader that carries some.
-    static func offlineEntry(in reader: ReaderServices?) -> OfflineServices? {
-        guard Self.showsOfflineSection, let offline = reader?.offline else { return nil }
-        return offline
     }
 
     /// Reads the "Sujets" and Notifications MP values from `store`.
@@ -83,7 +75,9 @@ struct SettingsView: View {
                 }
                 Toggle("Masquer les pseudos blacklistés", isOn: $topics.hidesBlocklisted)
                 Toggle("Swipe changement de page", isOn: $topics.swipesPages)
-                ReplyButtonRow(topics: topics)
+                Picker("Bouton +", selection: $topics.replyButton) {
+                    ForEach(ReplyButtonBehavior.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
                 if let lists = reader?.pseudoLists {
                     NavigationLink { PseudoListEditorView(kind: .blocklist, manager: lists) } label: {
                         Label("Liste noire", systemImage: "hand.raised")
@@ -98,27 +92,22 @@ struct SettingsView: View {
                 }
             }
             ThemedSection("Filtrer les posts") {
-                FilterMinimumQuotesRow(general: general)
+                Picker("Minimum de citations", selection: $general.filterMinimumQuotes) {
+                    ForEach(general.filterMinimumQuoteOptions, id: \.self) { Text("\($0)").tag($0) }
+                }
                 Toggle("Inclure les pseudos whitelistés", isOn: $general.filterIncludesAllowlist)
             }
             MPNotificationSettingsSection(model: notifications)
-            MPStorageSettingsSection(model: mpStorage)
-            // DISABLED(offline, #822): kept for a later design (#846), not reachable
-            if let reader, let offline = Self.offlineEntry(in: reader) {
-                ThemedSection("Hors ligne") {
-                    NavigationLink { OfflineTopicsView(offline: offline, services: reader) } label: {
-                        Label("Sujets enregistrés", systemImage: "arrow.down.circle")
-                    }
-                }
-            }
+            MPStorageSettingsSection(model: mpStorage, settings: store)
             MaintenanceSection(model: maintenance)
+            // Legacy's version row (`AppSettingsView.swift:580-583` @ 87fe0d1c).
             ThemedSection("À propos") {
-                VersionRow()
+                LabeledContent("Version", value: AppVersion.current.display)
             }
         }
         // Legacy's section spacing: 8 compact, 14 regular (`AppSettingsView.swift:597` @ 87fe0d1c, #1849).
         .listSectionSpacing(sectionSpacing)
-        // The Favoris tab's menu writes the same settings: show them as they are now (the Plus tab stays alive under the tab bar).
+        // Show the favourites settings as stored now (the Plus tab stays alive under the tab bar).
         .onAppear { favorites.reloadSettings() }
         // One measure per appearance of the screen (legacy `AppSettingsView.swift:606-607`), not one per row of the section.
         .task { await maintenance.refreshCacheStorage() }

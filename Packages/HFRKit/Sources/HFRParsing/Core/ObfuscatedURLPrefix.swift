@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Class prefixes HFR uses to mark an obfuscated link; the hex payload follows directly, in the same class token.
 ///
 /// `noClass` (20 characters) wraps message actions (quote, edit: `RangeOfCharacters.m:92-114`);

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Why the storage thread page gave no document. Never an empty document in its place: legacy turned the feature off
 /// on these (`MPStorage.m:888-891`), the caller decides. Payloads never carry page content (the JSON holds pseudos).
 public enum MPStoragePageError: Error, Sendable, Equatable {

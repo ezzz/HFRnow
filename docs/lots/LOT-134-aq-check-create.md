@@ -1,5 +1,8 @@
 # LOT-134 — AQ check and creation from a message
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** « Annuler » and the swipe-down close the title sheet at once; the sheet has
+> legacy's words (« Alerte Qualitay », « Ajoutez un titre »).
+
 - **Module:** App
 - **Difficulty / model:** easy · Sonnet → Opus (author → reviewer, orchestrator's assignment; `docs/LOTS.md` says Opus → Fable)
 - **Issue:** [#224](https://github.com/ezzz/HFRnow/issues/224). Depends on [LOT-055](LOT-055-aq-client.md) (AQ client),
@@ -22,11 +25,16 @@
 | `App/SwiftHFR/Reader/Actions/QualityAlertActionModel.swift` | `MessagesView.swift` (`MessagePopupActionSupport`: `isAQAlreadySignaled`, `createAQ`; `askAQPrompt`) |
 | `App/SwiftHFR/Reader/Actions/ReaderQualityAlertFlow.swift` | `MessagesView.swift` (`MessagePopupPromptSheet`, the AQ sheet); a typed title is not thrown away without asking (swipe refused, « Annuler » asks « Abandonner cette alerte ? », #1169) |
 
+**Amendment (#1946, parity reset #1911):** the « Plussoyer » addition and the first-use notice N1 are removed, as in legacy
+(`MessagesView.swift:4506-4543` @ `87fe0d1c`): a message any AQ holds says « Post déjà signalé », whoever raised it, and the title is
+asked with no notice first. An `aq_notice_accepted` value already in the settings store is never read. The two items struck below
+and the addition parts of Behaviour, Edge cases and Tests describe the lot as it was delivered.
+
 ## UX evolutions (app lots)
-- **GAP-069** (`b·operator`, operator decision of 2026-11-07 on #224): a message that **someone else's** AQ already holds offers
+- ~~**GAP-069** (`b·operator`, operator decision of 2026-11-07 on #224)~~ (*removed by #1946*): a message that **someone else's** AQ already holds offers
   « Plussoyer » (add it to that AQ, `alerte_qualitay_id=<id>`) instead of legacy's refusal; only a message the member reported
   themselves says « Post déjà signalé par vous ».
-- First-use notice N1 before the first creation (Q-4, D-071-3, LOT-071 T3): host and operator, what is sent, public alert, IP hash
+- ~~First-use notice N1~~ (*removed by #1946*) before the first creation (Q-4, D-071-3, LOT-071 T3): host and operator, what is sent, public alert, IP hash
   and e-mail to the operator. Accepted once per device (`aq_notice_accepted`); declining creates nothing.
 - The AQ sheet closes at once and the reader's banner says the outcome (as « Bookmark »).
 
@@ -56,8 +64,8 @@ messages), `T53`/`T55` (create and add answers), `T54` (list after a create). **
 (none is captured: tests make the exchange fail instead, an `unconfirmed`), the live addition answer (`T55` is the local instance).
 
 ## Intentional differences from legacy
-The addition (above); the check is a typed list, not a substring test; an unconfirmed create is verified, not read as failure;
-the notice; no account, no entry.
+The check is a typed list, not a substring test; an unconfirmed create is verified, not read as failure; no account, no entry. (The
+addition and the notice were removed by #1946.)
 
 ## Tests
 `QualityAlertActionModelTests` (16): notice → title → create with the exact body; decline; no path creates before the notice;

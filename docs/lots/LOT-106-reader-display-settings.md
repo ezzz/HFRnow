@@ -23,12 +23,13 @@ Read-only. `2440d79` unless noted; `master` @21173e7 for what is newer.
 
 ## Behaviour
 - **"Sujets" section** of the settings screen (`TopicsSettingsModel`, `@Observable @MainActor`): "Style des messages" (Classique / Moderne), "Afficher les signatures", "Swipe changement de page". Each reads its legacy key at creation (nothing written) and writes it back, in its legacy shape, on a real change. Other legacy "Sujets" rows stay with LOT-118 (blacklist) and LOT-084 (reply button); the smiley size stays dropped (LOT-119 table). LOT-119 had given "Style des messages" to LOT-121, but this issue's scope and GAP-052 name it here: the row is built here, LOT-121 owns the colours.
-- **Layout** is `ReaderRenderOptions.style`: a `style-classic` / `style-modern` class on `<body>`, styled in `reader.css`, the reader's one sheet, by legacy's 8 variables per style (`applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838` @ 87fe0d1c, #1832): ordinary header neutral grey (classic) / none (modern, #1829), content padding-top 8 px / 0, pseudo 8 px / 6 px down. Default modern, as legacy and `SettingKey.themeStyle`. UXD-09 (2026-11-02): legacy style is the default, the other is offered as a value.
+- **Layout** is `ReaderRenderOptions.style`: a `style-classic` / `style-modern` class on `<body>`, styled in `reader.css`, the reader's one sheet, by legacy's 8 variables per style (`applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838` @ 87fe0d1c, #1832): ordinary header neutral grey (classic; in dark it follows « Luminosité du thème sombre », #1845) / none (modern, #1829), content padding-top 8 px / 0, pseudo 8 px / 6 px down. Default modern, as legacy and `SettingKey.themeStyle`. UXD-09 (2026-11-02): legacy style is the default, the other is offered as a value.
 - **Signatures** (`display_sig`) already reached the document through `ReaderRenderOptions` (LOT-083); the settings row is new.
 - **Live apply:** the reader listens to `UserDefaults.didChangeNotification` and calls `TopicReaderModel.applyDisplaySettings()`, which rebuilds the document from the typed page (no request, scroll position kept) only when the options differ from those of the document on screen.
 - **Swipe:** `PageSwipe.of(translation:predictedEnd:page:maxPage:)` is the legacy rule as a pure function; the reader's `DragGesture` (simultaneous with the web view's) reads `topic_page_swipe_navigation` at the end of each drag. Next page opens at its top; previous at its last message (`AnchorRule.lastMessage`, the nearest existing form of legacy's "start at bottom").
 
 ## Edge cases
+- A drag while a text is selected, or just after a long press, never changes the page (`isMessageTextInteractionActive`, `MessagesView.swift:1050-1097, 5402` @ `87fe0d1c`, #534); nor does any drag in the post-filter mode (`:5401`).
 - Changing a setting while a page loads: the new options apply to that load (`renderOptions()` is read when the document is built); `applyDisplaySettings()` does nothing while loading or before a page is shown.
 - A setting changed during a load that fails or is cancelled is applied when the load ends.
 - A swipe while loading, on the first page (previous) or last page (next), does nothing.
@@ -37,7 +38,6 @@ Read-only. `2440d79` unless noted; `master` @21173e7 for what is newer.
 None: HTML structure and tests use the typed `ReaderPage` of the existing reader tests.
 
 ## Intentional differences from legacy
-- Legacy ignored the swipe during a text selection (`isMessageTextInteractionActive`) and in its post-filter mode: neither exists in this reader (selection hand-check pending, GAP-071).
 - Header colours use the accent colour; legacy's me / love header variants (`--color-message-header-me-background`, love colours) are not ported (they need the theme colours of LOT-121 and the own-message detection; GAP-052 follow-up).
 - With the swipe setting off no gesture is attached to the web view (legacy `including: .none`).
 - A rebuild after a setting change resets the images tapped to load (the web controller clears consent per document) and the scroll offset may drift by the header padding change; accepted for M2, to be refined if the hand check finds it annoying.

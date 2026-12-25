@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 import HFRModels
 @testable import HFRClient
@@ -13,7 +10,6 @@ actor ScriptedMPStorageRemote: MPStorageRemote {
         case read(Int)
         case save(ours: String, base: String?, post: Int)
         case create
-        case createAfterFreshSearch
     }
 
     private(set) var calls: [Call] = []
@@ -67,11 +63,6 @@ actor ScriptedMPStorageRemote: MPStorageRemote {
 
     func create(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
         calls.append(.create)
-        return try Self.next(&creations).get()
-    }
-
-    func createAfterFreshSearch(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
-        calls.append(.createAfterFreshSearch)
         return try Self.next(&creations).get()
     }
 

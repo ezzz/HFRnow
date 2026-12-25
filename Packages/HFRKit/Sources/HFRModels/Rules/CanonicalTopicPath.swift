@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 import Foundation
 
 /// The topic and page read from a canonical topic URL `/hfr/<forum>[/<sub-category>]/<slug>-sujet_<topic>_<page>.htm`

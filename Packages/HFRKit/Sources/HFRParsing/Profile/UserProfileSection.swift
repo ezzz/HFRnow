@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// A titled block of a public profile (`tr.cBackHeader` and the rows that follow it).
 public struct UserProfileSection: Sendable, Hashable, Identifiable {
     /// Opaque stable key `section|<title>|<index>`; the index counts the sections opened before it, including ones later

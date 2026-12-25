@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Writes a `JSONValue` as compact JSON text, byte for byte what `JSONEncoder` writes with `.sortedKeys` and
 /// `.withoutEscapingSlashes` (probed on Foundation, LOT-073 spec), except that numbers keep their exact text:
 /// - object keys sorted by their UTF-8 bytes;

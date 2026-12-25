@@ -9,7 +9,7 @@ import Testing
 @Suite struct SettingKeyTests {
     @Test func keysAreUniqueAndKeepTheirLegacyNames() {
         #expect(Set(SettingKey.allKeys).count == SettingKey.allKeys.count)
-        // Legacy names, plus the keys added by the port (`mp_list_display`, LOT-171) have no legacy counterpart.
+        // Legacy names; the keys added by the port are marked.
         let legacy: Set = [
             "vos_sujets", "sujets_avec_cat", "favorites_auto_refresh", "compact_mode", "tabbar_minimize_on_scroll",
             "text_size_scale", "haptics", "landscape_mode", "icon", "auto_theme", "theme", "theme_style",
@@ -19,14 +19,22 @@ import Testing
             "display_sig", "display_images", "mpstorage_active", "mpstorage_last_rw",
             "mp_badge_enabled", "recherche_categorie", "rehost_use_link", "rehost_resize_before_upload",
             "HFRswiftStartupScreen", "open_links_in_default_browser",
-            "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "mp_list_display", "reply_button_behavior",
-            "HFRswiftGlobalTopicListFlag",
-            // #1058: the Favoris « Non lus / Tous » button, new.
-            "favorites_unread_only",
+            "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "reply_button_behavior",
+            "HFRswiftGlobalTopicListFlag", "HFRswiftIPadSplitColumnVisibilityV3",
             // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
             "last_check_aq"
         ]
         #expect(Set(SettingKey.allKeys) == legacy)
+    }
+
+    /// #1937: the Messages switch's keys (`mp_list_display`, `mp_list_segment.<account>`) left the catalogue; a value an earlier
+    /// build stored is never read, and every setting still reads its default.
+    @Test func theRemovedMessagesSwitchKeysAreIgnored() {
+        #expect(!SettingKey.allKeys.contains("mp_list_display"))
+        #expect(!SettingKey.allKeys.contains { $0.hasPrefix("mp_list_segment") })
+        let store = InMemorySettingsStore(["mp_list_display": .string("split"), "mp_list_segment.alice": .string("group")])
+        #expect(store.value(for: SettingKey.favoritesSource) == .flagsAndFavorites)
+        #expect(store.value(for: SettingKey.replyButtonBehavior) == .quick)
     }
 
     @Test func emptyStoreYieldsEveryDefault() {
@@ -35,7 +43,6 @@ import Testing
         #expect(store.value(for: SettingKey.favoritesGroupedByCategory))
         #expect(!store.value(for: SettingKey.favoritesAutoRefresh))
         #expect(!store.value(for: SettingKey.favoritesShowsCollapsedSections))
-        #expect(!store.value(for: SettingKey.favoritesUnreadOnly))
         #expect(!store.value(for: SettingKey.compactMode))
         #expect(store.value(for: SettingKey.tabBarMinimizesOnScroll))
         #expect(store.value(for: SettingKey.textSizeScale) == .percent100)

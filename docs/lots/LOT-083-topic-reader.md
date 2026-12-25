@@ -17,14 +17,16 @@ Legacy app: `master` of ezzz/HFRnow (read-only), functional reference only; no l
 | `ObjCTopicHTMLRenderer.m:40`, `style-liste-light.css:130` (`swap_spoiler_states`, `div.masque { visibility: hidden }`) | spoiler toggle in `reader.js` (LOT-034 hand-off) |
 | `Wrapped/LinkItem.m:169-226` (`display_images` modes, forced to `yes`) | policy C (`ImagePolicy`, `ImageDecision`) |
 | `Wrapped/LinkItem.m:265` (`color:blue` → action colour on `olcode`) | `reader.css` rule on `ol.olcode span[style="color:blue"]` |
-| `HFRswift/Swift/Common.swift:2593-2635` (`TopicOpenPolicy`: a flagged row opens at its flag, else at its link) | `ReaderTarget(opening:)` |
+| `HFRswift/Swift/Common.swift:2674-2750` @ 87fe0d1c (`TopicOpenPolicy`: the flag, the last post or the row's link, by list) | `TopicOpenPolicy` over `ReaderTarget(opening:)` (#1715) |
 | `MessagesView.swift:2492` (external links in `SFSafariViewController`) | same, from `TopicReaderView` |
 
 ## Behaviour
 
 **Opening.** Selecting a row in the middle column shows `TopicReaderView` in the detail column (replacing `MessagePlaceholderView`, which
 stays for "nothing selected" and rows whose link names no topic page). `ReaderTarget(opening:)` takes the row's flag link (last read
-position, with its `#t<numreponse>`) or else its own link (favourites rows already hold their resume link, LOT-024). A link with `cat`
+position, with its `#t<numreponse>`) or else its own link (favourites rows already hold their resume link, LOT-024). `TopicOpenPolicy`
+sends to the end of the last page instead, as legacy, a category row read when the list was loaded, a row without a flag link under
+Favoris, Suivis or Lus, and a « Favoris uniquement » row opened or marked « Lu » since the load (#1715). A link with `cat`
 and `post` becomes `forum2.php` through `PageFetcher.topicPage`; a canonical `…-sujet_<post>_<page>.htm` path without a category is
 fetched as a path only (forum host, `https`, default port, query and fragment dropped, LESSONS 37/43), and the page's own `TopicID` is
 used from then on. A page without any message is classified like a list page (LOT-022): maintenance and login walls are errors with
@@ -32,7 +34,8 @@ HFR's text, a `.hop` notice is shown in place of the messages.
 
 **Fetching (E25).** The page the user opens is fetched **once, with the account session** (`.authenticated`): `NavigationModel` keeps
 one `TopicReaderModel` per selected topic and `onAppear()` loads only when nothing is shown, loading or failed, so view updates,
-rotation and column changes refetch nothing. Nothing is prefetched. Parsing (LOT-033 metadata, LOT-030 blocks, LOT-034 normalizer per
+rotation and column changes refetch nothing. Nothing is prefetched; only a refresh at the end of the last page asks once for the page
+after it, as legacy's probe, and moves nothing but the page count (`TopicPageRefreshProbePolicy`, #1700). Parsing (LOT-033 metadata, LOT-030 blocks, LOT-034 normalizer per
 block) runs off the main actor.
 
 **Loading rules (issues #107, #108).** One load at a time; a newer load or `cancel()` (the view disappears) supersedes the older one,
@@ -95,10 +98,8 @@ followed one hop at a time with the policy on each hop (a hop to a third party i
 allowed, or when the mode loads third parties), at most 5 hops, `image/*` only, at most 6 downloads at once, 15 MB at most: the
 transport stops reading past the cap or on a larger `Content-Length` (`HTTPRequest.maximumBodyBytes`, HFRNetwork). `http` is requested over `https` (see Decisions).
 
-**Videos (D-071-2).** Each `MessageContent.embeds` entry is a placeholder button (provider name, no provider URL in the page). A tap
-opens `VideoPlayerSheet`, a separate web view (JavaScript on, non-persistent store) that loads the embed URL only when it is `https` on
-its provider's hosts and keeps its main frame there. The reader's web view never hosts a player frame. Until LOT-035 fills `embeds`,
-no placeholder appears.
+**Videos.** A video link is a plain link, as legacy (GAP-058): no placeholder, no thumbnail card, no player sheet (removed by #1941,
+parity reset #1911). The reader's web view never hosts a player frame; a tap on a YouTube video link tries the YouTube app first (#1564).
 
 **Accessibility.** Text uses `-apple-system-body` (Dynamic Type), dark mode follows the system; each message is an `article` labelled
 "Message de <pseudo>, <date>"; placeholders are buttons with a label; page controls have labels. iPhone and iPad share the view (the
@@ -109,7 +110,7 @@ split view collapses on compact widths).
 Confirmed by the orchestrator on 2026-10-28, consistent with the operator's decisions.
 
 - **`http`-only image hosts** (the decision D-071-1 point 4 left to this lot): **no App Transport Security exception**. `http` images
-  are requested over `https`; a host that does not answer there shows the image as its URL. Measuring which captured hosts upgrade
+  are requested over `https`; a host that does not answer there shows legacy's placeholder picture (#2030). Measuring which captured hosts upgrade
   stays a pending capture.
 - **Blocked IPv6**: every IPv6 literal is refused, not only the ranges D-071-1 lists. Deliberately stricter: mapped, NAT64, 6to4 and
   zone forms embed private addresses, and no capture holds a public IPv6 image.

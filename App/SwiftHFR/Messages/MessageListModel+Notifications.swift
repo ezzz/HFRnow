@@ -1,35 +1,24 @@
 import HFRModels
 import HFRStorage
 
-// LOT-140: what the MP notifications need from the list (GAP-011), apart from the model's main file.
+// LOT-140: what the MP notifications need from the list, apart from the model's main file.
 extension MessageListModel {
-    /// A tap on a conversation's notification (LOT-140, GAP-011): page 1 is loaded again, then the conversation is opened
-    /// when that page lists it, on its segment unless Tous shows it. Otherwise the list stays shown (another account's
-    /// conversation, or one no longer on page 1). Legacy opened the list and reloaded it (`MainWindow.swift:1656-1665`).
-    func open(topic: Int) async {
-        await showFirstPage()
-        guard loader.error == nil,
-              let thread = loader.value?.threads.first(where: { $0.summary.topicID?.topic == topic }) else { return }
-        if !segment.contains(thread) { chooseSegment(thread.isGroup ? .group : .oneToOne, remember: false) }
-        selected = thread
-    }
-
     /// `thread`, marked unread here, to the ledger alone (#1006), with the reply count and last post its row shows: the member's
-    /// own mark unread is not news. Page 1's rows only, as the ledger's set is page 1's; nothing without a thread number.
+    /// own mark unread is not news. Nothing without a thread number.
     func recordUnread(_ thread: PrivateMessageThread) async {
-        guard let ledgerThread, let content = loader.value, content.page == 1, content != .signedOut,
+        guard let ledgerThread, let content = loader.value, content != .signedOut,
               let topic = thread.summary.topicID?.topic else { return }
         let summary = thread.summary
         await ledgerThread(topic, UnreadThreadMark(topic: topic, repliesCount: summary.repliesCount, lastPost: summary.lastPost?.date))
     }
 
-    /// Page 1's unread conversations as shown now (HFR's state, less what was read here, plus what was marked unread here),
+    /// The list's unread conversations as shown now (HFR's state, less what was read here, plus what was marked unread here),
     /// to the ledger (LOT-140). Called after the newest load applied only: a read or a mark unread here reaches the ledger
     /// through `ledgerThread`, one conversation at a time (#1006). No count: the list
-    /// carries none, and the badge's may be stale (review r3). Nothing for other pages or the signed-out content.
+    /// carries none, and the badge's may be stale (review r3). Nothing for the signed-out content.
     func recordReadState() async {
-        guard let ledgerSeen, let content = loader.value, content.page == 1, content != .signedOut else { return }
-        await ledgerSeen(MPNotificationLedger.seenSummary(of: content.threads.filter(isUnread)))
+        guard let ledgerSeen, let content = loader.value, content != .signedOut else { return }
+        await ledgerSeen(MPNotificationLedger.seenSummary(of: content.threads.filter(isUnread), in: content.threads))
     }
 
     /// The row the list holds now for `thread`'s conversation, else `thread`: the reader keeps the value of the tap, which a

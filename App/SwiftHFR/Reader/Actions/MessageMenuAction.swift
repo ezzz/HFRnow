@@ -1,7 +1,8 @@
 import Foundation
 import HFRModels
 
-// Port of HFRswift/Swift/MessagesView.swift (MessagePopupMenuActionKind, MessagePopupMenuPolicy) @ 2440d79.
+// Port of HFRswift/Swift/MessagesView.swift (MessagePopupMenuActionKind, MessagePopupMenuPolicy) @ 2440d79, the menu order
+// (`priority(for:)`, :277-306) @ 87fe0d1c.
 // Differences: GAP-064 (the header's button is the legacy "+" again, operator decision of 2026-11-15 on #594);
 // the legacy `TopicPageMessageActions` flags that LOT-031 does not port (`isOwnMessage`, `canBeFavorite`, `canDelete`)
 // are derived in `MessageMenuContext`; `canQualityAlert` and `canBookmark` are offered by the handler of their own lot
@@ -32,9 +33,9 @@ struct MessageMenuAction: Equatable, Sendable {
 
     // Titles are legacy's, in French ("Link" stays "Link", Bybifok PR #3 note). Priorities are legacy's `priority(for:)`.
     private static let presentations: [Kind: Presentation] = [
-        .quote: Presentation(title: "Citer", symbol: "quote.bubble", priority: 0),
-        .quoteSelection: Presentation(title: "Citer ☐", symbol: "text.quote", priority: 1),
-        .edit: Presentation(title: "Editer", symbol: "square.and.pencil", priority: 2),
+        .quote: Presentation(title: "Citer", symbol: "quote.bubble", priority: 1),
+        .quoteSelection: Presentation(title: "Citer ☐", symbol: "text.quote", priority: 2),
+        .edit: Presentation(title: "Editer", symbol: "square.and.pencil", priority: 0),
         .profile: Presentation(title: "Profil", symbol: "person.crop.circle", priority: 3),
         .privateMessage: Presentation(title: "MP", symbol: "message", priority: 4),
         .blocklist: Presentation(title: "Blacklist", symbol: "hand.raised", priority: 5),
@@ -90,7 +91,7 @@ struct MessageMenuAction: Equatable, Sendable {
     /// Only the deletion is destructive.
     var isDestructive: Bool { kind == .delete }
 
-    /// Position in the menu: quote, multi-quote, edit, then the author's, then the rest.
+    /// Position in the menu: edit (own messages only), quote, multi-quote, then the author's, then the rest.
     var priority: Int { Self.presentations[kind]?.priority ?? Int.max }
 }
 
@@ -108,19 +109,27 @@ struct MessageMenuContext: Equatable, Sendable {
     var topic: TopicID?
     /// The topic's first message: legacy never offers its deletion, and on HFR it deletes the whole topic (HFR-PROTOCOL §3.1).
     var isFirstPostOfTopic = false
+    /// The previous page's last message, repeated at the top of this one: legacy offers no deletion there (`payload.messageIndex > 0`,
+    /// `MessagesView.swift:2278-2279` @ 87fe0d1c, #2052).
+    var isRepeated = false
     /// The message is in the multi-quote selection (legacy cookie `quotes…`): the reader sets it from `quoteSelected` (LOT-086,
     /// `TopicReaderModel+Menu`), false when the message has no selection link.
     var isQuoteSelectionEnabled = false
+    /// The author is the account's pseudo, on a page HFR served to a visitor (the filter mode), which has no edit link (LOT-159).
+    var isByOwnPseudo = false
     /// The message is the user's own: HFR only gives an edit link on those (LOT-031 decision 5, legacy `isOwnMessage`).
-    var isOwnMessage: Bool { actions.editURL != nil }
+    var isOwnMessage: Bool { actions.editURL != nil || isByOwnPseudo }
     /// The flag link of the topic is present (legacy `canBeFavorite`, derived: LOT-031 drops the flag).
     var canBeFavorite: Bool { actions.favoriteURL != nil }
-    /// Deleting is the edit form with `delete=1`: needs the edit link, never offered on the topic's first message.
-    var canDelete: Bool { actions.editURL != nil && !isFirstPostOfTopic }
+    /// Deleting is the edit form with `delete=1`: needs the edit link, never offered on the topic's first message nor on a
+    /// repeated one.
+    var canDelete: Bool { actions.editURL != nil && !isFirstPostOfTopic && !isRepeated }
     /// Set by the AQ handler (LOT-134); false without one.
     var canQualityAlert = false
     /// Set by the bookmark handler (LOT-132); false without one.
     var canBookmark = false
+    /// The author's picture, for the author sheet (`AuthorActionSheet`); nil without one.
+    var avatarURL: URL?
 }
 
 /// The pure menu policy (legacy `MessagePopupMenuPolicy.orderedActionKinds`): which actions a message offers and in which

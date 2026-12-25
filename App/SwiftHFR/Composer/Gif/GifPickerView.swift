@@ -2,7 +2,7 @@ import HFRNetwork
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (GiphyPanel :2294-2340, SDK picker with confirmation screen) @ 2440d79 (GAP-089).
-// Differences: our own grid over the REST client (LOT-098); notice N1 before the first request (LOT-071); LOT-185 rules: the search
+// Differences: our own grid over the REST client (LOT-098); LOT-185 rules: the search
 // bar is a `safeAreaBar` whose field is system glass (#856), no hand-made fill; the confirmation is pushed in the panel, not a
 // third sheet (#1177).
 /// The GIF panel of the reply sheet: trending or search results in a grid, a tap opens a confirmation, "Insérer" posts
@@ -12,7 +12,6 @@ struct GifPickerView: View {
     /// Called with the snippet to insert, right before the panel closes.
     let onInsert: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var isAskingNotice = false
     /// The GIF the confirmation shows, kept while it pops after « Retour » cleared the selection.
     @State private var confirmed: GiphyGIF?
     @FocusState private var searchFocused: Bool
@@ -27,12 +26,6 @@ struct GifPickerView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     SheetCloseToolbarItem { dismiss() }
-                }
-                .alert(AlertTitles.gifServiceQuestion, isPresented: $isAskingNotice) {
-                    Button("Annuler", role: .cancel) { dismiss() }
-                    Button("Continuer") { Task { await model.acceptNotice() } }
-                } message: {
-                    Text(model.noticeMessage)
                 }
                 // Pushed, not a third sheet over the composer (#1177; HIG › Sheets: one sheet at a time): back returns to
                 // the grid.
@@ -49,10 +42,7 @@ struct GifPickerView: View {
                 .onChange(of: model.selected?.id) { _, id in if id != nil { confirmed = model.selected } }
         }
         .presentationDetents([.large])
-        .task {
-            isAskingNotice = model.isAskingNotice
-            await model.start()
-        }
+        .task { await model.start() }
     }
 
     /// The confirmation is shown while a GIF is selected; going back clears the selection.
@@ -63,14 +53,12 @@ struct GifPickerView: View {
     @ViewBuilder
     private var content: some View {
         switch model.phase {
-        case .idle:
-            message("Les GIF viennent d'un service tiers.", icon: "g.circle", action: ("Afficher les GIF", { isAskingNotice = true }))
-        case .loading:
+        case .idle, .loading:
             ProgressView("Chargement…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let reason):
             message(reason, icon: "wifi.exclamationmark", action: ("Réessayer", { Task { await model.retry() } }))
         case .loaded where model.items.isEmpty:
-            message("Aucun GIF trouvé. Essaie avec un autre mot.", icon: "questionmark.bubble", action: nil)
+            message("Aucun GIF trouvé. Essayez avec un autre mot.", icon: "questionmark.bubble", action: nil)
         case .loaded:
             grid
         }
@@ -173,7 +161,8 @@ private struct GifConfirmationView: View {
                 .disabled(model.snippet(for: gif) == nil)
         }
         .padding()
-        .navigationTitle("Insérer ce GIF ?")
+        // No title of its own: legacy's confirmation (Giphy's, `showConfirmationScreen`, `AnswerView.swift:3407` @ 87fe0d1c) shows
+        // the GIF and the button only (#1958).
         .navigationBarTitleDisplayMode(.inline)
     }
 

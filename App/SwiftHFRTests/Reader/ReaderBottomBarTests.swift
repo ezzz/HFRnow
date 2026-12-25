@@ -17,9 +17,26 @@ struct ReaderBottomBarTests {
         #expect(mid.trailing == [.reply])
     }
 
-    @Test func atTheEndOfAPageTheRefreshAppears() {
+    /// « Actualiser » at the end of the last page and nowhere else (legacy `shouldShowBottomRefreshButton`, #2051).
+    @Test func theRefreshIsAtTheEndOfTheLastPageOnly() {
         #expect(ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true)
-            == State(showsRefresh: true, canGoPrevious: true, canGoNext: true, prominent: .next))
+            == State(showsRefresh: false, canGoPrevious: true, canGoNext: true, separatesArrows: true, prominent: .next))
+        #expect(ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true)
+            == State(showsRefresh: true, canGoPrevious: true, canGoNext: false, separatesArrows: true, prominent: .refresh))
+        for placement in [ReaderBottomBar.Placement.bottomBar, .inset, .rail] {
+            #expect(ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true, placement: placement).showsRefresh)
+            #expect(!ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: false, placement: placement).showsRefresh)
+            #expect(!ReaderBottomBar.state(currentPage: 1, maxPage: 5, atPageEnd: true, placement: placement).showsRefresh)
+        }
+    }
+
+    /// The top of the reader has no « Actualiser » (`MessagesView.swift:5560-5607` @ 87fe0d1c, #2051): the button is built in the bottom
+    /// bar's file alone.
+    @Test func onlyTheBottomBarBuildsTheRefreshButton() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR")
+        let source = try String(contentsOf: app.appending(path: "Reader/TopicReaderView.swift"), encoding: .utf8)
+        #expect(!source.contains("ReaderRefreshButton("))
     }
 
     /// Issue #965: ‹ is greyed and disabled on the first page, › on the last, mid-page and at the end of the page alike; elsewhere
@@ -46,7 +63,7 @@ struct ReaderBottomBarTests {
     /// Legacy's bar has no « N / M » bubble (`MessagesView.swift:5639-5690` @ 87fe0d1c, #1898): ‹ › on the left, refresh and reply
     /// on the right, the arrows two pills at the end of the page (#965).
     @Test func theBarIsTheArrowsThenRefreshAndReply() {
-        let end = ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: true)
+        let end = ReaderBottomBar.state(currentPage: 5, maxPage: 5, atPageEnd: true)
         #expect(end.leading == [.previous, .next] && end.separatesArrows, "‹ and › are two pills at the end of the page (#965)")
         #expect(!ReaderBottomBar.state(currentPage: 3, maxPage: 5, atPageEnd: false).separatesArrows)
         #expect(end.trailing == [.refresh, .reply])

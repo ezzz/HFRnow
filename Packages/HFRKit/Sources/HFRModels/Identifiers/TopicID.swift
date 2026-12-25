@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Identifies a topic: HFR numbers topics inside their category, so the pair is the key (`cat` + `post` in URLs).
 public struct TopicID: Sendable, Hashable, Codable {
     /// Category the topic lives in.

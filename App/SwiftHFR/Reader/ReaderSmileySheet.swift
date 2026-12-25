@@ -70,9 +70,7 @@ struct ReaderSmileySheet: View {
                 }
                 SheetCloseToolbarItem { dismiss() }
             }
-            .overlay(alignment: .top) {
-                if let notice = picker?.notice { ToastCapsule(text: notice) { picker?.clearNotice() }.padding(.top, 8) }
-            }
+            .resultToast(picker?.toast) { picker?.clearNotice() }
         }
         .presentationDetents([.medium])
         // The result of the favourite is read out (the toast is never cleared under VoiceOver), as the picker does.
@@ -123,12 +121,12 @@ struct ReaderSmileySheet: View {
     }
 }
 
-/// The favourite button: prominent to add, plain to remove (legacy `favoriteButton`).
+/// The favourite button: prominent glass to add, glass to remove (legacy `favoriteButton`, `MessagesView.swift:6177-6191` @ 87fe0d1c).
 private struct FavoriteStyle: ViewModifier {
     let isFavorite: Bool
 
     @ViewBuilder func body(content: Content) -> some View {
-        if isFavorite { content.buttonStyle(.bordered) } else { content.buttonStyle(.borderedProminent) }
+        if isFavorite { content.buttonStyle(.glass) } else { content.buttonStyle(.glassProminent) }
     }
 }
 

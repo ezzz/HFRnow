@@ -81,13 +81,12 @@ struct WebLinkOpeningSourceTests {
     @Test func everyLinkCopyGoesThroughLinkClipboard() throws {
         // The row menus copy through it too (#1548); the others never write a link themselves.
         let allowed: Set = [
-            "Reader/LinkClipboard.swift", "Composer/SystemClipboard.swift", "Settings/VersionRow.swift"
+            "Reader/LinkClipboard.swift", "Composer/SystemClipboard.swift"
         ]
         let owners = try sources().filter { $0.text.contains("UIPasteboard") }.map(\.path).filter { !allowed.contains($0) }.sorted()
         #expect(owners.isEmpty, "a link copy outside LinkClipboard: \(owners)")
         let users = [
-            "Reader/TopicReaderView.swift", "FilteredPosts/FilteredPostsView.swift", "Reader/Viewer/ImageViewerServices+Live.swift",
-            "Navigation/TopicRowMenu.swift"
+            "Reader/ReaderWebController+LinkMenu.swift", "Navigation/TopicRowMenu.swift"
         ]
         for path in users {
             let text = try #require(sources().first { $0.path == path }).text
@@ -95,11 +94,44 @@ struct WebLinkOpeningSourceTests {
         }
     }
 
-    /// #1534: the filtered-posts page hosts the reader's web view through the one owner of the bars' insets.
-    @Test func theFilteredPostsPageHostsItsWebViewUnderTheBars() throws {
-        let text = try #require(sources().first { $0.path == "FilteredPosts/FilteredPostsView.swift" }).text
-        #expect(text.contains("ReaderUnderBars {"))
-        #expect(text.contains("obscured: obscured"))
+    /// #2029: « Link » shares, through one share sheet, and copies nothing. The filtered posts are the reader too (#2031).
+    @Test func linkGoesThroughTheOneShareSheet() throws {
+        let owners = try sources().filter { $0.text.contains("UIActivityViewController(") }.map(\.path)
+        #expect(owners == ["Reader/ReaderWebController+Share.swift"], "a second share sheet: \(owners)")
+        let reader = try #require(sources().first { $0.path == "Reader/TopicReaderView.swift" }).text
+        #expect(reader.contains("controller?.share($0)"), "the reader does not share the link")
+        #expect(!reader.contains("LinkClipboard.copy"), "the reader copies a link")
+    }
+
+    /// #2031: the filtered posts have no page of their own: no second host of the reader's web view.
+    @Test func onlyTheReaderHostsTheWebView() throws {
+        let owners = try sources().filter { $0.text.contains("ReaderWebView(") }.map(\.path).sorted()
+        #expect(owners == ["Reader/TopicReaderView.swift"], "a second page of messages: \(owners)")
+    }
+}
+
+/// « Link » (#2029): legacy's share sheet (`MessagesView.swift:2455-2475` @ 87fe0d1c).
+@MainActor
+struct MessageLinkShareTests {
+    @Test func theSheetSharesThePermalinkAsTextWithoutAirDrop() throws {
+        let link = try #require(URL(string: "https://forum.hardware.fr/hfr/Discussions/sujet_1_1.htm#t1"))
+        #expect(MessageLinkShare.items(for: link) == [link.absoluteString])
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let sheet = MessageLinkShare.sheet(for: link, over: view)
+        #expect(sheet.excludedActivityTypes == [.airDrop])
+        // Only where the system shows it as a popover (an iPad): it must have a source there, or presenting it crashes.
+        if let popover = sheet.popoverPresentationController {
+            #expect(popover.sourceView === view)
+            #expect(popover.sourceRect == CGRect(x: 200, y: 400, width: 1, height: 1))
+        }
+    }
+
+    @Test func theOwnerIsTheControllerThePageIsIn() {
+        let owner = UIViewController()
+        let view = UIView()
+        #expect(MessageLinkShare.owner(of: view) == nil)
+        owner.view.addSubview(view)
+        #expect(MessageLinkShare.owner(of: view) === owner)
     }
 }
 

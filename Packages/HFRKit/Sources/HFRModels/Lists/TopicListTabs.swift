@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
-
 /// Paths of the list variants a forum page offers (the tabs above the topic list).
 public struct TopicListTabs: Sendable, Hashable, Codable {
     /// Path of the list of all topics.
