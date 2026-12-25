@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Where a setting's value lives (ADR 0013 §1, matrix E): the device only, or the iCloud key-value store with the local
 /// `UserDefaults` value as its mirror (LOT-172).
 public enum SettingScope: Sendable, Hashable {

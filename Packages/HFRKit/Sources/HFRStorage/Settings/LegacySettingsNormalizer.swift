@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 
 /// One-shot clean-up of values written by the legacy app, run at launch before the first read.

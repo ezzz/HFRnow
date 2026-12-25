@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// What this device keeps of one account's MPStorage document (ADR 0013 §2 and appendix B, LOT-130): device-only, never in

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Failures of the cache helpers.
 public enum CacheError: Error, Sendable, Equatable {
     /// The key is empty once normalised.

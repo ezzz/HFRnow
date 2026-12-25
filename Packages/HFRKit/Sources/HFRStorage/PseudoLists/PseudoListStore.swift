@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The per-account blocklist and the global allowlist.
 ///
 /// Legacy `BlackList.m` could overwrite the stored lists with an empty dictionary: `-init` skipped `load` when no

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// What one HFR account had chosen in an earlier build (ADR 0013 §7): read once for the app's one switch, legacy's `mpstorage_active`

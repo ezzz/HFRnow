@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `vos_sujets` setting: which server list the Favorites tab shows.
 public enum FavoritesSource: Int, Sendable, Codable, CaseIterable {
     /// Flags and favorites (`forum1f.php?owntopic=1`, default).

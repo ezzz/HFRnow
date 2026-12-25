@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Codec for `mpstorage_last_rw`, a local-time string `dd-MM-yyyy HH:mm:ss` (`MPStorage.m:969-978`).
