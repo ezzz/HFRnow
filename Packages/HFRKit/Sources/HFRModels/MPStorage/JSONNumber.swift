@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A JSON number kept as its exact text (`9007199254740993`, `1e17`, `-0.0`), so values written by other
 /// clients are written back byte for byte. Equality is textual: `1` and `1.0` differ.
 public struct JSONNumber: Sendable, Hashable, ExpressibleByIntegerLiteral, ExpressibleByFloatLiteral, CustomStringConvertible {

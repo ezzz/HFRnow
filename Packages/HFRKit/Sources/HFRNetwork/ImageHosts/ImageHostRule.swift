@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 /// What SwiftHFR knows about one image host: a row of `ImageHostTable`, kept as data so a capture can change it.
 ///

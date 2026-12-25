@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A page of the private messages list (`cat=prive`).
 public struct PrivateMessageListPage: Sendable, Hashable, Codable {
     /// Conversations in page order; empty for an empty mailbox.
