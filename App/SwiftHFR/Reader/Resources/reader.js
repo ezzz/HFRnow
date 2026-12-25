@@ -279,6 +279,28 @@
     lastInside = inside;
     channel.postMessage({ type: "scroller", token, inside });
   }, { passive: true, capture: true });
+  // While a text is selected, or for 1.5 s after a long press asked for the system menu, a drag belongs to the selection, not to
+  // the page swipe (legacy `textInteractionState`, MessagesView.swift:1050-1097 @ 87fe0d1c, #534). Reported on a change only.
+  let lastSelecting = false;
+  let menuTimer = null;
+  const hasSelection = () => {
+    const selection = window.getSelection();
+    return selection !== null && selection.rangeCount > 0 && selection.toString().trim().length > 0;
+  };
+  const reportSelecting = (active) => {
+    if (active === lastSelecting) { return; }
+    lastSelecting = active;
+    channel.postMessage({ type: "selecting", token, active });
+  };
+  const refreshSelecting = () => reportSelecting(hasSelection());
+  document.addEventListener("selectionchange", () => setTimeout(refreshSelecting, 0));
+  document.addEventListener("contextmenu", () => {
+    reportSelecting(true);
+    clearTimeout(menuTimer);
+    menuTimer = setTimeout(refreshSelecting, 1500);
+  }, true);
+  document.addEventListener("touchstart", () => { if (!hasSelection()) { reportSelecting(false); } }, { passive: true });
+  window.addEventListener("blur", refreshSelecting);
   // Resolves true once it scrolled, false when the member touched the page first (the app then uncovers it, #1421).
   const afterAgreement = (from, scroll) => new Promise((done) => {
     const touchesWhenAsked = touches;

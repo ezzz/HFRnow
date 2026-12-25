@@ -29,6 +29,7 @@ Read-only. `2440d79` unless noted; `master` @21173e7 for what is newer.
 - **Swipe:** `PageSwipe.of(translation:predictedEnd:page:maxPage:)` is the legacy rule as a pure function; the reader's `DragGesture` (simultaneous with the web view's) reads `topic_page_swipe_navigation` at the end of each drag. Next page opens at its top; previous at its last message (`AnchorRule.lastMessage`, the nearest existing form of legacy's "start at bottom").
 
 ## Edge cases
+- A drag while a text is selected, or just after a long press, never changes the page (`isMessageTextInteractionActive`, `MessagesView.swift:1050-1097, 5402` @ `87fe0d1c`, #534); nor does any drag in the post-filter mode (`:5401`).
 - Changing a setting while a page loads: the new options apply to that load (`renderOptions()` is read when the document is built); `applyDisplaySettings()` does nothing while loading or before a page is shown.
 - A setting changed during a load that fails or is cancelled is applied when the load ends.
 - A swipe while loading, on the first page (previous) or last page (next), does nothing.
@@ -37,7 +38,6 @@ Read-only. `2440d79` unless noted; `master` @21173e7 for what is newer.
 None: HTML structure and tests use the typed `ReaderPage` of the existing reader tests.
 
 ## Intentional differences from legacy
-- Legacy ignored the swipe during a text selection (`isMessageTextInteractionActive`) and in its post-filter mode: neither exists in this reader (selection hand-check pending, GAP-071).
 - Header colours use the accent colour; legacy's me / love header variants (`--color-message-header-me-background`, love colours) are not ported (they need the theme colours of LOT-121 and the own-message detection; GAP-052 follow-up).
 - With the swipe setting off no gesture is attached to the web view (legacy `including: .none`).
 - A rebuild after a setting change resets the images tapped to load (the web controller clears consent per document) and the scroll offset may drift by the header padding change; accepted for M2, to be refined if the hand check finds it annoying.

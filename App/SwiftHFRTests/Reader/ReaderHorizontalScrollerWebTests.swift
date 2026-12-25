@@ -32,6 +32,7 @@ struct ReaderHorizontalScrollerWebTests: ReaderWebTesting {
 
         try await touch("deep", in: controller) // a descendant of the scrolling block
         #expect(await until { controller.touchStartedInScroller }, "a touch inside the block was not reported")
+        #expect(controller.contentOwnsDrag)
 
         try await touch("plain", in: controller)
         #expect(await until { !controller.touchStartedInScroller }, "the next touch outside must reset the flag")
