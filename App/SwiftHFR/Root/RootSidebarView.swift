@@ -65,11 +65,11 @@ struct RootSidebarView: View {
     }
 
     /// What « Masquer la liste » does (#1449); nil when the detail column does not offer it.
-    private var hideListColumn: (@MainActor () -> Void)? {
+    private var hideListColumn: HideListColumnAction? {
         guard HideListColumn.isOffered(
             visibility: visibility, hasTopic: detailLayout.hasTopic, destination: model.sidebarDestination
         ) else { return nil }
-        return { visibility = .detailOnly }
+        return HideListColumnAction { visibility = .detailOnly }
     }
 
     /// What the column visibility follows: the Duo portrait rule, the topic on screen and the destination.

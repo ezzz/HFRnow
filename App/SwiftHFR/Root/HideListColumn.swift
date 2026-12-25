@@ -15,9 +15,17 @@ enum HideListColumn {
     }
 }
 
+/// Hides the list column beside the reader. A type of its own, as `OpenTopicInDetail`: Xcode 27 refuses a bare closure in `@Entry`.
+struct HideListColumnAction {
+    let hide: @MainActor () -> Void
+
+    @MainActor
+    func callAsFunction() { hide() }
+}
+
 extension EnvironmentValues {
     /// Hides the list column beside this reader; nil when there is none to hide (`HideListColumn.isOffered`) and in the tab bar root.
-    @Entry var hideListColumn: (@MainActor () -> Void)?
+    @Entry var hideListColumn: HideListColumnAction?
 }
 
 extension View {
@@ -34,7 +42,7 @@ private struct HideListColumnToolbarItem: ViewModifier {
         content.toolbar {
             if let hideListColumn {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Masquer la liste", systemImage: "rectangle.leadinghalf.inset.filled", action: hideListColumn)
+                    Button("Masquer la liste", systemImage: "rectangle.leadinghalf.inset.filled", action: hideListColumn.hide)
                 }
             }
         }
