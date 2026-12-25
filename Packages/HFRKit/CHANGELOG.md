@@ -7,6 +7,16 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-25
+
+### Changed
+
+- `AQWriteLimit` counts on a `ContinuousClock` instead of the system's uptime, an API that Apple wants declared in the
+  privacy manifest; its window now also runs while the device sleeps (#1124, upstream).
+- An SPDX licence line and a copyright line at the top of every Swift file; no code change (#1175, upstream).
+- Tests only: the cancellation test's request limit and the BBCode scan test's measure (the thread's CPU time) no
+  longer depend on how loaded a small runner is (#1152, upstream).
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

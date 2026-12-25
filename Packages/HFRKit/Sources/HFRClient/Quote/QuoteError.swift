@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why a quote composer could not be opened. No case carries a token, a cookie or the quoted text.
 public enum QuoteError: Error, Sendable, Equatable {
     /// The message has no quote link (LOT-031 found none on the forum), or the link given is not one (`/message.php` with

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The JSON shapes `RESTDocument` decodes (`R57a`-`R57k`, `R285a`-`R285c`, `R335a`-`R335e`), keys in snake case.

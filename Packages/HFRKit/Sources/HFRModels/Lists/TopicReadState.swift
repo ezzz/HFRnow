@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Whether a topic row announces unread replies; favourites rows carry no such information.
 public enum TopicReadState: String, Sendable, Codable {
     /// The row shows no unread marker.

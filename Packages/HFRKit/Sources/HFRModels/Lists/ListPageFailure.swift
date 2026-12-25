@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why a list page could not be turned into models; "no results" is not a failure (the topic list is just empty).
 public enum ListPageFailure: Error, Sendable, Equatable {
     /// The forum is in maintenance; carries the message HFR shows.
