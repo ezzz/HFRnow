@@ -7,6 +7,14 @@ struct ReplyTextInsertionResult: Equatable {
 }
 
 // Port of HFRswift/Swift/ReplyComposer.swift (BBCodeTag) @ origin/master 21173e7 (GAP-085). Differences: none.
+/// What a tag's button shows: legacy's letters or a symbol (`formattingLabel(for:)`, `AnswerView.swift:1148-1180` @ 87fe0d1c, #2055).
+enum BBCodeGlyph: Equatable, Sendable {
+    /// Letters, with their point size where a symbol has 17.
+    case letters(String, size: Double)
+    /// An SF Symbol.
+    case symbol(String)
+}
+
 /// The BBCode tags of the toolbar, in legacy order.
 enum BBCodeTag: String, CaseIterable, Sendable {
     case bold = "b"
@@ -19,7 +27,7 @@ enum BBCodeTag: String, CaseIterable, Sendable {
     case img
     case fixed
 
-    /// The French label (accessibility and menus).
+    /// The French label: the clipboard question's, and the button's name for VoiceOver, whatever its glyph.
     var label: String {
         switch self {
         case .bold: "Gras"
@@ -34,18 +42,18 @@ enum BBCodeTag: String, CaseIterable, Sendable {
         }
     }
 
-    /// The SF Symbol of the button.
-    var systemImage: String {
+    /// What the button shows, as legacy.
+    var glyph: BBCodeGlyph {
         switch self {
-        case .bold: "bold"
-        case .italic: "italic"
-        case .underline: "underline"
-        case .strike: "strikethrough"
-        case .spoiler: "eye.slash"
-        case .quote: "quote.opening"
-        case .url: "link"
-        case .img: "photo"
-        case .fixed: "chevron.left.forwardslash.chevron.right"
+        case .bold: .letters("G", size: 18)
+        case .italic: .letters("I", size: 18)
+        case .underline: .letters("S", size: 18)
+        case .strike: .symbol("strikethrough")
+        case .spoiler: .symbol("eye.slash")
+        case .quote: .symbol("quote.opening")
+        case .url: .symbol("link")
+        case .img: .letters("IMG", size: 11)
+        case .fixed: .letters("CODE", size: 10)
         }
     }
 }
@@ -156,24 +164,6 @@ enum ReplyTextInsertionEngine {
         return ReplyTextInsertionResult(
             text: text.replacingCharacters(in: range, with: wrapped),
             cursorLocationUTF16: selection.location + wrapped.utf16.count
-        )
-    }
-
-    /// Inserts `[url=<url>][/url]` at the caret (legacy's "Oui [url=XXX]", `HFRTextView.m:327-350` @ 2440d79), the caret between
-    /// the tags so the link text is typed next.
-    static func insertURLAttributeTags(
-        _ urlString: String,
-        in text: String,
-        selectedUTF16Range: NSRange
-    ) -> ReplyTextInsertionResult {
-        let selection = clamped(selectedUTF16Range, in: text)
-        guard let range = Range(selection, in: text) else {
-            return ReplyTextInsertionResult(text: text, cursorLocationUTF16: text.utf16.count)
-        }
-        let open = "[url=\(urlString)]"
-        return ReplyTextInsertionResult(
-            text: text.replacingCharacters(in: range, with: open + "[/url]"),
-            cursorLocationUTF16: selection.location + open.utf16.count
         )
     }
 

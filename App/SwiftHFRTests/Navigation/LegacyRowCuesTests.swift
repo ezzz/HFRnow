@@ -30,14 +30,4 @@ struct LegacyRowCuesTests {
         #expect(LegacyRowCues.capsuleHorizontalPadding == 4 && LegacyRowCues.capsuleVerticalPadding == 2)
         #expect(LegacyRowCues.capsuleMinimumWidth == 20)
     }
-
-    /// Legacy draws the selected row's pin and capsule in white over a solid dark fill (`Common.swift:3371-3384`); SwiftHFR's
-    /// Legacy selected row is a 20 to 30 % accent tint (`ListLook.rowBackground`, #1347, #1679), where white is unreadable
-    /// (about 1.1:1 over white in light), so the override is not ported (GAP row of #1848).
-    @Test("A selected row keeps the pin and capsule colours: the light selection tint cannot carry legacy's white")
-    func selectedRowIsNotPorted() {
-        let tint = ListLook.maxSelectedStrength
-        #expect(tint <= 0.30)
-        #expect(LegacyRowCues.selectedRowOverridesColours == false)
-    }
 }

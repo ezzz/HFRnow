@@ -80,7 +80,7 @@ struct CategoriesTabView: View {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
         .modifier(TabSplitWidth())
-        .filteredPosts(navigation.filtering, reader: reader, composer: composer)
+        .filteredPosts(navigation.filtering)
     }
 }
 
@@ -100,7 +100,7 @@ struct FavoritesTabView: View {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
         .modifier(TabSplitWidth())
-        .filteredPosts(navigation.filtering, reader: reader, composer: composer)
+        .filteredPosts(navigation.filtering)
     }
 }
 
@@ -142,7 +142,7 @@ struct TopicsColumn: View {
                 .appScreenBackground()
             }
         } else {
-            ContentUnavailableView("Choisissez un forum", systemImage: "list.bullet")
+            DetailPlaceholderView(placeholder: .categories(hasCategory: false))
         }
     }
 }
@@ -163,7 +163,10 @@ struct ReaderColumn: View {
                     .hideListColumnToolbarItem()
             }
         } else {
-            MessagePlaceholderView(topic: navigation.selectedTopic)
+            MessagePlaceholderView(
+                topic: navigation.selectedTopic,
+                empty: navigation.favorites == nil ? .categories(hasCategory: navigation.selectedSource != nil) : .favorites
+            )
         }
     }
 }

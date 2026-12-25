@@ -9,9 +9,6 @@ import Testing
 
 /// The live source: the list goes through the account session, then LOT-023's parser, on the captured MP lists.
 struct LivePrivateMessageSourceTests {
-    /// `R13u1`'s storage thread, as the account's MPStorage sync located it (`R60a`).
-    static let storagePost = 3_157_083
-
     private struct Rig {
         let source: LivePrivateMessageSource
         let session: MockTransport
@@ -23,9 +20,7 @@ struct LivePrivateMessageSourceTests {
             HTTPResponse(statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"], url: request.url, body: body)
         }
         let anonymous = MockTransport(replies: [])
-        let source = LivePrivateMessageSource(
-            fetcher: PageFetcher(session: session, anonymous: anonymous), storagePost: { Self.storagePost }
-        )
+        let source = LivePrivateMessageSource(fetcher: PageFetcher(session: session, anonymous: anonymous))
         return Rig(source: source, session: session, anonymous: anonymous)
     }
 
@@ -44,40 +39,29 @@ struct LivePrivateMessageSourceTests {
         #expect(await rig.anonymous.requests.isEmpty)
         let listURL = "https://forum.hardware.fr/forum1.php?config=hfr.inc&cat=prive&page=2"
         let oracle = try PrivateMessageListParser.parse(try #require(String(data: body, encoding: .utf8)), pageURL: listURL)
-        // R13u1 holds the MPStorage row, which the source hides (#1074): every other row is there, in order.
-        #expect(page.threads == oracle.hidingStorageThread(post: Self.storagePost).threads)
-        #expect(page.threads.count == oracle.threads.count - 1)
+        #expect(page.threads == oracle.threads) // R13u1's MPStorage row included (#2035)
         #expect(page.threads.contains { $0.isGroup })
         #expect(page.threads.contains { $0.isUnread })
         #expect(page.threads.allSatisfy { ReaderTarget(opening: $0.summary) != nil })
     }
 
-    /// Every path that turns the list into rows or counts reads the live source (#1075 map): the Messages model in both
-    /// display modes and segments (`recordReadState` reads the same page), the background check's seen set and the notification plan.
+    /// The MPStorage thread is an ordinary conversation, as legacy, whose list has no filter (`MPListView.swift` @ 87fe0d1c, #2035): a row
+    /// of the Messages model, and one unread thread more for the background check when it is unread.
     @MainActor
-    @Test func theStorageThreadIsHiddenOnEveryPathThatReadsTheList() async throws {
+    @Test func theStorageThreadIsAnOrdinaryRowAndCountsAsOne() async throws {
         let body = try LiveTopicPageSourceTests.capture("R13u1-mp-list-recipient-unread.html")
-        let html = try #require(String(data: body, encoding: .utf8))
-        let all = try PrivateMessageListParser.parse(html, pageURL: "https://forum.hardware.fr/forum1.php?config=hfr.inc&cat=prive&page=1")
-        let storage = try #require(all.threads.first { MPStoragePageParser.isStorageSubject($0.summary.title) })
-        let storageTopic = try #require(storage.summary.topicID?.topic)
         let page = try await rig(replying: body).source.privateMessages(page: 1)
-        #expect(!page.threads.contains { MPStoragePageParser.isStorageSubject($0.summary.title) })
+        let index = try #require(page.threads.firstIndex { MPStoragePageParser.isStorageSubject($0.summary.title) })
+        let storageTopic = try #require(page.threads[index].summary.topicID?.topic)
 
         let source = FakePrivateMessages()
         source.handler = { _ in page }
         let model = MessageListModel(source: source, isLoggedIn: { true }, topicPages: FakeTopicPages())
         await model.onAppear()
-        #expect(!model.visibleThreads.contains { $0.summary.topicID?.topic == storageTopic })
-        // R13u1's storage row is read for the member, so the seen set is checked on a page where it is unread: the
-        // background check's ledger input (`MPBackgroundCheck`) would hold it without the filter.
-        var unreadStorage = all
-        let index = try #require(unreadStorage.threads.firstIndex { $0.id == storage.id })
-        unreadStorage.threads[index].summary.readState = .unread
-        #expect(MPNotificationLedger.seenSummary(of: unreadStorage).unreadThreads?.contains(storageTopic) == true)
-        let hidden = unreadStorage.hidingStorageThread(post: Self.storagePost)
-        #expect(MPNotificationLedger.seenSummary(of: hidden).unreadThreads?.contains(storageTopic) != true)
-        #expect(MPNotificationPlan.make(newThreads: [storageTopic], in: page).isEmpty)
+        #expect(model.visibleThreads.map(\.id) == page.threads.map(\.id))
+        var unread = page
+        unread.threads[index].summary.readState = .unread
+        #expect(MPNotificationLedger.seenSummary(of: unread).unreadThreads?.contains(storageTopic) == true)
     }
 
     /// The 457-page thread of `R13u1` (new post at `page=457…#bas`): the row opens the reader on its last page, and only

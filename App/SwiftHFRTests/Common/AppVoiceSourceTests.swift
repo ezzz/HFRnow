@@ -106,18 +106,6 @@ struct AppVoiceSourceTests {
         #expect(offenders.isEmpty, "say « vous »: \(offenders.joined(separator: "\n"))")
     }
 
-    /// « Nouveautés » tells what the app does in the third person (« la fusion garde… »), so its imperatives are looked for in
-    /// the app's texts it quotes only.
-    @Test func theNewsSaysVousAndQuotesTheAppAsItSpeaks() throws {
-        let file = "App/SwiftHFR/Resources/changelog-v1.json"
-        let offenders = try Self.lines(of: file).compactMap { number, line in
-            let quotes = line.matches(of: /«([^»]*)»/).map { String($0.output.1) }
-            let words = FamiliarAddress.words(in: line, imperatives: false) + quotes.flatMap { FamiliarAddress.words(in: $0) }
-            return words.isEmpty ? nil : "\(file):\(number) \(words)"
-        }
-        #expect(offenders.isEmpty, "say « vous »: \(offenders.joined(separator: "\n"))")
-    }
-
     private static func lines(of file: String) throws -> [(number: Int, line: String)] {
         try String(contentsOf: repository.appending(path: file), encoding: .utf8)
             .split(separator: "\n", omittingEmptySubsequences: false).enumerated().map { ($0.offset + 1, String($0.element)) }

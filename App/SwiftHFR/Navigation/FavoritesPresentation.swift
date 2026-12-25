@@ -11,15 +11,13 @@ struct FavoritesLayoutOptions: Equatable, Sendable {
 }
 
 // Port of HFRswift/Swift/Favorites.swift (FavoritesListView display rules, FavoritesTopicListOrdering) @ 2440d79.
-// Differences: GAP-030, GAP-031, GAP-033 (super-favourites are a section, not only a tint).
+// Differences: GAP-030, GAP-031. A super favourite stays in its category, tinted, as legacy (`Favorites.swift:687-715, 1134` @
+// 87fe0d1c, #2053).
 /// Turns a favourites page into the groups the list shows (LOT-124).
 ///
 /// Port of `FavoritesListView` (`Favorites.swift` @ 2440d79: `shouldDisplayCategorizedFavorite`, `collapsibleSectionIDs`,
 /// `FavoritesTopicListOrdering.flattenedTopics`). Pure: no store, no setting, so every rule is testable on its own.
 enum FavoritesPresentation {
-    /// Identity of the super-favourites section.
-    static let superFavoritesSectionID = "super-favorites"
-
     /// The layout to draw: with the flat sort, the on-demand view groups by category and shows every folded section, as legacy's
     /// `usesCategorizedFavoritesList` and `showsAllFavoriteSections` (`Favorites.swift:488-494` @ 87fe0d1c). In the grouped sort it
     /// changes nothing (there the button is « sections repliées », a setting). The on-demand view also lists the empty
@@ -35,22 +33,16 @@ enum FavoritesPresentation {
         return result
     }
 
-    /// The groups to show. Grouped: super-favourites first (each topic only there, so a row never appears twice), then the
-    /// categories in page order, a collapsed one keeping its header. Flat: every topic by last post, one headless group.
-    static func groups(
-        of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>, superFavorites: Set<TopicID>
-    ) -> [TopicGroup] {
+    /// The groups to show. Grouped: the categories in page order, a collapsed one keeping its header. Flat: every topic by last
+    /// post, one headless group.
+    static func groups(of page: FavoritesPage, options: FavoritesLayoutOptions, collapsed: Set<String>) -> [TopicGroup] {
         guard options.groupedByCategory else {
             let topics = page.topicsByLastPost
             return topics.isEmpty ? [] : [TopicGroup(id: "topics", title: nil, topics: topics)]
         }
         var result: [TopicGroup] = []
-        let supers = page.sections.flatMap(\.topics).filter { isSuper($0, in: superFavorites) }
-        if !supers.isEmpty {
-            result.append(TopicGroup(id: superFavoritesSectionID, title: "Super favoris", topics: supers))
-        }
         for section in page.sections {
-            let topics = section.topics.filter { !isSuper($0, in: superFavorites) }
+            let topics = section.topics
             let isCollapsed = collapsed.contains(section.id) && !topics.isEmpty
             if collapsed.contains(section.id), !options.showsCollapsedSections { continue }
             guard !topics.isEmpty || options.showsEmptySections else { continue }
@@ -62,15 +54,15 @@ enum FavoritesPresentation {
         return result
     }
 
-    /// Sections the user can fold: those holding a topic once super-favourites are taken out (legacy `collapsibleSectionIDs`).
-    static func collapsibleSectionIDs(of page: FavoritesPage, superFavorites: Set<TopicID>) -> Set<String> {
-        Set(page.sections.filter { $0.topics.contains { !isSuper($0, in: superFavorites) } }.map(\.id))
+    /// Sections the user can fold: those holding a topic (legacy `collapsibleSectionIDs`, `Favorites.swift:596-598` @ 87fe0d1c).
+    static func collapsibleSectionIDs(of page: FavoritesPage) -> Set<String> {
+        Set(page.sections.filter { !$0.topics.isEmpty }.map(\.id))
     }
 
     /// Whether a favourites row shows as unread: drawn bold, which is the flag link (`LegacyTopicRowView.isBold`, legacy
     /// `Favorite.m:163-172` @ 87fe0d1c), even flagged on its last page (no pages behind, no capsule); a row without a flag link is not
-    /// (operator, #1827). The one rule of « Non lu » (`TopicRowCues.announcesUnread`) and the weight. « Lu » in the app does not count
-    /// here.
+    /// (operator, #1827). The one rule of « Non lu » (`TopicRowCues.announcesUnread`) and the weight. An opening in the app does not
+    /// count here.
     static func isUnread(_ topic: TopicSummary) -> Bool {
         LegacyTopicRowView.isBold(topic, markedRead: false)
     }

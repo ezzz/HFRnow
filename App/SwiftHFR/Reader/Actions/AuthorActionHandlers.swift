@@ -10,7 +10,7 @@ import SwiftUI
 // the sent notice `:4299-4304`, `:2602-2605`) @ 2440d79, and of the profile opened from a message (`presentAvatarActionSheet`
 // `:4415-4420`, `userProfileQuickActions` `:4387-4412`, `dismissUserProfile(then:)` `:4422-4490`) @ 87fe0d1c. Differences: as
 // legacy, a tap on the author opens the profile when the message links to it (#652, which reverses #595's menu-first choice), and
-// the author menu, anchored at the author rather than a sheet, only otherwise (GAP-064); the profile is fetched with the
+// the author's sheet (`AuthorActionSheet`, #2029) only otherwise (GAP-064); the profile is fetched with the
 // account's session, as legacy (LOT-116, #1363, GAP-167); Blacklist and Whitelist are `PseudoListActionHandler` (LOT-118).
 
 /// "Profil" in the author menu, and what a tap on the author runs when the message has a profile link (#652): opens the
@@ -59,24 +59,7 @@ struct PrivateMessageActionHandler: MessageActionHandler {
 
     /// The composer's target; nil for a message without link or whose link leaves the forum or is not a private message.
     static func target(of context: MessageMenuContext) -> NewMessageTarget? {
-        context.actions.privateMessageURL.flatMap { NewMessageTarget(link: $0) }
-    }
-}
-
-/// What the reader says once the MP composer opened from the author menu closes (legacy: "Message privé envoyé"; the
-/// Messages list's `newMessageDidClose` for the unconfirmed case). Pure, so the mapping is tested without a view.
-enum PrivateMessageFeedback {
-    /// The notice for `reason`, nil when the composer closed without a send to report.
-    static func text(for reason: ReplyComposerModel.CloseReason) -> String? {
-        switch reason {
-        case .sent(let result):
-            let message = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
-            return message.isEmpty ? "Message privé envoyé" : message
-        case .checkTopic:
-            return "Envoi non confirmé : vérifiez vos MP avant de renvoyer."
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            return nil
-        }
+        context.actions.privateMessageURL.flatMap { NewMessageTarget(link: $0, author: context.author) }
     }
 }
 
@@ -91,9 +74,12 @@ final class AuthorMenuFlow {
     var profile: UserProfileModel?
     /// What runs once the profile sheet is gone (legacy `dismissUserProfile(then:)`, `MessagesView.swift:4422-4436` @
     /// 87fe0d1c): a sheet cannot open while another closes.
-    @ObservationIgnored private var afterProfile: (@MainActor () -> Void)?
+    private var afterProfile: (@MainActor () -> Void)?
     /// The reader the handlers serve, for its one composer slot (#1190); weak: the registry lives in it.
     @ObservationIgnored private weak var reader: TopicReaderModel?
+
+    /// The profile or the MP composer is open, or one follows the other.
+    private var isOpen: Bool { newMessage != nil || profile != nil || afterProfile != nil }
 
     /// Profil (through `reader`'s link router, LOT-116) and, with a composer, MP. `makeProfile` builds the profile screen's model
     /// of a member (`ReaderServices.profileModel`); `confirm` tells the user the result of a list toggle made on it.
@@ -103,6 +89,7 @@ final class AuthorMenuFlow {
         confirm: @escaping @MainActor (String) -> Void
     ) -> [any MessageActionHandler] {
         self.reader = reader
+        reader.composerProbes[.privateMessage] = { [weak self] in self?.isOpen ?? false }
         var handlers: [any MessageActionHandler] = [
             ProfileActionHandler { [weak self, weak reader] url, context in
                 guard let self, case .profile(let id)? = reader?.action(forLink: url, defaultBrowser: false) else { return }
@@ -121,7 +108,7 @@ final class AuthorMenuFlow {
     /// open): one composer at a time over the page (#1190); the member is told.
     private func openMessage(to target: NewMessageTarget, composer: ComposerServices) {
         if let reader, !reader.composerSlotIsFree {
-            reader.showMenuFeedback(Self.slotHeld)
+            reader.showFailure(Self.slotHeld)
             return
         }
         newMessage = ReplyComposerModel(composing: .newPrivateMessage(target), services: composer)
@@ -180,19 +167,26 @@ final class AuthorMenuFlow {
     }
 }
 
-/// The MP composer of the author menu (legacy's cover on an iPhone, a sheet on an iPad: `ReaderComposerPresenter`); its close reason
-/// becomes the reader's confirmation.
+/// The MP composer of the author menu and of the profile, legacy's cover (`ReaderComposerPresenter`), and legacy's toast once HFR
+/// confirmed it: « Message privé envoyé », the page left alone (`MessagesView.swift:3054-3070, 5179-5192` @ 87fe0d1c, #2034).
 struct ReaderAuthorMenuSheet: ViewModifier {
     @Bindable var flow: AuthorMenuFlow
     let model: TopicReaderModel
 
     func body(content: Content) -> some View {
-        content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in
-            guard let text = PrivateMessageFeedback.text(for: reason) else { return }
-            model.showMenuFeedback(text) // the toast announces itself
-        })
-        // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
-        // view (a fold) no longer holds, as `ReaderReplyFlow`.
-        .onChange(of: flow.newMessage != nil, initial: true) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
+        content.modifier(ReaderComposerPresenter(composer: $flow.newMessage) { _, reason in model.privateMessageDidClose(reason) })
+            // The page under the composer ignores its taps while it is open (#653); `initial` frees the slot a rebuilt
+            // view (a fold) no longer holds, as `ReaderReplyFlow`.
+            .onChange(of: flow.newMessage != nil, initial: true) { _, isOpen in model.composer(.privateMessage, isOpen: isOpen) }
+    }
+}
+
+extension TopicReaderModel {
+    /// The MP composer closed: legacy's toast after a confirmed send, nothing otherwise.
+    func privateMessageDidClose(_ reason: ReplyComposerModel.CloseReason) {
+        guard case .sent = reason else { return }
+        let text = "Message privé envoyé"
+        writeOutcome = .confirmed(text)
+        showConfirmation(text)
     }
 }

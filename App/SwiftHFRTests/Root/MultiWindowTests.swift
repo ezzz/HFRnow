@@ -93,11 +93,11 @@ struct MultiWindowTests {
 
     @Test func aTapStaysInTheRouterUntilAWindowIsActive() {
         let router = MPNotificationRouter()
-        router.receive(.thread(7))
+        router.receive(.list)
         #expect(RootNavigationView.takeNotification(phase: .background, from: router) == nil)
         #expect(RootNavigationView.takeNotification(phase: .inactive, from: router) == nil)
-        #expect(router.pending == .thread(7))
-        #expect(RootNavigationView.takeNotification(phase: .active, from: router) == .thread(7))
+        #expect(router.pending == .list)
+        #expect(RootNavigationView.takeNotification(phase: .active, from: router) == .list)
         #expect(RootNavigationView.takeNotification(phase: .active, from: router) == nil)
     }
 

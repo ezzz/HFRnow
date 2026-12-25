@@ -1121,6 +1121,360 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2032,
+      "reason": "the composer is legacy's (parity reset, operator 2026-12-24: legacy @ 87fe0d1c): a quote or a forum reply replaces the draft, archived first (MessagesView.swift:4365-4381), a send ends on legacy's toast (AnswerView.swift:1493-1525, ReplyService.swift:10-47) and a reply reloads the last page in place (MessagesView.swift:5120-5149); no merge into the draft, no « Voir le sujet » banner nor `checkTopic` close, no jump to the latest post, no iPad sheet over the reader",
+      "paths": [
+        "App/SwiftHFR/Composer/QuoteDraftMerger.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(QuoteDraftMerger|mayHavePosted|checkTopic|showLatestPost)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\\.sheet\\(",
+          "files": [
+            "App/SwiftHFR/Composer/ReaderComposerPresenter.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2033,
+      "reason": "confirmations are legacy's (parity reset, operator 2026-12-24: legacy @ 87fe0d1c): the clipboard question answers « Non » / « Oui » or « Sans le presse-papiers » / « Insérer » (AnswerView.swift:530-566), a message delete and the moderators' mail « Non » / « Oui » (MessagesView.swift:5521-5541); no discard question on a sheet, no first-use notice before a GIF or an image, no question before removing an uploaded image or emptying the archived drafts (AnswerView.swift:1936, 2893)",
+      "paths": [
+        "App/SwiftHFR/Common/DiscardConfirmation.swift",
+        "App/SwiftHFR/Composer/ArchivedClearConfirmation.swift",
+        "App/SwiftHFR/Composer/ComposerClipboardChoice.swift",
+        "App/SwiftHFR/Composer/ImageUpload/UploadHistoryActions.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "rehost_notice_accepted|giphy_notice_accepted|\\b(DiscardConfirmation|discardConfirmation|ArchivedClearConfirmation|ClipboardChoice|prepareModeratorMail|markUnreadFailed|flagRemoveFailed)\\b|Continuer la saisie|Insérer sans le presse-papiers|Coller le lien",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2034,
+      "reason": "a new private message is legacy's (parity reset, operator 2026-12-24: legacy @ 87fe0d1c): from a message or a profile, read-only recipient, no draft, toast « Message privé envoyé » (MessagesView.swift:4308-4323, 3063-3070; AnswerView.swift:826-831); the MP list's toolbar has no « Nouveau message » (MPListView.swift:668-700)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "Nouveau message\"|\\b(newMessageDidClose|newMessageURL|PrivateMessageFeedback)\\b|update\\(recipient",
+          "files": [
+            "App/SwiftHFR/Messages/*.swift",
+            "App/SwiftHFR/Composer/*.swift",
+            "App/SwiftHFR/Reader/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2036,
+      "reason": "iPad columns, lists, account button and static pages are legacy's (operator, 2026-12-24; legacy @ 87fe0d1c): the open topic's row is a solid accent rectangle with white texts (Common.swift:3371-3393, 3668-3676), not a light tint; the split's columns are saved (MainWindow.swift:1336-1342, 1489-1562); « + » is greyed, not hidden (:836-842); the empty detail says « Aucun topic sélectionné » (:2048-2091); logged out the account button is the same menu (:272-293) and Plus has none (PlusTab.swift:16-76); the static pages take the theme's colours (StaticInfoPageView.swift:38-47, 140-161)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(selectedStrength|maxSelectedStrength|selectedRowOverridesColours)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "Choisissez un (sujet|forum|élément)\"|\"Choisissez une conversation\"",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\"Se connecter\"",
+          "files": [
+            "App/SwiftHFR/Accounts/AccountMenuButton.swift"
+          ]
+        },
+        {
+          "regex": "accountMenuToolbarItem",
+          "files": [
+            "App/SwiftHFR/Root/PlusView.swift"
+          ]
+        },
+        {
+          "regex": "if let composer, let target = model\\.newTopicTarget",
+          "files": [
+            "App/SwiftHFR/Navigation/TopicListView.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2037,
+      "reason": "the forum search is legacy's (operator, 2026-12-24; legacy @ 87fe0d1c): a text with a banned word is replaced without a word (ObjCForumSearchWorker.m:150-156), not refused with a warning; the bar has the magnifier (ForumSearchView.swift:135-151) and leaving stops the search (:160-162)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "ne peut pas être recherché|\\bmodel\\.bannedWord\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "un mot interdit",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 545,
+      "reason": "Liquid Glass everywhere legacy has it (operator, 2026-12-24, which reverses GAP-222, 223, 226 and #1830; legacy @ 87fe0d1c): the login card and « Valider » (AddAccountView.swift:67-70), the search banner (ForumSearchView.swift:362-381), the poll's panel (PollView.swift:210-216), the image panel's, smiley's and profile's glass buttons (AnswerView.swift:2526-2539, 2829-3021; MessagesView.swift:6177-6191; UserProfileView.swift:739, 805), the thin material behind their sheets (LiquidGlass.swift:20-29), the smiley's card in the panel (AnswerView.swift:2106-2142) and the reader's prominent glass (MessagesView.swift:7371-7403)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\\b(ProminentLabel|AccentProminentButtonStyle|prominentLabelColor)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\\.buttonStyle\\(\\.bordered",
+          "files": [
+            "App/SwiftHFR/Composer/ImageUpload/ImageUploadView.swift",
+            "App/SwiftHFR/Reader/ReaderSmileySheet.swift",
+            "App/SwiftHFR/Smileys/*.swift",
+            "App/SwiftHFR/Profile/UserProfileView.swift",
+            "App/SwiftHFR/Accounts/LoginView.swift"
+          ]
+        },
+        {
+          "regex": "navigationDestination\\(item: \\$model\\.presented",
+          "files": [
+            "App/SwiftHFR/Smileys/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2035,
+      "reason": "one MP storage switch for the app, legacy's question and an ordinary storage thread (operator, 2026-12-24; legacy @ 87fe0d1c): `mpstorage_active`, off by default, nothing turns it on by itself (AppSettingsView.swift:112, 233-256); the creation question is OK / Annuler, and Annuler turns the storage off (MPStorage.m:81-145), with no second confirmation, no question at a first write and no state per account; the MP list has no filter (MPListView.swift)",
+      "paths": [
+        "App/SwiftHFR/MPStorage/MPStorageCreationChoice.swift",
+        "App/SwiftHFR/MPStorage/MPStorageCreationQuestionView.swift",
+        "App/SwiftHFR/MPStorage/BlocklistSyncQuestions.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(MPStorageCreationChoice|MPStorageCreationQuestionView|BlocklistSyncQuestions|WriteConsent|asksConsent|pendingConsent|hidingStorageThread|locatedStoragePost)\\b",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "pour ce compte\"|Pas encore choisi pour ce compte|Ne pas créer|Continuer sans stockage MP",
+          "files": [
+            "App/SwiftHFR/MPStorage/*.swift",
+            "App/SwiftHFR/Common/*.swift"
+          ]
+        },
+        {
+          "regex": "active d'elle-même quand le compte|présélectionne « Oui »|n'a pas encore choisi le stockage MP",
+          "files": [
+            "App/SwiftHFR/Resources/changelog-v1.json"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2030,
+      "reason": "the reader's own rules where legacy @ 87fe0d1c has another: the 30 s wait, own highlights off in private messages, a failed image shown as its address (legacy: 10 s to the page's answer, `MessagesView.swift:3684-3693`; `isMP:` never read, `LinkItem.m:22`; placeholder pictures, `Classes/ObjCTopicHTMLRenderer.m:43`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "withoutOwnHighlights|image-link|replaceWithLink|waitLimit = Duration\\.seconds\\(30\\)",
+          "files": [
+            "App/SwiftHFR/Reader/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2029,
+      "reason": "the reader's own menus where legacy @ 87fe0d1c has another: « Link » as a copy (legacy: the share sheet, `:2455-2475`), « Répondre » tied to « Bouton + » (legacy: whenever the page has an answer form, `:5587`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "LinkActionHandler\\(copy:|offersReply\\(behavior:",
+          "files": [
+            "App/SwiftHFR/Reader/*",
+            "App/SwiftHFR/FilteredPosts/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2031,
+      "reason": "the filtered posts as a read-only sheet with its own view and menus (legacy @ 87fe0d1c opens the topic's reader in a filter mode, `Favorites.swift:1012-1036, 879-898`)",
+      "paths": [
+        "App/SwiftHFR/FilteredPosts/FilteredPostsView.swift",
+        "App/SwiftHFR/FilteredPosts/FilteredPostsMenuModel.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bFilteredPostsView\\b|\\bFilteredPostsMenuModel\\b|\\bNextBatchBar\\b",
+          "files": [
+            "App/SwiftHFR/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2055,
+      "reason": "the smiley panel and formatting bar of SwiftHFR's own: « Mes smileys », the long press on a smiley, the keyword switch on by default, the too-short hint, symbols where legacy has letters, `photo.badge.plus` (legacy @ 87fe0d1c, `AnswerView.swift`: three sections `:2342-2375`, switch off `:2033`, magnifier `:2215-2227`, letters `:1148-1180`, `photo` `:1034`)",
+      "paths": [],
+      "patterns": [
+        {
+          "regex": "\"Mes smileys\"|smileys\\.own\\.expanded|ownSmileys|\\.contextMenu|allKeywordsDefault = true|tooShortHint",
+          "files": [
+            "App/SwiftHFR/Smileys/*.swift",
+            "App/SwiftHFR/Composer/ReplyPosting.swift"
+          ]
+        },
+        {
+          "regex": "photo\\.badge\\.plus|\"chevron\\.left\\.forwardslash\\.chevron\\.right\"|\\.(symbol|systemImage)\\(\"(bold|italic|underline)\"\\)",
+          "files": [
+            "App/SwiftHFR/Composer/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2056,
+      "reason": "« Nouveautés » and the screen between Plus and the credits, the ⓘ of Réglages, the profile as a list, a poll's inline error, the sidebar's cards (legacy @ 87fe0d1c: `PlusTab.swift:43-47`, `AppSettingsView.swift:402-409`, `UserProfileView.swift:591-963`, `PollView.swift:148-150, 218-250`, `MainWindow.swift:1877-1904, 2365-2382`)",
+      "paths": [
+        "App/SwiftHFR/Resources/changelog-v1.json",
+        "App/SwiftHFR/Settings/AboutView.swift",
+        "App/SwiftHFR/Settings/Changelog.swift",
+        "App/SwiftHFR/Settings/SettingsInfoRow.swift",
+        "tooling/docs/export-app-changelog.py"
+      ],
+      "patterns": [
+        {
+          "regex": "\"Nouveautés\"|\\bChangelogView\\b|\\bSettingsInfoRow\\b|\"info\\.circle(\\.fill)?\"",
+          "files": [
+            "App/SwiftHFR/Settings/*.swift"
+          ]
+        },
+        {
+          "regex": "^\\s*List \\{|navigationTitle\\(model\\.title\\)",
+          "files": [
+            "App/SwiftHFR/Profile/*.swift"
+          ]
+        },
+        {
+          "regex": "listLook|^\\s*\\.badge\\(",
+          "files": [
+            "App/SwiftHFR/Root/SidebarList.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2053,
+      "reason": "the lists' own rules where legacy @ 87fe0d1c has another (operator, 2026-12-24): a « Super favoris » section (legacy tints the row in its category, `Favorites.swift:687-715, 1134`), the super favourite outside Favoris and « Retirer des favoris » (`MainWindow.swift:640-656`, `ForumSearchView.swift:346-358`), titles cut to two or three lines (`Common.swift:3625-3627`), « Mode compact » beyond Favoris and Réglages (`Favorites.swift:195-217`, `AppSettingsView.swift:597`)",
+      "paths": [
+        "App/SwiftHFRTests/Search/SearchFlagSwipeTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "superFavoritesSectionID|\"super-favorites\"|superFavoriteOptions|\\bisMarkedSuperFavorite\\b|title: \"Super favoris\"|(Ajouter aux|Retirer des) super favoris\"|removeFlagTitle",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "\"Retirer des favoris\"",
+          "files": [
+            "App/SwiftHFR/Navigation/*.swift",
+            "App/SwiftHFR/Search/*.swift"
+          ]
+        },
+        {
+          "regex": "\\btitleLineLimit\\b|\\btitleLines\\b|densityListMargins|\\bouterMargin\\b|\\browSideInset\\b|minimumRowHeight",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2054,
+      "reason": "Messages as legacy @ 87fe0d1c (operator, 2026-12-24): page 1 only (`Classes/ObjCMPTopicsLoaderWorker.m:7-17`), no « Marquer comme non lu » in an open MP (`MessagesView.swift:5575-5607`), the grey silhouette (`MPListView.swift:929-935`), one general notification that names nothing and opens the list (`MPBackgroundService.swift:98-101, 140-160`)",
+      "paths": [
+        "App/SwiftHFR/Messages/ReaderMarkUnreadFlow.swift",
+        "Packages/HFRKit/Sources/HFRClient/MPPoll/MPNotificationPlan.swift",
+        "Packages/HFRKit/Sources/HFRClient/MPPoll/MPNotificationContent.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "pagerBar\\(|PagedList|PagerToolbar|Monogram\\(",
+          "files": [
+            "App/SwiftHFR/Messages/MessageList*.swift",
+            "App/SwiftHFR/Messages/MessageAvatarView.swift",
+            "App/SwiftHFR/Messages/MessageRowView.swift"
+          ]
+        },
+        {
+          "regex": "Marquer comme non lu\"|markUnreadEnded|onMarkUnread|offersMarkUnread: Bool",
+          "files": [
+            "App/SwiftHFR/*.swift"
+          ]
+        },
+        {
+          "regex": "MPNotificationPlan|MPNotificationContent|mpTopic|hiddenPreviewsBodyPlaceholder",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "Packages/HFRKit/Sources/*.swift"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2051,
+      "reason": "the reader's own bars and notices where legacy @ 87fe0d1c has another: « Actualiser » in the top bar (legacy: the end of the last page only, `MessagesView.swift:4972-4974, 5666-5678`), a second toast style at the bottom (legacy: one at the top with ✓ or ⚠, `:5782-5788, 7524-7545`), a progress card on an undimmed page (`:5358-5385`)",
+      "paths": [
+        "App/SwiftHFR/Common/ToastCapsule.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\bToastCapsule\\b|ReaderMenuFeedbackBanner|ToolbarItem\\(placement: \\.primaryAction\\) \\{ ReaderRefreshButton|ProgressView\\(progress\\)\\.padding\\(\\)\\.floatingCard",
+          "files": [
+            "App/SwiftHFR/*"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": 2052,
+      "reason": "the reader's own messages where legacy @ 87fe0d1c has another: a repeated message faded and without menus (legacy draws it like the others, `LinkItem.m:22-68`), a blocked message as « Message masqué » (legacy: avatar, pseudo, ▼, `:270-287`), a thumbnail swapped for its full size in the page, a picture's link followed (`:172-181`), links in a derived colour (`style-liste-light.css:339-341`)",
+      "paths": [
+        "App/SwiftHFR/Settings/ThemeAppearance+LinkColor.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\.continuation \\{ opacity|blocked-post|blocked-note|--app-link|readerLinkVariables|\\blinkedFull\\(|markers: \\[\"\\.th\\.\", \"\\.md\\.\"\\]",
+          "files": [
+            "App/SwiftHFR/*",
+            "Packages/HFRKit/Sources/HFRNetwork/ImageHosts/*"
+          ]
+        }
+      ]
     }
   ]
 }

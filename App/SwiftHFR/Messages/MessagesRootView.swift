@@ -14,14 +14,14 @@ struct MessagesRootView: View {
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {
-            MessageListView(model: model, composer: composer).accountMenuToolbarItem().appScreenBackground()
+            MessageListView(model: model).accountMenuToolbarItem().appScreenBackground()
         } detail: {
             MessageReaderColumn(model: model, reader: reader, composer: composer).appScreenBackground()
         }
         // A landscape Pro Max reads full width, as legacy's stack (#431).
         .modifier(TabSplitWidth())
-        // A conversation selected by the model (the thread of a new MP) is shown on a compact width too, as a tap would; one it
-        // closed (marked unread, LOT-127) goes back to the list, as legacy pops.
+        // A conversation selected by the model is shown on a compact width too, as a tap would; one it closed (deleted, or the list
+        // a notification opens) goes back to the list.
         .onChange(of: model.selected) { _, selected in
             column = selected == nil ? .sidebar : .detail
         }
@@ -32,14 +32,12 @@ struct MessagesRootView: View {
 /// (`MessageReaderColumn`), the Favoris shape. It owns its navigation stack.
 struct MessagesListColumn: View {
     let model: MessageListModel
-    /// The current account's composer (new private message); nil when logged out.
-    let composer: ComposerServices?
     /// The account button, top left (`SidebarAccountMenu`, #1147).
     let showsAccountMenu: Bool
 
     var body: some View {
         ThemedNavigationStack {
-            MessageListView(model: model, composer: composer).accountMenuToolbarItem(isShown: showsAccountMenu)
+            MessageListView(model: model).accountMenuToolbarItem(isShown: showsAccountMenu)
         }
     }
 }
@@ -58,11 +56,8 @@ struct MessageReaderColumn: View {
             // Its own stack, for the readers a followed link pushes (LOT-137); a new conversation is a new root with nothing above it.
             let column = model.readerSlot.columnID(for: thread.id)
             ReaderColumnStack(id: column, model: readerModel, services: reader, composer: composer) {
-                TopicReaderView(
-                    model: readerModel, services: reader, composer: composer, linksPushOnColumn: true,
-                    onMarkUnread: { [model] outcome in await model.markUnreadEnded(thread, in: readerModel, outcome) }
-                )
-                .hideListColumnToolbarItem()
+                TopicReaderView(model: readerModel, services: reader, composer: composer, linksPushOnColumn: true)
+                    .hideListColumnToolbarItem()
             }
                 // Shown read only once the conversation's last page was fetched: a failed or abandoned load, or an earlier page
                 // with newer messages unseen, leaves the row unread.
@@ -83,7 +78,7 @@ struct MessageReaderColumn: View {
             // A row whose link names no thread page: not the "choose" instruction, which the list beside it could not answer (#1872).
             ReaderUnavailableView(title: "Cette conversation ne peut pas être ouverte : son lien n'est pas reconnu.")
         } else {
-            ContentUnavailableView("Choisissez une conversation", systemImage: "envelope")
+            DetailPlaceholderView(placeholder: .messages)
         }
     }
 }

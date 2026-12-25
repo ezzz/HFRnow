@@ -1,52 +1,37 @@
 import Foundation
-import HFRClient
 @testable import SwiftHFR
 import Testing
 
-/// LOT-140: where a tap leads (GAP-011) and what a notification carries.
+/// LOT-140: where a tap leads and what a notification carries (#2054).
 @MainActor
 struct MPNotificationRoutingTests {
-    @Test("A conversation's notification carries the legacy destination and its number, and reads back as that conversation")
-    func conversationRoundTrip() {
-        let info = MPNotificationDestination(topic: 42).userInfo
-        #expect(info["destination"] as? String == "messages")
-        #expect(info["mpTopic"] as? Int == 42)
-        #expect(MPNotificationDestination(userInfo: info) == .thread(42))
-        // As the system hands it back (an NSNumber).
-        #expect(MPNotificationDestination(userInfo: ["destination": "messages", "mpTopic": NSNumber(value: 42)]) == .thread(42))
-    }
-
-    @Test("A summary opens the list; so does a legacy notification without a destination; another kind opens nothing")
-    func otherNotifications() {
-        #expect(MPNotificationDestination(topic: nil) == .list)
+    @Test("An MP notification opens the list, one an earlier build left with a conversation's number too; another kind opens nothing")
+    func everyTapOpensTheList() {
+        #expect(MPNotificationDestination.list.userInfo["destination"] as? String == "messages")
+        #expect(MPNotificationDestination.list.userInfo.count == 1)
         #expect(MPNotificationDestination(userInfo: MPNotificationDestination.list.userInfo) == .list)
+        #expect(MPNotificationDestination(userInfo: ["destination": "messages", "mpTopic": NSNumber(value: 42)]) == .list)
         #expect(MPNotificationDestination(userInfo: [:]) == .list)
-        #expect(MPNotificationDestination(userInfo: ["destination": "messages", "mpTopic": 0]) == .list)
         #expect(MPNotificationDestination(userInfo: ["destination": "aq"]) == nil)
     }
 
-    @Test("The system content: title, body, thread, category, sound, never time-sensitive, and the tap's destination")
+    /// `MPBackgroundService.swift:100, 140-146` @ 87fe0d1c: nothing of the MP itself, no pseudo and no title.
+    @Test("The notification is legacy's fixed text and nothing else")
     func systemContent() {
-        let content = MPNotificationCenter.content(MPNotificationContent(
-            identifier: "mp-7", threadIdentifier: "mp-7", title: "pseudo7", body: "Sujet 7", topic: 7
-        ))
-        #expect(content.title == "pseudo7")
-        #expect(content.body == "Sujet 7")
-        #expect(content.threadIdentifier == "mp-7")
-        #expect(content.categoryIdentifier == MPNotificationCenter.categoryIdentifier)
+        let content = MPNotificationCenter.content()
+        #expect(content.body == "Vous avez un nouveau message privé")
+        #expect(content.title.isEmpty && content.subtitle.isEmpty && content.categoryIdentifier.isEmpty)
         #expect(content.sound != nil)
-        #expect(content.interruptionLevel == .active)
-        #expect(MPNotificationDestination(userInfo: content.userInfo) == .thread(7))
+        #expect(MPNotificationDestination(userInfo: content.userInfo) == .list)
     }
 
-    @Test("A tap is held until the root takes it, once; a later tap replaces an earlier one")
+    @Test("A tap is held until the root takes it, once")
     func router() {
         let router = MPNotificationRouter()
         #expect(router.consume() == nil)
         router.receive(.list)
-        router.receive(.thread(3))
-        #expect(router.pending == .thread(3))
-        #expect(router.consume() == .thread(3))
+        #expect(router.pending == .list)
+        #expect(router.consume() == .list)
         #expect(router.consume() == nil)
     }
 

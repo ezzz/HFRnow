@@ -3,9 +3,8 @@ import Testing
 
 /// The formatting bar's focus rule (#599): off while another field has focus, and a bar action never moves focus off it.
 struct ComposerBarFocusTests {
-    @Test(arguments: [ComposerField.recipient, .subject])
-    func theBarIsOffWhileAnotherFieldHasFocus(field: ComposerField) {
-        #expect(!ComposerBarFocus.allowsBar(focused: field))
+    @Test func theBarIsOffWhileTheSubjectHasFocus() {
+        #expect(!ComposerBarFocus.allowsBar(focused: .subject))
     }
 
     @Test
@@ -15,9 +14,8 @@ struct ComposerBarFocusTests {
         #expect(ComposerBarFocus.allowsBar(focused: nil))
     }
 
-    @Test(arguments: [ComposerField.recipient, .subject])
-    func aBarActionNeverMovesFocusOffAnotherField(field: ComposerField) {
-        #expect(ComposerBarFocus.focus(afterBarActionFrom: field) == field)
+    @Test func aBarActionNeverMovesFocusOffTheSubject() {
+        #expect(ComposerBarFocus.focus(afterBarActionFrom: .subject) == .subject)
     }
 
     @Test

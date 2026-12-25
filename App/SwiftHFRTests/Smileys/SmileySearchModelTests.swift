@@ -26,23 +26,30 @@ struct SmileySearchModelTests {
 
     // MARK: Minimum length
 
-    @Test func aTextUnderTheMinimumLengthExplainsItselfAndSendsNothing() async {
-        let lookups = ScriptedLookups()
+    /// As legacy (`performSearch`, `AnswerView.swift:2262` @ 87fe0d1c, #2055): nothing is sent, said or changed.
+    @Test func aTextUnderTheMinimumLengthDoesNothing() async {
+        let lookups = ScriptedLookups(search: ["chat": .success([smiley("[:a]")])])
         let search = model(lookups)
         search.text = " ab "
         #expect(!search.canSearch)
-        #expect(search.tooShortHint?.contains("3 caractères") == true)
+        search.submit(requireAll: false)
+        #expect(!search.isLoading)
         await search.search(requireAll: false)
-        #expect(search.phase == .tooShort)
+        #expect(search.phase == .library)
+        #expect(search.text == " ab ")
         #expect(await lookups.searches.isEmpty)
+        // A short keyword of a detail leaves the results as they are.
+        await search.search("chat", requireAll: false)
+        let shown = search.phase
+        await search.search("ok", requireAll: false)
+        #expect(search.phase == shown)
+        #expect(search.text == "chat")
     }
 
-    @Test func theHintIsAbsentForAnEmptyFieldAndForALongEnoughText() {
+    @Test func threeCharactersCanBeSearched() {
         let search = model(ScriptedLookups())
-        #expect(search.tooShortHint == nil)
-        search.text = "abc"
+        search.text = " abc "
         #expect(search.canSearch)
-        #expect(search.tooShortHint == nil)
     }
 
     // MARK: Results and history
@@ -56,7 +63,7 @@ struct SmileySearchModelTests {
             PickerSmiley(code: "[:a]", imageURL: url(Self.base + "x.gif")),
             PickerSmiley(code: "[:b]", imageURL: url(Self.base + "x.gif"))
         ]))
-        #expect(search.isSearching)
+        #expect(search.isShowingResults)
         let sent = await lookups.searches
         #expect(sent.map(\.text) == ["chat"])
         #expect(sent.map(\.requireAll) == [true])
@@ -95,7 +102,38 @@ struct SmileySearchModelTests {
         await search.search("chat", requireAll: false)
         search.clear()
         #expect(search.phase == .library)
-        #expect(!search.isSearching)
+        #expect(!search.isShowingResults)
+        #expect(search.text == "chat", "the text stays in the field, as legacy")
+    }
+
+    /// Emptying the field leaves the results until the way back is tapped (legacy « Effacer », `AnswerView.swift:2202-2209` @ 87fe0d1c).
+    @Test func emptyingTheFieldLeavesTheResults() async {
+        let search = model(ScriptedLookups(search: ["chat": .success([smiley("[:a]")])]))
+        await search.search("chat", requireAll: false)
+        search.text = ""
+        await search.refreshSuggestions()
+        #expect(search.isShowingResults)
+    }
+
+    /// While a search runs the list stays and the magnifier spins (legacy `isSearching`, `AnswerView.swift:2215-2217` @ 87fe0d1c).
+    @Test func whatIsShownStaysUntilTheAnswer() async {
+        let lookups = ScriptedLookups(
+            search: ["aaa": .success([smiley("[:a]")]), "bbb": .success([])], gated: ["bbb"]
+        )
+        let search = model(lookups)
+        await search.search("aaa", requireAll: false)
+        let shown = search.phase
+        let outcomes = search.outcomeSerial
+        let next = Task { await search.search("bbb", requireAll: false) }
+        await lookups.waitUntilStarted("bbb")
+        #expect(search.isLoading)
+        #expect(search.phase == shown)
+        #expect(search.outcomeSerial == outcomes)
+        await lookups.release("bbb")
+        await next.value
+        #expect(!search.isLoading)
+        #expect(search.phase == .empty)
+        #expect(search.outcomeSerial == outcomes + 1)
     }
 
     // MARK: Only the latest request counts
@@ -119,8 +157,9 @@ struct SmileySearchModelTests {
         let search = model(lookups)
         let inFlight = Task { await search.search("aaa", requireAll: false) }
         await lookups.waitUntilStarted("aaa")
-        #expect(search.phase == .loading)
+        #expect(search.isLoading)
         search.clear()
+        #expect(!search.isLoading)
         await lookups.release("aaa")
         await inFlight.value
         #expect(search.phase == .library)
@@ -133,6 +172,7 @@ struct SmileySearchModelTests {
         await lookups.waitUntilStarted("aaa")
         search.stop()
         #expect(search.phase == .library)
+        #expect(!search.isLoading)
         await lookups.release("aaa")
         await inFlight.value
         #expect(search.phase == .library)

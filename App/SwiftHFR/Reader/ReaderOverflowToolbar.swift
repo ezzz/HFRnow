@@ -2,9 +2,7 @@ import HFRModels
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the toolbar `Menu`, :5575-5604) @ 87fe0d1c. Differences: legacy's menu is Rechercher,
-// Répondre, a divider, the page items; SwiftHFR's overflow holds the same.
-// Répondre is a bottom-bar button (`ReaderPageControls`, LOT-186 D2), so it is in the overflow only when « Bouton + »
-// is « Pas d'icône » and the bar has none (#1452, operator decision 2026-11-28): the one plain reply path then. GAP-102.
+// Répondre, a divider, the page items; SwiftHFR's overflow holds the same, Répondre whatever « Bouton + » says (#2029). GAP-102.
 /// What the reader's system "…" overflow holds and in which order: legacy puts Rechercher first and the page items last.
 enum ReaderOverflow {
     enum Entry: Hashable, Sendable { case search, reply, pages }
@@ -22,21 +20,20 @@ enum ReaderOverflow {
         let action: () -> Void
     }
 
-    /// « Répondre » is in the overflow only when the bottom bar has no reply button (« Bouton + » = « Pas d'icône »), and then
-    /// only with an account and an answer form, as the bar's active button (`ReaderReplyButton`), and not under an open composer.
-    /// Without a form it stays out, as legacy's menu item (`MessagesView.swift:5587` @ 87fe0d1c), even logged in (#1650).
-    static func offersReply(behavior: ReplyButtonBehavior, hasComposer: Bool, hasReplyTarget: Bool, suspended: Bool) -> Bool {
-        behavior == .hidden && hasComposer && hasReplyTarget && !suspended
+    /// « Répondre » is in the overflow whenever the page has an answer form, whatever « Bouton + » says, as legacy
+    /// (`topicAnswerURL != nil`, `MessagesView.swift:5587-5600` @ 87fe0d1c, #2029); not under an open composer.
+    static func offersReply(hasComposer: Bool, hasReplyTarget: Bool, suspended: Bool) -> Bool {
+        hasComposer && hasReplyTarget && !suspended
     }
 }
 
 extension TopicReaderModel {
     /// The overflow's reply item: `requestReply(.forum)`, as legacy's menu item (`MessagesView.swift:5589` @ 87fe0d1c), disabled while a
     /// quote loads.
-    func overflowReply(behavior: ReplyButtonBehavior, hasComposer: Bool) -> ReaderOverflow.ReplyItem {
+    func overflowReply(hasComposer: Bool) -> ReaderOverflow.ReplyItem {
         ReaderOverflow.ReplyItem(
             offered: ReaderOverflow.offersReply(
-                behavior: behavior, hasComposer: hasComposer, hasReplyTarget: replyTarget != nil, suspended: suspendsPageInteractions),
+                hasComposer: hasComposer, hasReplyTarget: replyTarget != nil, suspended: suspendsPageInteractions),
             busy: isLoadingQuote, action: { Task { await self.requestReply(.forum) } })
     }
 }

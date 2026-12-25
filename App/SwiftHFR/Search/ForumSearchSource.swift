@@ -12,7 +12,7 @@ protocol ForumSearchSource: Sendable {
 
 /// The live source: `GlobalSearchFlow` (LOT-046, cookie-less transport) with the account's token when one is logged in.
 ///
-/// The network path is the engine's, unchanged. A banned word never reaches it: the model refuses first.
+/// The network path is the engine's, unchanged. A banned word never reaches it: the model replaces the text (`sentText`).
 struct LiveForumSearchSource: ForumSearchSource {
     let session: HFRSession
     let flow = GlobalSearchFlow()

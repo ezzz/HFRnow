@@ -1,5 +1,7 @@
 # LOT-102 — Image upload and insertion (rehost)
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** No notice N1: a picked image is uploaded at once.
+
 - **Module:** App
 - **Difficulty / model:** medium (Opus → Fable; this PR coded by Sonnet 5.5 in the cloud, reviewed by Opus)
 - **Issue:** [#193](https://github.com/ezzz/HFRnow/issues/193) (host: mac, coded in the cloud, Mac check list in the PR)

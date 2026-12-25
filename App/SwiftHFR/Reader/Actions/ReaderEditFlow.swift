@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/MessagesView.swift (the `ProgressView` of a prefill, `:4472`; the alerts "Edition impossible", "Supprimer ce
+// Port of HFRswift/Swift/MessagesView.swift (the notices of a prefill and of a delete, `:5358-5385` @ 87fe0d1c;
+// the alerts "Edition impossible", "Supprimer ce
 // message ?" and "Suppression impossible", `:4618-4640`; the composer's full-screen cover) @ 2440d79. Differences: GAP-096, GAP-097;
-// the delete alert's buttons name the action, « Annuler » / « Supprimer » (#1151, legacy « Non » / « Oui »); the composer is the
-// reader's, as a reply's (LOT-084): legacy's full-screen cover on an iPhone, a sheet on an iPad (#855).
+// the composer is the reader's, as a reply's (LOT-084).
 /// The screens of "Editer" and "Supprimer" (LOT-088), all driven by `MessageWriteModel`. No branch on `writes`: it arrives after the
 /// first render, and a branch would rebuild the reader's web view.
 struct ReaderEditFlow: ViewModifier {
@@ -11,16 +11,12 @@ struct ReaderEditFlow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if let progress = writes?.progress {
-                    // Floats over the page (LOT-185: glass for floating elements).
-                    ProgressView(progress).padding().floatingCard(.glass)
-                }
-            }
+            .loadingPanel(writes?.progress)
             // The reader suspends its page's taps while `editor` is set (`TopicReaderView`, #653).
-            // Legacy's full-screen cover on an iPhone (#855), a sheet on an iPad (`ReaderComposerPresenter`).
+            // Legacy's full-screen cover (`ReaderComposerPresenter`).
             .modifier(ReaderComposerPresenter(composer: editor) { composer, reason in
                 guard case .edit(let target) = composer.target else { return }
+                writes?.editorIsClosing(reason)
                 Task { await writes?.editorDidClose(reason, post: target.post) }
             })
             .alert(
@@ -28,8 +24,8 @@ struct ReaderEditFlow: ViewModifier {
                 isPresented: Binding(get: { writes?.pendingDelete != nil }, set: { if !$0 { writes?.pendingDelete = nil } }),
                 presenting: writes?.pendingDelete
             ) { target in
-                Button(AlertVerbs.cancel, role: .cancel) {}
-                Button(AlertVerbs.deleteMessage, role: .destructive) { Task { await writes?.confirmDelete(target) } }
+                Button(AlertVerbs.non, role: .cancel) {}
+                Button(AlertVerbs.oui, role: .destructive) { Task { await writes?.confirmDelete(target) } }
             } message: { _ in
                 Text("Cette action est définitive.")
             }

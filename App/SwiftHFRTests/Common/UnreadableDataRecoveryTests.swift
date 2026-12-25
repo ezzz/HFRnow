@@ -93,7 +93,7 @@ struct UnreadableDataRecoveryTests {
                 remote: FakeMPStorageRemote(thread: nil),
                 persistence: MPStorageCopyPersistence(store: copies, account: account)
             ),
-            states: MPStorageSyncStateStore(settings: InMemorySettingsStore()), isLoggedIn: { false },
+            appSwitch: MPStorageSwitch(settings: InMemorySettingsStore()), isLoggedIn: { false },
             discardCopies: discard
         )
     }

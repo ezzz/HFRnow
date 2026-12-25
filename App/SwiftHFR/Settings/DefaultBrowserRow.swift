@@ -1,17 +1,16 @@
 import SwiftUI
 
-/// The « Navigateur par défaut » row of Réglages: the switch and an ⓘ that shows, under the row, where links open in each position
-/// (#1071; inline since #1495).
+// Port of HFRswift/Swift/AppSettingsView.swift (generalSection, `:402-409`) @ 87fe0d1c (#2056). Differences: none.
+/// The « Navigateur par défaut » row of Réglages: the switch, and what off means under its title.
 struct DefaultBrowserRow: View {
     @Bindable var general: GeneralSettingsModel
-    /// Starts the row with its explanation shown (hosted tests cannot tap).
-    var showsExplanation = false
 
     var body: some View {
-        SettingsInfoRow(infoLabel: DefaultBrowserMessages.infoLabel, isExplained: showsExplanation) {
-            Toggle(DefaultBrowserMessages.title, isOn: $general.opensLinksInDefaultBrowser)
-        } explanation: {
-            SettingsInfoText(DefaultBrowserMessages.explanation)
+        Toggle(isOn: $general.opensLinksInDefaultBrowser) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Navigateur par défaut")
+                Text("Désactivé : navigateur intégré").scaledFont(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 }

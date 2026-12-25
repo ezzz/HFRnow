@@ -25,7 +25,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
                         """,
                     signatureHTML: """
                         <br />ma signature <button type="button" class="image-tap">Afficher l'image</button>
-                        <a class="image-link" href="https://example.invalid/i.png">https://example.invalid/i.png</a>
                         <table class="code"><tr><td><b class="s1">Code :</b><br />x</td></tr></table> H<sub>2</sub>O
                         <table class="quote-blocked"><tr><td>
                         <b class="s1">bloqué<sub>b</sub></b><br /><br /><p>x</p></td></tr></table>
@@ -67,7 +66,6 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         ProbedElement("signature", ".signature", 0.85 * 15 / 17),
         ProbedElement("code header", "table.code b.s1", 0.85 * 0.85 * 15 / 17),
         ProbedElement("signature image button", ".signature button.image-tap", 0.85 * 0.85 * 15 / 17),
-        ProbedElement("signature image link", ".signature .image-link", 0.85 * 0.85 * 15 / 17),
         ProbedElement("sub", ".content > p sub", 15 / 17.0 / 1.2),
         ProbedElement("sup", ".content sup", 15 / 17.0 / 1.2),
         ProbedElement("sub in a code block", ".content table.fixed sub", 0.85 * 15 / 17 / 1.2),

@@ -68,6 +68,11 @@ struct TopicRowActionsTests {
         #expect(model.canMarkRead(flagged) && model.canRemoveFlag(flagged))
         // Legacy `topicHasFlag` also accepts a flag link alone (an unknown flag image).
         #expect(model.canMarkRead(linkOnly) && model.canRemoveFlag(linkOnly))
+        // Read or not, marked or not (`MainWindow.swift:641-650, 752-760` @ 87fe0d1c, #2053).
+        let read = flaggedTopic(4, read: .read)
+        #expect(model.canMarkRead(read))
+        model.markRead(flagged)
+        #expect(model.canMarkRead(flagged) && titles(model).contains("Sujet 2"), "a forum row stays")
     }
 
     /// A reload that left before the removal brings HFR's page from before it: the row must not come back flagged.
@@ -185,7 +190,7 @@ struct TopicRowActionsTests {
         #expect(model.hasFlag(topic))
         #expect(model.actionFailure == TopicFlagActions.reason(for: error))
         #expect(writer.removed.count == 1)
-        model.clearActionFailure()
+        model.actionFailure = nil
         #expect(model.actionFailure == nil)
     }
 
@@ -224,9 +229,9 @@ struct TopicRowActionsTests {
         #expect(titles(model).isEmpty)
     }
 
-    /// #1162: the context menu hides "Supprimer" while the removal runs (the swipe button keeps its disabled state) and shows it
-    /// again after; "Filtrer les posts" stays offered on the flags list and is hidden only while a filter run is busy.
-    @Test(.timeLimit(.minutes(1))) func theContextMenuHidesWhatCannotRunInsteadOfDimmingIt() async {
+    /// The menu keeps « Supprimer » while the removal runs, disabled, as the swipe (`Favorites.swift:1161-1166`, `MainWindow.swift:651-656`
+    /// @ 87fe0d1c, #2053).
+    @Test(.timeLimit(.minutes(1))) func theRemovalStaysOfferedAndDisabledWhileItRuns() async {
         let writer = FakeFlagWriter()
         let gate = AsyncGate()
         writer.removeHandler = { topic in
@@ -235,11 +240,10 @@ struct TopicRowActionsTests {
         }
         let topic = flaggedTopic(1)
         let (model, _) = await favoritesList([topic], writer: writer)
-        #expect(model.menuOffersRemove(topic))
+        #expect(model.flagState(topic).canRemove && !model.flagState(topic).isRemoving)
         let removal = Task { await model.removeFlag(topic) }
         while writer.removed.isEmpty { await Task.yield() }
-        #expect(model.canRemoveFlag(topic), "the swipe button is still built, dimmed")
-        #expect(!model.menuOffersRemove(topic), "the menu entry is gone while it runs")
+        #expect(model.flagState(topic).canRemove && model.flagState(topic).isRemoving)
         await gate.open()
         await removal.value
         #expect(model.menuOffersFilter(flaggedTopic(2), filterIsBusy: false), "offered on Drapeaux & Favoris too (#1709)")
@@ -304,52 +308,22 @@ extension TopicRowActionsTests {
         #expect(Set((expired + unconfirmed).map(TopicFlagActions.session)).count == expired.count + unconfirmed.count)
     }
 
-    /// #1056: a removal refused by an unconfirmed session check (nothing sent) offers « Réessayer », and the retry sends it.
-    @Test func anUnconfirmedSessionCheckOffersARetryThatSendsAgain() async {
-        let writer = FakeFlagWriter()
-        let attempts = AttemptCounter()
-        writer.removeHandler = { (topic) async throws(TopicFlagError) -> TopicFlagResult in
-            if await attempts.next() == 1 { throw .sessionNotConfirmed(.unconfirmed(.identityNotConfirmed)) }
-            return confirmed(.removeFavoriteFromList, topic, "Drapeaux effacés avec succès")
-        }
-        let topic = flaggedTopic(1)
-        let (model, _) = await favoritesList([topic], writer: writer)
-        await model.removeFlag(topic)
-        #expect(model.retryableRemoval == topic)
-        #expect(model.actionFailure == TopicFlagActions.session(.unconfirmed(.identityNotConfirmed)))
-        await model.removeFlag(topic)
-        #expect(titles(model).isEmpty)
-        #expect(writer.removed.count == 2)
-        model.clearActionFailure()
-        #expect(model.retryableRemoval == nil)
-    }
-
-    /// #1200 P2: a login landing between the check and the write sent nothing, and may not land again: « Réessayer ».
-    @Test func aSessionThatChangedDuringTheCheckOffersARetry() async {
-        let writer = FakeFlagWriter()
-        writer.removeHandler = { (_) async throws(TopicFlagError) -> TopicFlagResult in throw .sessionChanged }
-        let topic = flaggedTopic(1)
-        let (model, _) = await favoritesList([topic], writer: writer)
-        await model.removeFlag(topic)
-        #expect(model.retryableRemoval == topic)
-        #expect(model.actionFailure == TopicFlagActions.session(.unconfirmed(.sessionChanged)))
-    }
-
-    /// A write that may have left, an expired session or HFR's refusal is never offered again from the alert (#1056).
+    /// A failed removal says why and sends nothing more, as legacy's alert (`Favorites.swift:906-920` @ 87fe0d1c, #2033); swiping again
+    /// is the member's own second try.
     @Test(arguments: [
-        TopicFlagError.unconfirmed(.unrecognizedAnswer(message: nil)),
-        TopicFlagError.sessionNotConfirmed(.expired(.credentialsRefused)),
-        TopicFlagError.rejected(message: "Refusé"),
-        TopicFlagError.missingToken
+        TopicFlagError.sessionNotConfirmed(.unconfirmed(.identityNotConfirmed)), .sessionChanged,
+        .unconfirmed(.unrecognizedAnswer(message: nil)), .sessionNotConfirmed(.expired(.credentialsRefused)),
+        .rejected(message: "Refusé"), .missingToken
     ])
-    func onlyANothingSentFailureThatMayPassOffersARetry(error: TopicFlagError) async {
+    func aFailedRemovalSaysWhyAndIsNotSentAgain(error: TopicFlagError) async {
         let writer = FakeFlagWriter()
         writer.removeHandler = { (_) async throws(TopicFlagError) -> TopicFlagResult in throw error }
         let topic = flaggedTopic(1)
         let (model, _) = await favoritesList([topic], writer: writer)
         await model.removeFlag(topic)
-        #expect(model.actionFailure != nil)
-        #expect(model.retryableRemoval == nil)
+        #expect(model.actionFailure == TopicFlagActions.reason(for: error))
+        #expect(writer.removed.count == 1)
+        #expect(titles(model).count == 1)
     }
 }
 
@@ -374,17 +348,6 @@ actor AsyncGate {
 actor CallCounter {
     private(set) var count = 0
 
-    func next() -> Int {
-        count += 1
-        return count
-    }
-}
-
-/// Counts a fake's calls across tasks.
-actor AttemptCounter {
-    private var count = 0
-
-    /// The 1-based number of this call.
     func next() -> Int {
         count += 1
         return count

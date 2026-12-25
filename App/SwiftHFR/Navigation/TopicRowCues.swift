@@ -20,21 +20,23 @@ enum TopicRowCues {
         var weight: Double { self == .superFavorite ? 1 : 0.6 }
     }
 
-    /// Pages between the member's flag and the end of the topic (legacy `unreadCount`); nil without a flag link (as `hasFlag`),
-    /// a positive flag page or at 0.
+    /// Pages between the member's place and the end of the topic (legacy `unreadCount`); nil without a place in the topic or at 0.
     static func unreadPages(_ topic: TopicSummary) -> Int? {
-        guard topic.flagPath != nil, let current = topic.currentPage, current > 0 else { return nil }
+        guard hasPlace(topic), let current = topic.currentPage, current > 0 else { return nil }
         let behind = topic.pageCount - current
         return behind > 0 ? behind : nil
     }
 
-    /// The capsule a row draws: the pages behind the member's flag while the row shows its flag. « Lu » clears it on a row with no
-    /// read marker (`.unknown`: flags and favourites, #1685), where it is the only unread mark; a forum row keeps it, as legacy
-    /// (`showUnreadBadge: hasFlag && !isViewedFromForumAtLoad`, `MainWindow.swift:733`, unchanged by « Lu »).
-    static func unreadBadge(_ topic: TopicSummary, showsFlag: Bool, markedRead: Bool) -> Int? {
-        guard showsFlag, !(markedRead && topic.readState == .unknown) else { return nil }
-        return unreadPages(topic)
+    /// The capsule a row draws: the pages behind the member's flag while the row shows its flag, none on a forum row HFR gave as read
+    /// (`showUnreadBadge: hasFlag && !isViewedFromForumAtLoad`, `MainWindow.swift:733`; always in Favoris, `Favorites.swift:1130` @
+    /// 87fe0d1c). Opening the row or a forum list's « Lu » leaves it.
+    static func unreadBadge(_ topic: TopicSummary, showsFlag: Bool) -> Int? {
+        showsFlag && topic.readState != .read ? unreadPages(topic) : nil
     }
+
+    /// The row says where the member is in the topic: a flag link, or a favourites row, whose page comes from the link it opens, the
+    /// last post's without a flag (`Classes/Favorite.m:163-199` @ 87fe0d1c; the parser leaves only those rows `.unknown`).
+    private static func hasPlace(_ topic: TopicSummary) -> Bool { topic.flagPath != nil || topic.readState == .unknown }
 
     /// Whether the row says « Non lu » (VoiceOver): a forum row by its marker, a flags or favourites row by its
     /// flag link, the rule of the title weight (`FavoritesPresentation.isUnread`, #1827); `markedRead` clears it.
@@ -47,15 +49,23 @@ enum TopicRowCues {
         }
     }
 
-    /// "⚑ cur / max", with legacy's "≣" for a poll, when the flagged row's page is known and within the topic (legacy `pageLabel`).
-    static func pageFooter(_ topic: TopicSummary) -> String? {
-        guard topic.flagPath != nil, let current = topic.currentPage, current > 0, current <= topic.pageCount else { return nil }
-        return "⚑\(topic.isPoll ? " \u{2263}" : "") \(current) / \(topic.pageCount)"
+    /// The page of the footer "⚑ cur / max": the last one on a forum row HFR gave as read when the page loaded, flag or not
+    /// (`isViewedFromForumAtLoad`, `MainWindow.swift:468-470` @ 87fe0d1c, #2053), else the member's page when it is known, within the
+    /// topic and `showsFlag` (`:471-473`; `Favorites.swift:1102-1111`); nil leaves the page count.
+    static func footerPage(_ topic: TopicSummary, showsFlag: Bool = true) -> Int? {
+        if topic.readState == .read { return topic.pageCount }
+        guard showsFlag, hasPlace(topic), let current = topic.currentPage, (1...topic.pageCount).contains(current) else { return nil }
+        return current
+    }
+
+    /// "⚑ cur / max", with legacy's "≣" for a poll (legacy `footerLeft`, `pageLabel`).
+    static func pageFooter(_ topic: TopicSummary, showsFlag: Bool = true) -> String? {
+        footerPage(topic, showsFlag: showsFlag).map { "⚑\(topic.isPoll ? " \u{2263}" : "") \($0) / \(topic.pageCount)" }
     }
 
     /// Spoken form of `pageFooter`: "Sondage, page 3 sur 12" (the glyphs "⚑" and "≣" have no spoken name, #1161).
-    static func spokenPageFooter(_ topic: TopicSummary) -> String? {
-        guard pageFooter(topic) != nil, let current = topic.currentPage else { return nil }
+    static func spokenPageFooter(_ topic: TopicSummary, showsFlag: Bool = true) -> String? {
+        guard let current = footerPage(topic, showsFlag: showsFlag) else { return nil }
         let page = "page \(current) sur \(topic.pageCount)"
         return topic.isPoll ? "Sondage, \(page)" : page.prefix(1).uppercased() + page.dropFirst()
     }
@@ -86,8 +96,7 @@ enum TopicRowCues {
         (label: title, hint: "Ouvrir le forum")
     }
 
-    /// The row accent; the super favourite wins over the flag, and the selected row keeps its accent over the light selection
-    /// tint (#1073; the solid fill that hid it is gone).
+    /// The row accent; the super favourite wins over the flag.
     static func accent(flag: TopicFlag?, isSuperFavorite: Bool) -> Accent? {
         if isSuperFavorite { return .superFavorite }
         switch flag {

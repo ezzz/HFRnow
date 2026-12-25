@@ -7,7 +7,7 @@ import SwiftUI
 /// The reader's one refresh and the end of the page (#820).
 @MainActor
 enum ReaderRefresh {
-    /// The refresh behind the top bar's button and the end-of-page button: one code path.
+    /// The refresh behind the end-of-page button and an empty page's: one code path.
     ///
     /// Legacy plays a light impact when a refresh starts and another when it completes, loaded or failed
     /// (`AppHaptics.refreshStarted` / `refreshCompleted`, `MessagesView.swift:5051-5053, 5153-5157` @ 87fe0d1c). A refresh the

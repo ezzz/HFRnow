@@ -10,9 +10,9 @@ struct ListLookSourceTests {
         .appending(path: "SwiftHFR")
 
     /// Not part of #572's list set (Catégories, topic lists, favourites, MPs, search, filtered posts, accounts,
-    /// profile; the sidebar joined them in #1627): the rest are forms and sheets built from `ThemedSection`.
+    /// the Plus lists; the profile is legacy's cards since #2056): the rest are forms and sheets built from `ThemedSection`.
     private static let exempt: [String: String] = [
-        "Settings/AboutView.swift": "Réglages-style forms of `ThemedSection`",
+        "Root/SidebarList.swift": "the split's sidebar: the system's style, as legacy (#2056)",
         "Polls/PollSheet.swift": "a sheet form",
         "Composer/ImageUpload/ImageUploadView.swift": "a sheet form of `ThemedSection`",
         "LegacyImport/LegacyImportSummaryView.swift": "a sheet form"

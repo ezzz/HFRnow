@@ -227,8 +227,8 @@ struct BlocklistSyncModelTests {
         let fake = FakeMPStorageRemote(thread: 7, text: blocklistDocumentText(["Beta", "Gamma"]))
         await fake.mergeOnSave()
         let gate = ReadGate()
-        let states = MPStorageSyncStateStore(settings: InMemorySettingsStore())
-        states.set(.on, for: account, at: MPStorageSyncModelTests.now.addingTimeInterval(-60))
+        let appSwitch = MPStorageSwitch(settings: InMemorySettingsStore())
+        appSwitch.set(true)
         let copies = MPStorageCopyStore(persistence: InMemorySmallStorePersistence<MPStorageCopyDocument>())
         try await copies.save(Self.syncedCopy(["Alpha", "Beta"]), for: account)
         let engine = MPStorageSync(
@@ -237,7 +237,7 @@ struct BlocklistSyncModelTests {
         )
         let model = MPStorageSyncModel(
             account: account, sync: engine,
-            states: states, isLoggedIn: { true }, clock: { MPStorageSyncModelTests.now }
+            appSwitch: appSwitch, isLoggedIn: { true }, clock: { MPStorageSyncModelTests.now }
         )
         let store = PseudoListStore(persistence: InMemoryPseudoListPersistence())
         for pseudo in ["Alpha", "Beta", "Delta"] { try await store.block(pseudo, account: account) }
@@ -261,53 +261,22 @@ struct BlocklistSyncModelTests {
         #expect(Set(try await fake.blocklist()) == ["Beta", "Gamma"])
     }
 
-    @Test func aFirstWriteOfAnAccountThatNeverChoseAsksAndSendsNothing() async throws {
-        let fixture = try await Self.make(thread: 7, state: .unasked)
-        try await fixture.manager.add("Alpha", to: .blocklist)
-        await fixture.sync.handle(BlocklistChange(pseudo: "Alpha", added: true))
-        #expect(fixture.sync.asksConsent)
-        #expect(await fixture.remote.calls.isEmpty)
-        #expect(fixture.base.model.record?.state == .unasked)
-    }
-
-    @Test func yesWithAThreadSwitchesOnAndWritesTheDeviceList() async throws {
-        let fixture = try await Self.make(thread: 7, state: .unasked, remote: ["Gamma"], local: ["Beta"])
-        try await fixture.manager.add("Alpha", to: .blocklist)
-        await fixture.sync.handle(BlocklistChange(pseudo: "Alpha", added: true))
-        await fixture.sync.answerConsent(true)
+    /// Switching on merges the device's list into the thread found: nothing of either side is lost (GAP-182).
+    @Test func switchingOnWithAThreadMergesBothLists() async throws {
+        let fixture = try await Self.make(thread: 7, state: .off, remote: ["Gamma"], local: ["Alpha", "Beta"])
+        await fixture.base.model.setEnabled(true)
         #expect(fixture.base.model.isOn)
         #expect(Set(try await fixture.remote.blocklist()) == ["Alpha", "Beta", "Gamma"])
         #expect(Set(await fixture.local()) == ["Alpha", "Beta", "Gamma"])
-        #expect(fixture.changes.pending.isEmpty)
     }
 
-    @Test func yesWithoutAThreadAsksTheCreationQuestionFromTheWrite() async throws {
-        let fixture = try await Self.make(thread: nil, state: .unasked)
-        await fixture.sync.answerConsent(true)
-        #expect(fixture.base.model.asksCreation)
-        #expect(fixture.base.model.creationPrompt == .write)
-        #expect(await fixture.remote.calls == [.find])
-        await fixture.base.model.answerCreation(true)
-        #expect(fixture.base.model.isOn)
-    }
-
-    @Test func noKeepsTheListOnTheDeviceForThisAccount() async throws {
-        let fixture = try await Self.make(thread: 7, state: .unasked)
-        try await fixture.manager.add("Alpha", to: .blocklist)
-        await fixture.sync.handle(BlocklistChange(pseudo: "Alpha", added: true))
-        await fixture.sync.answerConsent(false)
-        #expect(fixture.base.model.record?.state == .declined)
-        #expect(await fixture.remote.calls.isEmpty)
-        #expect(fixture.changes.pending.isEmpty)
-        #expect(await fixture.local() == ["Alpha"])
-    }
-
-    @Test(arguments: [MPStorageSyncState.declined, .off])
-    func aDecidedAccountKeepsItsWritesOnTheDevice(_ state: MPStorageSyncState) async throws {
+    /// `BlackList.m:39, 57` @ 87fe0d1c: with the storage off a write stays on the device, and asks nothing.
+    @Test(arguments: [MPStorageSyncState.unasked, .declined, .off])
+    func withTheStorageOffAWriteStaysOnTheDevice(_ state: MPStorageSyncState) async throws {
         let fixture = try await Self.make(thread: 7, state: state)
         try await fixture.manager.add("Alpha", to: .blocklist)
         await fixture.sync.handle(BlocklistChange(pseudo: "Alpha", added: true))
-        #expect(!fixture.sync.asksConsent)
+        #expect(await fixture.local() == ["Alpha"] && !fixture.base.model.asksCreation)
         #expect(await fixture.remote.calls.isEmpty)
         #expect(fixture.changes.pending.isEmpty)
     }

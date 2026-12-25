@@ -3,16 +3,14 @@ import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom bar :5639-5690, `shouldShowBottomRefreshButton` and
 // `shouldPromoteBottomNextPageButton` :4972-4978, `pageChoiceMenuItems` and `pageChoiceMenuFinalTargets` :5019-5046,
-// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the page's end are ported (#1830)
-// as an opaque capsule labelled black or white by
-// contrast (legacy: `.glassProminent`, white label, :7372-7386), see `ReaderProminentStyle`;
-// no "N / M" page bubble, as legacy's bar (#1898); the bottom refresh comes at
-// the end of the page, the top refresh stays and the bottom one is the same button (`ReaderRefreshButton`); "Page …" opens the page
+// `topicBottomBarButtonStyle` :7372-7386) @ 87fe0d1c. Differences: the filled › / « Actualiser » of the page's end are legacy's
+// (#1830, #545, `ReaderProminentStyle`); no "N / M" page bubble, as legacy's bar (#1898); « Actualiser » is
+// at the end of the last page only, as legacy (#2051); "Page …" opens the page
 // sheet (`ReaderPageSheet`); under a visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's
 // readers since #431 hid it in the others, #649) the controls are a strip above it, as the lists' pager (#565); ‹ › and
 // refresh + reply are two pills (operator, #961); where the iPhone Duo lays the bars in its side column (cover screen, inner screen
-// in landscape) the rail keeps ‹ › and reply only and the end adds no second refresh (operator, #1419, #1418). GAP-060.
-/// The reader's bottom bar, topic and private conversation alike (#836): ‹ ›, then at the end of the page the refresh, and the
+// in landscape) the rail keeps one ‹ › pill all along (#1419). GAP-060.
+/// The reader's bottom bar, topic and private conversation alike (#836): ‹ ›, then at the end of the last page the refresh, and the
 /// reply button; two pills (#961): ‹ ›, refresh + reply. As legacy, the one primary action
 /// at the end of a page is filled with the accent: › when a next page exists, « Actualiser » at the end of the last page
 /// (`State.prominent`, #1830, operator 2026-12-09; it reverses #965's « no pill is filled »). Elsewhere an arrow is accent only when
@@ -20,6 +18,7 @@ import SwiftUI
 enum ReaderBottomBar {
     /// What the bar shows for one scroll position.
     struct State: Equatable {
+        /// « Actualiser » is drawn: at the end of the last page only (legacy `shouldShowBottomRefreshButton`, `:4972-4974`, #2051).
         var showsRefresh: Bool
         /// A move to the previous / next page exists (#965): ‹ is greyed and disabled on the first page, › on the last.
         var canGoPrevious: Bool
@@ -28,16 +27,16 @@ enum ReaderBottomBar {
         var showsReply = true
         /// Where the controls go; the one input, with the end of the page, of what each container holds (`bar`, `strip`).
         var placement: Placement = .bottomBar
+        /// ‹ and › are two pills at the end of the page and one shared pill mid-page (#965); the side rail keeps one layout all along
+        /// (#1418), so there a filled › stays in the shared pill, as legacy (`MessagesView.swift:5641-5648` @ 87fe0d1c).
+        var separatesArrows = false
         /// The one control filled with the accent (#1830, legacy `shouldPromoteBottomNextPageButton` /
         /// `shouldShowBottomRefreshButton`): › at the end of a page that has a next one, refresh at the end of the last page,
-        /// nil mid-page (and in the side rail at the end of the last page, which has no second refresh, #1418).
+        /// nil mid-page.
         var prominent: Control?
 
         /// The pills, left to right (#961): ‹ › on the left, refresh and reply on the right. An empty pill is not drawn.
         var leading: [Control] { [.previous, .next] }
-        /// ‹ and › are two pills at the end of the page and one shared pill mid-page (#965); the side rail keeps one layout all along
-        /// (#1418), so there a filled › stays in the shared pill, as legacy (`MessagesView.swift:5641-5648` @ 87fe0d1c).
-        var separatesArrows: Bool { showsRefresh }
         var previousTint: ArrowTint { canGoPrevious ? .accent : .grey }
         var nextTint: ArrowTint { canGoNext ? .accent : .grey }
         var trailing: [Control] { (showsRefresh ? [.refresh] : []) + (showsReply ? [.reply] : []) }
@@ -74,34 +73,31 @@ enum ReaderBottomBar {
     enum Control: Hashable { case previous, next, refresh, reply }
 
     /// `atPageEnd`: the page's end is on screen (legacy `isWebContentAtBottom`).
-    /// In the side rail (`placement` `.rail`, #1418) no second « Actualiser » comes at the end: the top one is in the same column.
     /// The one place that decides what the end of the page adds, and to which container (`State.bar`, `State.strip`).
     static func state(
         currentPage: Int, maxPage: Int, atPageEnd: Bool, showsReply: Bool = true, placement: Placement = .bottomBar
     ) -> State {
-        return State(
-            showsRefresh: atPageEnd && placement != .rail,
+        State(
+            showsRefresh: atPageEnd && currentPage >= maxPage,
             canGoPrevious: currentPage > 1, canGoNext: currentPage < maxPage,
-            showsReply: showsReply, placement: placement,
-            prominent: prominent(currentPage: currentPage, maxPage: maxPage, atPageEnd: atPageEnd, placement: placement)
+            showsReply: showsReply, placement: placement, separatesArrows: atPageEnd && placement != .rail,
+            prominent: prominent(currentPage: currentPage, maxPage: maxPage, atPageEnd: atPageEnd)
         )
     }
 
-    /// The control filled with the accent: nothing mid-page; at the end, › while a next page exists, else « Actualiser » when the
-    /// bar draws one (not in the side rail, #1418).
-    static func prominent(currentPage: Int, maxPage: Int, atPageEnd: Bool, placement: Placement) -> Control? {
+    /// The control filled with the accent: nothing mid-page; at the end, › while a next page exists, else « Actualiser ».
+    static func prominent(currentPage: Int, maxPage: Int, atPageEnd: Bool) -> Control? {
         guard atPageEnd else { return nil }
-        if currentPage < maxPage { return .next }
-        return placement == .rail ? nil : .refresh
+        return currentPage < maxPage ? .next : .refresh
     }
 
     /// Where the controls go (#649): the system bottom bar of a reader beside a visible tab bar lands in the floating tab bar's
     /// frame (an iPhone regular in both dimensions; the Plus tab's readers on a Pro Max in landscape), so they become a strip
     /// inset above it.
     /// `.rail`: wherever iOS lays the bar items in the system's column on the side (`PhoneDisplayPolicy.barsInSideColumn`: the
-    /// iPhone Duo cover screen, and its inner screen in landscape beside the split, #1419). The column holds the same items all
-    /// along (‹ › and reply under the top « Actualiser » and « … »): one owner per control, and no control that changes the page's
-    /// bottom inset when the end comes (the end is measured against it).
+    /// iPhone Duo cover screen, and its inner screen in landscape beside the split, #1419). The column holds ‹ › and
+    /// reply under « … », and « Actualiser » joins them at the end of the last page: one owner per control, and none below the page, which
+    /// would change its bottom inset when the end comes (the end is measured against it).
     enum Placement: Equatable { case bottomBar, inset, rail }
 
     static func placement(rootHasTabBar: Bool, tabBar: Visibility, sideColumn: Bool = false) -> Placement {
@@ -129,7 +125,16 @@ struct ReaderPageControls: ToolbarContent {
     let buttons: ReaderPageButtons
 
     var body: some ToolbarContent {
-        if let page = buttons.model.page, !buttons.state(page).bar.isEmpty {
+        if let filter = buttons.model.postFilter {
+            // The filter mode has « Résultats suivants » alone, centred (`MessagesView.swift:5610-5626` @ 87fe0d1c, #2031).
+            if buttons.placement != .inset {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    FilteredPostsNextButton(model: buttons.model, filter: filter, isInRail: buttons.placement == .rail)
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+            }
+        } else if let page = buttons.model.page, !buttons.state(page).bar.isEmpty {
             let state = buttons.state(page)
             let bar = state.bar
             if state.separatesArrows {
@@ -163,7 +168,11 @@ struct ReaderPageStrip: View {
     let buttons: ReaderPageButtons
 
     var body: some View {
-        if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
+        if let filter = buttons.model.postFilter {
+            if buttons.placement == .inset {
+                FilteredPostsNextButton(model: buttons.model, filter: filter, isInRail: false).padding(.vertical, 4)
+            }
+        } else if let page = buttons.model.page, !buttons.state(page).strip.isEmpty {
             let state = buttons.state(page)
             HStack {
                 HStack {
@@ -195,9 +204,9 @@ struct ReaderPageButtons {
     let askPage: () -> Void
     /// The reply button (`ReaderReplyButton`); nil draws none (hidden setting, logged out).
     let replyButton: ReaderReplyButton?
-    /// The reader's one refresh, also behind the top bar's button.
+    /// The reader's one refresh.
     let refresh: @MainActor () async -> Void
-    /// Where the controls go: in the side rail the end of the page adds no second refresh (#1418).
+    /// Where the controls go.
     var placement: ReaderBottomBar.Placement = .bottomBar
     /// `reply_button_behavior`: what a failed prefill of the reply does (#1722).
     var replyBehavior = ReplyButtonBehavior.quick
@@ -230,7 +239,7 @@ struct ReaderPageButtons {
         .disabled(!state.canGoPrevious || blocked)
     }
 
-    /// Greyed and disabled on the last page (#965). The filled one (#1830) has no foreground style of its own: its pill draws the label.
+    /// Greyed and disabled on the last page (#965). The filled one (#1830) has no foreground style of its own: its glass draws the label.
     @ViewBuilder
     func next(_ page: ReaderPage, state: ReaderBottomBar.State) -> some View {
         let button = Button("Page suivante", systemImage: "chevron.forward") {
@@ -243,7 +252,7 @@ struct ReaderPageButtons {
         }
     }
 
-    /// The arrow's colour (#965): accent when its move exists. A filled pill (`.readerProminent`) draws its own label colour, so a
+    /// The arrow's colour (#965): accent when its move exists. The filled one (`.readerProminent`) draws its own label colour, so a
     /// foreground style here would override it: none on the prominent one.
     private static func color(_ tint: ReaderBottomBar.ArrowTint, enabled: Bool) -> Color {
         tint == .accent && enabled ? .accentColor : .secondary
@@ -272,7 +281,7 @@ struct ReaderPageButtons {
     }
 }
 
-/// "Actualiser": one button for the top bar and the end of the page (#820), so both run the same refresh.
+/// "Actualiser", at the end of the last page only, as legacy (`MessagesView.swift:5666-5678` @ 87fe0d1c, #2051).
 struct ReaderRefreshButton: View {
     let model: TopicReaderModel
     let refresh: @MainActor () async -> Void

@@ -63,7 +63,7 @@ extension NavigationModel {
         guard let source = selectedSource else { return }
         let list = topicList(for: source)
         // As the list's first appearance does: the page is laid out with the super-favourites (#869).
-        await list.superFavoriteOptions?.reload()
+        await list.favorites?.reload()
         await list.loadIfNeeded()
         await list.loader.loadInFlight()
     }

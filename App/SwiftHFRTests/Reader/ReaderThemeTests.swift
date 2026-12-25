@@ -45,8 +45,8 @@ struct ReaderThemeTests: ReaderWebTesting {
         controller.show(document(token: 1))
         #expect(await until { recorder.ready == [1] }, "ready: \(recorder.ready)")
         // The dark surfaces scale (at 0 % they are black; the standard grey is 0x2E2F33) but the default quote has no fill (#819).
-        // A link is the accent moved until it reads (#1374): the night accent's derived link colour, not the accent itself.
-        let expected = "\(first.linkColor(dark: true).cssRGB)|\(none)"
+        // A link is the accent itself, as legacy (#2052).
+        let expected = "\(first.nightAccent.cssRGB)|\(none)"
         let firstSeen = await until(async: { await colours(in: controller) == expected })
         let seen = await colours(in: controller)
         #expect(firstSeen, "colours: \(seen)")
@@ -57,7 +57,7 @@ struct ReaderThemeTests: ReaderWebTesting {
 
         let changed = ThemeAppearance(dayAccent: blue, nightAccent: red, darkBrightness: 1)
         controller.theme = changed
-        let liveColours = "\(changed.linkColor(dark: true).cssRGB)|\(none)"
+        let liveColours = "\(changed.nightAccent.cssRGB)|\(none)"
         let live = await until(async: { await colours(in: controller) == liveColours })
         let seenLive = await colours(in: controller)
         #expect(live, "colours: \(seenLive)")
@@ -76,7 +76,7 @@ struct ReaderThemeTests: ReaderWebTesting {
         controller.show(document(token: 2))
         #expect(await until { recorder.ready == [2] }, "ready: \(recorder.ready)")
         // Light surfaces keep their light colour whatever the dark brightness.
-        let expected = "\(appearance.linkColor(dark: false).cssRGB)|\(none)"
+        let expected = "\(appearance.dayAccent.cssRGB)|\(none)"
         let light = await until(async: { await colours(in: controller) == expected })
         let seen = await colours(in: controller)
         #expect(light, "colours: \(seen)")

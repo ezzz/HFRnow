@@ -14,7 +14,7 @@ struct TopicGroup: Identifiable, Hashable, Sendable {
     var isCollapsible = false
     /// Favourites: the header shows, the rows do not.
     var isCollapsed = false
-    /// Favourites: the category the heading opens (legacy `headerTitleView`); nil on a forum list and on "Super favoris".
+    /// Favourites: the category the heading opens (legacy `headerTitleView`); nil on a forum list.
     var opens: TopicSource?
 }
 
@@ -96,19 +96,9 @@ final class TopicListModel: PagedList {
 
     /// Page of the last load that was asked for; a retry after a failure goes back to it.
     private(set) var requestedPage = 1
-    /// HFR's confirmation of the topic just created (LOT-089), shown above the list until hidden.
-    private(set) var sentConfirmation: String? {
-        didSet { confirmationDidChange() }
-    }
-
-    /// Clears a success confirmation by itself after `ConfirmationAutoDismiss.delay` (#864).
-    let confirmationTimer = ConfirmationAutoDismiss()
-
-    /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists.
+    /// Layout options, collapsed sections and super-favourites of the favourites lists (LOT-124); nil for forum lists, which offer no
+    /// super favourite (`MainWindow.swift:640-660` @ 87fe0d1c, #2053).
     let favorites: FavoritesOptionsModel?
-    /// The super-favourites of the current account, in every list (#869): on a forum list they offer the menu and VoiceOver
-    /// entry but leave the row's look as legacy's (`isSuperFavorite` reads `favorites`).
-    let superFavoriteOptions: FavoritesOptionsModel?
     /// The flag writes of the current account (LOT-125); nil when logged out, which hides "Supprimer".
     let flagActions: TopicFlagActions?
 
@@ -117,6 +107,9 @@ final class TopicListModel: PagedList {
     /// Rows marked "Lu" on this device (legacy `isLocallyViewedInApp`), with the `rowActionSerial` of the mark: a load that
     /// starts after the mark forgets it.
     var markedRead: [TopicSummary.ID: Int] = [:]
+    /// Favoris rows « Lu » took out of the list (legacy `removeTopic`, `Favorites.swift:924-942` @ 87fe0d1c, #2053), with the
+    /// `rowActionSerial` of the tap; a load that starts after it shows HFR's own list.
+    var clearedRows: [TopicSummary.ID: Int] = [:]
     /// Rows whose flag HFR confirmed removed, with the `rowActionSerial` of the confirmation; a load that starts after it shows
     /// HFR's own state.
     var removedFlags: [TopicSummary.ID: Int] = [:]
@@ -126,10 +119,6 @@ final class TopicListModel: PagedList {
     var removingFlags: Set<TopicSummary.ID> = []
     /// Why the last row action did not end as asked, in French; the row stays as it was.
     var actionFailure: String?
-    /// Which row action `actionFailure` is about: its alert's title and « Réessayer » follow it.
-    var actionFailureKind = RowActionFailure.flagRemoval
-    /// The row whose removal failed with nothing sent and may work if sent again: the failure offers « Réessayer » (#1056).
-    var retryableRemoval: TopicSummary?
 
     /// The Tous / Favoris / Suivis / Lus choice shared by the lists that offer it; nil where there is none.
     let topicFilter: TopicFilterModel?
@@ -155,19 +144,17 @@ final class TopicListModel: PagedList {
     @ObservationIgnored var groupings = 0
     #endif
 
-    /// Creates the model; `isLoggedIn` is read when a load starts. `favorites` lays out the flags and favourites sources only
-    /// (and gives the super-favourites when `superFavorites` is nil), `topicFilter` applies to a category's list.
+    /// Creates the model; `isLoggedIn` is read when a load starts. `favorites` lays out the flags and favourites sources only,
+    /// `topicFilter` applies to a category's list.
     init(
         source: TopicSource, dataSource: any ForumDataSource, isLoggedIn: @escaping @Sendable () async -> Bool = { false },
-        favorites: FavoritesOptionsModel? = nil, superFavorites: FavoritesOptionsModel? = nil, flagActions: TopicFlagActions? = nil,
-        topicFilter: TopicFilterModel? = nil
+        favorites: FavoritesOptionsModel? = nil, flagActions: TopicFlagActions? = nil, topicFilter: TopicFilterModel? = nil
     ) {
         self.source = source
         self.dataSource = dataSource
         self.isLoggedIn = isLoggedIn
         self.topicFilter = source.supportsFlagFilter ? topicFilter : nil
         self.favorites = source.isFavoritesList ? favorites : nil
-        self.superFavoriteOptions = superFavorites ?? favorites
         self.flagActions = flagActions
     }
 
@@ -199,37 +186,17 @@ final class TopicListModel: PagedList {
 
     /// The new-topic composer the page on screen links to (legacy "+" button, `MainWindow.swift:748-757` @ 2440d79, enabled
     /// when `newTopicURL`, GAP-098, read from `md_btn_new_topic`, exists); nil before a load, on flags and favourites, in the private
-    /// messages category, or without that link (logged out pages carry it too: the screen offers it to a current account only).
+    /// messages category, or without that link (logged out pages carry it too: the screen enables it for a current account only).
     var newTopicTarget: NewTopicTarget? {
         guard let content = loader.value else { return nil }
         return NewTopicTarget(path: content.newTopicPath, forum: content.categoryID)
     }
 
-    /// The new-topic sheet closed. After HFR's confirmation (it refreshes to the category list and names no topic, `W40`, so
-    /// the new topic is not opened) page 1 is reloaded, where it appears. After an
-    /// unconfirmed send page 1 is reloaded too, so the user sees whether it went. Closing with or without the draft changes
-    /// nothing.
+    /// The new-topic sheet closed. After a confirmed send page 1 is reloaded, where the topic appears, and the list says nothing
+    /// more: the composer showed « Hooray » (`MainWindow.swift:914-917` @ 87fe0d1c, #2032). Any other close changes nothing.
     func newTopicDidClose(_ reason: ReplyComposerModel.CloseReason) async {
-        switch reason {
-        case .sent(let result):
-            sentConfirmation = result.message
-            await load(page: 1)
-        case .checkTopic:
-            await load(page: 1)
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            break
-        }
-    }
-
-    /// Hides the confirmation of the topic just created.
-    func clearSentConfirmation() {
-        sentConfirmation = nil
-    }
-
-    /// A shown confirmation is a success HFR confirmed: it goes by itself; the cross is the other way (#864).
-    private func confirmationDidChange() {
-        guard sentConfirmation != nil else { return confirmationTimer.cancel() }
-        confirmationTimer.arm { [weak self] in self?.clearSentConfirmation() }
+        guard case .sent = reason else { return }
+        await load(page: 1)
     }
 
     /// In-place changes of the session so far, and the one the page on screen was loaded under (#1195).
@@ -261,8 +228,7 @@ final class TopicListModel: PagedList {
     /// Favourites refresh on their own only with "Actualisation automatique" (`favorites_auto_refresh`, legacy default off):
     /// otherwise the list is refreshed by pull or by the refresh action.
     func onAppear() async {
-        // The super-favourites too on a forum list (#869): its menu label reads them.
-        await superFavoriteOptions?.reload()
+        await favorites?.reload()
         if loader.value == nil {
             await loadIfNeeded()
         } else if pageSessionChanges != sessionChanges {
@@ -338,6 +304,7 @@ final class TopicListModel: PagedList {
         // HFR's page now says what is read and flagged: the marks made before this load started are forgotten (legacy kept
         // them in the rows it replaced on reload). A mark made while it was in flight stays: the page may predate it.
         markedRead = markedRead.filter { $0.value > startedAfter }
+        clearedRows = clearedRows.filter { $0.value > startedAfter }
         removedFlags = removedFlags.filter { $0.value > startedAfter }
         if let page = loader.value?.favoritesPage {
             await favorites?.prune(to: page)

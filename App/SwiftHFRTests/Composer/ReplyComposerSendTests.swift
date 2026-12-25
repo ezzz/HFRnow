@@ -5,8 +5,8 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// Sending a reply: success only on HFR's confirmation, the text and its draft kept on every other outcome, non-BMP
-/// characters refused before anything is sent, one send at a time.
+/// Sending a reply: success only on HFR's confirmation, legacy's toast (#2032), the text and its draft kept on every other
+/// outcome, non-BMP characters refused before anything is sent, one send at a time.
 @MainActor
 struct ReplyComposerSendTests {
     @Test func aConfirmedReplyIsSentOnceThroughTheTopicFormAndClearsTheDraft() async {
@@ -18,8 +18,54 @@ struct ReplyComposerSendTests {
         await composer.send()
         #expect(poster.calls == [ScriptedPoster.Call(text: "Bonjour\nà tous", formURL: replyFormURL)])
         #expect(composer.closeReason == .sent(replyConfirmed))
-        #expect(composer.errorMessage == nil)
+        #expect(composer.toast == ResultToastState(text: "Hooray", isSuccess: true))
         #expect(await ComposerFixture.storedText(drafts) == nil)
+    }
+
+    /// « Hooray » shows for legacy's 0.8 s before the composer closes (`AnswerView.swift:1493-1517` @ 87fe0d1c): still sending, so
+    /// nothing can be typed, closed or sent a second time under it, and the draft is already gone.
+    @Test func hoorayShowsBeforeTheComposerCloses() async {
+        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
+        let poster = ScriptedPoster([.success(replyConfirmed)])
+        let composer = ComposerFixture.model(poster: poster, drafts: drafts)
+        var waited: [Duration] = []
+        composer.successWait = { delay in
+            waited.append(delay)
+            #expect(composer.toast?.text == "Hooray")
+            #expect(composer.closeReason == nil)
+            #expect(composer.isSending)
+            await composer.requestClose()
+            await composer.send()
+            #expect(composer.closeReason == nil)
+            #expect(await ComposerFixture.storedText(drafts) == nil)
+        }
+        await composer.start()
+        composer.update(text: "Bonjour")
+        await composer.send()
+        #expect(waited == [.milliseconds(800)])
+        #expect(composer.closeReason == .sent(replyConfirmed))
+        #expect(poster.calls.count == 1)
+    }
+
+    /// Legacy's sentence for each failure (`ReplyService.swift:21-46`, `AnswerView.swift:1518-1525` @ 87fe0d1c).
+    @Test(arguments: [
+        (PostingError.notLoggedIn, "Session expirée. Merci de vous reconnecter."),
+        (.sessionChanged, "Session expirée. Merci de vous reconnecter."),
+        (.formUnavailable(message: "Ce sujet est fermé"), "Impossible de charger le formulaire de réponse."),
+        (.unsupportedForm(reason: "x"), "Impossible de charger le formulaire de réponse."),
+        (.network(.httpStatus(code: 503, url: replyFormURL)), "Erreur serveur (503)."),
+        (.unconfirmed(.transport(.httpStatus(code: 500, url: replyFormURL))), "Erreur serveur (500)."),
+        (.network(.invalidResponse), "Réponse serveur invalide."),
+        (.network(.offline), "Ooops"),
+        (.unconfirmed(.transport(.timedOut)), "Ooops"),
+        (.rejected(message: "Flood"), "Flood"),
+        (.rejected(message: nil), "Le serveur a refusé le message."),
+        (.unconfirmed(.unrecognizedAnswer(message: "Texte inattendu")), "Texte inattendu"),
+        (.unconfirmed(.unrecognizedAnswer(message: nil)), "Le serveur a refusé le message."),
+        (.emptyInput(.text), "Le message est vide.")
+    ])
+    func aFailureIsLegacysSentence(_ failure: PostingError, _ sentence: String) {
+        #expect(ComposerMessages.sendFailure(failure) == sentence)
     }
 
     @Test(arguments: [
@@ -47,14 +93,10 @@ struct ReplyComposerSendTests {
         await composer.send()
         #expect(composer.closeReason == nil)
         #expect(composer.text == "Ma réponse")
-        #expect(composer.errorMessage == ComposerMessages.message(for: failure))
+        #expect(composer.toast == ResultToastState(text: ComposerMessages.sendFailure(failure), isSuccess: false))
         #expect(composer.canSend)
         #expect(await ComposerFixture.storedText(drafts) == "Ma réponse")
-        if case .unconfirmed = failure {
-            #expect(composer.mayHavePosted)
-        } else {
-            #expect(!composer.mayHavePosted)
-        }
+        #expect(poster.calls.count == 1, "never sent again by the app")
     }
 
     @Test func charactersOutsideTheBMPAreRefusedBeforeAnythingIsSent() async {
@@ -66,7 +108,7 @@ struct ReplyComposerSendTests {
         await composer.send()
         #expect(poster.calls.isEmpty)
         #expect(composer.closeReason == nil)
-        #expect(composer.errorMessage == ComposerMessages.unsupported(["😀", "🇫🇷"]))
+        #expect(composer.toast?.text == ComposerMessages.unsupported(["😀", "🇫🇷"]))
         #expect(composer.text == "avant 😀 après 😀 ❤ é 🇫🇷")
     }
 
@@ -134,31 +176,20 @@ struct ReplyComposerSendTests {
         #expect(await ComposerFixture.storedText(drafts) == nil)
     }
 
-    @Test func checkingTheTopicIsOfferedOnlyAfterAnUnconfirmedSendAndKeepsTheDraft() async {
-        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
-        let poster = ScriptedPoster([.failure(.rejected(message: nil)), .failure(.unconfirmed(.transport(.timedOut)))])
-        let composer = ComposerFixture.model(poster: poster, drafts: drafts)
-        await composer.start()
-        composer.update(text: "Peut-être postée")
-        await composer.send()
-        await composer.checkTopic()
-        #expect(composer.closeReason == nil)
-        await composer.send()
-        await composer.checkTopic()
-        #expect(composer.closeReason == .checkTopic)
-        #expect(await ComposerFixture.storedText(drafts) == "Peut-être postée")
-        #expect(poster.calls.count == 2)
-    }
-
-    @Test func typingAfterAFailureClearsTheMessage() async {
-        let poster = ScriptedPoster([.failure(.unconfirmed(.transport(.timedOut)))])
-        let composer = ComposerFixture.model(poster: poster)
+    /// The toast goes by itself after legacy's 1.6 s; the text stays.
+    @Test func theToastGoesByItself() async {
+        let sleeper = ManualSleeper()
+        let composer = ComposerFixture.model(poster: ScriptedPoster([.failure(.network(.offline))]))
+        composer.toastTimer.sleep = sleeper.sleep
+        composer.toastTimer.isVoiceOverRunning = { false }
         await composer.start()
         composer.update(text: "Un")
         await composer.send()
-        #expect(composer.mayHavePosted)
-        composer.update(text: "Un deux")
-        #expect(composer.errorMessage == nil)
-        #expect(!composer.mayHavePosted)
+        #expect(composer.toast?.text == "Ooops")
+        await sleeper.waitUntilAsked(1)
+        #expect(sleeper.asked == [.milliseconds(1_600)])
+        await sleeper.finish(0)
+        #expect(composer.toast == nil)
+        #expect(composer.text == "Un")
     }
 }

@@ -42,7 +42,7 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
     }
 
     /// The one rule (#1564): the YouTube app first (universal link only), then the browser of Réglages; a link to another site goes
-    /// straight to it, with no app asked. A YouTube link in a quote or around a picture's link takes the same path.
+    /// straight to it, with no app asked. A YouTube link in a quote takes the same path.
     @Test func aTapOnAYouTubeLinkTriesTheAppThenTheBrowserOfTheSettings() async throws {
         let other = "https://example.org/page"
         let quoted = "<table class=\"citation\"><tr><td><a class=\"cLink\" href=\"\(Self.address)\">\(Self.address)</a></td></tr></table>"
@@ -70,9 +70,8 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         return (value as? NSNumber)?.intValue
     }
 
-    /// A loaded picture inside a YouTube link (#912) opens the link as any tap on it (#1945, no prompt): the YouTube app first (#1564),
-    /// then the browser of Réglages.
-    @Test func aLoadedPictureInAYouTubeLinkTriesTheApp() async throws {
+    /// A loaded picture inside a YouTube link opens the viewer, never the link, as legacy (`LinkItem.m:172-181` @ 87fe0d1c, #2052).
+    @Test func aLoadedPictureInAYouTubeLinkOpensTheViewer() async throws {
         let picture = "<img class=\"hfrplusimg\" src=\"https://forum-images.hardware.fr/i.png\">"
         let content = "<p><b><a class=\"cLink\" href=\"\(Self.address)\">\(picture)</a></b></p>"
         let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: true)
@@ -82,9 +81,8 @@ struct ReaderVideoLinkTests: ReaderWebTesting {
         #expect(await until { recorder.ready == [1] })
         #expect(await until(async: { (try? await domCount("img.hfrplusimg[data-viewer-src]", in: controller)) == 1 }))
         _ = try await evaluate("document.querySelector(\"img.hfrplusimg\").click(); return true;", in: controller)
-        let url = try #require(URL(string: Self.address))
-        #expect(await until { recorder.links == [url] })
-        #expect(spy.opened == [OpenSpy.Opened(url: url, universalOnly: true)])
+        #expect(await until { recorder.viewers.count == 1 })
+        #expect(recorder.links.isEmpty && spy.opened.isEmpty)
     }
 
     @Test func whenTheYouTubeAppTakesTheLinkNoBrowserOpens() async throws {

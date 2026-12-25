@@ -4,8 +4,8 @@ import Testing
 import UIKit
 
 /// Issue #594 (operator decision of 2026-11-15): the post's "+" opens legacy's horizontal edit-menu callout right at the button
-/// (`presentPopupMenu`, `popupAnchor`, `MessagesView.swift:2011-2081` @ 87fe0d1c), never away from it; since #969 the author
-/// menu (avatar or pseudo) is the same callout at the tapped spot, no longer a popover that opened in the top left.
+/// (`presentPopupMenu`, `popupAnchor`, `MessagesView.swift:2011-2081` @ 87fe0d1c), never away from it; the author
+/// menu (avatar or pseudo) is a sheet, as legacy (#2029).
 @MainActor
 @Suite(.serialized)
 struct ReaderMessageEditMenuTests: ReaderWebTesting {
@@ -61,22 +61,17 @@ struct ReaderMessageEditMenuTests: ReaderWebTesting {
         #expect(actions.dropLast().allSatisfy { !$0.attributes.contains(.destructive) })
     }
 
-    /// Both the message menu and the author menu go to the callout, and a menu the model dropped closes.
-    @Test func theControllerShowsBothMenusAsACallout() async {
+    /// The message menu goes to the callout, the author menu does not, and a menu the model dropped closes.
+    @Test func theControllerShowsTheMessageMenuOnlyAsACallout() async {
         let (controller, _) = makeController(transport: imageTransport())
         let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 1), source: FakeTopicPages())
         let shown = menu(anchor: CGRect(x: 350, y: 480, width: 30, height: 30))
         controller.showMessageMenu(shown, of: reader)
         #expect(controller.messageMenu.shownMenu == shown)
+        #expect(controller.messageMenu.shownTarget == shown.anchor)
         controller.showMessageMenu(nil, of: reader)
         #expect(controller.messageMenu.shownMenu == nil)
-        let pseudo = CGRect(x: 20, y: 400, width: 120, height: 24)
-        let author = menu(.avatar, anchor: pseudo, entries: [.privateMessage, .blocklist, .allowlist])
-        controller.showMessageMenu(author, of: reader)
-        #expect(controller.messageMenu.shownMenu == author)
-        // The callout points at the tapped pseudo: the rectangle the bridge reported, not a corner (#969).
-        #expect(controller.messageMenu.shownTarget == pseudo)
-        controller.showMessageMenu(nil, of: reader)
+        controller.showMessageMenu(menu(.avatar, entries: [.privateMessage, .blocklist, .allowlist]), of: reader)
         #expect(controller.messageMenu.shownMenu == nil)
     }
 }

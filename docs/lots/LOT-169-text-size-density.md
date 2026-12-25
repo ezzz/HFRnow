@@ -23,24 +23,16 @@ Read-only, `origin/master` of ezzz/HFRnow at `21173e77`.
 ## Behaviour
 
 - **One type scale.** `TextScale(percent:)` gives every text style its system size at the current Dynamic Type size × `text_size_percent` / 100 (`pointSize(_:at:)`). Views use `.scaledFont(.style)` instead of `.font(.style)`; icon and spacing sizes are `@ScaledMetric` × the factor (`scaled(_:)`). No fixed point size is left in the app's views.
-- **One settings model.** `SwiftHFRApp` owns the one `GeneralSettingsModel` (created after the legacy settings migration) and puts it in the environment; `SettingsView` reads it from there, so moving the slider or the switch re-renders every screen at once. `appTypography(_:density:)` at the root sets the scale, the density, the default font (body on the scale), the minimum row height and the section spacing of every list.
+- **One settings model.** `SwiftHFRApp` owns the one `GeneralSettingsModel` (created after the legacy settings migration) and puts it in the environment; `SettingsView` reads it from there, so moving the slider or the switch re-renders every screen at once. `appTypography(_:density:)` at the root sets the scale, the density, the default font (body on the scale) and the minimum row height of every list.
 - **Reader.** `reader.css` sizes the body as `--text-scale` × the root size (`-apple-system-body`, Dynamic Type); every other size is in `em`. `ReaderWebController.textScale` sets `--text-scale` on `<html>` from the reader's own content world: a document-start user script for each new document, applied again when the document reports `ready`, and a script run on the shown document when the value changes (live, no reload, no new `ready`). A live change keeps the pixel scroll offset, not the message at the top (follow-up, reachable when the reader and the settings are both on screen, iPad). The value is a number the app formats; the page's CSP and script policy are unchanged. `TopicReaderView`'s web view host passes the environment's scale on each update.
-- **Density.** `ListDensity` (`compact_mode`) drives the topic, favourites, flags and MP rows; other lists (Catégories sidebar, Plus, settings) get the type scale and the minimum row height:
+- **Density** (as legacy since #2053). « Mode compact » (`compact_mode`) tightens the Favoris lists (`TopicListView.density`: rows one point less above and below, headers, 6 pt between sections instead of 12, `Favorites.swift:195-217` @ 87fe0d1c) and the sections of Réglages (8 pt instead of 14, `AppSettingsView.swift:597`). No other list follows it and no text changes size: the rows' text sizes and gaps are `ListRowMetrics`. Titles have no line limit (`Common.swift:3625-3627`).
 
-  | | regular | compact |
-  |---|---|---|
-  | row insets (top/bottom, sides) | 6, 16 | 3, 12 (legacy compact) |
-  | title style, most lines | subheadline, 3 | footnote, 2 |
-  | meta lines (MP) | two | one (`who · last post`) |
-  | unread dot, avatar | 8, 40 | 6, 28 |
-  | min row height, section spacing | 44, system | 28, 6 |
-
-- **Floor (#1157).** Below 100 % the scaled size is floored at 11 pt (HIG minimum): `max(system × factor, min(system, 11))` in `TextScale.pointSize`, the one place every font goes through; 100 % and above are unchanged, and legacy has no floor because it never goes under 100 % (`Common.swift:314-322` @ 87fe0d1c). Accepted consequence: at 70 % the regular titles (subheadline), info lines (caption) and badges (caption2) all come out at 11 pt, and in compact the titles (footnote) equal the info lines, so the hierarchy there rests on weight and colour alone. The reader's web text has its own floor issue (#1237).
+- **Floor (#1157).** Below 100 % the scaled size is floored at 11 pt (HIG minimum): `max(system × factor, min(system, 11))` in `TextScale.pointSize`, the one place every font goes through; 100 % and above are unchanged, and legacy has no floor because it never goes under 100 % (`Common.swift:314-322` @ 87fe0d1c). Accepted consequence: at 70 % the titles, info lines and badges all come out near 11 pt, so the hierarchy there rests on weight and colour alone. The reader's web text has its own floor issue (#1237).
 - **Dynamic Type.** The percentage multiplies the system size (above the floor): accessibility sizes still grow the text at every slider value (70 % at AX5 is larger than 130 % at the default size). At accessibility sizes, titles and meta lines drop their line limits so nothing truncates, and the MP avatar stops at 64 pt. Fonts are `.system(size:)` at the computed size, so a text style's own traits beyond its weight (headline: semibold) are not carried over.
 
 ## Measurements (iPhone 18 Pro simulator, iOS 27.0, 402 × 874 pt, plain list of 40 rows, default Dynamic Type)
 
-`ListDensityLayoutTests` hosts these lists in a window and checks that compact shows more rows than regular; the table comes from the same harness.
+Measured by this lot before #2053, when compact mode also shrank the text of the topic and MP lists; `ListDensityLayoutTests` now checks that only a compact Favoris row is shorter.
 
 | List | regular | compact |
 |---|---|---|
@@ -55,7 +47,6 @@ Before this lot the default topic row measured 66.7 pt (9 rows): the default is 
 ## Intentional differences from legacy
 
 - A percentage from 70 % (below the default), not four steps from 100 %; it applies to every screen, not only the lists and the message body (CHANGELOG-LEGACY 54).
-- Compact mode applies to the topic, favourites, flags and MP lists and also shortens titles, merges the MP meta lines and shrinks markers; legacy only tightened insets and spacing of the favourites and settings (CHANGELOG-LEGACY 55).
 - The reader's size goes through a CSS variable set from the app's content world, not a `<style>` element injected into the page (the reader's CSP refuses `<style>` elements, LOT-083).
 
 ## Not in this lot

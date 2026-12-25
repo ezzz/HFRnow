@@ -33,14 +33,15 @@ struct ReaderSearchFlow: ViewModifier {
         case signIn
     }
 
-    /// Whether the overflow offers the search: a page naming its topic, not a private conversation (not captured), and no open
-    /// composer (#653: the "…" overflow stays shut). Without an account it is offered too (#821; the tap asks to sign in).
+    /// Whether the overflow offers the search: a page naming its topic, a private conversation included (`MessagesView.swift:5576-5585`
+    /// @ 87fe0d1c, #2052), and no open composer (#653: the "…" overflow stays shut). Without an account it is offered too (#821; the
+    /// tap asks to sign in).
     static func isOffered(model: TopicReaderModel) -> Bool {
-        isOffered(hasTopic: model.page?.topicID != nil, isPrivate: model.isPrivateConversation, suspended: model.suspendsPageInteractions)
+        isOffered(hasTopic: model.page?.topicID != nil, suspended: model.suspendsPageInteractions)
     }
 
-    static func isOffered(hasTopic: Bool, isPrivate: Bool, suspended: Bool) -> Bool {
-        hasTopic && !isPrivate && !suspended
+    static func isOffered(hasTopic: Bool, suspended: Bool) -> Bool {
+        hasTopic && !suspended
     }
 
     /// The top bar's magnifier: only in a reader that shows a match, where the entry of the overflow is offered.

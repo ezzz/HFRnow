@@ -22,28 +22,26 @@ struct ReplyTarget: Hashable, Sendable {
     static func draftContext(of topic: TopicID) -> DraftContext { .reply(topic: topic, page: 1) }
 }
 
-// Port of HFRswift/Swift/MessagesView.swift:4208-4224 (openPrivateMessageComposer) and Classes/QuoteMessageViewController.m:254-256,
-// 306-330 (the "À :" field filled with the form's `dest`) @ 21173e77. Differences: the recipient stays editable (legacy Swift showed
-// it read-only); drafts are kept (legacy Swift: `composerPersistsDraft = false`).
-/// A new private message (LOT-128): the new-MP composer's link and the recipient it names.
+// Port of HFRswift/Swift/MessagesView.swift:4308-4323 (openPrivateMessageComposer) @ 87fe0d1c. Differences: the link's `dest`
+// when the message gives no author.
+/// A new private message (LOT-128): the new-MP composer's link and its recipient. No draft, as legacy
+/// (`composerPersistsDraft = false`, #2034).
 struct NewMessageTarget: Hashable, Sendable {
-    /// The new-MP composer (`/message.php?…cat=prive…&dest=<pseudo>`, `R45b`; the MP list's `md_btn_new_topic`, `R13a`).
+    /// The new-MP composer (`/message.php?…cat=prive…&dest=<pseudo>`, `R45b`).
     let formURL: URL
-    /// The link's `dest` value, empty when it names nobody (the MP list's button, `R13a`). HFR fills the form's `dest`
-    /// with it (`R45b`: `dest=user1` gives `value="user1"`), so the composer starts with it.
+    /// Who it goes to: the message's author, trimmed, as legacy (`:4313`), since how HFR writes a pseudo with a space or a `+` in a
+    /// `dest=` link is not captured; the link's `dest` when there is no author. Empty when neither names anybody.
     let recipient: String
 
-    /// The link's target, or nil unless it is an `https` page of the forum (default port) for a private message.
-    init?(link: URL) {
+    /// The target of `link`, addressed to `author`; nil unless it is an `https` page of the forum (default port) for a private message.
+    init?(link: URL, author: String = "") {
         guard link.scheme == "https", link.host == HFRURL.forumHost, link.port == nil || link.port == 443,
               link.user == nil, HFRURL.category(in: link.absoluteString) == .privateMessages else { return nil }
         formURL = link
-        recipient = HFRURL.queryValue(named: "dest", in: link.absoluteString) ?? ""
+        let name = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        let named = HFRURL.queryValue(named: "dest", in: link.absoluteString) ?? ""
+        recipient = name.isEmpty ? named.trimmingCharacters(in: .whitespacesAndNewlines) : name
     }
-
-    /// One draft per recipient named by the link and account (LOT-063 `privateMessage`): the subject and the text are
-    /// kept, a recipient typed in the composer is not (a draft has no recipient field).
-    var draftContext: DraftContext { .privateMessage(recipient: recipient) }
 }
 
 // Port of HFRswift/Swift/MainWindow.swift:745-757,812-835 (the "+" button and the `AnswerView(requiresSubject:requiresSubcategory:)` sheet)
@@ -101,11 +99,11 @@ enum ComposerTarget: Hashable, Sendable {
         }
     }
 
-    /// The draft this composer restores and saves.
-    var draftContext: DraftContext {
+    /// The draft this composer restores and saves; nil for a new private message, which keeps none.
+    var draftContext: DraftContext? {
         switch self {
         case .reply(let target): target.draftContext
-        case .newPrivateMessage(let target): target.draftContext
+        case .newPrivateMessage: nil
         case .newTopic(let target): target.draftContext
         case .edit(let target): target.draftContext
         }
@@ -224,13 +222,11 @@ struct SmileyPanelServices {
     let search: SmileySearchModel?
     /// Reads the account's forum favourites from the composer's form (nil result: could not be read); nil without a form.
     var forumFavorites: (@Sendable () async -> [ForumSmiley]?)?
-    /// Reads the member's own created smileys (« Smilies persos », #414); nil result: could not be read; nil without an account.
-    var ownSmileys: (@Sendable () async -> [OwnSmiley]?)?
 
     /// The picker over these services.
     @MainActor func picker(catalogue: [CommonSmiley], search: SmileySearchModel?) -> SmileyPickerModel {
         SmileyPickerModel(
-            catalogue: catalogue, store: store, account: account, search: search, forumLoader: forumFavorites, ownLoader: ownSmileys
+            catalogue: catalogue, store: store, account: account, search: search, forumLoader: forumFavorites
         )
     }
 }
@@ -257,7 +253,7 @@ struct ComposerServices: Sendable {
     var smileySearchHistory: SmileySearchHistoryStore = liveSmileySearchHistory
     /// The image panel's services (LOT-102): built with the struct, nothing is read or written until the panel is used.
     var imageUpload: ImageUploadServices = .live()
-    /// The GIF panel's services (LOT-155): built with the struct, nothing is contacted until the panel is opened and N1 accepted.
+    /// The GIF panel's services (LOT-155): built with the struct, nothing is contacted until the panel is opened.
     var gif: GifServices = .live()
     /// Places the legacy reply draft the import left pending for a topic (LOT-158); nil in tests that do not need it.
     var legacyDrafts: LegacyDraftResolver?
@@ -277,12 +273,10 @@ struct ComposerServices: Sendable {
         var panel = SmileyPanelServices(
             store: smileyFavorites, account: account,
             search: smileyLookups.map { SmileySearchModel(lookups: $0, history: smileySearchHistory) },
-            forumFavorites: forumFavoritesLoader(formURL: formURL),
-            ownSmileys: ownSmileysLoader()
+            forumFavorites: forumFavoritesLoader(formURL: formURL)
         )
-        // Written out step by step, like the loaders: the lists are read once per composer, not once per opening (#1397).
+        // Written out step by step, like the loaders: the list is read once per composer, not once per opening (#1397).
         if let load = panel.forumFavorites { panel.forumFavorites = smileyMemos.forum.memoized(load) }
-        if let load = panel.ownSmileys { panel.ownSmileys = smileyMemos.own.memoized(load) }
         return panel
     }
 
@@ -294,19 +288,6 @@ struct ComposerServices: Sendable {
         let load: @Sendable () async -> [ForumSmiley]? = {
             do throws(PostingError) {
                 return try await poster.forumSmileys(formURL: formURL)
-            } catch {
-                return nil
-            }
-        }
-        return load
-    }
-
-    /// Reads the member's own smileys through the forum lookups; a failure is `nil`, shown as such and never as an empty list.
-    private func ownSmileysLoader() -> (@Sendable () async -> [OwnSmiley]?)? {
-        guard let lookups = smileyLookups else { return nil }
-        let load: @Sendable () async -> [OwnSmiley]? = {
-            do throws(SmileyLookupError) {
-                return try await lookups.ownSmileys()
             } catch {
                 return nil
             }

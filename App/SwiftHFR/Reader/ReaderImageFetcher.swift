@@ -47,7 +47,7 @@ struct ReaderImageFetcher: Sendable {
     /// the next host. The page's own images (nil) carry none (LOT-071 R3).
     ///
     /// `hostFilter` (the GIF panel, LOT-155) is asked about the URL and about every redirect hop: a hop it refuses stops there, so a
-    /// CDN that redirects elsewhere is never followed off the host the member accepted in notice N1.
+    /// CDN that redirects elsewhere is never followed off the host the member chose.
     func image(
         at url: URL, allowsThirdParty: Bool, hostTable: ImageHostTable? = nil, hostFilter: (@Sendable (URL) -> Bool)? = nil
     ) async throws(Failure) -> (data: Data, mimeType: String) {
@@ -81,14 +81,12 @@ struct ReaderImageFetcher: Sendable {
     }
 
     /// The full-size file of `url` (`ImageGallery.fullSize`, #1035), or `url` itself when that fetch fails (a 404 or a non-image
-    /// for the rewritten address), so no image disappears. Same policy, same limits and same hop checks for both requests.
+    /// for the rewritten address), so nothing is lost: what « Enregistrer dans Photos » saves. The page itself
+    /// shows every picture as posted, as legacy (#2052). Same policy, same limits and same hop checks for both requests.
     func imagePreferringFullSize(
         at url: URL, allowsThirdParty: Bool, hostTable: ImageHostTable? = nil
     ) async throws(Failure) -> (data: Data, mimeType: String) {
-        var full = ImageGallery.fullSize(of: url)
-        // A page image carries no `Referer` (R3) and `reho.st` answers 403 without one (T30-T33): its full size could not load
-        // here, so the second request would only waste a round trip. The viewer and save pass the host table and do rewrite it.
-        if hostTable == nil, ImageHostTable.standard.rule(for: url)?.referer != nil { full = url }
+        let full = ImageGallery.fullSize(of: url)
         guard full != url else { return try await image(at: url, allowsThirdParty: allowsThirdParty, hostTable: hostTable) }
         if let result = try? await image(at: full, allowsThirdParty: allowsThirdParty, hostTable: hostTable) { return result }
         // A cancelled load must not start the second request.
@@ -107,7 +105,7 @@ struct ReaderImageFetcher: Sendable {
     }
 
     /// `http` is requested over `https`: App Transport Security refuses clear-text loads and the app adds no exception
-    /// (LOT-071 D-071-1 point 4). An `http`-only host fails and the page shows the image as a link.
+    /// (LOT-071 D-071-1 point 4). An `http`-only host fails and the page shows legacy's placeholder picture.
     static func upgraded(_ url: URL) -> URL {
         guard url.scheme?.lowercased() == "http", var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return url

@@ -319,7 +319,7 @@ extension SidebarDetailHostedTests {
         await until({
             window.layoutIfNeeded()
             return condition()
-        }, timeout: .seconds(30))
+        }, timeout: .seconds(90)) // a web process took 38 s to launch on a slow machine; a reader that stays on screen (#2017) never leaves
     }
 
     /// The split views on screen and their styles.

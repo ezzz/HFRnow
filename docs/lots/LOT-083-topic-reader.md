@@ -110,7 +110,7 @@ split view collapses on compact widths).
 Confirmed by the orchestrator on 2026-10-28, consistent with the operator's decisions.
 
 - **`http`-only image hosts** (the decision D-071-1 point 4 left to this lot): **no App Transport Security exception**. `http` images
-  are requested over `https`; a host that does not answer there shows the image as its URL. Measuring which captured hosts upgrade
+  are requested over `https`; a host that does not answer there shows legacy's placeholder picture (#2030). Measuring which captured hosts upgrade
   stays a pending capture.
 - **Blocked IPv6**: every IPv6 literal is refused, not only the ranges D-071-1 lists. Deliberately stricter: mapped, NAT64, 6to4 and
   zone forms embed private addresses, and no capture holds a public IPv6 image.

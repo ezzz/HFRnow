@@ -152,7 +152,7 @@ struct QuoteRetryTests {
         let quoter = ScriptedQuoter(selected: [100])
         quoter.scriptSelection(.failure(.otherTopic))
         let model = await reader(quoter: quoter)
-        model.overflowReply(behavior: .hidden, hasComposer: true).action()
+        model.overflowReply(hasComposer: true).action()
         await until { model.quoteFailure != nil || model.pendingReply != nil }
         #expect(model.quoteFailure?.retry == .reply(.forum))
         #expect(model.pendingReply == nil)

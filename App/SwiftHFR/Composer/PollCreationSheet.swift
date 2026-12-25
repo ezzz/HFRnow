@@ -4,8 +4,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/TopicPollDraft.swift:56-144 (TopicPollCreationSheet) @ 87fe0d1c (GAP-099). Differences: answers carry
 // their own identity, so deleting one never rebinds a field to the wrong row (legacy bound `options[index]` by position); the
-// one-line and character rules of `PollDraft` are shown like legacy's other messages; changes are not thrown away without asking
-// (#1169, legacy `:124-127` closed at once).
+// one-line and character rules of `PollDraft` are shown like legacy's other messages.
 /// "Créer un sondage" (LOT-100): the question, two to ten answers, the number of choices, visitors and the closing date.
 struct PollCreationSheet: View {
     /// One answer field.
@@ -21,9 +20,6 @@ struct PollCreationSheet: View {
     @State private var allowsVisitors: Bool
     @State private var hasClosingDate: Bool
     @State private var closingDate: Date
-    @State private var isAskingDiscard = false
-    /// The poll the sheet opened on: closing asks only once the fields differ from it (#1169).
-    private let initial: PollDraft
     let onSave: (PollDraft) -> Void
 
     /// A sheet opened on `draft` (an empty one adds a poll, the composer's one edits it).
@@ -34,7 +30,6 @@ struct PollCreationSheet: View {
         _allowsVisitors = State(initialValue: draft.allowsVisitors)
         _hasClosingDate = State(initialValue: draft.closingDate != nil)
         _closingDate = State(initialValue: draft.closingDate ?? Date().addingTimeInterval(86_400))
-        initial = draft
         self.onSave = onSave
     }
 
@@ -71,9 +66,7 @@ struct PollCreationSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") {
-                        if Self.hasChanges(draft, from: initial) { isAskingDiscard = true } else { dismiss() }
-                    }
+                    Button("Annuler") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Ajouter") {
@@ -84,24 +77,6 @@ struct PollCreationSheet: View {
                 }
             }
         }
-        .discardConfirmation(
-            "Abandonner ce sondage ?", hasChanges: Self.hasChanges(draft, from: initial), isAsking: $isAskingDiscard
-        ) { dismiss() }
-    }
-
-    /// Whether closing would throw something away (#1169): a field differs from the poll the sheet opened on. Blank text is
-    /// nothing to lose, as in the composer: spaces around the question or an answer, and blank answer rows, do not count.
-    static func hasChanges(_ current: PollDraft, from initial: PollDraft) -> Bool {
-        meaningful(current) != meaningful(initial)
-    }
-
-    /// What a poll holds once blank text is left out.
-    private static func meaningful(_ poll: PollDraft) -> PollDraft {
-        let trimmed = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return PollDraft(
-            question: trimmed(poll.question), answers: poll.answers.map(trimmed).filter { !$0.isEmpty },
-            maxChoices: poll.maxChoices, allowsVisitors: poll.allowsVisitors, closingDate: poll.closingDate
-        )
     }
 
     private var answersSection: some View {

@@ -18,7 +18,7 @@ struct TopicReaderQuoteTests {
             target: ReaderTarget(source: .topic(readerTopic)), title: "Sujet", source: FakeTopicPages { _ in page }
         )
         model.quoting = quoter
-        if registered { model.install(MessageActionRegistry(model.quoteHandlers(confirm: { _ in }))) }
+        if registered { model.install(MessageActionRegistry(model.quoteHandlers(announce: { _ in }))) }
         await model.onAppear()
         return model
     }
@@ -68,13 +68,13 @@ struct TopicReaderQuoteTests {
         #expect(!model.isLoadingQuote)
     }
 
-    @Test func aContinuationCopyAndAMessageTheTopicLacksAreNotQuoted() async {
+    /// #2052: the message repeated at the top of a page is quoted through its own link; a message the page lacks is not.
+    @Test func aRepeatedMessageIsQuotedAndOneThePageLacksIsNot() async {
         let quoter = ScriptedQuoter()
-        let model = await reader(quoter: quoter, page: quotablePage(numbers: [100, 101], continuation: 150))
-        await model.quoteMessage(post: 150)
-        await model.quoteMessage(post: 999)
-        #expect(quoter.quoteLinks.isEmpty)
-        #expect(model.pendingReply == nil)
+        quoter.scriptQuote(.success(prefill))
+        let model = await reader(quoter: quoter, page: quotablePage(numbers: [100, 101], continuation: 99))
+        for post in [999, 99] { await model.quoteMessage(post: post) }
+        #expect(quoter.quoteLinks == [quoteLink(99)])
     }
 
     @Test func aSecondTapDuringTheFirstReadOfTheSelectionStartsNoSecondFetch() async {
@@ -82,10 +82,10 @@ struct TopicReaderQuoteTests {
         let quoter = ScriptedQuoter(selected: [100], numbersGate: gate)
         quoter.scriptSelection(.success("blocs"))
         let model = await reader(quoter: quoter)
-        let first = Task { await model.requestReply() }
+        let first = Task { await model.requestReply(.forum) }
         await gate.untilArrived()
         #expect(model.isLoadingQuote)
-        await model.requestReply()
+        await model.requestReply(.forum)
         #expect(quoter.selectionLinks.isEmpty)
         await gate.open()
         await first.value
@@ -189,12 +189,12 @@ struct TopicReaderQuoteTests {
         let quoter = ScriptedQuoter()
         let model = await reader(quoter: quoter, registered: false)
         var told: [String] = []
-        model.install(MessageActionRegistry(model.quoteHandlers(confirm: { told.append($0) })))
+        model.install(MessageActionRegistry(model.quoteHandlers(announce: { told.append($0) })))
         let token = try #require(model.document?.token)
         await model.openMenu(post: 100, source: .message, token: token)
         let menu = try #require(model.presentedMenu)
         await model.perform(.quoteSelection(isSelected: false), in: menu)
-        #expect(told == ["Ajouté aux citations (1)"])
+        #expect(told == ["Ajouté aux citations (1)"] && model.toast == nil, "spoken by VoiceOver, nothing on screen as legacy (#2051)")
         #expect(quoter.selected == [100])
     }
 
@@ -220,53 +220,73 @@ struct TopicReaderQuoteTests {
 
     // MARK: Reply button
 
-    @Test func withoutASelectionTheReplyButtonOpensTheDraftAsItIs() async {
+    /// Legacy's quick reply (`openQuickReplyComposer`, `MessagesView.swift:4657-4669` @ 87fe0d1c, #2032): the draft as it is, with
+    /// nothing fetched, even with messages selected; those the draft quotes are released once it is posted.
+    @Test func theQuickReplyOpensTheDraftAsItIs() async {
         let quoter = ScriptedQuoter()
         let model = await reader(quoter: quoter)
-        await model.requestReply()
+        await model.requestReply(.quick)
         #expect(model.pendingReply != nil)
         #expect(model.pendingReply?.quote == nil)
-        #expect(quoter.selectionLinks.isEmpty)
+        #expect(quoter.selectionLinks.isEmpty && quoter.answerLinks.isEmpty)
+
+        let selected = ScriptedQuoter(selected: [100])
+        let other = await reader(quoter: selected)
+        await other.requestReply(.quick)
+        let release = QuoteRelease(token: quoteToken(100), numbers: [100])
+        #expect(other.pendingReply?.quote == ReplyQuote(text: "", source: .quickReply, release: release))
+        #expect(selected.selectionLinks.isEmpty && selected.answerLinks.isEmpty)
     }
 
-    @Test func withASelectionTheReplyButtonCarriesItsQuotes() async throws {
+    /// Legacy's forum reply (`openForumReplyComposer`, `:4252-4262`): HFR's form, with the selected messages' quotes.
+    @Test func theForumReplyCarriesTheSelectedQuotes() async throws {
         let quoter = ScriptedQuoter(selected: [101, 100])
         quoter.scriptSelection(.success("blocs"))
         let model = await reader(quoter: quoter)
-        await model.requestReply()
+        await model.requestReply(.forum)
         #expect(quoter.selectionLinks == [replyFormURL])
-        #expect(model.pendingReply?.quote == ReplyQuote(text: "blocs", release: QuoteRelease(token: quoteToken(100), numbers: [101, 100])))
+        let release = QuoteRelease(token: quoteToken(100), numbers: [101, 100])
+        #expect(model.pendingReply?.quote == ReplyQuote(text: "blocs", source: .forumReply, release: release))
     }
 
-    /// #1062: the sentences of the « Bouton + » bubble say the reply button opens the topic's draft with the selected quotes
-    /// added, whatever the choice (`quick` and `forum` call this same method): the reader's request, then the composer it opens.
-    /// It joins two behaviours that are tested apart (`requestReply` here, the merge in `ReplyComposerQuoteTests`), so it passes
-    /// without the #1062 change by design: it backs the sentences, it does not test the bubble.
-    @Test func theReplyButtonAddsItsQuotesToTheKeptDraft() async throws {
-        let quoter = ScriptedQuoter(selected: [100])
-        quoter.scriptSelection(.success(prefill))
+    /// Without a selection the form is fetched all the same; what it holds, nothing, takes the draft's place.
+    @Test func theForumReplyWithoutASelectionFetchesTheForm() async {
+        let quoter = ScriptedQuoter()
         let model = await reader(quoter: quoter)
-        await model.requestReply()
-        let drafts = DraftStore(persistence: InMemoryDraftPersistence())
-        try await drafts.save("Mon brouillon", subject: nil, for: replyTarget.draftContext, account: ComposerFixture.account)
-        var services = ComposerFixture.services(poster: ScriptedPoster([]), drafts: drafts)
-        services.quoting = quoter
-        let composer = ReplyComposerModel(
-            composing: .reply(replyTarget), services: services, autosaveDelay: .seconds(60), quote: model.pendingReply?.quote
-        )
-        await composer.start()
-        #expect(composer.text == "Mon brouillon\n\n" + prefill)
+        await model.requestReply(.forum)
+        #expect(quoter.answerLinks == [replyFormURL])
+        #expect(quoter.selectionLinks.isEmpty)
+        #expect(model.pendingReply?.quote == ReplyQuote(text: "", source: .forumReply))
     }
 
-    @Test func aFailedMultiQuoteStillOpensTheComposerAndKeepsTheSelection() async {
-        let quoter = ScriptedQuoter(selected: [100])
-        quoter.scriptSelection(.failure(.otherTopic))
+    /// A form that cannot be read opens nothing, under legacy's alert and its sentences for the reply form, not a citation's.
+    @Test(arguments: [
+        (PostingError.notLoggedIn, "Session expirée. Merci de vous reconnecter."),
+        (.formUnavailable(message: "Sujet verrouillé"), "Impossible de charger le formulaire de réponse."),
+        (.network(.httpStatus(code: 503, url: replyFormURL)), "Erreur serveur (503)."),
+        (.network(.offline), URLError(.notConnectedToInternet).localizedDescription),
+        (.network(.transport(code: URLError.cannotFindHost.rawValue)), URLError(.cannotFindHost).localizedDescription)
+    ])
+    func aForumReplyWhoseFormFailsOpensNothing(_ error: PostingError, _ sentence: String) async {
+        let quoter = ScriptedQuoter()
+        quoter.scriptAnswer(.failure(.form(error)))
         let model = await reader(quoter: quoter)
-        await model.requestReply()
-        // It opens with no text but the selection to release, so a draft that quotes it frees it once posted.
-        #expect(model.pendingReply?.quote == ReplyQuote(text: "", release: QuoteRelease(token: quoteToken(100), numbers: [100])))
-        #expect(model.menuFeedback == ComposerMessages.quote(.otherTopic))
-        #expect(model.quoteFailure == nil)
+        await model.requestReply(.forum)
+        #expect(model.pendingReply == nil)
+        #expect(model.quoteFailure?.title == "Réponse impossible")
+        #expect(model.quoteFailure?.message == sentence)
+        #expect(model.quoteFailure?.retry == .reply(.forum))
+    }
+
+    /// The label of the draft on disk follows what opened over the reader last (legacy `activeComposerDraftSource`).
+    @Test func theDraftsLabelFollowsTheLastComposer() async {
+        let model = await reader(quoter: ScriptedQuoter())
+        #expect(model.replyDraftSource == .quickReply)
+        model.composer(.edit, isOpen: true)
+        model.composer(.edit, isOpen: false)
+        #expect(model.replyDraftSource == .archived)
+        model.composer(.privateMessage, isOpen: true)
+        #expect(model.replyDraftSource == .quickReply)
     }
 
     @Test func aPageWithoutAnAnswerFormHasNoReplyToOpen() async {

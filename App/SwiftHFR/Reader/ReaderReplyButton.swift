@@ -19,14 +19,19 @@ enum ReaderReplyButton: Equatable {
     /// (`ReaderPage.servedLoggedIn`: an expired session gets `R20`/`R31`, whose missing form says nothing of the topic); a page
     /// without messages (the maintenance page, a `.hop` notice); or a form whose link `TopicReaderModel.replyTarget` refuses
     /// (another topic or port), which is a parser slip, not a closed topic.
-    static func of(behavior: ReplyButtonBehavior, loggedIn: Bool, page: Page) -> ReaderReplyButton? {
-        guard loggedIn, behavior != .hidden else { return nil }
+    /// Nor is there one on an iPhone in compact height, landscape (`hidesInCompactHeight`).
+    static func of(behavior: ReplyButtonBehavior, loggedIn: Bool, page: Page, isHiddenByHeight: Bool = false) -> ReaderReplyButton? {
+        guard loggedIn, behavior != .hidden, !isHiddenByHeight else { return nil }
         // `forum` draws the pencil, `quick` the plus (legacy `replyButtonSystemImage`).
         let symbol = behavior == .forum ? "square.and.pencil" : "plus"
         if page.hasReplyTarget { return .active(symbol: symbol) }
         guard !page.hasAnswerForm, page.servedLoggedIn, page.hasMessages else { return nil }
         return .closed(symbol: symbol)
     }
+
+    /// Legacy hides the button on an iPhone in compact height (`shouldHideReplyComposerButton`, `MessagesView.swift:3274-3279`
+    /// @ 87fe0d1c, #2030). An iPad keeps it whatever its window's height, and so does the iPhone Duo's inner screen (regular height).
+    static func hidesInCompactHeight(isPhone: Bool, isCompactHeight: Bool) -> Bool { isPhone && isCompactHeight }
 
     /// What the rule reads of the page on screen.
     struct Page: Equatable {

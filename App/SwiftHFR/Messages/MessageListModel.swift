@@ -4,16 +4,16 @@ import HFRParsing
 import HFRStorage
 import Observation
 
-// Port of HFRswift/Swift/MPListView.swift (MPListViewModel; hasMultipleInterlocutors, :376-377) @ 2440d79.
-// Differences: one page at a time (LOT-023, LOT-045), the group test is `PrivateMessageThread.isGroup`. One list, as legacy:
-// the « Tous / MP / MP multiples » switch was removed by #1937 (parity reset, #1911).
-/// State of the private message list (LOT-126): one page at a time, the conversation opened in the reader.
+// Port of HFRswift/Swift/MPListView.swift (MPListViewModel, :235-431) and Classes/ObjCMPTopicsLoaderWorker.m (:7-17) @ 87fe0d1c.
+// Differences: the group test is `PrivateMessageThread.isGroup`; the list reloads at each appearance (GAP-110). Page 1 only and one
+// list, as legacy: the pager was removed by #2054, the « Tous / MP / MP multiples » switch by #1937 (parity reset, #1911).
+/// State of the private message list (LOT-126): page 1 of the member's conversations, the one chosen opened in the reader.
 ///
-/// Same loading rules as the topic lists (one load at a time, rows kept while reloading or after a failure, refresh reloads
-/// the page on screen). Logged out, nothing is requested: the list says a login is needed.
+/// Same loading rules as the topic lists (one load at a time, rows kept while reloading or after a failure). Logged out, nothing is
+/// requested: the list says a login is needed.
 @MainActor
 @Observable
-final class MessageListModel: PagedList {
+final class MessageListModel {
     let loader = ContentLoader<MessageListContent>()
     /// How many times a conversation was chosen, the open one included (`NavigationModel.selectionCount`, #1852).
     private(set) var selectionCount = 0
@@ -27,19 +27,6 @@ final class MessageListModel: PagedList {
             conversationChanged(from: oldValue, to: selected) // Sends the flags reading moved (#858, #1727).
         }
     }
-
-    /// Page of the last load that was asked for; a retry after a failure goes back to it.
-    private(set) var requestedPage = 1
-    /// HFR's confirmation of the private message just sent (LOT-128) or of a conversation marked unread (LOT-127), shown
-    /// until dismissed.
-    private(set) var sentConfirmation: String? {
-        didSet { confirmationDidChange() }
-    }
-
-    /// Clears a success confirmation by itself after `ConfirmationAutoDismiss.delay` (#864).
-    let confirmationTimer = ConfirmationAutoDismiss()
-    /// Why a "Marquer comme non lu" failed once its reader was gone; a reader on screen says it itself.
-    var actionFailure: String?
 
     // The state of the rows' menu actions (#676), internal only so `MessageListModel+RowActions.swift` can hold the logic.
     /// The conversation the member asked to delete, until the question is answered.
@@ -121,43 +108,32 @@ final class MessageListModel: PagedList {
         )
     }
 
-    /// Page on screen; 1 before the first load.
-    var currentPage: Int { loader.value?.page ?? 1 }
-    /// Pages in the list and whether that is the real last page (`MessageListContent`); 1 and true before the first load.
-    var pageCount: Int { loader.value?.pageCount ?? 1 }
-    var pageCountIsExact: Bool { loader.value?.pageCountIsExact ?? true }
-    var hasNext: Bool { loader.value?.hasNext ?? false }
-    var isLoadingPage: Bool { loader.isLoading }
-
     /// The list became visible: first load, or a refresh, because reading a conversation elsewhere changes its unread state.
     /// Rows stay meanwhile.
     func onAppear() async {
         loadIsShown = true
         guard !loader.isLoading else { return }
-        await load(page: loader.value == nil ? 1 : currentPage)
+        await load()
     }
 
-    /// Loads page 1 in the background when nothing was loaded (`LaunchPrefetch`; legacy `ensureLoaded`, `MPListView.swift:307-311`
+    /// Loads the list in the background when nothing was loaded (`LaunchPrefetch`; legacy `ensureLoaded`, `MPListView.swift:307-311`
     /// @ 87fe0d1c). The member sees none of it, so nothing is recorded as seen, unless the list appears meanwhile.
     func prefetch() async {
         guard loader.value == nil, !loader.isLoading else { return }
-        await load(page: 1, isShown: false)
+        await load(isShown: false)
     }
 
-    /// Reloads the page on screen.
-    func refresh() async { await load(page: currentPage) }
+    /// Reloads the list.
+    func refresh() async { await load() }
 
-    /// A tap on a summary notification (LOT-140): page 1, where new conversations are, whatever page was on screen.
-    func showFirstPage() async {
+    /// Asks again for a load stopped while the window was away (`SceneAwareList`).
+    func retry() async { await load() }
+
+    /// A tap on the notification of a new MP: the list, reloaded, no conversation open (`MainWindow.swift:1656-1665` @ 87fe0d1c).
+    func showList() async {
         selected = nil
-        await load(page: 1)
+        await load()
     }
-
-    /// Asks again for the last page that was asked for (after a failure).
-    func retry() async { await load(page: requestedPage) }
-
-    /// The shared moves (`PagedList`): every move is exactly the page asked for.
-    func loadPage(_ page: Int, exact: Bool) async { await load(page: page) }
 
     /// Closes the readers the open conversation's links opened, keeping its reader and page (`RootModel.rootSwapped`).
     func closeLinkedReaders() {
@@ -204,68 +180,10 @@ final class MessageListModel: PagedList {
         return (target, false)
     }
 
-    /// The new-MP composer the page on screen links to (legacy `newTopic` on the MP list, `TopicsTableViewController.m:222-245`
-    /// with `forumNewTopicUrl` read from `md_btn_new_topic`, `ObjCTopicListParser.m:133-135` @ 21173e77); nil before a load,
-    /// logged out (no request, no page) or when the page has no such link.
-    var newMessageTarget: NewMessageTarget? {
-        loader.value?.newMessageURL.flatMap(NewMessageTarget.init(link:))
-    }
-
-    /// The new-MP sheet closed. After HFR's confirmation (`W10`: it names no thread and refreshes to the list), page 1 is
-    /// reloaded and the thread opens when exactly one row of it bears the subject sent (`R13a`, the list after `W10`, shows
-    /// the thread under that subject); otherwise the list stays. After an unconfirmed send, page 1 is reloaded so the user
-    /// sees whether it went. Closing with or without the draft changes nothing.
-    func newMessageDidClose(_ reason: ReplyComposerModel.CloseReason, subject: String) async {
-        switch reason {
-        case .sent(let result):
-            sentConfirmation = result.message
-            await load(page: 1)
-            let sent = subject.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard loader.error == nil, let threads = loader.value?.threads else { return }
-            let matches = threads.filter { $0.summary.title == sent }
-            if matches.count == 1, let match = matches.first { selected = match }
-        case .checkTopic:
-            await load(page: 1)
-        case .keptDraft, .discardedDraft, .closedWithoutSaving:
-            break
-        }
-    }
-
-    /// Hides the confirmation of the private message just sent.
-    func clearSentConfirmation() {
-        sentConfirmation = nil
-    }
-
-    /// A shown confirmation is a success HFR confirmed: it goes by itself; the cross is the other way (#864).
-    private func confirmationDidChange() {
-        guard sentConfirmation != nil else { return confirmationTimer.cancel() }
-        confirmationTimer.arm { [weak self] in self?.clearSentConfirmation() }
-    }
-
     /// Whether the row shows as unread: HFR's state, until the member has seen the conversation's last page; or marked
     /// unread here, until a later load says what HFR holds.
     func isUnread(_ thread: PrivateMessageThread) -> Bool {
         markedUnread[thread.id] != nil || (thread.isUnread && openedThreads[thread.id] == nil)
-    }
-
-    /// "Marquer comme non lu" ended in `reader`, a reader of `thread` (LOT-127). HFR's confirmation closes the conversation and reloads
-    /// the list, as legacy pops and refetches (`OnlineMessagesTableViewController.m:900-903`): keeping the reader would show a
-    /// thread HFR now holds unread, and its next load could read it again. A failure changes nothing on the row.
-    func markUnreadEnded(_ thread: PrivateMessageThread, in reader: TopicReaderModel, _ outcome: TopicFlagOutcome) async {
-        switch outcome {
-        case .failed(let reason), .retryable(let reason):
-            // Only the reader that sent it holds the failure: the same conversation opened again has a new one, which shows nothing.
-            if readerSlot.model !== reader { actionFailure = reason }
-        case .done(let message):
-            sentConfirmation = message
-            // Legacy adds one for a row that showed read (`MPListView.swift:536-540` @ 87fe0d1c).
-            if !isUnread(listed(thread)) { privateMessageCount?.adjust(by: 1) }
-            markedUnread[thread.id] = loadCount
-            if selected?.id == thread.id { selected = nil }
-            // Recorded before the reload, which may fail: the member's own action is not news (LOT-140; #1006: it alone).
-            await recordUnread(listed(thread))
-            await refresh()
-        }
     }
 
     /// Remembers that the reader shows page `page` of `pageCount` of `thread`, so its row is shown read without a request.
@@ -283,8 +201,8 @@ final class MessageListModel: PagedList {
         if let topic = thread.summary.topicID?.topic, let ledgerThread { Task { await ledgerThread(topic, nil) } }
     }
 
-    private func load(page: Int, isShown: Bool = true) async {
-        requestedPage = page
+    /// Page 1, the only one legacy's list has (`Classes/ObjCMPTopicsLoaderWorker.m:7-17` @ 87fe0d1c).
+    private func load(isShown: Bool = true) async {
         loadIsShown = isShown
         loadCount += 1
         let mine = loadCount
@@ -292,7 +210,7 @@ final class MessageListModel: PagedList {
         let isLoggedIn = isLoggedIn
         let applied = await loader.load { () async throws(ListLoadError) -> MessageListContent in
             guard await isLoggedIn() else { return .signedOut }
-            return MessageListContent(page: try await source.privateMessages(page: page))
+            return MessageListContent(page: try await source.privateMessages(page: 1))
         }
         // Only the newest load applied the content on screen; a superseded one returning late must not reset the state.
         guard mine == loadCount else { return }
@@ -305,7 +223,7 @@ final class MessageListModel: PagedList {
         // and the ledger is not handed that page again (#1192, as the topic list does).
         guard applied else { return }
         // Threads opened while this load was running were not in its answer: they stay read until the next load. A thread the
-        // answer does not list (another page, deleted) stays read too: its reader may still be open on the tap's value, and the
+        // answer does not list (pushed off page 1, deleted) stays read too: its reader may still be open on the tap's value, and the
         // badge's -1 / +1 must not take that stale value for the row (#762).
         let answered = Set(loader.value?.threads.map(\.id) ?? [])
         openedThreads = openedThreads.filter { $0.value >= mine || !answered.contains($0.key) }

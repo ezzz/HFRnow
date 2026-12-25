@@ -30,19 +30,26 @@ final class QualityAlertActionModel {
     var prompt: Draft?
     /// A check or a send is running: a second pick waits.
     private(set) var isWorking = false
+    /// What the notice over the page says while the topic's alerts are read (legacy `isPreparingAQPrompt`, `MessagesView.swift:5387-5394`
+    /// @ 87fe0d1c, #2051); nil shows none.
+    private(set) var progress: String?
 
     @ObservationIgnored private let services: QualityAlertServices
     @ObservationIgnored private let topicTitle: @MainActor () -> String?
     @ObservationIgnored private let confirm: @MainActor (String) -> Void
+    /// `confirm` for a failure legacy has no sentence for: the toast's ⚠.
+    @ObservationIgnored private let warn: @MainActor (String) -> Void
 
-    /// An AQ entry over `services`; `topicTitle` reads the title of the page on screen, `confirm` shows the outcome.
+    /// An AQ entry over `services`; `topicTitle` reads the title of the page on screen, `confirm` shows the outcome,
+    /// `warn` a failure (`confirm` when nil).
     init(
         services: QualityAlertServices, topicTitle: @escaping @MainActor () -> String?,
-        confirm: @escaping @MainActor (String) -> Void
+        confirm: @escaping @MainActor (String) -> Void, warn: (@MainActor (String) -> Void)? = nil
     ) {
         self.services = services
         self.topicTitle = topicTitle
         self.confirm = confirm
+        self.warn = warn ?? confirm
     }
 
     /// Nothing is asked or running: the model can be replaced by one with fresher services.
@@ -75,6 +82,8 @@ final class QualityAlertActionModel {
         let draft = Draft(
             topic: topic, topicTitle: title, numreponse: context.numreponse, permalink: permalink, author: context.author
         )
+        progress = "Chargement de l'AQ..."
+        defer { progress = nil }
         let alerts: [AQAlert]
         do throws(AQError) {
             alerts = try await services.service.alerts(topicID: topic.topic)
@@ -124,15 +133,17 @@ final class QualityAlertActionModel {
         case .invalidBaseURL:
             confirm(QualityAlertMessages.impossible)
         case .invalidReport(let problem):
-            confirm(QualityAlertMessages.problem(problem))
+            // « Données AQ incomplètes » is legacy's sentence, with legacy's ✓; the others are the app's own.
+            let sentence = QualityAlertMessages.problem(problem)
+            if sentence == QualityAlertMessages.incomplete { confirm(sentence) } else { warn(sentence) }
         case .tooSoon:
-            confirm(QualityAlertMessages.tooSoon)
+            warn(QualityAlertMessages.tooSoon)
         case .unconfirmed:
             // The POST may have been recorded and no answer is a refusal: read the topic's list before saying anything (LOT-055).
             switch await recorded(draft) {
             case true?: confirm(QualityAlertMessages.created)
-            case false?: confirm(QualityAlertMessages.notRecorded)
-            case nil: confirm(QualityAlertMessages.unverified)
+            case false?: warn(QualityAlertMessages.notRecorded)
+            case nil: warn(QualityAlertMessages.unverified)
             }
         }
     }

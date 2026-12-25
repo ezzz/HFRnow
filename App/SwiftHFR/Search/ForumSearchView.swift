@@ -3,11 +3,11 @@ import HFRNetwork
 import SwiftUI
 
 // Port of HFRswift/Swift/ForumSearchView.swift (ForumSearchView, ForumSearchViewModel) @ 2440d79.
-// Differences: GAP-130..134. A banned word is refused with a warning instead of a silent substitution (Q-7,
-// CHANGELOG-LEGACY 45); the pager follows LOT-046's paths. The result row is `SearchResultRow` (#1716).
+// Differences: GAP-130, 132, 134; the pager follows LOT-046's paths. The result row is `SearchResultRow` (#1716). The magnifier of
+// the bar and the search stopped on leaving are legacy's (`:135-151, 160-162` @ 87fe0d1c, #2037).
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is legacy's glass button row (`PagerToolbar`, #1953); GAP-221.
-// #869, #1691: the super favourite of a result is in its menu (`ForumSearchModel.rowFlags`); no swipe on a result, as legacy (#1904).
+// A result has the quick actions alone: no swipe (#1904), no super favourite (`:346-358` @ 87fe0d1c, #2053), as legacy.
 // #1107: the list look of every list (`listLook`): the Favoris card.
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -35,7 +35,21 @@ struct ForumSearchView: View {
         }
         .listLook()
         .screenTitle("Recherche", style: .largeThenInline, visibility: titleVisibility)
-        .pagerBar(pager, hidden: fieldFocused)
+        .pagerBar(model.loader.isLoading ? nil : pager, hidden: fieldFocused)
+        // Legacy's banner in the pager's place while a search or a page loads (`ForumSearchView.swift:252-259` @ 87fe0d1c, #545).
+        .safeAreaInset(edge: .bottom) {
+            if model.loader.isLoading {
+                ForumSearchStatusBanner(cancel: cancel)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ForumSearchToolbarButton(model: model, submit: submit, cancel: cancel) }
+        }
+        // A result opened over the list stops a page load too, as legacy's `.onDisappear` (`ForumSearchView.swift:160-162` @ 87fe0d1c).
+        .onDisappear(perform: cancel)
         .navigationDestination(item: $model.selected) { topic in
             if let readerModel = model.reader(for: topic) {
                 TopicReaderView(model: readerModel, services: reader, composer: composer).id(model.readerSlot.columnID(for: topic.id))
@@ -44,6 +58,7 @@ struct ForumSearchView: View {
             }
         }
         .onChange(of: model.loader.isLoading) { wasLoading, isLoading in
+            if isLoading { cancelledLoad = false } // One left with the screen has no announcement to skip any more.
             // The results land below the focused field: announce them (a search is a wait with no other cue).
             guard wasLoading, !isLoading else { return }
             guard !cancelledLoad else { cancelledLoad = false; return }
@@ -54,7 +69,6 @@ struct ForumSearchView: View {
             }
         }
         .modifier(TopicPagePrompt(topic: $pagePrompt, open: model.open))
-        .modifier(RowActionFailureAlert(model: model.rowFlags))
         .onChange(of: forums.loader.value, initial: true) { _, content in model.setCategories(from: content) }
     }
 
@@ -68,24 +82,21 @@ struct ForumSearchView: View {
                 }
                 ForEach(content.topics) { topic in
                     SearchResultRow(topic: topic, isOpened: model.isOpened(topic)) { model.selected = topic }
-                        // No swipe: legacy's search results have none (#1904); the super favourite: menu and VoiceOver.
-                        .accessibilityActions { flagButtons.voiceOver(topic) }
                         .contextMenu {
-                            Group {
-                                TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
-                                flagButtons.menu(topic)
-                            }
-                            .menuItemsInLabelColor()
+                            TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
+                                .menuItemsInLabelColor()
                         }
                 }
             }
         }
         if loader.isLoading {
-            Section {
-                ThemedRows {
-                    HStack { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
-                        .accessibilityElement(children: .combine)
-                    Button("Annuler") { cancelledLoad = true; model.cancel() }
+            // Under rows already on screen the banner alone says it (`ForumSearchView.swift:216-222` @ 87fe0d1c).
+            if loader.value?.topics.isEmpty != false {
+                Section {
+                    ThemedRows {
+                        HStack(spacing: 10) { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
+                            .accessibilityElement(children: .combine)
+                    }
                 }
             }
         } else if let error = loader.error {
@@ -99,8 +110,6 @@ struct ForumSearchView: View {
         }
     }
 
-    private var flagButtons: TopicFlagButtons { TopicFlagButtons(model: model.rowFlags) }
-
     private var pager: PagerToolbar? {
         if let content = model.loader.value, content.previousPath != nil || content.nextPath != nil {
             return PagerToolbar(
@@ -112,7 +121,8 @@ struct ForumSearchView: View {
                 last: .init(enabled: model.canGoToNext && content.lastPath != nil) {
                     Task { await model.goToLastPage() }
                 },
-                status: .page(content.page)
+                // « 1 / 12 », the last page the pager links to, as legacy (`ForumSearchView.swift:390-412` @ 87fe0d1c, #2056).
+                status: .pageOf(content.page, content.pageCount)
             )
         }
         return nil
@@ -128,10 +138,55 @@ struct ForumSearchView: View {
         fieldFocused = false
         Task { await model.search() }
     }
+
+    private func cancel() {
+        guard model.loader.isLoading else { return }
+        cancelledLoad = true
+        model.cancel()
+    }
 }
 
-/// The form of the search (#1510): its own view, so the text and what derives from it (the banned word notice, the
-/// submit button's state) are read here and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
+/// « Recherche en cours » with « Annuler » on a glass banner (`ForumSearchStatusBanner`, `ForumSearchView.swift:362-381` @ 87fe0d1c).
+private struct ForumSearchStatusBanner: View {
+    let cancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+            Text("Recherche en cours").font(.footnote)
+            Spacer(minLength: 8)
+            Button("Annuler", action: cancel)
+                .font(.footnote.weight(.semibold))
+                .controlSize(.small)
+                .buttonBorderShape(.capsule)
+                .buttonStyle(.glass)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .rect(cornerRadius: 10))
+        .glassShadow(opacity: 0.16, radius: 10)
+    }
+}
+
+/// The bar's button: a magnifier that starts the search, « Annuler » while it runs (`ForumSearchView.swift:135-151` @ 87fe0d1c). Its own
+/// view, as the form: it reads the text, so a keystroke must not rebuild the results (#1510).
+private struct ForumSearchToolbarButton: View {
+    let model: ForumSearchModel
+    let submit: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        if model.loader.isLoading {
+            Button("Annuler", action: cancel)
+        } else {
+            Button("Lancer la recherche", systemImage: "magnifyingglass", action: submit)
+                .disabled(!model.canSubmit)
+        }
+    }
+}
+
+/// The form of the search (#1510): its own view, so the text and what derives from it (the submit button's state) are read here
+/// and not by `ForumSearchView.body`: a keystroke rebuilds this section, never the results.
 private struct ForumSearchFormSection: View {
     @Bindable var model: ForumSearchModel
     var fieldFocused: FocusState<Bool>.Binding
@@ -146,12 +201,6 @@ private struct ForumSearchFormSection: View {
                     .submitLabel(.search)
                     .focused(fieldFocused)
                     .onSubmit(submit)
-                if let word = model.bannedWord {
-                    StatusLabel(
-                        text: "Le mot « \(word) » ne peut pas être recherché.", symbol: "exclamationmark.triangle.fill", tint: .orange
-                    )
-                        .font(.footnote)
-                }
                 if !model.categories.isEmpty {
                     Picker("Catégorie", selection: $model.category) {
                         ForEach(model.categories) { Text($0.title).tag($0.id) }

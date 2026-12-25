@@ -61,8 +61,9 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
 
     /// Each move, then three seconds of layout passes, in every layout: the page's bottom inset never changes from what it was
     /// before the move, nothing moves the page, and the bar's items change at most once (no blinking). Where the bars are in
-    /// the system's side column (`PhoneDisplayPolicy.barsInSideColumn`) the column's items never change at all (no second
-    /// « Actualiser », the bubble not among them) and the pill shows at the end and not 10 points above it. Red at dev-swift
+    /// the system's side column (`PhoneDisplayPolicy.barsInSideColumn`) the column's items never change at all (no « Actualiser » at the
+    /// end of page 1 of 3, #2051, the bubble not among them) and the pill shows at the end and not 10 points above it.
+    /// Red at dev-swift
     /// (the bubble and the refresh went in and out of the column), at a03e0481 (the first fix: its strip came with the end), and
     /// for the inner screen in landscape at d73cd9f0 (the rail was the cover's only, decided from the display kind).
     @Test(arguments: Layout.allCases, Move.allCases)
@@ -98,6 +99,22 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
         if rail { Self.expectStillColumn(before: before, seen: seen, move: move, what: what) }
     }
 
+    /// #2051: at the end of the last page « Actualiser » joins the column, once, and the page stays still (legacy lays it there too).
+    @Test func theRefreshJoinsTheColumnAtTheEndOfTheLastPageAndStays() async throws {
+        let (window, web) = try await open(heights: [900, 900, 900], layout: .cover, maxPage: 1)
+        defer { window.isHidden = true }
+        let scrollView = web.scrollView
+        let before = Self.bars(in: window, web: web)
+        #expect(!before.bottom.contains("Actualiser"), "\(before)")
+        let end = scrollView.contentSize.height + scrollView.contentInset.bottom - scrollView.bounds.height
+        scrollView.setContentOffset(CGPoint(x: 0, y: end), animated: false)
+        let seen = try await Self.sample(window, web, for: .seconds(3))
+        #expect(seen[seen.count - 1].bottom.contains("Actualiser"), "\(seen)")
+        #expect(seen.allSatisfy { $0.insetBottom == before.insetBottom && $0.offset == end }, "the page moved: \(before) then \(seen)")
+        let itemStates = seen.map(\.bottom).reduce(into: [[String]]()) { if $0.last != $1 { $0.append($1) } }
+        #expect(itemStates.count <= 2, "the column's items blinked: \(itemStates)")
+    }
+
     /// Issue #1650: logged in, a page served to the member without an answer form (a locked topic, `R122a`) keeps the reply
     /// button in the column, greyed and disabled, titled « Sujet fermé », where it was hidden before; no « Répondre » is
     /// offered. Red before the change: the column held ‹ › only.
@@ -113,12 +130,12 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
 }
 
 extension ReaderCoverRailHostedTests {
-    /// In the side column: its items never change, one « Actualiser » (the top one), the bubble not among them, drawn at the end
+    /// In the side column: its items never change, no « Actualiser » (the page has a next one), the bubble not among them, drawn at the end
     /// and gone 10 points above it.
     private static func expectStillColumn(before: Bars, seen: [Bars], move: Move, what: String) {
         let last = seen[seen.count - 1]
         #expect(seen.allSatisfy { $0.bottom == before.bottom }, "\(what): the column's items changed: \(before) then \(seen)")
-        #expect(!last.bottom.contains("Actualiser") && last.topTrailing.filter { $0 == "Actualiser" }.count == 1, "\(last)")
+        #expect(!(last.bottom + last.topTrailing).contains("Actualiser"), "\(last)")
         #expect(!last.bottom.contains { $0.contains(" / ") }, "\(what): the page bubble is not a column item: \(last)")
         switch move {
         case .toTheEnd: #expect(last.showsBubble, "\(what): no pill at the end: \(last)")
@@ -158,9 +175,9 @@ extension ReaderCoverRailHostedTests {
     /// The roots in a window of `layout` with topic 1 (page 1 of 3, one message per height) open from Favoris, once its page is
     /// shown and the column holds its items.
     private func open(
-        heights: [Int], layout: Layout, answerForm: Bool = true, shows reply: String = "Répondre"
+        heights: [Int], layout: Layout, answerForm: Bool = true, shows reply: String = "Répondre", maxPage: Int = 3
     ) async throws -> (UIWindow, WKWebView) {
-        let window = try host(heights: heights, layout: layout, answerForm: answerForm)
+        let window = try host(heights: heights, layout: layout, answerForm: answerForm, maxPage: maxPage)
         #expect(await until({ Self.views(in: window).contains { $0 is WKWebView } }, timeout: .seconds(30)))
         let web = try #require(Self.views(in: window).compactMap { $0 as? WKWebView }.first)
         let total = CGFloat(heights.reduce(0, +))
@@ -172,7 +189,7 @@ extension ReaderCoverRailHostedTests {
         return (window, web)
     }
 
-    nonisolated private static func page(_ number: Int, heights: [Int], answerForm: Bool = true) -> ReaderPage {
+    nonisolated private static func page(_ number: Int, heights: [Int], answerForm: Bool = true, maxPage: Int = 3) -> ReaderPage {
         func message(_ index: Int) -> ReaderMessage {
             ReaderMessage(
                 numreponse: number * 100 + index, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
@@ -181,7 +198,7 @@ extension ReaderCoverRailHostedTests {
             )
         }
         var page = ReaderPage(
-            topicID: readerTopic, title: "Sujet p\(number)", currentPage: number, maxPage: 3, messages: heights.indices.map(message)
+            topicID: readerTopic, title: "Sujet p\(number)", currentPage: number, maxPage: maxPage, messages: heights.indices.map(message)
         )
         if answerForm { page.answerURL = replyFormURL }
         page.servedLoggedIn = true
@@ -210,10 +227,10 @@ extension ReaderCoverRailHostedTests {
         )
     }
 
-    private func host(heights: [Int], layout: Layout, answerForm: Bool = true) throws -> UIWindow {
+    private func host(heights: [Int], layout: Layout, answerForm: Bool = true, maxPage: Int = 3) throws -> UIWindow {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
-        let pages = FakeTopicPages { target in Self.page(target.page, heights: heights, answerForm: answerForm) }
+        let pages = FakeTopicPages { target in Self.page(target.page, heights: heights, answerForm: answerForm, maxPage: maxPage) }
         let forums = ForumListModel(dataSource: data)
         let root = RootModel(
             forums: forums,

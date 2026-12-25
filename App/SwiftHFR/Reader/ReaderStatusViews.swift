@@ -39,45 +39,42 @@ struct ReaderStateOverlay: View {
     }
 }
 
-/// A screen whose message menus confirm their actions with a short text: the reader and the filtered posts (LOT-159).
+/// The reader's short messages, the filtered posts included (LOT-159, #2031): legacy's one toast at the top (`showSuccessToast`,
+/// `MessagesView.swift:5162-5176, 5782-5788` @ 87fe0d1c, #2051), where the newest message replaces the one before.
 /// The model owns the timer (`menuFeedbackTimer`), so a covered or rebuilt view cannot leave the text up or cut it short (#1541).
-@MainActor
-protocol MenuFeedbackShowing: AnyObject {
-    /// The confirmation on screen (nil text when none) and the count that tells a repeated text apart.
-    var menuFeedbackState: MenuFeedbackState { get set }
-    /// Clears the confirmation after `MenuFeedbackState.delay`, never under VoiceOver.
-    var menuFeedbackTimer: ConfirmationAutoDismiss { get }
-}
+extension TopicReaderModel {
+    /// The toast on screen: a confirmed write, or the result of the last action.
+    var toast: ResultToastState? {
+        replyConfirmation.map { ResultToastState(text: $0, isSuccess: true) } ?? menuFeedbackState.toast
+    }
 
-extension MenuFeedbackShowing {
-    /// The confirmation on screen, nil when none.
+    /// Hides it: a tap, or VoiceOver's « Fermer ».
+    func dismissToast() {
+        clearReplyConfirmation()
+        clearMenuFeedback(serial: menuFeedbackSerial)
+    }
+
+    /// The result of the last action, nil when none shows.
     var menuFeedback: String? { menuFeedbackState.text }
     /// Bumped by each confirmation, so a repeated text is shown and announced again.
     var menuFeedbackSerial: Int { menuFeedbackState.serial }
 
-    /// Shows `text` as the confirmation of the last action and arms its timer.
-    func showMenuFeedback(_ text: String) {
-        menuFeedbackState.show(text)
+    /// Shows `text` as the result of the last action, ✓ or ⚠ by legacy's words (`ResultToastState.init(sentence:)`).
+    func showMenuFeedback(_ text: String) { showToast(ResultToastState(sentence: text)) }
+
+    /// Shows `text` with the ⚠: a failure legacy has no sentence for.
+    func showFailure(_ text: String) { showToast(ResultToastState(text: text, isSuccess: false)) }
+
+    /// Shows `toast` in the place of the one on screen and arms its timer.
+    func showToast(_ toast: ResultToastState) {
+        clearReplyConfirmation()
+        menuFeedbackState.show(toast)
         let serial = menuFeedbackState.serial
-        menuFeedbackTimer.arm(delay: MenuFeedbackState.delay) { [weak self] in self?.clearMenuFeedback(serial: serial) }
+        menuFeedbackTimer.arm(delay: ResultToastState.delay) { [weak self] in self?.clearMenuFeedback(serial: serial) }
     }
 
     /// Hides the confirmation `serial` stands for; a newer confirmation (same text, later serial) stays on screen.
     func clearMenuFeedback(serial: Int) {
         if menuFeedbackState.clear(serial: serial) { menuFeedbackTimer.cancel() }
-    }
-}
-
-extension TopicReaderModel: MenuFeedbackShowing {}
-
-/// The confirmation of the last message-menu action; under VoiceOver it stays until a tap or « Fermer ».
-struct ReaderMenuFeedbackBanner: View {
-    let model: any MenuFeedbackShowing
-
-    var body: some View {
-        if let feedback = model.menuFeedback {
-            ToastCapsule(text: feedback) { model.clearMenuFeedback(serial: model.menuFeedbackSerial) }
-                .padding(.bottom, 8)
-        }
     }
 }

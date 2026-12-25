@@ -18,9 +18,10 @@ struct GalleryImage: Equatable, Sendable, Identifiable {
 
 /// Which image of a document the viewer may show, from the list the page reported (LOT-109).
 enum ImageGallery {
-    /// The full-size address of `url` (#1035): the host table's rewrite of a thumbnail or medium rendition, `url` itself for a host
+    /// The full-size address of `url` (#1035): the host table's rewrite of a thumbnail, `url` itself for a host
     /// without a rule. The consent the user gave covers the picture's own host: a rewrite that changes the host or the origin is
-    /// ignored. The one place that decides it, for the viewer, the long-press menu and the page's own images.
+    /// ignored. The one place that decides it, for the viewer and the long-press menu; the page
+    /// shows every picture as posted (#2052).
     static func fullSize(of url: URL, hosts: ImageHostTable = .standard) -> URL {
         let full = hosts.fullSizeURL(for: url)
         let sameHost = full.host()?.lowercased() == url.host()?.lowercased()
@@ -45,31 +46,8 @@ enum ImageGallery {
         case .thirdParty where !(autoLoadsThirdParty || consented.contains(text)): return nil
         case .forum, .thirdParty: break
         }
-        var usable = fullSize(of: url, hosts: hosts)
-        // The link around the tapped picture, when it is an image the policy lets the viewer fetch (#912).
-        if let linked,
-           let target = linkedFull(of: url, linked: linked, consented: consented, autoLoadsThirdParty: autoLoadsThirdParty, hosts: hosts) {
-            usable = target
-        }
-        return GalleryImage(shown: url, full: usable, allowsThirdParty: origin == .thirdParty || autoLoadsThirdParty)
-    }
-
-    /// The full-size address of the image that the link around a picture points to (#912), or nil when the viewer must not
-    /// fetch it: a blocked address, or a third-party address the user has not allowed. Consent is per address (`consented`
-    /// holds the pictures' own addresses), so a third-party link is fetched only when its own address is consented or the
-    /// "load third-party images" setting is on, whatever host the picture is on. The one exception is the picture's own full size
-    /// (the viewer fetches it for `shown` anyway). The host table's rewrite applies.
-    static func linkedFull(
-        of shown: URL, linked: URL, consented: Set<String> = [], autoLoadsThirdParty: Bool, hosts: ImageHostTable = .standard
-    ) -> URL? {
-        let candidate = hosts.fullSizeURL(for: linked)
-        switch ImagePolicy.classify(candidate) {
-        case .blocked: return nil
-        case .forum: return candidate
-        case .thirdParty:
-            let own = candidate == fullSize(of: shown, hosts: hosts)
-            let consent = consented.contains(linked.absoluteString) || consented.contains(candidate.absoluteString)
-            return autoLoadsThirdParty || own || consent ? candidate : nil
-        }
+        // The link of a small thumbnail, already matched with it (`ReaderPictureTap`): same host, same consent.
+        let full = fullSize(of: linked ?? url, hosts: hosts)
+        return GalleryImage(shown: url, full: full, allowsThirdParty: origin == .thirdParty || autoLoadsThirdParty)
     }
 }

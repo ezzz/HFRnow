@@ -36,7 +36,11 @@ final class MessageWriteModel {
     init(reader: TopicReaderModel, services: ComposerServices) {
         self.reader = reader
         self.services = services
+        reader.composerProbes[.edit] = { [weak self] in self?.isUnderWay ?? false }
     }
+
+    /// An edit or a delete is being prepared, written, sent, or has a failure to read.
+    private var isUnderWay: Bool { editor != nil || progress != nil || failure != nil }
 
     /// The target of `context`, read from the reader's page; nil unless the page and the edit link agree.
     private func target(of context: MessageMenuContext) -> EditTarget? {
@@ -66,7 +70,7 @@ final class MessageWriteModel {
     func openEditor(_ target: EditTarget) async {
         guard progress == nil, editor == nil, let reader, reader.composerSlotIsFree else { return }
         reader.isLoadingQuote = true
-        progress = "Chargement de l’édition…"
+        progress = ComposerLoading.edit.label
         defer {
             progress = nil
             reader.isLoadingQuote = false
@@ -74,7 +78,7 @@ final class MessageWriteModel {
         do throws(PostingError) {
             let prefill = try await services.poster.editPrefill(target)
             guard !reader.suspendsPageInteractions, reader.pendingReply == nil else {
-                reader.showMenuFeedback(Self.editDropped)
+                reader.showFailure(Self.editDropped)
                 return
             }
             editor = ReplyComposerModel(editing: target, prefill: prefill, services: services)
@@ -86,14 +90,17 @@ final class MessageWriteModel {
     /// Said when a composer opened while the edit form loaded (#1190).
     static let editDropped = "Edition abandonnée : un autre message est en cours d’écriture."
 
-    /// The composer closed: HFR's sentence and the message after a confirmed edit, the message alone after an unconfirmed one,
-    /// so the user sees what the forum holds. Closing with or without the draft changes nothing.
+    /// The composer is closing for `reason`: told before it goes, so what waits for it (#2031) knows how it ended.
+    func editorIsClosing(_ reason: ReplyComposerModel.CloseReason) {
+        reader?.writeOutcome = ReaderWriteOutcome(closing: reason)
+    }
+
+    /// The composer closed: legacy's « Hooray » and the page at the message after a confirmed edit (`reloadAfterEditedMessage`,
+    /// `MessagesView.swift:5101-5118` @ 87fe0d1c). Any other close changes nothing.
     func editorDidClose(_ reason: ReplyComposerModel.CloseReason, post: Int) async {
         switch reason {
-        case .sent(let result):
-            reader?.showConfirmation(result.message)
-            await reader?.reloadPage(at: post)
-        case .checkTopic:
+        case .sent:
+            reader?.showConfirmation(ReplyComposerModel.sentToast)
             await reader?.reloadPage(at: post)
         case .keptDraft, .discardedDraft, .closedWithoutSaving:
             break
@@ -111,15 +118,22 @@ final class MessageWriteModel {
     func confirmDelete(_ target: EditTarget) async {
         pendingDelete = nil
         guard progress == nil else { return }
-        progress = "Suppression du message…"
+        progress = "Suppression..." // `MessagesView.swift:5380` @ 87fe0d1c
+        reader?.writeOutcome = nil
         defer { progress = nil }
         do throws(PostingError) {
             let result = try await services.poster.delete(target)
-            reader?.showConfirmation(result.message)
+            let served = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sentence = served.isEmpty ? "Message supprimé" : served // `MessagesView.swift:4616-4618` @ 87fe0d1c
+            reader?.writeOutcome = .confirmed(sentence)
+            reader?.showConfirmation(sentence)
             await reader?.reloadPage(at: nil)
         } catch {
             failure = Failure(title: "Suppression impossible", message: ComposerMessages.deletion(error))
-            if case .unconfirmed = error { await reader?.reloadPage(at: nil) }
+            if case .unconfirmed = error {
+                reader?.writeOutcome = .toCheck
+                await reader?.reloadPage(at: nil)
+            }
         }
     }
 }

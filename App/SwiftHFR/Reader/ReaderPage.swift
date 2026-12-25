@@ -28,15 +28,18 @@ struct ReaderPage: Equatable, Sendable {
     /// not one it handles (a poll that cannot be read never fails the page). Holds the voting form's hidden fields, token
     /// included: only `PollVoteFlow` reads them.
     var poll: Poll?
-    /// The private conversation's `nonlu.php` link (LOT-058, `https` on the forum, the page's own header link, never a member's);
-    /// nil on a topic page. A state-changing GET: only `TopicFlagActions.markUnread` follows it.
-    var markUnreadURL: URL?
     /// HFR served the page to a logged-in member: the in-topic search form's `hash_check` is non-empty (`R21`, `R122a`), empty
     /// on an anonymous page (`R20`, `R31`), an expired session's included. Only the flag is kept, never the token (#1650).
     var servedLoggedIn = false
     /// The last page HFR's pager prints (LOT-033), nil when unknown. `maxPage` is never under `currentPage`, which comes from the URL
     /// alone and can be past the end, so a page asked for past the end is told from a new one by this value (#1700).
     var pagerMaxPage: Int?
+
+    /// Where message `post` is: the page's own message, or the previous page's last one repeated at the top, whose menus work like the
+    /// others' (#2052). Nil when the page does not hold it.
+    func index(of post: Int) -> Int? {
+        messages.firstIndex { !$0.isContinuation && $0.numreponse == post } ?? messages.firstIndex { $0.numreponse == post }
+    }
 }
 
 /// One message of a `ReaderPage`.
@@ -63,6 +66,9 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     var quotes: [MessageQuote] = []
     /// The action links of the message's toolbar (LOT-031); nothing offered when HFR gave none (logged out).
     var actions = MessageActions()
+    /// Where the page of a filtered post was served (#2031): its rewritten quote link is checked against it. Nil on a page of the
+    /// topic, whose own `pageURL` says it.
+    var servedAt: URL?
     /// The `quote_only=1` link of "Message cité N fois" as HFR wrote it (#1039): what a tap on the count bubble opens.
     var quotedByURL: URL?
     /// Set on a filtered post only (#1701): drawn above its text.

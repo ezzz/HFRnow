@@ -12,7 +12,7 @@ struct SmileyThumbnailView: UIViewRepresentable {
     var contentMode: UIView.ContentMode = .center
     /// Set once an image is shown; stays false while loading or when it cannot be had.
     var hasImage: Binding<Bool> = .constant(true)
-    /// Where the image comes from: smileys (forum host, intrinsic size) or the GIF panel (Giphy's CDN after notice N1, fills its frame).
+    /// Where the image comes from: smileys (forum host, intrinsic size) or the GIF panel (Giphy's CDN, fills its frame).
     var source = Source.smiley
     /// The loaders the cells share; the app's (`live`) unless a test injects its own (#1256).
     var loaders = SmileyThumbnailLoaders.live

@@ -29,7 +29,7 @@ struct SmileyImageLoader: Sendable {
     private static let shared = Cache()
 
     let fetcher: ReaderImageFetcher
-    /// Whether a third-party host may be contacted: only the GIF panel sets it (LOT-155), after the member accepted notice N1
+    /// Whether a third-party host may be contacted: only the GIF panel sets it (LOT-155)
     /// and only for Giphy's CDN (`GifMediaPolicy`); smileys stay on the forum image host.
     let allowsThirdParty: Bool
     /// Asked about the URL and each redirect hop when set (the GIF panel: Giphy's CDN only).

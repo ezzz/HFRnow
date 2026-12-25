@@ -1,5 +1,7 @@
 # LOT-100 — Poll creation (M4)
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** « Annuler » and the swipe-down close the poll sheet at once.
+
 - **Module:** App (engine additions in `HFRClient` if the posting flow needs them)
 - **Difficulty / model:** medium (Sonnet → Opus)
 - **Issue:** [#191](https://github.com/ezzz/HFRnow/issues/191) · **Milestone:** M4, backport of legacy evolution (operator, 2026-11-09, [#655](https://github.com/ezzz/HFRnow/issues/655))

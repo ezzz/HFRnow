@@ -67,6 +67,29 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
         #expect(seen[7] == 1, "the cross is not centred in its box")
     }
 
+    /// #2052: the date and the empty part of the header open the message's menu too (`touchHeaderMessage(this,'message')`,
+    /// `templatev2.htm:6-8` @ 87fe0d1c); the pseudo, which keeps the width of its text, does not.
+    @Test func aTapOnTheDateOrTheEmptyPartOfTheHeaderOpensTheMenu() async throws {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        var opened: [MessageMenuSource] = []
+        controller.events.menu = { post, source, anchor, _ in
+            if post == 1, let anchor, anchor.width > 0 { opened.append(source) }
+        }
+        controller.show(document(token: 6, withMenu: true))
+        #expect(await until { recorder.ready == [6] })
+        _ = try await evaluate("document.querySelector('.author').click(); return true;", in: controller)
+        _ = try await evaluate("document.querySelector('.date').click(); return true;", in: controller)
+        #expect(await until { opened == [.message] })
+        let empty = """
+            const author = document.querySelector('.author').getBoundingClientRect();
+            const target = document.elementFromPoint(author.right + 12, author.top + author.height / 2);
+            target.click();
+            return target.closest('.author') === null;
+            """
+        #expect(try await evaluate(empty, in: controller) as? Bool == true)
+        #expect(await until { opened == [.message, .message] })
+    }
+
     /// The smallest reader text size (70 %): the avatar is at its smallest, the button's margin box must still be under it.
     @Test func theHeaderKeepsItsHeightAtTheSmallestTextSize() async {
         let without = await measure(withMenu: false, token: 4, scale: 0.7)

@@ -25,6 +25,7 @@ let readerHostileContent = """
 /// What the controller reported to the screen, and the window hosting its web view.
 final class ReaderWebRecorder {
     var ready: [Int] = []
+    var loaded: [Int] = []
     var failed: [Int] = []
     var links: [URL] = []
     /// Image viewer openings as (images, selected index).
@@ -48,9 +49,12 @@ extension ReaderWebTesting {
         let controller = ReaderWebController(
             imageFetcher: ReaderImageFetcher(transport: transport), autoLoadsThirdPartyImages: { autoLoad }
         )
+        // The bound on a page that never says ready (#2030) would show one early on a slow simulator: its own tests drive it.
+        controller.loadGuardClock = { _ in try await Task.sleep(for: .seconds(3_600)) }
         let recorder = ReaderWebRecorder()
         controller.events = ReaderWebController.Events(
-            ready: { recorder.ready.append($0) }, failed: { recorder.failed.append($0) }, link: { recorder.links.append($0) },
+            ready: { recorder.ready.append($0) }, loaded: { recorder.loaded.append($0) }, failed: { recorder.failed.append($0) },
+            link: { recorder.links.append($0) },
             image: { image, _ in recorder.viewers.append(image) },
             smiley: { smiley, _ in recorder.smileys.append(smiley) },
             notice: { recorder.notices.append($0) }

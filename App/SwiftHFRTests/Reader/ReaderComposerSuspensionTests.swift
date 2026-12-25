@@ -17,7 +17,7 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
             target: ReaderTarget(source: .topic(readerTopic), page: 1), title: "Sujet", source: pages
         )
         model.quoting = quoter
-        model.install(MessageActionRegistry(model.quoteHandlers(confirm: { _ in })))
+        model.install(MessageActionRegistry(model.quoteHandlers(announce: { _ in })))
         await model.onAppear()
         return model
     }
@@ -82,32 +82,21 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
         #expect(model.presentedMenu != nil)
     }
 
-    /// The top bar's "Sondage" and the overflow's "Marquer comme non lu" (Fable round 2, #749): neither is offered nor acts under
-    /// an open composer, and both come back once it closes.
-    @Test func underAnOpenComposerNeitherThePollNorMarkUnreadIsOffered() async {
-        let link = url("https://forum.hardware.fr/user/nonlu.php?config=hfr.inc&cat=prive&post=3207033&page=1")
+    /// The top bar's "Sondage" (Fable round 2, #749) is not offered and does not act under an open composer, and comes back once it closes.
+    @Test func underAnOpenComposerThePollIsNotOffered() async {
         let pages = FakeTopicPages { target in
             var page = readerPage(page: target.page)
             page.poll = Poll(question: "Q ?", kind: .results([PollResult(id: 1, label: "Oui", percentage: 100, voteCount: 1)]))
-            page.markUnreadURL = link
             return page
         }
         let model = await reader(pages)
-        let writer = FakeFlagWriter()
         #expect(model.offersPoll)
-        #expect(model.offersMarkUnread)
         model.composer(.reply, isOpen: true)
         #expect(!model.offersPoll)
-        #expect(!model.offersMarkUnread)
         #expect(model.pollModel(voter: nil, account: "user1") == nil)
-        await model.markUnread(with: TopicFlagActions(writer: writer), host: nil)
-        #expect(writer.markedUnread.isEmpty, "no W18 write under the composer")
-        #expect(model.markUnreadState == .idle)
         model.composer(.reply, isOpen: false)
         #expect(model.offersPoll)
         #expect(model.pollModel(voter: nil, account: "user1") != nil)
-        await model.markUnread(with: TopicFlagActions(writer: writer), host: nil)
-        #expect(writer.markedUnread == [link])
     }
 
     @Test func theWebViewDropsTheTapsButKeepsTheReadingPosition() {
@@ -134,7 +123,7 @@ struct ReaderComposerSuspensionTests: ReaderWebTesting {
         #expect(recorder.links.isEmpty)
         #expect(positions == [7], "scrolling still records the reading position")
         #expect(controller.linkMenuEntries(for: url("https://example.com/page")).isEmpty)
-        #expect(controller.linkMenuConfiguration(for: url("https://example.com/page")) != nil, "ours, never WebKit's")
+        #expect(controller.linkMenuConfiguration(for: url("https://example.com/page")) != nil, "a menu without entries")
         controller.show(shown)
         controller.ignoresPageTaps = false
         _ = controller.handle(.menu(post: 7, source: .message, anchor: nil), in: shown)

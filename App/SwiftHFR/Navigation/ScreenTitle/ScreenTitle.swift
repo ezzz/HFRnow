@@ -3,8 +3,8 @@ import SwiftUI
 // New in SwiftHFR (#977, #978, #865, #1693; operator 2026-12-07): the main screens open with a large title and, once it has scrolled
 // away, show a plain standard title in the bar (HIG: a large title « transitions to a standard title »): no glass, no tap. A pushed
 // category list shows its name with legacy's « Page x / y » line under it. Legacy builds that two-line title in
-// `MainWindow.swift` (`navigationSubtitleText` 412-418, the `.principal` item 819-834) @ 87fe0d1c; its `.caption2` sizes become the
-// system's `.headline` title and a `.caption` line. Differences: the line also reads « y+ » while HFR's pager gives a lower bound
+// `MainWindow.swift` (`navigationSubtitleText` 412-418, the `.principal` item 819-834) @ 87fe0d1c, both lines in `.caption2`, the
+// title in bold, as the reader's (#2051). Differences: the line also reads « y+ » while HFR's pager gives a lower bound
 // (GAP-024, #980).
 /// How a screen shows its title.
 enum ScreenTitleStyle: Equatable, Sendable {
@@ -20,6 +20,9 @@ enum ScreenTitleStyle: Equatable, Sendable {
         case .largeThenInline: !headerVisible
         }
     }
+
+    /// A category list's title is legacy's small bold one (`MainWindow.swift:819-833` @ 87fe0d1c, #2051).
+    var isSmall: Bool { self == .inline }
 
     /// What the top bar's centre slot holds. The slot is never left empty (#1012). Hypothesis, to confirm on the device (#893): the
     /// `toolbar(removing: .title)` of the first version took the slot with it, so no title appeared at all.
@@ -162,30 +165,34 @@ private struct BarTitleSlot: View {
     var body: some View {
         // An `.inline` screen has no large title: nil reads as "gone".
         let presentation = style.presentation(headerVisible: visibility?.isHeaderVisible ?? false)
-        BarTitle(title: title, subtitle: subtitle)
+        BarTitle(title: title, subtitle: subtitle, isSmall: style.isSmall)
             .opacity(presentation == .shown ? 1 : 0)
             .accessibilityHidden(presentation == .reserved)
     }
 }
 
-/// The title in the bar: plain text in the system's title style, one line cut with « … », and under it the page line of a paged list.
+/// The title in the bar: plain text, one line cut with « … », and under it the page line of a paged list.
 /// Not a control: no glass, no gesture; VoiceOver reads a header (the reader's title is not tappable either, as legacy's, #1954).
 struct BarTitle: View {
     let title: String
     var subtitle: String?
+    /// The title in legacy's small bold type; the system's title style otherwise.
+    var isSmall = false
     /// The stack depth of a reader a followed link pushed (`ReaderStackDepthCapsule`, from 1); 0 draws no capsule.
     var depth = 0
+    /// The reader's loading spinner (#2030).
+    var spinner = TitleSpinner.none
 
     /// VoiceOver traits of the title: a header, never a button (#1693).
     static let traits: AccessibilityTraits = .isHeader
 
     var body: some View {
         VStack(spacing: 2) {
-            ReaderTitleWithDepth(depth: depth, title: title)
+            ReaderTitleWithDepth(depth: depth, title: title, isSmall: isSmall, spinner: spinner)
             if let subtitle {
                 Text(subtitle)
-                    .scaledFont(.caption)
-                    .foregroundStyle(.secondary)
+                    .scaledFont(.caption2)
+                    .foregroundStyle(.primary.opacity(0.72))
                     .lineLimit(1)
             }
         }

@@ -126,15 +126,15 @@ struct ReaderPresenceWebTests: ReaderWebTesting {
         return ReaderDocument(token: 1, html: TopicHTMLBuilder.document(for: page, token: 1), anchor: nil, keepsScrollPosition: false)
     }
 
-    /// The page's picture is loaded and nothing is a link.
+    /// The page's picture is loaded, not its placeholder.
     private let loaded = """
         const images = Array.from(document.querySelectorAll("img"));
         return images.length === 1 && images.every((img) => img.complete && img.naturalWidth > 0)
-            && document.querySelector(".image-link") === null;
+            && images[0].getAttribute("src").startsWith("hfrreader://image/");
         """
 
     /// #1187: images still loading when a shown page is stopped (a tab switch) are cut; when the reader comes back they load,
-    /// instead of staying blank or turning into links until « Actualiser ». The page is not loaded again: it keeps its place.
+    /// instead of staying blank or turning into placeholders until « Actualiser ». The page is not loaded again: it keeps its place.
     @Test func aShownPageStoppedWithImagesInFlightShowsThemWhenItComesBack() async throws {
         let gate = ReaderGate()
         let calls = ReaderCallCounter()
@@ -154,17 +154,17 @@ struct ReaderPresenceWebTests: ReaderWebTesting {
         await gate.open()
         #expect(
             await until(async: { (try? await self.evaluate(self.loaded, in: controller)) as? Bool == true }),
-            "the cut image is still blank or a link"
+            "the cut image is still blank or a placeholder"
         )
         #expect(recorder.ready == [1], "the page was loaded again")
     }
 
-    /// The other way WebKit may end a cut load: the picture failed into a link. Asked again, it is put back where it was and
+    /// The other way WebKit may end a cut load: the picture failed into its placeholder. Asked again, it is put back where it was and
     /// fetched again.
-    @Test func aCutPictureThatFailedIntoALinkIsPutBackAndFetchedAgain() async throws {
+    @Test func aCutPictureThatFailedIsPutBackAndFetchedAgain() async throws {
         let calls = ReaderCallCounter()
         let transport = MockTransport { request in
-            // The first answer fails, so the page turns the picture into a link; the next one serves it.
+            // The first answer fails, so the page shows the placeholder; the next one serves it.
             if calls.next() == 1 { return HTTPResponse(statusCode: 404, url: request.url) }
             return HTTPResponse(statusCode: 200, headers: ["Content-Type": "image/png"], url: request.url, body: readerTestPixel)
         }
@@ -172,9 +172,10 @@ struct ReaderPresenceWebTests: ReaderWebTesting {
         controller.show(pictureDocument())
         #expect(await until { recorder.ready == [1] })
         let failed = """
-            return document.querySelector("img") === null && document.querySelector(".image-link") !== null;
+            const img = document.querySelector("img");
+            return img !== null && img.getAttribute("src") === "hfrreader://resource/photoDefaultfailmini.png";
             """
-        #expect(await until(async: { (try? await self.evaluate(failed, in: controller)) as? Bool == true }), "no link")
+        #expect(await until(async: { (try? await self.evaluate(failed, in: controller)) as? Bool == true }), "no placeholder")
         let before = await transport.requests.count
         let retried = try await evaluate("return window.hfrReader.retryImages([\"\(Self.picture)\"]);", in: controller)
         #expect(retried as? Bool == true)

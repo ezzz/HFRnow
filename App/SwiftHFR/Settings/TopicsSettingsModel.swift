@@ -56,23 +56,6 @@ extension ReplyButtonBehavior {
         case .hidden: "Pas d’icône"
         }
     }
-
-    /// Whether this is the choice a fresh install gets (« Réponse rapide », legacy's): marked in the info bubble.
-    var isDefault: Bool { self == SettingKey.replyButtonBehavior.defaultValue }
-
-    /// One sentence for the info bubble of the « Bouton + » row (#1062, operator decision of 2026-11-17). It follows what the
-    /// code does: `quick` and `forum` open the same draft with the same quotes (LOT-086, GAP-083), but `forum` opens nothing when
-    /// the quotes cannot be read (#1722), and
-    /// `hidden` leaves the quote entries of the message menu.
-    var explanation: String {
-        switch self {
-        case .quick: "Icône « + » : ouvre votre brouillon du sujet, avec les citations sélectionnées ajoutées."
-        case .forum:
-            "Icône crayon : même réponse que « Réponse rapide » (votre brouillon du sujet, avec les citations sélectionnées), "
-                + "mais rien ne s’ouvre si les citations n’ont pas pu être récupérées."
-        case .hidden: "Pas de bouton de réponse : « Répondre » est dans le menu « … » du sujet, « Citer » dans le menu d’un message."
-        }
-    }
 }
 
 extension ThemeStyle {

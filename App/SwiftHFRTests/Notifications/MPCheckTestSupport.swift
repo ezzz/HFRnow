@@ -1,5 +1,4 @@
 import Foundation
-import HFRClient
 import HFRModels
 @testable import SwiftHFR
 
@@ -24,16 +23,15 @@ final class FakeMPCheckForum: MPCheckForum, @unchecked Sendable {
 
 /// Records what the check shows.
 actor FakeMPDelivery: MPNotificationDelivering {
-    private(set) var delivered: [MPNotificationContent] = []
+    /// How many times « Vous avez un nouveau message privé » was shown.
+    private(set) var announcements = 0
     private(set) var badges: [Int] = []
-    private(set) var withdrawn: [String] = []
     /// What `setBadge` answers: false while iOS would not show the badge (no permission yet).
     private(set) var badgeAllowed: Bool
 
     init(badgeAllowed: Bool = true) { self.badgeAllowed = badgeAllowed }
 
-    func deliver(_ content: MPNotificationContent) { delivered.append(content) }
-    func withdraw(_ identifier: String) { withdrawn.append(identifier) }
+    func announceNewMessage() { announcements += 1 }
     func setBadge(_ count: Int) -> Bool {
         badges.append(count)
         return badgeAllowed

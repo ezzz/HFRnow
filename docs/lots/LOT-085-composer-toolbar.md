@@ -1,5 +1,9 @@
 # LOT-085 — Composer formatting toolbar and insertion engine
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** The clipboard question is legacy's alert: « Non » / « Oui » for a
+> link on a selection, « Sans le presse-papiers » / « Insérer » for a text; the first button inserts the plain tags. No « Annuler »
+> and no `[url=XXX]` choice.
+
 - **Module:** App (`App/SwiftHFR/Composer/`)
 - **Difficulty / model:** medium (Sonnet 5.5 → Opus)
 - **Issue:** [#177](https://github.com/ezzz/HFRnow/issues/177) · **Depends on:** LOT-084 (#176)
@@ -35,7 +39,7 @@ Absorbs feedback 'BBCode toolbar' (p. 505), 'link paste helper' (p. 497) and cur
 
 - Ranges are clamped in the engine (legacy: in the view). The caret is set from the engine's result after every edit
   (`cursorRevision`) through `TextEditor(text:selection:)`: the editor never jumps to the end.
-- Buttons show SF Symbols for every tag (legacy: letters "G", "I", "S", "IMG", "CODE") and the colour label is "Couleur <nom>" (legacy adds the hex). Buttons are dimmed and disabled while the composer cannot edit. The caret goes to the end after the draft restore (legacy on appear). GAP-084's quote splitting now points here (engine only).
+- Buttons show legacy's letters and symbols since #2055 (`BBCodeTag.glyph`), named for VoiceOver by `BBCodeTag.label`; the colour label is "Couleur <nom>" (legacy adds the hex). Buttons are dimmed and disabled while the composer cannot edit. The caret goes to the end after the draft restore (legacy on appear). GAP-084's quote splitting now points here (engine only).
 - Toolbar is a bar under the editor, above the keyboard, not the legacy floating capsule: layout only, no behaviour change.
 - `insert` (smiley codes) is in the engine and model, not wired to a button here.
 

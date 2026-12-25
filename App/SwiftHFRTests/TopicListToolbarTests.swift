@@ -54,9 +54,9 @@ struct TopicListToolbarTests {
         return found
     }
 
-    /// A category list: the account button (leading) tells the bar is installed; « Actualiser » is the only trailing item (no account
-    /// to post a topic).
-    @Test func aCategoryListHasOnlyTheRefreshButtonInItsBar() async throws {
+    /// A category list: the account button (leading) tells the bar is installed; « + » (greyed: no account to
+    /// post a topic, `MainWindow.swift:836-842` @ 87fe0d1c, #2036) and « Actualiser » trail.
+    @Test func aCategoryListHasTheNewTopicAndTheRefreshButtonsInItsBar() async throws {
         let navigation = NavigationModel(dataSource: FakeDataSource())
         let model = navigation.topicList(for: .forum(.forum(13), title: "Matériel"))
         let view = NavigationStack {
@@ -67,7 +67,7 @@ struct TopicListToolbarTests {
         let found = try await bar(of: view, ready: { $0.leading > 0 })
         print("TopicListToolbarTests category: \(found.diagnostics)")
         #expect(found.leading > 0, "the bar was never installed: \(found.diagnostics)")
-        #expect(found.trailing == 1, "« Actualiser » alone trails on a category list without an account to post: \(found.diagnostics)")
+        #expect(found.trailing == 2, "« + » and « Actualiser » trail on a category list, account or not: \(found.diagnostics)")
     }
 
     /// Favoris: the « show all categories » button (#1834) and « Actualiser » are the trailing items (positive control: the bar did

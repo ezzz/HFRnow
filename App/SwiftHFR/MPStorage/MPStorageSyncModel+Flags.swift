@@ -6,7 +6,7 @@ import HFRModels
 // moves in the device copy and goes with one sync when the conversation is left.
 extension MPStorageSyncModel {
     /// Moves `thread`'s flag to `reached` in the device copy (forward only, `MPStorageDocument.moveMPFlag`), nothing sent. Only
-    /// for a group conversation (legacy, `MessagesView.swift:3586`), while `on` (#1727). A copy that cannot take it loses the
+    /// for a group conversation (legacy, `MessagesView.swift:3586`), while the storage is on (#1727). A copy that cannot take it loses the
     /// flag, never the reading.
     func moveFlag(of thread: PrivateMessageThread, to reached: MPReachedMessage) async {
         guard thread.isGroup, let topic = thread.summary.topicID?.topic else { return }

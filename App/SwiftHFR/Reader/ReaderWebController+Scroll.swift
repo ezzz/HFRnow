@@ -16,6 +16,11 @@ extension ReaderWebController {
         }
     }
 
+    /// Lands on the end of the page and keeps it on screen while late images load (a document that `opensAtEnd`).
+    func scrollToEnd() {
+        run("return window.hfrReader.landOnEnd(from);", arguments: ["from": agreementTop])
+    }
+
     /// The scroll view's insets and top edge, set once when the controller is made.
     func configureScrollEdges() {
         // Insets come from the SwiftUI layout (`obscuredInsets`): UIKit's safe area does not see the reader's banners.
@@ -41,6 +46,15 @@ extension ReaderWebController {
     var readingTop: CGFloat {
         let top = ReaderScrollGeometry.readingTop(offsetY: webView.scrollView.contentOffset.y, obscuredTop: obscuredInsets.top)
         return ReaderScrollGeometry.layoutY(readingTop: top, zoomScale: webView.scrollView.zoomScale)
+    }
+
+    /// The end of the page is on screen or less than one screen below: where a sent reply lands (#2032).
+    var isNearPageEnd: Bool {
+        let scrollView = webView.scrollView
+        return ReaderScrollGeometry.isNearEnd(
+            contentHeight: scrollView.contentSize.height, offsetY: scrollView.contentOffset.y, viewHeight: scrollView.bounds.height,
+            obscuredTop: obscuredInsets.top, obscuredBottom: obscuredInsets.bottom
+        )
     }
 
     /// What the page must show before an app scroll runs (`afterAgreement` in `reader.js`, #995): the reading top now, or

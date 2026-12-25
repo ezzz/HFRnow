@@ -79,8 +79,8 @@ public struct LegacyImportReport: Sendable, Equatable {
     /// Legacy accounts or list entries left out because LOT-061/065 refuse them (empty or logged-out pseudo,
     /// `md_user` naming another pseudo).
     public var rejectedItems: Int
-    /// The legacy `mpstorage_active` switch, read once and kept in the import state, so every report gives it: LOT-130
-    /// turns it into each account's sync record (ADR 0013 §7: active → `on`, inactive → `unasked`).
+    /// The legacy `mpstorage_active` switch, read once and kept in the import state, so every report gives it. The app
+    /// reads the key itself, its one switch (`MPStorageSwitch`, ADR 0013 Amendment 12).
     public var mpStorageSwitch: LegacyMPStorageSwitch
 
     /// Creates a report.

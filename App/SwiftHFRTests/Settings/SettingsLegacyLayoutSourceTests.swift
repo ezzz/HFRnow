@@ -51,9 +51,27 @@ struct SettingsLegacyLayoutSourceTests {
     @Test func topicsHoldsLegacysRowsInItsOrder() throws {
         let topics = try Self.section("Sujets", in: try Self.source())
         try Self.expectInOrder([
-            "\"Style des messages\"", "\"Masquer les pseudos blacklistés\"", "\"Swipe changement de page\"", "ReplyButtonRow(",
+            "\"Style des messages\"", "\"Masquer les pseudos blacklistés\"", "\"Swipe changement de page\"", "Picker(\"Bouton +\"",
             "\"Liste noire\"", "\"Liste blanche\"", "Picker(\"Afficher les signatures\""
         ], in: topics, "« Sujets »")
+    }
+
+    /// #2056: no ⓘ and no explanation to unfold; « Désactivé : navigateur intégré » is written under its row
+    /// (`AppSettingsView.swift:402-409, 481-485, 516-520` @ 87fe0d1c).
+    @Test func noRowHasAnInfoButton() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "SwiftHFR/Settings")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        #expect(!files.isEmpty)
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(!text.contains("info.circle"), "\(file.lastPathComponent) draws an ⓘ")
+        }
+        let row = try String(contentsOf: folder.appending(path: "DefaultBrowserRow.swift"), encoding: .utf8)
+        #expect(row.contains("Text(\"Navigateur par défaut\")") && row.contains("Text(\"Désactivé : navigateur intégré\")"))
+        let filter = try Self.section("Filtrer les posts", in: try Self.source())
+        #expect(filter.contains("Picker(\"Minimum de citations\""))
     }
 
     /// The sections and rows legacy's Réglages does not have (#1903; scripts/parity_guard.json keeps their types out).

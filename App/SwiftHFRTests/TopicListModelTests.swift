@@ -178,7 +178,7 @@ struct TopicListNewTopicTests {
         #expect(list.newTopicTarget == nil)
     }
 
-    @Test func aConfirmedTopicReloadsPageOneAndShowsHFRsSentence() async {
+    @Test func aConfirmedTopicReloadsPageOne() async {
         let source = FakeDataSource()
         let list = model(listPage(path: "/hfr/Discussions/nouveau_sujet.htm", category: .forum(13)), source: source)
         await list.loadIfNeeded()
@@ -186,19 +186,6 @@ struct TopicListNewTopicTests {
         await list.newTopicDidClose(.sent(newTopicConfirmed))
         #expect(source.requests == ["topics:13:1", "topics:13:2", "topics:13:1"])
         #expect(list.currentPage == 1)
-        #expect(list.sentConfirmation == "Votre message a été posté avec succès !")
-        list.clearSentConfirmation()
-        #expect(list.sentConfirmation == nil)
-    }
-
-    @Test func anUnconfirmedTopicReloadsWithoutASentence() async {
-        let source = FakeDataSource()
-        let list = model(listPage(path: "/hfr/Discussions/nouveau_sujet.htm", category: .forum(13)), source: source)
-        await list.loadIfNeeded()
-        await list.goToNextPage()
-        await list.newTopicDidClose(.checkTopic)
-        #expect(source.requests == ["topics:13:1", "topics:13:2", "topics:13:1"])
-        #expect(list.sentConfirmation == nil)
     }
 
     @Test func closingWithOrWithoutTheDraftChangesNothing() async {
@@ -209,6 +196,5 @@ struct TopicListNewTopicTests {
             await list.newTopicDidClose(reason)
         }
         #expect(source.requests.count == 1)
-        #expect(list.sentConfirmation == nil)
     }
 }

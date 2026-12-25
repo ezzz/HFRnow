@@ -7,93 +7,37 @@ import Testing
 // swiftlint:disable:next force_unwrapping
 private func link(_ text: String) -> URL { URL(string: text)! }
 
-/// A picture inside a link (#912): the rules that read the link, the typed message, the controller and the page's tap.
+/// A tap on a posted picture, in a link or not, as legacy (#2052): always the viewer, on the picture itself (`LinkItem.m:172-181`) or, for
+/// a small thumbnail of `img3.super-h.fr`, on the same image its link names (`MessagesView.swift:1146-1220` @ 87fe0d1c).
 @MainActor
 struct ReaderPictureLinkTests: ReaderWebTesting {
     private let base = "https://forum-images.hardware.fr/images"
     private let small = "https://forum-images.hardware.fr/images/small.png"
+    private let thumb = "https://img3.super-h.fr/i/2025/snapshot_1.th.png"
 
-    @Test func aLinkToAnImageFileOrAKnownRehostOpensThatImage() {
-        let big = "https://forum-images.hardware.fr/images/big.png"
-        #expect(ReaderPictureTap.decide(shown: small, link: big, autoLoadsThirdParty: false) == .linkedImage(link(big)))
-        // The extension is read from the path, in any case, never from the query.
-        let upper = "https://forum-images.hardware.fr/images/Big.JPG?x=1"
-        #expect(ReaderPictureTap.decide(shown: small, link: upper, autoLoadsThirdParty: false) == .linkedImage(link(upper)))
-        #expect(ReaderPictureTap.decide(shown: small, link: "https://forum-images.hardware.fr/page.php?f=a.png", autoLoadsThirdParty: false)
-            == .link(link("https://forum-images.hardware.fr/page.php?f=a.png")))
-        // A rehost thumbnail linking to the host's own image path (img3 `/images/`, links equal to the picture in R298c/d).
-        let thumb = "https://reho.st/preview/self/abc"
-        let img3Thumb = "https://img3.super-h.fr/images/2025/03/26/snapshot_1.th.png"
-        let img3Full = "https://img3.super-h.fr/images/2025/03/26/snapshot_1.png"
-        #expect(ReaderPictureTap.decide(shown: img3Thumb, link: img3Full, consented: [img3Thumb], autoLoadsThirdParty: false)
-            == .linkedImage(link(img3Full)), "the picture's own full size is the one the viewer fetches anyway")
-        let other = img3Full.replacing("snapshot_1", with: "other")
-        #expect(ReaderPictureTap.decide(shown: img3Thumb, link: other, autoLoadsThirdParty: false) == .link(link(other)),
-                "another address needs its own consent")
-        // Rule (b), R28: an imgur `…l.png` thumbnail linked to the full `….png`, URLs as in the anonymized capture.
-        let imgurThumb = "https://i.imgur.com/dmD8vSul.png"
-        let imgurFull = "https://i.imgur.com/dmD8vSu.png"
-        #expect(ReaderPictureTap.decide(shown: imgurThumb, link: imgurFull, autoLoadsThirdParty: true) == .linkedImage(link(imgurFull)))
-        // The host alone is not an image: the rehost's home page is a page.
-        let home = "https://reho.st/"
-        #expect(ReaderPictureTap.decide(shown: thumb, link: home, autoLoadsThirdParty: false) == .link(link(home)))
+    @Test func onlyTheSameImageOfLegacysHostIsLinked() {
+        let full = "https://img3.super-h.fr/i/2025/snapshot_1.png"
+        #expect(ReaderPictureTap.linkedImage(shown: thumb, link: full) == link(full))
+        let upper = "https://IMG3.super-h.fr/I/2025/Snapshot_1.PNG"
+        #expect(ReaderPictureTap.linkedImage(shown: thumb, link: upper) == link(upper), "legacy compares in lower case")
+        for other in [
+            "https://img3.super-h.fr/i/2025/other.png", "https://img3.super-h.fr/image/gd99",
+            "https://img3.super-h.fr/i/2025/snapshot_1.jpg",
+            "https://example.com/i/2025/snapshot_1.png", "https://img3.super-h.fr/i/2025/snapshot_1.md.png", "javascript:alert(1)", ""
+        ] {
+            #expect(ReaderPictureTap.linkedImage(shown: thumb, link: other) == nil, "\(other)")
+        }
+        #expect(ReaderPictureTap.linkedImage(shown: small, link: small) == nil, "another host is never matched")
+        #expect(ReaderPictureTap.linkedImage(shown: thumb, link: nil) == nil)
     }
 
-    /// Captures R298a/b/e: an img3 thumbnail inside a link to the Chevereto viewer page, never to an image. Red before the fix:
-    /// the page was taken for an image, fetched, failed, and the viewer showed the thumbnail instead of the full size.
-    @Test func anImg3ThumbnailLinkedToItsViewerPageStaysTheViewerOnTheFullSize() {
+    /// Captures R298a/b/e: an img3 thumbnail inside a link to the Chevereto viewer page opens the viewer on the table's full size.
+    @Test func anImg3ThumbnailLinkedToItsPageOpensItsFullSize() {
         let shown = "https://img3.super-h.fr/images/d5e912eb1dcfe4523d4e0ffb8e5e20731b7e016e30e27be7ea040156.th.png"
-        let page = "https://img3.super-h.fr/image/gd99"
-        #expect(ReaderPictureTap.decide(shown: shown, link: page, autoLoadsThirdParty: false) == .viewer)
-        #expect(!ReaderPictureTap.isImage(link(page)))
-        // The viewer then opens the table's full size, as before #912.
+        #expect(ReaderPictureTap.linkedImage(shown: shown, link: "https://img3.super-h.fr/image/gd99") == nil)
         let image = ImageGallery.build(sources: [shown], selected: 0, consented: [shown], autoLoadsThirdParty: false)
         #expect(image?.full.absoluteString
             == "https://img3.super-h.fr/images/d5e912eb1dcfe4523d4e0ffb8e5e20731b7e016e30e27be7ea040156.png")
-    }
-
-    /// R122c: `reho.st/view/self/<hash>.png` around a `/preview/` thumbnail. No capture shows what `/view/` serves (#1280), so it
-    /// is a page link, whatever its extension; so is the host's home page.
-    @Test func aRehostViewLinkIsAPageUntilItsCaptureSaysOtherwise() {
-        let hash = "cb1f7efe6157caa50541f62a6d98ea6c19d087f6"
-        let view = "https://reho.st/view/self/\(hash).png"
-        #expect(ReaderPictureTap.decide(shown: "https://reho.st/preview/self/\(hash).png", link: view, autoLoadsThirdParty: false)
-            == .link(link(view)))
-        let bare = "https://reho.st/self/abc"
-        #expect(ReaderPictureTap.decide(shown: "https://reho.st/preview/self/abc", link: bare, autoLoadsThirdParty: false)
-            == .link(link(bare)))
-    }
-
-    @Test func aLinkToAnythingElseIsALink() {
-        #expect(ReaderPictureTap.decide(shown: small, link: "https://example.com/article", autoLoadsThirdParty: false)
-            == .link(link("https://example.com/article")))
-        let forumList = "https://forum.hardware.fr/forum2.php?config=hfr.inc"
-        #expect(ReaderPictureTap.decide(shown: small, link: forumList, autoLoadsThirdParty: true) == .link(link(forumList)))
-    }
-
-    @Test func noUsableLinkIsTodaysViewer() {
-        #expect(ReaderPictureTap.decide(shown: small, link: nil, autoLoadsThirdParty: false) == .viewer)
-        #expect(ReaderPictureTap.decide(shown: small, link: "hfrreader://page/1", autoLoadsThirdParty: false) == .viewer)
-        #expect(ReaderPictureTap.decide(shown: small, link: "javascript:alert(1)", autoLoadsThirdParty: false) == .viewer)
-        #expect(ReaderPictureTap.decide(shown: small, link: "", autoLoadsThirdParty: false) == .viewer)
-    }
-
-    @Test func anImageOnAnotherThirdPartyHostIsNotFetchedWithoutTheSetting() {
-        let shown = "https://i.imgur.com/a.jpg"
-        let other = "https://cdn.example.org/big.jpg"
-        // The user allowed `shown`'s host only: the other host's image is a link, opened as any other.
-        #expect(ReaderPictureTap.decide(shown: shown, link: other, autoLoadsThirdParty: false) == .link(link(other)))
-        #expect(ReaderPictureTap.decide(shown: shown, link: other, autoLoadsThirdParty: true) == .linkedImage(link(other)))
-        // Consent is per address: the same host's other address is not fetched unless it is consented too (strict, #912 review).
-        let sameHost = "https://i.imgur.com/big.jpg"
-        #expect(ReaderPictureTap.decide(shown: shown, link: sameHost, consented: [shown], autoLoadsThirdParty: false)
-            == .link(link(sameHost)))
-        #expect(ReaderPictureTap.decide(shown: shown, link: sameHost, consented: [shown, sameHost], autoLoadsThirdParty: false)
-            == .linkedImage(link(sameHost)))
-        #expect(ReaderPictureTap.decide(shown: shown, link: sameHost, autoLoadsThirdParty: true) == .linkedImage(link(sameHost)))
-        // A blocked address is never fetched, whatever the setting: it falls to the link route.
-        #expect(ReaderPictureTap.decide(shown: shown, link: "http://192.168.1.1/a.png", autoLoadsThirdParty: true)
-            == .link(link("http://192.168.1.1/a.png")))
     }
 
     @Test func theMessageCarriesTheLinkAndRejectsABadOne() throws {
@@ -110,43 +54,24 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         #expect(decoded(["link": long]) == .image(urls: ["a"], index: 0, link: nil))
     }
 
-    /// #1945: a page link around a picture opens as any tapped link (`events.link`), with no prompt, as legacy.
-    @Test func theControllerOpensTheLinkedImageOrThePageLink() {
-        let (controller, recorder) = makeController(transport: imageTransport())
-        var opened: [GalleryImage] = []
-        controller.events.image = { image, _ in opened.append(image) }
+    /// The picture's own consent covers its linked full size (same host); a picture never allowed opens nothing.
+    @Test func theControllerOpensTheViewerOnTheMatchedLinkOnlyWithTheConsentOfThePicture() {
+        let (controller, recorder) = makeController(transport: imageTransport(), autoLoad: true)
         let shown = document(token: 2)
-        let big = "https://forum-images.hardware.fr/images/big.png"
-
-        _ = controller.handle(.image(urls: [small], index: 0, link: big), in: shown)
-        #expect(opened.count == 1)
-        #expect(opened.first?.shown == link(small))
-        #expect(opened.first?.full == link(big))
-        #expect(recorder.links.isEmpty)
-
+        let full = "https://img3.super-h.fr/i/2025/snapshot_1.png"
+        _ = controller.handle(.image(urls: [thumb], index: 0, link: full), in: shown)
+        #expect(recorder.viewers.last?.shown == link(thumb) && recorder.viewers.last?.full == link(full))
         _ = controller.handle(.image(urls: [small], index: 0, link: "https://example.com/article"), in: shown)
-        #expect(opened.count == 1, "no viewer for a page")
-        #expect(recorder.links == [link("https://example.com/article")])
+        #expect(recorder.viewers.last?.full == link(small) && recorder.viewers.count == 2 && recorder.links.isEmpty)
 
-        _ = controller.handle(.image(urls: [small], index: 0), in: shown)
-        #expect(opened.count == 2)
-        #expect(opened.last?.full == link(small))
+        let (strict, strictRecorder) = makeController(transport: imageTransport())
+        _ = strict.handle(.image(urls: [thumb], index: 0, link: full), in: shown)
+        #expect(strictRecorder.viewers.isEmpty && strictRecorder.links.isEmpty)
     }
 
-    @Test func aLinkLongerThanTheBridgeKeepsOpensTodaysViewer() throws {
-        let (controller, recorder) = makeController(transport: imageTransport())
-        var opened = 0
-        controller.events.image = { _, _ in opened += 1 }
-        let long = "https://example.com/" + String(repeating: "a", count: ReaderBridgeMessage.maximumLinkLength)
-        let payload: [String: Any] = ["type": "image", "token": 2, "urls": [small] as [Any], "index": 0, "link": long]
-        let message = try #require(try? ReaderBridgeMessage.decode(payload).message)
-        _ = controller.handle(message, in: document(token: 2))
-        #expect(opened == 1, "a link dropped by the bridge is no link: today's viewer")
-        #expect(recorder.links.isEmpty, "and no page to open")
-    }
-
-    /// `reader.js` in a real web view: the tap sends the wrapping link, and the page never navigates by itself: the app opens it.
-    @Test func aTapOnAPictureInsideALinkSendsTheLink() async throws {
+    /// `reader.js` in a real web view: a tap on a picture opens the viewer on that picture, whatever the link around it, and the page
+    /// never navigates by itself.
+    @Test func aTapOnAPictureInsideALinkOpensThePicture() async throws {
         let content = """
             <p><a href="\(base)/big.png"><img class="hfrplusimg" src="\(small)" alt="a"></a></p>
             <p><a href="https://example.com/article"><img class="hfrplusimg" src="\(base)/b.png" alt="b"></a></p>
@@ -156,21 +81,12 @@ struct ReaderPictureLinkTests: ReaderWebTesting {
         controller.show(document(token: 1, content: content))
         #expect(await until { recorder.ready == [1] })
         #expect(await settled(controller))
-
-        let pictures = "document.querySelectorAll('img.hfrplusimg')"
-        _ = try await evaluate("\(pictures)[0].click(); return true;", in: controller)
-        #expect(await until { recorder.viewers.count == 1 })
-        #expect(recorder.viewers.first?.full.lastPathComponent == "big.png")
-
-        _ = try await evaluate("\(pictures)[1].click(); return true;", in: controller)
-        #expect(await until { recorder.links.count == 1 })
-        #expect(recorder.links == [link("https://example.com/article")])
-        #expect(recorder.viewers.count == 1, "a page link opens no viewer")
-
-        _ = try await evaluate("\(pictures)[2].click(); return true;", in: controller)
-        #expect(await until { recorder.viewers.count == 2 })
-        #expect(recorder.viewers.last?.full.lastPathComponent == "c.png")
-        #expect(recorder.links == [link("https://example.com/article")], "only the page link, opened by the app")
+        for (index, name) in ["small.png", "b.png", "c.png"].enumerated() {
+            _ = try await evaluate("document.querySelectorAll('img.hfrplusimg')[\(index)].click(); return true;", in: controller)
+            #expect(await until { recorder.viewers.count == index + 1 })
+            #expect(recorder.viewers.last?.full.lastPathComponent == name)
+        }
+        #expect(recorder.links.isEmpty)
         #expect(controller.webView.url == ReaderWebController.pageURL(token: 1), "the web view never navigated")
     }
 }

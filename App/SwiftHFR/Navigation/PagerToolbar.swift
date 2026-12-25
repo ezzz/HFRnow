@@ -17,15 +17,14 @@ struct PagerToolbar {
     let previous: Step
     let next: Step
     let last: Step?
-    /// "Page N", « n / m » with its page picker, or a spinner while a page loads.
+    /// « n / m » with its page picker, or a spinner while a page loads.
     let status: Status
-    /// Goes to the page chosen in the page picker (`Status.pageOf`, `.page(n)`); nil leaves « n / m » a plain label.
+    /// Goes to the page chosen in the page picker (`Status.pageOf`); nil leaves « n / m » a plain label.
     var jump: (@MainActor (PagerJump) -> Void)?
     /// A page is loading: « n / m » shows a spinner and keeps its place, so the row does not change shape on each move.
     var isLoading = false
 
     enum Status {
-        case page(Int)
         /// « n / m » between the arrows; a tap opens the page picker sheet when `jump` is set (legacy `onPagePicker`, #968, #980).
         case pageOf(Int, Int, isExact: Bool = true)
         case loading
@@ -45,7 +44,6 @@ struct PagerToolbar {
     @MainActor @ViewBuilder
     private var statusView: some View {
         switch status {
-        case .page(let number): Text("Page \(number)").monospacedDigit()
         case .pageOf(let number, let total, let isExact):
             PagerPageButton(current: number, total: total, isExact: isExact, isLoading: isLoading, onJump: jump)
         case .loading: ProgressView().accessibilityLabel("Chargement")

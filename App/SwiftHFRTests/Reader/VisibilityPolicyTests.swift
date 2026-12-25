@@ -39,14 +39,6 @@ struct VisibilityPolicyTests {
         #expect(policy.quote(by: nil) == .normal)
     }
 
-    @Test func withoutOwnHighlightsKeepsTheListsOnly() {
-        let other = policy.withoutOwnHighlights()
-        #expect(other.post(by: "moimême") == .normal)
-        #expect(other.quote(by: "moimême") == .normal)
-        #expect(other.post(by: "troll") == .blocked)
-        #expect(other.post(by: "ami") == .allowlisted)
-    }
-
     @Test func anEmptyOrBlankPseudoNeverMatches() {
         let blank = VisibilityPolicy(ownPseudo: " \u{200B} ", blocklist: ["", "  "], allowlist: [""])
         #expect(blank.isNeutral)
@@ -70,7 +62,6 @@ struct VisibilityPolicyTests {
         // A key that does not decode as UTF-8 (accents are pending capture, #140) is compared raw only.
         #expect(VisibilityPolicy(ownPseudo: "caf%E9").post(by: "café") == .normal)
         #expect(VisibilityPolicy(ownPseudo: "caf%E9").post(by: "caf%E9") == .own)
-        #expect(encoded.withoutOwnHighlights().post(by: "user two") == .normal)
     }
 
     // MARK: Quote markup
@@ -167,33 +158,37 @@ struct VisibilityPolicyTests {
 
     @Test func aBlockedMessageIsCollapsedButItsBodyAndMenuStayForRevealAndAlert() {
         let document = html([message("Troll", html: "<p>insulte</p>")], policy: policy, menus: true)
-        #expect(document.contains("<details class=\"blocked-post\"><summary class=\"blocked-summary\">"))
-        #expect(document.contains("<span class=\"blocked-author\">Troll</span>"))
-        #expect(document.contains("<span class=\"blocked-note\">Message masqué</span></summary>"))
-        // The body is inside the disclosure, with the message menu that offers "Alerter".
-        let body = document.components(separatedBy: "</summary>").last ?? ""
-        #expect(body.contains("<p>insulte</p>"))
-        #expect(body.contains("data-menu=\"message\""))
-        #expect(body.contains("</details>\n</article>"))
+        // Legacy's line (`LinkItem.m:281` @ 87fe0d1c, #2052): the grey avatar, the pseudo, ▼.
+        #expect(document.contains("<div class=\"blocked-line\"><span class=\"avatar avatar-default blocked-avatar\""
+            + " aria-hidden=\"true\"></span><span class=\"blocked-author\">Troll</span>"
+            + "<button type=\"button\" class=\"blocked-toggle\" data-blocked=\"open\""))
+        #expect(document.contains("aria-label=\"Afficher le message de Troll\">&#9660;</button></div>"))
+        #expect(!document.contains("Message masqué"))
+        // The message follows, with ▲ and the message menu that offers "Alerter".
+        let body = document.components(separatedBy: "&#9660;").last ?? ""
+        #expect(body.contains("<p>insulte</p>") && body.contains("data-menu=\"message\""))
+        #expect(body.contains("data-blocked=\"close\" aria-expanded=\"true\" aria-label=\"Masquer le message\">&#9650;</button></header>"))
         #expect(document.contains("aria-label=\"Message de Troll, 27-10-2026 10:00:00\""))
     }
 
     @Test func hidingTheBlockedPseudoKeepsItOutOfTheCollapsedLine() {
         let hiding = VisibilityPolicy(blocklist: ["Troll"], hidesBlockedPseudo: true)
         let document = html([message("Troll")], policy: hiding)
-        let collapsed = document.components(separatedBy: "</summary>").first ?? ""
+        let collapsed = document.components(separatedBy: "&#9660;").first ?? ""
         #expect(!collapsed.contains("Troll"))
-        #expect(collapsed.contains("Message masqué"))
+        #expect(collapsed.contains("<span class=\"blocked-author\"></span>"))
+        #expect(document.contains("aria-label=\"Afficher le message\">&#9660;"))
         #expect(document.contains("aria-label=\"Message masqué\""))
     }
 
     @Test func aPageWithoutPolicyIsUnchanged() {
         let document = html([message("Troll"), message("moimême", number: 43)], policy: .none)
         #expect(articleClasses(document) == ["message", "message"])
-        #expect(!document.contains("<details"))
+        #expect(!document.contains("blocked-"))
     }
 
-    @Test func ownHighlightsAreOffOnPrivateMessagesButTheListsStayOn() {
+    /// #2030: legacy never reads `isMP:` (`LinkItem.m:22, 44-55`, `MessagesTableViewController.m:1399-1403` @ 87fe0d1c).
+    @Test func ownHighlightsShowOnPrivateMessagesAsOnTheForum() {
         let privateTopic = TopicID(category: .privateMessages, topic: 77)
         let quoted = MessageQuote(author: "moimême", depth: 1)
         let document = html(
@@ -203,11 +198,11 @@ struct VisibilityPolicyTests {
             ],
             policy: policy, topic: privateTopic
         )
-        #expect(articleClasses(document) == ["message", "message blocked", "message whitelist"])
-        #expect(!document.contains("quote-me"))
+        #expect(articleClasses(document) == ["message me", "message blocked", "message whitelist"])
+        #expect(document.contains("<table class=\"citation quote-me\">"))
     }
 
-    @Test func aQuoteOfMeIsMarkedOnForumPagesOnly() {
+    @Test func aQuoteOfMeIsMarked() {
         let quoted = MessageQuote(author: "moimême", depth: 1)
         let forum = html([message("Inconnu", html: quote("moimême"), quotes: [quoted])], policy: policy)
         #expect(forum.contains("<table class=\"citation quote-me\">"))

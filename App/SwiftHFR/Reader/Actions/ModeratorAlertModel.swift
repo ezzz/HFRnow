@@ -26,6 +26,10 @@ final class ModeratorAlertModel {
     /// What the alert says.
     var failure: Failure?
 
+    /// The sheets opened from this model that may still be sending: one swiped away during its send goes on, and HFR's sentence is
+    /// told on the reader.
+    private var sheets: [ModeratorAlertComposerModel] = []
+
     private let alerter: (any ModeratorAlerting)?
     private let mailAddress: String?
     private let confirm: @MainActor (String) -> Void
@@ -45,8 +49,11 @@ final class ModeratorAlertModel {
         self.openMail = openMail
     }
 
-    /// Nothing is being read, asked or composed: the model can be replaced by one with fresher services.
-    var isIdle: Bool { progress == nil && composer == nil && pendingMail == nil && failure == nil }
+    /// Nothing is being read, asked, composed or sent, also from a sheet swiped away: the model can be replaced by one with fresher
+    /// services, and a filter's batch can take the reader's place (#2031).
+    var isIdle: Bool {
+        progress == nil && composer == nil && pendingMail == nil && failure == nil && !sheets.contains(where: \.isSending)
+    }
 
     /// The menu entry; the policy already keeps it off the user's own messages.
     var handler: any MessageActionHandler {
@@ -89,7 +96,7 @@ final class ModeratorAlertModel {
     /// One preparation at a time, never while a sheet is open (legacy `isPreparingModerationAlert`).
     private func prepare(link: URL, with alerter: any ModeratorAlerting) async {
         guard progress == nil, composer == nil else { return }
-        progress = "Chargement de l’alerte…"
+        progress = "Chargement de l'alerte..."
         defer { progress = nil }
         do throws(ModeratorAlertError) {
             switch try await alerter.prepare(link: link) {
@@ -97,20 +104,18 @@ final class ModeratorAlertModel {
                 let sentence = message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 confirm(sentence.isEmpty ? "Alerte déjà envoyée." : sentence)
             case .form(let alert):
-                composer = ModeratorAlertComposerModel(alert: alert) { [weak self] outcome in self?.composerDidFinish(outcome) }
+                // HFR confirmed: the reader says it in any case, as legacy. The sheet may have been swiped away during the send and
+                // another message's alert opened since: only the sheet that finished closes (`MessagesView.swift:5497-5505` @ 87fe0d1c).
+                let sheet = ModeratorAlertComposerModel(alert: alert) { [weak self, confirm] finished, sentence in
+                    if self?.composer === finished { self?.composer = nil }
+                    confirm(sentence)
+                }
+                sheets.removeAll { !$0.isSending }
+                sheets.append(sheet)
+                composer = sheet
             }
         } catch {
-            failure = Failure(title: "Alerte impossible", message: ModeratorAlertMessages.prepare(error))
-        }
-    }
-
-    /// The sheet ended: it closes, and the reader says how.
-    private func composerDidFinish(_ outcome: ModeratorAlertComposerModel.Outcome) {
-        composer = nil
-        switch outcome {
-        case .sent(let sentence): confirm(sentence)
-        case .closed(let message): failure = Failure(title: "Alerte impossible", message: message)
-        case .unconfirmed(let message): failure = Failure(title: "Alerte non confirmée", message: message)
+            failure = Failure(title: "Alerte impossible", message: ModeratorAlertMessages.failure(error))
         }
     }
 }

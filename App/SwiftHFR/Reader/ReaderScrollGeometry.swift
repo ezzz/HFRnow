@@ -22,6 +22,17 @@ enum ReaderScrollGeometry {
         Self.offsetY(readingTop: readingTop(offsetY: offsetY, obscuredTop: old), obscuredTop: new)
     }
 
+    /// The end of the page is on screen or less than one screen below (legacy `isNearBottomForPostReload`,
+    /// `MessagesView.swift:3647-3652` @ 87fe0d1c, #2032): `viewHeight` is the scroll view's, the bars cover `obscuredTop` and
+    /// `obscuredBottom` of it.
+    static func isNearEnd(
+        contentHeight: CGFloat, offsetY: CGFloat, viewHeight: CGFloat, obscuredTop: CGFloat, obscuredBottom: CGFloat
+    ) -> Bool {
+        let visible = viewHeight - obscuredTop - obscuredBottom
+        let below = contentHeight - (readingTop(offsetY: offsetY, obscuredTop: obscuredTop) + visible)
+        return below <= max(visible, 1)
+    }
+
     /// The page position, in the page's own layout points (what `window.scrollTo` takes), of a `readingTop` measured in the
     /// scroll view's points: the scroll view counts them `zoomScale` times larger after a pinch zoom (issue #587).
     static func layoutY(readingTop: CGFloat, zoomScale: CGFloat) -> CGFloat {

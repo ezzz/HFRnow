@@ -20,9 +20,11 @@ import Testing
         "mp_badge_enabled": .device,
         "display_images": .device,
         "recherche_categorie": .device,
+        // #2036: the columns the split root shows on this screen.
+        "HFRswiftIPadSplitColumnVisibilityV3": .device,
         "FavoritesShowCollapsedSections": .device, "HFRswiftGlobalTopicListFlag": .device,
-        // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `mpstorage_active` becomes the
-        // per-account record of §7, `mpstorage_last_rw` is this device's last sync. (`embedded_videos`, synced by #1148, is no
+        // Dropped or replaced: never synced. `size_smileys` has no reader (LOT-119), `mpstorage_active` is the
+        // app's one switch again (#2035), `mpstorage_last_rw` is this device's last sync. (`embedded_videos`, synced by #1148, is no
         // setting since #1903.)
         "size_smileys": .device, "mpstorage_active": .device, "mpstorage_last_rw": .device,
         // LOT-133: the last time this device showed the Alertes Qualitay list (ADR 0013 appendix E: "AQ counter and last check", No).

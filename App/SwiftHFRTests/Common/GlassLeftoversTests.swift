@@ -185,11 +185,9 @@ struct GlassLeftoversTests {
             classes(of: screen.window).contains { $0.contains("ScrollPocketBarInteraction") }
         }
         #expect(found)
-        // The bar is on screen at rest since #1692, so it no longer appears only once the search has started: `submit` runs its
-        // task on a later turn, and the phase leaves `.library` then. Wait for it (the old bar was shown only for a search, so
-        // finding it was waiting for it).
-        let searching = try await eventually(screen.window) { (screen.model as? SmileyPickerModel)?.search?.isSearching == true }
-        #expect(searching, "the search never left the catalogue")
+        // The bar is on screen at rest since #1692; the search in flight shows in it as a spinner (#2055).
+        let searching = try await eventually(screen.window) { (screen.model as? SmileyPickerModel)?.search?.isLoading == true }
+        #expect(searching, "the search never started")
         record(screen.window, name: "smiley", scheme: scheme)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.7)
@@ -202,9 +200,9 @@ struct GlassLeftoversTests {
             content.contains { point in !zip(pixel(screen.window, at: point), page).allSatisfy { abs($0 - $1) <= 1 } }
         }
         #expect(drawn, "nothing drawn in the bar \(bar) against the page \(page)")
-        // The margin left of the content (16 pt padding): no fill. Beside the switch's row only: a fill covers the whole bar, and higher
-        // up the margin has the soft shadow of the glass way back (legacy's, #545; 2 levels in light on iOS 26).
-        for fraction in [0.7, 0.75, 0.8] {
+        // The margin left of the content (12 pt padding): no fill. At the bottom of the bar only: a fill covers the whole bar, and higher
+        // up the margin has the soft shadow of the glass field (legacy's, #545): 3 levels at 0.7, 2 at 0.75 in light on iOS 26.
+        for fraction in [0.8, 0.85, 0.9] {
             let margin = pixel(screen.window, at: CGPoint(x: bar.minX + 4, y: bar.minY + bar.height * fraction))
             #expect(zip(margin, page).allSatisfy { abs($0 - $1) <= 1 }, "y \(fraction): \(margin) against the page \(page)")
         }
@@ -220,7 +218,7 @@ struct GlassLeftoversTests {
             classes(of: screen.window).contains { $0.contains("ScrollPocketBarInteraction") }
         }
         #expect(found, "no bottom bar at rest")
-        #expect((screen.model as? SmileyPickerModel)?.search?.isSearching == false)
+        #expect((screen.model as? SmileyPickerModel)?.search?.isShowingResults == false)
         let bar = try #require(frame(ofViewNamed: "ScrollPocketBarInteraction", in: screen.window))
         let page = pixel(screen.window, 0.5, 0.2)
         // The bar holds two rows (field, switch). Probe only below the field (its glass reaches about 9 pt below the text

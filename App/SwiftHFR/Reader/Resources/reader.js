@@ -7,6 +7,9 @@
   const token = Number(document.documentElement.dataset.token);
   const proxied = (src) => "hfrreader://image/?u=" + encodeURIComponent(src);
 
+  // Legacy's pictures for an image that failed (`$('img').error(…)`, `Classes/ObjCTopicHTMLRenderer.m:43` @ 87fe0d1c), served by the app.
+  const failedPicture = (src) => "hfrreader://resource/" + (src.includes("https://reho.st") ? "photoDefaultClic.png" : "photoDefaultfailmini.png");
+
   const hostOf = (src) => {
     try { return new URL(src).host; } catch (error) { return ""; }
   };
@@ -18,9 +21,9 @@
     if (wrap) { wrap.classList.remove("has-image"); }
   };
 
-  // A refused or failed image becomes its URL as text, or a link when it is not already inside one (the app opens links).
-  // Returns how to put the picture back where it was.
-  const replaceWithLink = (img, src) => {
+  // A refused or failed image shows legacy's placeholder picture where it stands, its link and its tap kept (#2030).
+  // Returns how to put the picture back.
+  const showFailure = (img, src) => {
     if (img.classList.contains("avatar")) {
       const wrap = img.closest(".avatar-wrap");
       const parent = img.parentNode;
@@ -31,13 +34,8 @@
         if (wrap) { wrap.classList.add("has-image"); }
       };
     }
-    const insideLink = img.closest("a") !== null;
-    const node = document.createElement(insideLink ? "span" : "a");
-    node.className = "image-link";
-    node.textContent = src;
-    if (!insideLink) { node.setAttribute("href", src); }
-    img.replaceWith(node);
-    return () => { if (node.isConnected) { node.replaceWith(img); } };
+    img.setAttribute("src", failedPicture(src));
+    return () => {};
   };
 
   // The pictures whose load failed, by source, with how to put each back: when a stop of the reader cut their loads, the app
@@ -46,7 +44,7 @@
 
   const load = (img, src) => {
     img.addEventListener("error", () => {
-      const restore = replaceWithLink(img, src);
+      const restore = showFailure(img, src);
       failedLoads.set(src, (failedLoads.get(src) || []).concat([() => { restore(); img.removeAttribute("src"); load(img, src); }]));
     }, { once: true });
     // A posted picture without a description is read as "Image", not as its file name (LOT-163).
@@ -87,15 +85,15 @@
   const apply = (img, src, decision) => {
     if (decision === "load") { load(img, src); }
     else if (decision === "tap") { placeholder(img, src); }
-    else { replaceWithLink(img, src); }
+    else { showFailure(img, src); }
   };
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) { return; }
     // A loaded posted picture opens the viewer (LOT-109). Smileys and avatars have no `hfrplusimg` class (a personal smiley opens its
-    // sheet, below, #1682); a picture that is
-    // still a placeholder or became a link is no longer an `img`, so it is not in the list the app receives.
+    // sheet, below, #1682); a picture that waits for a tap is no `img`, and a refused one has no `data-viewer-src`, so neither is in
+    // the list the app receives. One that failed to load is: its tap opens the viewer on its own address, as legacy.
     const picture = target.closest("img.hfrplusimg");
     if (picture && picture.closest(".content, .signature")) {
       // A picture inside a closed spoiler is loaded but hidden: a swipe must not show it.
@@ -104,9 +102,10 @@
       const index = pictures.indexOf(picture);
       if (index >= 0) {
         event.preventDefault();
-        // The link around the picture goes along (#912): `href` is the resolved address, or null outside a link. The page never
-        // navigates; the app decides between the viewer, the forum and a confirmation.
-        const anchor = picture.closest("a[href]");
+        // The link around a small thumbnail goes along: legacy's size rule (`linkedViewerURLForImage`, `MessagesView.swift:1190-1208`
+        // @ 87fe0d1c, #2052), 200 px at most. The page never navigates; the app says whether the link is the picture's full size.
+        const isSmall = picture.naturalWidth > 0 && picture.naturalHeight > 0 && picture.naturalWidth <= 200 && picture.naturalHeight <= 200;
+        const anchor = isSmall ? picture.closest("a[href]") : null;
         channel.postMessage({ type: "image", token, urls: pictures.map((img) => img.dataset.viewerSrc), index, link: anchor ? anchor.href : null });
         return;
       }
@@ -120,14 +119,29 @@
       channel.postMessage({ type: "smiley", token, code: smiley.getAttribute("alt") || "", src: smiley.dataset.viewerSrc });
       return;
     }
-    const menu = target.closest("button[data-menu]");
+    // A blocklisted author's message: ▼ opens it, ▲ folds it (`LinkItem.m:270-287` @ 87fe0d1c, #2052). The focus follows the arrow.
+    const fold = target.closest("article.blocked button[data-blocked]");
+    if (fold) {
+      event.preventDefault();
+      const article = fold.closest("article.blocked");
+      const opens = fold.dataset.blocked === "open";
+      article.classList.toggle("open", opens);
+      const other = article.querySelector(opens ? "button[data-blocked=close]" : "button[data-blocked=open]");
+      if (other) { other.focus({ preventScroll: true }); }
+      return;
+    }
+    // The date and the empty part of the header are the "+" too (`touchHeaderMessage(this,'message')`, `templatev2.htm:6-8`, #2052); the
+    // avatar and the pseudo have their own menu, or none.
+    const header = target.closest(".message > .header");
+    const inHeader = header !== null && target.closest("button, a, .author, .avatar-wrap") === null;
+    const menu = target.closest("button[data-menu]") || (inHeader ? header.querySelector("button[data-menu=message]") : null);
     if (menu) {
       event.preventDefault();
       // Only numbers and one of two names leave the page: the app decodes them and ignores anything else. The rectangle
       // (viewport coordinates) is where the app anchors the menu, as legacy's edit menu at the tapped point (issue #594).
       // After a pinch zoom `getBoundingClientRect` is in layout (CSS) coordinates: the visual viewport's offset and scale
       // bring it to what the user sees (both are 0 and 1 without zoom).
-      const box = menu.getBoundingClientRect();
+      const box = (inHeader ? target.closest(".date") || header : menu).getBoundingClientRect();
       const vv = window.visualViewport;
       const scale = vv && vv.scale > 0 ? vv.scale : 1;
       const offsetX = vv ? vv.offsetLeft : 0;
@@ -203,7 +217,12 @@
   // send no touch, wheel or key event (VoiceOver, status-bar tap).
   let pinY = 0;
   let scheduleReport = () => {};
-  const pinNow = () => { pinned.scrollIntoView({ block: "start" }); pinY = window.scrollY; };
+  // The landing is on the end of the page (`landOnEnd`): the end is what stays on screen while images load.
+  let pinsEnd = false;
+  const pinNow = () => {
+    if (pinsEnd) { window.scrollTo(0, document.documentElement.scrollHeight); } else { pinned.scrollIntoView({ block: "start" }); }
+    pinY = window.scrollY;
+  };
   const releasePin = () => {
     if (pinned === null) { return; }
     pinned = null;
@@ -214,7 +233,7 @@
   const repin = () => {
     if (pinned === null) { return; }
     pinNow();
-    // A failed image becomes a link of another height after this handler (see `load` above): release only after one more
+    // A failed image takes a placeholder of another height after this handler (see `load` above): release only after one more
     // turn of the event loop, with a last scroll.
     clearTimeout(settleTimer);
     if (settled()) {
@@ -278,6 +297,19 @@
   });
   document.addEventListener("load", repin, true);
   document.addEventListener("error", repin, true);
+  // `loaded`: the page is shown and every picture has loaded or failed, or ten seconds have passed since the pictures were asked for.
+  // It ends the spinner beside the title, as legacy's `onContentReady` (`didFinish`, or its 10 s resource limit:
+  // `MessagesView.swift:1430-1439, 1448-1452` @ 87fe0d1c, #2030). One turn later: a failed picture has just taken its placeholder.
+  let readyPosted = false;
+  let loadedPosted = false;
+  const postLoaded = () => {
+    if (loadedPosted) { return; }
+    loadedPosted = true;
+    channel.postMessage({ type: "loaded", token });
+  };
+  const reportLoaded = () => setTimeout(() => { if (readyPosted && settled()) { postLoaded(); } }, 0);
+  document.addEventListener("load", reportLoaded, true);
+  document.addEventListener("error", reportLoaded, true);
   new ResizeObserver(repin).observe(document.documentElement);
 
   window.hfrReader = {
@@ -320,7 +352,7 @@
       if (text.trim().length === 0) { return false; }
       const messageOf = (node) => {
         const element = node instanceof Element ? node : (node ? node.parentElement : null);
-        return element ? element.closest("article[data-post]:not(.continuation)") : null;
+        return element ? element.closest("article[data-post]") : null;
       };
       const article = messageOf(selection.anchorNode);
       if (article === null || article !== messageOf(selection.focusNode)) { return false; }
@@ -332,11 +364,23 @@
       const element = document.getElementById("t" + number);
       if (element) {
         afterAgreement(from, () => {
+          pinsEnd = false;
           element.scrollIntoView({ block: "start" });
           if (settled()) { pinned = null; scheduleReport(); } else { pinned = element; pinY = window.scrollY; }
         });
       }
       return element !== null;
+    },
+    // Scrolls to the end of the page and keeps it on screen while the page settles (legacy `scrollToBottom`,
+    // MessagesView.swift:2681-2718 @ 87fe0d1c, #2032). `from` as for `restoreScroll`.
+    landOnEnd: (from) => {
+      afterAgreement(from, () => {
+        pinsEnd = true;
+        pinned = document.documentElement;
+        pinNow();
+        if (settled()) { pinned = null; scheduleReport(); }
+      });
+      return true;
     }
   };
 
@@ -394,11 +438,11 @@
   // `ready` means presented, not parsed (#1590): the screen drops its spinner and shows the web view on it, and a text-only
   // page changes nothing after this point, so a frame WebKit never presented stayed blank. Two animation frames pass only
   // once WebKit has rendered the page; a web view that renders none (not in a window yet) is given a second, then reports.
-  let readyPosted = false;
   const postReady = () => {
     if (readyPosted) { return; }
     readyPosted = true;
     channel.postMessage({ type: "ready", token });
+    reportLoaded();
   };
   const announceReady = () => {
     setTimeout(postReady, 1000);
@@ -410,5 +454,5 @@
   channel.postMessage({ type: "images", token, urls: sources })
     .then((decisions) => images.forEach((img, index) => apply(img, sources[index], decisions[index])))
     .catch(() => images.forEach((img, index) => apply(img, sources[index], "block")))
-    .finally(() => { announceReady(); reportEdge(); });
+    .finally(() => { announceReady(); reportEdge(); setTimeout(postLoaded, 10000); });
 })();

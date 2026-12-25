@@ -15,14 +15,6 @@ struct LinkedReader: Hashable {
             set: { if $0 == nil { model.closeLinkedReader() } }
         )
     }
-
-    /// The same for a reader opened from the filtered posts (#1701).
-    @MainActor static func binding(of model: FilteredPostsModel) -> Binding<LinkedReader?> {
-        Binding(
-            get: { model.linkedReader.map(LinkedReader.init) },
-            set: { if $0 == nil { model.closeLinkedReader() } }
-        )
-    }
 }
 
 /// Pushes the reader a link of `model` opened. `isAttached` false adds nothing: the stack around the reader does it

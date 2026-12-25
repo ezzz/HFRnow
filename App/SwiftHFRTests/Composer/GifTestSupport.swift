@@ -1,6 +1,5 @@
 import Foundation
 import HFRNetwork
-import HFRStorage
 @testable import SwiftHFR
 import Testing
 
@@ -65,11 +64,7 @@ enum GifTestSupport {
     }
 
     @MainActor
-    static func model(_ client: GiphyClient?, accepted: Bool) -> (GifPickerModel, InMemorySettingsStore) {
-        let settings = InMemorySettingsStore(accepted ? [GifPickerModel.noticeKey: .bool(true)] : [:])
-        let services = GifServices(client: client, hostName: "api.giphy.com", settings: settings)
-        return (GifPickerModel(services: services), settings)
-    }
+    static func model(_ client: GiphyClient?) -> GifPickerModel { GifPickerModel(services: GifServices(client: client)) }
 }
 
 /// A thread-safe call counter: `next()` returns 0, 1, 2…

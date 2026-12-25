@@ -8,10 +8,9 @@ import Foundation
 /// starts, or only with a complement after it.
 enum FamiliarAddress {
     /// The words that show the « tu » form, in the order of the text.
-    /// - Parameter imperatives: false for a text that tells what the app does, where a verb alone is a third person.
-    static func words(in text: String, imperatives: Bool = true) -> [String] {
+    static func words(in text: String) -> [String] {
         let whole = NSRange(text.startIndex..., in: text)
-        return (imperatives ? pronouns + verbs : pronouns).flatMap { pattern in
+        return (pronouns + verbs).flatMap { pattern in
             pattern.matches(in: text, range: whole).compactMap { match in
                 Range(match.range(at: 1), in: text).map { (offset: match.range(at: 1).location, word: String(text[$0])) }
             }

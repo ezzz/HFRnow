@@ -85,23 +85,20 @@ struct MessageActionRegistryTests {
         #expect(alert.performed.isEmpty)
     }
 
-    @Test func linkCopiesThePermalinkAndConfirms() async {
-        var copied: [URL] = []
-        var confirmations: [String] = []
-        let handler = LinkActionHandler(copy: { copied.append($0) }, confirm: { confirmations.append($0) })
-        let registry = MessageActionRegistry([handler])
+    @Test func linkSharesThePermalink() async {
+        var shared: [URL] = []
+        let registry = MessageActionRegistry([LinkActionHandler(share: { shared.append($0) })])
         _ = await registry.perform(.link, with: context())
-        #expect(copied == [permalink])
-        #expect(confirmations == ["Lien copié"])
+        #expect(shared == [permalink])
     }
 
     @Test func linkWithoutAPermalinkIsNotOffered() async {
-        var copied: [URL] = []
-        let registry = MessageActionRegistry([LinkActionHandler(copy: { copied.append($0) }, confirm: { _ in })])
+        var shared: [URL] = []
+        let registry = MessageActionRegistry([LinkActionHandler(share: { shared.append($0) })])
         var bare = context()
         bare.permalinkURL = nil
         #expect(registry.entries(for: bare, source: .message) == [])
         _ = await registry.perform(.link, with: bare)
-        #expect(copied.isEmpty)
+        #expect(shared.isEmpty)
     }
 }

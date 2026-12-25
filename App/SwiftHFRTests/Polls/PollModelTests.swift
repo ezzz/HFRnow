@@ -23,6 +23,12 @@ private final class ScriptedVoter: PollVoting, @unchecked Sendable {
     func viewResults(of poll: Poll) async throws(PollVoteError) -> PollVoteResult { try outcome.get() }
 }
 
+/// Holds the model its own reload talks to.
+@MainActor
+private final class ModelBox {
+    var model: PollModel?
+}
+
 /// Counts reloads of the topic page.
 @MainActor
 private final class Reloads {
@@ -73,8 +79,44 @@ struct PollModelTests {
         #expect(voter.choices == [[2]])
         #expect(reloads.calls == 1)
         #expect(model.phase == .voted)
-        #expect(model.message == "Votre vote a bien été pris en compte !")
-        #expect(!model.offersVote)
+        // The page came back without results: the only thing legacy says after a counted vote (`PollView.swift:65-84` @ 87fe0d1c).
+        #expect(model.message == PollMessages.resultsNotLoaded)
+        #expect(!model.offersVote && !model.isBusy)
+    }
+
+    /// #2056: a counted vote shows the results and says nothing, as legacy.
+    @Test func aCountedVoteShowsTheResultsWithoutASentence() async throws {
+        let results = Poll(question: "Q ?", kind: .results([PollResult(id: 1, label: "Oui", percentage: 100, voteCount: 1)]))
+        let box = ModelBox()
+        let model = PollModel(poll: Self.votable, voter: ScriptedVoter(.success(Self.confirmation))) { box.model?.pageDidReload(results) }
+        box.model = model
+        model.toggle(1)
+        await model.vote()
+        #expect(model.phase == .voted)
+        #expect(model.poll == results)
+        #expect(model.message == nil && !model.isBusy)
+    }
+
+    /// The alert's « OK » forgets the error; the vote's state stays.
+    @Test func closingTheErrorKeepsTheVotesState() async {
+        let (model, _) = make(voter: ScriptedVoter(.failure(.unconfirmed(.unrecognizedAnswer(message: nil)))))
+        model.toggle(1)
+        await model.vote()
+        #expect(model.message?.isEmpty == false)
+        model.forgetMessage()
+        #expect(model.message == nil)
+        #expect(model.phase == .settled && !model.canVote)
+    }
+
+    /// The sheet is legacy's (`PollView.swift:148-150, 218-225, 250` @ 87fe0d1c): « Fermer », numbered answers, the error in an alert.
+    @Test func theSheetNumbersTheAnswersAndAlertsTheErrors() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Polls/PollSheet.swift")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text.contains(#"Text(verbatim: "\(option.id). \(option.text)")"#))
+        #expect(text.contains(".alert(AlertTitles.error, isPresented: hasError, presenting: model.message)"))
+        #expect(!text.contains("if let message = model.message"))
     }
 
     @Test func anUnconfirmedVoteReloadsAndIsNeverSentAgain() async {

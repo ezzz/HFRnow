@@ -29,7 +29,7 @@ struct TopicReaderMenuTests {
         }
         let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: page), source: pages)
         reader.install(registry ?? MessageActionRegistry([
-            LinkActionHandler(copy: { _ in }, confirm: { _ in }), RecordingHandler(.edit), RecordingHandler(.delete),
+            LinkActionHandler(share: { _ in }), RecordingHandler(.edit), RecordingHandler(.delete),
             RecordingHandler(.alert)
         ]))
         await reader.onAppear()
@@ -74,12 +74,12 @@ struct TopicReaderMenuTests {
 
     @Test func aLaterInstallOffersTheEntriesItsHandlersServe() async throws {
         // The screen reinstalls the handlers when the composer or the flag actions arrive: the menu then shows them.
-        let reader = await loaded(registry: MessageActionRegistry([LinkActionHandler(copy: { _ in }, confirm: { _ in })]))
+        let reader = await loaded(registry: MessageActionRegistry([LinkActionHandler(share: { _ in })]))
         let token = try #require(reader.document?.token)
         reader.requestMenu(post: 101, source: .message, token: token)
         #expect(reader.presentedMenu?.entries == [.link])
         reader.install(MessageActionRegistry([
-            LinkActionHandler(copy: { _ in }, confirm: { _ in }), RecordingHandler(.alert)
+            LinkActionHandler(share: { _ in }), RecordingHandler(.alert)
         ]))
         reader.requestMenu(post: 101, source: .message, token: token)
         #expect(reader.presentedMenu?.entries == [.link, .alert])
@@ -94,14 +94,18 @@ struct TopicReaderMenuTests {
         #expect(reader.presentedMenu?.entries == [.edit, .link, .delete])
     }
 
-    @Test func aLaterPageHasNoFirstPostAndItsContinuationCopyOpensNoMenu() async throws {
-        let reader = await loaded(page: 2, messages: [message(100, continuation: true), message(101, own: true)])
+    /// #2052: the message repeated at the top of a later page has its own menu, on its own number, without « Supprimer »
+    /// (`payload.messageIndex > 0`, `MessagesView.swift:2278-2279` @ 87fe0d1c).
+    @Test func aLaterPageHasNoFirstPostAndItsRepeatedMessageHasItsMenu() async throws {
+        let reader = await loaded(page: 2, messages: [message(100, continuation: true, own: true), message(101, own: true)])
         let token = try #require(reader.document?.token)
         reader.requestMenu(post: 101, source: .message, token: token)
         #expect(reader.presentedMenu?.entries.contains(.delete) == true)
         reader.dismissMenu()
         reader.requestMenu(post: 100, source: .message, token: token)
-        #expect(reader.presentedMenu == nil, "the copy of 100 is no menu target")
+        let menu = try #require(reader.presentedMenu)
+        #expect(menu.post == 100 && menu.entries == [.edit, .link])
+        #expect(menu.context.actions.editURL == Self.edit && menu.context.permalinkURL?.fragment() == "t100")
     }
 
     @Test func aStaleTokenAnUnknownMessageOrNoEntryOpensNothing() async throws {
@@ -135,17 +139,17 @@ struct TopicReaderMenuTests {
     }
 
     @Test func pickingAnEntryRunsItsHandlerOnTheContextThatWasShown() async throws {
-        var copied: [URL] = []
+        var shared: [URL] = []
         let reader = await loaded(registry: MessageActionRegistry([
-            LinkActionHandler(copy: { copied.append($0) }, confirm: { _ in })
+            LinkActionHandler(share: { shared.append($0) })
         ]))
         reader.requestMenu(post: 101, source: .message, token: try #require(reader.document?.token))
         let menu = try #require(reader.presentedMenu)
         await reader.perform(.link, in: menu)
-        #expect(copied.map(\.fragment) == ["t101"])
+        #expect(shared.map(\.fragment) == ["t101"])
         #expect(reader.presentedMenu == nil)
         await reader.perform(.delete, in: menu) // not offered by that menu
-        #expect(copied.count == 1)
+        #expect(shared.count == 1)
     }
 
     @Test func aNewDocumentClosesTheMenuAndDrawsTheButtons() async throws {
@@ -170,7 +174,7 @@ struct TopicReaderMenuTests {
             weakReader = reader
             // The same wiring as `TopicReaderView.installMenuActions()`: the registry the model stores points back to it.
             reader.install(MessageActionRegistry([
-                LinkActionHandler(copy: { _ in }, confirm: { [weak reader] in reader?.showMenuFeedback($0) })
+                LinkActionHandler(share: { [weak reader] in reader?.showMenuFeedback($0.absoluteString) })
             ]))
             await reader.onAppear()
         }
@@ -179,12 +183,12 @@ struct TopicReaderMenuTests {
 
     @Test func feedbackRestartsItsTimerWhenTheSameTextComesTwice() {
         let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic)), source: FakeTopicPages())
-        reader.showMenuFeedback("Lien copié")
+        reader.showMenuFeedback("Favori ajouté")
         let first = reader.menuFeedbackSerial
-        reader.showMenuFeedback("Lien copié")
+        reader.showMenuFeedback("Favori ajouté")
         #expect(reader.menuFeedbackSerial == first + 1)
         reader.clearMenuFeedback(serial: first) // the first confirmation's timer ends: the second stays
-        #expect(reader.menuFeedback == "Lien copié")
+        #expect(reader.menuFeedback == "Favori ajouté")
         reader.clearMenuFeedback(serial: first + 1)
         #expect(reader.menuFeedback == nil)
     }

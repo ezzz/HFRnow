@@ -9,8 +9,15 @@ struct TopicFlagSwipeEntriesTests {
     private typealias Buttons = TopicFlagButtons
 
     @Test func theSwipeIsNamedSupprimerWhateverTheFlag() {
-        #expect(Buttons.swipeTitle(TopicRowFlagState(canRemove: true, isFavorite: true)) == "Supprimer")
         #expect(Buttons.swipeTitle(TopicRowFlagState(canRemove: true)) == "Supprimer")
+        #expect(Buttons.removeTitle == "Supprimer", "the menu and VoiceOver say the same (#2053)")
+    }
+
+    /// Legacy's words and icons (`Favorites.swift:1154-1157` @ 87fe0d1c, #2053).
+    @Test func theSuperFavouriteEntryFollowsTheRow() {
+        let plain = TopicRowFlagState(canToggleSuper: true), marked = TopicRowFlagState(canToggleSuper: true, isSuper: true)
+        #expect(plain.superTitle == "Super favori" && plain.superSymbol == "star")
+        #expect(marked.superTitle == "Retirer super favori" && marked.superSymbol == "star.slash")
     }
 
     @Test func theSwipeSaysSuppressionWhileTheRemovalRuns() {

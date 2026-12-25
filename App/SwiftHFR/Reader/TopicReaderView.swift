@@ -3,8 +3,8 @@ import SwiftUI
 import WebKit
 
 // Port of HFRswift/Swift/MessagesView.swift (MessagesView: bottom page toolbar, Safari view, composer sheet) @ 2440d79, and its
-// end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: an "Actualiser" at the
-// end, the page runs under the glass bars
+// end-of-page bar and edit-menu callout @ 87fe0d1c (`ReaderPageControls`, `ReaderMessageEditMenu`). Differences: the page runs under the
+// glass bars
 // (GAP-060; UXD-10). The tab bar is hidden while a topic is open, as legacy does (`.toolbar(.hidden, for: .tabBar)`,
 // Favorites.swift:807, MessagesView.swift:3256; GAP-008, UXD-02), but only in compact width (the split collapsed, also on a Pro Max in
 // landscape, #431) and only when the reader's tab is the selected one: list and reader side by side (iPad, a foldable's inner screen) keep
@@ -19,8 +19,6 @@ struct TopicReaderView: View {
     var composer: ComposerServices?
     /// The root of a `ReaderColumnStack`, which pushes the readers of its links itself (#2017).
     var linksPushOnColumn = false
-    /// Told how "Marquer comme non lu" ended (LOT-127): the conversation's list; nil when no list hosts this reader.
-    var onMarkUnread: MarkUnreadHost?
     @State private var controller: ReaderWebController?
     /// This view instance, for the model: another view on the same model must not stop this one's load (issue #566).
     @State private var viewerID = ReaderViewerID.next()
@@ -50,6 +48,7 @@ struct TopicReaderView: View {
     @Environment(MPStorageSyncModel.self) private var mpStorage: MPStorageSyncModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.isSelectedRootTab) private var isSelectedTab
     @Environment(\.rootHasTabBar) private var rootHasTabBar
     @Environment(\.barsInSideColumn) private var barsInSideColumn
@@ -76,22 +75,25 @@ struct TopicReaderView: View {
         .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(ReaderTabBar.visibility(sizeClass: sizeClass, isSelectedTab: isSelectedTab), for: .tabBar)
-        // At the bottom of the reader, above its page (#853).
-        .overlay(alignment: .bottom) { ReaderMenuFeedbackBanner(model: model) }
-        .modifier(ReaderReplyFlow(model: model, composer: composer))
+        .modifier(ReaderReplyFlow(model: model, composer: composer, controller: controller))
         .modifier(ReaderEditFlow(writes: writes))
         .modifier(ReaderAuthorMenuSheet(flow: authorMenu, model: model))
-        .modifier(ReaderComposerGuard(model: model, controller: controller, isEditing: writes?.editor != nil))
+        .modifier(AuthorActionSheetFlow(
+            menu: model.authorSheet, fetcher: services.imageFetcher, close: { model.dismissMenu() },
+            perform: { action, menu in await model.perform(action, in: menu) }))
+        .modifier(ReaderComposerGuard(
+            model: model, controller: controller, isEditing: writes?.editor != nil, isCovered: isCoveredBySheet))
         .modifier(ReaderAlertFlow(alerts: alerts))
         .modifier(ReaderBookmarkFlow(bookmarks: bookmarks))
         .modifier(ReaderQualityAlertFlow(alerts: qualityAlerts))
         .modifier(ReaderSearchFlow(model: model, composer: composer, search: $search, open: openSearch))
         .modifier(ReaderPollFlow(model: model, composer: composer))
-        .modifier(ReaderMarkUnreadFlow(model: model, actions: services.flagActions, host: onMarkUnread))
+        .modifier(ReaderPostFilterAlert(filter: model.postFilter))
         .toolbar {
-            ReaderTitleToolbar(depth: model.depth, title: model.title, page: model.page)
+            ReaderTitleToolbar(
+                depth: model.depth, title: model.title,
+                subtitle: ReaderTitleLine.subtitle(page: model.page, filtered: model.postFilter?.result), isLoading: model.isContentLoading)
             ReaderPageControls(buttons: pageButtons)
-            ToolbarItem(placement: .primaryAction) { ReaderRefreshButton(model: model, refresh: refresh) }
             overflowToolbar
         }
         .coverScreenBottomBackButton(on: .reader) // `MessagesView.swift:5696` @ 87fe0d1c, GAP-713
@@ -132,7 +134,7 @@ struct TopicReaderView: View {
         }
         .onDisappear {
             // Covered by the reader of a followed link: this page stays as it is, for the way back.
-            // Same for the image viewer (a full-screen cover calls it): stopping would turn the pending pictures into links.
+            // Same for the image viewer (a full-screen cover calls it): stopping would turn the pending pictures into placeholders.
             guard model.linkedReader == nil, viewer == nil else { return }
             // The controller checks the window first (issue #750), and calls `leave()` back through `events.left`.
             if let controller { controller.viewDisappeared() } else { leave() }
@@ -145,7 +147,7 @@ struct TopicReaderView: View {
         let page = model.page
         let pages = page.map { $0.maxPage > 1 } ?? false
         let offered = !model.suspendsPageInteractions
-        let reply = model.overflowReply(behavior: settings.replyButton, hasComposer: composer != nil)
+        let reply = model.overflowReply(hasComposer: composer != nil)
         ReaderOverflowToolbar(
             entries: ReaderOverflow.entries(
                 search: ReaderSearchFlow.isOffered(model: model),
@@ -172,14 +174,18 @@ struct TopicReaderView: View {
         }
     }
 
-    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, no page yet); greyed « Sujet
-    /// fermé » on a page of messages served logged in without an answer form (#1650).
+    /// The reply button, nil when there is none (logged out, `reply_button_behavior` hidden, an iPhone in landscape, no page yet);
+    /// greyed « Sujet fermé » on a page of messages served logged in without an answer form (#1650).
     private var replyButton: ReaderReplyButton? {
         guard let page = model.page else { return nil }
         let shown = ReaderReplyButton.Page(
             servedLoggedIn: page.servedLoggedIn, hasMessages: !page.messages.isEmpty, hasAnswerForm: page.answerURL != nil,
             hasReplyTarget: model.replyTarget != nil)
-        return ReaderReplyButton.of(behavior: settings.replyButton, loggedIn: composer != nil, page: shown)
+        return ReaderReplyButton.of(
+            behavior: settings.replyButton, loggedIn: composer != nil, page: shown,
+            isHiddenByHeight: ReaderReplyButton.hidesInCompactHeight(
+                isPhone: UIDevice.current.userInterfaceIdiom == .phone, isCompactHeight: verticalSizeClass == .compact)
+        )
     }
 
     /// Does what a tapped link means (LOT-137).
@@ -201,6 +207,7 @@ struct TopicReaderView: View {
         )
         controller.events = ReaderWebController.Events(
             ready: { [model] token in model.documentDidBecomeReady(token: token) },
+            loaded: { [model] token in model.documentDidLoad(token: token) },
             failed: { [model] token in model.documentDidFail(token: token) },
             link: { [model] url in open(model.action(forLink: url, defaultBrowser: defaultBrowser)) },
             menu: { [model] post, source, anchor, token in
@@ -215,6 +222,7 @@ struct TopicReaderView: View {
             },
             smiley: { tapped, _ in smileySheet = ReaderSmileyItem(smiley: tapped) },
             notice: { [model] in model.showMenuFeedback($0) },
+            sharing: { [weak model] in model?.cover(.share, isOpen: $0) },
             // Weak and through bindings, not `self`: the controller stores this closure, and `self`'s `@State` holds the
             // controller (LOT-087).
             left: { [weak controller, model, viewerID, covered = $viewer, settings] in
@@ -241,6 +249,11 @@ struct TopicReaderView: View {
 
 // Out of the struct body, which reached SwiftLint's `type_body_length` with LOT-135's handler.
 extension TopicReaderView {
+    /// A sheet of this view is open: the search, the page number, the login, a smiley, an image, the in-app browser.
+    private var isCoveredBySheet: Bool {
+        search != nil || askingPage || askingSignIn || model.asksLogin || smileySheet != nil || viewer != nil || external != nil
+    }
+
     /// "Réessayer" and "Actualiser" are tapped on screen: the web view shows what they load even if a lifecycle call stopped it
     /// (#643: "Actualiser does not recover it").
     private func retry() async {
@@ -300,20 +313,24 @@ extension TopicReaderView {
         let confirm: @MainActor (String) -> Void = { [weak model] text in
             model?.showMenuFeedback(text) // announced by `ReaderAnnouncements`
         }
+        // The same with the ⚠: a failure legacy has no sentence for.
+        let warn: @MainActor (String) -> Void = { [weak model] text in model?.showFailure(text) }
         // Weak, declared once out here: a `[weak model]` inside another closure would clash with the outer implicit strong capture.
         let rebuild: @MainActor () -> Void = { [weak model] in model?.applyDisplaySettings() }
         model.quoting = composer?.quoting
         var handlers: [any MessageActionHandler] = [
-            LinkActionHandler(copy: { LinkClipboard.copy($0) }, confirm: confirm)
+            LinkActionHandler(share: { [weak controller = self.controller] in controller?.share($0) })
         ]
-        handlers += model.quoteHandlers(confirm: confirm)
+        handlers += model.quoteHandlers()
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).
         let services = self.services
         handlers += authorMenu.handlers(
             reader: model, composer: composer, makeProfile: { services.profileModel(memberID: $0, listsChanged: rebuild) },
             confirm: confirm
         )
-        if let flagActions = services.flagActions { handlers.append(FavoriteActionHandler(actions: flagActions, confirm: confirm)) }
+        if let flagActions = services.flagActions {
+            handlers.append(FavoriteActionHandler(actions: flagActions, confirm: confirm, warn: warn))
+        }
         handlers += model.pseudoListHandlers(lists: services.pseudoLists, confirm: confirm, rebuild: rebuild)
         let openURL = self.openURL
         // Each appearance installs again: a fresh model with the current services, unless an alert is in progress.
@@ -324,14 +341,15 @@ extension TopicReaderView {
         self.alerts = alerts
         handlers.append(alerts.handler)
         let bookmarks = self.bookmarks.flatMap { $0.isIdle ? nil : $0 }
-            ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm)
+            ?? BookmarkActionModel(mpStorage: mpStorage, confirm: confirm, warn: warn)
         self.bookmarks = bookmarks
         handlers.append(bookmarks.handler)
         qualityAlerts = QualityAlertActionModel.reusing(
             qualityAlerts, services: services.qualityAlerts,
-            page: { [weak model] in model?.page?.title }, confirm: confirm
+            page: { [weak model] in model?.page?.title }, confirm: confirm, warn: warn
         )
         if let qualityAlerts { handlers.append(qualityAlerts.handler) }
+        model.watchWrites(alerts: alerts, bookmarks: bookmarks, qualityAlerts: qualityAlerts)
         if let composer {
             let writes = writes ?? MessageWriteModel(reader: model, services: composer)
             self.writes = writes

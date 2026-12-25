@@ -129,9 +129,7 @@ struct PollComposerTests {
         let model = try await editComposer(EditCapture.firstPostForm, poster: poster)
         model.set(poll: Self.poll)
         await model.send()
-        #expect(model.errorMessage == ComposerMessages.message(for: .pollNotOffered, edit: true))
-        #expect(model.errorMessage?.contains("ne permet plus de créer un sondage") == true)
-        #expect(!model.mayHavePosted)
+        #expect(model.toast?.text == "Ce formulaire ne permet plus de créer un sondage sur ce sujet.")
         #expect(model.poll.availability == .notOffered)
         #expect(model.poll.draft == Self.poll)
         #expect(!model.canSend)
@@ -141,20 +139,19 @@ struct PollComposerTests {
         #expect(model.canSend)
     }
 
-    /// The form fetched at send lacks a poll field: the message says to remove the poll, not to retry as is.
-    @Test func aFormThatCannotTakeThePollSaysToRemoveIt() async throws {
+    /// The form fetched at send lacks a poll field: legacy's sentence of a form it cannot use; the poll and the text stay.
+    @Test func aFormThatCannotTakeThePollKeepsThePollAndTheText() async throws {
         let poster = ScriptedPoster([.failure(.unsupportedForm(reason: "poll field max_votes"))])
         let model = try await editComposer(EditCapture.firstPostForm, poster: poster)
         model.set(poll: Self.poll)
         await model.send()
-        #expect(model.errorMessage == ComposerMessages.pollUnsupportedForm)
-        #expect(!model.mayHavePosted)
+        #expect(model.toast == ResultToastState(text: "Impossible de charger le formulaire de réponse.", isSuccess: false))
+        #expect(model.poll.draft == Self.poll)
+        #expect(model.closeReason == nil)
     }
 
-    /// An invalid poll the engine refused names its problem and says nothing was sent.
-    @Test func anInvalidPollMessageNamesTheProblem() {
-        let message = ComposerMessages.message(for: .invalidPoll(.closingDateNotInFuture), edit: true)
-        #expect(message.contains("Choisissez une date de clôture future."))
-        #expect(message.contains("Rien n’a été envoyé"))
+    /// An invalid poll the engine refused: legacy's « Sondage invalide » (`AnswerView.swift:1481-1484` @ 87fe0d1c).
+    @Test func anInvalidPollIsLegacysToast() {
+        #expect(ComposerMessages.sendFailure(.invalidPoll(.closingDateNotInFuture)) == "Sondage invalide")
     }
 }

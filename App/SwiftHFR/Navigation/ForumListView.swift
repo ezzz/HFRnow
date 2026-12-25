@@ -22,8 +22,8 @@ struct ForumListView: View {
                 ForEach(navigation.forums.stateRows) { ListStateRowView(row: $0) }
                 if navigation.forums.showsRows, let content = loader.value {
                     ForEach(content.sections) { section in
-                        row(section).densityRowMargin()
-                            .listLookRow(isSelected: navigation.selectedSource == section.source)
+                        row(section)
+                            .listLookRow(isSelected: navigation.selectedSource == section.source, role: .category)
                             .tag(section.source)
                     }
                 }

@@ -2,22 +2,18 @@ import HFRModels
 import HFRStorage
 import SwiftUI
 
-// Port of HFRswift/Swift/MPListView.swift (MPListView) @ 2440d79. Differences: logged out, the sign-in prompt of
-// `MPListView.swift:588` @ 87fe0d1c (#1317, GAP-037), with no current account only, as legacy (#1952);
-// paged (legacy shows page 1 only); the conversation opens
-// in the reader column (GAP-110); one list, as legacy (the Tous / MP / MP multiples switch was removed by #1937).
-// LOT-185: the pager (legacy shows page 1 only, no counterpart) is legacy's glass button row of the lists (`PagerToolbar`, #1953); GAP-221.
+// Port of HFRswift/Swift/MPListView.swift (MPListView, :433-734) @ 87fe0d1c. Differences: the conversation opens in the reader column
+// (GAP-110). As legacy: page 1 only, no pager (`:579-624`, `Classes/ObjCMPTopicsLoaderWorker.m:7-17`, #2054), the sign-in prompt with no
+// current account only (`:581-593`, #1317, #1952), one list (#1937).
 // #1309: « Actualiser » is legacy's toolbar button (`MPListView.swift:668-676` @ 87fe0d1c, `ToolbarRefreshButton`) beside the system
 // pull (`MPListView.swift:625`, #1904); on the iPhone Duo cover screen it is at the bottom of the toolbar column, as legacy
 // (`refreshToolbarPlacement`, GAP-713).
 // #1309: failure and empty are legacy's rows of the list (`MPListView.swift:595-602`, `ListStateRow`), no full-screen state.
-/// The Messages list: the member's conversations, paged, with the system pull to refresh. A tap selects a row; the reader shows it.
-/// "Nouveau message" opens the new-MP composer (LOT-128) when an account is current and the page links to the form.
+/// The Messages list: the member's conversations, page 1, with the system pull to refresh. A tap selects a row; the reader shows it.
+/// Its toolbar has « Actualiser » only, as legacy's (`MPListView.swift:668-700` @ 87fe0d1c, #2034): a new MP starts from a message or a
+/// profile (`AuthorMenuFlow`).
 struct MessageListView: View {
     let model: MessageListModel
-    /// The current account's composer; nil when logged out, which hides "Nouveau message".
-    let composer: ComposerServices?
-    @State private var newMessage: ReplyComposerModel?
     @State private var titleVisibility = TitleVisibility()
     /// The row whose page prompt is shown.
     @State private var pagePrompt: TopicSummary?
@@ -62,27 +58,11 @@ struct MessageListView: View {
         }
         .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listScreenHead(title: "Messages", style: .largeThenInline, visibility: titleVisibility) { overlay(loader) }
-        .listScreenFooter(confirmation: model.sentConfirmation, closeConfirmation: model.clearSentConfirmation)
-        .pagerBar((model.showsRows ? loader.value : nil).map { $0.page > 1 || $0.hasNext } == true ? model.pager : nil)
         .toolbar {
             ToolbarItem(placement: phoneDisplayKind.refreshToolbarPlacement) {
                 ToolbarRefreshButton(isLoading: model.isRefreshing, usesPrimaryStyle: model.refreshUsesPrimaryStyle) {
                     Task { await model.refreshFromToolbar() }
                 }
-            }
-            if let composer, let target = model.newMessageTarget {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        newMessage = ReplyComposerModel(composing: .newPrivateMessage(target), services: composer)
-                    } label: {
-                        Label("Nouveau message", systemImage: "square.and.pencil")
-                    }
-                }
-            }
-        }
-        .sheet(item: $newMessage) { composer in
-            ReplyComposerView(model: composer) { reason in
-                Task { await model.newMessageDidClose(reason, subject: composer.subject) }
             }
         }
         .modifier(TopicPagePrompt(topic: $pagePrompt) { topic, opening in
@@ -95,14 +75,6 @@ struct MessageListView: View {
         .relativeDateClock($labelsNow, clock: model.loader.clock)
         // Separate from the list's load, which never waits for MPStorage (LOT-130): the flags appear when the copy is read.
         .task { await model.mpStorage?.start() }
-        .alert(
-            AlertTitles.markUnreadFailed,
-            isPresented: Binding(get: { model.actionFailure != nil }, set: { if !$0 { model.actionFailure = nil } })
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.actionFailure ?? "")
-        }
         .modifier(MessageRowActionAlerts(model: model))
     }
 

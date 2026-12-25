@@ -137,12 +137,12 @@ struct NewTopicComposerTests {
         model.update(subject: "Sujet")
         model.update(text: "Texte")
         await model.send()
-        #expect(model.errorMessage?.contains("choisissez-la à nouveau") == true)
+        #expect(model.toast?.text.contains("choisissez-la à nouveau") == true)
         #expect(model.picker.options.count == 1)
         #expect(model.picker.selected == "")
         #expect(poster.optionRequests.count == 2)
         #expect(poster.calls.count == 1)
-        #expect(!model.mayHavePosted)
+        #expect(model.closeReason == nil)
     }
 
     // MARK: Sending
@@ -173,7 +173,6 @@ struct NewTopicComposerTests {
         #expect(!model.canSend)
         model.update(subject: "Sujet")
         #expect(model.canSend)
-        model.update(recipient: "ignoré")
         #expect(model.recipient.isEmpty)
         await model.send()
         #expect(poster.calls.count == 1)
@@ -187,42 +186,21 @@ struct NewTopicComposerTests {
         model.update(text: "Bonjour")
         await model.send()
         #expect(poster.calls.isEmpty)
-        #expect(model.errorMessage?.contains("🎉") == true)
+        #expect(model.toast?.text.contains("🎉") == true)
     }
 
-    @Test func anUnconfirmedTopicSaysToCheckTheListAndNeverResends() async {
+    /// As legacy: the toast, the fields kept, the sheet open; a second try is the member's own tap.
+    @Test func anUnconfirmedTopicKeepsTheSheetAndNeverResends() async {
         let poster = scripted([.failure(.unconfirmed(.transport(.timedOut)))])
         let model = composer(poster)
         await model.start()
         model.update(subject: "Sujet")
         model.update(text: "Bonjour")
         await model.send()
-        #expect(model.mayHavePosted)
-        #expect(model.errorMessage?.contains("liste des sujets") == true)
-        await model.checkTopic()
-        #expect(model.closeReason == .checkTopic)
+        #expect(model.toast == ResultToastState(text: "Ooops", isSuccess: false))
+        #expect(model.closeReason == nil)
+        #expect(model.subject == "Sujet" && model.text == "Bonjour")
         #expect(poster.calls.count == 1)
-    }
-
-    @Test func choosingASubcategoryKeepsTheUncertainSendWarning() async {
-        let poster = scripted([.failure(.unconfirmed(.transport(.timedOut)))])
-        let model = composer(poster)
-        await model.start()
-        await model.loadSubcategories()
-        model.update(subject: "Sujet")
-        model.update(text: "Bonjour")
-        await model.send()
-        model.select(subcategory: "482")
-        #expect(model.mayHavePosted)
-        #expect(model.errorMessage?.contains("liste des sujets") == true)
-    }
-
-    @Test func refusalsSpeakOfTheTopic() {
-        #expect(ComposerMessages.message(for: .tooLong(.subject, maximum: 70), newTopic: true).contains("Le sujet dépasse 70"))
-        #expect(ComposerMessages.message(for: .notLoggedIn, newTopic: true).hasSuffix("renvoyez le sujet."))
-        #expect(ComposerMessages.message(for: .formUnavailable(message: nil), newTopic: true).contains("créer un sujet"))
-        #expect(ComposerMessages.message(for: .rejected(message: "Flood"), newTopic: true) == "Flood")
-        #expect(!ComposerMessages.message(for: .tooLong(.subject, maximum: 70), newTopic: true).contains("peut-être"))
     }
 
     // MARK: Draft

@@ -6,20 +6,13 @@ import Observation
 // Port of Classes/BlackList.m (addToBlackList:andSave:, removeFromBlackList:andSave:) and Classes/MPStorage.m
 // (updateBlackList:, addBlackListSynchronous:, removeBlackListSynchronous:) @ 87fe0d1c. Differences: the device list is
 // written first and the document after (legacy wrote the forum first and gave up the local change on any failure); a remote
-// load merges instead of replacing (an empty remote list never empties the device's); the first write of an account that
-// never chose asks before syncing (ADR 0013 §7). GAP-182.
+// load merges instead of replacing (an empty remote list never empties the device's). GAP-182.
 /// The blocklist of the current account kept in step with its MPStorage document (LOT-131). One per account session, next to
-/// `MPStorageSyncModel`: each local change goes to the document while the account syncs, and each successful sync merges the
+/// `MPStorageSyncModel`: each local change goes to the document while the storage is on, and each successful sync merges the
 /// document into the device's list (`BlocklistSyncPlan`).
 @MainActor
 @Observable
 final class BlocklistSyncModel {
-    /// The question of the first blocklist write when the account never chose (ADR 0013 §7).
-    static let consentQuestion = "Synchroniser la liste noire de ce compte avec le stockage MP (un message privé sur le forum) ?"
-
-    /// True while the consent question waits for an answer.
-    var asksConsent = false
-
     /// The account's MPStorage sync.
     let mpStorage: MPStorageSyncModel
     @ObservationIgnored private let store: PseudoListStore
@@ -45,50 +38,25 @@ final class BlocklistSyncModel {
         }
     }
 
-    /// One local change, already written on the device: written to the document while the account syncs, else the consent
-    /// question when the account never chose, else nothing (the list stays on the device).
+    /// One local change, already written on the device: written to the document while the storage is on, else it stays on the device
+    /// (`BlackList.m:39, 57` @ 87fe0d1c). The switch is read again first: another window may have turned it.
     func handle(_ change: BlocklistChange) async {
-        switch mpStorage.writeConsent(for: .ignoreList) {
-        case .sync:
-            await mpStorage.edit(.ignoreList) { document, stamp in
-                try BlocklistSyncPlan.apply(
-                    adding: change.added ? [change.pseudo] : [],
-                    removing: change.added ? [] : Self.names(of: change, in: document), to: &document, stamp: stamp
-                )
-            }
-            releaseCarried()
-        case .ask:
-            asksConsent = true
-        case .deviceOnly:
+        mpStorage.reloadSwitch()
+        guard mpStorage.isOn else {
             changes.withdraw([change])
-        }
-    }
-
-    /// The answer to the consent question. Yes switches the account on (`MPStorageSyncModel.setEnabled`): an existing
-    /// thread is synced and merged at once, a missing one leads to the creation question. No records `declined` for this
-    /// account only; the list stays on the device.
-    func answerConsent(_ accept: Bool) async {
-        asksConsent = false
-        // Another window (LOT-146) may have decided while the question was shown: its choice stands, never overwritten.
-        mpStorage.reloadRecord()
-        guard mpStorage.record?.state == .unasked else {
-            if mpStorage.isOn {
-                await mpStorage.resync()
-            } else {
-                changes.withdraw(changes.pending)
-            }
             return
         }
-        guard accept else {
-            await mpStorage.answerCreation(false)
-            changes.withdraw(changes.pending)
-            return
+        await mpStorage.edit(.ignoreList) { document, stamp in
+            try BlocklistSyncPlan.apply(
+                adding: change.added ? [change.pseudo] : [],
+                removing: change.added ? [] : Self.names(of: change, in: document), to: &document, stamp: stamp
+            )
         }
-        await mpStorage.setEnabled(true, from: .write)
+        releaseCarried()
     }
 
     /// Merges the document read by a successful sync into the device's list, then writes to the document what only the
-    /// device has (`BlocklistSyncPlan`). Nothing happens unless the account syncs the function. The sync its own write
+    /// device has (`BlocklistSyncPlan`). Nothing happens unless the storage is on. The sync its own write
     /// triggers reconciles again inside it, with its own diff (none is dropped); it ends because an edit that changes nothing
     /// triggers no sync. An unreadable device list reads empty and refuses writes (LOT-061): nothing is pushed from it.
     func reconcile(before: MPStorageDocument?, after: MPStorageDocument) async {

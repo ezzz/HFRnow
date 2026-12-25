@@ -1,5 +1,7 @@
 # LOT-174 — Composer formatting toolbar (M4)
 
+> **[#2033](https://github.com/ezzz/HFRnow/issues/2033):** the clipboard question is legacy's alert again (« Non » / « Oui », « Sans le presse-papiers » / « Insérer »); see [LOT-085](LOT-085-composer-toolbar.md).
+
 - **Module:** App
 - **Difficulty / model:** medium (Sonnet → Opus)
 - **Issue:** [#414](https://github.com/ezzz/HFRnow/issues/414) · **Milestone:** M4 (moved from M5 by the operator, 2026-11-07, after the beta-test finding [#592](https://github.com/ezzz/HFRnow/issues/592))
@@ -22,9 +24,9 @@ None @ 2440d79 (new UX). The code says so in its `// Port of …` header: "none 
 
 ## Behaviour
 Delivered by #598 (the first slice; the rest of the lot is still to write), on top of the merged LOT-085:
-- **Size** (`ComposerBarMetrics`): a cell is 48 pt in regular density and 40 pt in compact, times Dynamic Type (`@ScaledMetric`, LOT-169) and the text scale; the colour swatch is half a cell, the symbol 0.4 of it.
+- **Size** (`ComposerBarMetrics`): a cell is 48 pt (« Mode compact » no longer reaches the composer, as legacy, #2053), times Dynamic Type (`@ScaledMetric`, LOT-169) and the text scale; the colour swatch is half a cell, the symbol 0.4 of it.
 - **`[url]`**: with a selection, today's path (clipboard link → `[url=<clip>]sel[/url]`). With nothing selected and a non-blank clipboard text not already used, the question offers both legacy forms (as « Insérer [url=XXX] » / « Insérer [url]XXX[/url] », #1180) (`HFRTextView.m:205-262`, `:308-350` @ 2440d79): `[url=<clip>][/url]` with the caret between the tags, or `[url]<clip>[/url]`; « Insérer sans le presse-papiers » writes the empty `[url][/url]` and, as in legacy, does not mark the clipboard used (the choice is offered again until a form is picked); without such a clipboard text, `[url][/url]` is inserted with no choice.
-- **Icons**: the top upload button is `photo.badge.plus`; the bottom `[img]` tag keeps `photo`.
+- **Icons**: legacy's since [#2055](https://github.com/ezzz/HFRnow/issues/2055) (`AnswerView.swift:1033-1035, 1148-1180` @ `87fe0d1c`): the upload button is `photo`, the tags are the letters G, I, S, IMG, CODE and the symbols of the others. (#598 had `photo.badge.plus` and an `[img]` symbol.)
 
 ## Composer layout and control row ([#653](https://github.com/ezzz/HFRnow/issues/653), M4)
 
@@ -64,7 +66,7 @@ inside the card above the text, the two pills just under the editor so they move
 - The editor in a rounded glass card (legacy `composerEditorStyle`, `:1748-1760`), the full-screen toggle ("Plein écran" /
   "Réduire") in its top corner where the composer offers it: legacy's top bar has no such button, so the bar stays legacy's.
 - Control row just under the card, legacy order and labels; the GIF button only when Giphy is configured (LOT-155); the upload
-  symbol stays `photo.badge.plus` so it is not mistaken for the bar's `[img]` (`photo`, #598). Cells are `ComposerBarMetrics`
+  symbol is `photo`, as legacy (#2055). Cells are `ComposerBarMetrics`
   sized (density, Dynamic Type, text scale); two rows when one does not fit. Clear, undo, redo follow legacy (above); the history
   lives in `ReplyComposerModel` (`update(text:)` is the one path of typing and of every insertion), the text the sheet opens with
   (draft, quote, edit prefill) is no step, and each step is saved like typing (LESSONS 48). Off while sending or closing (`canEdit`).
@@ -90,7 +92,7 @@ inside the card above the text, the two pills just under the editor so they move
   the legacy UX" ([UX principles](../FEATURES.md#ux-principles-operator)).
 - **The page behind the partial composer (operator, 2026-11-10; #853, 2026-11-13).** It is not dimmed and it scrolls, so the
   message being answered can be read again. Until #1898 removed Réglages › Expérimental (the reader's
-  composers are legacy's cover on an iPhone since #855, a sheet on an iPad: `ReaderComposerPresenter`, `ComposerPlacement`),
+  composers are legacy's cover since #855, on an iPad too since #2032: `ReaderComposerPresenter`, `ComposerPlacement`),
   « Composer moderne » (#904, #903) made the reader's composer on an iPhone a bar docked at the bottom of the page, on the
   keyboard, with a leave guard shielding a live list column beside the reader: a sheet with
   `presentationBackgroundInteraction` left the page inert with the keyboard up, because iOS moves a sheet to its largest detent
@@ -139,7 +141,7 @@ inside the card above the text, the two pills just under the editor so they move
 7. Accessibility text sizes open at full height, with "Réduire"; the lists behind a new topic / new MP stay dimmed and inert
    (the author's two choices of round 2, confirmed by the operator on 2026-11-11).
 
-- **« Mes smileys »** (#414, after #653; operator 2026-11-07: every section visible): the picker lists the smileys the member created, between the forum favourites and the app favourites. They are read from the profile edit page 5, row « Smilies persos » (`GET /user/editprofil.php?config=hfr.inc&page=5`, fixture `R601a`, HFR-PROTOCOL §6c « Smiley page and filtered lists »), by `OwnSmileysParser` and `OwnSmileysFlow` (one read-only GET in a probe session seeded with the account's cookies, nothing written back, since that page sets cookies again). A page without the row (login wall, other page) is a failure, shown with « Réessayer », never « no smileys » (LESSONS 44); a member with none sees how to create one. A tap inserts the smiley at once (it is theirs, no wiki detail); the context menu adds it to the app favourites like any other. Legacy never listed them in the picker (`AnswerView.swift:1357-1385` @ 2440d79, still absent at 87fe0d1c). The section is on by default: the operator asked for every section to be visible (#600, #592, decision of 2026-11-07), so it is not an optional evolution.
+- ~~**« Mes smileys »**~~ (#414, removed by [#2055](https://github.com/ezzz/HFRnow/issues/2055), operator 2026-12-24): the picker has legacy's three sections. The engine keeps `OwnSmileysParser` and `OwnSmileysFlow`, which nothing in the app calls.
 
 ## Edge cases
 - The `[url=…]` form is typed, not validated: the clipboard text goes in as is (as legacy). The clipboard is offered once per change count.

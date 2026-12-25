@@ -4,7 +4,7 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// « Lu » on the flags and favourites rows (#1685), apart from `TopicRowActionsTests` so that file stays under its length limits.
+/// « Lu » on the flags and favourites rows (#1685, #2053), apart from `TopicRowActionsTests` so that file stays under its length limits.
 extension TopicRowActionsTests {
     /// A flags or favourites row as the parser gives it (`.unknown`, LOT-024) whose flag is `behind` pages before the end of the
     /// topic: it is bold (its flag link) and, when behind, draws the pages-behind capsule.
@@ -15,56 +15,91 @@ extension TopicRowActionsTests {
         return topic
     }
 
-    /// #1685: « Lu » was never offered in Favoris, whose rows carry no `sujetCase1` marker.
+    /// Every favourites row, bold or not (`Favorites.swift:1143-1149, 1189-1197` @ 87fe0d1c, #2053).
     @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
-    func luIsOfferedOnEveryFlaggedFavouritesRowShownBold(source: TopicSource) async {
-        let unread = favouriteRow(1, behind: 2)
-        let caughtUp = favouriteRow(2, behind: 0)
-        let (model, _) = await favoritesList([unread, caughtUp], source: source)
-        #expect(model.canMarkRead(unread))
-        #expect(model.canMarkRead(caughtUp), "a caught-up row is bold too (#1711): « Lu » must clear it")
-        model.markRead(caughtUp)
-        #expect(!LegacyTopicRowView.isBold(caughtUp, markedRead: model.isMarkedRead(caughtUp)))
-        #expect(model.canRemoveFlag(unread) && model.canRemoveFlag(caughtUp))
+    func luIsOfferedOnEveryFavouritesRow(source: TopicSource) async {
+        let unread = favouriteRow(1, behind: 2), caughtUp = favouriteRow(2, behind: 0)
+        var viewed = favouriteRow(3, behind: 0)
+        viewed.flagPath = nil
+        let (model, _) = await favoritesList([unread, caughtUp, viewed], source: source)
+        for row in [unread, caughtUp, viewed] { #expect(model.canMarkRead(row) && model.canRemoveFlag(row), "\(row.title)") }
+        model.markOpened(unread)
+        #expect(model.canMarkRead(unread), "opened, the row still offers it")
     }
 
-    @Test func luClearsAFavouritesRowWritesNothingAndLastsUntilTheNextLoad() async {
+    /// Legacy `markTopicAsRead` (`Favorites.swift:924-942` @ 87fe0d1c, #2053): the row leaves at once, before the answer.
+    @Test(arguments: [TopicSource.flagged, TopicSource.favorites])
+    func luTakesTheRowOutAtOnceUntilTheNextLoad(source: TopicSource) async {
         let writer = FakeFlagWriter()
-        let unread = favouriteRow(1, behind: 2)
-        let (model, _) = await favoritesList([unread, favouriteRow(2, behind: 3)], writer: writer)
-        #expect(TopicRowCues.unreadBadge(unread, showsFlag: model.hasFlag(unread), markedRead: model.isMarkedRead(unread)) == 2)
-        model.markRead(unread)
-        #expect(model.isMarkedRead(unread))
-        #expect(TopicRowCues.unreadBadge(unread, showsFlag: model.hasFlag(unread), markedRead: model.isMarkedRead(unread)) == nil)
-        #expect(!model.canMarkRead(unread), "a row already marked is not offered « Lu » again")
-        #expect(model.canMarkRead(favouriteRow(2, behind: 3)))
+        let row = favouriteRow(1, behind: 2)
+        let (model, _) = await favoritesList([row, favouriteRow(2, behind: 3)], writer: writer, source: source)
+        let request = model.markRead(row)
+        #expect(titles(model) == ["Sujet 2"])
+        #expect(!model.canMarkRead(row) && model.markRead(row) == nil, "gone, it is not asked twice")
+        #expect(model.isMarkedRead(row), "« Favoris uniquement » would reopen it at its last post (`TopicOpenPolicy`)")
+        await request?.value
         #expect(writer.removed.isEmpty && writer.added.isEmpty)
-        #expect(Set(titles(model)) == ["Sujet 1", "Sujet 2"], "the row stays until the next load (GAP-034)")
         await model.refresh()
-        #expect(!model.isMarkedRead(unread) && model.canMarkRead(unread))
+        #expect(titles(model) == ["Sujet 1", "Sujet 2"], "HFR's own list again")
+        #expect(!model.isMarkedRead(row) && model.canMarkRead(row))
     }
 
-    @Test func theCapsuleIsDrawnUnlessTheRowIsMarkedReadOrLosesItsFlag() {
+    /// A reload that left before « Lu » brings HFR's page from before it: the row must not come back (LESSONS 57).
+    @Test(.timeLimit(.minutes(1))) func aLoadThatStartedBeforeALuKeepsTheRowOut() async {
+        let row = favouriteRow(1, behind: 2)
+        let (model, data) = await favoritesList([row])
+        let gate = AsyncGate()
+        data.favoritesHandler = { _ in
+            await gate.wait()
+            return FavoritesPage(sections: [favoriteSection(13, [row])])
+        }
+        let reload = Task { await model.refresh() }
+        while !model.loader.isLoading { await Task.yield() }
+        model.markRead(row)
+        await gate.open()
+        await reload.value
+        #expect(titles(model).isEmpty)
+        await model.refresh()
+        #expect(titles(model) == ["Sujet 1"])
+    }
+
+    /// The open topic's row goes, its reader stays: beside the list (iPad), the « none » a list may write for the row it lost is not
+    /// taken; in a stack it is the way back.
+    @Test func theOpenTopicStaysOpenWhenLuTakesItsRow() async throws {
+        var row = favouriteRow(1, behind: 2)
+        row.flagPath = "/forum2.php?config=hfr.inc&cat=13&post=1&page=3#t9"
+        let opened = row, other = favouriteRow(2, behind: 1)
+        let data = FakeDataSource()
+        data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, [opened, other])]) }
+        let navigation = NavigationModel(
+            dataSource: data, sessionIsLoggedIn: { true }, startupSource: .flagged, favorites: favoritesOptions()
+        )
+        let model = navigation.topicList(for: .flagged)
+        await model.loadIfNeeded()
+        navigation.selectedTopic = row
+        let reader = try #require(navigation.reader(for: row))
+        #expect(!model.keepsSelection(row, over: nil, inStack: false), "its row is there: none is a real choice")
+        model.markRead(row)
+        #expect(model.displayedGroups.flatMap(\.topics) == [other])
+        #expect(navigation.selectedTopic == row && navigation.selectedHasReader)
+        #expect(navigation.reader(for: row) === reader)
+        #expect(model.keepsSelection(row, over: nil, inStack: false))
+        #expect(!model.keepsSelection(row, over: nil, inStack: true))
+        #expect(!model.keepsSelection(row, over: other, inStack: false), "another row was chosen")
+        #expect(!model.keepsSelection(nil, over: nil, inStack: false))
+    }
+
+    /// Legacy's Favoris rows always have it (`Favorites.swift:1130` @ 87fe0d1c); a forum row HFR gave as read has none
+    /// (`MainWindow.swift:733`, #2053).
+    @Test func theCapsuleIsDrawnUnlessTheRowLostItsFlagOrWasRead() {
         let topic = favouriteRow(1, behind: 2)
-        #expect(TopicRowCues.unreadBadge(topic, showsFlag: true, markedRead: false) == 2)
-        #expect(TopicRowCues.unreadBadge(topic, showsFlag: true, markedRead: true) == nil)
-        #expect(TopicRowCues.unreadBadge(topic, showsFlag: false, markedRead: false) == nil)
-        // A forum row (read marker known) keeps its capsule when marked « Lu », as legacy.
+        #expect(TopicRowCues.unreadBadge(topic, showsFlag: true) == 2)
+        #expect(TopicRowCues.unreadBadge(topic, showsFlag: false) == nil)
         var forum = topic
         forum.readState = .unread
-        #expect(TopicRowCues.unreadBadge(forum, showsFlag: true, markedRead: true) == 2)
-    }
-
-    /// A forum list's rows are unread by their marker only: pages behind a flag do not make a `.read` or `.unknown` row unread there.
-    @Test func aForumRowIsUnreadByItsMarkerOnly() async {
-        let marked = flaggedTopic(1, read: .unread)
-        var behind = favouriteRow(2, behind: 2)
-        behind.readState = .read
-        var unknown = favouriteRow(3, behind: 2)
-        unknown.readState = .unknown
-        let (model, _) = await forumList([marked, behind, unknown])
-        #expect(model.canMarkRead(marked))
-        #expect(!model.canMarkRead(behind) && !model.canMarkRead(unknown))
+        #expect(TopicRowCues.unreadBadge(forum, showsFlag: true) == 2)
+        forum.readState = .read
+        #expect(TopicRowCues.unreadBadge(forum, showsFlag: true) == nil)
     }
 
     // MARK: Opened rows read as visited (#1711)

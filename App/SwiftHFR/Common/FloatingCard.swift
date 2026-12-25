@@ -11,9 +11,9 @@ enum FloatingCard {
 
     /// What the card is made of.
     enum Surface {
-        /// A material: the card sits in a list's content layer, where the HIG puts no glass (GAP-222).
+        /// A material: a banner that pushes the content down, with no counterpart in legacy (whose cards are all glass, #545).
         case material
-        /// Liquid Glass: the card floats over a page that runs under it (LOT-185, LOT-186).
+        /// Liquid Glass, as every card of legacy (LOT-185, LOT-186, #545).
         case glass
     }
 }
@@ -30,30 +30,14 @@ extension View {
 
     /// The soft shadow legacy draws under its glass surfaces (`hfrGlassSurface`, `HFRswift/Swift/LiquidGlass.swift:31-44` @ 87fe0d1c):
     /// black, 4 pt down. 18 % on a panel or a banner (radius 12, `hfrLoadingPanel` `:70-72`) and on a toast (radius 10,
-    /// `hfrToastSurface` `:74-76`), 16 % under a list's pager (radius 10, the default).
+    /// `hfrToastSurface` `:74-76`), 16 % under a list's pager,
+    /// the search banner and the login card (radius 10, the default).
     func glassShadow(opacity: Double = 0.18, radius: CGFloat) -> some View {
         shadow(color: .black.opacity(opacity), radius: radius, y: 4)
     }
-}
 
-/// HFR's confirmation of a write (a new topic, a private message, a reply), on a floating card above the content, with a close button.
-struct ConfirmationBanner: View {
-    let text: String
-    var surface: FloatingCard.Surface = .material
-    let close: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
-            Text(text).scaledFont(.subheadline)
-            Spacer()
-            Button(action: close) {
-                Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).contentShape(.rect) // 44 pt target
-            }
-            .accessibilityLabel("Masquer")
-        }
-        .padding(12)
-        .floatingCard(surface)
-        .padding(.horizontal)
-    }
+    /// The background legacy gives the smiley panel, the image panel and the profile (`presentationGlassBackground`,
+    /// `HFRswift/Swift/LiquidGlass.swift:20-29`, set at `AnswerView.swift:2145, 2936` and `MessagesView.swift:5228, 5739, 5946`
+    /// @ 87fe0d1c, #545). Goes on the sheet's content.
+    func glassSheetBackground() -> some View { presentationBackground(.thinMaterial) }
 }

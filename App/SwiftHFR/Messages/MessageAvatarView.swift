@@ -2,30 +2,26 @@ import HFRStorage
 import SwiftUI
 import UIKit
 
-// Port of HFRswift/Swift/MPListView.swift (MPAvatarView, MPAvatarImageStore) @ 2440d79 and @ 87fe0d1c (`:911-917`).
-// Differences: the avatar cache is filled by
-// `AvatarStore` from the pages read, and the legacy app's files are adopted when the cache has none (GAP-230, #714); a correspondent
-// still missing is looked up on their profile while the row is shown (`MemberAvatarPrefetcher`, #714); the placeholder is
-// a monogram, not a grey disc.
-/// The interlocutor's avatar from the avatar cache (LOT-066), a monogram when the cache has none, a group icon for a group
-/// thread; the row sets its size (LOT-169 density). It reads the cache, which `AvatarStore` fills, and reads it again when the
-/// store's generation changes; on a miss for a one-to-one row it asks `MemberAvatarPrefetcher` to look the member up (#714).
+// Port of HFRswift/Swift/MPListView.swift (MPAvatarView, MPAvatarImageStore, :857-941) @ 87fe0d1c, with legacy's own images
+// (`SuperHFRplus/Assets/UI/avatar_male_gray_on_{light,dark}_48x48`, `group_{light,dark}`, #2054). Differences: the avatar cache is
+// filled by `AvatarStore` from the pages read, and the legacy app's files are adopted when the cache has none (GAP-230, #714); a
+// correspondent still missing is looked up on their profile while the row is shown (`MemberAvatarPrefetcher`, #714).
+/// The interlocutor's avatar from the avatar cache (LOT-066), legacy's grey silhouette when the cache has none, its group picture for a
+/// group thread; the row sets its size. It reads the cache, which `AvatarStore` fills, and reads it again when the store's generation
+/// changes; on a miss for a one-to-one row it asks `MemberAvatarPrefetcher` to look the member up (#714).
 struct MessageAvatarView: View {
     let pseudo: String?
     let isGroup: Bool
     @State private var image: UIImage?
     @Environment(\.avatarRefresh) private var refresh
     @Environment(\.memberAvatars) private var prefetcher
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Group {
-            if isGroup {
-                groupPlaceholder
-            } else if let image {
+            if let image, !isGroup {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                monogram
+                Image(Self.placeholder(isGroup: isGroup)).resizable().scaledToFill()
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
@@ -44,39 +40,13 @@ struct MessageAvatarView: View {
         }
     }
 
+    /// The picture of a row without an avatar, in the asset catalog, for light and dark.
+    static func placeholder(isGroup: Bool) -> String { isGroup ? "MPGroup" : "MPSilhouette" }
+
     /// Re-runs the cache read for another pseudo or after the store wrote an avatar.
     private struct TaskKey: Equatable {
         let pseudo: String?
         let generation: Int
-    }
-
-    /// The system's label levels by name, not `.quaternary` / `.secondary`: a row that sets its primary and secondary styles turns
-    /// every deeper hierarchical level into the same colour, which left a bare disc (#1465).
-    private var groupPlaceholder: some View {
-        Circle().fill(Color(uiColor: .quaternaryLabel)).overlay {
-            Image(systemName: "person.2.fill").resizable().scaledToFit().foregroundStyle(Color(uiColor: .secondaryLabel)).padding(8)
-        }
-    }
-
-    private var monogram: some View {
-        let dark = colorScheme == .dark
-        let mark = Monogram(pseudo: pseudo ?? "")
-        return Circle().fill(Self.color(mark.background(dark: dark))).overlay {
-            // The inset follows the avatar's size: a fixed one leaves no room for the initials of a compact row at a small text scale.
-            GeometryReader { proxy in
-                Text(mark.initials)
-                    .font(.system(size: 100, weight: .semibold, design: .rounded))
-                    .minimumScaleFactor(0.01)
-                    .lineLimit(1)
-                    .foregroundStyle(Self.color(Monogram.foreground(dark: dark)))
-                    .padding(proxy.size.width * 0.18)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-            }
-        }
-    }
-
-    private static func color(_ rgb: Monogram.RGB) -> Color {
-        Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
     }
 
     /// Decodes the cached file off the main actor; a missing, unreadable or non-image file is no avatar.

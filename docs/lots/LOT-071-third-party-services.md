@@ -1,5 +1,8 @@
 # LOT-071 — Third-party services: inventory, data sent, notices, configuration
 
+> **Replaced in part by [#2033](https://github.com/ezzz/HFRnow/issues/2033) (operator, 2026-12-24: as legacy).** The first-use notice N1 before the first image upload and the
+> first GIF search is gone: legacy has none. What is sent, and to whom, does not change.
+
 - **Module:** docs
 - **Difficulty / model:** easy · Opus → Fable (author → reviewer)
 - **Issue:** [#95](https://github.com/ezzz/HFRnow/issues/95); old [francoisgn/ios-app_SwiftHFR#91](https://github.com/francoisgn/ios-app_SwiftHFR/issues/91) (frozen history)
@@ -143,8 +146,7 @@ What C means, for LOT-083 (which applies it):
    `0300.0250.1.1`, `192.168.1`), unless it is a canonical dotted-quad of four decimal labels outside those ranges, because Foundation's
    `URL.host()` returns such text unchanged and the system resolver (`inet_aton`) reads it as an address; names without a dot (this is
    what catches a single-number host such as `3232235777`) and `.local` names; and `*.hardware.fr` URLs that are not an image path (the
-   `forum-images.hardware.fr` smiley and avatar paths are images). The image shows as a link, which the user may still open in the browser
-   (T8). The block happens before any request, in the reader, not in the parser.
+   `forum-images.hardware.fr` smiley and avatar paths are images). Legacy's picture of a failed image shows in its place (#2030). The block happens before any request, in the reader, not in the parser.
 2. **Third-party images** (*amended by #902 and #1898: they always load*) load on tap, unless the image-loading setting (`display_images`, `ImageDisplayMode`) allows
    automatic loading (`always`, or `wifiOnly` on Wi-Fi). Legacy's "never" mode becomes the tap-to-load placeholder. The setting
    defaults to `always`, legacy's forced value, and no screen changes it.

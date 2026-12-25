@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-/// #1177 (HIG › Sheets: one sheet at a time; › Accessibility: a button besides the swipe): the smiley detail and the GIF
-/// confirmation are pushed inside their panel's navigation stack, never a third sheet over the composer. The views have no
+/// #1177 (HIG › Sheets: one sheet at a time; › Accessibility: a button besides the swipe): the smiley detail is legacy's card inside
+/// the panel (#545), the GIF confirmation is pushed in its panel's stack, never a third sheet over the composer. The views have no
 /// unit seam; this guards their wiring, and the device check (#893) the result.
 struct PickerLayersStructureTests {
     private func source(_ path: String) throws -> String {
@@ -12,11 +12,16 @@ struct PickerLayersStructureTests {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
-    @Test func theSmileyDetailIsPushedNotPresented() throws {
+    /// Legacy's card over the dimmed panel (`AnswerView.swift:2106-2142, 2458-2615` @ 87fe0d1c, #545), with its close button.
+    @Test func theSmileyDetailIsLegacysCardInThePanel() throws {
         let text = try source("Smileys/SmileyPickerView.swift")
-        #expect(text.contains(".navigationDestination(item: $model.presented)"))
-        #expect(!text.contains(".sheet(item: $model.presented)"))
-        #expect(!text.contains(".sheet("), "no sheet over the smiley panel")
+        #expect(text.contains(".overlay { SmileyDetailLayer(model: model, requireAll: requireAll) }"))
+        #expect(!text.contains(".navigationDestination(") && !text.contains(".sheet("), "no other layer over the smiley panel")
+        let card = try source("Smileys/SmileyDetailCard.swift")
+        #expect(card.contains("Color.black.opacity(0.22)"))
+        #expect(card.contains(".glassEffect(.regular, in: .rect(cornerRadius: 24))"))
+        #expect(card.contains(".shadow(color: .black.opacity(0.18), radius: 18, y: 10)"))
+        #expect(card.contains(".accessibilityLabel(\"Fermer\")"))
     }
 
     @Test func theGifConfirmationIsPushedNotPresented() throws {
@@ -63,18 +68,35 @@ struct PickerLayersStructureTests {
         #expect(!text.contains("AnswerView.smileys.search.allKeywords\""))
     }
 
+    /// #2055: the magnifier button after the field, off under three characters, and the suggestions above the field, over the catalogue
+    /// only (`AnswerView.swift:2089-2094, 2215-2227` @ 87fe0d1c).
+    @Test func theBarHasLegacysMagnifierAndTheSuggestionsAboveTheField() throws {
+        let bar = try source("Smileys/SmileySearchBar.swift")
+        let start = try #require(bar.range(of: "var body: some View"))
+        let body = bar[start.lowerBound...]
+        let chips = try #require(body.range(of: "if !search.isShowingResults, !search.suggestions.isEmpty { suggestionChips }"))
+        let field = try #require(body.range(of: "field\n"))
+        let magnifier = try #require(body.range(of: "circleButton(\"Rechercher\", symbol: \"magnifyingglass\")"))
+        #expect(chips.lowerBound < field.lowerBound && field.lowerBound < magnifier.lowerBound)
+        #expect(body[magnifier.lowerBound...].contains(".disabled(!search.canSearch)"))
+    }
+
+    /// #2055: legacy's smileys have no long press; the detail adds and removes the favourites.
+    @Test func theSmileysHaveNoLongPressMenu() throws {
+        let text = try source("Smileys/SmileyPickerView.swift")
+        #expect(!text.contains(".contextMenu"))
+    }
+
     // MARK: Cells on the system's card (#1683)
 
-    /// A cell is drawn on `SmileyCellLook.fill`, not on the grey `.quaternary` (which has no edge on the sheet's background), and
-    /// the picker fills the page itself.
+    /// A cell is drawn on `SmileyCellLook.fill`, not on the grey `.quaternary`, and the page is the sheet's own background (#545).
     @Test func theCellsUseTheThemedLookNotQuaternaryGrey() throws {
         let text = try source("Smileys/SmileyPickerView.swift")
         let cell = try #require(text.range(of: "private struct SmileyCell: View"))
-        let end = try #require(text.range(of: "private struct SmileyDetailView"))
-        let body = String(text[cell.lowerBound..<end.lowerBound])
+        let body = String(text[cell.lowerBound...])
         #expect(body.contains(".background(Color(uiColor: look.fill)"))
         #expect(body.contains("look.edge"))
         #expect(!body.contains(".quaternary"))
-        #expect(text.contains("Color(uiColor: cellLook.page)"))
+        #expect(text.contains(".glassSheetBackground()") && !text.contains("GroupedBackground"))
     }
 }

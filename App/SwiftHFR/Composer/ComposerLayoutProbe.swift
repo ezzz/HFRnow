@@ -5,7 +5,7 @@ import SwiftUI
 struct ComposerLayoutProbe {
     enum Part: Hashable {
         case title, card, editor, controls
-        /// The recipient and subject fields; the bar's three buttons as drawn (#1126).
+        /// The recipient and the subject; the bar's three buttons as drawn (#1126).
         case fields, closeCircle, draftsCircle, sendCircle
     }
 

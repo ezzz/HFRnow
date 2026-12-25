@@ -98,6 +98,15 @@ final class RootModel {
     /// `reloadSettings()`.
     private(set) var minimizesTabBarOnScroll: Bool
 
+    /// The columns the split root shows beside a list of topics, saved across launches (legacy's `@AppStorage`,
+    /// `MainWindow.swift:1378, 1489-1507` @ 87fe0d1c, #2036). Not observed: the split root keeps the live value.
+    @ObservationIgnored var splitColumns: SplitColumns {
+        didSet { if splitColumns != oldValue { store.set(splitColumns.rawValue, for: SettingKey.splitColumnVisibility) } }
+    }
+    /// How many times something outside the list asked for it (an MP notification): legacy shows two columns again then
+    /// (`showMessagesList`, `MainWindow.swift:1641-1643` @ 87fe0d1c).
+    var splitListRequests = 0
+
     @ObservationIgnored private let store: any SettingsStore
     @ObservationIgnored private let haptics: HapticFeedback
 
@@ -135,6 +144,7 @@ final class RootModel {
         if case .plus(let entry) = destination { lastPlusEntry = entry }
         privateMessageBadgeEnabled = store.value(for: SettingKey.privateMessageBadge)
         minimizesTabBarOnScroll = store.value(for: SettingKey.tabBarMinimizesOnScroll)
+        splitColumns = SplitColumns(stored: store.value(for: SettingKey.splitColumnVisibility))
     }
 
     /// The source Catégories opens on: none (the user picks a forum). The Favoris tab opens on the list its favourites mode names
@@ -195,7 +205,7 @@ final class RootModel {
                 dataSource: dataSource, forums: forums, sessionIsLoggedIn: environment.isLoggedIn,
                 topicPages: environment.topicPages, renderOptions: environment.reader.settings.renderOptions,
                 filteredPosts: environment.filteredPosts, startupSource: startup, favorites: favorites,
-                superFavorites: options, flagActions: environment.flagActions, topicFilter: topicFilter
+                flagActions: environment.flagActions, topicFilter: topicFilter
             )
         }
         // The Favoris tab opens on the list the favourites mode names (legacy default: "Drapeaux & Favoris").
@@ -205,8 +215,7 @@ final class RootModel {
             messages: Self.messageList(environment, mpStorage: mpStorage, count: count),
             search: ForumSearchModel(
                 source: environment.searchSource, topicPages: environment.topicPages,
-                renderOptions: environment.reader.settings.renderOptions, store: store,
-                flagActions: environment.flagActions, superFavorites: options
+                renderOptions: environment.reader.settings.renderOptions, store: store
             ),
             store: store, initial: initial, favoriteOptions: options, mpStorage: mpStorage, privateMessageCount: count,
             blocklistSync: Self.blocklistSync(environment, mpStorage: mpStorage),
@@ -308,6 +317,7 @@ final class RootModel {
         }
         if badge != privateMessageBadgeEnabled { privateMessageBadgeEnabled = badge }
         if minimize != minimizesTabBarOnScroll { minimizesTabBarOnScroll = minimize }
+        mpStorage?.reloadSwitch() // turned in another window: one switch for the app
     }
 
     /// The tab the user tapped again reloads its list with a light haptic (UXD-04, GAP-007, #426). Legacy posts `.rootTabReselected`

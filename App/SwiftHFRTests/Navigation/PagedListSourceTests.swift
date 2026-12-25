@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-/// #1543: the two row lists page, say they are empty and frame their screen through one implementation each. A twin written
-/// again in a list's own file fails here (the pager of the Messages list and the topic lists were twins before).
+/// #1543: the topic lists page through `PagedList`, and the two row lists say they are empty and frame their screen through one
+/// implementation each. A twin written again in a list's own file fails here. Messages has one page, as legacy (#2054).
 struct PagedListSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -24,7 +24,7 @@ struct PagedListSourceTests {
     }
 
     @Test func theModelsKeepNoMoveOfTheirOwn() throws {
-        for file in ["Navigation/TopicListModel.swift", "Messages/MessageListModel.swift"] {
+        for file in ["Navigation/TopicListModel.swift"] {
             let text = try Self.text(file)
             #expect(text.contains(": PagedList"), "\(file) conforms to PagedList")
             let moves = ["func goToNextPage", "func goToPreviousPage", "func goToFirstPage", "func goToLastPage", "func goToPage"]
@@ -38,7 +38,7 @@ struct PagedListSourceTests {
         for file in ["Navigation/TopicListView.swift", "Messages/MessageListView.swift"] {
             let text = try Self.text(file)
             #expect(text.contains("ListStateRowView("), "\(file) shows its failure and empty rows through ListStateRow")
-            #expect(text.contains(".listScreenHead(") && text.contains(".listScreenFooter("), "\(file) frames its screen with ListScreen")
+            #expect(text.contains(".listScreenHead("), "\(file) frames its screen with ListScreen")
             #expect(!text.contains("ScreenStateView("), "\(file) draws a full-screen state legacy's lists lack (#1309)")
         }
         let forums = try Self.text("Navigation/ForumListView.swift")

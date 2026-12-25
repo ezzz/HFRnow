@@ -105,8 +105,6 @@ struct SwiftHFRApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     Task { await lifecycle.scenePhaseChanged(to: phase) }
                 }
-                // The `mp` category at launch; the permission prompt waits for a current account (`MPNotificationPrompt`, #1172).
-                .task { MPNotificationCenter.registerCategory() }
         }
         // The background MP check (LOT-140): the next one is scheduled first, as legacy (`MPBackgroundService.swift:71`).
         .backgroundTask(.appRefresh(MPBackgroundScheduler.taskIdentifier)) {

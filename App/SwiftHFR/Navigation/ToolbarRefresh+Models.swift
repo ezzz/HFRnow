@@ -48,7 +48,7 @@ extension MessageListModel {
     /// Messages draws the icon in `.primary` (`MainToolbar.swift:51-56`, `MPListView.swift:669-676` @ 87fe0d1c).
     var refreshUsesPrimaryStyle: Bool { true }
 
-    /// The « Actualiser » tap. Reloads the page on screen; does nothing while a load runs; true when the list took a new page.
+    /// The « Actualiser » tap. Reloads the list; does nothing while a load runs; true when the list took a new page.
     @discardableResult
     func refreshFromToolbar(haptics: HapticFeedback = .live) async -> Bool {
         guard !loader.isLoading else { return false }

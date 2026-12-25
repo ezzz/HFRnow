@@ -38,7 +38,7 @@ struct QualityAlertActionModelTests {
         let rig = try Support.rig(alerts: "T56-aq-alerts-after-add-local.xml", create: "T55-aq-add-existing-ok-local.txt", pseudo: pseudo)
         await rig.model.start(Support.context(numreponse: 700_101))
         #expect(rig.model.prompt == nil)
-        #expect(rig.messages == [QualityAlertMessages.alreadyReported])
+        #expect(rig.messages == [QualityAlertMessages.alreadyReported] && rig.model.progress == nil)
         #expect(await rig.transport.posts == 0)
     }
 
@@ -46,7 +46,7 @@ struct QualityAlertActionModelTests {
         let rig = try Support.rig(alerts: nil, create: "T53-aq-create-ok-local.txt")
         await rig.model.start(Support.context())
         #expect(rig.model.prompt == nil)
-        #expect(rig.messages == [QualityAlertMessages.impossible])
+        #expect(rig.messages == [QualityAlertMessages.impossible] && rig.model.progress == nil)
     }
 
     @Test func anUnconfirmedCreateReadsTheTopicBeforeSayingAnything() async throws {
@@ -103,12 +103,12 @@ struct QualityAlertActionModelTests {
         await rig.transport.host.holdGets()
         let first = Task { @MainActor in await rig.model.start(Support.context()) }
         while await rig.transport.gets == 0 { await Task.yield() }
-        #expect(rig.model.isWorking)
+        #expect(rig.model.isWorking && rig.model.progress == "Chargement de l'AQ...")
         await rig.model.start(Support.context())
         #expect(await rig.transport.gets == 1)
         await rig.transport.host.release()
         await first.value
-        #expect(rig.model.prompt == Support.draft())
+        #expect(rig.model.prompt == Support.draft() && rig.model.progress == nil)
         #expect(await rig.transport.gets == 1)
     }
 

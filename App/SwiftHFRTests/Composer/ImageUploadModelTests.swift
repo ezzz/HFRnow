@@ -59,17 +59,6 @@ private final class MemoryHistory: ImageUploadHistoryStoring {
     func discardUnreadable() async throws {}
 }
 
-/// Counts what it is asked to prepare.
-private final class RecordingPreparer: ImagePreparing {
-    private let calls = Mutex(0)
-    var callCount: Int { calls.withLock { $0 } }
-
-    func prepare(_ source: Data, maxDimension: Int) throws(ImagePreparationError) -> Data {
-        calls.withLock { $0 += 1 }
-        return source
-    }
-}
-
 /// Passes the bytes through, so a test can read what reached the uploader.
 private struct PassThroughPreparer: ImagePreparing {
     func prepare(_ source: Data, maxDimension: Int) throws(ImagePreparationError) -> Data { source }
@@ -92,54 +81,34 @@ private func hosted(_ name: String, at seconds: Double = 0) -> RehostedImage {
 
 @MainActor
 private func make(
-    uploader: (any ImageUploading)?, history: MemoryHistory = MemoryHistory(), accepted: Bool = false,
-    preparer: any ImagePreparing = PassThroughPreparer()
+    uploader: (any ImageUploading)?, history: MemoryHistory = MemoryHistory(),
+    preparer: any ImagePreparing = PassThroughPreparer(), stored: [String: SettingRawValue] = [:]
 ) -> (ImageUploadModel, InMemorySettingsStore) {
-    let settings = InMemorySettingsStore(accepted ? [ImageUploadModel.noticeKey: .bool(true)] : [:])
+    let settings = InMemorySettingsStore(stored)
     let services = ImageUploadServices(
         uploader: uploader, hostName: "img.example", preparer: preparer, history: history, settings: settings
     )
     return (ImageUploadModel(services: services, now: { Date(timeIntervalSince1970: 7) }), settings)
 }
 
-/// Notice N1, the upload and its history (LOT-102).
+/// The upload and its history (LOT-102).
 @MainActor
 struct ImageUploadModelTests {
-    @Test func nothingIsPreparedOrSentBeforeTheNoticeIsAccepted() async {
-        let uploader = ScriptedUploader([.success(hosted("a"))])
-        let preparer = RecordingPreparer()
-        let (model, settings) = make(uploader: uploader, preparer: preparer)
-        await model.submit(Data([1, 2, 3]))
-        #expect(model.isAskingNotice)
-        #expect(uploader.received.isEmpty)
-        #expect(preparer.callCount == 0)
-        model.declineNotice()
-        #expect(!model.isAskingNotice)
-        #expect(uploader.received.isEmpty)
-        #expect(preparer.callCount == 0)
-        #expect(settings.rawValue(forKey: ImageUploadModel.noticeKey) == nil)
-        await model.submit(Data([1, 2, 3]))
-        #expect(model.isAskingNotice)
-    }
-
-    @Test func acceptingTheNoticeUploadsTheWaitingImageAndIsRemembered() async {
+    /// Legacy uploads the picked image at once (#2033): no first-use notice, and a stored acceptance of the former one changes nothing.
+    @Test(arguments: [nil, SettingRawValue.bool(true), .bool(false)])
+    func aPickedImageIsUploadedAtOnce(_ acceptance: SettingRawValue?) async {
         let uploader = ScriptedUploader([.success(hosted("a")), .success(hosted("b"))])
-        let (model, settings) = make(uploader: uploader)
+        let (model, settings) = make(uploader: uploader, stored: acceptance.map { ["rehost_notice_accepted": $0] } ?? [:])
         await model.submit(Data([1]))
-        await model.acceptNotice()?.value
-        #expect(uploader.received == [Data([1])])
-        #expect(model.history.map(\.fullURL.lastPathComponent) == ["a.jpg"])
-        #expect(settings.rawValue(forKey: ImageUploadModel.noticeKey) == .bool(true))
         await model.submit(Data([2]))
-        #expect(!model.isAskingNotice)
         #expect(uploader.received == [Data([1]), Data([2])])
         #expect(model.history.map(\.fullURL.lastPathComponent) == ["b.jpg", "a.jpg"])
+        #expect(settings.rawValue(forKey: "rehost_notice_accepted") == acceptance)
     }
 
     @Test func aBuildWithoutAKeySendsNothingAndSaysSo() async {
-        let (model, _) = make(uploader: nil, accepted: true)
+        let (model, _) = make(uploader: nil)
         await model.submit(Data([1]))
-        #expect(!model.isAskingNotice)
         #expect(model.errorMessage == "L'envoi d'images n'est pas disponible dans cette version.")
         #expect(!model.canUpload)
     }
@@ -147,7 +116,7 @@ struct ImageUploadModelTests {
     @Test func aRefusalShowsTheHostsMessageAndRemembersNothing() async {
         let uploader = ScriptedUploader([.failure(.http(statusCode: 400, message: "Fichier trop lourd"))])
         let history = MemoryHistory()
-        let (model, _) = make(uploader: uploader, history: history, accepted: true)
+        let (model, _) = make(uploader: uploader, history: history)
         await model.submit(Data([1]))
         #expect(model.errorMessage == "Erreur de l'hébergeur (400) : Fichier trop lourd")
         #expect(model.history.isEmpty)
@@ -157,7 +126,7 @@ struct ImageUploadModelTests {
 
     @Test func aLostAnswerIsNotRetriedAndAdmitsTheImageMayBeThere() async {
         let uploader = ScriptedUploader([.failure(.network(.timedOut))])
-        let (model, _) = make(uploader: uploader, accepted: true)
+        let (model, _) = make(uploader: uploader)
         await model.submit(Data([1]))
         #expect(uploader.received.count == 1)
         #expect(model.errorMessage?.contains("peut-être été envoyée") == true)
@@ -166,7 +135,7 @@ struct ImageUploadModelTests {
     @Test func aSecondPickWhileUploadingIsIgnored() async {
         let gate = ReaderGate()
         let uploader = ScriptedUploader([.success(hosted("a"))], gate: gate)
-        let (model, _) = make(uploader: uploader, accepted: true)
+        let (model, _) = make(uploader: uploader)
         let first = Task { await model.submit(Data([1])) }
         await gate.untilArrived()
         #expect(model.isUploading)
@@ -179,40 +148,24 @@ struct ImageUploadModelTests {
 
     @Test func theHistoryIsSavedAndReadBackNewestFirst() async {
         let history = MemoryHistory([hosted("old", at: 1)])
-        let (model, _) = make(uploader: ScriptedUploader([.success(hosted("new", at: 2))]), history: history, accepted: true)
+        let (model, _) = make(uploader: ScriptedUploader([.success(hosted("new", at: 2))]), history: history)
         await model.load()
         #expect(model.history.map(\.fullURL.lastPathComponent) == ["old.jpg"])
         await model.submit(Data([1]))
         #expect(history.stored.map(\.fullURL.lastPathComponent) == ["new.jpg", "old.jpg"])
-        await model.confirmRemoval(model.history[0])
+        await model.remove(model.history[0])
         #expect(history.stored.map(\.fullURL.lastPathComponent) == ["old.jpg"])
     }
 
-    @Test func askingToRemoveAnEntryChangesNothingUntilConfirmed() async {
+    /// "Supprimer" forgets that entry at once, with no question and no word, as legacy (`AnswerView.swift:2892-2898` @ 87fe0d1c).
+    @Test func removingAnEntryForgetsOnlyThatOne() async {
         let history = MemoryHistory([hosted("a", at: 1), hosted("b", at: 2)])
         let (model, _) = make(uploader: nil, history: history)
         await model.load()
-        model.requestRemoval(model.history[0])
-        #expect(model.pendingRemoval?.fullURL.lastPathComponent == "b.jpg")
-        #expect(model.history.count == 2)
-        model.cancelRemoval()
-        #expect(model.pendingRemoval == nil)
-        #expect(model.removalNotice == nil)
-        #expect(history.stored.count == 2)
-    }
-
-    @Test func confirmingARemovalForgetsOnlyThatEntryAndSaysTheImageStaysOnline() async {
-        let history = MemoryHistory([hosted("a", at: 1), hosted("b", at: 2)])
-        let (model, _) = make(uploader: nil, history: history)
-        await model.load()
-        let target = model.history[0]
-        model.requestRemoval(target)
-        await model.confirmRemoval(target)
+        await model.remove(model.history[0])
         #expect(model.history.map(\.fullURL.lastPathComponent) == ["a.jpg"])
         #expect(history.stored.map(\.fullURL.lastPathComponent) == ["a.jpg"])
-        #expect(model.pendingRemoval == nil)
-        #expect(model.removalNotice?.contains("reste en ligne") == true)
-        #expect(ImageUploadModel.removalMessage.contains("reste en ligne"))
+        #expect(model.historyWarning == nil)
     }
 
     @Test func aRemovalWhoseSaveFailsStillHidesTheEntryAndWarns() async {
@@ -220,31 +173,14 @@ struct ImageUploadModelTests {
         let (model, _) = make(uploader: nil, history: history)
         await model.load()
         let target = model.history[0]
-        await model.confirmRemoval(target)
+        await model.remove(target)
         #expect(model.history.isEmpty)
         #expect(model.historyWarning == "L'historique des images n'a pas pu être enregistré.")
-        #expect(model.removalNotice == nil)
-    }
-
-    @Test func aNewRequestOrUploadClearsThePreviousRemovalNotice() async {
-        let (model, _) = make(
-            uploader: ScriptedUploader([.success(hosted("n", at: 9))]), history: MemoryHistory([hosted("a", at: 1), hosted("b", at: 2)]),
-            accepted: true
-        )
-        await model.load()
-        await model.confirmRemoval(model.history[0])
-        #expect(model.removalNotice != nil)
-        model.requestRemoval(model.history[0])
-        #expect(model.removalNotice == nil)
-        await model.confirmRemoval(model.history[0])
-        #expect(model.removalNotice != nil)
-        await model.submit(Data([1]))
-        #expect(model.removalNotice == nil)
     }
 
     @Test func anUnreadableHistoryIsNeverOverwrittenAndUploadsStillWork() async {
         let history = MemoryHistory([hosted("precious")], unreadable: true)
-        let (model, _) = make(uploader: ScriptedUploader([.success(hosted("a"))]), history: history, accepted: true)
+        let (model, _) = make(uploader: ScriptedUploader([.success(hosted("a"))]), history: history)
         await model.load()
         #expect(model.historyWarning?.contains("illisible") == true)
         await model.submit(Data([1]))
@@ -255,7 +191,7 @@ struct ImageUploadModelTests {
 
     @Test func reopeningThePanelKeepsImagesThatCouldNotBeSaved() async {
         let (model, _) = make(
-            uploader: ScriptedUploader([.success(hosted("a"))]), history: MemoryHistory(failWrites: true), accepted: true
+            uploader: ScriptedUploader([.success(hosted("a"))]), history: MemoryHistory(failWrites: true)
         )
         await model.load()
         await model.submit(Data([1]))
@@ -366,7 +302,7 @@ struct ImageIOPreparerTests {
 
     @Test func theUploadedBodyHoldsNoLocationEndToEnd() async throws {
         let uploader = ScriptedUploader([.success(hosted("a"))])
-        let (model, _) = make(uploader: uploader, accepted: true, preparer: ImageIOPreparer())
+        let (model, _) = make(uploader: uploader, preparer: ImageIOPreparer())
         await model.submit(try photo(width: 300, height: 200))
         let sent = try #require(uploader.received.first)
         #expect(try properties(sent)[kCGImagePropertyGPSDictionary] == nil)

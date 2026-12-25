@@ -82,7 +82,7 @@ struct ComposerHistoryTests {
     }
 
     @Test func theOpeningTextIsNotAStep() async throws {
-        // The draft is read into the text and the quote merged into it through `update(text:)`: neither is a step to undo.
+        // The quote takes the stored draft's place, as legacy (#2032), through `update(text:)`: neither is a step to undo.
         let drafts = HFRStorageDraftsFixture.store()
         try await drafts.save("Brouillon", for: replyTarget.draftContext, account: ComposerFixture.account)
         let composer = ReplyComposerModel(
@@ -90,8 +90,7 @@ struct ComposerHistoryTests {
             autosaveDelay: .seconds(60), quote: ReplyQuote(text: "[quotemsg=100,13,900001]Bonjour[/quotemsg]\n")
         )
         await composer.start()
-        #expect(composer.text.hasPrefix("Brouillon"))
-        #expect(composer.text.contains("[quotemsg=100"))
+        #expect(composer.text == "[quotemsg=100,13,900001]Bonjour[/quotemsg]\n")
         #expect(!composer.canUndo)
     }
 

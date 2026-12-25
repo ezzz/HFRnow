@@ -50,6 +50,15 @@ enum BookmarkList {
         ReaderTarget(link: link(of: bookmark))
     }
 
+    /// Whether the row is the open topic's: the bookmark opened (`openID`) and the others of the same topic, as legacy, whose selection
+    /// is the topic's id (`selectedTopicID`, `BookmarksPlusView.swift:201`; `isSelected`, `Common.swift:3395-3397` @ 87fe0d1c).
+    static func isSelected(_ bookmark: MPStorageBookmark, openID: String?, in bookmarks: [MPStorageBookmark]) -> Bool {
+        guard let openID else { return false }
+        if bookmark.id == openID { return true }
+        guard let open = bookmarks.first(where: { $0.id == openID }).flatMap(target(of:)) else { return false }
+        return target(of: bookmark)?.source == open.source
+    }
+
     /// The row's date, « - » without one (`BookmarksPlusView.swift:151-154`).
     static func dateText(of bookmark: MPStorageBookmark, timeZone: TimeZone = .current) -> String {
         guard let date = bookmark.createdAt else { return "-" }

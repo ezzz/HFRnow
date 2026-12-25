@@ -4,8 +4,8 @@ import HFRStorage
 
 // Port of HFRswift/Swift/AnswerView.swift (useDraft, archiveAndClearCurrentDraft, clearTopicDrafts, removeDraft, :693-760) @ 87fe0d1c.
 // Differences: stored per account in the draft store (LOT-063) instead of one `UserDefaults` list for every account; a write that
-// fails is reported and changes nothing on screen; no in-sheet undo of the swap (the text it replaces is archived first); a quote
-// merges into the draft (LOT-086), so it never replaces one and archives nothing (GAP-093).
+// fails is reported and changes nothing on screen; no in-sheet undo of the swap (the text it replaces is archived first).
+// `replaceDraft` is HFRswift/Swift/MessagesView.swift (`replaceComposerDraft`, :4365-4381) @ 87fe0d1c (GAP-093, #2032).
 extension ReplyComposerModel {
     /// The topic whose archive this sheet shows; only a reply has one (legacy: `draftContext != nil`, `AnswerView.swift:783`).
     var archiveTopic: TopicID? {
@@ -22,6 +22,25 @@ extension ReplyComposerModel {
     func refreshArchivedDrafts() async {
         guard let topic = archiveTopic else { return }
         archivedDrafts = await services.drafts.archivedReplies(topic: topic, account: services.account)
+    }
+
+    /// The composer opened on a quote or on the forum's own reply: `incoming` takes the restored draft's place, whatever it holds
+    /// (nothing, when no message is selected), and is the draft at once. A different text already there is set aside first, labelled
+    /// `source`; when the archive cannot be written it stays in the editor, so it is never lost, and the warning says why.
+    func replaceDraft(with incoming: String, labelled source: ArchivedDraftSource) async {
+        let current = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let topic = archiveTopic, !current.isEmpty, current != incoming.trimmingCharacters(in: .whitespacesAndNewlines) {
+            do {
+                try await services.drafts.archiveReply(text, topic: topic, source: source, account: services.account)
+            } catch {
+                draftSource = source
+                reportDraftFailure(error)
+                return
+            }
+        }
+        replaceText(with: incoming)
+        _ = await persist()
+        await refreshArchivedDrafts()
     }
 
     /// Sets the text aside and empties the editor ("Mettre de côté et vider"). Nothing changes when the archive cannot be written.

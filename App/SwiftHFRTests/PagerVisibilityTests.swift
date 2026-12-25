@@ -87,11 +87,12 @@ import Testing
     @Test func pageActionsListOnlyTheEnabledSteps() {
         let pager = PagerToolbar(
             first: .init(enabled: false) {}, previous: .init(enabled: false) {}, next: .init(enabled: true) {},
-            last: .init(enabled: true) {}, status: .page(1)
+            last: .init(enabled: true) {}, status: .pageOf(1, 2)
         )
         #expect(pager.pageActions.map(\.name) == ["Page suivante", "Dernière page"])
         let forumPager = PagerToolbar(
-            first: .init(enabled: true) {}, previous: .init(enabled: true) {}, next: .init(enabled: false) {}, last: nil, status: .page(3)
+            first: .init(enabled: true) {}, previous: .init(enabled: true) {}, next: .init(enabled: false) {}, last: nil,
+            status: .pageOf(3, 3)
         )
         #expect(forumPager.pageActions.map(\.name) == ["Première page", "Page précédente"])
     }

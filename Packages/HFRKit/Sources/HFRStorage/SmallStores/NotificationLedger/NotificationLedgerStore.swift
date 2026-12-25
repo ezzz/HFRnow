@@ -64,6 +64,13 @@ public actor NotificationLedgerStore {
         return try update(account) { ledger in ledger.setThread(topic, unread: mark) }
     }
 
+    /// Forgets the account's unread conversations, not its count (`NotificationLedger.forgetThreads`, #2054). Returns false when
+    /// nothing changed.
+    @discardableResult
+    public func forgetThreads(account: String) throws(SmallStoreError) -> Bool {
+        try update(account) { ledger in ledger.forgetThreads() }
+    }
+
     /// Records a check of the account at `date` (`NotificationLedger.markChecked`). Returns false when nothing changed.
     @discardableResult
     public func markChecked(account: String, at date: Date = .now) throws(SmallStoreError) -> Bool {

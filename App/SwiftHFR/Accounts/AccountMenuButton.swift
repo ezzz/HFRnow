@@ -8,9 +8,9 @@ import SwiftUI
 // `Favorites.swift:869-904` @ 87fe0d1c. No accounts screen and no re-login item (#1951): legacy's menu is the accounts,
 // « Ajouter un pseudo » and « Déconnexion » (`MainWindow.swift:272-293` @ 87fe0d1c).
 /// Toolbar entry to the accounts, as legacy's account menu (`HFRswift/Swift/MainWindow.swift:272-293` @ 87fe0d1c): switch
-/// account, add one, log out. Logged out, it offers to log in.
+/// account, add one, log out. Logged out it is the same menu: « Ajouter un pseudo », and « Déconnexion » greyed (#2036).
 struct AccountMenuButton: View {
-    /// Top left, as legacy (`MainToolbar.swift:60-66` @ 87fe0d1c) and on every main root (#1057).
+    /// Top left, as legacy (`MainToolbar.swift:60-66` @ 87fe0d1c), on Catégories, Favoris and Messages.
     static let placement = ToolbarItemPlacement.topBarLeading
 
     /// The placement on `kind`'s display: top left, except on the iPhone Duo cover screen, where the bars are one column on the
@@ -34,21 +34,21 @@ struct AccountMenuButton: View {
                 // Until the store is read, neither "logged out" nor an account list would be true.
                 Button("Comptes", systemImage: "person.crop.circle") {}
                     .disabled(true)
-            } else if accounts.rows.isEmpty {
-                Button("Se connecter", systemImage: "person.crop.circle") { loginTarget = .newAccount }
             } else {
                 Menu {
                     Group {
-                        ForEach(accounts.rows) { row in
-                            Button {
-                                select(row)
-                            } label: {
-                                AccountMenuRow(content: AccountMenuRowContent(row))
+                        if !accounts.rows.isEmpty {
+                            ForEach(accounts.rows) { row in
+                                Button {
+                                    select(row)
+                                } label: {
+                                    AccountMenuRow(content: AccountMenuRowContent(row))
+                                }
+                                .accessibilityValue(row.status == .expired ? "Session expirée" : "")
+                                .accessibilityAddTraits(row.isMain ? .isSelected : [])
                             }
-                            .accessibilityValue(row.status == .expired ? "Session expirée" : "")
-                            .accessibilityAddTraits(row.isMain ? .isSelected : [])
+                            Divider()
                         }
-                        Divider()
                         Button(AccountMessages.addAccount, systemImage: "person.badge.plus") { loginTarget = .newAccount }
                         Divider()
                         Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {

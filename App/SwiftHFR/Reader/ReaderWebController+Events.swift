@@ -5,6 +5,8 @@ extension ReaderWebController {
     struct Events {
         /// The document `token` reached DOMContentLoaded and its images were routed.
         var ready: @MainActor (Int) -> Void = { _ in }
+        /// Every picture of the document `token` has loaded or failed, or their 10 s are over: the spinner beside the title ends (#2030).
+        var loaded: @MainActor (Int) -> Void = { _ in }
         /// The document `token` could not be shown: its navigation failed twice (issue #566).
         var failed: @MainActor (Int) -> Void = { _ in }
         /// The user tapped a link.
@@ -22,6 +24,8 @@ extension ReaderWebController {
         var smiley: @MainActor (_ smiley: PickerSmiley, _ token: Int) -> Void = { _, _ in }
         /// A short sentence for the reader's feedback line (the result of "Enregistrer dans Photos", #615).
         var notice: @MainActor (_ text: String) -> Void = { _ in }
+        /// The share sheet of a message's link opened or closed over the page (#2031).
+        var sharing: @MainActor (_ isOpen: Bool) -> Void = { _ in }
         /// The reader left the screen: its web view left its window after SwiftUI's `onDisappear`, or no window came within
         /// `leaveGrace` of one that preceded it (`+Presence`, #750, #1590).
         var left: @MainActor () -> Void = {}

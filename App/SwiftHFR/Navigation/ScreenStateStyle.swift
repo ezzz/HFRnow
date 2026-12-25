@@ -32,6 +32,11 @@ enum ScreenStateStyle: Equatable {
         }
     }
 
+    /// The reader's red line: a load that expired has legacy's own sentence (`MessagesView.swift:3688` @ 87fe0d1c, in « vous », #2030).
+    static func readerFailureText(_ error: ListLoadError) -> String {
+        ListStateRow.errorText(error == .timedOut ? "Le chargement du topic a expiré. Réessayez." : error.detail)
+    }
+
     /// The profile's failure page: title and symbol (`UserProfileView.swift:576-579`).
     static let profileFailureTitle = "Profil indisponible"
     static let profileFailureSymbol = "person.crop.circle.badge.exclamationmark"

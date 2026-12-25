@@ -49,9 +49,6 @@ enum TopicFlagOutcome: Equatable, Sendable {
     case done(String)
     /// The write was not done, or may have been: the row stays as it was and `reason` says why, in French.
     case failed(String)
-    /// Nothing was sent and sending again may work (the session check proved nothing, the network failed before the
-    /// write): `reason` says why, and the list offers « Réessayer » (#1056).
-    case retryable(String)
 }
 
 // Port of HFRswift/Swift/Favorites.swift (ForumFavoritesTopicActionService.removeFavoriteFlag, FavoritesTopicActionError) and
@@ -59,7 +56,7 @@ enum TopicFlagOutcome: Equatable, Sendable {
 // through LOT-051 (a session check first, success only on HFR's own sentence, a write that may have left is reported, never
 // resent), and every failure says why in French instead of legacy's English-tinted texts or "Favori mis à jour" on any answer.
 /// The flag actions of the current account (LOT-125): "Supprimer" on a list row, "Favoris" in the message menu (LOT-087) and
-/// "Marquer comme non lu" on a private conversation (LOT-127).
+/// « Marquer non lu » on a conversation's row (#676).
 struct TopicFlagActions: Sendable {
     let writer: any TopicFlagWriting
 
@@ -106,23 +103,13 @@ struct TopicFlagActions: Sendable {
 
     private static let log = Logger(subsystem: "SwiftHFR", category: "session")
 
-    /// The outcome of a failed write: retryable only when nothing left and the cause may pass (#1056). A write that may
-    /// have been done (`unconfirmed`) is never offered again.
+    /// The outcome of a failed write, whether nothing left or it may have been done: the list says why and never sends it again.
     static func outcome(for error: TopicFlagError) -> TopicFlagOutcome {
         if case .sessionNotConfirmed(let health) = error {
             // Case and reason only, never a cookie or a token: tells which check failed on a device (#1056).
             log.notice("flag write refused by the session check: \(String(describing: health), privacy: .public)")
         }
-        return isRetryable(error) ? .retryable(reason(for: error)) : .failed(reason(for: error))
-    }
-
-    /// Whether sending again may succeed without the user doing anything else first (logging in, refreshing the list).
-    static func isRetryable(_ error: TopicFlagError) -> Bool {
-        switch error {
-        case .sessionNotConfirmed(.unconfirmed), .sessionChanged, .network: true
-        case .sessionNotConfirmed, .invalidLink, .invalidTopic, .missingToken, .favoriteLinkMissing, .notLoggedIn, .rejected,
-             .unconfirmed: false
-        }
+        return .failed(reason(for: error))
     }
 
     /// What the user is told for `error`: whether anything left, and what to do. An unconfirmed write is never resent.

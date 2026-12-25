@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-/// #1541: a transient notice is cleared by `ConfirmationAutoDismiss` owned by its model, shown by `ToastCapsule`, and a title
-/// is asked by `TitlePromptSheet`: no view re-implements either (AGENTS.md §4 "Reuse the canonical component").
+/// #1541: a transient notice is cleared by `ConfirmationAutoDismiss` owned by its model, shown by the one `ResultToast` (#2051), and a
+/// title is asked by `TitlePromptSheet`: no view re-implements either (AGENTS.md §4 "Reuse the canonical component").
 struct TransientNoticeSourceTests {
     private static let appSources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -12,16 +12,17 @@ struct TransientNoticeSourceTests {
         try String(contentsOf: appSources.appending(path: file), encoding: .utf8)
     }
 
-    /// The views that showed a notice and slept in their own `.task` before #1541.
+    /// The views that show a notice, and showed a notice and slept in their own `.task` before #1541.
     private static let noticeViews = [
-        "Reader/ReaderStatusViews.swift", "Smileys/SmileyPickerView.swift"
+        "Composer/ReaderReplyFlow.swift", "Smileys/SmileyPickerView.swift", "Reader/ReaderSmileySheet.swift",
+        "Composer/ReplyComposerView.swift"
     ]
 
     @Test func noNoticeViewDismissesItselfWithASleep() throws {
         for file in Self.noticeViews {
             let source = try Self.text(file)
             #expect(!source.contains("Task.sleep"), "\(file): the model's ConfirmationAutoDismiss clears the notice")
-            #expect(source.contains("ToastCapsule("), "\(file): shows its notice through ToastCapsule")
+            #expect(source.contains(".resultToast("), "\(file): shows its notice through ResultToast")
         }
     }
 
@@ -33,7 +34,7 @@ struct TransientNoticeSourceTests {
 
     @Test func theCapsuleIsWrittenOnceForNotices() throws {
         for file in Self.noticeViews {
-            #expect(!(try Self.text(file)).contains(".glassEffect(.regular, in: .capsule)"), "\(file): use ToastCapsule")
+            #expect(!(try Self.text(file)).contains(".glassEffect(.regular, in: .capsule)"), "\(file): use ResultToast")
         }
     }
 

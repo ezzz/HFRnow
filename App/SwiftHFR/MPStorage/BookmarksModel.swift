@@ -14,9 +14,9 @@ final class BookmarksModel {
     enum State: Equatable {
         /// No account: no MPStorage.
         case signedOut
-        /// The account does not sync its bookmarks (legacy « Stockage MP désactivé »).
+        /// The storage is off (legacy « Stockage MP désactivé »).
         case notSyncing
-        /// The account syncs: the list (possibly empty).
+        /// The storage is on: the list (possibly empty).
         case syncing
     }
 
@@ -36,7 +36,7 @@ final class BookmarksModel {
     /// The screen's state.
     var state: State {
         guard let mpStorage else { return .signedOut }
-        return mpStorage.isOn && mpStorage.isEnabled(.bookmarks) ? .syncing : .notSyncing
+        return mpStorage.isOn ? .syncing : .notSyncing
     }
 
     /// The prompt logged out, as Favoris and Messages show it: no account adds one; none while an account is current (#1553, #1952).
@@ -84,10 +84,12 @@ final class BookmarksModel {
     }
 
     /// Removes `bookmark` from the document; returns whether it was removed and was the one open beside the list (the
-    /// caller closes it). The record is read again first: another window may have switched the account off (LOT-146).
+    /// caller closes it). The switch is read again first: another window may have turned the storage off (LOT-146).
     @discardableResult
     func delete(_ bookmark: MPStorageBookmark) async -> Bool {
-        guard let mpStorage, mpStorage.writeConsent(for: .bookmarks) == .sync else { return false }
+        guard let mpStorage else { return false }
+        mpStorage.reloadSwitch()
+        guard mpStorage.isOn else { return false }
         let id = bookmark.id
         let removed = await mpStorage.edit(.bookmarks) { document, stamp in try document.removeBookmark(id: id, stamp: stamp) }
         guard removed, selectedID == id else { return false }

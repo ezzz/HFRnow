@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Port of HFRswift/Swift/PlusTab.swift (PlusHomeView, PlusRow) @ 2440d79. Differences: the account button is top left, as
-// `MainToolbar.swift:60-66` @ 87fe0d1c (#1057). #1107: the list look of every list (`listLook`).
+// Port of HFRswift/Swift/PlusTab.swift (PlusHomeView, PlusRow) @ 2440d79. No account button, as legacy (`:16-76`
+// @ 87fe0d1c, #2036). Differences: #1107: the list look of every list (`listLook`).
 // #825: legacy's row is a system row with `.padding(.vertical, 11)` (`PlusTab.swift:135` @ 87fe0d1c), taller than SwiftUI's.
 /// The Plus tab: the legacy menu (`PlusTab.swift:11-60`), one row per entry in legacy order.
 struct PlusView: View {
@@ -39,7 +39,6 @@ struct PlusView: View {
         }
         .listLook()
         .screenTitle("Plus", style: .largeThenInline, visibility: titleVisibility)
-        .accountMenuToolbarItem()
         .accountDeletionMail(accountDeletion, unavailableMessage: "Aucun compte mail n'est configuré sur cet iPhone.")
     }
 }
@@ -56,9 +55,9 @@ struct PlusEntryView: View {
             ForumSearchView(model: model.search, forums: model.forums, reader: environment.reader, composer: environment.composer)
         case .settings:
             SettingsView(reader: environment.reader, mpStorage: model.mpStorage)
-        // "Crédits": « Nouveautés » and the credits page (LOT-120, #1947).
+        // The page at once, as legacy (`PlusTab.swift:43-47` @ 87fe0d1c, #2056).
         case .credits:
-            AboutView()
+            StaticPageView(page: .credits)
         case .charter:
             StaticPageView(page: .charter)
         case .deleteAccount:
@@ -67,7 +66,9 @@ struct PlusEntryView: View {
             BookmarksView(mpStorage: model.mpStorage, selection: model.bookmarkSelection, environment: environment)
                 .modifier(PlusStackReader(entry: entry, model: model, environment: environment))
         case .qualityAlerts:
-            QualityAlertsView(model: model.qualityAlerts, environment: environment)
+            QualityAlertsView(
+                model: model.qualityAlerts, environment: environment, openTopic: model.detailReaders[entry]?.requested.source
+            )
                 .modifier(PlusStackReader(entry: entry, model: model, environment: environment))
         }
     }

@@ -11,6 +11,6 @@ ReaderAllowlistContrastWebTests
 ReaderContrastAccentAndNestingWebTests
 ReaderReopenWebTests
 ReaderTextFloorWebTests
-SettingsInfoRowInlineRenderedTests
+DefaultBrowserRowRenderedTests
 SidebarDetailHostedTests
 TopicFilterListHostedTests

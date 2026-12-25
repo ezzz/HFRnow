@@ -289,16 +289,6 @@ extension BackgroundListLoadHostedTests {
 
 // MARK: Round 1 of the review of #1414
 
-/// A page of private messages `page` of `last`.
-private func messagesPage(_ threads: [PrivateMessageThread], page: Int, last: Int) -> PrivateMessageListPage {
-    PrivateMessageListPage(
-        threads: threads,
-        navigation: PageNavigation(
-            current: page, last: last, nextPath: page < last ? "/next" : nil, previousPath: page > 1 ? "/prev" : nil
-        )
-    )
-}
-
 extension BackgroundListLoadHostedTests {
     /// Finding 1: a Messages page load stopped when the window goes away sends nothing more in the background, and `retry()`
     /// resumes it on return.
@@ -306,25 +296,25 @@ extension BackgroundListLoadHostedTests {
     func aMessagesLoadStoppedByTheLockSendsNothingMoreAndResumesOnReturn() async {
         let source = FakePrivateMessages()
         let gate = CheckGate()
-        source.handler = { page in
-            if page == 2 { await gate.wait() }
-            return messagesPage([messageThread(page)], page: page, last: 4)
-        }
         let model = MessageListModel(source: source, isLoggedIn: { true })
         await model.onAppear()
-        let next = gate.run { await model.goToNextPage() }
-        guard await gate.entered() else { Issue.record("The list never asked for page 2"); return }
+        source.handler = { _ in
+            await gate.wait()
+            return PrivateMessageListPage(threads: [messageThread(2)])
+        }
+        let next = gate.run { await model.refresh() }
+        guard await gate.entered() else { Issue.record("The refresh never asked for its page"); return }
 
         #expect(model.suspendLoad())
         await gate.open()
         await next.value
         try? await Task.sleep(for: .milliseconds(300))
-        #expect(source.requests == [1, 2], "the load went on in the background")
+        #expect(source.requests == [1, 1], "the load went on in the background")
         #expect(!model.loader.isLoading)
         #expect(model.loader.wasSuspended)
 
         await model.retry()
-        #expect(source.requests == [1, 2, 2])
+        #expect(source.requests == [1, 1, 1])
         #expect(model.visibleThreads.map(\.id) == [messageThread(2).id])
         #expect(!model.loader.wasSuspended)
     }

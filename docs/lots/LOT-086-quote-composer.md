@@ -1,5 +1,9 @@
 # LOT-086 — Quote and multi-quote into the composer
 
+> **Replaced in part by [#2032](https://github.com/ezzz/HFRnow/issues/2032) (operator, 2026-12-24: as legacy).** A quote takes the draft's place and the former text
+> goes to the archived drafts: no merge (`QuoteDraftMerger` is gone, `MultiQuoteOrder` stays). « Réponse rapide » opens the draft
+> as it is, without the selected quotes; « Répondre comme le forum » fetches HFR's form, with or without a selection.
+
 - **Module:** App (`App/SwiftHFR/Reader/Quote/`, `App/SwiftHFR/Composer/`), one setting key in HFRStorage / HFRModels
 - **Difficulty / model:** medium (Opus 5.5 → Fable; coded by a cloud child, `cloud/lot-086`)
 - **Issue:** [#178](https://github.com/ezzz/HFRnow/issues/178) (roadmap [#166](https://github.com/ezzz/HFRnow/issues/166))
@@ -103,7 +107,7 @@ form may be minutes old), so the release is the app's own, with LOT-049's rule; 
 - Logged out: `ComposerServices` is nil, so the quote handlers decline (`canQuote`) and no quote entry or selection menu entry is offered.
 - A page without an answer form (closed topic, private conversation of the Messages tab): nothing to quote into.
 - A second quote while one is being fetched is ignored (legacy `isLoadingQuoteTemplate`). Since #1190 the same flag holds the reader's one composer slot (`composerSlotIsFree`): « Editer » sets it while its form loads, and « Répondre », the quotes, « Editer » and the author menu's MP are refused while it is held, a composer is open or a reply is handed to the screen; a result that lands after another composer opened is dropped with a line saying so.
-- A selection reported for a document that is no longer the one shown, or for a continuation copy: dropped.
+- A selection reported for a document that is no longer the one shown: dropped.
 - Quoting twice the same message with another passage adds a second block; the same block twice adds nothing.
 - The merged text is saved like typing (after a pause); closing the sheet on it keeps it in the draft.
 
@@ -120,8 +124,7 @@ HFR does; `R42` and `R47c` are ascending already).
 2. A selection over two messages is not quoted (legacy used the first message's link).
 3. The reply button quotes the selection in `quick` mode too.
 4. The selection is released after a confirmed reply.
-5. The reply button is not hidden in landscape on iPhone (legacy hid its floating "+" there because it covered the page; a toolbar
-   item covers nothing).
+5. Withdrawn (#2030): the reply button is hidden on an iPhone in landscape, as legacy.
 6. A short confirmation after each toggle.
 7. "Citer", "Citer extrait" and "Citer gras" merge into the topic's draft; legacy archived the draft and replaced it
    (`replaceComposerDraft`, `MessagesView.swift:4265-4281` @ 21173e7). `ReplyQuoteDraftMerger` had no call site in legacy.
