@@ -181,10 +181,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: xcodebuild -version && xcrun simctl list runtimes
-      - name: Pick an iPhone simulator (iOS 27.0 on xcode-27, the newest iOS 26 on a macOS 26 image)
+      - name: Pick an iPhone simulator (iOS 27.2 on xcode-27, the newest iOS 26 on a macOS 26 image)
         id: sim
         shell: bash
-        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, then any iOS 27 runtime. On macOS 26 images (#1740)
+        # A booted iOS 27.0 simulator overloads the xcode-27 image (load 470 to 625 on 3 cores, #1932, actions/runner-images#15553): take
+        # iOS 27.2, by its exact name (`iOS-27-2-iPhone19-4` is for one device), then 27.0, then any iOS 27: the 27.1 runtime refuses
+        # some devices (AGENTS.md §11). On macOS 26 images (#1740)
         # there is no iOS 27 runtime: take the newest iOS 26 (versions compared as numbers: 26-10 is after 26-2).
         run: |
           set -o pipefail
@@ -193,9 +195,10 @@ jobs:
           runtimes = json.load(sys.stdin)["devices"]
           def version(item):
               return [int(part) for part in item[0].rsplit(".", 1)[-1].split("-")[1:] if part.isdigit()]
-          for prefix, newest_first in (("iOS-27-0", False), ("iOS-27-", False), ("iOS-26-", True)):
+          for prefix, newest_first in (("iOS-27-2", False), ("iOS-27-0", False), ("iOS-27-", False), ("iOS-26-", True)):
               for runtime, devices in sorted(runtimes.items(), key=version, reverse=newest_first):
-                  if runtime.rsplit(".", 1)[-1].startswith(prefix):
+                  name = runtime.rsplit(".", 1)[-1]
+                  if name == prefix or (prefix.endswith("-") and name.startswith(prefix)):
                       for device in devices:
                           if device["name"].startswith("iPhone"):
                               print(device["udid"], file=sys.stderr, end=" ")
