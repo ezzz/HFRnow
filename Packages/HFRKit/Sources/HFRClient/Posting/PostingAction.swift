@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The write a posting flow performs, each with the sentence HFR confirms it with.
 public enum PostingAction: String, Sendable, Hashable, CaseIterable {
     /// A reply in a topic or a private-message thread (quotes included).

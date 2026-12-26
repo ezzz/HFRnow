@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// What a session refresh learned about an account session (`SessionRefreshFlow`).
 ///
 /// Only `valid` writes to the session. The other outcomes write neither cookies nor `hash_check`: a page

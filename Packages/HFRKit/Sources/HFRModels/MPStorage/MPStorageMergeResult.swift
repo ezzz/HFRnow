@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Output of `MPStorageMerge.merge`.
 public struct MPStorageMergeResult: Sendable, Hashable {
     /// The merged document; equal to `theirs` when `needsWrite` is false.

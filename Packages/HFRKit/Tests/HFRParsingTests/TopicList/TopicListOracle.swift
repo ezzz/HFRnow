@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// A LOT-002 oracle file for the legacy topic list parser (`schema` 1, kinds `topics`, `mp`, `search`;

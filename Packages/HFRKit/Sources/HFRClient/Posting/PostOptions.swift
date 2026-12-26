@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// An option box of the composer; a write takes the boxes to force as `[PostOption: Bool]`, the others keep the form's
 /// state.
 public enum PostOption: String, Sendable, Hashable, CaseIterable {

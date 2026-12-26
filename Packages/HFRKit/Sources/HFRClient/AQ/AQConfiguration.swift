@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Where the AQ ("Alerte Qualitay") service lives. The base URL is injected (LOT-071 R2), never written in source.

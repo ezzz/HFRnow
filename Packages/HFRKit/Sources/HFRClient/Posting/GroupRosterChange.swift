@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A group roster change HFR confirmed (LOT-058).
 public struct GroupRosterChange: Sendable, Equatable {
     /// The reply that carried the change: HFR's success answer is the ordinary reply's (`W74`, `W75`).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// HFR's confirmation of a submitted alert (`W46`, LOT-037 `.alertSubmit`): the alert reached the moderators.
 ///
 /// Returned only for HFR's own confirmation sentence; every other answer is an error (#395). The app shows `message`,

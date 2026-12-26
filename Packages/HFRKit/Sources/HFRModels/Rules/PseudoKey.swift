@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The one rule by which two pseudos are the same member, for every module (#1552; LOT-072 wrote it in `HFRStorage`, where

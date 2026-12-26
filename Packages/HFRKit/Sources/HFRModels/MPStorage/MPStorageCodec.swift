@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Reads and writes the MPStorage JSON text, with the guards the forum needs (E24, HFR-PROTOCOL §3.3, §6).

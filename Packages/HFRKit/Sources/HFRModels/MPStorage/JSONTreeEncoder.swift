@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Encodes `Encodable` values into a `JSONValue` tree for `JSONWriter`, as `JSONEncoder` does into text: integers in
 /// decimal, a non-finite floating-point value refused, a value that encodes nothing written as `{}`.
 ///

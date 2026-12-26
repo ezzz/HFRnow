@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 /// Where and with which key Giphy's REST API is called. Both values are injected (ADR 0007), never written in source.
 public struct GiphyConfiguration: Sendable, Equatable {

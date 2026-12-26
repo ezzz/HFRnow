@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import Synchronization
 
@@ -10,9 +13,10 @@ import Synchronization
 /// answer: an unconfirmed one may have been recorded.
 ///
 /// The window is longer than the server's: the client stamps a write when it leaves, the server dates it when it arrives,
-/// up to `AQClient.createTimeout` later (a stalled write may land just before the next pair). The time is the system's
-/// uptime, which a clock change does not move. The limit lives in memory: an app killed and relaunched inside the window
-/// starts it again (HFR-PROTOCOL §8).
+/// up to `AQClient.createTimeout` later (a stalled write may land just before the next pair). The time is a
+/// `ContinuousClock`'s: a clock change does not move it, and it keeps running while the device sleeps, as the server's does.
+/// Not the system's uptime, an API that must be declared in the app's privacy manifest (#1119). The limit lives in memory:
+/// an app killed and relaunched inside the window starts it again (HFR-PROTOCOL §8).
 public final class AQWriteLimit: Sendable {
     /// Writes allowed in any `window`.
     public static let maximumWrites = 2
@@ -21,11 +25,21 @@ public final class AQWriteLimit: Sendable {
     /// The device's limit: every `AQClient` shares it unless a test injects its own.
     public static let shared = AQWriteLimit()
 
+    /// What the default clock counts from.
+    private static let origin = ContinuousClock.now
+    /// The default clock: seconds since `origin`.
+    @Sendable static func deviceSeconds() -> Double { origin.duration(to: .now) / .seconds(1) }
+
     private let sent = Mutex<[Double]>([])
     private let now: @Sendable () -> Double
 
-    /// Creates a limit; `now` (seconds on a monotonic clock) is an injection point for tests.
-    public init(now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+    /// Creates a limit on the device's `ContinuousClock`.
+    public convenience init() {
+        self.init(now: Self.deviceSeconds)
+    }
+
+    /// Creates a limit on another monotonic clock, `now` in seconds: an injection point for tests.
+    public init(now: @escaping @Sendable () -> Double) {
         self.now = now
     }
 

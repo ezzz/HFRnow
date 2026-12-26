@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRNetwork
 
 /// Why a login did not complete. In every case the target session's cookies and `hash_check` are left untouched.

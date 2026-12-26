@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 /// One GIF of a Giphy answer: only what the captures `T40`/`T41` show and the picker needs.
 public struct GiphyGIF: Sendable, Equatable, Identifiable {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why a Giphy request did not produce a page of GIFs. Never carries the API key or a URL with a query.
 public enum GiphyError: Error, Sendable, Equatable {
     /// No API key was injected: the feature is off in this build (ADR 0007).

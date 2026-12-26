@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 
 /// Parameters of the global search form (HFR-PROTOCOL S1), ported from `ForumSearchParams` (`ForumSearchService.swift:10-127`).

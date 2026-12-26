@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// A forum category as HFR names it in the `cat` query parameter: a number, or `prive` for private messages.
 public enum CategoryID: Sendable, Hashable, Codable {
     /// A public forum category, e.g. `13` for "Discussions".

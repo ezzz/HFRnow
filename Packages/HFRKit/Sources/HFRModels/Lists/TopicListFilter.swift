@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `owntopic` query value that selects which topics a list shows.
 public enum TopicListFilter: Int, Sendable {
     /// Every topic of the forum.

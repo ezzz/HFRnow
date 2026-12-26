@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftSoup
 
 /// Entry point from an XML string to SwiftSoup's tree, for the two documents `aq.super-h.fr` serves (LOT-028).

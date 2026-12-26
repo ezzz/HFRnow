@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// How an attribute value is compared when searching descendants, mirroring the legacy `HTMLNode` lookups.
 ///
 /// Legacy `findChildWithAttribute:matchingName:allowPartial:` compares the **whole attribute value**

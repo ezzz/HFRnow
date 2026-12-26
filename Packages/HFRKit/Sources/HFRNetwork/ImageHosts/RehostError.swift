@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Why an image upload did not produce a hosted image. Never carries the API key, the image or a URL with a query.
 public enum RehostError: Error, Sendable, Equatable {
     /// No API key was injected: the feature is off in this build (ADR 0007).

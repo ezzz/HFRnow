@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `page` of `/user/editprofil.php` the app reads.
 public enum EditProfilePage: Int, Sendable, CaseIterable {
     /// Page 1: read only to refresh the session cookies (`MultisManager.m:281`).

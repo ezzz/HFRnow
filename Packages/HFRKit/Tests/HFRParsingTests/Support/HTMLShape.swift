@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftSoup
 
 /// Structural view of an HTML fragment for differential tests: the oracle's `dicoHTML` is libxml2's serialization

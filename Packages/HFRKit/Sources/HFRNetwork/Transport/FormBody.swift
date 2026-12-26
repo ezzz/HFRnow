@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 /// An ordered `application/x-www-form-urlencoded` body, always UTF-8 and correctly percent-encoded.
 ///

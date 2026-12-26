@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Static knowledge of HFR forums: which `cat` id each forum path maps to.
 ///
 /// The home page does not link `cat` ids, so the table is the only source (legacy `Forum.m:34-60`).

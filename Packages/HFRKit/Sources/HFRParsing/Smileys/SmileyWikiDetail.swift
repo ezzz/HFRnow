@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The wiki entry of one personal smiley (`/wikismilies.php?config=hfr.inc&detail=<code>`, HFR-PROTOCOL R54).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// A dated deletion marker kept in a section's `tombstones` array (`{"id":s,"deleteDate":ms}`), an addition to v0.1

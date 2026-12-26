@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// One row of the forum catalogue: a forum path as HFR links it, and the `cat` id that path stands for.
 public struct ForumCatalogueEntry: Sendable, Hashable {
     /// Forum path as the legacy app compared it, relative (`/hfr/...`) or, for one alias, absolute.

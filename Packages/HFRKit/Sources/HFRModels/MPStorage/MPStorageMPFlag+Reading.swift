@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The read position a group conversation's reader writes (#858), in legacy's shape (`MessagesView.swift:3582-3606` @ 87fe0d1c).
