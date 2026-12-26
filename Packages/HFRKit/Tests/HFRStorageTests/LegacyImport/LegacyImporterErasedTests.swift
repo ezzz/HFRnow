@@ -147,23 +147,44 @@ struct LegacyImporterErasedTests {
         #expect(harness.statePersistence.document?.done.contains(.pseudoLists) == false)
     }
 
-    @Test("forget waits for the run in progress: that run keeps the list it read, the next one skips the account")
+    /// The run is held without holding a thread (#1140, #1004): a save on a thread of its own keeps the pending store busy, so
+    /// the run waits for that store's turn, suspended, and the test, the run and `forget` never wait for a thread of the shared
+    /// pool; no deadline that a slow runner could pass.
+    @Test(
+        "forget waits for the run in progress: that run keeps the list it read, the next one skips the account",
+        .timeLimit(.minutes(1))
+    )
     func forgetIsSerializedWithARun() async throws {
         let harness = try Harness.full()
         defer { harness.remove() }
-        let gate = SaveGate()
+        let holding = DedicatedThreadExecutor(name: "legacy-import-test.hold")
+        let gate = SaveGate(onItsThread: { holding.isCurrent })
+        defer {
+            gate.open()
+            holding.stop()
+        }
         let pending = LegacyPendingStore(persistence: GatedPersistence<LegacyPendingDocument>(gate: gate))
         let erased = InMemoryErasedAccountStore()
-        let importer = harness.importer(erased: erased, pending: pending)
+        let reads = ReadSignallingErasedStore(erased)
+        let importer = harness.importer(erased: reads, pending: pending)
 
-        // The run stops inside the super-favourites step, after the accounts step read the (empty) list.
+        // The pending store is busy until `open()`: the run, which reads the (empty) list first, stops at the
+        // super-favourites step, the first that needs that store.
+        let hold = Task(executorPreference: holding) {
+            _ = try? await pending.addSuperFavorites([1], account: "fakeuser9", at: now)
+        }
+        await gate.waitUntilEntered()
+        try Task.checkCancellation()
+        #expect(gate.waitedOnItsThread, "the gate held a thread of the shared pool")
         let run = Task { await importer.run(now: now) }
-        try await gate.waitUntilEntered()
+        await reads.waitForTheFirstRead()
+        try Task.checkCancellation()
         let forget = Task { try await importer.forget(account: "fakeuser1") }
         try await Task.sleep(for: .milliseconds(200))
         #expect(try erased.keys().isEmpty)
 
         gate.open()
+        await hold.value
         #expect(await run.value.outcomes[.accounts] == .imported(2))
         try await forget.value
         #expect(try erased.keys() == ["fakeuser1"])
@@ -176,29 +197,111 @@ struct LegacyImporterErasedTests {
     }
 }
 
-/// Holds the first save of a persistence until `open()`, so a test can act while an import run is suspended in it.
-final class SaveGate: Sendable {
-    private let entered = Mutex(false)
-    private let semaphore = DispatchSemaphore(value: 0)
-
-    /// Called by the persistence: marks the save as reached, then waits (at most 5 s, so a test never hangs).
-    func pass() {
-        let first = entered.withLock { reached in
-            defer { reached = true }
-            return !reached
-        }
-        if first { _ = semaphore.wait(timeout: .now() + 5) }
+/// A one-shot signal a test awaits without polling a clock. The wait also ends when the waiting task is cancelled (the time
+/// limit cancels it), so a signal that never comes fails the test by name instead of holding the run.
+final class TestSignal: Sendable {
+    private struct State {
+        var fired = false
+        var cancelled = false
+        var waiter: CheckedContinuation<Void, Never>?
     }
 
+    private let state = Mutex(State())
+
+    var isFired: Bool { state.withLock { $0.fired } }
+
+    func fire() {
+        resume { $0.fired = true }
+    }
+
+    /// Returns once `fire()` was called, or once the waiting task is cancelled.
+    func wait() async {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+                let now = state.withLock { state in
+                    if !state.fired, !state.cancelled { state.waiter = waiter }
+                    return state.fired || state.cancelled
+                }
+                if now { waiter.resume() }
+            }
+        } onCancel: {
+            resume { $0.cancelled = true }
+        }
+    }
+
+    private func resume(_ change: (inout State) -> Void) {
+        let waiter = state.withLock { state in
+            change(&state)
+            defer { state.waiter = nil }
+            return state.waiter
+        }
+        waiter?.resume()
+    }
+}
+
+/// Holds the first save of a persistence until `open()`, so a test can act while the store is busy. The save blocks its
+/// thread: make it from a task on a `DedicatedThreadExecutor`, never on the shared pool (#1140).
+final class SaveGate: Sendable {
+    private let reached = TestSignal()
+    private let first = Mutex(true)
+    private let onItsThreadResult = Mutex(false)
+    private let semaphore = DispatchSemaphore(value: 0)
+    private let onItsThread: @Sendable () -> Bool
+
+    /// `onItsThread` says whether the caller runs on the thread meant to block (`DedicatedThreadExecutor.isCurrent`).
+    init(onItsThread: @escaping @Sendable () -> Bool) {
+        self.onItsThread = onItsThread
+    }
+
+    /// Whether the first save, once reached, waited on the thread meant to block.
+    var waitedOnItsThread: Bool { onItsThreadResult.withLock { $0 } }
+
+    /// Called by the persistence: marks the save as reached, wakes `waitUntilEntered()`, then waits for `open()`, at most a
+    /// minute (the test's limit), so a gate a failed test never opened still lets its thread go.
+    func pass() {
+        let isFirst = first.withLock { first in
+            defer { first = false }
+            return first
+        }
+        guard isFirst else { return }
+        let onItsThread = onItsThread()
+        onItsThreadResult.withLock { $0 = onItsThread }
+        reached.fire()
+        _ = semaphore.wait(timeout: .now() + 60)
+    }
+
+    /// Lets the first save go on; call it on every path out of the test (a `defer`).
     func open() {
         semaphore.signal()
     }
 
-    func waitUntilEntered() async throws {
-        for _ in 0..<500 where !entered.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(entered.withLock { $0 })
+    /// Returns once the first save is reached, or once the test is cancelled (its time limit).
+    func waitUntilEntered() async {
+        await reached.wait()
+    }
+}
+
+/// The erased-accounts list, which wakes `waitForTheFirstRead()` once it was first read (a run reads it before its first step).
+final class ReadSignallingErasedStore: ErasedAccountStore {
+    private let inner: any ErasedAccountStore
+    private let read = TestSignal()
+
+    init(_ inner: any ErasedAccountStore) {
+        self.inner = inner
+    }
+
+    func keys() throws -> Set<String> {
+        read.fire()
+        return try inner.keys()
+    }
+
+    func insert(_ pseudo: String) throws {
+        try inner.insert(pseudo)
+    }
+
+    /// Returns once `keys()` was called, or once the test is cancelled (its time limit).
+    func waitForTheFirstRead() async {
+        await read.wait()
     }
 }
 
