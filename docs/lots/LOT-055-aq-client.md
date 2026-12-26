@@ -73,6 +73,8 @@ An addition (`existingAlertID` set) sends `alerte_qualitay_id`, `pseudo`, `post_
   character outside the BMP; ids positive and ≤ `int(11)`; `post_url` starts with `https://forum.hardware.fr` (else a 403). Source: HFR-PROTOCOL
   §6c "Values the database refuses" (`T72`-`T90`, #611): the live `sql_mode` is unknown, so a value either mode would refuse or change is refused here.
 - A task cancelled before the request is handed to the network is `AQCreateError.cancelled` (nothing sent), not `unconfirmed`.
+- Over the device's write limit (`AQWriteLimit`: 2 writes, creations and additions, in any 90 s; upstream #1066) a create is
+  `AQCreateError.tooSoon(retryAfter:)` and nothing is sent; a cancelled or invalid create does not count, an unconfirmed one does.
 - The N1 notice before the first create, and one create at a time, are app logic (LOT-134).
 
 ## Intentional differences from legacy
