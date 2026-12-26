@@ -79,7 +79,8 @@ whole (a multi-word pseudo is never split) and decoded from entities, `%`-escape
 (R1096a: taken for a member id, not verified).
 
 **Alertes Qualitaÿ** (`aq.super-h.fr`, `T01`/`T02`): the `pseudoInitiateur` attribute of the per-topic list and every
-reporter of an RSS item (`<li>[le …] <b>X (initiateur)</b> : …`) are member positions; the member-written alert titles
+reporter of an RSS item (`<li>[le …] <b>X (initiateur)</b> : …`, and the other reporters, printed without `<b>`:
+`<li>[le …] X : …`, `T1071a`) are member positions; the member-written alert titles
 (`nom`, the item `<title>`) and comments become one `x` per word, entities and punctuation kept. `check` verifies these
 files with an XML parse of its own (`verify_aq`).
 
