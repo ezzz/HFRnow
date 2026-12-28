@@ -44,7 +44,7 @@ None: same UX as legacy at `87fe0d1c`, with the differences below.
 ## Behaviour, edge cases, fixtures
 Local storage only: no HFR request, so no capture and no fixture (synthetic tests).
 
-**Store** (`HFRStorage`, `DraftStore+ArchivedReplies.swift`). A new `DraftContext.archivedReply(topic:id:source:)`: the archive lives in LOT-063's file, under its account scoping, TTL and size bound, and is removed with the account's other drafts at a logout (`discardAll`). One draft per archived reply, told apart by `id` (the identity); `source` is data.
+**Store** (`HFRStorage`, `DraftStore+ArchivedReplies.swift`). A new `DraftContext.archivedReply(topic:id:source:)`: the archive lives in LOT-063's file, under its account scoping, TTL and size bound. One draft per archived reply, told apart by `id` (the identity); `source` is data.
 - `archiveReply(_:topic:source:account:)`: blank text is never archived (nothing written); a text equal to an archived one ignoring surrounding whitespace replaces it (the new copy is the newest, the old one is gone); the newest is first; past **3 per topic and account** the oldest are dropped, in the same write.
 - `archivedReplies(topic:account:)`: newest first, expired ones ignored; equal dates keep the later write first.
 - `discardArchivedReply(id:topic:account:)`, `discardArchivedReplies(topic:account:)` ("Vider": only that topic and account).

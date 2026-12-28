@@ -32,7 +32,6 @@ struct LinkedPrivateConversationTests {
         reader.follow(target)
         let linked = try #require(reader.linkedReader)
         await linked.onAppear()
-        #expect(linked.isPrivateConversation)
         let reply = try #require(linked.replyTarget)
         #expect(reply.topic == conversation.topicID)
         #expect(reply.topic.category == .privateMessages)
@@ -45,9 +44,6 @@ struct LinkedPrivateConversationTests {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "SwiftHFR/Reader")
         let destination = try String(contentsOf: folder.appending(path: "LinkedReader.swift"), encoding: .utf8)
-        let reader = try String(contentsOf: folder.appending(path: "TopicReaderView.swift"), encoding: .utf8)
         #expect(destination.contains("TopicReaderView(model: linked.model, services: services, composer: composer)"))
-        #expect(!destination.contains("isPrivateConversation ? nil"))
-        #expect(!reader.contains("isPrivateConversation ? nil"))
     }
 }

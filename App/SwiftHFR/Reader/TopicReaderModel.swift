@@ -395,14 +395,6 @@ final class TopicReaderModel {
         scrollRequest = ScrollRequest(id: nextScrollID, token: document.token, anchor: post)
     }
 
-    /// Whether this reader shows a private conversation (`cat=prive`).
-    var isPrivateConversation: Bool {
-        switch requested.source {
-        case .topic(let topic): topic.category == .privateMessages
-        case .quotingMessages(let link): link.topic.category == .privateMessages
-        }
-    }
-
     /// The reader opened by a link was closed (back).
     func closeLinkedReader() {
         linkedReader = nil

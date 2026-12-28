@@ -7,8 +7,7 @@ import Foundation
 ///
 /// Legacy kept one global dictionary keyed by code in `Documents/smiley_favorites_cache2` (`SmileyCache.m:350-439`):
 /// adding a code already there changed nothing, and the list showed oldest first. This store keeps those rules, one
-/// list per account key (ADR 0013 §7), as versioned JSON. It is the local copy that LOT-172 mirrors to iCloud; reading
-/// the legacy archive is LOT-067's importer.
+/// list per account key (ADR 0013 §7), as versioned JSON. Reading the legacy archive is LOT-067's importer.
 public actor AppSmileyFavoritesStore {
     private var state: SmallStoreState<AppSmileyFavoritesDocument>
 
@@ -27,11 +26,6 @@ public actor AppSmileyFavoritesStore {
     /// Whether the smiley `code` is one of the account's favourites (exact comparison).
     public func contains(code: String, account: String) -> Bool {
         favorites(for: account).contains { $0.code == code }
-    }
-
-    /// The account keys that hold favourites (ADR 0013 §7); empty while the stored data is unreadable.
-    public func accountKeys() -> [String] {
-        (state.document()?.accounts.keys).map { $0.sorted() } ?? []
     }
 
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
@@ -73,19 +67,6 @@ public actor AppSmileyFavoritesStore {
         }
     }
 
-    /// Replaces the account's favourites with `favorites` (another device's list, through iCloud, LOT-172), normalised
-    /// as a loaded list is; a blank code is dropped. Returns false when the list already was that.
-    @discardableResult
-    public func replace(_ favorites: [AppSmileyFavorite], account: String) throws(SmallStoreError) -> Bool {
-        let key = try AccountKey.forWriting(account)
-        let list = Self.normalized(favorites.filter { !$0.code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
-        return try state.mutate { document in
-            guard list != Self.normalized(document.accounts[key] ?? []) else { return false }
-            document.accounts[key] = list.isEmpty ? nil : list
-            return true
-        }
-    }
-
     // MARK: Recovery
 
     /// Reads the stored data again, for example after the user restored a file. Returns the failure if any.
@@ -104,7 +85,7 @@ public actor AppSmileyFavoritesStore {
 
     /// A list as legacy loaded one: each code once (legacy keyed its dictionary by code; the first entry is kept), oldest
     /// first (`SmileyCache.m:371-379`), equal dates in stored order. Lists this store writes are in that form already;
-    /// one written by another build or by LOT-067 / LOT-172 may not be.
+    /// one written by another build or by LOT-067 may not be.
     private static func normalized(_ list: [AppSmileyFavorite]) -> [AppSmileyFavorite] {
         var seen = Set<String>()
         return list.filter { seen.insert($0.code).inserted }

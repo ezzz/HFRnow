@@ -93,8 +93,6 @@ enum LoginScript: Sendable {
 final class ScriptedLogin: AccountLoggingIn {
     struct Call: Sendable {
         let pseudo: String
-        let expectedUserKey: String?
-        let session: ObjectIdentifier
     }
 
     private let state: Mutex<(scripts: [LoginScript], calls: [Call])>
@@ -108,10 +106,10 @@ final class ScriptedLogin: AccountLoggingIn {
     var calls: [Call] { state.withLock { $0.calls } }
 
     func logIn(
-        pseudo: String, password: String, into session: HFRSession, expectedUserKey: String?
+        pseudo: String, password: String, into session: HFRSession
     ) async throws(LoginError) -> LoginResult {
         let script: LoginScript = state.withLock { state in
-            state.calls.append(Call(pseudo: pseudo, expectedUserKey: expectedUserKey, session: ObjectIdentifier(session)))
+            state.calls.append(Call(pseudo: pseudo))
             return state.scripts.isEmpty ? .failure(.network(.unscripted)) : state.scripts.removeFirst()
         }
         switch script {

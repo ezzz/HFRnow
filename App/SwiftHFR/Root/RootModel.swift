@@ -358,7 +358,7 @@ final class RootModel {
 }
 
 extension RootModel {
-    /// The current session changed in place (a re-login, synced credentials, an expiry found by a check): the root is kept, so
+    /// The current session changed in place (an expiry found by a check): the root is kept, so
     /// the home page is read again, then the lists of both tabs, which take whether the account is signed in from it (#1195).
     /// An expiry the home page already shows does not read it again, but a list that loaded as signed in meanwhile (on the
     /// session's own answer, before that page landed) reloads (#1235).

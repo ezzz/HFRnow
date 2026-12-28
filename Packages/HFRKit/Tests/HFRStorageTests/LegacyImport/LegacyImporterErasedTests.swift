@@ -26,13 +26,17 @@ extension Harness {
 struct LegacyImporterErasedTests {
     private let now = Date(timeIntervalSinceReferenceDate: 725_800_000)
 
+    /// The list as an earlier build stored it, with `key` in it.
+    private func list(holding key: String) -> InMemoryErasedAccountStore {
+        InMemoryErasedAccountStore(envelope: Data(#"{"keys":["\#(key)"],"version":1}"#.utf8))
+    }
+
     @Test("an erased account, its legacy blocklist and the global items it would receive are not imported, nor moved")
     func erasedAccountStaysErased() async throws {
         let harness = try Harness.full()
         defer { harness.remove() }
-        let erased = InMemoryErasedAccountStore()
         // `fakeuser2` is legacy's main account, and its blocklist is keyed by its display name "FakeUser2".
-        try erased.insert("fakeuser2")
+        let erased = list(holding: "fakeuser2")
 
         let report = await harness.importer(erased: erased).run(currentAccount: "fakeuser1", now: now)
 
@@ -53,37 +57,6 @@ struct LegacyImporterErasedTests {
         #expect(report.outcomes[.collapsedSections] == .imported(3))
     }
 
-    @Test("an account erased before the import ran is skipped by the next run")
-    func forgetBeforeTheImport() async throws {
-        var harness = try Harness.full()
-        defer { harness.remove() }
-        let erased = InMemoryErasedAccountStore()
-        harness.accountsFailure = .sourceUnavailable
-        let first = await harness.importer(erased: erased).run(now: now)
-        #expect(first.outcomes[.accounts] == .failed(.sourceUnavailable))
-
-        try await harness.importer(erased: erased).forget(account: " FakeUser1 ")
-        #expect(try erased.keys() == ["fakeuser1"])
-
-        harness.accountsFailure = nil
-        _ = await harness.importer(erased: erased).run(now: now)
-        #expect(try harness.credentials.load().accounts.map(\.pseudo) == ["fakeuser2"])
-    }
-
-    @Test("once the import is complete, only an account the legacy Keychain still lists is recorded")
-    func forgetAfterACompleteImport() async throws {
-        let harness = try Harness.full()
-        defer { harness.remove() }
-        let erased = InMemoryErasedAccountStore()
-        let importer = harness.importer(erased: erased)
-        #expect(await importer.run(now: now).isComplete)
-
-        try await importer.forget(account: "newuser")
-        #expect(try erased.keys().isEmpty)
-        try await importer.forget(account: "FAKEUSER1")
-        #expect(try erased.keys() == ["fakeuser1"])
-    }
-
     @Test("an unreadable list holds back every step that writes for an account, and nothing else")
     func unreadableListWaits() async throws {
         let harness = try Harness.full()
@@ -99,14 +72,12 @@ struct LegacyImporterErasedTests {
         #expect(await harness.destinations.pseudoLists.allowlist().isEmpty)
     }
 
-    @Test("a list written by a newer version is neither read as empty nor overwritten")
+    @Test("a list written by a newer version is not read as empty")
     func newerListIsKept() throws {
         let newer = Data(#"{"keys":[],"version":2}"#.utf8)
         let store = InMemoryErasedAccountStore(envelope: newer)
         #expect(throws: CredentialStoreError.unsupportedVersion(2)) { try store.keys() }
-        #expect(throws: CredentialStoreError.unsupportedVersion(2)) { try store.insert("fakeuser1") }
-        let keys = try InMemoryErasedAccountStore(envelope: try ErasedAccountsEnvelope.encode(["a"])).keys()
-        #expect(keys == ["a"])
+        #expect(try list(holding: "a").keys() == ["a"])
     }
 
     @Test("a blocklist keyed by an erased account's legacy display name, unlike its pseudo, is not brought back")
@@ -118,8 +89,7 @@ struct LegacyImporterErasedTests {
         )]
         let renamed = blocklistPlist.replacingOccurrences(of: "<key>FakeUser2</key>", with: "<key>fake user3</key>")
         try harness.write(renamed, to: LegacyKeys.blocklistFile)
-        let erased = InMemoryErasedAccountStore()
-        try erased.insert("fake%20user3")
+        let erased = list(holding: "fake%20user3")
 
         let report = await harness.importer(erased: erased).run(now: now)
 
@@ -137,8 +107,7 @@ struct LegacyImporterErasedTests {
         try harness.write(blocklistPlist, to: LegacyKeys.blocklistFile)
         try harness.statePersistence.save(LegacyImportStateDocument(done: [.accounts]))
         harness.accountsFailure = .sourceUnavailable
-        let erased = InMemoryErasedAccountStore()
-        try erased.insert("fakeuser2")
+        let erased = list(holding: "fakeuser2")
 
         let report = await harness.importer(erased: erased).run(now: now)
 
@@ -148,13 +117,10 @@ struct LegacyImporterErasedTests {
     }
 
     /// The run is held without holding a thread (#1140, #1004): a save on a thread of its own keeps the pending store busy, so
-    /// the run waits for that store's turn, suspended, and the test, the run and `forget` never wait for a thread of the shared
+    /// the run waits for that store's turn, suspended, and the test and the two runs never wait for a thread of the shared
     /// pool; no deadline that a slow runner could pass.
-    @Test(
-        "forget waits for the run in progress: that run keeps the list it read, the next one skips the account",
-        .timeLimit(.minutes(1))
-    )
-    func forgetIsSerializedWithARun() async throws {
+    @Test("a second run waits for the run in progress, and reads nothing before it ends", .timeLimit(.minutes(1)))
+    func aRunIsSerializedWithTheNext() async throws {
         let harness = try Harness.full()
         defer { harness.remove() }
         let holding = DedicatedThreadExecutor(name: "legacy-import-test.hold")
@@ -164,11 +130,10 @@ struct LegacyImporterErasedTests {
             holding.stop()
         }
         let pending = LegacyPendingStore(persistence: GatedPersistence<LegacyPendingDocument>(gate: gate))
-        let erased = InMemoryErasedAccountStore()
-        let reads = ReadSignallingErasedStore(erased)
+        let reads = ReadSignallingErasedStore(InMemoryErasedAccountStore())
         let importer = harness.importer(erased: reads, pending: pending)
 
-        // The pending store is busy until `open()`: the run, which reads the (empty) list first, stops at the
+        // The pending store is busy until `open()`: the first run, which reads the (empty) list first, stops at the
         // super-favourites step, the first that needs that store.
         let hold = Task(executorPreference: holding) {
             _ = try? await pending.addSuperFavorites([1], account: "fakeuser9", at: now)
@@ -176,18 +141,18 @@ struct LegacyImporterErasedTests {
         await gate.waitUntilEntered()
         try Task.checkCancellation()
         #expect(gate.waitedOnItsThread, "the gate held a thread of the shared pool")
-        let run = Task { await importer.run(now: now) }
+        let first = Task { await importer.run(now: now) }
         await reads.waitForTheFirstRead()
         try Task.checkCancellation()
-        let forget = Task { try await importer.forget(account: "fakeuser1") }
+        let second = Task { await importer.run(now: now) }
         try await Task.sleep(for: .milliseconds(200))
-        #expect(try erased.keys().isEmpty)
+        #expect(reads.count == 1)
 
         gate.open()
         await hold.value
-        #expect(await run.value.outcomes[.accounts] == .imported(2))
-        try await forget.value
-        #expect(try erased.keys() == ["fakeuser1"])
+        #expect(await first.value.outcomes[.accounts] == .imported(2))
+        #expect(await second.value.outcomes[.accounts] == .alreadyDone)
+        #expect(reads.count == 2)
     }
 
     @Test("a list with a version below 1 is not a list")
@@ -285,18 +250,19 @@ final class SaveGate: Sendable {
 final class ReadSignallingErasedStore: ErasedAccountStore {
     private let inner: any ErasedAccountStore
     private let read = TestSignal()
+    private let reads = Mutex(0)
+
+    /// How many times the list was read.
+    var count: Int { reads.withLock { $0 } }
 
     init(_ inner: any ErasedAccountStore) {
         self.inner = inner
     }
 
     func keys() throws -> Set<String> {
+        reads.withLock { $0 += 1 }
         read.fire()
         return try inner.keys()
-    }
-
-    func insert(_ pseudo: String) throws {
-        try inner.insert(pseudo)
     }
 
     /// Returns once `keys()` was called, or once the test is cancelled (its time limit).

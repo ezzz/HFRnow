@@ -232,7 +232,7 @@ final class TopicListModel: PagedList {
         if loader.value == nil {
             await loadIfNeeded()
         } else if pageSessionChanges != sessionChanges {
-            // Loaded before a re-login or an expiry in place: signed-in state, filter and notices are those of then (#1195).
+            // Loaded before a change or an expiry in place: signed-in state, filter and notices are those of then (#1195).
             await load(page: 1)
         } else if wantedFilter != loadedFilter, filterInFlight != wantedFilter {
             // (Not while a load for it runs, #1393: a sub-forum's first load changes `wantedFilter` and asks for it itself.)

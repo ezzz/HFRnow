@@ -51,7 +51,7 @@ struct RootNavigationView: View {
         // Above the root, so the root and its lists know when the window is away (#1404).
         .tracksSceneAway()
         .task { await model.forums.loadIfNeeded() }
-        // A re-login in place keeps this root (same session object): the lists ask again whether the account is signed in (#1195).
+        // A change in place keeps this root (same session object): the lists ask again whether the account is signed in (#1195).
         .onChange(of: accounts?.currentSessionChanges) {
             let expired = accounts?.current?.status == .expired
             Task { await model.currentSessionChanged(expired: expired) }

@@ -21,8 +21,7 @@
 - A deleted-message placeholder (`isDeleted`) can be the landing message or carry the separator: legacy `closePostID` (`ObjCTopicMessageContentBuilder.m:19-44` @ 2440d79) filters nothing but the number. Whether legacy parses deleted messages into items at all is not captured: pending capture.
 - Separator colour: the app's `--separator`, not legacy's pseudo colour at 50% (`MessagesView.swift:2406`), and dashed as in `style-liste.css:124-126` (the light sheet's 2 px solid is not ported). Optional (b) item, UX of the themes lot.
 - Releasing the pin: touch, wheel, key, any `scrollToPost`, or a scroll that moves `scrollY` more than 4 px away from where the pin last put it (VoiceOver, status-bar tap); releasing schedules a position report. Unverified, for the Mac check: that a VoiceOver scroll and a status-bar tap really move `scrollY` outside the pin's own scrolls, and that the 4 px tolerance neither releases on a pin's own scroll nor misses a short accessibility scroll.
-- Account removal (`ReadingPositionStore.removeAccount`) is not wired by this lot: left open on #202.
-- Restoring a stored position on opening a topic with no flag is not part of this lot (pending: the entry point, no spec row yet).
+- Restoring a stored position on opening a topic with no flag is not part of this lot (no position is stored since #1950; the store went with #2069).
 
 ## Intentional differences from legacy
 Layout stability while images load and a persisted position are new (GAP-063: UX change, Bybifok).

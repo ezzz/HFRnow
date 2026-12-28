@@ -17,9 +17,9 @@ struct AccountsModelLoginTests {
         let model = makeModel(store: store, login: login)
         await model.restore()
 
-        try await model.logIn(pseudo: " user two ", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: " user two ", password: "fake-password")
 
-        #expect(login.calls.map(\.expectedUserKey) == [nil])
+        #expect(login.calls.count == 1)
         #expect(model.rows.map(\.id) == ["user1", "user%20two"])
         #expect(model.current?.id == "user%20two")
         #expect(model.current?.displayName == "user two")
@@ -47,7 +47,7 @@ struct AccountsModelLoginTests {
             #expect(cookiesBefore.map(\.name) == ["md_passs", "md_user"])
 
             await #expect(throws: AccountActionError.login(failure)) {
-                try await model.logIn(pseudo: "user1", password: "fake-password", for: .existing(id: "user1", displayName: "user1"))
+                try await model.logIn(pseudo: "user1", password: "fake-password")
             }
 
             #expect(store.envelope == before)
@@ -55,81 +55,6 @@ struct AccountsModelLoginTests {
             #expect(await session.cookies() == cookiesBefore)
             #expect(model.current?.status == .restored)
         }
-    }
-
-    @Test func reloginRenewsTheAccountsOwnSessionAndKeepsTheCurrentAccount() async throws {
-        let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true), Fake.account("user2")])
-        let login = ScriptedLogin([.success(
-            userKey: "user2", displayName: "user2", cookies: Fake.cookies(user: "user2", pass: "renewed"),
-            hashCheck: "renewed-hash", avatarURL: nil
-        )])
-        let model = makeModel(store: store, login: login)
-        await model.restore()
-        let session = try #require(model.session(for: "user2"))
-
-        try await model.logIn(pseudo: "user2", password: "fake-password", for: .existing(id: "user2", displayName: "user2"))
-
-        #expect(login.calls.map(\.expectedUserKey) == ["user2"])
-        #expect(login.calls.map(\.session) == [ObjectIdentifier(session)])
-        #expect(model.session(for: "user2") === session)
-        #expect(model.current?.id == "user1")
-        #expect(model.rows.first { $0.id == "user2" }?.status == .valid)
-        let stored = try #require(try store.load().account(matching: "user2"))
-        #expect(stored.hashCheck == "renewed-hash")
-        #expect(stored.cookies.first { $0.name == "md_passs" }?.value == "renewed")
-    }
-
-    /// #1195: a re-login of the current account renews its session object in place, so the root is not rebuilt: it is told
-    /// the session changed, and its lists ask again whether the account is signed in.
-    @Test func aReloginOfTheCurrentAccountSignalsItsSessionChangedInPlace() async throws {
-        let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true), Fake.account("user2")])
-        let login = ScriptedLogin([.success(
-            userKey: "user1", displayName: "user1", cookies: Fake.cookies(user: "user1", pass: "renewed"),
-            hashCheck: "renewed-hash", avatarURL: nil
-        )])
-        let model = makeModel(store: store, login: login)
-        await model.restore()
-        let generation = model.currentSessionGeneration
-        let changes = model.currentSessionChanges
-
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .existing(id: "user1", displayName: "user1"))
-
-        #expect(model.currentSessionGeneration == generation)
-        #expect(model.currentSessionChanges == changes + 1)
-    }
-
-    @Test func aReloginOfAnotherAccountLeavesTheCurrentSessionAlone() async throws {
-        let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true), Fake.account("user2")])
-        let login = ScriptedLogin([.success(
-            userKey: "user2", displayName: "user2", cookies: Fake.cookies(user: "user2", pass: "renewed"),
-            hashCheck: "renewed-hash", avatarURL: nil
-        )])
-        let model = makeModel(store: store, login: login)
-        await model.restore()
-        let changes = model.currentSessionChanges
-
-        try await model.logIn(pseudo: "user2", password: "fake-password", for: .existing(id: "user2", displayName: "user2"))
-
-        #expect(model.currentSessionChanges == changes)
-    }
-
-    /// The save fails after the login renewed the session in memory: the lists must still follow it (#1195).
-    @Test func aReloginOfTheCurrentAccountWhoseSaveFailsStillSignalsTheChange() async throws {
-        let store = try FlakyStore(accounts: [Fake.account("user1", main: true)])
-        let login = ScriptedLogin([.success(
-            userKey: "user1", displayName: "user1", cookies: Fake.cookies(user: "user1", pass: "renewed"),
-            hashCheck: "renewed-hash", avatarURL: nil
-        )])
-        let model = makeModel(store: store, login: login)
-        await model.restore()
-        let changes = model.currentSessionChanges
-        store.failWrites.withLock { $0 = true }
-
-        await #expect(throws: (any Error).self) {
-            try await model.logIn(pseudo: "user1", password: "fake-password", for: .existing(id: "user1", displayName: "user1"))
-        }
-
-        #expect(model.currentSessionChanges == changes + 1)
     }
 
     /// A check that finds the current account's session expired is a change in place too (#1195).
@@ -140,17 +65,6 @@ struct AccountsModelLoginTests {
         #expect(model.rows.first { $0.id == "user1" }?.status == .expired)
         // user2's expiry is not the current session's.
         #expect(model.currentSessionChanges == 1)
-    }
-
-    @Test func reloginOfAnAccountNoLongerStoredSendsNothing() async throws {
-        let login = ScriptedLogin([])
-        let model = makeModel(store: InMemoryCredentialStore(), login: login)
-        await model.restore()
-
-        await #expect(throws: AccountActionError.unknownAccount) {
-            try await model.logIn(pseudo: "user9", password: "fake-password", for: .existing(id: "user9", displayName: "user9"))
-        }
-        #expect(login.calls.isEmpty)
     }
 
     @Test func knownAccountTypedAgainReplacesItsSessionOnlyOnceStored() async throws {
@@ -165,14 +79,14 @@ struct AccountsModelLoginTests {
 
         store.failWrites.withLock { $0 = true }
         await #expect(throws: AccountActionError.store(.keychain(status: -25_308))) {
-            try await model.logIn(pseudo: "USER1", password: "fake-password", for: .newAccount)
+            try await model.logIn(pseudo: "USER1", password: "fake-password")
         }
         #expect(model.currentSession === original)
         #expect(await original.hashCheck == "fake-hash")
         #expect(try store.mainAccount()?.hashCheck == "fake-hash")
 
         store.failWrites.withLock { $0 = false }
-        try await model.logIn(pseudo: "USER1", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: "USER1", password: "fake-password")
         #expect(model.currentSession !== original)
         #expect(model.rows.map(\.id) == ["user1"])
         #expect(try store.mainAccount()?.hashCheck == "new-hash")
@@ -188,7 +102,7 @@ struct AccountsModelLoginTests {
         let model = makeModel(store: store, login: login, avatars: avatars)
         await model.restore()
 
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: "user1", password: "fake-password")
         await model.avatarTask?.value
 
         #expect(avatars.requested == [url])
@@ -204,29 +118,11 @@ struct AccountsModelLoginTests {
         )])
         let model = makeModel(store: store, login: login, avatars: RecordingAvatars(data: Data("<html>".utf8)))
 
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: "user1", password: "fake-password")
         await model.avatarTask?.value
 
         #expect(model.current?.avatar == nil)
         #expect(try store.mainAccount()?.avatarData == nil)
-    }
-
-    @Test func accountRemovedWhileItsReloginRunsIsNotBroughtBack() async throws {
-        let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true), Fake.account("user2")])
-        let login = ScriptedLogin([.success(
-            userKey: "user2", displayName: "user2", cookies: Fake.cookies(user: "user2"), hashCheck: "h", avatarURL: nil
-        )])
-        let model = makeModel(store: store, login: login)
-        await model.restore()
-        login.beforeReturn.withLock { $0 = { await MainActor.run { _ = try? model.remove("user2") } } }
-
-        await #expect(throws: AccountActionError.unknownAccount) {
-            try await model.logIn(pseudo: "user2", password: "fake-password", for: .existing(id: "user2", displayName: "user2"))
-        }
-
-        #expect(model.rows.map(\.id) == ["user1"])
-        #expect(try store.accounts().map(\.pseudo) == ["user1"])
-        #expect(model.session(for: "user2") == nil)
     }
 
     @Test func newAccountCancelledAfterTheLoginIsNotAdded() async throws {
@@ -240,7 +136,7 @@ struct AccountsModelLoginTests {
         let running = TaskBox()
         login.beforeReturn.withLock { $0 = { running.cancel() } }
 
-        let task = Task { try await model.logIn(pseudo: "user2", password: "fake-password", for: .newAccount) }
+        let task = Task { try await model.logIn(pseudo: "user2", password: "fake-password") }
         running.set(task)
         await #expect(throws: AccountActionError.login(.network(.cancelled))) { try await task.value }
 
@@ -260,7 +156,7 @@ struct AccountsModelLoginTests {
         let restoring = gate.run { await model.restore() }
         try #require(await gate.entered(), "the launch check never reached the gate")
         #expect(model.current?.status == .checking)
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .existing(id: "user1", displayName: "user1"))
+        try await model.logIn(pseudo: "user1", password: "fake-password")
         await gate.open()
         await restoring.value
 
@@ -273,7 +169,7 @@ struct AccountsModelLoginTests {
             userKey: "user1", displayName: "user1", cookies: Fake.cookies(user: "user1"), hashCheck: "h", avatarURL: nil
         )])
         let model = makeModel(store: InMemoryCredentialStore(), login: login, avatars: avatars)
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: "user1", password: "fake-password")
         #expect(model.avatarTask == nil)
         #expect(avatars.requested.isEmpty)
     }

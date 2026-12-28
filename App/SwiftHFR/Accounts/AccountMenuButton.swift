@@ -23,7 +23,7 @@ struct AccountMenuButton: View {
     }
 
     @Environment(AccountsModel.self) private var accounts
-    @State private var loginTarget: LoginTarget?
+    @State private var addsAccount = false
     @State private var actionError: String?
     @State private var actionErrorTitle = AlertTitles.accountSwitchFailed
     @State private var confirmLogOut = false
@@ -49,7 +49,7 @@ struct AccountMenuButton: View {
                             }
                             Divider()
                         }
-                        Button(AccountMessages.addAccount, systemImage: "person.badge.plus") { loginTarget = .newAccount }
+                        Button(AccountMessages.addAccount, systemImage: "person.badge.plus") { addsAccount = true }
                         Divider()
                         Button(AlertTitles.logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             confirmLogOut = true
@@ -65,8 +65,8 @@ struct AccountMenuButton: View {
                 .accessibilityValue(accounts.current?.status == .expired ? "Session expirée" : "")
             }
         }
-        .sheet(item: $loginTarget) { target in
-            LoginView(target: target, accounts: accounts)
+        .sheet(isPresented: $addsAccount) {
+            LoginView(accounts: accounts)
         }
         .alert(AlertTitles.logOut, isPresented: $confirmLogOut) {
             Button(AlertVerbs.cancel, role: .cancel) {}

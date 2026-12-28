@@ -41,7 +41,7 @@ What stays of it, because the legacy import (LOT-158) reads it: the list of acco
 - the super-favourites, smiley favourites and drafts steps write nothing when the account that receives them (`globalAccount`) is erased, and are done for good;
 - a list that cannot be read (device locked, newer or corrupted format) holds those steps back to the next run; the other steps run. It is never overwritten.
 
-The app no longer adds to that list.
+No code adds to that list any more: its writers (`LegacyImporter.forget`, `ErasedAccountStore.insert`) and the per-account wipes of the stores went with #2069.
 
 ## Fixtures
 None.

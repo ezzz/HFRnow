@@ -14,7 +14,6 @@ struct ComposerHeader: View {
     let drafts: Drafts?
     let close: () -> Void
     let send: () -> Void
-    @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
@@ -38,7 +37,7 @@ struct ComposerHeader: View {
     static let insets = EdgeInsets(top: 14, leading: 16, bottom: 6, trailing: 16)
 
     private var toolSize: ComposerToolSize {
-        Self.buttonSize(metrics: ComposerBarMetrics(density: density, scale: scale, dynamicType: dynamicType))
+        Self.buttonSize(metrics: ComposerBarMetrics(scale: scale, dynamicType: dynamicType))
     }
 
     /// The drafts button's state and action.

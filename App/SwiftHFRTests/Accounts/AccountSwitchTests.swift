@@ -35,7 +35,7 @@ struct AccountSwitchTests {
         let before = AppEnvironment.current(of: model)
         let generation = model.currentSessionGeneration
 
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: "user1", password: "fake-password")
 
         #expect(model.current?.id == "user1")
         #expect(model.currentSessionGeneration != generation)

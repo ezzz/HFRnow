@@ -9,7 +9,7 @@ import HFRModels
 /// Legacy kept them in `Documents/rehostImagesSwiftUI.json` (`ReplyService.swift:1895-1920`): each upload inserted at
 /// the top (`AnswerView.swift:656`), a swipe removed one by identity (`AnswerView.swift:1909`), no limit. This store
 /// keeps those rules with `RehostedImage.id` as the identity, and adds nothing twice. A removal is remembered (the newest
-/// `RehostUploadHistoryDocument.removalsLimit`), so the iCloud merge of #966 does not bring the image back.
+/// `RehostUploadHistoryDocument.removalsLimit`): the stored format #966 set.
 public actor RehostUploadHistoryStore {
     private var state: SmallStoreState<RehostUploadHistoryDocument>
     private let clock: @Sendable () -> Date
@@ -26,11 +26,6 @@ public actor RehostUploadHistoryStore {
     /// The uploaded images, the last one added first; empty while the stored data is unreadable.
     public func images() -> [RehostedImage] {
         state.document()?.images ?? []
-    }
-
-    /// The whole document (uploads and removals); nil while the stored data is unreadable.
-    public func document() -> RehostUploadHistoryDocument? {
-        state.document()
     }
 
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
@@ -57,34 +52,7 @@ public actor RehostUploadHistoryStore {
             let count = document.images.count
             document.images.removeAll { $0.id == id }
             guard document.images.count != count else { return false }
-            document = document.merging(images: [], removals: [RehostUploadRemoval(id: id, removedAt: now)])
-            return true
-        }
-    }
-
-    /// Merges another copy's uploads and removals (the iCloud one, #966) and returns the document as saved; see
-    /// `RehostUploadHistoryDocument.merging(images:removals:)`. Nothing is saved when nothing changes.
-    @discardableResult
-    public func merge(
-        images: [RehostedImage], removals: [RehostUploadRemoval]
-    ) throws(SmallStoreError) -> RehostUploadHistoryDocument {
-        _ = try state.mutate { document in
-            let merged = document.merging(images: images, removals: removals)
-            guard merged != document else { return false }
-            document = merged
-            return true
-        }
-        return state.document() ?? .empty
-    }
-
-    /// Replaces the whole history (an Apple ID's history set aside or brought back, ADR 0013 Amendment 4). Returns
-    /// false when it already held exactly that.
-    @discardableResult
-    public func replace(with document: RehostUploadHistoryDocument) throws(SmallStoreError) -> Bool {
-        try state.mutate { current in
-            guard current.images != document.images || current.removals != document.removals else { return false }
-            current.images = document.images
-            current.removals = document.removals
+            document = document.remembering(RehostUploadRemoval(id: id, removedAt: now))
             return true
         }
     }

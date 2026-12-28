@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (composerToolbar, editionGroup, insertionGroup, ComposerToolbarGroup, ComposerToolbarButton,
-// `:940-1054`, `:1656-1705`) @ 87fe0d1c. Differences: cells sized by density, Dynamic Type and the text scale (#598,
+// `:940-1054`, `:1656-1705`) @ 87fe0d1c. Differences: cells sized by Dynamic Type and the text scale (#598,
 // `ComposerBarMetrics`); the GIF button only when Giphy is configured (LOT-155); GAP-086, GAP-085 (the bar behind "Aa").
 /// The composer's control row (#653), above the keyboard: "Vider le texte", "Annuler", "Rétablir" on the left; Smileys, GIF,
 /// image and "Aa" (the formatting bar, shown above the row) on the right. Two lines when one does not fit (Dynamic Type XL),
@@ -17,11 +17,10 @@ struct ComposerControlRow: View {
     let openImages: () -> Void
     /// Called after an edit of the text so the editor keeps focus (the keyboard stays up).
     let refocus: () -> Void
-    @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
-    private var metrics: ComposerBarMetrics { ComposerBarMetrics(density: density, scale: scale, dynamicType: dynamicType) }
+    private var metrics: ComposerBarMetrics { ComposerBarMetrics(scale: scale, dynamicType: dynamicType) }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {

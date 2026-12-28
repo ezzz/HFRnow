@@ -7,8 +7,8 @@ import Observation
 @MainActor
 @Observable
 final class LoginModel {
-    /// Pseudo typed by the user; fixed for a re-login.
-    var pseudo: String
+    /// Pseudo typed by the user.
+    var pseudo = ""
     /// Password typed by the user; kept in memory only, cleared once the login succeeds, never stored.
     var password = ""
     /// What the last attempt failed with, ready to show; nil when there is nothing to show.
@@ -18,21 +18,12 @@ final class LoginModel {
     /// True once the account is logged in and stored: the view dismisses itself.
     private(set) var didSucceed = false
 
-    /// Which account the form logs in.
-    let target: LoginTarget
-
     @ObservationIgnored private let accounts: AccountsModel
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    /// Creates the form for `target`.
-    init(target: LoginTarget, accounts: AccountsModel) {
-        self.target = target
+    /// Creates the form.
+    init(accounts: AccountsModel) {
         self.accounts = accounts
-        if case .existing(_, let displayName) = target {
-            pseudo = displayName
-        } else {
-            pseudo = ""
-        }
     }
 
     /// The account store's launch-time problem, shown above the form with its way out (`AccountStoreProblemSection`, #1951).
@@ -51,11 +42,8 @@ final class LoginModel {
         await accounts.retryRestore()
     }
 
-    /// The pseudo field is editable only for a new account.
-    var canEditPseudo: Bool { target == .newAccount }
-
-    /// The form's title: legacy's for a new account (`AddAccountView.swift:30` @ 87fe0d1c, #1930).
-    var title: String { canEditPseudo ? AccountMessages.addAccount : "Se reconnecter" }
+    /// The form's title, legacy's (`AddAccountView.swift:30` @ 87fe0d1c, #1930).
+    var title: String { AccountMessages.addAccount }
 
     /// Both fields are filled and no attempt runs (legacy `AddAccountView.swift:23-25`).
     var canSubmit: Bool {
@@ -84,7 +72,7 @@ final class LoginModel {
 
     private func run(pseudo: String, password: String) async {
         do {
-            try await accounts.logIn(pseudo: pseudo, password: password, for: target)
+            try await accounts.logIn(pseudo: pseudo, password: password)
             self.password = ""
             didSucceed = true
         } catch {

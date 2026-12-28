@@ -1475,6 +1475,35 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2069,
+      "reason": "code the parity reset left without a caller: the re-login of an existing account and the pushed login form (#1951, #1952), the reading-position store (#1950), the per-account wipes of the on-device erase (#1726), the iCloud sync's setting scopes and whole-list writes (#1949), the composer's compact cells (#2053)",
+      "paths": [
+        "Packages/HFRKit/Sources/HFRStorage/ReadingPositions/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/ReadingPositions/*",
+        "Packages/HFRKit/Tests/HFRStorageTests/Sync/*",
+        "App/SwiftHFRTests/Accounts/AccountReloginOfferTests.swift",
+        "App/SwiftHFRTests/Accounts/LoginPresentationTests.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(LoginTarget|offersRelogin|lacksMemberID|LoginStack|canEditPseudo|ReadingPositionStore|ReadingPositionDocument|ReadingPositionRecord|SettingScope|syncedKeys|blocklistAccountKeys|replaceBlocklist|replaceAllowlist)\\b|LoginView\\.Presentation",
+          "files": [
+            "App/*.swift",
+            "Packages/HFRKit/Sources/*.swift",
+            "Packages/HFRKit/Tests/*.swift"
+          ]
+        },
+        {
+          "regex": "\\bdensity\\b",
+          "files": [
+            "App/SwiftHFR/Composer/FormattingToolbar.swift",
+            "App/SwiftHFR/Composer/ComposerControlRow.swift",
+            "App/SwiftHFR/Composer/ComposerHeader.swift"
+          ]
+        }
+      ]
     }
   ]
 }

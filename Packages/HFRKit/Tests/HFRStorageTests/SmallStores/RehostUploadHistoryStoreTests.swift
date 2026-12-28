@@ -3,6 +3,7 @@
 
 import Foundation
 import HFRModels
+import Synchronization
 import Testing
 @testable import HFRStorage
 
@@ -74,7 +75,7 @@ import Testing
         #expect(try await store.add(image))
     }
 
-    // MARK: Removals and merge (#966)
+    // MARK: Removals (#966)
 
     @Test func aRemovalIsRememberedWithItsDate() async throws {
         let persistence = FailingSmallStorePersistence<RehostUploadHistoryDocument>()
@@ -88,55 +89,17 @@ import Testing
         #expect(persistence.saved?.removals.count == 1)
     }
 
-    @Test func aMergeAddsTheOtherCopysUploadsAndAppliesItsRemovals() async throws {
-        let kept = try Self.image("kept", at: 1)
-        let removed = try Self.image("removed", at: 2)
-        let incoming = try Self.image("incoming", at: 3)
-        let store = RehostUploadHistoryStore(
-            persistence: InMemorySmallStorePersistence(RehostUploadHistoryDocument(images: [removed, kept]))
-        )
-        let removal = RehostUploadRemoval(id: removed.id, removedAt: SmallStoreTestSupport.date(9))
-        let merged = try await store.merge(images: [incoming, removed], removals: [removal])
-        #expect(merged.images == [incoming, kept])
-        #expect(merged.removals == [removal])
-        #expect(await store.images() == [incoming, kept])
-    }
-
-    @Test func aRemovalBeyondTheKeptOnesStillDropsItsUploadInTheMergeThatSeesIt() throws {
-        let images = try (1...150).map { try Self.image("n\($0)", at: Double($0)) }
-        let removals = images.map { RehostUploadRemoval(id: $0.id, removedAt: $0.uploadedAt.addingTimeInterval(1_000)) }
-        let merged = RehostUploadHistoryDocument(images: images).merging(images: [], removals: removals)
-        #expect(merged.images.isEmpty)
-        #expect(merged.removals.count == RehostUploadHistoryDocument.removalsLimit)
-    }
-
-    @Test func aMergeThatChangesNothingSavesNothingAndKeepsTheOrder() async throws {
-        let older = try Self.image("older", at: 1)
-        let newer = try Self.image("newer", at: 2)
-        // Legacy's order, not the dates': kept as long as nothing comes from the other copy.
-        let persistence = FailingSmallStorePersistence(RehostUploadHistoryDocument(images: [older, newer]))
-        let store = RehostUploadHistoryStore(persistence: persistence)
-        try await store.merge(images: [newer], removals: [])
-        #expect(persistence.saveCount == 0)
-        #expect(await store.images() == [older, newer])
-    }
-
-    /// ADR 0013 Amendment 8: a copy pushed by a build before #1754 lost its limit; the other copy of the same id gives it back,
-    /// and one already there is never replaced.
-    @Test func aMergeFillsAMissingLimitFromTheOtherCopyAndKeepsAnExistingOne() async throws {
-        let stripped = try Self.image("short", at: 1)
-        var limited = stripped
-        limited.expiresAt = SmallStoreTestSupport.date(301)
-        limited.expiration = "PT5M"
-        let store = RehostUploadHistoryStore(persistence: InMemorySmallStorePersistence(RehostUploadHistoryDocument(images: [stripped])))
-        try await store.merge(images: [limited], removals: [])
-        #expect(await store.images() == [limited])
-
-        var other = limited
-        other.expiresAt = SmallStoreTestSupport.date(999)
-        other.expiration = "P1D"
-        try await store.merge(images: [other], removals: [])
-        #expect(await store.images() == [limited], "the device's own limit wins")
+    @Test func onlyTheNewestRemovalsAreKept() async throws {
+        let count = RehostUploadHistoryDocument.removalsLimit + 1
+        let images = try (1...count).map { try Self.image("n\($0)", at: Double($0)) }
+        let dates = Mutex(0.0)
+        let persistence = FailingSmallStorePersistence(RehostUploadHistoryDocument(images: images))
+        let store = RehostUploadHistoryStore(persistence: persistence) {
+            SmallStoreTestSupport.date(dates.withLock { $0 += 1; return $0 })
+        }
+        for image in images { try await store.remove(id: image.id) }
+        #expect(await store.images().isEmpty)
+        #expect(persistence.saved?.removals.map(\.id) == images.dropFirst().reversed().map(\.id))
     }
 
     /// The document as a build before #966 declared it.

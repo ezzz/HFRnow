@@ -60,13 +60,6 @@ public actor DraftStore {
         return liveDrafts(now: clock()).filter { $0.account == key }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    /// The account keys with at least one stored draft, expired ones included (they stay in the file until purged); empty
-    /// while the stored data is unreadable.
-    public func accountKeys() -> Set<String> {
-        guard case .loaded(let document) = loadedState() else { return [] }
-        return Set(document.drafts.map(\.account))
-    }
-
     /// Why writes are refused (an I/O failure while reading), or nil.
     public func loadFailure() -> DraftError? {
         if case .failed(let error) = loadedState() { return error }
@@ -115,20 +108,6 @@ public actor DraftStore {
             drafts.removeAll { Self.matches($0, context, account) }
             return drafts.count != before
         }
-    }
-
-    /// Removes every draft of an account (logout). Returns how many were removed.
-    @discardableResult
-    public func discardAll(account: String) throws -> Int {
-        let key = AccountKey.make(account)
-        var removed = 0
-        try mutate { drafts in
-            let before = drafts.count
-            drafts.removeAll { $0.account == key }
-            removed = before - drafts.count
-            return removed > 0
-        }
-        return removed
     }
 
     /// Deletes the expired drafts from the file; reads already ignore them. Returns how many were removed.

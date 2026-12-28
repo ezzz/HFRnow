@@ -139,13 +139,6 @@ import Testing
         #expect(await reopened.archivedReplies(topic: topic, account: "me").isEmpty)
     }
 
-    @Test func logoutRemovesThem() async throws {
-        let store = makeStore(clock: Clock(start))
-        try await store.archiveReply("a", topic: topic, source: .quickReply, account: "me")
-        try await store.discardAll(account: "me")
-        #expect(await store.archivedReplies(topic: topic, account: "me").isEmpty)
-    }
-
     @Test func aFailedWriteLeavesTheListAsItWas() async throws {
         struct Refused: Error {}
         final class Refusing: DraftPersistence {

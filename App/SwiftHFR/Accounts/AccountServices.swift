@@ -8,16 +8,16 @@ import HFRStorage
 protocol AccountLoggingIn: Sendable {
     /// Same contract as `LoginFlow.login`: `session` changes only when the login is validated.
     func logIn(
-        pseudo: String, password: String, into session: HFRSession, expectedUserKey: String?
+        pseudo: String, password: String, into session: HFRSession
     ) async throws(LoginError) -> LoginResult
 }
 
 extension LoginFlow: AccountLoggingIn {
     /// Forwards to `login(pseudo:password:into:expectedUserKey:now:)` at the current date.
     func logIn(
-        pseudo: String, password: String, into session: HFRSession, expectedUserKey: String?
+        pseudo: String, password: String, into session: HFRSession
     ) async throws(LoginError) -> LoginResult {
-        try await login(pseudo: pseudo, password: password, into: session, expectedUserKey: expectedUserKey)
+        try await login(pseudo: pseudo, password: password, into: session)
     }
 }
 

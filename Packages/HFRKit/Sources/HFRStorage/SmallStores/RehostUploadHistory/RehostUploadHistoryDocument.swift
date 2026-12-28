@@ -9,9 +9,7 @@ import HFRModels
 public struct RehostUploadHistoryDocument: SmallStoreDocument {
     /// Format version written by this code.
     public static let currentVersion = 1
-    /// The number of removals kept, the newest: as many as the uploads the iCloud copy held. A
-    /// device that merges only after more removals than this were made elsewhere forgets the oldest ones, and can bring
-    /// those uploads back (ADR 0013 Amendment 4, accepted limit).
+    /// The number of removals kept, the newest (ADR 0013 Amendment 4).
     public static let removalsLimit = 100
     /// An empty history.
     public static var empty: Self { Self() }
@@ -50,45 +48,18 @@ public struct RehostUploadHistoryDocument: SmallStoreDocument {
         if !removals.isEmpty { try container.encode(removals, forKey: .removals) }
     }
 
-    /// The document once another copy's uploads and removals are merged in (#966): the union by `RehostedImage.id`,
-    /// every removed id left out, the removals of both sides kept (the newest date of an id), newest first, capped to
-    /// `removalsLimit`. A device's own copy of an upload is kept, except that a missing expiry is taken from the other copy
-    /// (ADR 0013 Amendment 8). Order: unchanged when nothing comes from `images`, else `newestFirst`.
-    func merging(images incoming: [RehostedImage], removals incomingRemovals: [RehostUploadRemoval]) -> Self {
+    /// The document once `removal` is remembered (#966): every removed id left out, one removal per id (the newest date),
+    /// newest first, capped to `removalsLimit`.
+    func remembering(_ removal: RehostUploadRemoval) -> Self {
         var newest: [String: Date] = [:]
-        for removal in removals + incomingRemovals {
+        for removal in removals + [removal] {
             newest[removal.id] = max(newest[removal.id] ?? removal.removedAt, removal.removedAt)
         }
-        var merged = self
-        merged.removals = newest.map { RehostUploadRemoval(id: $0.key, removedAt: $0.value) }
+        var document = self
+        document.removals = newest.map { RehostUploadRemoval(id: $0.key, removedAt: $0.value) }
             .sorted { ($0.removedAt, $1.id) > ($1.removedAt, $0.id) }
-        merged.removals = Array(merged.removals.prefix(Self.removalsLimit))
-        merged.images.removeAll { newest[$0.id] != nil }
-        merged.images = Self.fillingLimits(merged.images, from: incoming)
-        var known = Set(merged.images.map(\.id))
-        let added = incoming.filter { newest[$0.id] == nil && known.insert($0.id).inserted }
-        if !added.isEmpty { merged.images = Self.newestFirst(merged.images + added) }
-        return merged
-    }
-
-    /// `images` with each missing `expiresAt` and `expiration` taken from `incoming`'s copy of the same id (a build before #1754
-    /// dropped them when it pushed); a value already there is never replaced.
-    static func fillingLimits(_ images: [RehostedImage], from incoming: [RehostedImage]) -> [RehostedImage] {
-        let limits = Dictionary(incoming.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return images.map { image in
-            guard let other = limits[image.id] else { return image }
-            var filled = image
-            if filled.expiresAt == nil { filled.expiresAt = other.expiresAt }
-            if filled.expiration == nil { filled.expiration = other.expiration }
-            return filled
-        }
-    }
-
-    /// Uploads by date, newest first, equal dates by id: every device orders the same uploads the same way, so their
-    /// cloud copies compare equal.
-    static func newestFirst(_ images: [RehostedImage]) -> [RehostedImage] {
-        images.sorted { lhs, rhs in
-            lhs.uploadedAt != rhs.uploadedAt ? lhs.uploadedAt > rhs.uploadedAt : lhs.id < rhs.id
-        }
+        document.removals = Array(document.removals.prefix(Self.removalsLimit))
+        document.images.removeAll { newest[$0.id] != nil }
+        return document
     }
 }

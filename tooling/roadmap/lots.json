@@ -1108,7 +1108,7 @@
 {
 "lot": "LOT-174",
 "star": false,
-"scope": "Visible formatting toolbar in the composer: cells of 48 pt (40 pt in compact density) scaled with the text size, `[url]` in both forms, a distinct upload icon (beta-test finding #592; the Edit-menu actions stay in LOT-085)",
+"scope": "Visible formatting toolbar in the composer: cells of 48 pt scaled with the text size, `[url]` in both forms, a distinct upload icon (beta-test finding #592; the Edit-menu actions stay in LOT-085)",
 "module": "App",
 "diff": "medium",
 "model": "Sonnet → Opus",
@@ -1556,7 +1556,7 @@
 {
 "lot": "LOT-120",
 "star": false,
-"scope": "System-settings shortcut, version, static pages; About links to the app's HFR topics, opened in the app (the cache sizes legacy shows at 2fe43da3, `AppSettingsView.swift:547-577`, are LOT-179, M4; operator 2026-11-09, #655)",
+"scope": "System-settings shortcut, version, static pages (the cache sizes legacy shows at 2fe43da3, `AppSettingsView.swift:547-577`, are LOT-179, M4; operator 2026-11-09, #655)",
 "module": "App",
 "diff": "easy",
 "model": "Sonnet → Opus",

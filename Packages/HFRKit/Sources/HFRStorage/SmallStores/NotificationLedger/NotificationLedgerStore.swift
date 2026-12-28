@@ -9,7 +9,7 @@ import Foundation
 /// in the same step: two checks that overlap (the App Intent and a Home refresh, or two intent runs) never both get the
 /// same news. The app records what it showed too (`record`), so a count seen in the app is not notified
 /// later (legacy reset `nb_mp` from the tab badge, `HFRplusAppDelegate.m:706`). Ledgers are keyed by account
-/// key (ADR 0013 §7), so `Alice` and `alice` share one; removing an account drops its ledger.
+/// key (ADR 0013 §7), so `Alice` and `alice` share one.
 public actor NotificationLedgerStore {
     private var state: SmallStoreState<NotificationLedgerDocument>
 
@@ -23,11 +23,6 @@ public actor NotificationLedgerStore {
     /// The account's ledger; an empty one when none is stored or the stored data is unreadable.
     public func ledger(for account: String) -> NotificationLedger {
         state.document()?.accounts[AccountKey.make(account)] ?? NotificationLedger()
-    }
-
-    /// The account keys that have a ledger (ADR 0013 §7), sorted; empty while the stored data is unreadable.
-    public func accountKeys() -> [String] {
-        (state.document()?.accounts.keys).map { $0.sorted() } ?? []
     }
 
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
@@ -78,13 +73,6 @@ public actor NotificationLedgerStore {
     @discardableResult
     public func markChecked(account: String, at date: Date = .now) throws(SmallStoreError) -> Bool {
         try update(account) { ledger in ledger.markChecked(at: date) }
-    }
-
-    /// Drops the account's ledger, when the account is removed from the app. Returns false when it had none.
-    @discardableResult
-    public func removeAccount(_ account: String) throws(SmallStoreError) -> Bool {
-        let key = try AccountKey.forWriting(account)
-        return try state.mutate { document in document.accounts.removeValue(forKey: key) != nil }
     }
 
     // MARK: Recovery

@@ -59,8 +59,7 @@ struct SecondaryListsSourceTests {
             title: "Connectez-vous pour voir vos bookmarks",
             message: "Ajoutez un pseudo pour charger vos bookmarks.",
             systemImage: "bookmark",
-            action: "Ajouter un pseudo",
-            target: .newAccount
+            action: "Ajouter un pseudo"
         ))
         let account = AccountRow(id: "user1", displayName: "User1", isMain: true, avatar: nil, status: .expired)
         // #1952: no prompt while an account is current, as Favoris and Messages.
