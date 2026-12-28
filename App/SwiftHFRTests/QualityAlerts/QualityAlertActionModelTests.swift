@@ -114,12 +114,14 @@ struct QualityAlertActionModelTests {
 
     // Each report e-mails the AQ operator, and three in a minute get the address banned (HFR-PROTOCOL §8): two taps on « Créer », one
     // report, whichever way they interleave (#1481).
-    @Test func aDoubleTapOnCreateSendsOneReport() async throws {
+    // The limit only turns a report that never leaves into a failure: no step waits for a delay.
+    @Test(.timeLimit(.minutes(1))) func aDoubleTapOnCreateSendsOneReport() async throws {
         let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt")
         await rig.transport.host.holdFirstPost()
         rig.model.prompt = Support.draft()
         let first = Task { @MainActor in await rig.model.create(Support.draft(), title: "Titre") }
-        while await rig.transport.posts == 0 { await Task.yield() }
+        while await rig.transport.posts == 0, !Task.isCancelled { await Task.yield() }
+        try #require(await rig.transport.posts == 1, "the first report leaves")
         // The first report is at the service. The question is put back, so only the send in flight can refuse the second.
         #expect(rig.model.isWorking && rig.model.prompt == nil)
         await rig.create(Support.draft(), title: "Titre")

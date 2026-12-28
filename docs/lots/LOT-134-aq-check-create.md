@@ -68,7 +68,7 @@ The check is a typed list, not a substring test; an unconfirmed create is verifi
 addition and the notice were removed by #1946.)
 
 ## Tests
-`QualityAlertActionModelTests` (16): notice → title → create with the exact body; decline; no path creates before the notice;
+`QualityAlertActionModelTests` (14): notice → title → create with the exact body; decline; no path creates before the notice;
 accepted notice not asked again; blank title; join another member's AQ (body names the AQ id); own report refused before any question;
 failed check; unconfirmed create found / not found in the list (upper-case account pseudo); unconfirmed addition found / not found (`T54` → `T56`); a second pick waits, also while the check is in flight; a double tap on « Créer » sends one report, whether the second comes while the first is in flight or after it (#1481: a question is answered once); a pseudo with a space is sent as displayed and its own report found (#1302); an unconfirmed create whose list cannot be read says « non confirmée »; the entry's availability.
 Mutations checked to fail (model compiled on Linux in a scratch package): no gate in `send`, no own-report check, an unconfirmed create
