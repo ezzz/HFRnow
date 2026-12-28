@@ -11,7 +11,7 @@ enum MemberAvatarLookupResult: Sendable, Equatable {
     /// The exchange failed (offline, timeout, a server error, an unreadable page): worth asking again later.
     case failed
     /// Profiles are refused to this session: no login, no `md_id` (#1420), or HFR's 401/403 (#1363). Asking again cannot help
-    /// until a login is installed in the session (a re-login keeps the same session object, #1195) or the account changes.
+    /// until a login is installed in the session (`HFRSession.loginGeneration`) or the account changes.
     case refused
 }
 
@@ -65,8 +65,8 @@ struct LiveMemberAvatarLookup: MemberAvatarLookup {
 /// maintenance page included) not for 24 h, across launches (`Misses`, #1397); a failed exchange, or an avatar the store
 /// did not keep, is retried only after `retryDelay`, so a list opened offline recovers without asking twice in a row. A row that
 /// leaves the screen before its turn gives the turn away untried, so only rows still shown are fetched. A refusal (no login, HFR's
-/// 401/403, #1363) stops every lookup, each would be refused the same way, until the session's login changes (a re-login keeps
-/// the same session and environment, #1195).
+/// 401/403, #1363) stops every lookup, each would be refused the same way, until the session's login changes
+/// (`HFRSession.loginGeneration`).
 actor MemberAvatarPrefetcher {
     /// Remembers, across launches, the pseudos HFR answered for with no avatar (#1397): without it each launch and root rebuild
     /// repeats the two requests of the lookup for every correspondent who has none (legacy sends none, GAP-230).

@@ -89,6 +89,16 @@ import Testing
         #expect(persistence.saved?.removals.count == 1)
     }
 
+    /// An id removed again keeps one removal, the newest, even when the clock moved back since the stored one.
+    @Test func anIdRemovedAgainKeepsItsNewestDate() async throws {
+        let image = try Self.image("one", at: 1)
+        let stored = RehostUploadRemoval(id: image.id, removedAt: SmallStoreTestSupport.date(90))
+        let persistence = FailingSmallStorePersistence(RehostUploadHistoryDocument(images: [image], removals: [stored]))
+        let store = RehostUploadHistoryStore(persistence: persistence, clock: { SmallStoreTestSupport.date(50) })
+        #expect(try await store.remove(id: image.id))
+        #expect(persistence.saved?.removals == [stored])
+    }
+
     @Test func onlyTheNewestRemovalsAreKept() async throws {
         let count = RehostUploadHistoryDocument.removalsLimit + 1
         let images = try (1...count).map { try Self.image("n\($0)", at: Double($0)) }

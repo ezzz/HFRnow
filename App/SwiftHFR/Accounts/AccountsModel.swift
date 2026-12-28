@@ -31,8 +31,8 @@ final class AccountsModel {
     /// added again). Screens built on the current session are rebuilt on it, never on `current?.id`, which does not
     /// change when the current account's session is replaced.
     private(set) var currentSessionGeneration = 0
-    /// Changes whenever the current session changes in place: found expired by a
-    /// check. `currentSessionGeneration` does not move then, so the root is kept: its lists must ask again
+    /// Changes whenever the current session changes in place: found expired by a check.
+    /// `currentSessionGeneration` does not move then, so the root is kept: its lists must ask again
     /// whether the account is signed in (#1195).
     private(set) var currentSessionChanges = 0
 

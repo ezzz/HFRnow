@@ -3,7 +3,7 @@
 
 /// The account key of ADR 0013 §7: the `md_user` pseudo with every U+200B removed, then lower-cased, nothing else.
 ///
-/// Frozen on purpose: the per-account documents of LOT-064, LOT-172's iCloud keys after them, and the blocklists and
+/// Frozen on purpose: the per-account documents of LOT-064 and the blocklists and
 /// drafts (LOT-072) are keyed by it, so a change would re-key stored data. Pseudos are compared by `PseudoNormalizer`.
 /// Public so the app can tell which stored keys belong to no stored account (LOT-157).
 public enum AccountKey {

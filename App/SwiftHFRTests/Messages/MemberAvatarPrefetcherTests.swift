@@ -26,7 +26,7 @@ struct MemberAvatarPrefetcherTests {
 
         var pseudos: [String] { lock.withLock { asked } }
         var maximumConcurrency: Int { lock.withLock { peak } }
-        /// Stands for a login installed in the session (a re-login moves the generation, #1195).
+        /// Stands for a login installed in the session (it moves the generation, #1195).
         func logInAgain() { lock.withLock { generation += 1 } }
 
         func loginState() async -> ProfileLoginState {
@@ -310,7 +310,7 @@ extension MemberAvatarPrefetcherTests {
         #expect(await anonymous.requests.isEmpty)
     }
 
-    /// A re-login in place (same session, new login generation) lifts the suspension: the refused pseudo is looked up again.
+    /// A new login generation in the same session lifts the suspension: the refused pseudo is looked up again.
     @Test func aReLoginLiftsTheSuspension() async {
         let refusals = Refusals(count: 1, then: .avatar(Self.avatar))
         let lookup = ScriptedLookup { _ in refusals.next() }

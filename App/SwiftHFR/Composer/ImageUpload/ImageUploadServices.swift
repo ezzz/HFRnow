@@ -57,7 +57,7 @@ struct ImageUploadServices: Sendable {
     let history: any ImageUploadHistoryStoring
     /// Holds `rehost_use_link` and `rehost_resize_before_upload`.
     let settings: any SettingsStore
-    /// The `RehostBaseURL` host even when the build has no key (#1193): an imported or synced history still shows its
+    /// The `RehostBaseURL` host even when the build has no key (#1193): an imported history still shows its
     /// thumbnails; nil when the base URL is not configured either.
     var configuredHost: String?
 

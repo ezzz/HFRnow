@@ -49,7 +49,7 @@ struct AccountsModelRestoreTests {
         await model.restore()
 
         #expect(model.rows.map(\.status) == [.expired, .restored, .expired])
-        // Expired is a state, not a deletion: the stored cookies are kept for a re-login.
+        // Expired is a state, not a deletion: the stored cookies are kept.
         #expect(try store.accounts().map(\.cookies.count) == [1, 2, 1])
     }
 

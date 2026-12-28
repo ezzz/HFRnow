@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What a settings slider shows and saves (#1211): while the finger is down the value lives in a draft that only the slider's own
-/// screen reads, and the model, so the store, iCloud and every screen behind, gets the final value once, on release. Without it
+/// screen reads, and the model, so the store and every screen behind gets the final value once, on release. Without it
 /// each tick of a 1,000-step slider wrote the store and rebuilt the app root. A change made while not dragging (VoiceOver's
 /// increment and decrement, which end no gesture) is saved at once, so each step still counts.
 struct SliderDraft<Value: Equatable> {

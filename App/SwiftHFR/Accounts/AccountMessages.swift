@@ -2,7 +2,7 @@ import HFRClient
 import HFRNetwork
 import HFRStorage
 
-/// Why an account action (add, log in again, select, remove) failed.
+/// Why an account action (add, select, remove) failed.
 enum AccountActionError: Error, Sendable, Equatable {
     /// The login itself failed; the session was not changed (LOT-043).
     case login(LoginError)

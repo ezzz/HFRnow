@@ -3,7 +3,7 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// #1195: the current session changed in place (a re-login keeps the session object, so the root is not rebuilt). The root
+/// #1195: the current session changed in place (same session object, so the root is not rebuilt). The root
 /// reads the home page again, then the lists of both tabs, unless the change is an expiry the home page already shows.
 @MainActor
 struct RootModelSessionChangeTests {

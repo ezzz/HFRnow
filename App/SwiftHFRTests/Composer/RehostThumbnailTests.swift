@@ -86,7 +86,7 @@ struct RehostThumbnailTests {
         #expect(!filter(try #require(URL(string: "https://media.giphy.com/media/g/giphy.gif"))))
     }
 
-    /// A build without a key still shows the thumbnails of an imported or synced history, from the configured base URL's
+    /// A build without a key still shows the thumbnails of an imported history, from the configured base URL's
     /// host only; without that either, nothing is asked.
     @Test func aKeylessBuildUsesTheConfiguredBaseHost() async throws {
         #expect(ImageUploadServices.baseHost(from: ["RehostBaseURL": "https://img.example", "RehostAPIKey": ""]) == Self.host)

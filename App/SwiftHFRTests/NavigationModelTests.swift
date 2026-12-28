@@ -128,7 +128,7 @@ struct NavigationModelTests {
         #expect(await model.isLoggedIn())
     }
 
-    /// #1195: the home page was read logged out, then the member logged in again in place (same session object, so the root
+    /// #1195: the home page was read logged out, then the same session object became logged in (so the root
     /// is not rebuilt). The list on screen and the next ones load with the chosen filter, without a pull on Catégories.
     @Test func aReloginInPlaceMakesTheListsLoggedInWithoutAManualRefresh() async {
         let source = FakeDataSource()
