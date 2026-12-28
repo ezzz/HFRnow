@@ -25,6 +25,11 @@ actor AQScriptedHost {
 
     func holdGets() { holds = true }
 
+    /// The first POST waits (after being counted) until `release()`; a second one is answered at once, so letting it through shows.
+    private var holdsFirstPost = false
+
+    func holdFirstPost() { holdsFirstPost = true }
+
     func release() {
         holds = false
         held?.resume()
@@ -35,6 +40,7 @@ actor AQScriptedHost {
         if request.method == .post {
             posts += 1
             lastPostBody = request.body.flatMap { String(data: $0, encoding: .utf8) }
+            if holdsFirstPost, posts == 1 { await withCheckedContinuation { held = $0 } }
             // Without a capture of the answer, the exchange fails: an unconfirmed create, never a hand-built refusal.
             guard let create else { throw .timedOut }
             return HTTPResponse(statusCode: 200, headers: ["Content-Type": "text/plain;charset=UTF-8"], url: request.url, body: create)
@@ -61,6 +67,12 @@ struct AQRig {
     let announcements: AQAnnouncements
 
     var messages: [String] { announcements.messages }
+
+    /// « Créer » on the question of `draft`, on screen as `start` leaves it.
+    func create(_ draft: QualityAlertActionModel.Draft, title: String) async {
+        model.prompt = draft
+        await model.create(draft, title: title)
+    }
 }
 
 /// The counters of the scripted host, read by the tests.
@@ -80,11 +92,16 @@ enum QualityAlertAQTestSupport {
         try name.map { try Data(contentsOf: captures.appending(path: $0)) }
     }
 
+    /// `initiator` renames the captured list's `user3`: the service gives back the pseudo it was sent (HFR-PROTOCOL §8).
     @MainActor
     static func rig(
-        alerts: String?, create: String?, pseudo: String = "user4"
+        alerts: String?, create: String?, pseudo: String = "user4", initiator: String? = nil
     ) throws -> AQRig {
-        let host = AQScriptedHost(alerts: try capture(alerts), create: try capture(create))
+        var list = try capture(alerts)
+        if let initiator, let captured = list.flatMap({ String(data: $0, encoding: .utf8) }) {
+            list = Data(captured.replacing("pseudoInitiateur=\"user3\"", with: "pseudoInitiateur=\"\(initiator)\"").utf8)
+        }
+        let host = AQScriptedHost(alerts: list, create: try capture(create))
         let transport = MockTransport { request async throws(NetworkError) -> HTTPResponse in try await host.handle(request) }
         let base = try #require(URL(string: "https://aq.super-h.fr"))
         let client = AQClient(

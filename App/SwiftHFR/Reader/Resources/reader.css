@@ -133,7 +133,10 @@ a { color: var(--action); }
 .separator1 { margin: 0; border-top: 2px solid var(--separator-new); }
 /* No rule below a message: legacy's rule is the header's own top border (below). */
 .message { padding: 0 var(--edge); }
-.message .header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.25em calc(10 * var(--px)); min-height: calc(38 * var(--px)); }
+/* What wraps stays at the right (`justify-content`), as legacy's « + » and date, which float right (`.message .header .right`, `.leftdate`,
+   `style-liste-light.css:224-254` @ 87fe0d1c); the avatar, alone on its line at the largest sizes, stays at the left (its auto margin). The
+   byline takes the free room of its own line, so neither moves anything there (#1767). */
+.message .header { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 0.25em calc(10 * var(--px)); min-height: calc(38 * var(--px)); }
 /* Legacy's rule is the header's own `border-top: 1px solid var(--color-text2)` (`.message .header`, `style-liste-light.css:153-160`).
    The body carries the class `ios7` (`ObjCTopicHTMLRenderer.m:104`), so `.ios7 .message .header` (`:577-583`) wins: no margin, 5 px of
    padding above the avatar, inside the (tinted) header, and the rule at the very top of the message, full width (the negative margin
@@ -160,9 +163,11 @@ a { color: var(--action); }
   color: transparent; line-height: 1;
 }
 .message .avatar-wrap.has-image .avatar-default { visibility: hidden; }
-/* The tappable avatar: a 44 pt target around the 32 px disc, the header keeps its height (as the pseudo button below). */
+.message .header .avatar-wrap { margin-right: auto; }
+/* The tappable avatar: a 44 pt target around the 32 px disc, the header keeps its height (as the pseudo button below). It never starts above
+   its message: at most the header's 5 px padding and its 1 px rule (#1767; at 300 % it took up to 8 px of the previous message). */
 .message button.avatar-wrap { padding: 0; margin: 0; cursor: pointer; }
-.message button.avatar-wrap::after { content: ""; position: absolute; inset: -0.4em; }
+.message button.avatar-wrap::after { content: ""; position: absolute; inset: -0.4em; top: max(-0.4em, calc(-5 * var(--px) - 1px)); }
 /* `overflow-wrap: anywhere` on body makes an item's min-content one character, so at accessibility sizes the flex row shrank the
    pseudo to a column; break-word does not, the row wraps (date, then button) and a very long pseudo still breaks (min-width 0). */
 /* The byline is the message's heading (role="heading", LOT-163): it takes the author's place in the header row. */
