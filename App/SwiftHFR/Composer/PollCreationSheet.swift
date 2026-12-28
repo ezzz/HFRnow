@@ -125,6 +125,8 @@ struct PollCreationSheet: View {
 struct PollAnswerRemoveButton: View {
     let number: Int
     let action: () -> Void
+    /// Test seam: the glyph's frame on screen, each time it is laid out (#1308).
+    var onGlyphFrame: (CGRect) -> Void = { _ in }
     /// The glyph's size once laid out, which the overhang depends on (the default size until it is read).
     @State private var glyph = CGSize(width: 20, height: 20)
 
@@ -135,6 +137,7 @@ struct PollAnswerRemoveButton: View {
         Button(role: .destructive, action: action) {
             Image(systemName: "minus.circle.fill")
                 .onGeometryChange(for: CGSize.self, of: \.size) { glyph = $0 }
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { onGlyphFrame($0) })
                 .minimumHitRegion()
         }
         .buttonStyle(.plain)

@@ -25,6 +25,21 @@ struct AccountSwitchTests {
         #expect(await second.accountName() == "user2")
     }
 
+    /// #1302: the AQ entry reports as the displayed pseudo of the current account, or its key when no other name is stored.
+    @Test func theAQEntryReportsAsTheDisplayedPseudo() async throws {
+        let store = try InMemoryCredentialStore(
+            accounts: [Fake.account("user%20two", display: "User Two", main: true), Fake.account("user3")]
+        )
+        let model = makeModel(store: store)
+        await model.restore()
+        let first = AppEnvironment.current(of: model)
+        #expect(first.reader.qualityAlerts?.pseudo == "User Two")
+        // Everything else stays keyed by the account key.
+        #expect(await first.accountName() == "user%20two")
+        try model.select("user3")
+        #expect(AppEnvironment.current(of: model).reader.qualityAlerts?.pseudo == "user3")
+    }
+
     @Test func currentAccountAddedAgainGivesScreensItsNewSession() async throws {
         let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true)])
         let login = ScriptedLogin([.success(
