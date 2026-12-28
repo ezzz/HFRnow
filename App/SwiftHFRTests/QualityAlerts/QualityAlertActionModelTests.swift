@@ -151,7 +151,8 @@ struct QualityAlertActionModelTests {
             alerts: "T54-aq-alerts-after-create-local.xml", create: nil, pseudo: services.pseudo, initiator: "user two"
         )
         await rig.create(Support.draft(numreponse: 700_101), title: "Titre")
-        #expect(try #require(await rig.transport.lastPostBody).contains("&pseudo=user%20two&"))
+        // "+" is a form body's space (`FormBody`).
+        #expect(try #require(await rig.transport.lastPostBody).contains("&pseudo=user+two&"))
         #expect(rig.messages == [QualityAlertMessages.created])
     }
 
