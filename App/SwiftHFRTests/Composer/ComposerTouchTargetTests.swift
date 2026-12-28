@@ -66,6 +66,22 @@ struct ComposerTouchTargetTests {
         }
     }
 
+    /// The glyph stays in the middle of its region (#1308): the overhang is the same on both sides, so none of it moves the ⊖ onto
+    /// the answer field.
+    @Test(arguments: pollCases)
+    func thePollAnswerRemoveGlyphStaysCentredInItsButton(size: DynamicTypeSize, percent: Int) async throws {
+        var glyph = CGRect.zero
+        let button = PollAnswerRemoveButton(number: 3, action: {}, onGlyphFrame: { glyph = $0 })
+        let hosted = try await host(button, dynamicType: size, percent: percent)
+        await until(every: .milliseconds(50)) {
+            hosted.window?.layoutIfNeeded()
+            return glyph != .zero
+        }
+        #expect(glyph != .zero, "the glyph was never laid out")
+        #expect(abs(glyph.midX - hosted.frame.midX) < 0.5 && abs(glyph.midY - hosted.frame.midY) < 0.5,
+                "glyph \(glyph) in a layout of \(hosted.frame)")
+    }
+
     /// The five cases really reach the glyph: five different sizes, and accessibility5 runs the overhang-0 branch (#1298).
     @Test func thePollAnswerCasesMeasureFiveGlyphSizesAndAccessibility5ExceedsTheRegion() async throws {
         var sizes: [CGFloat] = []

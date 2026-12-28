@@ -10,9 +10,9 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ReaderPlusButtonWebTests: ReaderWebTesting {
-    private func document(token: Int, withMenu: Bool, author: String = "auteur") -> ReaderDocument {
+    private func document(token: Int, withMenu: Bool) -> ReaderDocument {
         let message = ReaderMessage(
-            numreponse: 1, author: author, isDeleted: false, isContinuation: false, avatarURL: nil,
+            numreponse: 1, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
             dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>texte</p>")
         )
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])
@@ -108,24 +108,81 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
 
     /// #1678 review: at every text size the cross stays above the message text, also when a long pseudo wraps the header (the
     /// "+" then sits on its own line: its box must keep the avatar's height), and the tap box never starts above its message (it
-    /// would take the previous message's count bubble taps).
+    /// would take the previous message's count bubble taps). #1767: the "+" that wraps alone stays at the right, where it was.
     @Test(arguments: [(0.7, false), (1.0, false), (1.3, true), (3.0, false)])
-    func theCrossStaysAboveTheTextAndTheBoxInsideTheMessage(scale: Double, longPseudo: Bool) async {
+    func theCrossStaysAboveTheTextAndTheBoxInsideTheMessage(scale: Double, wraps: Bool) async {
         let (controller, recorder) = makeController(transport: imageTransport())
         let token = 20 + Int(scale * 10)
-        controller.show(document(token: token, withMenu: true, author: longPseudo ? "un pseudo de vingt-cinq lettres" : "auteur"))
+        controller.show(document(token: token, withMenu: true))
         guard await until({ recorder.ready == [token] }) else { return }
         _ = try? await evaluate("document.documentElement.style.setProperty('--text-scale', '\(scale)'); return true;", in: controller)
+        // The pseudo grows letter by letter until the "+" alone goes to the next line, whatever the font's widths.
         let script = """
             const rect = (s) => document.querySelector(s).getBoundingClientRect();
+            const right = rect('.menu-button').right;
+            for (let i = 0; \(wraps) && i < 80 && rect('.menu-button').top < rect('.avatar-wrap').bottom; i++) {
+                document.querySelector('.author').textContent += 'n';
+            }
             return JSON.stringify([rect('.content p').top - rect('.menu-button svg').bottom,
-                                   rect('.menu-button').top - rect('article.message').top]);
+                                   rect('.menu-button').top - rect('article.message').top,
+                                   rect('.menu-button').top - rect('.avatar-wrap').bottom,
+                                   rect('.date').bottom - rect('.menu-button').top,
+                                   rect('.menu-button').right - right]);
             """
         let json = (try? await evaluate(script, in: controller)) as? String ?? "[]"
         let seen = (try? JSONDecoder().decode([Double].self, from: Data(json.utf8))) ?? []
-        #expect(seen.count == 2, "seen: \(seen)")
-        guard seen.count == 2 else { return }
+        #expect(seen.count == 5, "seen: \(seen)")
+        guard seen.count == 5 else { return }
         #expect(seen[0] >= -0.5, "the cross overlaps the text by \(-seen[0]) px at \(scale)")
         #expect(seen[1] >= -0.5, "the tap box starts \(-seen[1]) px above the message at \(scale)")
+        guard wraps else { return }
+        #expect(seen[2] >= 0 && seen[3] <= 0.5, "the \"+\" is not alone on its line: \(seen)")
+        #expect(abs(seen[4]) <= 1, "the wrapped \"+\" moved \(seen[4]) px sideways at \(scale)")
+    }
+
+    /// #1767: neither the avatar's tap area nor the "+"'s reaches the message above, nor its count bubble, at any text size (`body` is
+    /// the Dynamic Type body size). At 300 % the avatar's started 4 to 8 px above its message.
+    @Test(arguments: [(0.7, 17), (1.0, 17), (3.0, 17), (3.0, 23)])
+    func noHeaderTapAreaReachesTheMessageAbove(scale: Double, body: Int) async throws {
+        let (controller, recorder) = makeController(transport: imageTransport())
+        let token = 100 + Int(scale * 10) + body
+        var messages = (1...2).map { number in
+            ReaderMessage(
+                numreponse: number, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
+                dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: 3, content: MessageContent(html: "<p>texte</p>")
+            )
+        }
+        messages[0].quotedByURL = URL(
+            string: "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=5&numreponse=1&quote_only=1&new=0&nojs=0"
+        )
+        let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: messages)
+        let options = ReaderRenderOptions(showsMessageMenus: true, showsAuthorMenus: true)
+        controller.show(ReaderDocument(
+            token: token, html: TopicHTMLBuilder.document(for: page, token: token, options: options), anchor: nil,
+            keepsScrollPosition: false
+        ))
+        #expect(await until { recorder.ready == [token] })
+        // What a tap finds 2 px above the second message, over its avatar and its "+", and on the first one's bubble: 1 is right.
+        let script = """
+            const root = document.documentElement;
+            root.style.setProperty('--text-scale', '\(scale)');
+            root.style.fontSize = '\(body)px';
+            const second = document.querySelector('#t2'), bubble = document.querySelector('#t1 a.quoted-bubble');
+            // The limit between the two messages at mid-height: centring the second one, almost as tall as the page at 300 %, can leave the
+            // bubble above the page, where a hit test finds nothing.
+            window.scrollBy(0, second.getBoundingClientRect().top - window.innerHeight / 2);
+            const hit = (x, y) => document.elementFromPoint(x, y);
+            const middle = (element) => { const r = element.getBoundingClientRect(); return r.left + r.width / 2; };
+            const above = second.getBoundingClientRect().top - 2;
+            const over = ['.avatar-wrap', '.menu-button'].map((s) => hit(middle(second.querySelector(s)), above));
+            const b = bubble.getBoundingClientRect();
+            const taps = [b.top + 1, b.top + b.height / 2, b.bottom - 1].map((y) => hit(middle(bubble), y));
+            return JSON.stringify([...over.map((e) => e !== null && e.closest('#t1') !== null ? 1 : 0),
+                                   ...taps.map((e) => e !== null && e.closest('a.quoted-bubble') === bubble ? 1 : 0),
+                                   b.top >= 0 && b.bottom <= window.innerHeight ? 1 : 0]);
+            """
+        let json = try #require(try await evaluate(script, in: controller) as? String)
+        let seen = try JSONDecoder().decode([Int].self, from: Data(json.utf8))
+        #expect(seen == [1, 1, 1, 1, 1, 1], "[above the avatar, above the +, bubble top, middle, bottom, bubble in the page]: \(seen)")
     }
 }

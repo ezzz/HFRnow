@@ -100,10 +100,11 @@ final class QualityAlertActionModel {
         prompt = draft
     }
 
-    /// Creates the AQ the member titled, or does nothing for a blank title.
+    /// Creates the AQ the member titled, or does nothing for a blank title. One question sends one report: a second tap on « Créer » while
+    /// the sheet closes finds the question answered, even when the first report is already sent (#1481).
     func create(_ draft: Draft, title: String) async {
         let label = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !label.isEmpty else { return }
+        guard !label.isEmpty, prompt == draft else { return }
         prompt = nil
         await send(draft, title: label)
     }
@@ -172,7 +173,8 @@ extension AQClient: QualityAlertService {}
 struct QualityAlertServices: Sendable {
     /// The service the topic is checked and reported through.
     let service: any QualityAlertService
-    /// Pseudo of the account reporting.
+    /// Pseudo of the account reporting, as displayed (legacy `displayNameLowercased`, `MessagesView.swift:441-443` @ 87fe0d1c; `AQClient`
+    /// lower-cases it), not the URL-encoded `md_user` key.
     let pseudo: String
 }
 

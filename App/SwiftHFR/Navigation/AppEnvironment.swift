@@ -51,9 +51,16 @@ struct AppEnvironment {
     var simulatesLogin = false
     #endif
 
-    /// The environment for `session`.
+    /// The account an environment is built for: its key (`md_user`, URL-encoded) and the pseudo the member sees.
+    private struct AccountNames {
+        let key: String?
+        let displayName: String?
+    }
+
+    /// The environment for `session`. `displayName` is the account's pseudo as displayed, what an AQ report carries; the key when nil, as
+    /// legacy (`currentAccountIdentity`, `Common.swift:1338-1351` @ 87fe0d1c).
     static func make(
-        session: HFRSession, accountName: String?, avatarRefresh: AvatarRefresh? = nil,
+        session: HFRSession, accountName: String?, displayName: String? = nil, avatarRefresh: AvatarRefresh? = nil,
         privateMessageCount: PrivateMessageCount? = nil
     ) -> AppEnvironment {
         #if DEBUG
@@ -62,7 +69,8 @@ struct AppEnvironment {
         let isCapture = false
         #endif
         return build(
-            session: session, accountName: accountName, avatarRefresh: avatarRefresh, count: privateMessageCount, isCapture: isCapture
+            session: session, account: AccountNames(key: accountName, displayName: displayName ?? accountName),
+            avatarRefresh: avatarRefresh, count: privateMessageCount, isCapture: isCapture
         )
     }
 
@@ -77,14 +85,18 @@ struct AppEnvironment {
     #if DEBUG
     /// The environment of the capture mode (#1826), whatever the launch arguments: tests build it to check what it wires.
     static func makeCapture(session: HFRSession, accountName: String?) -> AppEnvironment {
-        build(session: session, accountName: accountName, avatarRefresh: nil, count: nil, isCapture: true)
+        build(
+            session: session, account: AccountNames(key: accountName, displayName: accountName), avatarRefresh: nil, count: nil,
+            isCapture: true
+        )
     }
     #endif
 
     private static func build(
-        session: HFRSession, accountName: String?, avatarRefresh: AvatarRefresh?, count privateMessageCount: PrivateMessageCount?,
+        session: HFRSession, account: AccountNames, avatarRefresh: AvatarRefresh?, count privateMessageCount: PrivateMessageCount?,
         isCapture: Bool
     ) -> AppEnvironment {
+        let accountName = account.key
         let transports = Transports(session: session, isCapture: isCapture)
         let fetcher = transports.fetcher
         let source = LiveForumDataSource(fetcher: fetcher, transport: transports.pages)
@@ -101,7 +113,7 @@ struct AppEnvironment {
         )
         let flagActions = accountName == nil || transports.isCapture ? nil : TopicFlagActions(writer: LiveTopicFlagWriter(session: session))
         let reader = readerServices(
-            transports: transports, accountName: accountName, lists: lists, flagActions: flagActions, blocklistChanges: blocklistChanges
+            transports: transports, account: account, lists: lists, flagActions: flagActions, blocklistChanges: blocklistChanges
         )
         return AppEnvironment(
             session: session, dataSource: source, visibility: ForumVisibility(), currentAccountName: accountName,
@@ -127,9 +139,10 @@ struct AppEnvironment {
 
     /// The reader's services (LOT-083), built for one session; its images go through `transports.images`.
     private static func readerServices(
-        transports: Transports, accountName: String?, lists: PseudoListsSnapshot,
+        transports: Transports, account: AccountNames, lists: PseudoListsSnapshot,
         flagActions: TopicFlagActions?, blocklistChanges: BlocklistChangeLog?
     ) -> ReaderServices {
+        let accountName = account.key
         let session = transports.session
         var reader = ReaderServices(
             imageFetcher: ReaderImageFetcher(transport: transports.images),
@@ -150,8 +163,9 @@ struct AppEnvironment {
         if let accountName, !transports.isCapture {
             reader.smileyFavorites = SmileyFavoritesAccess(store: ComposerServices.liveSmileyFavorites, account: accountName)
         }
+        // The displayed pseudo, never the key: the AQ service stores and shows what it is sent (#1302).
         reader.qualityAlerts = transports.isCapture ? nil : LiveQualityAlertsSource.services(
-            from: Bundle.main.infoDictionary ?? [:], pseudo: accountName
+            from: Bundle.main.infoDictionary ?? [:], pseudo: account.displayName
         )
         return reader
     }
@@ -227,8 +241,8 @@ struct AppEnvironment {
         of accounts: AccountsModel, avatarRefresh: AvatarRefresh? = nil, privateMessageCount: PrivateMessageCount? = nil
     ) -> AppEnvironment {
         make(
-            session: accounts.forumSession, accountName: accounts.current?.id, avatarRefresh: avatarRefresh,
-            privateMessageCount: privateMessageCount
+            session: accounts.forumSession, accountName: accounts.current?.id, displayName: accounts.current?.displayName,
+            avatarRefresh: avatarRefresh, privateMessageCount: privateMessageCount
         )
     }
 

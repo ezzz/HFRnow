@@ -45,7 +45,7 @@ and the addition parts of Behaviour, Edge cases and Tests describe the lot as it
   impossible » and asks nothing (legacy `:4531`). The AQ whose `postIDs` holds the message: initiated by the account (case-insensitive)
   → « déjà signalé par vous »; another member's → addition question; none → title question. The notice comes first when not accepted.
 - **Create / add**: nothing is sent before the notice is accepted, on any path (`send` re-checks). Report = title (trimmed, blank
-  refused), topic id and title (page title), account pseudo, message number, permalink, comment `post de <author>`.
+  refused), topic id and title (page title), account pseudo as displayed (`Account.displayName`, not the URL-encoded `md_user` key, #1302; lower-cased by `AQClient`: legacy `displayNameLowercased`, `MessagesView.swift:354, 441-443`, `Common.swift:1338-1351`), message number, permalink, comment `post de <author>`.
 - **Outcomes**: success → « Alerte Qualitay créée. » / « Message ajouté… ». `invalidReport` → the problem in French, nothing sent.
   `unconfirmed` (the POST may have been recorded; no refusal is captured on the live host, LOT-055): the topic's list is read first;
   the member's report there → success, absent → « n'a pas été enregistrée » (an addition: « vous avez peut-être déjà signalé ce message dans cette alerte »; neither invites a retry: every attempt e-mails the AQ operator and an empty 200 is the anti-flood ban, `T59`/`T67`), list unreadable → « non confirmée… vérifiez » — never an
@@ -68,9 +68,9 @@ The check is a typed list, not a substring test; an unconfirmed create is verifi
 addition and the notice were removed by #1946.)
 
 ## Tests
-`QualityAlertActionModelTests` (16): notice → title → create with the exact body; decline; no path creates before the notice;
+`QualityAlertActionModelTests` (14): notice → title → create with the exact body; decline; no path creates before the notice;
 accepted notice not asked again; blank title; join another member's AQ (body names the AQ id); own report refused before any question;
-failed check; unconfirmed create found / not found in the list (upper-case account pseudo); unconfirmed addition found / not found (`T54` → `T56`); a second pick waits, also while the check is in flight; a double tap on « Créer » sends one report; an unconfirmed create whose list cannot be read says « non confirmée »; the entry's availability.
+failed check; unconfirmed create found / not found in the list (upper-case account pseudo); unconfirmed addition found / not found (`T54` → `T56`); a second pick waits, also while the check is in flight; a double tap on « Créer » sends one report, whether the second comes while the first is in flight or after it (#1481: a question is answered once); a pseudo with a space is sent as displayed and its own report found (#1302); an unconfirmed create whose list cannot be read says « non confirmée »; the entry's availability.
 Mutations checked to fail (model compiled on Linux in a scratch package): no gate in `send`, no own-report check, an unconfirmed create
 found in the list reported as not recorded, an addition always reported recorded, a case-sensitive pseudo compare, no `isIdle` guard in `start` (the in-flight test then hangs), no `isWorking` guard in `send`. Not run by the author: the SwiftUI flow and wiring (compile check, device checks on #893).
 
