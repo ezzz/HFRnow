@@ -100,7 +100,7 @@ final class NavigationModel {
     }
 
     /// Whether the account is signed in: what the last forum list says, else what the session says (a list opened before the
-    /// home page loaded must not call a plain HFR notice a login wall; a home page read before a re-login in place no longer
+    /// home page loaded must not call a plain HFR notice a login wall; a home page read before a change in place no longer
     /// answers, #1195).
     func isLoggedIn() async -> Bool {
         if let known = forums.loginStatePage?.isLoggedIn { return known }

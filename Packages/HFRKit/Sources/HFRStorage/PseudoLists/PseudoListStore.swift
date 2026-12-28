@@ -8,7 +8,7 @@
 /// loads the document and, if that fails (corrupt, unreadable, newer format), every read answers "empty" but every
 /// write throws and nothing is saved, until `reload()` succeeds or `discardUnreadableData()` is called explicitly.
 ///
-/// Server synchronisation (MPStorage) is not here; `replaceBlocklist` lets the app store a list it fetched.
+/// Server synchronisation (MPStorage) is not here.
 public actor PseudoListStore {
     private var state: SmallStoreState<PseudoListDocument>
 
@@ -22,11 +22,6 @@ public actor PseudoListStore {
     /// The blocklist of an account, in the order entries were added. Empty while the stored data is unreadable.
     public func blocklist(for account: String) -> [PseudoListEntry] {
         state.document()?.blocklists[AccountKey.make(account)] ?? []
-    }
-
-    /// The account keys that have a blocklist. Empty while the stored data is unreadable.
-    public func blocklistAccountKeys() -> Set<String> {
-        Set(state.document().map { Array($0.blocklists.keys) } ?? [])
     }
 
     /// The global allowlist, in the order entries were added.
@@ -72,21 +67,6 @@ public actor PseudoListStore {
         }
     }
 
-    /// Replaces the account's blocklist, for example with the list fetched from MPStorage. Duplicates collapse
-    /// and empty pseudos are dropped. Returns false when the resulting list equals the current one.
-    @discardableResult
-    public func replaceBlocklist(with pseudos: [String], account: String) throws(SmallStoreError) -> Bool {
-        // Emptying stays possible under any key, so data stored under an empty key before #1184 can be erased.
-        let key = pseudos.isEmpty ? AccountKey.make(account) : try AccountKey.forWriting(account)
-        return try state.mutate { document in
-            var list: [PseudoListEntry] = []
-            for pseudo in pseudos { _ = try? Self.insert(pseudo, into: &list) }
-            guard list != (document.blocklists[key] ?? []) else { return false }
-            document.blocklists[key] = list.isEmpty ? nil : list
-            return true
-        }
-    }
-
     /// Adds a pseudo to the allowlist. Returns false when it was already there.
     @discardableResult
     public func allow(_ pseudo: String) throws(SmallStoreError) -> Bool {
@@ -97,23 +77,6 @@ public actor PseudoListStore {
     @discardableResult
     public func disallow(_ pseudo: String) throws(SmallStoreError) -> Bool {
         try state.mutate { document in Self.remove(pseudo, from: &document.allowlist) }
-    }
-
-    /// Replaces the allowlist with `entries` (another device's list, through iCloud, LOT-172): pseudos cleaned, each
-    /// pseudo once (its first entry kept), empty ones dropped, aliases and modes kept. Returns false when the list
-    /// already was that.
-    @discardableResult
-    public func replaceAllowlist(with entries: [PseudoListEntry]) throws(SmallStoreError) -> Bool {
-        var list: [PseudoListEntry] = []
-        for entry in entries where !PseudoNormalizer.comparisonForm(entry.pseudo).isEmpty {
-            guard Self.index(of: entry.pseudo, in: list) == nil else { continue }
-            list.append(PseudoListEntry(pseudo: PseudoNormalizer.cleaned(entry.pseudo), alias: entry.alias, mode: entry.mode))
-        }
-        return try state.mutate { document in
-            guard list != document.allowlist else { return false }
-            document.allowlist = list
-            return true
-        }
     }
 
     // MARK: Recovery

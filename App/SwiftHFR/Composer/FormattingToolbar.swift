@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// Size of the bar's cells (#598): 48 pt (40 in the compact density, which no longer reaches the composer, #2053), times Dynamic Type
-/// and the app's text scale
+/// Size of the bar's cells (#598): 48 pt, times Dynamic Type and the app's text scale
 /// (LOT-169: the percentage multiplies the system size, so accessibility sizes still grow the bar).
 struct ComposerBarMetrics: Equatable {
-    let density: ListDensity
     let scale: TextScale
     /// The Dynamic Type factor (`@ScaledMetric` of 1 relative to the body style).
     var dynamicType: CGFloat = 1
@@ -17,7 +15,7 @@ struct ComposerBarMetrics: Equatable {
     }
 
     /// Height and minimum width of one cell.
-    var cellSize: CGFloat { (density == .compact ? 40 : 48) * dynamicType * scale.factor }
+    var cellSize: CGFloat { 48 * dynamicType * scale.factor }
     /// Diameter of a colour swatch: half the cell, as the legacy 24 pt in a 48 pt cell.
     var swatchSize: CGFloat { cellSize / 2 }
     /// Point size of a button's symbol.
@@ -58,11 +56,10 @@ struct FormattingToolbar: View {
     let model: ComposerFormattingModel
     /// Called after a tap so the editor keeps focus (the keyboard stays up).
     let refocus: () -> Void
-    @Environment(\.listDensity) private var density
     @Environment(\.textScale) private var scale
     @ScaledMetric(relativeTo: .body) private var dynamicType: CGFloat = 1
 
-    private var metrics: ComposerBarMetrics { ComposerBarMetrics(density: density, scale: scale, dynamicType: dynamicType) }
+    private var metrics: ComposerBarMetrics { ComposerBarMetrics(scale: scale, dynamicType: dynamicType) }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {

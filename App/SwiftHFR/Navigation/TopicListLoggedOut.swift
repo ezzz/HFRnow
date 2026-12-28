@@ -2,7 +2,7 @@
 // `:476-478`) and HFRswift/Swift/MainWindow.swift (ForumTopicsListView, filter note `:699-707`) @ 87fe0d1c. Differences: legacy
 // draws both as inline rows, left-aligned (`.headline` + `.subheadline`; the note `.footnote`), SwiftHFR as a centred
 // `ContentUnavailableView` for the prompt (the shared `EmptyStateView`, #1306) and a left-aligned row for the note; legacy's
-// "Ajouter un pseudo" opens its add-account sheet, here the login sheet for a new account. As legacy, the prompt is shown only
+// "Ajouter un pseudo" opens its add-account sheet, here the login sheet. As legacy, the prompt is shown only
 // when no account is current (`isLoggedIn` is `currentAccount != nil`, `Favorites.swift:476-478`): a current account whose
 // session lapsed is logged in again by « Ajouter un pseudo » in the account menu, with the same pseudo (#1952).
 
@@ -12,8 +12,6 @@ struct SignInPrompt: Equatable {
     let message: String
     let systemImage: String
     let action: String
-    /// What the button opens: the login of a new account (legacy's add-account sheet).
-    let target: LoginTarget
 }
 
 extension SignInPrompt {
@@ -24,7 +22,7 @@ extension SignInPrompt {
         guard current == nil else { return nil }
         return SignInPrompt(
             title: title, message: "Ajoutez un pseudo pour charger \(loading).", systemImage: systemImage,
-            action: "Ajouter un pseudo", target: .newAccount
+            action: "Ajouter un pseudo"
         )
     }
 }

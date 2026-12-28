@@ -6,11 +6,8 @@ import Testing
 /// #1126: the composer's close, drafts and send buttons and the card's tools are one size, read from `ComposerToolSize`.
 @MainActor
 struct ComposerToolSizeTests {
-    nonisolated private static let metricsCases: [ComposerBarMetrics] = [ListDensity.regular, .compact].flatMap { density in
-        [(100, CGFloat(1)), (130, 1), (100, 1.6), (130, 3.1)].map { percent, dynamicType in
-            ComposerBarMetrics(density: density, scale: TextScale(percent: percent), dynamicType: dynamicType)
-        }
-    }
+    nonisolated private static let metricsCases: [ComposerBarMetrics] = [(100, CGFloat(1)), (130, 1), (100, 1.6), (130, 3.1)]
+        .map { percent, dynamicType in ComposerBarMetrics(scale: TextScale(percent: percent), dynamicType: dynamicType) }
 
     /// The header and the control row read the same value up to the bar's cap on the text size's growth (Dynamic Type times the
     /// text scale); past it the header's buttons keep the cap's size, never larger than the card tools'.
@@ -37,10 +34,10 @@ struct ComposerToolSizeTests {
 
     /// The cap holds the product of Dynamic Type and the text scale, whichever of the two is large.
     @Test func theCapBoundsTheProductOfDynamicTypeAndTheTextScale() {
-        let metrics = ComposerBarMetrics(density: .regular, scale: TextScale(percent: 130), dynamicType: 3.1)
+        let metrics = ComposerBarMetrics(scale: TextScale(percent: 130), dynamicType: 3.1)
         let capped = metrics.capped(at: ComposerHeader.maxScaleFactor)
         #expect(abs(capped.dynamicType * capped.scale.factor - ComposerHeader.maxScaleFactor) < 0.001)
-        let small = ComposerBarMetrics(density: .regular, scale: TextScale(percent: 100), dynamicType: 1.2)
+        let small = ComposerBarMetrics(scale: TextScale(percent: 100), dynamicType: 1.2)
         #expect(small.capped(at: ComposerHeader.maxScaleFactor) == small, "under the cap nothing changes")
     }
 

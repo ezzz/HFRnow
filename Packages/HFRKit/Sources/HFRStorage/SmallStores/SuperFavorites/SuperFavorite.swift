@@ -8,7 +8,7 @@ import HFRModels
 public struct SuperFavorite: Sendable, Hashable, Codable {
     /// The topic: category and number, since a topic number alone is only unique inside its category.
     public var topic: TopicID
-    /// When the topic was marked; the iCloud list of LOT-172 carries it (`{id, addedAt}`, ADR 0013 §3).
+    /// When the topic was marked; part of the stored format.
     public var addedAt: Date
 
     /// Creates a super-favourite.

@@ -6,9 +6,6 @@ import HFRStorage
 import Observation
 import UIKit
 
-// The model owns the sessions, so their restore, checks and write-backs live next to them.
-// swiftlint:disable file_length
-
 // Port of HFRswift/Swift/AccountsStore.swift (AccountsStore) and HFRswift/Swift/AccountSessionService.swift (ObjCAccountSessionService)
 // @ 2440d79. Differences: one HFRSession per account over the versioned credential store (LOT-065), typed errors, session check at
 // launch and on foreground (GAP-160, GAP-165).
@@ -34,8 +31,8 @@ final class AccountsModel {
     /// added again). Screens built on the current session are rebuilt on it, never on `current?.id`, which does not
     /// change when the current account's session is replaced.
     private(set) var currentSessionGeneration = 0
-    /// Changes whenever the current session changes in place: renewed by a re-login or found expired by a
-    /// check. `currentSessionGeneration` does not move then, so the root is kept: its lists must ask again
+    /// Changes whenever the current session changes in place: found expired by a check.
+    /// `currentSessionGeneration` does not move then, so the root is kept: its lists must ask again
     /// whether the account is signed in (#1195).
     private(set) var currentSessionChanges = 0
 
@@ -46,9 +43,6 @@ final class AccountsModel {
     @ObservationIgnored private let avatars: any AvatarLoading
     @ObservationIgnored private var sessions: [String: HFRSession] = [:]
     @ObservationIgnored private var statuses: [String: AccountSessionStatus] = [:]
-    /// Advanced by every login saved for an account: a session write-back whose jar was read before it is stale,
-    /// even when the login renewed the same `HFRSession` object.
-    @ObservationIgnored private var loginSaves: [String: Int] = [:]
     @ObservationIgnored private var restoreTask: Task<Void, Never>?
     @ObservationIgnored private var currentSessionID: ObjectIdentifier?
     /// When the last forum check of the sessions (launch or re-check) ended; nil until one has.
@@ -196,10 +190,9 @@ final class AccountsModel {
         for id in ids {
             guard let session = sessions[id], eligible(statuses[id]) else { continue }
             let before = statuses[id]
-            let saves = loginSaves[id, default: 0]
             let result = await checker.check(session)
-            // Same session and status, and no login meanwhile (a re-login keeps the same object).
-            guard sessions[id] === session, statuses[id] == before, loginSaves[id, default: 0] == saves else { continue }
+            // Same session and status: a login meanwhile put a session of its own in place.
+            guard sessions[id] === session, statuses[id] == before else { continue }
             var published: AccountBook?
             switch result {
             case .valid:
@@ -220,27 +213,15 @@ final class AccountsModel {
 
     // MARK: - Actions
 
-    /// Logs in and stores the account. A new account becomes the current one (legacy `AccountSessionService.swift:68-75`);
-    /// a known account logged in again keeps its place. On failure nothing changes, neither sessions nor store.
-    func logIn(pseudo: String, password: String, for target: LoginTarget) async throws(AccountActionError) {
-        let session: HFRSession
-        let expectedUserKey: String?
-        switch target {
-        case .newAccount:
-            // A fresh session: if the credentials are those of a known account, its session is replaced only
-            // once the store has accepted the new cookies.
-            session = HFRSession()
-            expectedUserKey = nil
-        case .existing(let id, _):
-            guard let existing = sessions[id] else { throw .unknownAccount }
-            session = existing
-            expectedUserKey = id
-        }
+    /// Logs in and stores the account, which becomes the current one (legacy `AccountSessionService.swift:68-75`); a known
+    /// account typed again is refreshed in place in the list. On failure nothing changes, neither sessions nor store.
+    func logIn(pseudo: String, password: String) async throws(AccountActionError) {
+        // A fresh session: if the credentials are those of a known account, its session is replaced only
+        // once the store has accepted the new cookies.
+        let session = HFRSession()
         let result: LoginResult
         do {
-            result = try await loginService.logIn(
-                pseudo: pseudo, password: password, into: session, expectedUserKey: expectedUserKey
-            )
+            result = try await loginService.logIn(pseudo: pseudo, password: password, into: session)
         } catch {
             throw .login(error)
         }
@@ -248,26 +229,15 @@ final class AccountsModel {
             pseudo: result.userKey, displayName: result.displayName,
             cookies: await session.cookies(), hashCheck: await session.hashCheck
         )
-        // From here to the save there is no suspension point, so these checks still hold when the store is written.
-        if case .existing(let id, _) = target {
-            // Removed while the login ran (or while the jar was read above): saving now would bring the account back.
-            guard sessions[id] === session else { throw .unknownAccount }
-            // The login already renewed this session in memory; it stays valid even if the store write below fails.
-            statuses[id] = .valid
-            // The same object renewed: the root stays, and is told, whether or not the save below works (#1195).
-            if session === currentSession { currentSessionChanges += 1 }
-        }
-        // A new account whose sheet was dismissed meanwhile is not added. A re-login is saved even then: its session
-        // is already renewed in memory (LOT-043), and the store must hold what the session holds.
-        if target == .newAccount, Task.isCancelled { throw .login(.network(.cancelled)) }
+        // An account whose sheet was dismissed meanwhile is not added.
+        if Task.isCancelled { throw .login(.network(.cancelled)) }
         let stored: Account
         do {
-            stored = try store.save(account, makeMain: target == .newAccount)
+            stored = try store.save(account, makeMain: true)
         } catch {
             reloadRows()
             throw Self.actionError(error)
         }
-        loginSaves[stored.pseudo, default: 0] += 1
         sessions[stored.pseudo] = session
         statuses[stored.pseudo] = .valid
         storeProblem = nil
@@ -324,15 +294,13 @@ extension AccountsModel {
     @discardableResult
     func persistSession(of id: String) async -> AccountBook? {
         guard let session = sessions[id] else { return nil }
-        let saves = loginSaves[id, default: 0]
         guard await session.isLoggedIn() else { return nil }
         let cookies = await session.cookies()
         let hashCheck = await session.hashCheck
         if let beforePersistWrite { await beforePersistWrite() }
         // Replaced (a new login of the same pseudo) or removed while the jar was read: its cookies must not overwrite
-        // what the store holds now. Nor if a login was saved meanwhile: a re-login renews this same session, so the
-        // jar may have been read before it, and the store already holds the login. No suspension point follows.
-        guard sessions[id] === session, loginSaves[id, default: 0] == saves else { return nil }
+        // what the store holds now. No suspension point follows.
+        guard sessions[id] === session else { return nil }
         do {
             return try store.update { book -> AccountBook in
                 guard var account = book.account(matching: id) else { return book }
@@ -390,12 +358,10 @@ extension AccountsModel {
     }
 
     private func publish(_ book: AccountBook) {
-        let now = Date()
         rows = book.accounts.map { account in
             AccountRow(
                 id: account.pseudo, displayName: account.displayName, isMain: account.isMain,
-                avatar: avatar(for: account), status: statuses[account.pseudo] ?? .restored,
-                lacksMemberID: !account.cookies.contains { $0.isLiveMemberID(at: now) }
+                avatar: avatar(for: account), status: statuses[account.pseudo] ?? .restored
             )
         }
         noteCurrentSession()

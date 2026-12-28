@@ -289,17 +289,17 @@ extension TopicReaderModelTests {
         #expect(reader.action(forLink: url("mailto:someone@example.com"), defaultBrowser: true) == .ignored)
     }
 
-    /// A private conversation linked from a public topic is known as one (what it offers: `LinkedPrivateConversationTests`).
+    /// A private conversation linked from a public topic is opened as one (what it offers: `LinkedPrivateConversationTests`).
     @Test func aPrivateConversationLinkIsKnownAsOne() throws {
         let reader = model(FakeTopicPages())
-        #expect(!reader.isPrivateConversation)
         let link = url("https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=prive&post=4242&page=2")
         guard case .reader(let target) = reader.action(forLink: link, defaultBrowser: false) else {
             Issue.record("A private conversation link opens in the app")
             return
         }
         reader.follow(target)
-        #expect(try #require(reader.linkedReader).isPrivateConversation)
+        let linked = try #require(reader.linkedReader)
+        #expect(linked.requested.source == .topic(TopicID(category: .privateMessages, topic: 4242)))
     }
 
     /// "Navigateur par défaut" (LOT-119 stores it, LOT-137 applies it): web links go to the system browser; forum topic

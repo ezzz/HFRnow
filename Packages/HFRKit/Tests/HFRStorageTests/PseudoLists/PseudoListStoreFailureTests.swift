@@ -49,7 +49,6 @@ private final class FlakyPersistence: SmallStorePersistence {
         await #expect(throws: SmallStoreError.self) { try await store.block("New", account: "me") }
         await #expect(throws: SmallStoreError.self) { try await store.allow("New") }
         await #expect(throws: SmallStoreError.self) { try await store.unblock("Spammer", account: "me") }
-        await #expect(throws: SmallStoreError.self) { try await store.replaceBlocklist(with: [], account: "me") }
         #expect(persistence.saveCount.withLock { $0 } == 0)
         #expect(persistence.document == existing)
         #expect(await store.loadFailure() != nil)

@@ -26,9 +26,9 @@ Steps 1-2 alone are `cleaned` (case kept), the form `AccountBook` stores. `Strin
 | Caller | Before | After | Stored data |
 |---|---|---|---|
 | `PseudoListStore` account key (`blocklists[…]`) | `PseudoNormalizer.normalize` | `AccountKey.make`: same output | keys unchanged |
-| `PseudoListStore` entry matching (`block`, `unblock`, `allow`, `disallow`, `isBlocked`, `isAllowed`, `replaceBlocklist`, empty check) | U+200B + case | the rule | old entries stay as stored and are compared at run time: every old entry is still found |
+| `PseudoListStore` entry matching (`block`, `unblock`, `allow`, `disallow`, `isBlocked`, `isAllowed`, empty check) | U+200B + case | the rule | old entries stay as stored and are compared at run time: every old entry is still found |
 | `PseudoListStore.unblock` / `disallow` | removed the first match | removes **every** match | a list stored before can hold two spellings the rule now merges (`Marc`, `Marc` + U+FEFF); both go |
-| `PseudoListStore` new entries (`block`, `allow`, `replaceBlocklist`) | stored as typed | stored `cleaned` (case kept) | old entries are not rewritten; a new entry carries no invisible character or stray space into MPStorage (LOT-062), whose legacy readers remove U+200B only |
+| `PseudoListStore` new entries (`block`, `allow`) | stored as typed | stored `cleaned` (case kept) | old entries are not rewritten; a new entry carries no invisible character or stray space into MPStorage (LOT-062), whose legacy readers remove U+200B only |
 | `DraftStore` account key (`Draft.account`) | `DraftNameNormalizer` | `AccountKey.make`: same output | keys unchanged |
 | `DraftContext.privateMessage` recipient (`storageKey`) | `DraftNameNormalizer` (U+200B + case) | `AccountKey.make`: same output | `storageKey` is recomputed from the recipient each draft keeps as typed, so it must stay injective over stored drafts: under the wider rule, live drafts to `Marc` and `Marc ` would share one key and a save would drop one (CodeRabbit). The recipient keeps the key form |
 | `AccountBook` (`add`, `account(matching:)`, `remove`, `replace`, `init` dedupe, `md_user` check) | private `normalized` + `samePseudo` | `cleaned` + `matches`: same rule | unchanged behaviour |

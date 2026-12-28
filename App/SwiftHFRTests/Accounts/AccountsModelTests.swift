@@ -49,7 +49,7 @@ struct AccountsModelRestoreTests {
         await model.restore()
 
         #expect(model.rows.map(\.status) == [.expired, .restored, .expired])
-        // Expired is a state, not a deletion: the stored cookies are kept for a re-login.
+        // Expired is a state, not a deletion: the stored cookies are kept.
         #expect(try store.accounts().map(\.cookies.count) == [1, 2, 1])
     }
 
@@ -185,7 +185,7 @@ struct AccountsModelRestoreTests {
         await model.restore()
         #expect(model.storeProblem == .newerVersion)
         await #expect(throws: AccountActionError.store(.unsupportedVersion(2))) {
-            try await model.logIn(pseudo: "user1", password: "fake-password", for: .newAccount)
+            try await model.logIn(pseudo: "user1", password: "fake-password")
         }
         #expect(store.envelope == newer)
     }
@@ -263,9 +263,7 @@ struct AccountsModelSessionGenerationTests {
         expectChange(true, "restore installs a current session")
         try model.select("user1")
         expectChange(false, "selecting the current account")
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .existing(id: "user1", displayName: "user1"))
-        expectChange(false, "re-login renews the same session object")
-        try await model.logIn(pseudo: "user1", password: "fake-password", for: .newAccount)
+        try await model.logIn(pseudo: "user1", password: "fake-password")
         expectChange(true, "the current account added again gets a new session, its id unchanged")
         #expect(model.current?.id == "user1")
         try model.select("user2")

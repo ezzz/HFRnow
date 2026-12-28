@@ -20,8 +20,7 @@ struct MessageListLoggedOutTests {
             title: "Connectez-vous pour accéder aux MP",
             message: "Ajoutez un pseudo pour charger vos messages privés.",
             systemImage: "envelope.badge",
-            action: "Ajouter un pseudo",
-            target: .newAccount
+            action: "Ajouter un pseudo"
         ))
     }
 

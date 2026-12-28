@@ -91,8 +91,7 @@ public actor LegacyImporter {
     var legacyMainAccount: String?
     /// The erased accounts' keys as this run read them; nil when the list could not be read (LOT-157).
     var erasedKeys: Set<String>? = []
-    /// The last queued call: runs and `forget` are serialized, so two overlapping calls (launch, login, a wipe) never
-    /// save over each other, and a run never misses an account erased before it started.
+    /// The last queued run: runs are serialized, so two overlapping calls (launch, login) never save over each other.
     private var tail: Task<Void, Never>?
 
     /// Creates an importer; `state` holds what was done on this device (`migration.legacyImport.version`).
@@ -112,14 +111,6 @@ public actor LegacyImporter {
         await enqueue { await self.runSteps(currentAccount: currentAccount, now: now) }
     }
 
-    /// Records that `pseudo`'s account was erased from this device (LOT-157), after any run in progress: no later run
-    /// imports it or the legacy items it would receive. Nothing is recorded once the import is complete and the legacy
-    /// Keychain lists no such account (nothing could come back), so an erased pseudo is not kept for nothing.
-    public func forget(account pseudo: String) async throws {
-        let result: Result<Void, any Error> = await enqueue { await self.recordErased(pseudo) }
-        try result.get()
-    }
-
     private func enqueue<Value: Sendable>(_ work: @escaping @Sendable () async -> Value) async -> Value {
         let previous = tail
         let task = Task {
@@ -128,18 +119,6 @@ public actor LegacyImporter {
         }
         tail = Task { _ = await task.value }
         return await task.value
-    }
-
-    private func recordErased(_ pseudo: String) -> Result<Void, any Error> {
-        guard let store = destinations.erasedAccounts else { return .success(()) }
-        let key = ErasedAccountsEnvelope.key(pseudo)
-        guard !key.isEmpty else { return .success(()) }
-        let complete = state.document().map { Set($0.done) == Set(LegacyImportStep.allCases) } ?? false
-        if complete, let records = try? container.accounts.accounts(),
-           !records.contains(where: { $0.pseudo.map(ErasedAccountsEnvelope.key) == key }) {
-            return .success(())
-        }
-        return Result { try store.insert(pseudo) }
     }
 
     private func runSteps(currentAccount: String?, now: Date) async -> LegacyImportReport {

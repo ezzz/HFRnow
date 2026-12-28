@@ -58,7 +58,7 @@ private struct SignInToBlockSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            if let accounts { LoginView(target: .newAccount, accounts: accounts) }
+            if let accounts { LoginView(accounts: accounts) }
         }
     }
 }

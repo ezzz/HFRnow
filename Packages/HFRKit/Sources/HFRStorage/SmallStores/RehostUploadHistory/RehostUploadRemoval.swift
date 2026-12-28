@@ -3,8 +3,8 @@
 
 import Foundation
 
-/// An upload removed from the history (#966): a tombstone, so the iCloud merge by id never brings the image back from
-/// another device's copy (ADR 0013 Amendment 4).
+/// An upload removed from the history (#966): a tombstone, part of the stored format (ADR 0013 Amendment 4). The iCloud merge
+/// it served went with #1949 and #2069; nothing else reads it.
 public struct RehostUploadRemoval: Sendable, Hashable, Codable {
     /// The `RehostedImage.id` of the removed upload.
     public var id: String

@@ -18,7 +18,7 @@ extension AccountsModel {
 /// Fails every login as offline, so a preview never contacts the forum.
 struct OfflineLogin: AccountLoggingIn {
     func logIn(
-        pseudo: String, password: String, into session: HFRSession, expectedUserKey: String?
+        pseudo: String, password: String, into session: HFRSession
     ) async throws(LoginError) -> LoginResult {
         throw .network(.offline)
     }

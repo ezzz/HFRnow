@@ -111,7 +111,7 @@ import Testing
         let document = try #require(try persistence.load())
         #expect(document.drafts == (try Self.expected()) && document.unreadableEntryCount == 1)
         let store = DraftStore(persistence: persistence, clock: { Self.date })
-        #expect(await store.accountKeys() == ["user1"])
+        #expect(await store.drafts(account: "user1").count == (try Self.expected()).count)
         #expect(try Data(contentsOf: persistence.quarantineURL) == Data(text.utf8))
     }
 

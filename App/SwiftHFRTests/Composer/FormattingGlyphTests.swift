@@ -15,7 +15,7 @@ struct FormattingGlyphTests {
 
     /// The letters grow with the bar, in legacy's proportion to its 17 pt symbols.
     @Test func theLettersKeepLegacysProportion() {
-        let metrics = ComposerBarMetrics(density: .regular, scale: TextScale(percent: 100))
+        let metrics = ComposerBarMetrics(scale: TextScale(percent: 100))
         #expect(abs(metrics.letterSize(17) - metrics.glyphSize) < 0.001)
         #expect(abs(metrics.letterSize(11) / metrics.letterSize(18) - 11.0 / 18) < 0.001)
     }

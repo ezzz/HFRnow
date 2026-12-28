@@ -80,29 +80,7 @@ import Testing
         let (store, persistence) = Self.makeStore()
         await #expect(throws: SmallStoreError.emptyAccount) { try await store.record(NotificationSummary(), account: "\u{200B}") }
         await #expect(throws: SmallStoreError.emptyAccount) { try await store.markChecked(account: "", at: .now) }
-        await #expect(throws: SmallStoreError.emptyAccount) { try await store.removeAccount("") }
         #expect(persistence.document == nil)
-    }
-
-    @Test func removingAnAccountDropsOnlyItsLedger() async throws {
-        let (store, persistence) = Self.makeStore()
-        try await store.record(NotificationSummary(unreadPrivateMessages: 4), account: "user1")
-        try await store.markChecked(account: "user2", at: SmallStoreTestSupport.date(1))
-        #expect(try await store.removeAccount("USER1"))
-        #expect(try await !store.removeAccount("user1"))
-        #expect(await store.ledger(for: "user1") == NotificationLedger())
-        #expect(await store.ledger(for: "user2").lastCheck == SmallStoreTestSupport.date(1))
-        #expect(persistence.document.map { Array($0.accounts.keys) } == ["user2"])
-    }
-
-    @Test func accountKeysListEveryAccountWithALedgerAndNoneWhileUnreadable() async throws {
-        let (store, _) = Self.makeStore()
-        #expect(await store.accountKeys().isEmpty)
-        try await store.markChecked(account: "User2", at: SmallStoreTestSupport.date(1))
-        try await store.record(NotificationSummary(unreadPrivateMessages: 1), account: "user1")
-        #expect(await store.accountKeys() == ["user1", "user2"])
-        _ = try await store.removeAccount("user1")
-        #expect(await store.accountKeys() == ["user2"])
     }
 
     @Test func aLedgerSurvivesAReopenedFileExactly() async throws {
@@ -133,7 +111,6 @@ import Testing
         await #expect(throws: SmallStoreError.self) {
             try await store.record(NotificationSummary(unreadPrivateMessages: 1), account: "user1")
         }
-        await #expect(throws: SmallStoreError.self) { try await store.removeAccount("user1") }
         #expect(persistence.saveCount == 0)
     }
 }

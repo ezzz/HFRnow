@@ -18,11 +18,11 @@ public enum SettingKey {
         decode: { SettingCoercion.int($0).map(FavoritesSource.legacyDecode) },
         // The legacy seed and `@AppStorage` hold a string; `integerForKey:` coerces it.
         encode: { .string(String($0.rawValue)) }
-    ).synced
+    )
     /// `sujets_avec_cat`: group favorites by category.
-    public static let favoritesGroupedByCategory = Setting.bool("sujets_avec_cat", default: true).synced
+    public static let favoritesGroupedByCategory = Setting.bool("sujets_avec_cat", default: true)
     /// `favorites_auto_refresh`.
-    public static let favoritesAutoRefresh = Setting.bool("favorites_auto_refresh", default: false).synced
+    public static let favoritesAutoRefresh = Setting.bool("favorites_auto_refresh", default: false)
     /// `FavoritesShowCollapsedSections` (`Favorites.swift` @ 2440d79, `FavoritesListView`): show the collapsed sections, and the empty ones
     /// in the "flags and favorites" mode. Legacy never registered a default: absent reads false.
     public static let favoritesShowsCollapsedSections = Setting.bool("FavoritesShowCollapsedSections", default: false)
@@ -42,7 +42,7 @@ public enum SettingKey {
     public static let textSizeScale = Setting.integerEnum("text_size_scale", default: TextSizeScale.percent100)
     /// `topic_page_swipe_navigation` (default on): a horizontal swipe changes the reader's page (`Common.swift:235-237` of
     /// legacy `master` @21173e7, absent from `2440d79`).
-    public static let topicPageSwipe = Setting.bool("topic_page_swipe_navigation", default: true).synced
+    public static let topicPageSwipe = Setting.bool("topic_page_swipe_navigation", default: true)
     /// `haptics`: tolerant of numbers and strings (`AppHaptics.isEnabled`).
     public static let haptics = Setting.bool("haptics", default: true)
     /// `landscape_mode`: any stored string other than `none` allows rotation, like the legacy `rawValue != "none"` test.
@@ -58,13 +58,13 @@ public enum SettingKey {
     public static let privateMessageBadge = Setting.bool("mp_badge_enabled", default: true)
     /// `HFRswiftStartupScreen` (`Common.swift:32-37`): an unknown value falls back to the favourites default, like
     /// `AppStartupScreen.rootTab(for:)`. Added by LOT-119, which owns the settings screen.
-    public static let startupScreen = Setting.stringEnum("HFRswiftStartupScreen", default: StartupScreen.favorites).synced
+    public static let startupScreen = Setting.stringEnum("HFRswiftStartupScreen", default: StartupScreen.favorites)
     /// `reply_button_behavior` (`AppReplyButtonBehavior`, `Common.swift:261-281` @ 87fe0d1c): `quick` (default, legacy's), `forum`
     /// or `hidden`. An unknown value reads as the default. Added by LOT-086; legacy's default again since #1903.
-    public static let replyButtonBehavior = Setting.stringEnum("reply_button_behavior", default: ReplyButtonBehavior.quick).synced
+    public static let replyButtonBehavior = Setting.stringEnum("reply_button_behavior", default: ReplyButtonBehavior.quick)
     /// `open_links_in_default_browser` (`Common.swift:239-241`): follow external links in the system browser instead of
     /// the in-app one. Added by LOT-119.
-    public static let opensLinksInDefaultBrowser = Setting.bool("open_links_in_default_browser", default: false).synced
+    public static let opensLinksInDefaultBrowser = Setting.bool("open_links_in_default_browser", default: false)
 
     /// `HFRswiftIPadSplitColumnVisibilityV3` (`MainWindow.swift:1336-1342, 1378` @ 87fe0d1c): the columns the split root shows, by
     /// name (`automatic`, `all`, `doubleColumn`, `detailOnly`; the app reads any other as `automatic`). Two columns by default.
@@ -74,11 +74,11 @@ public enum SettingKey {
 
     /// `auto_theme`: 0 manual, 3 follow the system; any other stored value is normalised to the system mode
     /// (`normalizeThemeDefaultsIfNeeded`, `Common.swift:276-283`).
-    public static let autoTheme = Setting.integerEnum("auto_theme", default: AutoThemeMode.system, fallback: { _ in .system }).synced
+    public static let autoTheme = Setting.integerEnum("auto_theme", default: AutoThemeMode.system, fallback: { _ in .system })
     /// `theme`: the manual variant; legacy treats anything but 1 as light (`Common.swift:316-318`).
-    public static let manualTheme = Setting.integerEnum("theme", default: ThemeVariant.light, fallback: { _ in .light }).synced
+    public static let manualTheme = Setting.integerEnum("theme", default: ThemeVariant.light, fallback: { _ in .light })
     /// `theme_style`.
-    public static let themeStyle = Setting.integerEnum("theme_style", default: ThemeStyle.modern).synced
+    public static let themeStyle = Setting.integerEnum("theme_style", default: ThemeStyle.modern)
     /// `theme_day_color_action`: nil means the computed default.
     public static let dayActionColor = colorSetting("theme_day_color_action")
     /// `theme_night_color_action`.
@@ -92,21 +92,21 @@ public enum SettingKey {
     /// `theme_night_color_superfavori`.
     public static let nightSuperFavoriteColor = colorSetting("theme_night_color_superfavori")
     /// `theme_night_brightness`: nil means the computed default.
-    public static let nightBrightness = Setting.optionalDouble("theme_night_brightness").synced
+    public static let nightBrightness = Setting.optionalDouble("theme_night_brightness")
 
     // MARK: Messages
 
     /// `blacklist_hide_pseudo`: hide blocklisted posts entirely (wire key keeps the legacy name).
-    public static let hideBlocklistedPosts = Setting.bool("blacklist_hide_pseudo", default: false).synced
+    public static let hideBlocklistedPosts = Setting.bool("blacklist_hide_pseudo", default: false)
     /// `filter_posts_quotes`.
     public static let quoteFilterExceptions = Setting(
         key: "filter_posts_quotes",
         defaultValue: QuoteFilterExceptions.standard,
         decode: { SettingCoercion.string($0).map(QuoteFilterExceptions.init(storedString:)) },
         encode: { .string($0.storedString) }
-    ).synced
+    )
     /// `filter_posts_min_quotes`: a value <= 0 reads as 3 (`ParseMessagesOperation.m:341-343`).
-    public static let quoteFilterMinimumCount = Setting.int("filter_posts_min_quotes", default: 3, isValid: { $0 > 0 }).synced
+    public static let quoteFilterMinimumCount = Setting.int("filter_posts_min_quotes", default: 3, isValid: { $0 > 0 })
     /// `size_smileys`: `double` (default) or `default`; the legacy test is `isEqualToString:@"double"`.
     public static let doubleSizeSmileys = Setting(
         key: "size_smileys",
@@ -120,7 +120,7 @@ public enum SettingKey {
         defaultValue: false,
         decode: { SettingCoercion.string($0).map { $0 == "yes" } },
         encode: { .string($0 ? "yes" : "no") }
-    ).synced
+    )
     /// `display_images`. Legacy forces `yes` at every launch with no UI (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c); the
     /// reader always loads images and does not read this key (#1898).
     public static let displayImages = Setting.stringEnum("display_images", default: ImageDisplayMode.always)
@@ -163,9 +163,9 @@ public enum SettingKey {
         encode: { .string($0.queryValue) }
     )
     /// `rehost_use_link`.
-    public static let rehostLinkMode = Setting.integerEnum("rehost_use_link", default: RehostLinkMode.imageWithLink).synced
+    public static let rehostLinkMode = Setting.integerEnum("rehost_use_link", default: RehostLinkMode.imageWithLink)
     /// `rehost_resize_before_upload`.
-    public static let rehostMaxDimension = Setting.integerEnum("rehost_resize_before_upload", default: RehostMaxDimension.px1200).synced
+    public static let rehostMaxDimension = Setting.integerEnum("rehost_resize_before_upload", default: RehostMaxDimension.px1200)
 
     // MARK: Legacy keys
 
@@ -176,7 +176,7 @@ public enum SettingKey {
     /// Retired in-app text size in percent (#1903): legacy never had it; read once by the migration to `text_size_scale`.
     public static let legacyTextSizePercentKey = "text_size_percent"
 
-    /// Every setting of the catalogue with its scope, in catalogue order.
+    /// Every setting of the catalogue, in catalogue order.
     public static let all: [any CatalogueSetting] = [
         favoritesSource, favoritesGroupedByCategory, favoritesAutoRefresh, favoritesShowsCollapsedSections,
         topicListFlag, compactMode,
@@ -192,15 +192,11 @@ public enum SettingKey {
     /// Every key of the catalogue, for tests and diagnostics.
     public static let allKeys: [String] = all.map(\.key)
 
-    /// The keys that sync through the iCloud key-value store (ADR 0013 matrix E).
-    public static let syncedKeys: Set<String> = Set(all.filter { $0.scope == .synced }.map(\.key))
-
-    /// The 6 theme colours sync unchanged (ADR 0013 §8, theme parity), like `theme_night_brightness`, the seventh key.
+    /// The 6 theme colours, stored as legacy stored them.
     private static func colorSetting(_ key: String) -> Setting<ThemeColor?> {
         Setting(
             key: key,
             defaultValue: nil,
-            scope: .synced,
             decode: { SettingCoercion.string($0).flatMap { ThemeColor(serialized: $0) } },
             encode: { $0.map { .string($0.serialized) } }
         )

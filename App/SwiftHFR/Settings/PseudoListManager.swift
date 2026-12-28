@@ -155,7 +155,7 @@ struct PseudoListManager: Sendable {
         guard !PseudoNormalizer.comparisonForm(name).isEmpty else { return nil }
         let removing = await contains(name, in: kind)
         do {
-            // The check and the write are two hops: a concurrent change (double tap, iCloud) makes the write a no-op, and the page
+            // The check and the write are two hops: a concurrent change (a double tap) makes the write a no-op, and the page
             // is then left alone.
             if removing {
                 let changed = try await remove(name, from: kind)

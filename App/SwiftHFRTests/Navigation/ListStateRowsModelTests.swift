@@ -122,7 +122,7 @@ struct TopicListStateRowsTests {
         let list = model(source, loggedIn: false, dataSource: dataSource)
         await list.loadIfNeeded()
         #expect(list.loader.value == nil && list.loader.error == .offline)
-        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.signInPrompt(current: nil) != nil)
         #expect(list.stateRows(current: nil).isEmpty)
         #expect(list.signInPrompt(current: expiredAccount) == nil)
         #expect(list.stateRows(current: expiredAccount) == [offlineRow])
@@ -139,7 +139,7 @@ struct TopicListStateRowsTests {
         await list.loadIfNeeded()
         await list.refresh()
         #expect(list.loader.error == .offline)
-        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.signInPrompt(current: nil) != nil)
         #expect(list.stateRows(current: nil).isEmpty)
     }
 

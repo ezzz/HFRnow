@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct LoginModelTests {
     @Test func submitNeedsBothFieldsAndNoRunningAttempt() {
-        let model = LoginModel(target: .newAccount, accounts: makeModel(store: InMemoryCredentialStore()))
+        let model = LoginModel(accounts: makeModel(store: InMemoryCredentialStore()))
         #expect(!model.canSubmit)
         model.pseudo = "   "
         model.password = "fake-password"
@@ -24,7 +24,7 @@ struct LoginModelTests {
     /// the messages that send the user to that entry.
     @Test func theFormAndTheMessagesSayAjouterUnPseudo() {
         #expect(AccountMessages.addAccount == "Ajouter un pseudo")
-        let model = LoginModel(target: .newAccount, accounts: makeModel(store: InMemoryCredentialStore()))
+        let model = LoginModel(accounts: makeModel(store: InMemoryCredentialStore()))
         #expect(model.title == "Ajouter un pseudo")
         #expect(AccountMessages.message(for: LoginError.accountMismatch)?.contains("« Ajouter un pseudo »") == true)
         #expect(AccountMessages.message(for: CredentialStoreError.corrupted).contains("« Ajouter un pseudo »"))
@@ -32,7 +32,7 @@ struct LoginModelTests {
 
     @Test func refusedLoginShowsWhyAndKeepsTheFields() async {
         let accounts = makeModel(store: InMemoryCredentialStore(), login: ScriptedLogin([.failure(.invalidCredentials)]))
-        let model = LoginModel(target: .newAccount, accounts: accounts)
+        let model = LoginModel(accounts: accounts)
         model.pseudo = "user1"
         model.password = "fake-password"
 
@@ -52,7 +52,7 @@ struct LoginModelTests {
         let accounts = makeModel(store: InMemoryCredentialStore(), login: ScriptedLogin([.success(
             userKey: "user1", displayName: "user1", cookies: Fake.cookies(user: "user1"), hashCheck: "h", avatarURL: nil
         )]))
-        let model = LoginModel(target: .newAccount, accounts: accounts)
+        let model = LoginModel(accounts: accounts)
         model.pseudo = "user1"
         model.password = "fake-password"
 
@@ -67,7 +67,7 @@ struct LoginModelTests {
 
     @Test func cancelledLoginShowsNothing() async {
         let accounts = makeModel(store: InMemoryCredentialStore(), login: ScriptedLogin([.failure(.network(.cancelled))]))
-        let model = LoginModel(target: .newAccount, accounts: accounts)
+        let model = LoginModel(accounts: accounts)
         model.pseudo = "user1"
         model.password = "fake-password"
         model.submit()
@@ -75,14 +75,6 @@ struct LoginModelTests {
         #expect(model.errorMessage == nil)
         #expect(!model.didSucceed)
         #expect(!model.isSubmitting)
-    }
-
-    @Test func reloginShowsTheAccountAndLocksThePseudo() {
-        let model = LoginModel(
-            target: .existing(id: "user%20two", displayName: "user two"), accounts: makeModel(store: InMemoryCredentialStore())
-        )
-        #expect(model.pseudo == "user two")
-        #expect(!model.canEditPseudo)
     }
 
     // MARK: - Store problem (#1951: its way out moved from the « Comptes » screen to the login form)
@@ -95,7 +87,7 @@ struct LoginModelTests {
         )
         let accounts = makeModel(store: store, login: ScriptedLogin([success, success]))
         await accounts.restore()
-        let model = LoginModel(target: .newAccount, accounts: accounts)
+        let model = LoginModel(accounts: accounts)
         #expect(model.storeProblem == .corrupted)
 
         model.pseudo = "user1"
@@ -121,7 +113,7 @@ struct LoginModelTests {
         store.failWrites.withLock { $0 = true }
         let accounts = makeModel(store: store, checker: ScriptedChecker(["user1": .valid], refreshedPass: "fake-pass-2"))
         await accounts.restore()
-        let model = LoginModel(target: .newAccount, accounts: accounts)
+        let model = LoginModel(accounts: accounts)
         #expect(model.storeProblem == .unavailable(status: -25_308))
 
         store.failWrites.withLock { $0 = false }

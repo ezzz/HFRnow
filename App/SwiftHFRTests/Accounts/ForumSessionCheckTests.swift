@@ -194,7 +194,7 @@ struct ForumSessionCheckTests {
         let later = Date().addingTimeInterval(AccountsModel.recheckInterval + 1)
         let rechecking = gate.run { await model.recheckUnconfirmedSessions(now: later) }
         try #require(await gate.entered(), "the re-check never reached the gate")
-        try await model.logIn(pseudo: "user1", password: "fake", for: .existing(id: "user1", displayName: "user1"))
+        try await model.logIn(pseudo: "user1", password: "fake")
         await gate.open()
         await rechecking.value
 
@@ -202,7 +202,7 @@ struct ForumSessionCheckTests {
         #expect(try store.mainAccount()?.hashCheck == "login-hash")
     }
 
-    // A re-login renews the same `HFRSession`, so only the login-save count tells the write-back its jar is stale.
+    // The login puts a session of its own in place, so the write-back of the one it replaces is stale.
     @Test func loginSavedWhileACheckWritesBackWinsOverItsCookies() async throws {
         let store = try InMemoryCredentialStore(accounts: [Fake.account("user1", main: true)])
         let refresher = ScriptedRefresher(["user1": [.success(.unconfirmed(.unrecognizedPage)), .success(.valid)]])
@@ -214,15 +214,15 @@ struct ForumSessionCheckTests {
         await model.restore()
         let session = try #require(model.session(for: "user1"))
 
-        // The re-check's write-back has read the refreshed jar; the re-login lands and is saved before it writes.
+        // The re-check's write-back has read the refreshed jar; the new login lands and is saved before it writes.
         model.beforePersistWrite = { [model] in
             model.beforePersistWrite = nil
-            try? await model.logIn(pseudo: "user1", password: "fake", for: .existing(id: "user1", displayName: "user1"))
+            try? await model.logIn(pseudo: "user1", password: "fake")
         }
         await model.recheckUnconfirmedSessions(now: Date().addingTimeInterval(AccountsModel.recheckInterval + 1))
 
         #expect(login.calls.count == 1)
-        #expect(model.session(for: "user1") === session)
+        #expect(model.session(for: "user1") !== session)
         #expect(model.rows.map(\.status) == [.valid])
         #expect(try store.mainAccount()?.hashCheck == "login-hash")
         #expect(try store.mainAccount()?.cookies.first { $0.name == "md_passs" }?.value == "fake-pass-2")

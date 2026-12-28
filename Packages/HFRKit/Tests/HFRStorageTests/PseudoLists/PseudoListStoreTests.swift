@@ -19,16 +19,6 @@ import Testing
         #expect(await store.blocklist(for: "me").map(\.pseudo) == ["Zed", "Alice"])
     }
 
-    @Test func blocklistAccountKeysNameTheAccountsWithABlocklist() async throws {
-        let (store, _) = makeStore()
-        try await store.block("Zed", account: "Me")
-        try await store.block("Zed", account: "other")
-        try await store.allow("Friend")
-        #expect(await store.blocklistAccountKeys() == ["me", "other"])
-        try await store.replaceBlocklist(with: [], account: "ME")
-        #expect(await store.blocklistAccountKeys() == ["other"])
-    }
-
     @Test func matchingIgnoresCaseAndZeroWidthSpace() async throws {
         let (store, _) = makeStore()
         try await store.block("Ma\u{200B}rc", account: "me")
@@ -111,16 +101,6 @@ import Testing
         await #expect(throws: SmallStoreError.invalidValue(reason: "empty pseudo")) { try await store.block(pseudo, account: "me") }
         await #expect(throws: SmallStoreError.invalidValue(reason: "empty pseudo")) { try await store.allow(pseudo) }
         #expect(persistence.document == nil)
-    }
-
-    @Test func replaceBlocklistCollapsesDuplicatesAndDropsEmptyPseudos() async throws {
-        let (store, _) = makeStore()
-        try await store.block("old", account: "me")
-        #expect(try await store.replaceBlocklist(with: ["B", "b", "", "A", "\u{200B}"], account: "me"))
-        #expect(await store.blocklist(for: "me").map(\.pseudo) == ["B", "A"])
-        #expect(try await !store.replaceBlocklist(with: ["B", "A"], account: "me"))
-        #expect(try await store.replaceBlocklist(with: [], account: "me"))
-        #expect(await store.blocklist(for: "me").isEmpty)
     }
 
     @Test func changesSurviveANewStoreOverTheSamePersistence() async throws {

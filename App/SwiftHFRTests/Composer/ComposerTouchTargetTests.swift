@@ -93,19 +93,19 @@ struct ComposerTouchTargetTests {
         #expect(Set(sizes.map { ($0 * 100).rounded() }).count == Self.pollCases.count, "glyph widths \(sizes)")
     }
 
-    /// The control row's and the formatting toolbar's cells: legacy's bar clamps the hit region too (compact density and the
-    /// 70 % text size gave 40 and 28 pt).
-    @Test(arguments: [(ListDensity.compact, 100), (.regular, 70), (.compact, 70), (.regular, 100)])
-    func theControlRowCellIsAtLeast44Points(density: ListDensity, percent: Int) {
-        let metrics = ComposerBarMetrics(density: density, scale: TextScale(percent: percent))
+    /// The control row's and the formatting toolbar's cells: legacy's bar clamps the hit region too (the 70 % text size gives
+    /// 34 pt).
+    @Test(arguments: [70, 100])
+    func theControlRowCellIsAtLeast44Points(percent: Int) {
+        let metrics = ComposerBarMetrics(scale: TextScale(percent: percent))
         let cell = ComposerControlRow.hitCell(metrics.cellSize)
-        #expect(cell >= Self.minimum, "\(density) \(percent) %: \(cell)")
+        #expect(cell >= Self.minimum, "\(percent) %: \(cell)")
     }
 
     /// The look stays: the header's circles (close, drafts, send) are still drawn at legacy's cell.
-    @Test(arguments: [(ListDensity.compact, 100), (.regular, 70), (.compact, 70)])
-    func theHeaderCirclesKeepLegacysSize(density: ListDensity, percent: Int) {
-        let metrics = ComposerBarMetrics(density: density, scale: TextScale(percent: percent))
+    @Test(arguments: [70, 100])
+    func theHeaderCirclesKeepLegacysSize(percent: Int) {
+        let metrics = ComposerBarMetrics(scale: TextScale(percent: percent))
         let size = ComposerToolSize(metrics: metrics)
         #expect(size.diameter == metrics.cellSize)
         #expect(size.cell == metrics.cellSize)

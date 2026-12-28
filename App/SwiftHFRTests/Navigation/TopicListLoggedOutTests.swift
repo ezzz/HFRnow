@@ -29,8 +29,7 @@ struct TopicListLoggedOutTests {
             title: "Connectez-vous pour accéder aux favoris",
             message: "Ajoutez un pseudo pour charger vos favoris et vos drapeaux.",
             systemImage: "star.slash",
-            action: "Ajouter un pseudo",
-            target: .newAccount
+            action: "Ajouter un pseudo"
         ))
     }
 
@@ -52,7 +51,7 @@ struct TopicListLoggedOutTests {
     @Test func noAccountAtAllAddsOne() async {
         let list = model(.favorites, loggedIn: false)
         await list.loadIfNeeded()
-        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.signInPrompt(current: nil) != nil)
     }
 
     @Test func favorisWithAnAccountHasNoPrompt() async {
@@ -69,7 +68,7 @@ struct TopicListLoggedOutTests {
         await accounts.restore()
         let list = model(source, loggedIn: false)
         #expect(list.loader.value == nil && !list.loader.isLoading)
-        #expect(list.signInPrompt(accounts: accounts)?.target == .newAccount)
+        #expect(list.signInPrompt(accounts: accounts) != nil)
         #expect(list.stateRows(accounts: accounts).isEmpty)
     }
 
@@ -85,10 +84,10 @@ struct TopicListLoggedOutTests {
         let load = held.run { await list.loadIfNeeded() }
         #expect(await held.entered())
         #expect(list.loader.isLoading && list.loader.value == nil)
-        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.signInPrompt(current: nil) != nil)
         await held.open()
         await load.value
-        #expect(list.signInPrompt(current: nil)?.target == .newAccount)
+        #expect(list.signInPrompt(current: nil) != nil)
     }
 
     /// At launch no account is current until the store is read: a signed-in member never sees the prompt, before or after.

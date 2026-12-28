@@ -5,19 +5,17 @@ import Foundation
 #if canImport(Security)
 import Security
 #endif
-import Synchronization
 
-/// The accounts the user erased from this device (LOT-157), so the legacy import (LOT-067) never brings them or their
+/// The accounts earlier builds erased from this device (LOT-157), so the legacy import (LOT-067) never brings them or their
 /// legacy items back: legacy's `HFR_COMPTES_KEY` item is read-only for the import, so it still lists them. Keys are
-/// `PseudoNormalizer.comparisonForm`. Kept in the Keychain, like that item, so a reinstall does not forget them.
+/// `PseudoNormalizer.comparisonForm`. Kept in the Keychain, like that item, so a reinstall does not forget them. Read only:
+/// no build erases an account's data any more (#1726).
 public protocol ErasedAccountStore: Sendable {
     /// The erased accounts' keys.
     func keys() throws -> Set<String>
-    /// Adds `pseudo`'s key; nothing changes when it is there (or empty).
-    func insert(_ pseudo: String) throws
 }
 
-/// The stored form of the list: versioned, so a newer format is never overwritten.
+/// The stored form of the list: versioned, so a newer format is refused, never guessed.
 enum ErasedAccountsEnvelope {
     static let currentVersion = 1
 
@@ -38,40 +36,23 @@ enum ErasedAccountsEnvelope {
         return Set(document.keys)
     }
 
-    static func encode(_ keys: Set<String>) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return try encoder.encode(Document(version: currentVersion, keys: keys.sorted()))
-    }
-
     static func key(_ pseudo: String) -> String {
         PseudoNormalizer.comparisonForm(pseudo)
     }
 }
 
-/// The list in memory, for tests and previews; it goes through the same envelope as the Keychain store.
+/// The list in memory, for tests; it goes through the same envelope as the Keychain store.
 public final class InMemoryErasedAccountStore: ErasedAccountStore {
-    private let storage: Mutex<Data?>
+    private let envelope: Data?
 
     /// Creates a store holding `envelope` (raw bytes, possibly invalid, for tests), or nothing.
     public init(envelope: Data? = nil) {
-        storage = Mutex(envelope)
+        self.envelope = envelope
     }
 
     /// The erased keys.
     public func keys() throws -> Set<String> {
-        try storage.withLock { data in try data.map(ErasedAccountsEnvelope.decode) ?? [] }
-    }
-
-    /// Adds `pseudo`'s key.
-    public func insert(_ pseudo: String) throws {
-        let key = ErasedAccountsEnvelope.key(pseudo)
-        guard !key.isEmpty else { return }
-        try storage.withLock { data in
-            var keys = try data.map(ErasedAccountsEnvelope.decode) ?? []
-            guard keys.insert(key).inserted else { return }
-            data = try ErasedAccountsEnvelope.encode(keys)
-        }
+        try envelope.map(ErasedAccountsEnvelope.decode) ?? []
     }
 }
 
@@ -86,7 +67,6 @@ public final class KeychainErasedAccountStore: ErasedAccountStore {
     public let service: String
     /// `kSecAttrAccount` of the item.
     public let accountName: String
-    private let lock = Mutex(())
 
     /// Creates a store for one Keychain item.
     public init(service: String, accountName: String = defaultAccountName) {
@@ -96,18 +76,7 @@ public final class KeychainErasedAccountStore: ErasedAccountStore {
 
     /// The erased keys; none when the item does not exist.
     public func keys() throws -> Set<String> {
-        try lock.withLock { _ in try read() }
-    }
-
-    /// Adds `pseudo`'s key (read-modify-write under this instance's lock).
-    public func insert(_ pseudo: String) throws {
-        let key = ErasedAccountsEnvelope.key(pseudo)
-        guard !key.isEmpty else { return }
-        try lock.withLock { _ in
-            var keys = try read()
-            guard keys.insert(key).inserted else { return }
-            try write(ErasedAccountsEnvelope.encode(keys))
-        }
+        try read()
     }
 
     private func baseQuery() -> [String: Any] {
@@ -133,20 +102,6 @@ public final class KeychainErasedAccountStore: ErasedAccountStore {
         case errSecItemNotFound:
             return []
         default:
-            throw CredentialStoreError.keychain(status: status)
-        }
-    }
-
-    private func write(_ data: Data) throws {
-        let attributes: [String: Any] = [
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        ]
-        let status = SecItemUpdate(baseQuery() as CFDictionary, attributes as CFDictionary)
-        if status == errSecItemNotFound {
-            let added = SecItemAdd(baseQuery().merging(attributes) { _, new in new } as CFDictionary, nil)
-            guard added == errSecSuccess else { throw CredentialStoreError.keychain(status: added) }
-        } else if status != errSecSuccess {
             throw CredentialStoreError.keychain(status: status)
         }
     }

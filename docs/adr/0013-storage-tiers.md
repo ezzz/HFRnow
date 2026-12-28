@@ -231,6 +231,10 @@ Operator decision of 2026-12-24 (every remaining difference with legacy goes), i
 - **Limits of uniting with another thread.** An item removed on another device that this one had not seen, or removed here, comes back when the other thread still holds it. Two documents that together pass HFR's 64 KiB (`MPStorageCodec`) cannot be united: nothing is lost and nothing is sent, each sync fails and Réglages says why (« … taille maximale atteinte. »), until the member removes enough.
 - **Per account still:** the device copy of the document, its pending edits and « Dernier accès ».
 
+## Amendment 13 — 2026-12-28: the sync's last declarations are removed (#2069)
+
+The « later cleanup » of Amendment 11: `Setting.scope`, `SettingScope`, `.synced`, `SettingKey.syncedKeys` and their test go, with the store methods only the sync or the removed on-device erase (#1726) called: the whole-list replacements, the upload history's merge and the per-account wipes. Stored formats are unchanged (the upload history still records its removals). The `synced` column of the appendix records the decision only.
+
 ## Alternatives rejected
 
 | Option | Why not |

@@ -76,7 +76,7 @@ struct LiveUserProfileSource: UserProfileSource {
 }
 
 /// The login a profile request depends on: whether the session has one, whether it still holds `md_id` (#1420), and which one
-/// (`HFRSession.loginGeneration` moves on every login installed, a re-login of the same session included, #1195).
+/// (`HFRSession.loginGeneration` moves on every login installed, #1195).
 struct ProfileLoginState: Equatable, Sendable {
     let isLoggedIn: Bool
     let hasMemberID: Bool

@@ -1,4 +1,4 @@
-# LOT-120 — System-settings shortcut, version, static pages, About
+# LOT-120 — System-settings shortcut, version, static pages
 
 - **Module:** App (`App/SwiftHFR/Settings/`, `App/SwiftHFR/Root/PlusView.swift`)
 - **Difficulty / model:** easy (Sonnet 5.5 → Opus 5.5)
@@ -30,7 +30,7 @@ Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2; `git show
 ## UX evolutions (app lots)
 Same UX as legacy for the system-settings shortcut, the version row and the charter. Differences, all under **GAP-151** (row exists: "Crédits, Charte … About links to the app's topics, opened in the app"; no new row):
 - ~~**About (`b·operator`, 2026-10-28)**~~: removed by #1947 then #2056 (operator, 2026-12-24): the "Crédits" Plus entry opens the credits page at once, as legacy (`PlusTab.swift:43-47` @ `87fe0d1c`).
-- **Links by topic id, opened in the app** (`b·operator`, 2026-10-28): through `ReaderTarget(link:)`, i.e. LOT-095's router, never Safari (legacy `credits.html:12` carries a stale slug; HFR redirects it, `R298e`, so the change is only that the link opens in the app by id).
+- **Forum link by topic id** (`b·operator`, 2026-10-28): the one forum link left is « Topic Unique » in `static-credits.html` (`cat=25&post=1711`; legacy `credits.html:12` carries a stale slug, HFR redirects it, `R298e`). Like every link of a static page it follows the browser rule of « Behaviour ».
 - **Static pages take legacy's theme colours** (#2036, operator 2026-12-24): both themes are in `static-page.css`, `prefers-color-scheme` chooses, and the dark greys follow « Luminosité du thème sombre »; no script. The text keeps the system body font (Dynamic Type).
 - **Credits text is SwiftHFR's own** (`b·needed`): it reproduces CREDITS.md and the licence, not the legacy list of libraries SwiftHFR does not use.
 
@@ -49,12 +49,10 @@ Same UX as legacy for the system-settings shortcut, the version row and the char
 ## Edge cases
 - Missing Info.plist keys: `?` (legacy), never an empty row.
 - Missing bundled resource: `StaticPage.html()` returns a "Page introuvable" body (legacy "Fichier introuvable"), never an empty web view. A test requires each resource to be present in the test host, so it cannot ship missing.
-- The Apple category (cat 25) is hidden from the forum list for App Review (Q-7), yet the About links open: they go through the router and `TopicPageSource` like any link, not through the category list. Capture #298 (closed, `R298a`-`R298f`, `HFR-PROTOCOL.md` §6c "#298"): both id forms answer 301 to the canonical page then 200, logged out and logged in alike (`R298a`/`R298b` for `cat=25&post=1711`, `R298c`/`R298d` for `subcat=528&post=8811`), so the links open logged out. A stale slug is no risk either (`R298e`/`R298f`: 301 to the current page). The comment for review #329 is drafted and waits for the operator's go (a write on another issue).
-- A second tap on a link while a reader is open does nothing new (selection is one value).
 - Dynamic Type XL: rows wrap (`scaledFont`, no fixed heights); the pages use `font: -apple-system-body`.
 
 ## Fixtures
-None: no HFR page is read by a parser. The two topic URLs come from the operator's comment; their routing is pinned by `AboutModelTests` through `HFRLinkRoute`, and the server answers are the captures `R298a`-`R298d` (#298).
+None: no HFR page is read by a parser. The link of the credits page is covered by `StaticPageTests`; both id forms answer 301 to the canonical page then 200, logged out and logged in alike (captures `R298a`-`R298d`, #298; `HFR-PROTOCOL.md` §6c "#298").
 
 ## Intentional differences from legacy
 - **Aide is not ported.** `AideViewController` is only reachable from the ObjC `InfosViewController.m:69` and `TopicsTableViewController.m:758`, neither routed in the SwiftUI app; no `PlusTab.swift` row opens it, and `aide.html` describes ObjC navigation ("Réglages > Mon Compte", long-press shortcuts) that no longer exists. The issue's scope line lists "help": a decision for the operator, reported on #368 (option: a help page written from SwiftHFR's own behaviour, a new lot).

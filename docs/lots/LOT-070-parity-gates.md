@@ -95,7 +95,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 | LOT-068 offline reading | S | — (no offline save in the `HFRswift` UI, gate B) | `OfflineTopicStoreTests`, `OfflinePageFormatTests` (removed with the store, #1948) |
 | LOT-072 pseudo normaliser | S | — | `PseudoNormalizerTests` |
 | LOT-073 JSON tokenizer | S | `LOT-004/R60a` | `JSONTokenizerTests`, `MPStorageCodecTests` |
-| LOT-090 reading positions | S | — (new store) | `ReadingPositionStoreTests` |
+| LOT-090 reading positions | S | — (new store) | `ReadingPositionStoreTests` (removed with the store, #2069) |
 | LOT-091 notification ledger | S | — (replaces `nb_mp`, gate B) | `NotificationLedgerTests`, `NotificationLedgerStoreTests` |
 | LOT-092 check updates | C | `R01`-`R03`, `R10`, `R12`, `R70a`, `R70b`, `R123g` | `CheckUpdatesFlowTests` |
 | LOT-093 filtered posts | O | `LOT-003` | `FilteredPostsLegacyTests`, `FilteredPostsFlowTests` |
