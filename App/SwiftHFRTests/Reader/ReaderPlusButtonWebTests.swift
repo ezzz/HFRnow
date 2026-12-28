@@ -168,7 +168,9 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
             root.style.setProperty('--text-scale', '\(scale)');
             root.style.fontSize = '\(body)px';
             const second = document.querySelector('#t2'), bubble = document.querySelector('#t1 a.quoted-bubble');
-            second.scrollIntoView({ block: 'center' });
+            // The limit between the two messages at mid-height: centring the second one, almost as tall as the page at 300 %, can leave the
+            // bubble above the page, where a hit test finds nothing.
+            window.scrollBy(0, second.getBoundingClientRect().top - window.innerHeight / 2);
             const hit = (x, y) => document.elementFromPoint(x, y);
             const middle = (element) => { const r = element.getBoundingClientRect(); return r.left + r.width / 2; };
             const above = second.getBoundingClientRect().top - 2;
@@ -176,10 +178,11 @@ struct ReaderPlusButtonWebTests: ReaderWebTesting {
             const b = bubble.getBoundingClientRect();
             const taps = [b.top + 1, b.top + b.height / 2, b.bottom - 1].map((y) => hit(middle(bubble), y));
             return JSON.stringify([...over.map((e) => e !== null && e.closest('#t1') !== null ? 1 : 0),
-                                   ...taps.map((e) => e !== null && e.closest('a.quoted-bubble') === bubble ? 1 : 0)]);
+                                   ...taps.map((e) => e !== null && e.closest('a.quoted-bubble') === bubble ? 1 : 0),
+                                   b.top >= 0 && b.bottom <= window.innerHeight ? 1 : 0]);
             """
         let json = try #require(try await evaluate(script, in: controller) as? String)
         let seen = try JSONDecoder().decode([Int].self, from: Data(json.utf8))
-        #expect(seen == [1, 1, 1, 1, 1], "[above the avatar, above the +, bubble top, middle, bottom]: \(seen)")
+        #expect(seen == [1, 1, 1, 1, 1, 1], "[above the avatar, above the +, bubble top, middle, bottom, bubble in the page]: \(seen)")
     }
 }
