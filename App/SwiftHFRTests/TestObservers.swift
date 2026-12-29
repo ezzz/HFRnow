@@ -1,3 +1,4 @@
+import CoreGraphics
 import HFRModels
 import HFRStorage
 @testable import SwiftHFR
