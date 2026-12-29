@@ -5,7 +5,8 @@ import Testing
 import UIKit
 
 /// #2091 in the real reader: a personal smiley is at most 45 px high, its proportions kept, as legacy
-/// (`ObjCTopicHTMLRenderer.m:11` @ 87fe0d1c); any other picture keeps its size.
+/// (`ObjCTopicHTMLRenderer.m:11` @ 87fe0d1c); any other picture keeps its size, one of the same folder posted with [img] included
+/// (`LinkItem.m:105`).
 @MainActor
 @Suite(.serialized)
 struct ReaderSmileyHeightWebTests: ReaderWebTesting {
@@ -24,12 +25,14 @@ struct ReaderSmileyHeightWebTests: ReaderWebTesting {
     }
 
     private func document(token: Int) -> ReaderDocument {
-        let smiley = "<img class=\"smileycustom\" src=\"\(Self.perso)\" alt=\"[:tall]\">"
+        let smiley = "<img class=\"smileycustom\" src=\"\(Self.perso)\" alt=\"[:tall]\" title=\"[:tall]\">"
+        // What the parser writes for a personal smiley posted with [img]: the class, and the address as alt and title.
+        let posted = "<img class=\"smileycustom\" src=\"\(Self.perso)\" alt=\"\(Self.perso)\" title=\"\(Self.perso)\">"
         let message = ReaderMessage(
             numreponse: 1, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
             dateText: "27-10-2026 10:00:00", editNote: nil, quotedByCount: nil,
             content: MessageContent(
-                html: "<p>texte \(smiley) <img src=\"\(Self.perso)\" alt=\"image\"></p>", signatureHTML: "<br />sig \(smiley)"
+                html: "<p>texte \(smiley) \(posted)</p>", signatureHTML: "<br />sig \(smiley)"
             )
         )
         let page = ReaderPage(topicID: readerTopic, title: "Titre", currentPage: 1, maxPage: 1, messages: [message])

@@ -273,8 +273,10 @@ a.quoted-bubble::before {
    (`git grep vertical-align 87fe0d1c -- 'SuperHFRplus/Assets/HTML/style-liste*.css'` finds nothing), so they keep the CSS default, `baseline`. */
 .content img:not(.hfrplusimg), .signature img:not(.hfrplusimg) { vertical-align: baseline; }
 /* A personal smiley is at most 45 px high (#2091; `ObjCTopicHTMLRenderer.m:11` @ 87fe0d1c, after the sheets' 30 px). Plain px: legacy's
-   text size changes the font only (`MessagesView.swift:671-683`), so the cap follows neither it nor Dynamic Type. */
-.smileycustom { max-height: 45px; }
+   text size changes the font only (`MessagesView.swift:671-683`), so the cap follows neither it nor Dynamic Type. Only a smiley
+   written as its code: legacy sets the class on a `[:code]` alt with a title (`LinkItem.m:105`), the parser on the address alone, so
+   one posted with [img], whose alt is its address, keeps its size as there. */
+.smileycustom[alt^="[:"][alt$="]"][title] { max-height: 45px; }
 
 /* Quotes: div.container > table.citation | table.oldcitation | table.quote. */
 /* Legacy (`style-liste.css:329-334`, `style-liste-light.css:104-111`): a 2 px left border, no fill, 4 px before the text, 5 px below. */
