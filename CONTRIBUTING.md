@@ -32,7 +32,7 @@ A PR into `dev-swift` is merged only when **all** of these hold (enforced by the
   | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS, plus a build for iOS; skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml` (or the rule itself), a licence header added at the top of a Swift file not counting (`scripts/ci_header_only.py`, #2071; if change detection fails, the gated checks run anyway) |
   | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on an iPhone simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml` (or the rule itself), a licence header not counting (#2071) |
   | `Analyze (actions)` | CodeQL analysis of the workflows |
-  | `gitleaks` | No secret (password, cookie, key) in the PR's commits. The push of a branch has its own check, `gitleaks (push)`: it must be green too |
+  | `gitleaks` | No secret (password, cookie, key) in the PR's commits |
   | `review` | Dependency review (SCA): no dependency with a known vulnerability of moderate severity or more |
   | `Docs consistency` | Lot dependencies respect the module rules; the `// Port of` legacy pointers of `App/` find their symbol in the cited lines; markdown tables and links are valid |
   | `Fixture tooling tests` | The anonymizer works and the committed capture corpus holds no personal data |

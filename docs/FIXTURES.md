@@ -58,7 +58,7 @@ Public forum post content may stay when needed for the test; prefer neutral exce
 - The personal smiley page (`uploadsmil.php`) goes through the same member aliasing, and each filled `keyword<N>` input becomes `Keywords removed.`; `check` fails otherwise, on any page ([kit README](../tooling/fixtures/README.md#what-is-replaced)).
 - REST flag buckets (logged-in `topics/{participated,read,favorites}` answers) are aliased by position and cut to a fixed size, like list rows; `check` fails on any key outside the exact set of its dict kind, and on any id, title, date, count, offset, size, type word, avatar or href of a bucket that is not exactly the alias of its position (also when the capture's request, not the body, says it is a bucket), and on a category of a bucket URL in a meta that is not an alias ([kit README](../tooling/fixtures/README.md#rest-flag-buckets)).
 - Answers of a local AQ instance (`origin: local-instance`, #574) hold fake values only: `check` fails on any position that is not one of the run's own forms, and their metas keep status, response headers and, with no file, the body length ([kit README](../tooling/fixtures/README.md)).
-A reviewer must check anonymization; `check --corpus` and gitleaks run on every push as safety nets.
+A reviewer must check anonymization; `check --corpus` and gitleaks run on every push to a pull request as safety nets.
 
 ## Capture
 Run on the maintainer's Mac with [`tooling/fixtures/flows.py`](../tooling/fixtures/flows.py) (one step per
