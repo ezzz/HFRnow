@@ -8,9 +8,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ReaderDeletedMessageWebTests: ReaderWebTesting {
-    private static let visibility = VisibilityPolicy(
-        ownPseudo: "moi", blocked: ["troll"], allowlisted: ["ami"], hidesBlockedPseudo: false
-    )
+    private static let visibility = VisibilityPolicy(ownPseudo: "moi", blocklist: ["troll"], allowlist: ["ami"])
 
     private func message(_ number: Int, author: String, deleted: Bool = true, continuation: Bool = false) -> ReaderMessage {
         ReaderMessage(
