@@ -1,0 +1,23 @@
+# Probe (cloud/orch, 2026-12-07): do the hosted macOS arm64 runners serve again, and how long is the queue?
+# Draft PR, never merged. cloud/orch re-runs it on each pass while the Mac CI workaround is on, and switches the
+# workaround off (operator's standing go of 2026-12-07) once runners serve again. Closed unmerged after that.
+name: Probe macOS runner
+on:
+  pull_request:
+    paths: [.github/workflows/probe-macos-runner.yml]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Runner, Xcode and simulator runtimes
+        run: |
+          sw_vers
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion arch=$(uname -m)"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -i ios || true
