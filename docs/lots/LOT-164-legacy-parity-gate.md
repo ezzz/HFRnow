@@ -51,15 +51,15 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Accounts](#accounts) | 12 | 10 | 2 | 0 | 0 |
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 23 | 1 | 0 | 0 |
 | [Lists](#lists) | 41 | 40 | 1 | 0 | 0 |
-| [Forum search](#forum-search) | 13 | 13 | 0 | 0 | 0 |
+| [Forum search](#forum-search) | 13 | 12 | 1 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 75 | 63 | 10 | 1 | 1 |
+| [Reader](#reader) | 75 | 64 | 10 | 1 | 0 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
 | [Composer](#composer) | 59 | 53 | 6 | 0 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 25 | 23 | 2 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 39 | 2 | 0 | 0 |
-| **Total** | **348** | **316** | **30** | **1** | **1** |
+| **Total** | **348** | **316** | **31** | **1** | **0** |
 
 ### Issues opened by this gate
 
@@ -84,7 +84,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1716](https://github.com/ezzz/HFRnow/issues/1716) Forum search: result row with « Dernier message correspondant » and « N pages » | LP-109 | done (PR #2009) |
 | [#1717](https://github.com/ezzz/HFRnow/issues/1717) MP storage: an unreadable storage message turns the storage off with legacy's warning | LP-329 | done (PR #2006) |
 | [#1718](https://github.com/ezzz/HFRnow/issues/1718) Account menu: each account's avatar in the menu rows | LP-029 | done (PR #1998) |
-| [#1719](https://github.com/ezzz/HFRnow/issues/1719) Image viewer: double-tap zoom checked by hand and by a test | LP-175 | ready |
+| [#1719](https://github.com/ezzz/HFRnow/issues/1719) Image viewer: double-tap zoom checked by hand and by a test | LP-175 | done |
 | [#1720](https://github.com/ezzz/HFRnow/issues/1720) Composer: live « N/70 » subject counter | LP-271 | done (PR #1994) |
 | [#1721](https://github.com/ezzz/HFRnow/issues/1721) Composer: header titles as legacy | LP-220 | done (PR #1990) |
 | [#1722](https://github.com/ezzz/HFRnow/issues/1722) Reader: « Réessayer » after a failed quote | LP-261 | done (PR #2001) |
@@ -93,11 +93,7 @@ Missing rows already tracked before this gate: #430, #1449, #1309 (LP-068, LP-28
 
 ### Check pending
 
-One row cannot be decided from the code and its tests; it has its open issue:
-
-| Row | What settles it | Issue |
-|---|---|---|
-| LP-175 | The viewer's double-tap zoom (in, then out; pinch): a hand check on the simulator, or a test once the rule is a testable type | #1719 |
+None since 2026-12-29. LP-167 (a deleted message) is ported from legacy's code alone: #123 stays open for a real page.
 
 ### The « Not to lose » checklist
 
@@ -291,11 +287,11 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-105 | Banned words (jailbreak, cydia…) silently replace the query | ObjCForumSearchWorker.m:150-156 | GAP-133 | ForumSearchModel.sentText | ported | Legacy's fixed text is searched instead, nothing said (#2037); the engine lower-cases it as every text. ForumSearchLegacyTests/aTextWithABannedWordIsReplacedWithoutAWord |
 | LP-106 | « Recherche en cours » banner with « Annuler » | ForumSearchView.swift:216-222, 254-259, 362-381, 61-65 | GAP-222 | ForumSearchStatusBanner | ported | Legacy's glass banner since #545, the row only while no result is on screen; ContentLoaderTests.swift: cancelStopsTheLoadAndDropsItsResult (model.cancel → loader.cancel); #487 |
 | LP-107 | Leaving the screen cancels the search | ForumSearchView.swift:160-162 | GAP-131 | ForumSearchView `.onDisappear` | ported | Leaving stops the search, a result opened over the list included, as legacy (#2037). ForumSearchLegacyTests/aCancelledSearchStopsAndKeepsTheRows, /aNewQueryStoppedKeepsThePreviousRows, /theScreenHasTheMagnifierAndStopsOnLeaving |
-| LP-108 | Results header « N résultats - p.X », « Aucun résultat », error row; light haptic on results | ForumSearchView.swift:37-44, 92, 224-249 | GAP-134 | ForumSearchView.summary, ForumSearchModel | ported | ForumSearchModelTests.swift: noResultKeepsHFRsSentence, aFailedSearchIsReportedAndRetriedAsAWholeSearch; LegacyHapticsTests.swift: resultsArrivingPlayOneLightImpactPerPage; error row adds « Réessayer » |
+| LP-108 | Results header « N résultats - p.X », « Aucun résultat », error row; light haptic on results | ForumSearchView.swift:37-44, 92, 224-249 | GAP-134 | ForumSearchView.summary, ForumSearchModel | intentional difference | ForumSearchModelTests.swift: noResultKeepsHFRsSentence, aFailedSearchIsReportedUntilTheNextOne, aFailedPageKeepsTheRowsUnderTheErrorRow; ForumSearchErrorRowTests/aMissingResultsPageSaysLegacysSentence, /anHTTPErrorOfTheSearchSaysLegacysSentence, /aStoppedPageLoadDoesNotBringTheOldErrorBack; ForumSearchLegacyTests/theErrorRowIsOneRedTextInTheResultsSection; LegacyHapticsTests.swift: resultsArrivingPlayOneLightImpactPerPage (#1553). Difference, pending the operator's word: a network failure says the app's short title, not the system's message, and errors after the search's POST keep an error row (GAP-134, LOT-115) |
 | LP-109 | Result row: cleaned title, « Dernier message correspondant » snippet (3 lines), « author - date », « N pages » | ForumSearchView.swift:288-360 | GAP-131 | SearchResultRow, SearchResultLines | ported | SearchResultRowTests: aResultCarriesTheCaptionTheExcerptAndThePageCount, theFooterSaysWhoPostedLastAndWhen, aResultReadOrOpenedReadsAsVisited, openingAResultMarksItsRow (#1716); VoiceOver keeps « Non lu » |
 | LP-110 | Tap result opens topic at the matching message | Common.swift:2728-2733 (globalSearch) | GAP-130 | ForumSearchModel.target, ReaderSlot | ported | ForumSearchModelTests.swift: aResultOpensAtTheMatchingMessage |
 | LP-111 | Result context menu: « Dernière correspondance » then the five quick actions | Common.swift:3557-3564; ForumSearchView.swift:346-358 | GAP-028 | TopicRowMenu(context: .globalSearch) | ported | TopicRowMenuTests.swift: aSearchResultOffersTheSixEntriesInLegacyOrder, derniereCorrespondanceOpensTheMatchingMessageAtItsAnchor (#1311); nothing more, no super favourite: SearchResultMenuSourceTests (#2053) |
-| LP-112 | Results pager first / previous / « x / y » / next / last | ForumSearchView.swift:260-270, 383-434 | GAP-134, GAP-221 | PagerToolbar | ported | ForumSearchModelTests.swift: pagingFollowsThePagerPaths, aFailedPageKeepsTheRowsAndRetryAsksForThePageAgain; « 1 / 12 » since #2056: ForumSearchLegacyTests/thePagerSaysThePageAndTheLastOne |
+| LP-112 | Results pager first / previous / « x / y » / next / last | ForumSearchView.swift:260-270, 383-434 | GAP-134, GAP-221 | PagerToolbar | ported | ForumSearchModelTests.swift: pagingFollowsThePagerPaths, aFailedPageKeepsTheRowsUnderTheErrorRow; « 1 / 12 » since #2056: ForumSearchLegacyTests/thePagerSaysThePageAndTheLastOne |
 
 ### Bookmarks and Alertes Qualitay
 
@@ -367,7 +363,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-172 | Body text size from the app text-size setting and Dynamic Type, applied live | MessagesView.swift:668-790, 1906-1966; HFRswift/Wrapped/MessagesTableViewController.m:2823-2843 | GAP-053, GAP-200, UXD-13 | ReaderSettings text scale | ported | ReaderTextScaleTests/theTextSizeAppliesFromTheFirstRenderThenLiveWithoutAReload, aTextSizeChangeDuringALoadKeepsPagesLoading (legacy's picker again since #1903, LP-305) |
 | LP-173 | Light / dark theme colours applied to the page and followed live | MessagesView.swift:1748-1799, 2830-2878; ObjCTopicHTMLRenderer.m:12-18, 46-68 | GAP-142 | reader theme variables | ported | ReaderThemeTests/theDarkVariantGetsTheNightAccentAndTheScaledSurfacesThenFollowsAChangeLive, aThemeRecoloursThePageAndLegacyRestoresIt |
 | LP-174 | Reply entry ("Bouton +" quick / forum / hidden; hidden on an iPhone in landscape; "Chargement de la réponse...", "Réponse impossible") | MessagesView.swift:2971-2997, 3276-3300 | GAP-102, GAP-1650 | ReaderReplyButton, TopicReaderModel+Composer | ported | Default « Réponse rapide », legacy's (#1903); hidden on an iPhone in compact height (#2030): ReaderReplyButtonTests/anIPhoneInLandscapeHasNoButton. Kept difference (operator, 2026-12-24): greyed « Sujet fermé » without an answer form. ReaderReplyButtonTests/loggedInWithoutAFormTheButtonIsAClosedTopic, withAFormTheButtonReplies; ReaderDisplaySettingsTests/theReplyButtonFollowsTheStoreAndDefaultsToQuick; #1018, #1654 |
-| LP-175 | Image viewer: double-tap zooms to 2.5x / back, pinch zoom | MessagesView.swift:7289-7303 | GAP-057 | ImageViewerView (ZoomingImageView toggleZoom :194) | check pending | `ImageViewerView` (`ZoomingImageView.toggleZoom`, a double-tap recogniser) since #472; the zoom is a private method of the scroll view and no test covers it. Opened: #1719 (hand check and a test) |
+| LP-175 | Image viewer: double-tap zooms to 2.5x / back, pinch zoom | MessagesView.swift:7289-7303, 7325-7335 | GAP-057 | ImageViewerView (ZoomScrollView.toggleZoom) | ported | Legacy's scale, rect and way back (#1719); the pinch is the scroll view's. ImageViewerZoomTests/aDoubleTapZoomsTo2Point5AroundTheTapAndASecondOneGoesBack, /theWayBackStartsJustAboveTheFittedScale, /aLowerMaximumCapsTheZoom; #472 |
 | LP-176 | Image viewer: drag down to dismiss, tap toggles the close button | MessagesView.swift:6681-6704, 6756-6770, 7305-7323 | GAP-057 | ImageViewerView, ViewerChrome | ported | ViewerChromeTests/aSwipePast140PointsClosesTheViewerAndAShorterOneDoesNot, aFlickClosesTheViewerWhateverItsLength, theBlackFadesWithTheSwipeDownTo65Percent, theCloseButtonIsHiddenAtOpeningAndATapTogglesIt; #1927. « Fermer » also stays with VoiceOver |
 | LP-177 | Image viewer renders SVG images (web view, close button forced) | MessagesView.swift:6749, 6788-6801, 7075-7120 | GAP-057 | ViewerSVG, ViewerSVGWebView | ported | ViewerSVGTests/theFirstBytesAreEnoughWhateverTheType, thePageHoldsTheFileAsBase64UnderAPolicyThatLoadsNothing; ViewerSVGWebTests/theSVGIsDrawnAsAnImageNeverAsMarkup, theConfigurationAloneStopsAScript, thePolicyAloneStopsAScript, noOtherNavigationIsFollowed; ViewerChromeTests/anSVGAlwaysShowsTheCloseButton; #678 |
 | LP-179 | MP/BL/WL from the avatar sheet or profile closes the sheet first, then acts (MP composer; list toggle + toast + loadPage reload) | MessagesView.swift:4423-4504 | GAP-209, GAP-167 | AuthorProfileFlow / PseudoListActionHandler | intentional difference | GAP-209 (UX change): the page is rebuilt without a network request; a profile opened from a link stays open. AuthorProfileFlowTests: mpClosesTheProfileThenOpensTheComposer, aToggleClosesTheProfileRebuildsThePageAndTellsTheResult, aProfileFromALinkStaysOpenAfterAToggle |

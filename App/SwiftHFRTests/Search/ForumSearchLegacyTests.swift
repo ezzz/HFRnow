@@ -39,6 +39,20 @@ struct ForumSearchLegacyTests {
         #expect(text.contains("status: .pageOf(content.page, content.pageCount)"))
     }
 
+    /// A failed load is one red text in the results section, above the rows kept: no icon, no detail, no button
+    /// (`ForumSearchView.swift:209-250` @ 87fe0d1c, #1553).
+    @Test func theErrorRowIsOneRedTextInTheResultsSection() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/Search/ForumSearchView.swift")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let section = try #require(text.range(of: "ThemedSection(verbatim: summary(content))"))
+        let row = try #require(text.range(of: "ListStateRowView(row: .error(errorMessage))"))
+        let rows = try #require(text.range(of: "ForEach(content?.topics ?? [])"))
+        #expect(section.upperBound <= row.lowerBound && row.upperBound <= rows.lowerBound)
+        for added in ["Réessayer", "error.symbol"] { #expect(!text.contains(added), "\(added)") }
+    }
+
     /// Leaving the screen or « Annuler » stops the search; the rows on screen stay (`ForumSearchView.swift:61-65, 160-162` @ 87fe0d1c).
     @Test func aCancelledSearchStopsAndKeepsTheRows() async {
         let source = FakeSearchSource()

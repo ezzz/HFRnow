@@ -8,6 +8,7 @@ import SwiftUI
 // #1012 (GAP-978): a large title at landing, then the plain bar title, as the other main screens.
 // LOT-185: the pager (legacy `:395-432`) is legacy's glass button row (`PagerToolbar`, #1953); GAP-221.
 // A result has the quick actions alone: no swipe (#1904), no super favourite (`:346-358` @ 87fe0d1c, #2053), as legacy.
+// A failed load is legacy's red row in the results section, under its header (`:209-250` @ 87fe0d1c, #1553).
 // #1107: the list look of every list (`listLook`): the Favoris card.
 
 /// "Rechercher sur le forum" (Plus tab): the form, the results of the page on screen and a pager.
@@ -62,8 +63,8 @@ struct ForumSearchView: View {
             // The results land below the focused field: announce them (a search is a wait with no other cue).
             guard wasLoading, !isLoading else { return }
             guard !cancelledLoad else { cancelledLoad = false; return }
-            if let error = model.loader.error {
-                AccessibilityNotification.Announcement(error.title).post()
+            if let message = model.errorMessage {
+                AccessibilityNotification.Announcement(message).post()
             } else if let content = model.loader.value {
                 AccessibilityNotification.Announcement(summary(content)).post()
             }
@@ -75,12 +76,17 @@ struct ForumSearchView: View {
     @ViewBuilder
     private var resultsSection: some View {
         let loader = model.loader
-        if let content = loader.value {
+        let content = loader.value
+        let errorMessage = model.errorMessage
+        if content != nil || errorMessage != nil {
             ThemedSection(verbatim: summary(content)) {
-                if content.topics.isEmpty {
+                // Legacy's order: the red row, else the empty one, above the rows.
+                if let errorMessage {
+                    ListStateRowView(row: .error(errorMessage))
+                } else if let content, content.topics.isEmpty {
                     Text(content.notice ?? "Aucun résultat").foregroundStyle(.secondary)
                 }
-                ForEach(content.topics) { topic in
+                ForEach(content?.topics ?? []) { topic in
                     SearchResultRow(topic: topic, isOpened: model.isOpened(topic)) { model.selected = topic }
                         .contextMenu {
                             TopicRowMenu(topic: topic, context: .globalSearch, open: model.open, askPage: { pagePrompt = $0 })
@@ -97,14 +103,6 @@ struct ForumSearchView: View {
                         HStack(spacing: 10) { ProgressView(); Text("Recherche en cours").foregroundStyle(.secondary) }
                             .accessibilityElement(children: .combine)
                     }
-                }
-            }
-        } else if let error = loader.error {
-            Section {
-                ThemedRows {
-                    Label(error.title, systemImage: error.symbol)
-                    Text(error.detail).font(.footnote).foregroundStyle(.secondary)
-                    Button("Réessayer") { Task { await model.retry() } }
                 }
             }
         }
@@ -128,8 +126,8 @@ struct ForumSearchView: View {
         return nil
     }
 
-    private func summary(_ content: SearchContent) -> String {
-        guard !content.topics.isEmpty else { return "Aucun résultat" }
+    private func summary(_ content: SearchContent?) -> String {
+        guard let content, !content.topics.isEmpty else { return "Aucun résultat" }
         return "\(FrenchPlural.count(content.topics.count, "résultat", "résultats")) · p. \(content.page)"
     }
 
