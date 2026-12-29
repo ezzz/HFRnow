@@ -75,8 +75,6 @@ public actor NotificationLedgerStore {
         try update(account) { ledger in ledger.markChecked(at: date) }
     }
 
-    // MARK: Recovery
-
     // MARK: Internals
 
     private func update(_ account: String, _ change: (inout NotificationLedger) -> Bool) throws(SmallStoreError) -> Bool {

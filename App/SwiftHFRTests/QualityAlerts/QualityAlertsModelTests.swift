@@ -107,27 +107,32 @@ struct QualityAlertsModelTests {
         #expect(model.unreadCount == 0)
     }
 
-    @Test func aFailedCountKeepsTheBadgeAndAFailedLoadKeepsTheRowsAndMarksNothing() async throws {
+    @Test func aFailedCountIsNotKeptAndAFailedLoadKeepsTheBadgeTheRowsAndTheLastCheck() async throws {
         let items = try Support.capturedItems()
         let store = InMemorySettingsStore()
         let source = FakeQualityAlertsSource { (call: Int) async throws(AQError) -> [AQFeedItem] in
-            if call < 2 { return items }
+            if call == 1 || call == 3 { return items }
             throw .network(.offline)
         }
         let model = Support.model(source: source, store: store)
+        // A failed count says nothing and keeps nothing: the next one asks again.
         await model.countNow()
-        #expect(model.unreadCount == 25)
+        #expect(source.calls == 1 && model.unreadCount == 0 && model.failure == nil)
+        await model.countNow()
+        #expect(source.calls == 2 && model.unreadCount == 25)
+        // A failed load keeps the badge and marks nothing.
+        await model.load()
+        #expect(model.failure == .offline && model.unreadCount == 25)
+        #expect(store.value(for: SettingKey.aqLastCheck) == nil)
         await model.load()
         let seenAt = store.value(for: SettingKey.aqLastCheck)
         #expect(seenAt == Support.shownAt)
-        // Offline now: the rows stay, the failure shows, the last check does not move.
+        // Offline again: the rows stay, the failure shows, the last check does not move.
         await model.load()
-        #expect(model.rows.count == 25)
+        #expect(source.calls == 5 && model.rows.count == 25)
         #expect(model.failure == .offline)
         #expect(store.value(for: SettingKey.aqLastCheck) == seenAt)
         #expect(!model.isLoading)
-        await model.countNow()
-        #expect(model.unreadCount == 0)
     }
 
     @Test func aFailedCountAtLaunchSaysNothing() async {

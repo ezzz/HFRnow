@@ -1519,7 +1519,7 @@
       ],
       "patterns": [
         {
-          "regex": "\\b(EngineInfo|Monogram|UnavailablePrivateMessages|TemporaryFileCache|FileCredentialStore|LastSyncDate|ImageDisplayMode|optionalString|purgeExpired|discardPendingSuperFavorites|hasCollapsibleSections|warningText|doubleSizeSmileys|mpStorageLastSync|daySuperFavoriteColor|nightSuperFavoriteColor)\\b|--quote-background|--app-dark-quote-background|--message-content-right-width|--mono-(light|dark)",
+          "regex": "\\b(EngineInfo|Monogram|UnavailablePrivateMessages|TemporaryFileCache|FileCredentialStore|LastSyncDate|ImageDisplayMode|displayImages|optionalString|purgeExpired|discardPendingSuperFavorites|hasCollapsibleSections|warningText|doubleSizeSmileys|mpStorageLastSync|daySuperFavoriteColor|nightSuperFavoriteColor)\\b|--quote-background|--app-dark-quote-background|--message-content-right-width|--mono-(light|dark)",
           "files": [
             "App/SwiftHFR/*",
             "Packages/HFRKit/Sources/*"

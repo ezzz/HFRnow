@@ -103,6 +103,14 @@ import Testing
         #expect(report.remainingBytes == 0)
     }
 
+    /// The names on disk: the launch purge reaches what older builds left only under these, and legacy shares `cache/avatars`.
+    @Test func areasUseSeparateFolders() throws {
+        let temp = try TemporaryCache()
+        defer { temp.cleanUp() }
+        #expect(Set(CacheArea.allCases.map { temp.cache.url(for: $0).lastPathComponent }) == ["avatars", "pages", "offline"])
+        #expect(CacheDirectory.standard.root.lastPathComponent == "cache")
+    }
+
     @Test func evictAllAppliesEachAreasOwnPolicy() throws {
         let temp = try TemporaryCache()
         defer { temp.cleanUp() }

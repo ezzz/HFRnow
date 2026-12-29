@@ -21,13 +21,16 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
     nonisolated private static var isAFoldable: Bool { PhoneDisplayPolicy.isFoldableModel(PhoneDisplayPolicy.currentModelIdentifier) }
 
     /// What the bars hold at one moment: the bottom-bar items' titles (spacers as "·"), the reader's top trailing items' titles (the
-    /// list beside it in a split has its own), the page's bottom inset and where it is scrolled.
+    /// list beside it in a split has its own) and the whole window's, the page's bottom inset and where it is scrolled.
     struct Bars: Equatable, CustomStringConvertible {
         var bottom: [String] = []
         var topTrailing: [String] = []
+        var windowTopTrailing: [String] = []
         var insetBottom: CGFloat = 0
         var offset: CGFloat = 0
-        var description: String { "bottom \(bottom), top \(topTrailing), inset \(insetBottom), offset \(offset)" }
+        var description: String {
+            "bottom \(bottom), top \(topTrailing) of \(windowTopTrailing), inset \(insetBottom), offset \(offset)"
+        }
     }
 
     /// How the page is brought to (or near) its end, the cases the review of #1479 found blinking.
@@ -127,11 +130,13 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
 }
 
 extension ReaderCoverRailHostedTests {
-    /// In the side column: its items never change, and no « Actualiser » (the page has a next one).
+    /// In the side column: its items never change, and no « Actualiser » (the page has a next one). The reader has no top item of its
+    /// own (iOS 27.2), so the window's top items must not change either: one hung outside the reader's controllers shows there.
     private static func expectStillColumn(before: Bars, seen: [Bars], what: String) {
         let last = seen[seen.count - 1]
         #expect(seen.allSatisfy { $0.bottom == before.bottom }, "\(what): the column's items changed: \(before) then \(seen)")
         #expect(!(last.bottom + last.topTrailing).contains("Actualiser"), "\(what): \(last)")
+        #expect(seen.allSatisfy { $0.windowTopTrailing == before.windowTopTrailing }, "\(what): a top item changed: \(before) then \(seen)")
     }
 
     /// Whether the app lays the reader's controls as a rail in this window: the one rule (`PhoneDisplayPolicy.barsInSideColumn`)
@@ -284,10 +289,11 @@ extension ReaderCoverRailHostedTests {
         var bars = Bars(insetBottom: web.obscuredContentInsets.bottom, offset: web.scrollView.contentOffset.y)
         for controller in controllers(in: window) {
             bars.bottom += (controller.toolbarItems ?? []).map(title)
-            // The top items of the reader alone: those of a controller that holds its page.
-            guard web.isDescendant(of: controller.view) else { continue }
-            bars.topTrailing += (controller.navigationItem.rightBarButtonItems ?? []).map(title)
-            bars.topTrailing += controller.navigationItem.trailingItemGroups.flatMap(\.barButtonItems).map(title)
+            let top = ((controller.navigationItem.rightBarButtonItems ?? [])
+                + controller.navigationItem.trailingItemGroups.flatMap(\.barButtonItems)).map(title)
+            bars.windowTopTrailing += top
+            // The reader's alone: those of a controller that holds its page.
+            if web.isDescendant(of: controller.view) { bars.topTrailing += top }
         }
         return bars
     }

@@ -90,8 +90,6 @@ public actor SmileySearchHistoryStore {
         return added
     }
 
-    // MARK: Recovery
-
     // MARK: Internals
 
     private func entries(matching text: String) -> [SmileySearchHistoryEntry] {
