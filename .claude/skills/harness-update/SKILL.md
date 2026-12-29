@@ -19,8 +19,9 @@ Target version: $ARGUMENTS (empty = latest `vX.Y.Z` tag of `francoisgn/belayline
 4. Exit code 3 (conflicts): a harness file was modified in the project. **Do not force** without approval: show the
    diff to the operator and propose either moving the change into the harness (PR on Belayline), or moving it
    out of the harness, or `--force`.
-5. Reread the whole `git diff` (LESSONS L17); check that `harness-sync.sh --check` exits 0; the `@vX.Y.Z` references
-   in `.github/workflows/harness.yml` follow.
+5. Reread the whole `git diff HEAD` and `git status` (LESSONS L17): with `core.fileMode=false` the sync stages new
+   scripts and mode repairs, which plain `git diff` does not show. Check that `harness-sync.sh --check` exits 0; the
+   `@vX.Y.Z` references in `.github/workflows/harness.yml` follow.
 6. One commit `Belayline: update to <tag>`, one push, a draft PR (`Refs #n` of the update issue, or
    `Direct-PR: harness update`; no `### Ledger`: nothing visible to the user), with, in the body, the items of the
    harness CHANGELOG that require an action in the project ("Action" lines).

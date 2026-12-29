@@ -24,7 +24,7 @@ is not put back.
    now: one row per `type: epic` lot (otherwise per milestone), state read from the issues and their PRs, with the
    `LOT-…` ids of the sub-issues in a Lots column. Exit 2
    (no token, no network, no markers): say so in the report, leave the block as it is; add the markers if they are
-   missing. A ⚠ in a row (epic without sub-issue, zero or several `status:` labels) is fixed on the issue, not in
+   missing. A ⚠ in a row (zero or several `status:` labels; an epic without sub-issue is a single-issue lot, not a ⚠) is fixed on the issue, not in
    the README.
 5. **Images**: a screenshot goes in only if it shows the current product; alt text that describes what is seen;
    file under `docs/images/`. A screenshot that needs a specific device or machine: an issue, not an invented

@@ -101,7 +101,16 @@ else
   echo "- Plugin ${PLUGIN:-?}; this repository has not adopted the harness (.harness/ missing): see the harness's docs/ADOPTION.md."
 fi
 echo "- Current branch: ${BRANCH}. Work = an issue claimed with \`/claim <id>\`, a <type>/<short-name> branch (lot, fix, feat, chore, docs) from the up-to-date integration branch."
-if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
+# True when the project has an Apple build marker at the root or one level below (no network, no label lookup).
+has_apple_target() {
+  local d="$1" f
+  for f in "$d"/*.xcodeproj "$d"/*.xcworkspace "$d"/Package.swift "$d"/project.yml \
+    "$d"/*/*.xcodeproj "$d"/*/*.xcworkspace "$d"/*/Package.swift "$d"/*/project.yml; do
+    [ -e "$f" ] && return 0
+  done
+  return 1
+}
+if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && has_apple_target "$PROJECT"; then
   echo "- Cloud session (Linux): no Xcode build here; reread app code with compiler-level rigour, handoff to the Mac (MAC-HANDOFF.md)."
 fi
 default_branch_alert "$PROJECT"

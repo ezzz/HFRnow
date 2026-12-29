@@ -43,8 +43,8 @@ by two separate triggers.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+concurrency:   # the draft state in the key: a run on a draft payload never cancels the "Ready" run (#231)
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft || false }}
   cancel-in-progress: true
 jobs:
   ci:
@@ -64,6 +64,15 @@ jobs:
     uses: ./.github/workflows/ci-jobs.yml
 ```
 - `ready_for_review` in the types: CI starts by itself on the move to "Ready".
+- **The draft state is part of the concurrency group.** A last push then "Ready" a few seconds later start two
+  runs: `synchronize` with a draft payload, `ready_for_review` with a ready one. In a single group, the one that
+  starts second cancels the other; when that is the draft run, the "Ready" run is cancelled and the macOS job is
+  skipped on a green head, with nothing red (#231). With the draft state in the key they are in two groups: the ready
+  run always completes. Pushes still cancel each other within a state (invariant 3). The cost: the run of the last
+  draft push finishes in parallel (Linux only, unless the draft carries the full-CI label); after a move back to
+  draft, a draft push no longer cancels a ready run still in progress. Both runs report on the head: read the ready
+  run's macOS job before merging, a skipped one counts as passed. A project with its own group key checks it
+  against this case.
 - Labels are handled in a **separate workflow**, with no workflow-level `concurrency`: another label (`ledger`,
   `status: claimed`…) only produces a skipped job under another name there, which does not cancel the CI in progress
   and does not publish a "skipped" required check on the head (a skipped job counts as passed for a required check,
@@ -139,6 +148,28 @@ that file on public GitHub (23,276 repositories, January 2025 to 7 November 2026
 Full pipeline in one call: `security.yml` (Semgrep CE, Trivy `fs`, gitleaks, in one job; default Semgrep rules
 `p/default p/secrets p/github-actions`, add those of the language, e.g. `p/swift`); `docs-security.yml`
 for docs and workflows. Call both without doubling gitleaks (input `gitleaks: false` on one of them).
+
+**Accepted advisories** (input `trivy-ignorefile` of `security.yml`, default empty: no ignore file). A project that
+accepts an advisory, for example one fixed only in a major version its framework cannot take yet, records it in its
+audit script; Trivy does not read that exception and keeps the job red on every PR and every weekly run, where a new
+finding no longer shows. Set the input to a file of the repository, path from its root (e.g. `.trivyignore`): the
+Trivy step then runs with `--ignorefile /src/<path>`. Trivy runs in a container with the repository mounted at
+`/src`, so a `.trivyignore` at the root is not read unless the input names it. A path outside the repository or a
+file that does not exist fails the step (Trivy would skip a missing file without a word).
+
+```text
+# 2026-12-09 tar: fixed only in tar 8, the framework requires tar ^7. Remove when the framework takes tar 8.
+CVE-2026-00000 exp:2027-03-09
+```
+
+- one advisory id per line, written as Trivy prints it (often the `CVE-…` id where the audit tool gives `GHSA-…`);
+- above it, a comment line (`#`) with the date of the decision and the condition that removes the entry;
+- `exp:YYYY-MM-DD` after the id: Trivy stops ignoring the advisory from that date, so the exception comes back for
+  a decision instead of staying for ever;
+- the same advisories as the project's audit exception, no more: change both in the same PR.
+
+The file is read as a list of ids for every Trivy scanner; `security.yml` only runs the vulnerability scanner. A
+file named `.yml` or `.yaml` is read in Trivy's YAML format (experimental in Trivy 0.62; per-path entries).
 
 ### Secrets and variables: nothing hard-coded
 - **No secret in the repository**, not even hand-encrypted, not even in tests: GitHub secrets (repository,
