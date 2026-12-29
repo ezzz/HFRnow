@@ -15,8 +15,10 @@ For each targeted open issue (or all those modified since your last run):
 1. **Axes**: one type, one priority, one status, and one difficulty if the project has that axis (prefixes:
    `.harness/config.json` → `labels`). Missing and obvious → set it; ambiguous → propose it in your report, do not
    guess. `difficulty: hard` spanning several layers → propose a split into lots.
-2. **Intent**: `### Summary` (user story), error behaviours, definition of done. Something is missing → a comment
-   that lists exactly what is missing, and `status: needs-decision` if it is a product decision (with the exact
+2. **Intent**: `### Summary` (user story), error behaviours, `### Test plan (TDD)` (the tests written before the
+   code, or `Not applicable (<reason>)` on a docs or settings task), definition of done. An issue created with `gh`
+   or the API skips the form and often lacks the test plan. Something is missing → a comment that lists exactly
+   what is missing, and `status: needs-decision` if it is a product decision (with the exact
    question).
 3. **Duplicates**: titles, bodies, synonyms, open and closed. Propose the merge (the oldest stays); never close an
    issue written by someone else yourself.

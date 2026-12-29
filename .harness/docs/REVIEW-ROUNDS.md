@@ -33,7 +33,14 @@ checks the change against the **intent**, the second checks the **code** on its 
 - **One clean round ends the loop**: a round with no finding on the current head is the last one. It stays within the
   bound of 3 cycles ([FINOPS](FINOPS.md) §3); two clean rounds are never required.
 - **Re-check after an approval.** When the head moves after an APPROVED, the scope of the re-check follows the delta.
-  A **form-only** delta (wording, formatting, links, line wrapping, or nits the reviewer itself asked for) gets a short
+  Two deltas need **no** new verdict, the merge gate keeps the approval (#233): a merge of the base branch that brings
+  nothing but the base's content, and the nits the verdict asks for ("APPROVED, with nits" or a `Nits:` list),
+  committed as `nits: <what>` within the bounds, counted over all nit commits (`.harness/config.json` › merge_gate:
+  `nit_max_files` 3, `nit_max_lines` 20, only files of the approved diff). Opt-in, `merge_gate.approval_survives_base_merges`
+  (default false, #243): any two-parent merge whose merged parent is on the base branch keeps the approval (a PR
+  never stays blocked by a conflict). Nothing inside that merge commit is reviewed: a conflict resolution, or a file
+  added in it, passes unread.
+  Any other **form-only** delta (wording, formatting, links, line wrapping, or nits the reviewer itself asked for) gets a short
   confirmation from the same reviewer, on the delta only, posted as a verdict on the new head with the usual first
   line (`**Adversarial review (<model>): APPROVED** — head <sha>`, or `CHANGES REQUESTED`). Any other delta (code,
   tests, configuration, a sourced fact, anything security-related) gets a full re-review.
@@ -84,8 +91,8 @@ checks the change against the **intent**, the second checks the **code** on its 
 A review bot can skip a review ("Review skipped") or pause on a branch: after the push,
 check that it reviewed the **new head**; otherwise ask for `@coderabbitai review`: the agent posts it once per
 ready head when `.harness/config.json` › `coderabbit.agent_requests_review` is true
-([REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project) §5), else the operator does (from a cloud
-session, `@mentions` are altered). The round is complete only when the bot, or its fallback
+([REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project) §5), else the operator does (or if
+the stored comment shows the mention altered, LESSONS L46). The round is complete only when the bot, or its fallback
 (§The two reviews), has reviewed the pushed head.
 
 **CI noise or real failure**: a check that fails in a few seconds with no log (missing token, service
@@ -140,12 +147,26 @@ The harness measures the **problem-PR ratio** (at least one finding in adversari
 CodeRabbit or human review) and the **fix effort** (commits after the first finding, time to merge):
 this is the gauge of initial quality and of the cost of the second pass ([FINOPS](FINOPS.md) §4). The measure is only
 right if **all** verdicts are visible on the PR, above all the first negative one:
-- the author posts **every** adversarial and compliance review verdict as a PR comment, word for word,
-  including `CHANGES REQUESTED` / `GAPS` (never only the last `APPROVED`); the first line follows the
-  format of its source: `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`,
+- the author posts **every** adversarial and compliance review verdict as a PR comment, word for word (the text
+  between the verdict markers, see the security point below), including `CHANGES REQUESTED` / `GAPS` (never only the
+  last `APPROVED`); the first line follows the format of its source:
+  `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`,
   `**Compliance review <framework> (<model>): COMPLIANT | GAPS | OUT OF SCOPE** — head <sha>`, or
-  `**AI review (<model>): …**` for the review service. The dashboard reads it at the start of a line (possibly
-  as a `- ` bullet or a numbered `1. ` item); a `>` quote or a table row does not count;
+  `**AI review (<model>): …**` for the review service. Also read (#243): a heading alone on its line,
+  `**Adversarial review (<model>, <id>, round <n>)**`, then a final line `APPROVED — head <sha>` (or
+  `CHANGES REQUESTED — head <sha>`, `APPROVED, with nits — head <sha>`); such a heading without a readable final
+  line (`head:`, a dash other than — – -) is UNREADABLE and blocks the merge. A heading of another shape alone on its
+  line (`**Adversarial review — round 2**`, a colon in the parenthesis, text after it, a bare `**Adversarial
+  review**`) counts only when a line of its block starts with a verdict word (#280): read when that final line is
+  readable, UNREADABLE otherwise; with no such line it is a label, not a verdict. So a recap comment
+  (`**Adversarial review status**`, then `- CHANGES REQUESTED at round 1`, `- APPROVED at round 2`) posted after
+  an approval reads as UNREADABLE and blocks: write such a recap without the bold label, in a table or a quote. Out of
+  an accidental UNREADABLE: edit that comment if it is not a verdict (a recap, a note; a past verdict is never
+  rewritten), or post a new verdict on the head.
+  The dashboard and the gate read both forms at the start of a line (possibly as a `- ` bullet or a numbered `1. `
+  item); a `>` quote, a table row or a line inside a code fence (closed only by a matching fence; at top level
+  indented at most 3 spaces, CommonMark) does not count; a line in an indented code block (4 spaces, no fence)
+  still does;
 - a review done before the PR is opened is posted as soon as it opens, in order;
 - a claim the reviewer could not check (host blocked, tool missing, page not readable) is listed under
   **Unverified** in the verdict, and the verdict line ends with `· unverified: N`. A verdict whose points are all
@@ -153,7 +174,13 @@ right if **all** verdicts are visible on the PR, above all the first negative on
   in a PR comment) or accepted by the operator in a PR comment; the dashboard counts the merged PRs whose last
   verdict still carries unverified points;
 - a security finding is traced without detail ("CHANGES REQUESTED — security finding, detail sent
-  privately"): it counts, it does not leak;
+  privately"): it counts, it does not leak. The reviewer, adversarial or compliance, wraps its verdict between the
+  lines `=====BEGIN VERDICT=====` and `=====END VERDICT=====` and puts the detail after the end marker, under
+  "Private details"; the author posts only the text between the markers and hands the private details to the
+  operator in the session (or through the project's SECURITY.md channel), never in a PR, an issue, a commit or a log.
+  If either marker is missing, post nothing from that output and ask the reviewer to answer again. With neither an
+  operator nor a SECURITY.md channel, stop, keep the detail out of every written artefact (child report, handoff,
+  commit message) and return only "security finding, detail withheld";
 - never rewrite or delete a past verdict to "clean up" the PR.
 
 A PR merged with no traced verdict is reported separately (🟠) and leaves the ratio.
@@ -164,7 +191,10 @@ message ([REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project) �
 therefore becomes, on CodeRabbit threads: **one PR-level summary comment** (each finding with its outcome tag and
 commit, §Convergence), then **resolve** the handled threads; a reply **in a thread** only to decline a finding or to
 ask for a decision. The summary does not mention `@coderabbitai` (a mention is another chat message), and findings
-outside the diff go in it too. Other reviewers' threads keep one reply each.
+outside the diff go in it too. Other reviewers' threads keep one reply each. Without GraphQL (a sandboxed cloud
+session) a thread cannot be resolved, and the merge gate, reading threads from REST, sees only who wrote in them: there
+the session replies **in each handled thread** (one short line: outcome tag and commit), or the thread stays open for
+the gate.
 
 ## Recommended CodeRabbit configuration
 Modelled on the two projects (`.coderabbit.yaml`; the harness seeds the review keys, [REVIEW-SERVICE](REVIEW-SERVICE.md#5-coderabbit-in-a-harness-project)

@@ -20,7 +20,7 @@ memory and `/tmp` do not count.
 ## 2. The loop (one issue, one PR)
 
 1. **Issue**: clear title, then the **intent** (§2 bis): user story, error behaviours, acceptance criteria,
-   definition of done, sources. Mandatory labels (§4). Skill: `/intent`.
+   test plan (TDD), definition of done, sources. Mandatory labels (§4). Skill: `/intent`.
    Search for a duplicate before creating (titles, bodies, synonyms, open **and** closed issues and PRs); the
    oldest is the one to keep.
 2. **Ready?** All its dependencies are done, its inputs exist (data, screenshots, access), no product decision is
@@ -29,7 +29,7 @@ memory and `/tmp` do not count.
    `human/<login>`), followed by the plan in 3 to 5 bullets ([CONVENTIONS](CONVENTIONS.md) §GitHub comments).
    Comments are replayed in order: the first claim wins, only those of repository members count (label
    `status: claimed` set by hand or by a workflow). If you stop before the end, say where you are on the PR and the
-   issue, then comment `/release`. A claim that looks abandoned for 24 h: ask the maintainer, never take it over on
+   issue, then comment `/release` (or `/unclaim`: some agent proxies rewrite a line-start `/release`). A claim that looks abandoned for 24 h: ask the maintainer, never take it over on
    your own.
 4. **Spec**: the issue is enough for a bug, a task, a doc; a lot has its spec `docs/lots/LOT-XXX-*.md`.
 5. **Implementation in TDD** (§2 ter): branch `<type>/<short-name>` from the up-to-date integration branch
@@ -56,10 +56,15 @@ An agent does not guess an intent: it reads it. Every work issue carries:
 |---|---|---|
 | `### Summary` | "As <who>, I want <X> to do <Y>, so that <benefit>" | As a reader, I want the thread to reload by itself every 2 min, so that I can follow a discussion without a gesture |
 | `### Error behaviours` | Each invalid input, external failure, limit → expected result | Network down: discreet banner, last content kept, new attempt at the next interval |
-| `### Acceptance criteria` | Given / When / Then, one test per criterion | Given an open thread, when 2 min pass, then a single request is sent (source: …) |
-| `### Definition of done` | What must be true to close | Tests green in CI, doc updated, adversarial review APPROVED, validated on iPhone |
+| `### Acceptance criteria` | Given / When / Then, one test per criterion. A change to what a user sees or does has at least one criterion that starts from the product's **real entry point** (release build, no debug flag or fixture) and names the path; "Not applicable (<reason>)" for a project with no user interface | Given the app launched normally, when I open Settings › Accounts, then "Add a bank" is listed (source: …) |
+| `### Test plan (TDD)` | The tests written first, one per criterion, **each at its criterion's level** (§2 ter): level, fixture, why red today | Unit: `reloadThread` sends one request after 2 min (fake clock), red: no timer yet |
+| `### Definition of done` | What must be true to close; for a user-facing change, "reachable from the product's real entry point" | Tests green in CI, doc updated, adversarial review APPROVED, reachable from the app's menu, validated on iPhone |
 | `### Success in production` | The signal that shows it works for users, and the expected noise that is not alarming; "Not applicable (<reason>)" for a library, docs, internal tooling | Thread reloads per session up, no rise in 5xx on `/thread`; a few timeouts on slow networks are expected |
 | `### Out of scope`, `### Sources` | What is not done; where the facts come from | — |
+
+**A screen, command or endpoint a client consumes ships with the entry point that exposes it** (menu item, route,
+flag, link): in the same issue, or in the same lot or batch that reaches the integration branch with it, never a later
+one. A "wire it later" issue is refused at triage, or the lot is not done.
 
 One of these sections is missing and it needs a product decision → `status: needs-decision` with the exact
 question; do not code. The issue steward ([STEWARDS](STEWARDS.md) §1) keeps the queue ready.
@@ -84,7 +89,10 @@ The harness ships no deploy or monitoring integration: what the agent reads is t
 ## 2 ter. TDD: the test first, red, then green
 
 1. **Red**: turn each acceptance criterion and each error behaviour into a test, through the real entry point; run
-   it and **see it fail for the right reason** (not a compile or import error).
+   it and **see it fail for the right reason** (not a compile or import error). Each criterion is tested **at its own
+   level**: an engine or unit test never counts for a user-path criterion. A project with no UI test target turns that
+   criterion into a named device or manual check in the definition of done, reported under "Verified" or "Watch
+   points / not tested" (item 5).
 2. **Green**: the minimal code that makes it pass; no test is weakened to pass.
 3. **Refactor**: clean up with the tests green, without changing behaviour.
 4. A bug fix starts with the test that reproduces the bug. A fixed review finding has its test (REVIEW-ROUNDS
@@ -127,6 +135,7 @@ Format: `axis: value`, lowercase ASCII, no emoji.
 | `difficulty:` | `difficulty: trivial` fast tier · `difficulty: easy` solid tier · `difficulty: medium` strong tier · `difficulty: hard` frontier tier, reviewed by another model ([ORCHESTRATION](ORCHESTRATION.md) §2) | exactly one after triage, unless configured otherwise |
 | `status:` | `status: needs-triage` · `status: ready` · `status: claimed` (follows the `/claim`) · `status: blocked` (waits on something nameable that will end) · `status: on-hold` (held by a decision, not a dependency) · `status: needs-decision` (product decision) | exactly one on every open issue; removed on close |
 | `needs:` | `needs: host` requires the Mac, cloud sessions do not touch it · `needs: info` · `needs: review` | as needed |
+| `review:` | `review: bypass`: a PR of human docs only needs no adversarial verdict; the merge gate accepts it only if every changed file (and the former name of a renamed one) is a human doc (`README.md`, `docs/*.md`, images under `docs/`) and none an agent or CI instruction (`AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `.claude/`, `.github/`, `plugins/`, `templates/`…, any case), and the gate's workflow records it on the PR ([CONVENTIONS](CONVENTIONS.md), merge procedure) | as needed, on a PR |
 | `lane:` (opt-in) | `lane: roadmap` · `lane: improvement` · `lane: nice-to-have` · `lane: drift`, a view of the PR's `Lane:` line ([CONVENTIONS](CONVENTIONS.md#lanes-drift-brief-milestone-gates-opt-in)); synced only with `lanes: true` | at most one |
 | Other | `direct-pr` · `dependencies` | as needed |
 | Project | in `labels.local.json`, e.g. `area: ux`, `type: lot`, `dashboard` (issue kept by `flow-report.yml`), `review: skip` (skips the review service), `compliance` (forces the compliance framework review, [COMPLIANCE](COMPLIANCE.md)) | per project |
@@ -151,7 +160,7 @@ counts the issues per status.
 
 `lesson` (proposal for the lessons table) exists only in the harness repository's own `.github/labels.local.json`.
 
-A milestone is a GitHub milestone. A lot is a `type: epic` issue with sub-issues and `LOT-NNN` in its title.
+A milestone is a GitHub milestone. A lot is a `type: epic` issue with `LOT-NNN` in its title, with sub-issues or, for a small lot, none (a single-issue lot).
 Umbrellas carry only `type: epic`, their `status:` and a priority. Add a label to the file **before** using it.
 `issue-hygiene.yml` reports (a single comment, kept up to date) the missing axis.
 
@@ -197,6 +206,7 @@ spanning several layers must be split into lots.
 - **Unblock when closing**: whoever closes a lot lists the lots that depended on it, checks that no other
   prerequisite blocks them (screenshot, ADR, decision), replaces `status: blocked` with `status: ready` and comments
   "Unblocked by #PR". Otherwise say what still blocks.
+- **Screen and entry point** reach the integration branch together (§2 bis).
 - Parallel lots that write the same section of a shared doc: create the common heading first, each lot adds only
   its sub-section (LESSONS L41).
 
