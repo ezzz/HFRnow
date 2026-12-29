@@ -53,13 +53,13 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Lists](#lists) | 41 | 40 | 1 | 0 | 0 |
 | [Forum search](#forum-search) | 13 | 13 | 0 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 74 | 62 | 10 | 1 | 1 |
+| [Reader](#reader) | 75 | 63 | 10 | 1 | 1 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
 | [Composer](#composer) | 59 | 53 | 6 | 0 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 25 | 23 | 2 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 39 | 2 | 0 | 0 |
-| **Total** | **347** | **315** | **30** | **1** | **1** |
+| **Total** | **348** | **316** | **30** | **1** | **1** |
 
 ### Issues opened by this gate
 
@@ -393,6 +393,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-344 | An image host's thumbnail or medium (`.th.`, `.md.`) is shown in the page as posted; the viewer opens the full size of a `.th.`, `reho.st/thumb/` or diberie `/t/` picture, a `.md.` as posted | HFRswift/Wrapped/LinkItem.m:172-181; Common.swift:2258-2272 | GAP-1035 | ReaderWebController (startImage), ImageGallery.fullSize, ImageHostTable | ported | ReaderWebControllerTests/aPageImageIsLoadedAsPosted; ImageGalleryTests/anImg3MediumImageOpensAsPosted; ImageHostTableTests; #2052 |
 | LP-345 | Links of a message (and the blue keywords of a code block) take the exact accent colour | style-liste-light.css:339-341, 631-633; HFRswift/Wrapped/LinkItem.m:265 | GAP-1374 | reader.css | ported | ReaderLinkColourWebTests/aLinkIsTheAccentAtTheDefaultHue; ReaderThemeTests; #2052 |
 | LP-346 | A tap on the date or on the empty part of a message's header opens the message's menu, as the « + » | templatev2.htm:6-8; ObjCTopicHTMLRenderer.m:45 | GAP-064 | reader.js | ported | ReaderPlusButtonWebTests/aTapOnTheDateOrTheEmptyPartOfTheHeaderOpensTheMenu. Legacy gives the empty part its `onClick`, on an element without height; #2052 |
+| LP-363 | A personal smiley is at most 45 px high, its proportions kept, whatever the text size | ObjCTopicHTMLRenderer.m:11; HFRswift/Wrapped/LinkItem.m:96-134 | — | `reader.css` (`.smileycustom`) | ported | ReaderSmileyHeightWebTests/aTallPersonalSmileyIsCappedAndAnotherPictureIsNot; #2091 |
 
 ### Profile, blacklist and offline
 
