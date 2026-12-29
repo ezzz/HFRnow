@@ -1,5 +1,6 @@
 import Foundation
 import HFRModels
+import HFRNetwork
 @testable import SwiftHFR
 import Testing
 import UIKit
