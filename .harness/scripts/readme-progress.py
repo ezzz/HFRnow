@@ -13,7 +13,10 @@ Lot state, first rule that applies (open issues with zero or several `status:` l
                   is `status: ready` (or claimed): work cannot move. With one ready or claimed, the blocked ones are
                   only counted: "⚪ to do (2 waiting)", "🔵 in progress (2 waiting)"
   ⏸ on hold      `status: on-hold` (held by a decision, not a dependency), when none of the above applies
-  ⚪ to do        otherwise;   ⚠ no sub-issue: the epic has none (never guessed)
+  ⚪ to do        otherwise
+An epic with no sub-issue is a leaf lot (a project that tracks each lot as one issue): its state comes from the issue
+itself by the same rules, its progress is 1/1 (closed = 🟢 shipped) or 0/1, and there is no ⚠ for the missing sub-issues.
+A leaf epic closed as not planned or duplicate is not a row (it never shipped). An umbrella epic, whose sub-issues are all `type: epic` themselves, is not a row: its lots are.
 Lots column: the `LOT-…` ids found at the start of the sub-issues' titles, so the block names every lot a milestone-like
 epic holds (readme-check.py requires each id of docs/LOTS.md in the block); the column is absent when none has one.
 A PR belongs to a lot when its body names the epic or one of its sub-issues on an issue line (Closes/Fixes/Resolves/Refs
@@ -112,11 +115,11 @@ def lot_row(epic, subs, pulls):
         m = LOT_ID.match(s["title"].strip())
         if m and m.group() not in lots:
             lots.append(m.group())
-    row = {"issue": epic["number"], "title": epic["title"], "url": epic["html_url"], "done": done, "total": len(subs),
-           "lots": lots, "pulls": [(p["number"], p["html_url"]) for p in linked]}
-    if not subs:
-        row["state"] = "⚠ no sub-issue"
-        return row
+    leaf = not subs   # a lot tracked as one issue: its own state is the lot's state
+    if leaf:
+        done = 1 if epic["state"] == "closed" else 0
+    row = {"issue": epic["number"], "title": epic["title"], "url": epic["html_url"], "done": done,
+           "total": len(subs) or 1, "lots": lots, "pulls": [(p["number"], p["html_url"]) for p in linked]}
     open_items = [i for i in [epic, *subs] if i["state"] == "open"]
     warnings, statuses, sub_statuses = [], set(), []
     for item in open_items:
@@ -130,7 +133,7 @@ def lot_row(epic, subs, pulls):
     epic_status = _statuses(epic)[0] if epic["state"] == "open" and len(_statuses(epic)) == 1 else None
     sub_blocked = sum(1 for st in sub_statuses if st in BLOCKED)
     waiting = f" ({sub_blocked} waiting)" if sub_blocked else ""
-    if done == len(subs):
+    if done == (len(subs) or 1):
         state = "🟢 shipped"
     elif any(p["state"] == "open" and not p.get("draft") for p in linked):
         state = "🟠 in review"
@@ -176,6 +179,10 @@ def collect(repo, http):
     rows = []
     for epic in sorted(epics, key=lambda i: i["number"]):
         subs = paged(http, f"/repos/{repo}/issues/{epic['number']}/sub_issues?per_page={PER_PAGE}")
+        if subs and all(EPIC_LABEL in _labels(s) for s in subs):
+            continue   # umbrella epic: its sub-issues are lots, listed on their own
+        if not subs and epic["state"] == "closed" and epic.get("state_reason") in ("not_planned", "duplicate"):
+            continue   # abandoned, never shipped: neither 🟢 nor a lot to do
         rows.append(lot_row(epic, subs, pulls))
     return "lot", rows
 

@@ -69,8 +69,8 @@ Full example:
   `framework`, `confirmed_by`, then "When to step in", "What I check", "Expected evidence", "Sources".
   The generic reviewer cites only what the spec cites; a gap in the spec is reported, not invented.
 - **Company agent**: an agent file (Claude Code adapter: header `name`, `description`, `tools`, `model`) in
-  the repository; the harness never syncs it. Keep the response format of §3 so that verdicts can be
-  consolidated; make it read-only.
+  the repository; the harness never syncs it. Keep the response format of §3, the verdict
+  markers and the "Private details" section included, so that verdicts can be consolidated; make it read-only.
 - A `compliance: <id>` label on an issue forces the matching review, even out of scope. These labels are
   project-local (`.github/labels.local.json`, like `compliance` itself: the harness base set has no compliance label).
 
@@ -89,7 +89,9 @@ flowchart LR
 
 - Verdicts go in the PR ("Compliance" section): agent, verdict, head reviewed, open findings.
 - A gap the team accepts (accepted risk) is traced in an ADR signed by the owner, never silently.
-- A security flaw is never detailed publicly.
+- Each agent wraps its verdict between `=====BEGIN VERDICT=====` and `=====END VERDICT=====`; only that text is posted.
+  A security flaw is never detailed publicly: its detail comes after the end marker, under "Private details", for the
+  operator; output missing a marker is not posted (REVIEW-ROUNDS §Traceability).
 
 ## 4. Adding a framework
 1. Issue on the harness (`type: feature`), with the official sources.

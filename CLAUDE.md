@@ -17,7 +17,7 @@ AGENTS.md (imported above) holds every project rule, and wins over the framework
 - Merge only through the gate (AGENTS.md §8, #1813), from a Mac or a cloud session: `python3 .harness/scripts/merge-gate.py <pr> --repo ezzz/HFRnow`, then `gh pr merge <pr> --squash --match-head-commit <sha>` with the sha it prints, only on `may merge`; without GraphQL (cloud), `gh api -X PUT repos/ezzz/HFRnow/pulls/<pr>/merge -f merge_method=squash -f sha=<sha>`. Never merge a PR whose last verdict is CHANGES REQUESTED without another round or the operator's decision written on the PR; an APPROVED holds through merges of `dev-swift` into the branch (conflicts resolved, never left blocked), not through any other commit.
 
 <!-- harness:begin harness -->
-## Shared harness: Belayline 0.9.0
+## Shared harness: Belayline 1.1.0
 
 This block is managed by `scripts/harness-sync.sh`, which lives in the [Belayline](https://github.com/francoisgn/belayline-agentic-harness) harness repository, not in this repository: do not edit it here (propose changes in the harness). To update: skill `/harness-update`, or, from the root of this repository, clone the harness at the wanted tag next to it (`git clone --depth 1 --branch vX.Y.Z https://github.com/francoisgn/belayline-agentic-harness.git ../belayline`) then run `../belayline/scripts/harness-sync.sh --target .` (`.harness/docs/ADOPTION.md` §Updates).
 
@@ -26,5 +26,5 @@ This block is managed by `scripts/harness-sync.sh`, which lives in the [Belaylin
 @.harness/docs/ESSENTIALS.md
 
 Read as the task requires (not loaded by default): method `.harness/docs/METHODOLOGY.md`, conventions `.harness/docs/CONVENTIONS.md`, lessons `.harness/docs/LESSONS.md` (self-review before every PR), reviews `.harness/docs/REVIEW-ROUNDS.md`, orchestration and model choice `.harness/docs/ORCHESTRATION.md`, branches and releases `.harness/docs/BRANCHING-RELEASE.md`, CI budget and security `.harness/docs/CI-BUDGET.md`, project README `.harness/docs/README-STANDARD.md`, Mac handoff `.harness/docs/MAC-HANDOFF.md`.
-Skills: `/intent`, `/lot-start`, `/lot-finish`, `/local-check`, `/review-round`, `/feedback-triage`, `/lessons-check`, `/readme-update`, `/status-report`, `/compliance-review`, `/lesson-propose`, `/harness-update`.
+Skills: `/intent`, `/lot-start`, `/lot-finish`, `/local-check`, `/review-round`, `/feedback-triage`, `/lessons-check`, `/readme-update`, `/status-report`, `/lesson-propose`, `/harness-update`.
 <!-- harness:end harness -->
