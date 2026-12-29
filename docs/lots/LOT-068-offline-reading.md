@@ -84,7 +84,6 @@ Captures only, nothing new: topic pages fetched without cookies `R20`, `R22a`, `
   - stray files and folders;
   - a linked topic folder and a linked page file;
   - a directory named like a page.
-- `TemporaryFileCacheTests`: the area list now includes `offline`.
 
 Shown to fail with the behaviour removed (each mutation caught):
 - no token check, single quotes ignored, a missing value read as no token;
