@@ -245,7 +245,6 @@ body.style-classic {
   content: ""; flex: none; width: calc(6 * var(--px)); height: calc(6 * var(--px)); transform: rotate(45deg);
   border: solid var(--secondary); border-width: 2px 2px 0 0;
 }
-.deleted-note { color: var(--secondary); font-size: var(--fs-85); }
 /* The "édité par …" note (#1468; legacy `p.editedhfrlink`, `LinkItem.m:241`, `style-liste-light.css:465-473` @ 87fe0d1c: 0.7em italic,
    right-aligned): 0.7 of the message text, but never under the floor and never above the signature's size. */
 .trailer { color: var(--secondary); font-size: min(var(--fs-85-content), max(calc(0.7 * var(--content-em)), var(--floor))); }
@@ -383,6 +382,10 @@ button.image-tap {
 .message.whitelist .content { background: color-mix(in srgb, var(--love) 40%, transparent); border-left: 2px solid var(--love-border); }
 .style-classic .message.whitelist .content { background: var(--love); }
 .message.mode .content { background: var(--modo); }
+/* A deleted message: the whole message at half strength, no note (#2084; `LinkItem.m:41-43`, `.message.del`, `style-liste.css:132-134`,
+   `style-liste-light.css:142-144`, `style-liste-dark.css:107-109`, `style-liste-oled.css:103-105` @ 87fe0d1c). Not a blocklisted author's:
+   there legacy's next replacement moves `del` into the `style` attribute (`LinkItem.m:52`), so the message is not dimmed. */
+.message.deleted:not(.blocked) { opacity: 0.5; }
 table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }
 /* Secondary text on the tinted whitelist surfaces (#644): `--secondary` is 4.45:1 on the classic header's `--love` and 4.05:1 on the
    folded blocked quote's tint over `--love` (4.45 in modern). Pulling it 20 % toward the page text gives 5.67 and 5.15 in light; the

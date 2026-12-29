@@ -53,13 +53,13 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Lists](#lists) | 41 | 40 | 1 | 0 | 0 |
 | [Forum search](#forum-search) | 13 | 13 | 0 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 74 | 61 | 10 | 1 | 2 |
+| [Reader](#reader) | 74 | 62 | 10 | 1 | 1 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
 | [Composer](#composer) | 59 | 53 | 6 | 0 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 25 | 23 | 2 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 39 | 2 | 0 | 0 |
-| **Total** | **347** | **314** | **30** | **1** | **2** |
+| **Total** | **347** | **315** | **30** | **1** | **1** |
 
 ### Issues opened by this gate
 
@@ -93,11 +93,10 @@ Missing rows already tracked before this gate: #430, #1449, #1309 (LP-068, LP-28
 
 ### Check pending
 
-Two rows cannot be decided from the code and its tests; each has its open issue:
+One row cannot be decided from the code and its tests; it has its open issue:
 
 | Row | What settles it | Issue |
 |---|---|---|
-| LP-167 | How HFR serves a deleted message (*pending capture*: no fixture holds one), then whether the reader dims it as legacy (50 % opacity) | #123 (capture) |
 | LP-175 | The viewer's double-tap zoom (in, then out; pinch): a hand check on the simulator, or a test once the rule is a testable type | #1719 |
 
 ### The « Not to lose » checklist
@@ -360,7 +359,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-164 | "édité par …" note under an edited message | HFRswift/Wrapped/LinkItem.m:240-242 | — | TopicHTMLBuilder, reader.css | ported | ReaderTextFloorWebTests/editedNoteIsSmallRightAlignedAndReadable; #1470 |
 | LP-165 | "Voir dans le sujet non filtré - page N" link at the top of each filtered post | HFRswift/Wrapped/LinkItem.m:243-250 | GAP-067 | UnfilteredPostLink, TopicHTMLBuilder.unfilteredLink, TopicReaderModel.follow | ported | FilteredPostsLinkTests: eachPostCarriesTheLinkOfItsPageAndMessage, theLinkIsDrawnBeforeTheTextOfAFilteredPostOnly, aTapOpensTheTopicAtThatPageAndMessageAboveThePosts (#1701) |
 | LP-166 | Grey default avatar (noavatar) for a member without a picture | HFRswift/Wrapped/LinkItem.m:61-70 | GAP-595 | TopicHTMLBuilder (avatar-default), reader.css silhouette | ported | TopicHTMLBuilderTests/aMemberWithoutAvatarGetsAMonogramNotAnImage (checks the avatar-default markup); #943 (silhouette), #819 |
-| LP-167 | Deleted message dimmed to 50 % opacity (class "del") | HFRswift/Wrapped/LinkItem.m:41-43; style-liste-light.css:142-144 | — | TopicHTMLBuilder ("deleted" class and a « Message supprimé » note) | check pending | `TopicHTMLBuilder` gives a « deleted » class and a « Message supprimé » note; `reader.css` does not dim it. No fixture holds a deleted block: *pending capture*, tracked by the capture issue #123 (`messagetabledel`); the verdict waits on it |
+| LP-167 | Deleted message dimmed to 50 % opacity (class "del") | HFRswift/Wrapped/LinkItem.m:41-43; style-liste-light.css:142-144 | — | TopicHTMLBuilder (« deleted » class), `reader.css` | ported | Dimmed to 50 % with no note, decided on #2084 from legacy's code alone: **no real page with a deleted message is captured**, so none confirms how HFR serves one (#123 stays open). As legacy, a blocklisted author's deleted message is not dimmed (`LinkItem.m:52` moves `del` into the `style` attribute). ReaderDeletedMessageWebTests/theDocumentMarksTheMessageAndWritesNoNote, /theSheetDimsTheWholeMessageExceptABlockedOne |
 | LP-168 | Spoiler: a tap reveals or hides the content | ObjCTopicHTMLRenderer.m:41 | — | reader.js spoiler toggle | ported | ReaderWebControllerTests/theStylesheetLoadsAndASpoilerOpensOnTap; ReaderAccessibilityTests/theSpoilerHeaderIsAButtonWhoseStateFollowsTheTap |
 | LP-169 | Broken image replaced by a placeholder picture (photoDefaultfailmini; photoDefaultClic for reho.st) | Classes/ObjCTopicHTMLRenderer.m:43 | GAP-056 | reader.js showFailure | ported | Legacy's two pictures and its `https://reho.st` rule; a picture the image policy refuses shows the same. The link around the picture and its tap (the viewer) stay. ReaderWebControllerTests/aFailedPictureShowsLegacysPlaceholder, thePageRunsNoScriptAndRoutesEveryImageThroughThePolicy; #2030 |
 | LP-170 | Image loading modes display_images (yes / no / wifi) | HFRswift/Wrapped/LinkItem.m:149-217; HFRplusAppDelegate.m:118-119 | GAP-056 | ImagePolicy, ReaderSettings.autoLoad | ported | Legacy forces `display_images` to `yes` at every launch (HFRplusAppDelegate.m:118-119) and offers no setting; SwiftHFR always loads images, and the experimental Wi-Fi and tap modes (#984) were removed with Réglages › Expérimental (#1898). `ReaderImageFetcherTests/theImageModeIsAlwaysWhateverIsStored`, `ImagePolicyTests/thirdPartyImagesWaitForATapUnlessTheModeLoadsThem` |
