@@ -27,13 +27,13 @@ Legacy citations name `2440d79` of <https://github.com/ezzz/HFRnow>.
 - **Result row** (#1716, legacy `ForumSearchTopicRow`, `ForumSearchView.swift:288-360` @ 87fe0d1c): `SearchResultRow` over the shared `TitledInfoRow`: the title; « Dernier message correspondant » (caption, tertiary) over the excerpt (footnote, 3 lines), both absent without an excerpt; « author - date » on the left, « N pages » / « 1 page » on the right. A result HFR gives as read, or opened from the screen (`openedIDs`, kept across its searches, legacy `visitedURLs`), has a regular grey title and a grey excerpt.
 - **Results:** the page's rows with the excerpt (`SearchHit.snippet`), the page number, HFR's sentence when nothing matched (`R50c`). First / previous / next pagination follows the pager paths of `TopicListPage.navigation` (`GlobalSearchFlow.page(atPath:)`); the pager says « 1 / 12 » between the arrows, the last page HFR's pager links to, as legacy (`ForumSearchView.swift:390-412` @ `87fe0d1c`, #2056).
 - **Open a result:** pushed in the Plus stack; the reader opens at the matching message (`SearchHit.postPath` through `ReaderTarget(link:)`), else as a topic row does.
-- **Failures:** `ListLoadError` (offline, timeout, maintenance, unreadable) with "Réessayer"; the rows stay on screen after a failed page. The waiting page without results link (`noResultsPage`) reads as "page illisible".
+- **Failures:** legacy's row (#1553, `ForumSearchView.swift:224-226` @ `87fe0d1c`): one red text in the results section, above the rows, which stay after a failed page; no icon, detail or button. The text is the failure's `ListLoadError` title, and legacy's « Aucune page de résultats n'a été trouvée. » (`ObjCForumSearchWorker.m:51`) for the waiting page without results link (`noResultsPage`) or an unreadable page.
 - "Annuler" (the glass banner, and the bar's button in place of the magnifier) stops the search in flight. Leaving the screen stops it too, a result opened over the list included, as legacy (`ForumSearchView.swift:135-151, 160-162` @ `87fe0d1c`, #2037).
 - The category sent is the stored one only once the forum list vouches for it (Q-7), else Discussions.
 
 ## Edge cases
 
-Blank text; banned word inside another word (`penguin`, as legacy and LOT-046); search while one runs (ignored); a new search drops the open result; a failed new query clears the old rows, a failed page then retry asks for the same page again; empty result keeps HFR's sentence.
+Blank text; banned word inside another word (`penguin`, as legacy and LOT-046); search while one runs (ignored); a new search drops the open result; a failed new query clears the old rows, a failed page keeps the one on screen, and the pager asks again; empty result keeps HFR's sentence.
 
 ## Pending capture / Mac check
 
@@ -51,9 +51,9 @@ Blank text; banned word inside another word (`penguin`, as legacy and LOT-046); 
 
 ## Tests
 
-`App/SwiftHFRTests/Search/ForumSearchModelTests.swift`: accents, blank text, form to query, period dates, short-word hint, paging, failed page and retry, no result, failed search retry, categories, Apple category hidden (logged out, review account), private-messages id fallback, stored category, result target, new search drops the selection.
+`App/SwiftHFRTests/Search/ForumSearchModelTests.swift`: accents, blank text, form to query, period dates, short-word hint, paging, failed page, no result, failed search, the error row's text, categories, Apple category hidden (logged out, review account), private-messages id fallback, stored category, result target, new search drops the selection.
 
-`App/SwiftHFRTests/Search/ForumSearchLegacyTests.swift` (#2037): banned words replaced, a cancelled load, the bar's button and the exit.
+`App/SwiftHFRTests/Search/ForumSearchLegacyTests.swift` (#2037): banned words replaced, a cancelled load, the error row, the bar's button and the exit.
 
 `App/SwiftHFRTests/Search/SearchResultRowTests.swift` (#1716): the caption, the excerpt, the footer, the visited state, and « N pages » whole beside a long pseudo.
 

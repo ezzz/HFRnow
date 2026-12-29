@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 // Port of HFRswift/Swift/MessagesView.swift (`FullScreenPhotoViewer` `:6660-6770`, `ZoomableRemoteAnimatedImageView`) @ 87fe0d1c:
-// one picture per viewer, with pinch and double tap; a swipe down closes it, a tap shows or hides the close button. Differences:
+// one picture per viewer, with pinch and double tap (`handleDoubleTap` `:7289-7303`, `zoomRect(for:centeredAt:)` `:7325-7335`); a
+// swipe down closes it, a tap shows or hides the close button. Differences:
 // « Réessayer » after a failed load; « Fermer » stays reachable with VoiceOver (`ViewerChrome`).
 /// The full-screen image viewer: one zoomable image over black.
 struct ImageViewerView: View {
@@ -172,7 +173,7 @@ private struct ZoomableImage: UIViewRepresentable {
 
 /// The scroll view behind `ZoomableImage`: the image view is sized to the image's aspect ratio and centred with insets, so
 /// the letterbox bars neither zoom nor pan.
-private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     var onTap: () -> Void = {}
     var onDrag: (CGFloat) -> Void = { _ in }
     var onRelease: (_ translation: CGFloat, _ velocity: CGFloat) -> Void = { _, _ in }
@@ -200,7 +201,7 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestur
         imageView.isAccessibilityElement = true
         imageView.accessibilityLabel = "Image"
         addSubview(imageView)
-        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom(_:)))
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
         let singleTap = UITapGestureRecognizer(target: self, action: #selector(tapped))
@@ -286,10 +287,19 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestur
         if contentInset != insets { contentInset = insets }
     }
 
-    @objc private func toggleZoom(_ gesture: UITapGestureRecognizer) {
-        guard zoomScale == 1 else { return setZoomScale(1, animated: true) }
-        let point = gesture.location(in: imageView)
-        let size = CGSize(width: imageView.bounds.width / 3, height: imageView.bounds.height / 3)
-        zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), animated: true)
+    @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) {
+        toggleZoom(at: gesture.location(in: imageView))
+    }
+
+    /// Legacy's double tap: back to the fitted picture when zoomed at all, else 2.5x around `point` (in the image view).
+    func toggleZoom(at point: CGPoint, animated: Bool = true) {
+        if zoomScale > minimumZoomScale + 0.01 {
+            setZoomScale(minimumZoomScale, animated: animated)
+            return
+        }
+        let scale = min(maximumZoomScale, 2.5)
+        // The screen's size over the scale, not the picture's: legacy's rect.
+        let size = CGSize(width: bounds.width / scale, height: bounds.height / scale)
+        zoom(to: CGRect(origin: CGPoint(x: point.x - size.width / 2, y: point.y - size.height / 2), size: size), animated: animated)
     }
 }
