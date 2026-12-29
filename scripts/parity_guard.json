@@ -1504,6 +1504,19 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2084,
+      "reason": "the « Message supprimé » note on a deleted message and its style (legacy @ 87fe0d1c only dims it, LinkItem.m:41-43)",
+      "patterns": [
+        {
+          "regex": "deleted-note|Message supprimé</",
+          "files": [
+            "App/SwiftHFR/*.swift",
+            "App/SwiftHFR/*.css"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -45,5 +45,13 @@ struct ReaderDeletedMessageWebTests: ReaderWebTesting {
         let script = "return Array.from(document.querySelectorAll('article.message'), (a) => getComputedStyle(a).opacity).join(' ');"
         let opacities = (try? await evaluate(script, in: controller)) as? String
         #expect(opacities == "0.5 0.5 0.5 0.5 1 0.5 1")
+        // Opened with ▼, the blocklisted message stays at full strength, as legacy (▼ only changes its height).
+        let open = """
+            document.querySelector('[data-blocked=open]').click();
+            const blocked = document.querySelector('article.blocked');
+            return blocked.classList.contains('open') + ' ' + getComputedStyle(blocked).opacity;
+            """
+        let opened = (try? await evaluate(open, in: controller)) as? String
+        #expect(opened == "true 1")
     }
 }
