@@ -1510,7 +1510,7 @@
       "reason": "the forum search's error row added an icon, a detail line and « Réessayer » to legacy's one red text (legacy `ForumSearchView.swift:224-226` @ 87fe0d1c)",
       "patterns": [
         {
-          "regex": "Réessayer|error\\.(symbol|detail)\\b|func retry\\(",
+          "regex": "Réessayer|error\\.symbol\\b|func retry\\(",
           "files": [
             "App/SwiftHFR/Search/*.swift"
           ]

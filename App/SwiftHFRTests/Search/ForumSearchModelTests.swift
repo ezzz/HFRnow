@@ -1,5 +1,4 @@
 import Foundation
-import HFRClient
 import HFRModels
 import HFRNetwork
 import HFRStorage
@@ -214,18 +213,6 @@ struct ForumSearchModelTests {
         release.fire()
         await load.value
         #expect(search.errorMessage == nil)
-    }
-
-    /// Legacy's own sentence when no results page came (`ObjCForumSearchWorker.m:48-51` @ 87fe0d1c, #1553).
-    @Test func aMissingResultsPageSaysLegacysSentence() async {
-        let source = FakeSearchSource()
-        source.searchHandler = { _ throws(ListLoadError) in
-            throw LiveForumSearchSource.loadError(.noResultsPage)
-        }
-        let search = model(source)
-        search.text = "ssd"
-        await search.search()
-        #expect(search.errorMessage == "Aucune page de résultats n'a été trouvée.")
     }
 
     @Test func categoriesComeFromTheForumListAndKeepTheChoiceOrFallBackToDiscussions() {

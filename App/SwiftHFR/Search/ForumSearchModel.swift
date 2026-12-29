@@ -135,8 +135,8 @@ final class ForumSearchModel {
     /// `ForumSearchView.swift:80-83` @ 87fe0d1c).
     var errorMessage: String? { loader.isLoading ? nil : loader.error.map(Self.errorMessage(for:)) }
 
-    /// Legacy's sentence for a results page that never came (`ObjCForumSearchWorker.m:48-51` @ 87fe0d1c). Its other failures
-    /// showed the system's or a technical message: the failure's short title stands for them.
+    /// Legacy's sentence for a results page that never came (`ObjCForumSearchWorker.m:48-51` @ 87fe0d1c). A network failure
+    /// keeps the failure's short title where legacy showed the system's message (LOT-115, intentional differences).
     static func errorMessage(for error: ListLoadError) -> String {
         error == .unreadable ? "Aucune page de résultats n'a été trouvée." : error.title
     }
@@ -224,6 +224,8 @@ final class ForumSearchModel {
 
     private func load(path: String) async {
         selected = nil
+        // Any load that starts drops the last failure, so « Annuler » does not bring it back (`ForumSearchView.swift:80-94`).
+        loader.forgetError()
         let source = source
         let arrived = await loader.load { () async throws(ListLoadError) -> SearchContent in
             SearchContent(page: try await source.page(atPath: path))

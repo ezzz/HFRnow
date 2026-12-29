@@ -82,7 +82,7 @@ struct ForumSearchView: View {
             ThemedSection(verbatim: summary(content)) {
                 // Legacy's order: the red row, else the empty one, above the rows.
                 if let errorMessage {
-                    Text(errorMessage).foregroundStyle(.red)
+                    ListStateRowView(row: .error(errorMessage))
                 } else if let content, content.topics.isEmpty {
                     Text(content.notice ?? "Aucun résultat").foregroundStyle(.secondary)
                 }

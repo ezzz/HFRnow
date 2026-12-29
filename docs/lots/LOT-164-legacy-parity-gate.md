@@ -51,7 +51,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Accounts](#accounts) | 12 | 10 | 2 | 0 | 0 |
 | [Large and foldable screens](#large-and-foldable-screens) | 24 | 23 | 1 | 0 | 0 |
 | [Lists](#lists) | 41 | 40 | 1 | 0 | 0 |
-| [Forum search](#forum-search) | 13 | 13 | 0 | 0 | 0 |
+| [Forum search](#forum-search) | 13 | 12 | 1 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
 | [Reader](#reader) | 74 | 62 | 10 | 1 | 1 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
@@ -59,7 +59,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Composer](#composer) | 59 | 53 | 6 | 0 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 25 | 23 | 2 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 39 | 2 | 0 | 0 |
-| **Total** | **347** | **315** | **30** | **1** | **1** |
+| **Total** | **347** | **314** | **31** | **1** | **1** |
 
 ### Issues opened by this gate
 
@@ -291,7 +291,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-105 | Banned words (jailbreak, cydia…) silently replace the query | ObjCForumSearchWorker.m:150-156 | GAP-133 | ForumSearchModel.sentText | ported | Legacy's fixed text is searched instead, nothing said (#2037); the engine lower-cases it as every text. ForumSearchLegacyTests/aTextWithABannedWordIsReplacedWithoutAWord |
 | LP-106 | « Recherche en cours » banner with « Annuler » | ForumSearchView.swift:216-222, 254-259, 362-381, 61-65 | GAP-222 | ForumSearchStatusBanner | ported | Legacy's glass banner since #545, the row only while no result is on screen; ContentLoaderTests.swift: cancelStopsTheLoadAndDropsItsResult (model.cancel → loader.cancel); #487 |
 | LP-107 | Leaving the screen cancels the search | ForumSearchView.swift:160-162 | GAP-131 | ForumSearchView `.onDisappear` | ported | Leaving stops the search, a result opened over the list included, as legacy (#2037). ForumSearchLegacyTests/aCancelledSearchStopsAndKeepsTheRows, /aNewQueryStoppedKeepsThePreviousRows, /theScreenHasTheMagnifierAndStopsOnLeaving |
-| LP-108 | Results header « N résultats - p.X », « Aucun résultat », error row; light haptic on results | ForumSearchView.swift:37-44, 92, 224-249 | GAP-134 | ForumSearchView.summary, ForumSearchModel | ported | ForumSearchModelTests.swift: noResultKeepsHFRsSentence, aFailedSearchIsReportedUntilTheNextOne, aMissingResultsPageSaysLegacysSentence; ForumSearchLegacyTests/theErrorRowIsOneRedTextInTheResultsSection; LegacyHapticsTests.swift: resultsArrivingPlayOneLightImpactPerPage (#1553) |
+| LP-108 | Results header « N résultats - p.X », « Aucun résultat », error row; light haptic on results | ForumSearchView.swift:37-44, 92, 224-249 | GAP-134 | ForumSearchView.summary, ForumSearchModel | intentional difference | ForumSearchModelTests.swift: noResultKeepsHFRsSentence, aFailedSearchIsReportedUntilTheNextOne, aFailedPageKeepsTheRowsUnderTheErrorRow; ForumSearchErrorRowTests/aMissingResultsPageSaysLegacysSentence, /anHTTPErrorOfTheSearchSaysLegacysSentence, /aStoppedPageLoadDoesNotBringTheOldErrorBack; ForumSearchLegacyTests/theErrorRowIsOneRedTextInTheResultsSection; LegacyHapticsTests.swift: resultsArrivingPlayOneLightImpactPerPage (#1553). Difference, pending the operator's word: a network failure says the app's short title, not the system's message, and errors after the search's POST keep an error row (GAP-134, LOT-115) |
 | LP-109 | Result row: cleaned title, « Dernier message correspondant » snippet (3 lines), « author - date », « N pages » | ForumSearchView.swift:288-360 | GAP-131 | SearchResultRow, SearchResultLines | ported | SearchResultRowTests: aResultCarriesTheCaptionTheExcerptAndThePageCount, theFooterSaysWhoPostedLastAndWhen, aResultReadOrOpenedReadsAsVisited, openingAResultMarksItsRow (#1716); VoiceOver keeps « Non lu » |
 | LP-110 | Tap result opens topic at the matching message | Common.swift:2728-2733 (globalSearch) | GAP-130 | ForumSearchModel.target, ReaderSlot | ported | ForumSearchModelTests.swift: aResultOpensAtTheMatchingMessage |
 | LP-111 | Result context menu: « Dernière correspondance » then the five quick actions | Common.swift:3557-3564; ForumSearchView.swift:346-358 | GAP-028 | TopicRowMenu(context: .globalSearch) | ported | TopicRowMenuTests.swift: aSearchResultOffersTheSixEntriesInLegacyOrder, derniereCorrespondanceOpensTheMatchingMessageAtItsAnchor (#1311); nothing more, no super favourite: SearchResultMenuSourceTests (#2053) |

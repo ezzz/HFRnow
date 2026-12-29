@@ -292,14 +292,30 @@ final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
     }
 
     /// Legacy's double tap: back to the fitted picture when zoomed at all, else 2.5x around `point` (in the image view).
+    ///
+    /// The scale and the offset are set here rather than by `zoom(to:)`: legacy's scroll view had no inset, and this one
+    /// centres with `contentInset`, which may change the area that call fits a rect in.
     func toggleZoom(at point: CGPoint, animated: Bool = true) {
         if zoomScale > minimumZoomScale + 0.01 {
             setZoomScale(minimumZoomScale, animated: animated)
             return
         }
         let scale = min(maximumZoomScale, 2.5)
-        // The screen's size over the scale, not the picture's: legacy's rect.
-        let size = CGSize(width: bounds.width / scale, height: bounds.height / scale)
-        zoom(to: CGRect(origin: CGPoint(x: point.x - size.width / 2, y: point.y - size.height / 2), size: size), animated: animated)
+        let apply = {
+            self.zoomScale = scale
+            let content = self.imageView.frame.size
+            self.contentOffset = CGPoint(
+                x: Self.offset(centring: point.x * scale, in: self.bounds.width, content: content.width),
+                y: Self.offset(centring: point.y * scale, in: self.bounds.height, content: content.height)
+            )
+        }
+        if animated { UIView.animate(withDuration: 0.3, animations: apply) } else { apply() }
+    }
+
+    /// One axis of legacy's zoomed rect: `position` in the middle of the screen, without leaving the picture; a picture
+    /// smaller than the screen stays centred.
+    private static func offset(centring position: CGFloat, in screen: CGFloat, content: CGFloat) -> CGFloat {
+        guard content > screen else { return (content - screen) / 2 }
+        return min(max(position - screen / 2, 0), content - screen)
     }
 }
