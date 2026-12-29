@@ -27,9 +27,4 @@ extension SettingsStore {
             removeValue(forKey: setting.key)
         }
     }
-
-    /// Removes the stored value so the default applies again.
-    public func reset<Value>(_ setting: Setting<Value>) {
-        removeValue(forKey: setting.key)
-    }
 }

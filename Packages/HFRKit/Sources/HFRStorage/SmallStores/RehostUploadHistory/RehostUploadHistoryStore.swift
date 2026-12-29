@@ -57,12 +57,6 @@ public actor RehostUploadHistoryStore {
         }
     }
 
-    /// Reads the stored data again, for example after the user restored a file. Returns the failure if any.
-    @discardableResult
-    public func reload() -> SmallStoreError? {
-        state.reload()
-    }
-
     /// Sets the unreadable data aside (a `.corrupt` copy for files, never a deletion) and starts from an empty
     /// history. Only call it after the user agreed: this is the single way out of a failed load.
     public func discardUnreadableData() throws(SmallStoreError) {

@@ -35,7 +35,6 @@ import Testing
         #expect(await store.isBlocked("Ma\u{2060}rc\u{00A0}", account: "me"))
         #expect(try await store.allow(" Friend\t"))
         #expect(try await !store.allow("FRIEND"))
-        #expect(await store.isAllowed("friend\u{200D}", account: "you"))
         #expect(await store.blocklist(for: "me").map(\.pseudo) == ["Marc"])
         #expect(try await store.block("\u{FEFF} Ma\u{200B}x\n", account: "me"))
         #expect(await store.blocklist(for: "me").map(\.pseudo) == ["Marc", "Max"])
@@ -52,7 +51,7 @@ import Testing
         let store = PseudoListStore(persistence: persistence)
         #expect(await store.blocklist(for: "Ma\u{200B}rc").count == 2)
         #expect(await store.isBlocked("spammer", account: "Marc"))
-        #expect(await store.isAllowed("friend", account: "Marc"))
+        #expect(await store.allowlist().map(\.pseudo) == [" Friend"])
         #expect(try await store.unblock("SPAMMER", account: "Marc"))
         #expect(await !store.isBlocked("Spammer\u{FEFF}", account: "Marc"))
         #expect(persistence.document?.blocklists["marc"] == nil)
@@ -82,14 +81,11 @@ import Testing
         #expect(await store.blocklist(for: "bob").map(\.pseudo) == ["Other"])
     }
 
-    @Test func allowlistIsGlobalAndABlockedPseudoIsNeverAllowed() async throws {
+    @Test func allowlistIsGlobalAndSharedByEveryAccount() async throws {
         let (store, _) = makeStore()
         try await store.allow("Friend")
-        #expect(await store.isAllowed("friend", account: "alice"))
-        #expect(await store.isAllowed("FRIEND", account: "bob"))
-        try await store.block("Friend", account: "bob")
-        #expect(await !store.isAllowed("Friend", account: "bob"))
-        #expect(await store.isAllowed("Friend", account: "alice"))
+        #expect(await store.allowlist().map(\.pseudo) == ["Friend"])
+        #expect(try await !store.allow("FRIEND"))
         #expect(try await store.disallow("friend"))
         #expect(try await !store.disallow("friend"))
         #expect(await store.allowlist().isEmpty)
@@ -109,7 +105,7 @@ import Testing
         try await store.allow("Friend")
         let reopened = PseudoListStore(persistence: persistence)
         #expect(await reopened.isBlocked("spammer", account: "me"))
-        #expect(await reopened.isAllowed("friend", account: "me"))
+        #expect(await reopened.allowlist().map(\.pseudo) == ["Friend"])
     }
 
     @Test func concurrentWritesAreAllKept() async throws {

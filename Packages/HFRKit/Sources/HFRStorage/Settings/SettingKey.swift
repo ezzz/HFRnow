@@ -87,10 +87,6 @@ public enum SettingKey {
     public static let dayLoveColor = colorSetting("theme_day_color_love")
     /// `theme_night_color_love`.
     public static let nightLoveColor = colorSetting("theme_night_color_love")
-    /// `theme_day_color_superfavori`.
-    public static let daySuperFavoriteColor = colorSetting("theme_day_color_superfavori")
-    /// `theme_night_color_superfavori`.
-    public static let nightSuperFavoriteColor = colorSetting("theme_night_color_superfavori")
     /// `theme_night_brightness`: nil means the computed default.
     public static let nightBrightness = Setting.optionalDouble("theme_night_brightness")
 
@@ -107,13 +103,6 @@ public enum SettingKey {
     )
     /// `filter_posts_min_quotes`: a value <= 0 reads as 3 (`ParseMessagesOperation.m:341-343`).
     public static let quoteFilterMinimumCount = Setting.int("filter_posts_min_quotes", default: 3, isValid: { $0 > 0 })
-    /// `size_smileys`: `double` (default) or `default`; the legacy test is `isEqualToString:@"double"`.
-    public static let doubleSizeSmileys = Setting(
-        key: "size_smileys",
-        defaultValue: true,
-        decode: { SettingCoercion.string($0).map { $0 == "double" } },
-        encode: { .string($0 ? "double" : "default") }
-    )
     /// `display_sig`: `yes`/`no`; the legacy test is `isEqualToString:@"yes"`.
     public static let displaySignatures = Setting(
         key: "display_sig",
@@ -121,21 +110,11 @@ public enum SettingKey {
         decode: { SettingCoercion.string($0).map { $0 == "yes" } },
         encode: { .string($0 ? "yes" : "no") }
     )
-    /// `display_images`. Legacy forces `yes` at every launch with no UI (`Classes/HFRplusAppDelegate.m:118-119` @ 87fe0d1c); the
-    /// reader always loads images and does not read this key (#1898).
-    public static let displayImages = Setting.stringEnum("display_images", default: ImageDisplayMode.always)
 
     // MARK: Private messages storage
 
     /// `mpstorage_active`: the app's one MPStorage switch, off by default (`MPStorageSwitch`, #2035).
     public static let mpStorageActive = Setting.bool("mpstorage_active", default: false)
-    /// `mpstorage_last_rw`: time of the last synchronisation; legacy `-` reads as nil. Legacy never persisted it (E §7.1).
-    public static let mpStorageLastSync = Setting<Date?>(
-        key: "mpstorage_last_rw",
-        defaultValue: nil,
-        decode: { SettingCoercion.string($0).flatMap(LastSyncDate.date(from:)) },
-        encode: { $0.map { .string(LastSyncDate.string(from: $0)) } }
-    )
 
     // MARK: Alertes Qualitay
 
@@ -183,16 +162,16 @@ public enum SettingKey {
         tabBarMinimizesOnScroll, textSizeScale, haptics, landscapeMode, appIconName,
         privateMessageBadge, startupScreen, replyButtonBehavior,
         opensLinksInDefaultBrowser, topicPageSwipe, splitColumnVisibility,
-        autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
-        nightSuperFavoriteColor, nightBrightness, hideBlocklistedPosts, quoteFilterExceptions,
-        quoteFilterMinimumCount, doubleSizeSmileys, displaySignatures, displayImages, mpStorageActive,
-        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension
+        autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor,
+        nightBrightness, hideBlocklistedPosts, quoteFilterExceptions,
+        quoteFilterMinimumCount, displaySignatures, mpStorageActive,
+        aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.
     public static let allKeys: [String] = all.map(\.key)
 
-    /// The 6 theme colours, stored as legacy stored them.
+    /// The 4 theme colours, stored as legacy stored them.
     private static func colorSetting(_ key: String) -> Setting<ThemeColor?> {
         Setting(
             key: key,

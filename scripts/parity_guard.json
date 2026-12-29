@@ -1517,6 +1517,28 @@
           ]
         }
       ]
+    },
+    {
+      "issue": 2082,
+      "reason": "code nothing called: the engine-link listing, the temporary-file and Linux credential stores, the empty private-message source, the reader's undrawn monogram and unread stylesheet variables, settings keys no screen read, and accessors only tests called (now in the test targets)",
+      "paths": [
+        "App/SwiftHFR/EngineInfo.swift",
+        "App/SwiftHFR/Messages/Monogram.swift",
+        "Packages/HFRKit/Sources/HFRStorage/HFRStorage.swift",
+        "Packages/HFRKit/Sources/HFRStorage/Caches/TemporaryFileCache.swift",
+        "Packages/HFRKit/Sources/HFRStorage/Accounts/FileCredentialStore.swift",
+        "Packages/HFRKit/Sources/HFRStorage/Settings/LastSyncDate.swift",
+        "Packages/HFRKit/Sources/HFRModels/Settings/ImageDisplayMode.swift"
+      ],
+      "patterns": [
+        {
+          "regex": "\\b(EngineInfo|Monogram|UnavailablePrivateMessages|TemporaryFileCache|FileCredentialStore|LastSyncDate|ImageDisplayMode|displayImages|optionalString|purgeExpired|discardPendingSuperFavorites|hasCollapsibleSections|warningText|doubleSizeSmileys|mpStorageLastSync|daySuperFavoriteColor|nightSuperFavoriteColor)\\b|--quote-background|--app-dark-quote-background|--message-content-right-width|--mono-(light|dark)",
+          "files": [
+            "App/SwiftHFR/*",
+            "Packages/HFRKit/Sources/*"
+          ]
+        }
+      ]
     }
   ]
 }

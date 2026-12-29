@@ -56,17 +56,6 @@ import Testing
         #expect(await store.contains(Self.cuisine, account: "user1"))
     }
 
-    @Test func reloadRecoversOnceTheDataIsReadable() async throws {
-        let persistence = FailingSmallStorePersistence<SuperFavoritesDocument>()
-        persistence.failsToLoad = true
-        let store = SuperFavoritesStore(persistence: persistence)
-        #expect(await store.loadFailure() != nil)
-        persistence.failsToLoad = false
-        persistence.saved = SuperFavoritesDocument(accounts: ["user1": [SuperFavorite(topic: Self.cuisine, addedAt: .now)]])
-        #expect(await store.reload() == nil)
-        #expect(await store.contains(Self.cuisine, account: "user1"))
-    }
-
     @Test func aNewerVersionIsNeverOverwritten() async throws {
         let newer = SmileySearchHistoryDocument(version: SmileySearchHistoryDocument.currentVersion + 1)
         let persistence = FailingSmallStorePersistence(newer)

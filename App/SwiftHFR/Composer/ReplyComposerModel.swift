@@ -84,7 +84,7 @@ final class ReplyComposerModel: Identifiable {
     private(set) var hasRestored = false
     /// A close was asked and is writing the draft; typing would schedule a save that outlives the choice.
     private(set) var isClosing = false
-    private var autosave: Task<Void, Never>?
+    private(set) var autosave: Task<Void, Never>?
 
     /// A composer for `target`; nothing is read before `start()`. `autosaveDelay` debounces draft writes (LOT-063: every
     /// save rewrites the file).
@@ -299,14 +299,6 @@ final class ReplyComposerModel: Identifiable {
         guard canEdit else { return }
         _ = await persist()
     }
-
-    /// Waits for the scheduled autosave (tests).
-    func waitForAutosave() async {
-        await autosave?.value
-    }
-
-    /// The scheduled autosave (tests): kept before a call that should settle it, then awaited (#1194).
-    var pendingAutosave: Task<Void, Never>? { autosave }
 
     // MARK: - Draft writes
 

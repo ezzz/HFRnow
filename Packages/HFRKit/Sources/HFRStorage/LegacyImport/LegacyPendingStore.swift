@@ -90,11 +90,6 @@ public actor LegacyPendingStore {
         state.document()?.replyDrafts[AccountKey.make(account)] ?? []
     }
 
-    /// The reason writes are refused, or nil when the store is usable (loading it if needed).
-    public func loadFailure() -> SmallStoreError? {
-        state.failure()
-    }
-
     // MARK: Import side
 
     /// Sets topic numbers aside for `account` (numbers ≤ 0 and numbers already pending are skipped). Returns how many
@@ -170,14 +165,6 @@ public actor LegacyPendingStore {
             return true
         }
         return added
-    }
-
-    /// Forgets every pending super-favourite of `account`: the user emptied the super-favourites (decision D2).
-    public func discardPendingSuperFavorites(account: String) throws(SmallStoreError) {
-        let key = try AccountKey.forWriting(account)
-        _ = try state.mutate { document in
-            document.superFavorites.removeValue(forKey: key) != nil
-        }
     }
 
     /// When a topic opens: turns the pending draft of its number into the ordinary reply draft of `context`, unless

@@ -26,7 +26,7 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
     }
 
     /// [body text size / root, indent of the body text minus the pseudo's left edge, quote border width, quote fill alpha,
-    ///  gap between two paragraphs, padding under the body text, silhouette is drawn (1) and initials hidden (1)].
+    ///  gap between two paragraphs, padding under the body text, the silhouette is drawn (1) with no text in it].
     private let probe = """
         const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
         const content = document.querySelector('.content'), cs = getComputedStyle(content);
@@ -37,7 +37,8 @@ struct ReaderLegacyStyleWebTests: ReaderWebTesting {
         const paragraphs = document.querySelectorAll('.content > p');
         const gap = paragraphs[1].getBoundingClientRect().top - paragraphs[0].getBoundingClientRect().bottom;
         const avatar = getComputedStyle(document.querySelector('.avatar-default'));
-        const silhouette = avatar.backgroundImage.includes('radial-gradient') && avatar.color === 'rgba(0, 0, 0, 0)';
+        const silhouette = avatar.backgroundImage.includes('radial-gradient')
+            && document.querySelector('.avatar-default').textContent === '';
         return JSON.stringify([parseFloat(cs.fontSize) / root, textLeft - author, parseFloat(quote.borderLeftWidth), alpha, gap,
                                parseFloat(cs.paddingBottom), silhouette ? 1 : 0]);
         """

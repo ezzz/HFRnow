@@ -160,32 +160,21 @@ struct TopicHTMLBuilderTests {
         #expect(!html.contains("<iframe"))
     }
 
-    // MARK: Avatar and monogram (issue #595)
+    // MARK: Avatar (issue #595)
 
-    @Test func aMemberWithoutAvatarGetsAMonogramNotAnImage() {
+    @Test func aMemberWithoutAvatarGetsTheSilhouetteNotAnImage() {
         var mute = message()
         mute.author = "Jean-Claude"
         let html = TopicHTMLBuilder.document(for: page([mute]), token: 1)
         #expect(html.contains("class=\"avatar avatar-default\""))
-        #expect(html.contains(">JC</span>"))
+        #expect(html.contains("class=\"avatar avatar-default\" aria-hidden=\"true\"></span>"))
         #expect(!html.contains("<img class=\"avatar\""))
         #expect(!html.contains("has-image"))
         // Local markup only: no URL, no script, so the CSP has nothing to allow.
         #expect(!html.contains("<script"))
     }
 
-    @Test func theMonogramColoursAreTheMPListsAndStable() {
-        var mute = message()
-        mute.author = "auteur"
-        let mark = Monogram(pseudo: "auteur")
-        let expected = "--mono-light:\(Monogram.hex(mark.background(dark: false)));--mono-dark:\(Monogram.hex(mark.background(dark: true)))"
-        let first = TopicHTMLBuilder.document(for: page([mute]), token: 1)
-        #expect(first.contains(expected))
-        #expect(first.contains("style=\"--mono-light:#"))
-        #expect(first == TopicHTMLBuilder.document(for: page([mute]), token: 1))
-    }
-
-    @Test func thePseudoIsEscapedInTheAvatarLabelAndTheMonogram() {
+    @Test func thePseudoIsEscapedInTheAvatarAndTheAuthorButton() {
         var odd = message()
         odd.author = "a\"><img src=x>"
         let html = TopicHTMLBuilder.avatar(of: odd, opensMenu: true)

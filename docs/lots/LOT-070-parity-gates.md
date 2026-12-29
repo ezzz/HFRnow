@@ -90,7 +90,7 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 | LOT-062 MPStorage merge | S | synthetic documents; `LOT-004/R60a` via LOT-038 | `MPStorageCodecTests`, `MPStorageMergeTests`, `MPStorageMutationTests` |
 | LOT-063 drafts | S | gate B | `DraftStoreTests`, `DraftStoreFileTests` |
 | LOT-064 small stores | S | gate B | `SuperFavoritesStoreTests`, `AppSmileyFavoritesStoreTests`, `RehostUploadHistoryStoreTests`, `SmileySearchHistoryStoreTests` |
-| LOT-066 caches | S | gate B | `AvatarCacheTests`, `CacheEvictorTests`, `TemporaryFileCacheTests` |
+| LOT-066 caches | S | gate B | `AvatarCacheTests`, `CacheEvictorTests` |
 | LOT-067 legacy import | S | `tooling/legacy-oracle/samples/legacy-stores/` (legacy-written) | `LegacyImporterTests`, `LegacyFormatsTests`, `LegacyListsDraftsSamplesTests` |
 | LOT-068 offline reading | S | — (no offline save in the `HFRswift` UI, gate B) | `OfflineTopicStoreTests`, `OfflinePageFormatTests` (removed with the store, #1948) |
 | LOT-072 pseudo normaliser | S | — | `PseudoNormalizerTests` |
@@ -149,7 +149,7 @@ The M1 engine lots (LOT-010 to LOT-045, LOT-048) are in M1, not in this table; t
 | B17 | `reply_drafts_by_topic_v1` (archived replies) | `HFRswift/Swift/AnswerView.swift:139` | LOT-101 archived replies start empty | **not imported** (operator decision D1, 2026-11-09, #92; GAP row of LOT-067) | — (no SwiftHFR code reads the key) |
 | B18 | `brouillon` | `Classes/AddMessageViewController.m:69` (legacy `SuperHFRplus` target only) | `DraftContext.legacyGlobal` | imported (step 8) | `LegacyImporterTests`, `LegacyListsDraftsSamplesTests` |
 | B19 | `mpstorage_active` | `Classes/BlackList.m:39`, `Classes/MPStorage.m:83` | read once into the import report; LOT-130 makes it each account's record (ADR 0013 §7) | read (step 9) | `LegacyImporterTests` |
-| B20 | `mpstorage_last_rw` | `Classes/MPStorage.m:975-976`: written with `registerDefaults:`, so never persisted (E §7) | `SettingKey.mpStorageLastSync`, same name, persisted now | nothing to keep: absent from the legacy plist | `SettingKeyTests.keysAreUniqueAndKeepTheirLegacyNames` |
+| B20 | `mpstorage_last_rw` | `Classes/MPStorage.m:975-976`: written with `registerDefaults:`, so never persisted (E §7) | no key: the date is kept per account (LOT-130), the setting key went with #2082 | nothing to keep: absent from the legacy plist | `SettingKeyTests.keysAreUniqueAndKeepTheirLegacyNames` |
 | B21 | `dicMPStorage_postid` (storage thread id per pseudo) | `Classes/MPStorage.m:84-85` | LOT-052 `MPStorageCopy.postID` | not kept: a cache, found again by the MP list walk (LOT-052) | `MPStorageCopyStoreTests`, `MPStorageListWalkTests` |
 | B22 | `nb_mp`, `nb_mp_failure` | `Classes/HFRplusAppDelegate.m:221-222, 251-255` | LOT-091 `NotificationLedger` per account; the badge is read again from the home page (LOT-047) | not kept: counters, rebuilt by the next poll | `NotificationLedgerTests` |
 | B23 | `nb_aq`, `last_check_aq` | `HFRswift/Swift/AQPlusView.swift:30, 42` | the AQ feed's "new since" (LOT-055 engine; storage in the app, LOT-133, open, M4) | not kept: the count is recomputed from the feed | `AQClientTests` (count) |

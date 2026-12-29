@@ -21,11 +21,6 @@ public actor FavoritesLayoutStore {
         Self.normalized(state.document()?.collapsedSections ?? [])
     }
 
-    /// Whether `section` is collapsed. The identifier is compared trimmed.
-    public func isCollapsed(_ section: String) -> Bool {
-        collapsedSections().contains(Self.trimmed(section))
-    }
-
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
     public func loadFailure() -> SmallStoreError? {
         state.failure()
@@ -42,12 +37,6 @@ public actor FavoritesLayoutStore {
             document.collapsedSections = sections.sorted()
             return changed
         }
-    }
-
-    /// Reads the stored data again, for example after the user restored a file. Returns the failure if any.
-    @discardableResult
-    public func reload() -> SmallStoreError? {
-        state.reload()
     }
 
     /// Sets the unreadable data aside (a `.corrupt` copy for files, never a deletion) and starts with every section

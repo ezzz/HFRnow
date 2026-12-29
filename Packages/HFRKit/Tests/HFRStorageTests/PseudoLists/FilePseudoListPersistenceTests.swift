@@ -30,7 +30,7 @@ import Testing
         try await store.allow("Friend")
         let reopened = PseudoListStore(persistence: FilePseudoListPersistence(fileURL: file))
         #expect(await reopened.blocklist(for: "me").map(\.pseudo) == ["Spammer", "Other"])
-        #expect(await reopened.isAllowed("friend", account: "me"))
+        #expect(await reopened.allowlist().map(\.pseudo) == ["Friend"])
         #expect(try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path()) == ["lists.json"])
     }
 

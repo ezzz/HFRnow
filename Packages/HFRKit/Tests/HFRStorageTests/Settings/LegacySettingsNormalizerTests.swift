@@ -89,12 +89,6 @@ import Testing
         for key in SettingKey.allKeys { #expect(store.rawValue(forKey: key) == nil) }
     }
 
-    @Test func doesNotForceDisplayImagesLikeLegacy() {
-        let store = InMemorySettingsStore(["display_images": .string("no")])
-        LegacySettingsNormalizer.run(on: store)
-        #expect(store.value(for: SettingKey.displayImages) == .never)
-    }
-
     /// #1898: the retired #859 key is no longer migrated: nothing reads it, the clean-up leaves it in place and reports no change.
     @Test func theRetiredMPStorageSwitchesKeyIsIgnored() {
         let store = InMemorySettingsStore(["experimental.mpStorageSwitches": .bool(true)])

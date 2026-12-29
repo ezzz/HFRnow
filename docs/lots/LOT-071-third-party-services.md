@@ -147,7 +147,7 @@ What C means, for LOT-083 (which applies it):
    `URL.host()` returns such text unchanged and the system resolver (`inet_aton`) reads it as an address; names without a dot (this is
    what catches a single-number host such as `3232235777`) and `.local` names; and `*.hardware.fr` URLs that are not an image path (the
    `forum-images.hardware.fr` smiley and avatar paths are images). Legacy's picture of a failed image shows in its place (#2030). The block happens before any request, in the reader, not in the parser.
-2. **Third-party images** (*amended by #902 and #1898: they always load*) load on tap, unless the image-loading setting (`display_images`, `ImageDisplayMode`) allows
+2. **Third-party images** (*amended by #902 and #1898: they always load*) load on tap, unless the image-loading setting (`display_images`) allows
    automatic loading (`always`, or `wifiOnly` on Wi-Fi). Legacy's "never" mode becomes the tap-to-load placeholder. The setting
    defaults to `always`, legacy's forced value, and no screen changes it.
 3. **HFR images** (smileys, avatars, `forum-images.hardware.fr` paths) are first-party and load normally.

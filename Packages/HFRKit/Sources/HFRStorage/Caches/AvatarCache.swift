@@ -53,15 +53,6 @@ public struct AvatarCache: Sendable {
         return url
     }
 
-    /// Removes the avatar of a pseudo (for example when the user asks to reload it). Returns false when there was none.
-    @discardableResult
-    public func remove(forPseudo pseudo: String) throws -> Bool {
-        let url = try fileURL(forPseudo: pseudo)
-        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return false }
-        try FileManager.default.removeItem(at: url)
-        return true
-    }
-
     /// The file name for a pseudo: lower-cased, zero-width spaces removed, then hex of the UTF-8 bytes. The encoding is
     /// reversible, so two pseudos never share a file (a hash would let someone pick a colliding pseudo).
     static func fileName(forPseudo pseudo: String) throws -> String {

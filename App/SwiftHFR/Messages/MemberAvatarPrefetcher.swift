@@ -117,7 +117,7 @@ actor MemberAvatarPrefetcher {
     /// The time before a failed lookup of the live prefetcher may run again.
     static let liveRetryDelay = Duration.seconds(60)
 
-    private let lookup: any MemberAvatarLookup
+    let lookup: any MemberAvatarLookup
     private let offer: @Sendable (_ pseudo: String, _ url: URL) async -> Void
     private let hasAvatar: @Sendable (_ pseudo: String) -> Bool
     private let spacing: Duration
@@ -223,9 +223,6 @@ actor MemberAvatarPrefetcher {
             return hasAvatar(name) ? .answered : .failed
         }
     }
-
-    /// The lookup's login now (tests check the app wires the environment's session).
-    func currentLoginState() async -> ProfileLoginState { await lookup.loginState() }
 
     /// Whether `key` may be looked up now: not suspended, never answered for, and past its retry time after a failure.
     private func isDue(_ key: String) -> Bool {

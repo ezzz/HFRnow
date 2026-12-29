@@ -31,8 +31,3 @@ struct LivePrivateMessageSource: PrivateMessageSource {
         }
     }
 }
-
-/// A source with no forum behind it (previews and tests that never list messages).
-struct UnavailablePrivateMessages: PrivateMessageSource {
-    func privateMessages(page: Int) async throws(ListLoadError) -> PrivateMessageListPage { throw .other }
-}

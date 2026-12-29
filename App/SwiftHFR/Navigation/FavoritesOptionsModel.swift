@@ -143,11 +143,6 @@ final class FavoritesOptionsModel {
         FavoritesPresentation.groups(of: page, options: layout, collapsed: collapsedSections)
     }
 
-    /// Whether any section of `page` can be folded.
-    func hasCollapsibleSections(in page: FavoritesPage) -> Bool {
-        layout.groupedByCategory && !foldableSections(of: page).isEmpty
-    }
-
     /// Whether "Tout replier" has something to fold: grouped, and a foldable section is not folded yet (legacy `isSubset(of:)`).
     func canCollapseMore(in page: FavoritesPage) -> Bool {
         layout.groupedByCategory && !foldableSections(of: page)

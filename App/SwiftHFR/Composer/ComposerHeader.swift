@@ -28,11 +28,6 @@ struct ComposerHeader: View {
         ComposerToolSize(metrics: metrics.capped(at: maxScaleFactor))
     }
 
-    /// What the bar's sides and the gaps between its buttons take: legacy's bar's 16 pt insets and 8 pt spacing.
-    static func reservedWidth(buttons: Int) -> CGFloat {
-        32 + 8 * CGFloat(max(0, buttons - 1))
-    }
-
     /// Around the bar: legacy's insets.
     static let insets = EdgeInsets(top: 14, leading: 16, bottom: 6, trailing: 16)
 

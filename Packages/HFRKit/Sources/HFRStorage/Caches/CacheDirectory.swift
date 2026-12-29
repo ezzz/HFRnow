@@ -59,12 +59,6 @@ public struct CacheDirectory: Sendable {
         return reports
     }
 
-    /// Size in bytes of an area; 0 for an unsafe one.
-    public func size(of area: CacheArea) -> Int {
-        guard let url = try? safeURL(for: area) else { return 0 }
-        return CacheEvictor.totalBytes(in: url)
-    }
-
     /// Empties an area (the "clear caches" action), keeping its folder and removing every file whatever its date or size.
     @discardableResult
     public func clear(_ area: CacheArea) -> CacheEvictionReport {

@@ -46,8 +46,8 @@ struct LegacyPendingStoreTests {
         #expect(await superFavorites.favorites(for: "user2").isEmpty)
     }
 
-    @Test("a pending super-favourite expires after 90 days and is forgotten when the user empties super-favourites")
-    func superFavoritesExpiryAndDiscard() async throws {
+    @Test("a pending super-favourite expires after 90 days")
+    func superFavoritesExpiry() async throws {
         let stores = stores()
         let pending = stores.pending, superFavorites = stores.superFavorites
         try await pending.addSuperFavorites([1, 2], account: "user1", at: start)
@@ -59,8 +59,6 @@ struct LegacyPendingStoreTests {
         let onTime = start.addingTimeInterval(90 * day)
         #expect(try await pending.resolveSuperFavorites(listed: [], account: "user1", into: superFavorites, now: onTime) == 0)
         #expect(await pending.pendingSuperFavorites(for: "user1") == [3])
-        try await pending.discardPendingSuperFavorites(account: "user1")
-        #expect(await pending.pendingSuperFavorites(for: "user1").isEmpty)
     }
 
     @Test("a failing super-favourites store keeps the numbers pending")

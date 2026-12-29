@@ -138,7 +138,7 @@ private struct Fixture {
         #expect(await store.draft(for: .newTopic(forum: .forum(13)), account: "me")?.text == "b")
     }
 
-    @Test func expiredDraftsAreInvisibleThenPurged() async throws {
+    @Test func expiredDraftsAreInvisible() async throws {
         let fixture = makeStore(timeToLive: 10 * 86_400)
         let (store, persistence, clock) = (fixture.store, fixture.persistence, fixture.clock)
         try await store.save("old", for: .legacyGlobal, account: "me")
@@ -148,9 +148,6 @@ private struct Fixture {
         #expect(await store.draft(for: .legacyGlobal, account: "me") == nil)
         #expect(await store.draft(for: .newTopic(forum: .forum(13)), account: "me")?.text == "newer")
         #expect(persistence.document?.drafts.count == 2)
-        #expect(try await store.purgeExpired() == 1)
-        #expect(persistence.document?.drafts.map(\.text) == ["newer"])
-        #expect(try await store.purgeExpired() == 0)
     }
 
     @Test func draftExactlyAtTheTimeToLiveIsStillLive() async throws {

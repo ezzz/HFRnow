@@ -59,15 +59,13 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The reader's dark surfaces at brightness 100 %, legacy's grey (#1210): the page is
-    /// `rgba(46, 47, 51)` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c) and the quote surface another legacy dark surface,
-    /// `rgba(38, 40, 47)` (`#actualiserbtn` `:330`, `#toolbarpage` `:602`); the placeholder (secondary text keeps 4.5:1 on it) and the
-    /// quiet separator are lifted to stay apart from that grey. These feed `reader.css`'s tokens: its message rule is legacy's
-    /// `--color-text2` (#1832, one sheet since #1902), so there is no second separator spec here. `--app-dark-quote-background`
-    /// is still sent but not read by the reader (a border-only quote, #819: legacy `style-liste.css:329-334`); it is kept for the
-    /// settings tests.
+    /// `rgba(46, 47, 51)` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c); the placeholder (secondary text keeps 4.5:1 on it) and
+    /// the quiet separator are lifted to stay apart from that grey. These feed `reader.css`'s tokens: its message rule is legacy's
+    /// `--color-text2` (#1832, one sheet since #1902), so there is no second separator spec here. A quote has a border and no
+    /// surface of its own (#819: legacy `style-liste.css:329-334`).
     static var readerDarkSurfaces: [(variable: String, color: ThemeColor)] {
-        let palette = [0x2E2F33, 0x26282F, 0x35363B, 0x4A4B50]
-        let names = ["--app-dark-background", "--app-dark-quote-background", "--app-dark-placeholder", "--app-dark-separator"]
+        let palette = [0x2E2F33, 0x35363B, 0x4A4B50]
+        let names = ["--app-dark-background", "--app-dark-placeholder", "--app-dark-separator"]
         return zip(names, palette).map { ($0, ThemeColor(hex: $1)) }
     }
 
@@ -112,13 +110,9 @@ struct ThemeAppearance: Equatable, Sendable {
         return UIColor { $0.userInterfaceStyle == .dark ? dark : UIColor.systemBackground.resolvedColor(with: $0) }
     }
 
-    /// The dark theme's text and secondary text (`reader.css` dark palette), which the contrast checks use.
-    static let darkText = ThemeColor(hex: 0xF2F2F7)
-    static let darkSecondaryText = ThemeColor(hex: 0xA1A1A6)
-
     /// A reader surface at `darkBrightness`. Nothing lifts the page background above its own value: legacy's grey (#2E2F33, #1210)
-    /// has no headroom (secondary text is 5.2:1 on it, 3.6:1 at 150 %). The quote surface and placeholder, which carry secondary text,
-    /// are capped the same way (every surface but the separator). The slider still darkens them, and still scales the separator.
+    /// has no headroom (secondary text is 5.2:1 on it, 3.6:1 at 150 %). The placeholder, which carries secondary text,
+    /// is capped the same way (every surface but the separator). The slider still darkens them, and still scales the separator.
     private func readerSurface(_ variable: String, _ color: ThemeColor) -> ThemeColor {
         guard variable != "--app-dark-separator", darkBrightness > 1 else { return adjustedDark(color) }
         var capped = self
@@ -195,16 +189,6 @@ extension ThemeColor {
     var cssRGB: String {
         let channels = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
         return "rgb(\(channels[0]), \(channels[1]), \(channels[2]))"
-    }
-
-    /// WCAG 2 contrast ratio against `other`, 1...21.
-    func contrast(with other: ThemeColor) -> Double {
-        func luminance(_ color: ThemeColor) -> Double {
-            func linear(_ value: Double) -> Double { value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
-            return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
-        }
-        let (lighter, darker) = (max(luminance(self), luminance(other)), min(luminance(self), luminance(other)))
-        return (lighter + 0.05) / (darker + 0.05)
     }
 
     /// The UIKit colour (sRGB).
