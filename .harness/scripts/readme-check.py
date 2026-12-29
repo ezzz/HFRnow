@@ -3,6 +3,11 @@
 
 Verifies the points below; each one can be switched off in `.harness/config.json` › `readme` (`false` cuts them all):
 - badges        header (before the first `## `) with at least one technology badge;
+- header        the header's shape (README-STANDARD §1-2), one rule per key of an object (`true` or `false` for all):
+                `title` a centred `<h1>`; `banner` the banner (`docs/assets/header.*` or `banner.*`) not after the
+                title; `licence` a link to the licence file or a licence badge; `row` every badge inside a centred
+                block (`<p align="center">`, a centred table); `links` every badge inside a link to its evidence;
+                `max` at most 8 badges per row;
 - image         at least one image besides badges; every image has an alternative text; every local image exists;
 - architecture  an architecture diagram: a `.svg` image whose `.excalidraw` source is versioned next to it
                 (`"architecture": "any"` accepts any image or a Mermaid block);
@@ -20,8 +25,9 @@ import pathlib
 import re
 import sys
 
-DEFAULTS = {"badges": True, "image": True, "architecture": "excalidraw", "progress": True, "quickstart": True,
+DEFAULTS = {"badges": True, "header": True, "image": True, "architecture": "excalidraw", "progress": True, "quickstart": True,
             "contributing": True}
+ARCHITECTURE_VALUES = ("excalidraw", "any", False, True)   # True: the default, Excalidraw; compared with their type
 BADGE_HOSTS = ("img.shields.io", "badgen.net", "badge.fury.io", "/badge.svg", "/badges/")
 IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 HTML_IMAGE = re.compile(r"<img\b[^>]*>", re.I)
@@ -46,12 +52,27 @@ def settings(root):
     unknown = sorted(set(custom) - set(DEFAULTS))
     if unknown:
         raise ValueError(f".harness/config.json: unknown `readme` key(s) {unknown} (known: {sorted(DEFAULTS)})")
-    return dict(DEFAULTS, **custom)
+    conf = dict(DEFAULTS, **custom)
+    if not any(type(conf["architecture"]) is type(v) and conf["architecture"] == v for v in ARCHITECTURE_VALUES):
+        raise ValueError(f".harness/config.json: unknown `readme.architecture` value {conf['architecture']!r} "
+                         f"(known: \"excalidraw\" or true, \"any\", false)")
+    header_rules(conf["header"])
+    return conf
+
+
+# One left-to-right pass: whichever starts first wins, so a `<!--` inside inline code opens no comment and a
+# backtick inside a comment (or an escaped one) opens no code span.
+HIDDEN = re.compile(r"```.*?```|<!--.*?-->|\\`|`[^`\n]*`", re.S)
+
+
+def visible(text):
+    """The text a reader sees: fenced code, HTML comments and inline code removed (an escaped backtick kept out)."""
+    return HIDDEN.sub("", text)
 
 
 def images(text):
-    """(alt, target) of every image, Markdown or HTML, outside code blocks."""
-    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    """(alt, target) of every image, Markdown or HTML, outside code blocks and HTML comments."""
+    text = visible(text)
     found = [(alt.strip(), target) for alt, target in IMAGE.findall(text)]
     for tag in HTML_IMAGE.findall(text):
         src = re.search(r"""\bsrc\s*=\s*["']([^"']+)["']""", tag, re.I)
@@ -82,6 +103,77 @@ def progress_block(text):
     return text[start + len(BEGIN):end] if 0 <= start < end else None
 
 
+CENTRE = r"""\balign\s*=\s*["']?center["']?"""
+CENTRED_BLOCK = re.compile(rf"<(p|div|table|td|th)\b[^>]*{CENTRE}[^>]*>(.*?)</\1>", re.I | re.S)
+H1 = re.compile(r"<h1\b[^>]*>.*?</h1>", re.I | re.S)
+ANCHOR = re.compile(r"<a\b[^>]*\bhref\s*=[^>]*>(.*?)</a>", re.I | re.S)
+MARKDOWN_LINKED_IMAGE = re.compile(r"\[\s*(!\[[^\]]*\]\([^)]*\))\s*\]\([^)\s]+[^)]*\)")
+BANNER_ASSET = re.compile(r"(^|/)docs/assets/(header|banner)\.\w+$")
+LICENCE_LINK = re.compile(r"""(?:href\s*=\s*["']?|\]\()[^"'\s)>]*?\b(?:LICEN[CS]E|COPYING)(?:[-.][\w.-]+)?["'\s)>]""", re.I)
+LICENCE_BADGE = re.compile(r"badge/licen[cs]e|/github/license/", re.I)
+HEADER_RULES = ("title", "banner", "licence", "row", "links", "max")
+MAX_BADGES = 8
+
+
+def header_rules(value):
+    """The header rules switched on: true = all, false = none, an object switches rules off one by one."""
+    if value is True or value is False:
+        return {rule: value for rule in HEADER_RULES}
+    if not isinstance(value, dict):
+        raise ValueError(".harness/config.json: `readme.header` must be true, false or an object")
+    unknown = sorted(set(value) - set(HEADER_RULES))
+    if unknown or any(not isinstance(v, bool) for v in value.values()):
+        raise ValueError(f".harness/config.json: `readme.header` takes booleans for {list(HEADER_RULES)}"
+                         + (f", not {unknown}" if unknown else ""))
+    return {rule: value.get(rule, True) for rule in HEADER_RULES}
+
+
+def spans(pattern, text):
+    return [(m.start(), m.end()) for m in pattern.finditer(text)]
+
+
+def inside(pos, ranges):
+    return any(a <= pos < b for a, b in ranges)
+
+
+def header_gaps(name, header, rules):
+    """Gaps in the shape of the header (README-STANDARD §1-2); `header` is the visible text before the first `##`."""
+    gaps = []
+    centred = spans(CENTRED_BLOCK, header)
+    h1 = H1.search(header)
+    title = h1 or re.search(r"^#\s+\S.*$", header, re.M)
+    if rules["title"]:
+        tag = re.match(r"<h1\b[^>]*>", h1.group(0), re.I).group(0) if h1 else ""
+        if not h1 or not (re.search(CENTRE, tag, re.I) or inside(h1.start(), centred)):
+            gaps.append(f"{name}: header title is not a centred <h1> (<h1 align=\"center\">)")
+    if rules["banner"] and title:
+        late = [t for _, t in images(header[title.end():]) if BANNER_ASSET.search(t.split("?")[0])]
+        if late:
+            gaps.append(f"{name}: header banner after the title ({late[0]}): the banner comes first")
+    if rules["licence"] and not (LICENCE_LINK.search(header)
+                                 or any(LICENCE_BADGE.search(t) for _, t in images(header))):
+        gaps.append(f"{name}: header without a licence line (a link to the licence file, or a licence badge)")
+    badges = [(m.start(), m.group(0)) for m in re.finditer(rf"{IMAGE.pattern}|{HTML_IMAGE.pattern}", header, re.I)
+              if any(is_badge(t) for _, t in images(m.group(0)))]
+    if rules["row"]:
+        loose = [b for pos, b in badges if not inside(pos, centred)]
+        if loose:
+            gaps.append(f"{name}: header has {len(loose)} badge(s) outside a centred row "
+                        "(<p align=\"center\">, or a centred table)")
+    if rules["links"]:
+        linked = spans(ANCHOR, header) + spans(MARKDOWN_LINKED_IMAGE, header)
+        unlinked = [b for pos, b in badges if not inside(pos, linked)]
+        if unlinked:
+            gaps.append(f"{name}: header has {len(unlinked)} badge(s) without a link to their evidence")
+    if rules["max"]:
+        # per row: a centred block, or each row of a centred badge table (the house style's app profile)
+        rows = [r for _, block in CENTRED_BLOCK.findall(header) for r in (re.split(r"</tr>", block, flags=re.I))]
+        widest = max([sum(is_badge(t) for _, t in images(r)) for r in rows] + [0])
+        if widest > MAX_BADGES:
+            gaps.append(f"{name}: a header row holds {widest} badges, at most {MAX_BADGES} per row")
+    return gaps
+
+
 def check(root, readme_name="README.md", warnings=None):
     """List of errors. `warnings` (a list) receives what is worth saying but does not fail the check."""
     conf = settings(root)
@@ -100,6 +192,9 @@ def check(root, readme_name="README.md", warnings=None):
 
     if conf["badges"] and not any(is_badge(t) for _, t in images(header)):
         errors.append(f"{readme_name}: header without a technology badge (badge before the first \"##\")")
+    rules = header_rules(conf["header"])
+    if any(rules.values()):
+        errors += header_gaps(readme_name, visible(header), rules)
 
     content = [(alt, t) for alt, t in pics if not is_badge(t)]
     if conf["image"]:

@@ -13,8 +13,7 @@
     "docs/DECISIONS.md",
     "docs/compliance/TEMPLATE.md",
     "scripts/local-check.sh",
-    "docs/diagrams/architecture.*",
-    ".harness/scripts/merge-gate.py"
+    "docs/diagrams/architecture.*"
   ],
   "protected_branches": [
     "master",
@@ -48,6 +47,13 @@
     "body_lines": [
       "issue",
       "claim"
-    ]
+    ],
+    "approval_survives_base_merges": true,
+    "accept_nits": false,
+    "no_review_paths": [],
+    "merge_method": "squash"
+  },
+  "readme": {
+    "header": false
   }
 }

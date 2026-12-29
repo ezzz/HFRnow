@@ -11,7 +11,7 @@ one whose first line is MARKER; the script creates it on the first run, then rew
                    merge-gate.py and the dashboard do);
                    link to the report (a PR comment carrying `<!-- harness:report -->`). The merge gate decides.
   Children         who holds what. Source, and the only one: `/claim <id>` comments on open issues labelled
-                   `status: claimed` (replayed: members only, first claim wins, `/release` hands it back) and the
+                   `status: claimed` (replayed: members only, first claim wins, `/release` or `/unclaim` hands it back) and the
                    `Claim: <id>` lines of open PRs. Not known here: whether a session is alive, its link, its last
                    activity (the orchestrator's session tools know).
   Decisions waiting  open issues labelled `status: needs-decision`, age since that label was set
@@ -64,7 +64,7 @@ MEMBERS = {"OWNER", "MEMBER", "COLLABORATOR"}   # only their claims count (CONVE
 CI_OK = ("success", "neutral", "skipped")
 STAGES = ("waiting for merge", "waiting for review", "waiting for CI", "CI red", "draft")
 CLAIM_RE = re.compile(r"^/claim[ \t]+(\S+)")
-RELEASE_RE = re.compile(r"^/release(?:[ \t]+(\S+))?[ \t]*$")
+RELEASE_RE = re.compile(r"^/(?:release|unclaim)(?:[ \t]+(\S+))?[ \t]*$")
 CLAIM_LINE_RE = re.compile(r"^Claim:[ \t]*(\S+)", re.M)
 
 
@@ -88,9 +88,11 @@ def github(token):
     """HTTP function `http(path, method="GET", payload=None) -> JSON` (the tests inject their own)."""
     def http(path, method="GET", payload=None):
         data = None if payload is None else json.dumps(payload).encode()
-        req = urllib.request.Request(API + path, data=data, method=method, headers={
-            "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "belayline-orch-state"})
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "belayline-orch-state"}
+        if data is not None:  # urllib would send a form type, which an agent proxy refuses (415)
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(API + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read() or b"null")
@@ -141,9 +143,10 @@ def claim_holder(comments):
 
 
 def ci_state(runs, combined):
-    """green, red, pending or none, from the check runs and the combined commit status of one sha."""
+    """green, red, pending or none, from the check runs and the combined commit status of one sha. Only the runs that
+    decide are judged, as by the merge gate: a run superseded by a later run of the same check is not (#249, #280)."""
     red = pending = False
-    for r in runs:
+    for r in flow.latest_runs(runs):
         if r.get("status") != "completed":
             pending = True
         elif r.get("conclusion") not in CI_OK:
@@ -159,8 +162,9 @@ def ci_state(runs, combined):
 def approved_on(head, reviews, comments):
     """True when the latest adversarial verdict (reviews and comments, by time) is APPROVED and names `head`.
 
-    Same reading as merge-gate.py's approval line: verdict lines through flow.verdict_matches, the sha through
-    flow.HEAD_RE; a GitHub approval without a harness verdict line does not count.
+    Same parsing as merge-gate.py's approval line: verdict lines through flow.verdict_matches, the sha through
+    flow.HEAD_RE; a GitHub approval without a harness verdict line does not count. Unlike the gate, the author's
+    permission is not read: the stage is a hint, the merge gate decides.
     """
     items = [(r.get("body") or "", r["submitted_at"]) for r in reviews if r.get("submitted_at")]
     items += [(c.get("body") or "", c.get("created_at") or "") for c in comments]

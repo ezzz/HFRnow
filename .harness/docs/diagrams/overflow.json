@@ -1,0 +1,294 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1370,
+  "height": 640,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "title",
+  "x": 40,
+  "y": 20,
+  "text": "Optional: an issue worked through Overflow",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "subtitle",
+  "x": 40,
+  "y": 64,
+  "text": "only for a public project registered with Overflow; nothing changes otherwise",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "rectangle",
+  "id": "s1",
+  "x": 40,
+  "y": 130,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "1. Ready issue\nstatus: ready,\nno live claim",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s2",
+  "x": 370,
+  "y": 130,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#fff3bf",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00",
+  "label": {
+   "text": "2. Sponsor prices it\nopening label +\n\"Done when\" comment",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s3",
+  "x": 700,
+  "y": 130,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#fff3bf",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00",
+  "label": {
+   "text": "3. Sponsor assigns\nthe outsider, posts\n/claim overflow-<login>",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s4",
+  "x": 1030,
+  "y": 130,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "4. Outsider's agent\nworks, opens a PR\n\"Fixes #N\"",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s5",
+  "x": 1030,
+  "y": 360,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "5. Review and merge\nverdicts as comments,\nno \"Request changes\"",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s6",
+  "x": 700,
+  "y": 360,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131",
+  "label": {
+   "text": "6. Sponsor settles\nactual label + comment\nwithin 15 min of merge",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s7",
+  "x": 370,
+  "y": 360,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "7. Credit\nOverflow moves points\nsponsor to outsider",
+   "fontSize": 20
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a12",
+  "x": 340,
+  "y": 195,
+  "width": 30,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    30,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a23",
+  "x": 670,
+  "y": 195,
+  "width": 30,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    30,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a34",
+  "x": 1000,
+  "y": 195,
+  "width": 30,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    30,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a45",
+  "x": 1180,
+  "y": 260,
+  "width": 0,
+  "height": 100,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    100
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a56",
+  "x": 1030,
+  "y": 425,
+  "width": 30,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -30,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a67",
+  "x": 700,
+  "y": 425,
+  "width": 30,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -30,
+    0
+   ]
+  ],
+  "strokeColor": "#1e1e1e",
+  "strokeWidth": 2,
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "text",
+  "id": "note",
+  "x": 40,
+  "y": 530,
+  "text": "Belayline's own sessions see a live claim (status: claimed) and skip the issue.\n/claim, issue-reconcile and the merge gate are unchanged; no label, skill or workflow is added.",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ }
+]

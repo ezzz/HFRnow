@@ -21,7 +21,7 @@ Goal: a lot agent can claim an issue **without asking a question**.
 - Complete axis labels (type, priority, status, and difficulty if the project has that axis: METHODOLOGY §4);
   `status: needs-decision` with the exact question when a decision is missing; `status: blocked` with the
   prerequisite; `needs: host` if needed.
-- Usable intent: user story, error behaviours, definition of done ([METHODOLOGY](METHODOLOGY.md) §2);
+- Usable intent: user story, error behaviours, test plan (TDD), definition of done ([METHODOLOGY](METHODOLOGY.md) §2);
   otherwise a comment that lists what is missing.
 - Duplicates: proposes the merge (the oldest wins), never closes on its own what someone else wrote.
 - Routing: milestone, lot, dependencies (`Depends on #n`), sub-issues of the umbrella issue; `difficulty: hard`
@@ -38,7 +38,7 @@ Docs are kept true at three levels, from the cheapest to the widest:
 | **At merge** | after each merge into the integration branch | `doc-steward.yml`, mode `merge` (opt-in) | folds the ledger, updates the files the merged PRs' `Docs:` lines name, refreshes the README progress block: **one** draft docs PR |
 | **Weekly safety net** | every week | `doc-steward.yml`, mode `audit` | audit only: README standard, links, diagram renders, progress block; **one issue per gap**, no doc rewritten |
 
-**At merge** (reusable `doc-steward.yml`, job `steward` of `harness.yml`, opt-in):
+**At merge** (reusable `doc-steward.yml`, job `steward` of `harness-pr.yml`, opt-in):
 - `doc-steward.py pending` decides **without an agent**: PRs merged since the last steward PR whose `### Ledger`
   section has entry blocks (no label needed; `ledger` still read as a hint) or whose `Docs:` line names files, plus
   the entries the last pass did not fold. Nothing → the run ends after one short Linux job.
@@ -52,8 +52,15 @@ Docs are kept true at three levels, from the cheapest to the widest:
   the next pass marks these PRs `ledger: done`, the only label the harness writes). Contested entries (both texts)
   and unplaced ones (malformed ones quoted with the expected format; they stay in their PR) are listed in two
   sections of the docs PR, never dropped. Several merges queue in one concurrency group: one pass covers them all.
-- No `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`: skipped with a notice; never a required check. A merged fork
-  PR has no secret: the next pass folds it. A pass that changes nothing opens no PR (and does not move the marker).
+- No `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` or keyless federation inputs (`anthropic_federation_rule_id`,
+  `anthropic_organization_id`, optional `anthropic_workspace_id`,
+  [REVIEW-SERVICE](REVIEW-SERVICE.md#keyless-auth-wif)): skipped with a notice; never a required check. With
+  `engine: api` (credit that pays for the API but not for Claude Code), direct Messages API calls replace the agent:
+  one per named file, the reply (the whole file, `NO_CHANGE` or `UNPLACED`) is parsed and written to that file only,
+  an API failure is a warning and the files not updated are listed as unplaced
+  ([REVIEW-SERVICE](REVIEW-SERVICE.md#credit-that-does-not-cover-claude-code-engine-api) §4). A merged
+  fork PR runs in the fork's context: skipped whatever the credential, the next pass folds it. A pass that changes
+  nothing opens no PR (and does not move the marker).
 
 **Weekly** (`doc-steward.yml`, mode `audit`, no agent, no secret): `readme-check.py`, `doc-links.py`,
 `diagrams-render.py --check`, `readme-progress.py --check`; `doc-steward.py audit` files one issue per gap (label

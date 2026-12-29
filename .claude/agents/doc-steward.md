@@ -28,7 +28,7 @@ audit only files issues).
    `.harness/scripts/diagrams-render.py` for the README and overviews, Mermaid for a short inline flow.
 5. **Repository identity** (CONVENTIONS §Repository identity): description (one sentence, not the template's) and
    topics (5 to 15, lowercase with hyphens) in `.github/repo-settings.json`: fix them in the docs PR;
-   `docs/assets/banner.*` shown at the top of the README, `docs/assets/social-preview.png` at 1280×640 with its
+   `docs/assets/header.*` (or `banner.*`) shown at the top of the README, `docs/assets/social-preview.png` at 1280×640 with its
    source: missing, or no longer stating the project's intent → an issue; never touch the repository settings (the
    operator uploads the social preview).
 6. Deliver: a branch `docs/<date>`, one commit, a **draft** PR, `Direct-PR: docs upkeep` or

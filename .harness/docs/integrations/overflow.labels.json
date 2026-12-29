@@ -1,0 +1,16 @@
+[
+  {"name": "overflow: asks outside repository", "color": "6e7781", "axis": "overflow", "description": "Overflow: the issue asks for work outside this repository (reserved name)"},
+  {"name": "overflow: offer small", "color": "c2e0c6", "axis": "overflow", "description": "Overflow opening price, 3 points (set by the sponsor)"},
+  {"name": "overflow: offer medium", "color": "c2e0c6", "axis": "overflow", "description": "Overflow opening price, 5 points (set by the sponsor)"},
+  {"name": "overflow: offer large", "color": "c2e0c6", "axis": "overflow", "description": "Overflow opening price, 8 points (set by the sponsor)"},
+  {"name": "overflow: settled 1", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 1 point (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 2", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 2 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 3", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 3 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 4", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 4 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 5", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 5 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 6", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 6 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 7", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 7 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 8", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 8 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 9", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 9 points (applied by the sponsor only, within 15 min of merge)"},
+  {"name": "overflow: settled 10", "color": "0e8a16", "axis": "overflow", "description": "Overflow actual price, 10 points (applied by the sponsor only, within 15 min of merge)"}
+]
