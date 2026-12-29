@@ -37,7 +37,7 @@ AGENT_PREFIXES = ("claude/",)
 AGENT_BODY_RE = re.compile(r"^Claim:[ \t]*(?!human/)\S+|Generated with \[Claude Code\]", re.M)
 LABEL_CLAIMED = "status: claimed"
 CLAIM_RE = re.compile(r"^/claim[ \t]+(\S+)")
-RELEASE_RE = re.compile(r"^/release(?:[ \t]+(\S+))?[ \t]*$")
+RELEASE_RE = re.compile(r"^/(?:release|unclaim)(?:[ \t]+(\S+))?[ \t]*$")
 MEMBERS = ("OWNER", "MEMBER", "COLLABORATOR")   # only their claims count (CONVENTIONS.md §GitHub comments)
 BOTTLENECK_LABELS = ("status: blocked", "status: needs-decision")
 HIGH_PRIORITY_LABELS = ("priority: critical", "priority: high")
@@ -46,27 +46,99 @@ STATUS_PREFIX = "status: "
 
 
 VERDICT_RE = re.compile(r"\*\*(Adversarial|AI|Compliance) review[^*\n]*?:\s*"
-                        r"(APPROVED|CHANGES REQUESTED|COMPLIANT|GAPS|OUT OF SCOPE)")
+                        r"(APPROVED|CHANGES REQUESTED|COMPLIANT|GAPS|OUT OF SCOPE|UNREADABLE)")
+# Two-part form (#243): a heading `**Adversarial review (<model>, <id>, round <n>)**` alone on its line, then a final
+# line `APPROVED — head <sha>` (or another verdict word); a heading without one is UNREADABLE, which blocks.
+HEADING_RE = re.compile(r"\*\*((?:Adversarial|AI|Compliance) review[^*:()\n]*\([^*:\n]*\))\*\*\s*$")
+# Any other heading alone on its line (`**Adversarial review — round 2**`, a colon in the parenthesis, text after it,
+# a bare `**Adversarial review**` label) counts only when a line of the block starts with a verdict word (#280): read
+# when the final line is, UNREADABLE when it is not (fail-closed); with no such line it is a label, not a verdict.
+LOOSE_HEADING_RE = re.compile(r"\*\*((?:Adversarial|AI|Compliance) review[^*\n]*)\*\*\s*$")
+VERDICT_WORD_RE = re.compile(r"\**(?:APPROVED|CHANGES REQUESTED|COMPLIANT|GAPS|OUT OF SCOPE)\b")
+# `APPROVED — head <sha>`, `APPROVED, with nits — head <sha>`; `head` in any case; a dash other than — – - (or none)
+# is not read: the block is UNREADABLE (fail-closed).
+FINAL_RE = re.compile(r"\**(APPROVED|CHANGES REQUESTED|COMPLIANT|GAPS|OUT OF SCOPE)\**"
+                      r"((?:,[ \t]*with nits?)?(?=\s*[—–-]*\s*(?i:head)\s).*)$")
+# A fence opens with 3+ backticks or tildes and closes only on a line of the same character, at least as long, and
+# nothing else (CommonMark): `~~~` inside a backtick block does not close it. Indent (#280, CommonMark): at top level a
+# fence is indented at most 3 spaces (4 or more is an indented code block, whose lines are read like any other); inside
+# a list item (a `- `, `* `, `+ `, `1. ` or `1) ` line, then blank or indented lines) a deeper fence counts, and its
+# closing fence is indented at most 3 spaces more than the opening one.
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
 VERDICT_SOURCE = {"Adversarial": "adversarial", "AI": "ai", "Compliance": "compliance"}
-VERDICT_PROBLEMS = ("CHANGES REQUESTED", "GAPS")
+VERDICT_PROBLEMS = ("CHANGES REQUESTED", "GAPS", "UNREADABLE")
 VERDICT_IGNORED = "OUT OF SCOPE"
 # "· unverified: N" at the end of a verdict line: points the reviewer could not check (REVIEW-ROUNDS §Traceability)
 UNVERIFIED_RE = re.compile(r"·\s*unverified:\s*(\d+)\W*$", re.I)
 # "— head <sha>" on a verdict line: the commit the verdict was given on (REVIEW-ROUNDS §Traceability; merge-gate.py)
 HEAD_RE = re.compile(r"\bhead\s+`?([0-9a-f]{7,40})\b", re.I)
 ACTIONABLE_RE = re.compile(r"Actionable comments posted:\s*(\d+)")
+# Merge gate (#233): an operator override (first line, with a reason) and the record of a merge made without the gate
+# Same grammar as merge-gate.py (the head's sha, with a digit, then a reason). The permission of the author is not checked
+# here: the dashboard counts what was written, the gate decides what counted.
+OVERRIDE_RE = re.compile(r"^/merge-override[ \t]+(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}[ \t]+\S", re.I)
+MERGED_WITHOUT_GATE = "<!-- harness:merged-without-gate -->"
+BYPASS_LABEL = "review: bypass"   # doc-only PR merged without an adversarial review (#234), counted apart
 MIN_QUALITY_SAMPLE = 3
 
 
 def verdict_matches(body):
-    """Harness verdict lines of a comment or review body, in order: one VERDICT_RE match per line.
+    """Harness verdicts of a comment or review body, in order: one VERDICT_RE match each.
 
-    At the start of a line only (possibly a `- ` bullet or a `1. ` item): a quote (`>`) or a table row (`|`) does not
-    count; one body can carry several (consolidation by /compliance-review). `m.string` is the whole line, so
-    UNVERIFIED_RE and HEAD_RE apply to it. Shared with merge-gate.py: the verdict format is parsed in one place.
+    Two forms, at the start of a line only (possibly a `- ` bullet or a `1. ` item); a quote (`>`), a table row (`|`)
+    or a line inside a code fence (``` or ~~~) does not count; one body can carry several (consolidation by
+    /compliance-review):
+    - one line, `**Adversarial review (<model>): APPROVED** — head <sha>`;
+    - a heading alone on its line, `**Adversarial review (<model>, <id>, round <n>)**`, then a final line
+      `APPROVED — head <sha>` before the next heading (the last one wins); without it the verdict is UNREADABLE (#243).
+    The final line may say `APPROVED, with nits — head <sha>` and `head` in any case; `head:` or another dash than
+    — – - leaves the block UNREADABLE (fail-closed). A heading of another shape (no parenthesis, a colon in it, text
+    after it) counts only when a line of its block starts with a verdict word, LOOSE_HEADING_RE (#280). A fence closes
+    only on a matching fence (same character, at least as long); at top level it is indented at most 3 spaces
+    (CommonMark). Known gap: a verdict in an indented code block (4 spaces, no fence) still counts.
+    The two-part form is matched as the one line it stands for, so for both `m.string` is a verdict line that
+    UNVERIFIED_RE and HEAD_RE apply to. Shared with merge-gate.py and orch-state.py: the format is parsed in one place.
     """
-    return [m for line in body.splitlines() if not line.lstrip().startswith((">", "|"))
-            for m in [VERDICT_RE.match(re.sub(r"^(?:[-*]|\d+[.)])\s+", "", line.strip()))] if m]
+    lines, fence, limit, in_list = [], None, 3, False
+    for line in body.splitlines():
+        f = FENCE_RE.match(line)
+        indent = len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip())
+        if fence is None:
+            if LIST_ITEM_RE.match(line):
+                in_list = True
+            elif line.strip() and not indent:
+                in_list = False
+            if f and not (f.group(1)[0] == "`" and "`" in f.group(2)) and (indent <= 3 or in_list):
+                fence, limit = f.group(1), indent + 3 if in_list else 3
+                continue
+        if fence is not None:
+            if (f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not f.group(2).strip()
+                    and indent <= limit):
+                fence = None
+            continue
+        if not line.lstrip().startswith((">", "|")):
+            lines.append(re.sub(r"^(?:[-*]|\d+[.)])\s+", "", line.strip()))
+    found, heading, final, strict, worded = [], None, None, False, False
+
+    def close():
+        if heading is not None and (strict or worded):
+            verdict, rest = (final.group(1), final.group(2)) if final else ("UNREADABLE", "")
+            found.append(VERDICT_RE.match(f"**{heading}: {verdict}**{rest}"))
+    for line in lines:
+        one = VERDICT_RE.match(line)
+        head = None if one else HEADING_RE.match(line) or LOOSE_HEADING_RE.match(line)
+        if one or head:
+            close()
+            heading, final, worded = (head.group(1).rstrip(), None, False) if head else (None, None, False)
+            strict = bool(head) and head.re is HEADING_RE
+            if one:
+                found.append(one)
+        elif heading is not None:
+            final = FINAL_RE.match(line) or final
+            worded = worded or bool(VERDICT_WORD_RE.match(line))
+    close()
+    return found
 
 
 def review_events(pull):
@@ -103,10 +175,19 @@ def review_events(pull):
 
 def quality(merged):
     """First-pass quality and fix effort on merged PRs (FINOPS.md §4)."""
-    q = {"reviewed": 0, "problem": 0, "untraced": 0, "unverified": 0, "by_source": {},
+    q = {"reviewed": 0, "problem": 0, "untraced": 0, "unverified": 0, "overridden": 0, "merged_without_gate": 0,
+         "bypassed": 0,
+         "by_source": {},
          "agent": {"reviewed": 0, "problem": 0}, "human": {"reviewed": 0, "problem": 0}}
     fix_commits, fix_hours = [], []
     for p in merged:
+        bodies = [c.get("body") or "" for c in p.get("comments", [])]
+        if any(OVERRIDE_RE.match((b.strip().splitlines() or [""])[0].strip()) for b in bodies):
+            q["overridden"] += 1
+        if any(MERGED_WITHOUT_GATE in b for b in bodies):
+            q["merged_without_gate"] += 1
+        if BYPASS_LABEL in _labels(p) and not any(e["source"] == "adversarial" for e in review_events(p)):
+            q["bypassed"] += 1   # the label decided only when no adversarial verdict exists
         merged_at = parse_time(p["merged_at"])
         # A verdict posted after the merge says nothing about first-pass quality
         events = [e for e in review_events(p) if not e.get("at") or parse_time(e["at"]) <= merged_at]
@@ -155,6 +236,68 @@ def parse_time(value):
 
 def format_time(seconds):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(seconds))
+
+
+RUN_TIME_RE = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z")
+RUN_SKIPPED = ("skipped", "neutral")
+
+
+def _run_time(value):
+    """Epoch seconds of a check run's `started_at` or `completed_at` (`2026-12-11T04:10:00Z`), None when it is missing
+    or in any other form: an instant the run order cannot trust."""
+    m = RUN_TIME_RE.fullmatch(value) if isinstance(value, str) else None
+    if not m:
+        return None
+    try:
+        return calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) + float(m.group(2) or 0)
+    except ValueError:
+        return None
+
+
+def latest_runs(runs):
+    """The check runs that decide CI on one head (#249, #280); merge-gate.py and orch-state.py judge only these.
+
+    A check is the pair (app id, name): two apps reporting the same name are judged apart. Among its runs:
+    - a run that is not completed (queued, in progress) is always judged: CI is not finished;
+    - a `skipped` or `neutral` run never supersedes a run that ran (any other conclusion): a later event whose job
+      `if:` is false does not hide an earlier failure; only when every run was skipped or neutral does one decide;
+    - a run that ran is judged unless a later run that ran supersedes it: in the same check suite (a re-run), the later
+      `started_at`, then the higher id; in another check suite (another workflow run: a draft run that failed, then
+      the run of "Ready"), only a run that started strictly after this one's `started_at` and its `completed_at` (GitHub
+      reports some runs with `completed_at` before `started_at`). Two runs that overlap in time are both judged: they
+      may be two workflows with a job of the same name, which the check run cannot tell apart (it does not name its
+      workflow), so a project gives each PR job a unique name (CONVENTIONS.md §Pull requests);
+    - when one run that ran has no readable `started_at`, the order is unknown: all the runs that ran are judged;
+      a run without a readable `completed_at` is never superseded by another suite; a run without a check suite is
+      judged as of another suite than every other run (the time rule).
+    Fail-closed: data that does not settle the order keeps every run that ran, so a red one stays red."""
+    groups = {}
+    for r in runs:
+        groups.setdefault(((r.get("app") or {}).get("id"), r.get("name") or "?"), []).append(r)
+
+    def suite(r):
+        return (r.get("check_suite") or {}).get("id")
+
+    def supersedes(later, run):
+        started, began = _run_time(later.get("started_at")), _run_time(run.get("started_at"))
+        ended = _run_time(run.get("completed_at"))
+        if suite(later) is not None and suite(later) == suite(run):
+            return (started, later.get("id") or 0) > (began, run.get("id") or 0)
+        return None not in (started, began, ended) and started > ended and started > began
+
+    chosen = []
+    for items in groups.values():
+        running = [r for r in items if r.get("status") != "completed"]
+        ran = [r for r in items if r.get("conclusion") not in RUN_SKIPPED]
+        if running:
+            chosen.append(running[0])   # one is enough: CI is not finished
+        elif not ran:
+            chosen.append(items[-1])
+        elif any(_run_time(r.get("started_at")) is None for r in ran):
+            chosen += ran
+        else:
+            chosen += [r for r in ran if not any(supersedes(o, r) for o in ran if o is not r)]
+    return chosen
 
 
 def _labels(item):
@@ -419,7 +562,7 @@ def tested_pushes(runs):
 
 def claim_holder(comments):
     """Id of the active `/claim` after replaying the issue comments in order (members only, first claim wins,
-    `/release` hands it back), or None. Same rule as orch-state.py."""
+    `/release` or `/unclaim` hands it back), or None. Same rule as orch-state.py."""
     holder = None
     for c in comments if isinstance(comments, list) else []:
         if c.get("author_association") not in MEMBERS:
@@ -655,6 +798,14 @@ def render_markdown(r, repo):
         out.append(f"\n🟠 {q['unverified']} merged PR(s) approved with unverified points: the last verdict of a "
                    "review still lists them; check that each was verified or accepted on the PR "
                    "(REVIEW-ROUNDS.md, traceability section).")
+    if q.get("overridden"):
+        out.append(f"\n🟠 {q['overridden']} merged PR(s) overridden by the operator (`/merge-override <sha> <reason>`): the "
+                   "reason is on each PR (CONVENTIONS.md, merge procedure).")
+    if q.get("bypassed"):
+        out.append(f"\nℹ️ {q['bypassed']} merged PR(s) with `review: bypass` (doc-only, no adversarial review).")
+    if q.get("merged_without_gate"):
+        out.append(f"\n🔴 {q['merged_without_gate']} PR(s) merged without the merge gate and without an override: "
+                   "the operator writes the reason on each PR (CONVENTIONS.md, merge procedure).")
     if r["labels"]:
         out += ["", "## Open issues by label", "", "| Label | Count |", "|---|---|"]
         out += [f"| {_cell(k)} | {v} |" for k, v in r["labels"].items()]

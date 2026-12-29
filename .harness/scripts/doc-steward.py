@@ -77,12 +77,12 @@ class FetchError(Exception):
 def github(token):
     """HTTP function `http(path, data=None) -> JSON` on the GitHub REST API; POST when `data` (the tests inject theirs)."""
     def http(path, data=None):
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "belayline-doc-steward"}
+        if data is not None:  # urllib would send a form type, which an agent proxy refuses (415)
+            headers["Content-Type"] = "application/json"
         req = urllib.request.Request(API + path, data=None if data is None else json.dumps(data).encode(),
-                                     method="GET" if data is None else "POST",
-                                     headers={"Authorization": f"Bearer {token}",
-                                              "Accept": "application/vnd.github+json",
-                                              "X-GitHub-Api-Version": "2022-11-28",
-                                              "User-Agent": "belayline-doc-steward"})
+                                     method="GET" if data is None else "POST", headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read().decode("utf-8"))

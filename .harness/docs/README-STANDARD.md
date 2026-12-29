@@ -12,7 +12,7 @@ lot costs a few lines per PR.
 
 | # | Item | Rule | Checked |
 |---|---|---|---|
-| 1 | **Header** | Title, then the **technology badges** (language, framework, platform, CI, licence), then one sentence: what the product does, for whom | at least one badge before the first `##` |
+| 1 | **Header** | Banner (`docs/assets/header.png`, once it exists), centred title, one sentence: what the product does, for whom, the licence line, then the **technology badges** (language, framework, platform, CI, licence) on one centred row | at least one badge before the first `##`; `header`: a centred `<h1>`, the banner not after the title, a licence link or badge, every badge in a centred block (row or table), each linked, at most 8 per row |
 | 2 | **Image** | A screenshot or an image of the product in use, with alt text | one image other than badges; alt present; local file present |
 | 3 | **Architecture** | A diagram of what is delivered: `docs/diagrams/architecture.svg`, `.excalidraw` source versioned next to it | `.svg` image + `.excalidraw` of the same name |
 | 4 | **Progress** | A table, one row per lot (or milestone), between the markers `harness:begin progress` / `harness:end progress` | markers, table, every `LOT-…` of `docs/LOTS.md` cited |
@@ -24,7 +24,10 @@ Free order after the header. The rest (FAQ, roadmap, credits) belongs to the pro
 ## 2. Technology badges
 
 - One badge per component **actually used**, read from the project's manifests, version included. No decorative
-  badge, no more than one line.
+  badge, no more than one line: one centred `<p align="center">` row, at most 8 badges, never bare Markdown badges
+  one per line.
+- Every badge **links to its evidence**: the workflow, the manifest, the licence file. A badge without a link is
+  decoration.
 - Format: `https://img.shields.io/badge/<name>-<version>-<colour>?logo=<slug>&logoColor=white` (slugs:
   simpleicons.org).
 - A **status** badge (CI, latest version, coverage) points to a live source (GitHub workflow badge,
@@ -55,8 +58,14 @@ Free order after the header. The rest (FAQ, roadmap, credits) belongs to the pro
   title without its `LOT-…` id cannot be named). With a Lots column, `readme-check.py` only **warns** about ids of
   `docs/LOTS.md` that no row names (a planned lot without issue yet); without it (one epic per lot, hand-written
   table) every id is required. The model is chosen by the data: no config key.
-- **Never guessed**: an epic without sub-issue, or an open issue with zero or several `status:` labels, is shown
-  with a ⚠ mark; such an issue's labels do not choose the state.
+- **Single-issue lots**: an epic with no sub-issue is a leaf lot. Its state comes from the issue itself by the same
+  rules, its progress is 1/1 (closed = 🟢 shipped, closed lots stay listed) or 0/1, and there is no ⚠ for the missing
+  sub-issues. A leaf epic closed as not planned or duplicate is not a row (it never shipped). An umbrella epic whose
+  sub-issues are all `type: epic` is not a row: its lots are (sub-epics in another repository are not seen, so they
+  are not listed). Trade-off: a lot not yet split into sub-issues shows 0/1 without ⚠. Epics that have sub-issues are
+  unchanged; one mixing epics and plain sub-issues stays a row and counts its sub-epics in its done/total.
+- **Never guessed**: an open issue with zero or several `status:` labels is shown with a ⚠ mark; such an issue's
+  labels do not choose the state.
 - `--check` writes nothing and exits 1 if the committed block differs from the issues (diff printed). No token or no
   network: nothing is written, and `--check` says "could not check" (exit 2), never "up to date".
 - The **source of truth stays the issue** ([METHODOLOGY](METHODOLOGY.md)): the table is a view of it, regenerated at
@@ -118,10 +127,16 @@ for a short flow in an internal doc; for the README, `"architecture": "any"` acc
 In `.harness/config.json`; absent = everything on.
 
 ```json
-"readme": { "badges": true, "image": true, "architecture": "excalidraw", "progress": true,
+"readme": { "badges": true, "header": true, "image": true, "architecture": "excalidraw", "progress": true,
             "quickstart": true, "contributing": true }
 ```
 
-- A key set to `false` switches the item off. `"architecture": "any"` accepts any image or a Mermaid block.
+- A key set to `false` switches the item off. `"architecture": "any"` accepts any image or a Mermaid block; any
+  other value than `"excalidraw"` (or `true`), `"any"` or `false` is refused, `null` and `""` included (a typo would otherwise check the wrong thing).
+- The seeded `README.md` also carries the reader's layout: a commented banner slot, `## How it works` (the diagram,
+  then the same facts as text, for agents that do not see images) and a `## Source map` between
+  `<!-- readme:begin sitemap -->` markers. They are suggestions, not checked.
+- `"header"` also takes an object that switches its rules off one by one: `{"licence": false}` for a repository
+  without a licence, `{"max": false}`, and so on (`title`, `banner`, `licence`, `row`, `links`, `max`).
 - `"readme": false` switches everything off (configuration repository, internal library without lots).
 - A README already in place is not replaced: `readme-check.py` lists the gaps, the project chooses which to close.

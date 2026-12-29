@@ -57,8 +57,8 @@ force-pushed; it takes the base by a merge. Rules, order and what to do when two
   - PATCH: fixes with no visible change to the expected behaviour;
   - MINOR: features, compatible visible changes;
   - MAJOR: breaking change (for an app: save format that cannot be migrated, prior `status: needs-decision`
-    product decision; for the harness: a change that requires an action in the projects).
-  Before 1.0.0, a MINOR can break: the CHANGELOG says so.
+    product decision; for the harness: a change to its stable list that requires an action in the projects).
+  From 1.0.0 this holds for the harness: what it keeps stable is in [Stability from 1.0.0](#stability-from-100).
 - The version (`MARKETING_VERSION` of the project's configurations, or `VERSION`) and the "What's New" entry are
   **not** modified by lot PRs. At integration:
   1. a PR "Version: <branch> moves to X.Y.Z" sets the version on the integration branch;
@@ -81,6 +81,87 @@ force-pushed; it takes the base by a merge. Rules, order and what to do when two
   with `harness-sync.sh --check` and at session start ("vendored X (commit) · harness now Y, N commits ahead"),
   when a harness clone is at hand (`HARNESS_CLONE`, `../belayline`); never a network call.
 - Build number: incremented at each TestFlight / App Store upload, independent of the version.
+
+### Stability from 1.0.0
+From 1.0.0, a change to the stable list below that makes an adopting project do more than move its pin and
+run `scripts/harness-sync.sh` is a MAJOR (2.0.0). A MINOR adds without breaking; a PATCH fixes. A renamed input or key
+keeps its old name as a deprecated alias until the next MAJOR (`require_token` for `require-token`). Each CHANGELOG
+entry still has its **Action** line.
+
+Stable (only a MAJOR breaks them):
+- the `.harness/config.json` keys and defaults listed in
+  [ADOPTION](ADOPTION.md#per-project-settings-language-and-exclusions) (a test keeps that list complete), except the
+  opt-in ones below;
+- the label names in `templates/.github/labels.json`, except `needs: host`;
+- the PR and issue lines: `Closes #n` / `Refs #n` / `Direct-PR: <reason>`, `Claim: <id>`, `Docs:`, `Author model: … ·
+  reviewer: …`, the `Open questions` section, and the `nits:` prefix of a commit that applies a verdict's nits;
+- the verdict lines: `**Adversarial|AI review (…): <VERDICT>** — head <sha>` or `**Compliance review <framework> (…):
+  <VERDICT>** — head <sha>`, or the heading `**… review (…)**` then a final line `<VERDICT> — head <sha>`, with
+  APPROVED (or `APPROVED, with nits`), CHANGES REQUESTED, COMPLIANT, GAPS or OUT OF SCOPE, optionally followed by
+  `· unverified: N`; a verdict the gate cannot read is UNREADABLE and blocks;
+- the comment commands `/claim`, `/release`, `/unclaim` and `/merge-override`;
+- the markers `<!-- harness:begin <id> -->` / `<!-- harness:end <id> -->`, `<!-- harness:report -->` and
+  `<!-- harness:state -->`;
+- the flags and exit codes of `harness-sync.sh` (0 ok, 1 drift, 2 usage or error, 3 conflicts, 4 first adoption
+  stopped) and of the vendored scripts, except those of the features below;
+- the manifest modes (`copy`, `tree`, `block`, `seed`, `jsonmerge`, `refbump`) and the vendored paths: `.harness/`,
+  `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` and the managed blocks of `AGENTS.md` and `CLAUDE.md`;
+- the file names and inputs of the reusable workflows (except the inputs of the features below), the `REPO_ADMIN_TOKEN`
+  secret, the job names of the `harness.yml`, `harness-pr.yml`, `harness-relay.yml` and `harness-sync.yml`
+  templates — the seeded workflows — and the `merge-gate` status context. **Which seeded file a job sits in is part
+  of this**: moving a job from one to another leaves an adopter's own seeded copy untouched and therefore unfixed,
+  so it is a MAJOR — except where a release is recorded below as a deviation: 1.1.0 moved `pr`, `gate` and
+  `steward` out of `harness.yml` into `harness-pr.yml` in a MINOR (#313, [§ Recorded deviations](#recorded-deviations));
+- the **job names of the reusable workflows** (`scan`'s `name:` and the others): a required context is
+  `caller / called`, so renaming one of them breaks every ruleset that requires it. Their `if:` conditions are not
+  stable;
+- the names of the skills and of the agents under `plugins/harness/`.
+
+Not covered (a MINOR may change them; the CHANGELOG says so, with its Action):
+- the opt-in features: lanes, batches, `pr_kpis`, `post_merge_verification`, the ledger, binary artefacts,
+  `merge_gate.approval_survives_base_merges`, `coderabbit.agent_requests_review`;
+- the content of the compliance agents: "(to verify)" identifiers and dated regulatory snapshots (#289);
+- the host handoff: `needs: host`, [MAC-HANDOFF](MAC-HANDOFF.md), `toolchain_parity`, `xcodebuild_signing`; it will
+  be generalised after 1.0 (#279), keeping its links working;
+- the review service and keyless auth: all of `ai-review.yml`; in `doc-steward.yml` (its other inputs are stable), the
+  `engine` and `anthropic_*` inputs; for both workflows, the `api` engine (`claude-api.py`: flags, exit codes, caps,
+  behaviour) and the `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` secrets; the CodeRabbit setup (its opt-in
+  workflow is still to do, #251);
+- the wording of `docs/`, the lessons, `communication/` and the comments in the workflow templates
+  (those of `harness-relay.yml` included, not its job names);
+- the output text of the scripts: read their exit codes;
+- coding agents other than Claude Code: the `AGENTS.md` block is not verified with them.
+
+### Recorded deviations
+
+A deviation is a release that breaks a rule above on purpose. It is listed here, with its reason, rather than
+left to be discovered in the diff. The rule it breaks stays in force for every later release.
+
+- **1.1.0 (#313)** — moved `pr`, `gate` and `steward` out of `harness.yml` into the new seeded `harness-pr.yml`
+  without going to 2.0.0, against the rule that which seeded file a job sits in is stable. The maintainer took
+  that call knowing the cost. The bug fixed is a required check that a title, body or label edit left
+  "Expected — waiting for status to be reported", so a PR with everything green stayed `blocked`; the only other
+  shape measured for the fix published that context as `skipped`, which GitHub counts as successful, and so would
+  have turned a red or still-running security scan green on a label. The harness refuses that for its own gate
+  (`flow-metrics.py`, `latest_runs`, #249/#280) and would not ship it here. 1.0.0 was one day old. What it costs
+  an adopter is both steps of this release's **Action** in the CHANGELOG, and no *automatic* sync performs either
+  of them: **copying `harness-pr.yml` into `.github/workflows/` by hand** (the weekly sync always runs with
+  `--skip-seed`, so it never creates a seeded file, whatever `HARNESS_SYNC_WORKFLOWS` is set to; a local run of
+  `harness-sync.sh` without that flag does create it, along with every other seeded file the project deleted,
+  unless they are listed under `exclude` in `.harness/config.json`), then editing
+  their own seeded `harness.yml` to cut its trigger down and move three jobs out. Done apart, each half
+  misbehaves: the copy alone makes `pr` and `gate` run twice, the edit alone leaves the project with no PR
+  hygiene and no merge gate at all. The adopter is warned by their own sync PR, whatever release their
+  `harness-sync.yml` comes from: that workflow runs the new release's `harness-sync.sh` and pastes its log into
+  the PR body, and the script names the missing `harness-pr.yml` there — which is why that note sits in the script
+  and not only in the template workflow. At release, the `@vX.Y.Z` references of
+  `templates/.github/workflows/harness-pr.yml` move with those of the other templates: a copy still calling
+  `pr-hygiene.yml@v1.0.0` has neither the caller guard nor the inner one.
+- **1.1.0 (#322)** — `readme-check.py` checks the README header by default. What a check verifies is not on the stable
+  list, but the effect is the one a MINOR should not have: a README created from the 1.0.0 template passes at 1.0.0 and
+  fails after a sync, and the `docs` job turns red until the header is edited or `"readme": {"header": false}` is set in
+  `.harness/config.json`. Kept because the README template and README-STANDARD state these
+  rules from the same release (#303), and nothing would check them otherwise.
 
 ## Binary artefacts
 Heavy delivery outputs that are not code (store visuals, videos, signed builds, PDFs) never go in git, even on a

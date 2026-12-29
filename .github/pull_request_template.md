@@ -1,6 +1,6 @@
 ## Issue
 <!-- Closes #N (Refs #N for partial work: say what is left), then on its own line Claim: <session-id> (AGENTS.md §8).
-     A lot also names it (LOT-XXX). Small fix without an issue: Direct-PR: <reason>. Dependabot: not needed. -->
+     A lot also names it (LOT-XXX). Small fix without an issue: Direct-PR: <reason>, Claim: kept. -->
 Closes #
 Claim:
 LOT-

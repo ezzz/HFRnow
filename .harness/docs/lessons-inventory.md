@@ -6,8 +6,8 @@ end becomes an issue only after the operator's go.
 
 ## Summary
 
-- **Lessons**: 92 rows; 3 are not `judgment` (L07 and L53 enforced, L75 "check to write"); **89 `judgment` rows**
-  inventoried below: **7 yes**, **41 partly**, **41 no**. Strict reading: "yes" only when a deterministic check
+- **Lessons**: 93 rows; 3 are not `judgment` (L07 and L53 enforced, L75 "check to write"); **90 `judgment` rows**
+  inventoried below: **7 yes**, **41 partly**, **42 no**. Strict reading: "yes" only when a deterministic check
   catches the failure the lesson describes with few false positives; a check that catches one clause, or a tool
   that only lists for a human to decide, is "partly". Column "Overlap" (input for #114): **19 rows** look like a
   duplicate or special case of another row or of a rule already in ESSENTIALS or CONVENTIONS; 31 more name a
@@ -81,7 +81,7 @@ of that check; **Overlap** a row or rule it duplicates or is a special case of (
 | L43 | partly | Script listing branches not merged into the integration branch | Listing only; the decision per branch stays judgment | |
 | L44 | partly | Largely enforced by `merge-gate.py` (CI green on head, adversarial APPROVED naming the head, body lines); "has tests" and "spec" quality stay judgment | None new; row could cite the gate | ESSENTIALS Quality, merge-gate |
 | L45 | partly | `merge-gate.py` refuses open threads; grouping fixes stays judgment | | special case of L20 |
-| L46 | partly | Gate: the review bot's latest review `commit_id` equals the head sha | One API call; the `@mention` clause is an environment fact | L20 |
+| L46 | partly | Gate: the review bot's latest review `commit_id` equals the head sha | One API call; the `@mention` clause depends on the posting path (read the stored body back) | L20 |
 | L47 | partly | Dashboard signal (`flow-metrics.py`, #101) for jobs red in seconds with no log; one-rerun limit is judgment | Signal exists partly | L90, L91 |
 | L48 | partly | Workflow lint: a `runs-on: macos*` job must be guarded by a draft or label condition | Cheap; layouts vary (allow-list); the other clauses are habits | ESSENTIALS CI budget, CI-BUDGET §2 |
 | L49 | partly | Workflow lint: jobs gated by a change-detection job run when it did not succeed (`always()` and result test) | Many valid spellings of the condition | |
@@ -126,8 +126,9 @@ of that check; **Overlap** a row or rule it duplicates or is a special case of (
 | L90 | partly | Warn when a diff adds skip or disable markers (`@skip`, `XCTSkip`, `.disabled`, `xit`) or deletes a test | Legitimate skips exist: warning with a reason line | special case of L47 |
 | L91 | partly | Dashboard already flags a red base (#101); a rerun guard on PRs red on that job is possible | API calls per rerun | L47 |
 | L92 | partly | Dashboard already flags runs queued with zero jobs (#101); the response stays judgment | None new | |
+| L93 | no | Whether a user can reach a change is judgment (needs the product's entry point); the wording is checked by `test_entry_point.py` | | |
 
-Count check: yes 7 (L50, L52, L59, L64, L72, L74, L83); partly 41; no 41; total 89.
+Count check: yes 7 (L50, L52, L59, L64, L72, L74, L83); partly 41; no 42; total 90.
 
 ## 2. Context cost per session
 

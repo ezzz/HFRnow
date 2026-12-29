@@ -16,7 +16,7 @@ denominator, plus what they lacked. Budget and tool details: [CI-BUDGET](CI-BUDG
 | **4 · Process** | issue-driven project | labels synced from a file, PR linked to an issue, versioned ruleset, dashboard | seconds |
 
 Tiers 0, 3 and 4: reusable workflows of the harness (`docs-security.yml`, `security.yml`, `labels-sync.yml`,
-`issue-hygiene.yml`, `pr-hygiene.yml`, `repo-settings.yml`, `flow-report.yml`), called by `harness.yml`. Tiers 1
+`issue-hygiene.yml`, `pr-hygiene.yml`, `repo-settings.yml`, `flow-report.yml`), called by `harness.yml` and `harness-pr.yml`. Tiers 1
 and 2: up to the project, the harness imposes neither the tool nor the language.
 
 ## 2. The six invariants of every workflow

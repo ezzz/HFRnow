@@ -2,7 +2,7 @@
   { "name": "status: needs-triage", "color": "ededed", "axis": "status", "description": "New issue: type, priority and difficulty still to confirm" },
   { "name": "status: needs-decision", "color": "f9d0c4", "axis": "status", "aliases": ["à clarifier"], "description": "Product decision expected before coding" },
   { "name": "status: ready", "color": "0e8a16", "axis": "status", "description": "Triaged, intent complete: can be claimed" },
-  { "name": "status: claimed", "color": "1d76db", "axis": "status", "aliases": ["pris en charge"], "description": "A session claimed the issue (comment `/claim <id>`, released by `/release`)" },
+  { "name": "status: claimed", "color": "1d76db", "axis": "status", "aliases": ["pris en charge"], "description": "A session claimed the issue (comment `/claim <id>`, released by `/release` or `/unclaim`)" },
   { "name": "status: blocked", "color": "000000", "axis": "status", "aliases": ["bloqué"], "description": "Waits on something that can be named and will end (lot, capture, access): a `### Blocked by` section says what" },
   { "name": "status: on-hold", "color": "c5def5", "axis": "status", "description": "Held by a decision (milestone not open, operator's call), not by a dependency" },
 
@@ -11,7 +11,7 @@
   { "name": "type: docs", "color": "0075ca", "axis": "type", "aliases": ["docs"], "description": "README, docs/, CLAUDE.md, diagrams" },
   { "name": "type: chore", "color": "bfdadc", "axis": "type", "aliases": ["ci"], "description": "Workflows, tooling, quality, repository settings, release" },
   { "name": "type: security", "color": "b60205", "axis": "type", "aliases": ["sécurité"], "description": "Flaw or hardening (never any public detail: SECURITY.md)" },
-  { "name": "type: epic", "color": "5319e7", "axis": "type", "aliases": ["feedback"], "description": "Umbrella issue with sub-issues: lot (LOT-NNN in the title) or test feedback to triage" },
+  { "name": "type: epic", "color": "5319e7", "axis": "type", "aliases": ["feedback"], "description": "Umbrella issue or lot (LOT-NNN in the title; sub-issues optional) or test feedback to triage" },
 
   { "name": "priority: critical", "color": "7f0000", "axis": "priority", "description": "Data loss or crash: before anything else" },
   { "name": "priority: high", "color": "b60205", "axis": "priority", "aliases": ["P1 🔴"], "description": "Blocking or wrong result" },
@@ -26,6 +26,8 @@
   { "name": "needs: host", "color": "6e7781", "axis": "needs", "aliases": ["hôte: mac", "host: mac"], "description": "Needs the operator's machine (Xcode, simulator, device, captures): not for cloud sessions" },
   { "name": "needs: info", "color": "d876e3", "axis": "needs", "description": "Waiting for information from the reporter" },
   { "name": "needs: review", "color": "fbca04", "axis": "needs", "description": "Waiting for a review (adversarial, compliance or human)" },
+
+  { "name": "review: bypass", "color": "c2e0c6", "axis": "review", "description": "Human-docs-only PR merged without an adversarial review: the merge gate checks the paths, the workflow records it (#234)" },
 
   { "name": "direct-pr", "color": "d93f0b", "axis": "tracking", "description": "PR without an issue (small fix, Direct-PR: line): counted for tracking" },
   { "name": "dependencies", "color": "0366d6", "axis": "tracking", "description": "Dependency update (Dependabot)" }

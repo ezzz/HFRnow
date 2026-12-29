@@ -121,7 +121,9 @@ explanations or conclusions. The text below is its brief; pass it verbatim.
 > "Security finding, details sent privately" above `CHANGES REQUESTED — head <full sha>`, then the details (never posted).
 
 Post the verdict verbatim as a PR comment. Fix every High and Medium finding in **one commit**, have the same reviewer
-re-check that head, and post the new verdict. **A self-spawned review is not enough** for these PRs, which also need a
+re-check that head, and post the new verdict. The merge gate counts only a verdict posted by an account with write access: from any
+other account it is ignored (printed as ignored), and a member reads it and reposts it word for word, with a link to the original.
+An ignored CHANGES REQUESTED is handled before any merge. **A self-spawned review is not enough** for these PRs, which also need a
 `REVIEW WANTED: <model>` review by **another contributor**:
 - state-changing flows (posting, flags, MP, account actions), sessions, auth, cookies, tokens;
 - any security finding;
