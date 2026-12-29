@@ -23,7 +23,7 @@ struct LiveForumSearchSource: ForumSearchSource {
         do throws(GlobalSearchError) {
             return try await flow.search(query, hashCheck: token).page
         } catch {
-            throw Self.loadError(error)
+            throw Self.searchError(error)
         }
     }
 
@@ -33,6 +33,13 @@ struct LiveForumSearchSource: ForumSearchSource {
         } catch {
             throw Self.loadError(error)
         }
+    }
+
+    /// A new search's failure. Legacy never read the HTTP status: an error answer to its POST named no results page
+    /// (`ObjCForumSearchWorker.m:40-52` @ 87fe0d1c).
+    static func searchError(_ error: GlobalSearchError) -> ListLoadError {
+        if case .network(.httpStatus) = error { return .unreadable }
+        return loadError(error)
     }
 
     /// Maps the engine's failure to what the list screens show.

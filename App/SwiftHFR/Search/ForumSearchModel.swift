@@ -95,8 +95,6 @@ final class ForumSearchModel {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let haptics: HapticFeedback
-    /// Pager path of the last page asked for, for a retry; nil when it was the first page.
-    @ObservationIgnored private var requestedPath: String?
     /// The reader of the selected result (#1537), shared with the other lists that open their rows in a reader.
     let readerSlot: ReaderSlot<String>
 
@@ -133,6 +131,16 @@ final class ForumSearchModel {
 
     var canSubmit: Bool { !trimmedText.isEmpty && !loader.isLoading }
 
+    /// The red row of the results, nil without a failure or while a load runs (legacy clears `errorMessage` as a load starts,
+    /// `ForumSearchView.swift:80-83` @ 87fe0d1c).
+    var errorMessage: String? { loader.isLoading ? nil : loader.error.map(Self.errorMessage(for:)) }
+
+    /// Legacy's sentence for a results page that never came (`ObjCForumSearchWorker.m:48-51` @ 87fe0d1c). A network failure
+    /// keeps the failure's short title where legacy showed the system's message (LOT-115, intentional differences).
+    static func errorMessage(for error: ListLoadError) -> String {
+        error == .unreadable ? "Aucune page de résultats n'a été trouvée." : error.title
+    }
+
     var canGoToNext: Bool { loader.value?.nextPath != nil && !loader.isLoading }
     var canGoToPrevious: Bool { loader.value?.previousPath != nil && !loader.isLoading }
 
@@ -151,15 +159,14 @@ final class ForumSearchModel {
         let words = trimmedText
         guard !words.isEmpty, !loader.isLoading else { return }
         selected = nil
-        requestedPath = nil
         // The previous query's rows stay while this one runs, and when it is stopped (`ForumSearchView.swift:78-94` @ 87fe0d1c, #2037).
         loader.forgetError()
         let query = GlobalSearchQuery(
             text: Self.sentText(for: words), category: searchedCategory, matchMode: matchMode, scope: scope, dateRange: dateRange()
         )
         let source = source
-        // The search starts with a POST that LOT-046 never sends twice: a cancellation nobody asked for is a failure at once
-        // ("Réessayer"), not a retry (#1191).
+        // The search starts with a POST that LOT-046 never sends twice: a cancellation nobody asked for is a failure at once,
+        // not a second try (#1191).
         let arrived = await loader.load(retriesUnrequestedCancellation: false) { () async throws(ListLoadError) -> SearchContent in
             SearchContent(page: try await source.search(query))
         }
@@ -174,12 +181,6 @@ final class ForumSearchModel {
     func goToPreviousPage() async { if canGoToPrevious, let path = loader.value?.previousPath { await load(path: path) } }
     func goToLastPage() async { if canGoToNext, let path = loader.value?.lastPath { await load(path: path) } }
     func goToFirstPage() async { if canGoToPrevious, let path = loader.value?.firstPath { await load(path: path) } }
-
-    /// Asks again for what failed: the page asked for, or the whole search.
-    func retry() async {
-        guard !loader.isLoading else { return }
-        if let path = requestedPath { await load(path: path) } else { await search() }
-    }
 
     /// Stops the search in flight (« Annuler », the screen left).
     func cancel() { loader.cancel() }
@@ -222,8 +223,9 @@ final class ForumSearchModel {
     private var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func load(path: String) async {
-        requestedPath = path
         selected = nil
+        // Any load that starts drops the last failure, so « Annuler » does not bring it back (`ForumSearchView.swift:80-94`).
+        loader.forgetError()
         let source = source
         let arrived = await loader.load { () async throws(ListLoadError) -> SearchContent in
             SearchContent(page: try await source.page(atPath: path))

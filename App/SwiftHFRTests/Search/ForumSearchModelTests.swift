@@ -165,7 +165,7 @@ struct ForumSearchModelTests {
         #expect(search.loader.error == .offline)
     }
 
-    @Test func aFailedPageKeepsTheRowsAndRetryAsksForThePageAgain() async {
+    @Test func aFailedPageKeepsTheRowsUnderTheErrorRow() async {
         let source = FakeSearchSource()
         let search = model(source)
         search.text = "ssd"
@@ -174,11 +174,11 @@ struct ForumSearchModelTests {
         await search.goToNextPage()
         #expect(search.loader.error == .timedOut)
         #expect(search.loader.value?.page == 1)
+        #expect(search.errorMessage == "Le forum ne répond pas")
         source.pageHandler = { _ in searchPage(2) }
-        await search.retry()
-        #expect(source.requestedPaths == ["/next1", "/next1"])
+        await search.goToNextPage()
         #expect(search.loader.value?.page == 2)
-        #expect(search.loader.error == nil)
+        #expect(search.errorMessage == nil)
     }
 
     @Test func noResultKeepsHFRsSentence() async {
@@ -192,17 +192,27 @@ struct ForumSearchModelTests {
         #expect(search.loader.value?.notice == "Aucune réponse n'a été trouvée")
     }
 
-    @Test func aFailedSearchIsReportedAndRetriedAsAWholeSearch() async {
+    @Test func aFailedSearchIsReportedUntilTheNextOne() async {
         let source = FakeSearchSource()
         source.searchHandler = { _ throws(ListLoadError) in throw .offline }
         let search = model(source)
         search.text = "ssd"
         await search.search()
         #expect(search.loader.error == .offline)
-        source.searchHandler = { _ in searchPage(1) }
-        await search.retry()
-        #expect(source.sentQueries.count == 2)
-        #expect(search.loader.error == nil)
+        #expect(search.errorMessage == "Pas de connexion")
+        let started = TestEvent()
+        let release = TestEvent()
+        source.searchHandler = { _ throws(ListLoadError) in
+            started.fire()
+            _ = await release.wait(timeout: .seconds(60))
+            return searchPage(1)
+        }
+        let load = Task { await search.search() }
+        #expect(await started.wait(timeout: .seconds(60)))
+        #expect(search.errorMessage == nil, "no red row while a load runs")
+        release.fire()
+        await load.value
+        #expect(search.errorMessage == nil)
     }
 
     @Test func categoriesComeFromTheForumListAndKeepTheChoiceOrFallBackToDiscussions() {
