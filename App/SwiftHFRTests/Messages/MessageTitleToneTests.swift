@@ -58,7 +58,7 @@ struct MessageTitleToneTests {
         let card = Self.rgba(.secondarySystemGroupedBackground, theme).rgb
         #expect(Self.contrast(.label, on: card, theme) >= 4.5)
         // Luminance grows with every channel, so a black or a white tint is the worst any accent can do to either text.
-        for tint in [Monogram.RGB(red: 0, green: 0, blue: 0), Monogram.RGB(red: 1, green: 1, blue: 1)] {
+        for tint in [Pixel(red: 0, green: 0, blue: 0), Pixel(red: 1, green: 1, blue: 1)] {
             let tinted = Self.over(card, tint, alpha: theme.tintStrength)
             #expect(Self.contrast(.label, on: tinted, theme) >= 4.5)
         }
@@ -96,7 +96,7 @@ struct MessageTitleToneTests {
 
     @Test("On the iPad's accent selection a read title is drawn like an unread one, never in a fainter secondary", arguments: [false, true])
     func prominentBackgroundUsesThePrimaryStyle(dark: Bool) throws {
-        let accent = Monogram.RGB(red: 0.22, green: 0.5, blue: 0.93)
+        let accent = Pixel(red: 0.22, green: 0.5, blue: 0.93)
         let readSwatch = Self.swatch(.secondary, dark: dark, background: accent, prominence: .increased)
         let unreadSwatch = Self.swatch(.primary, dark: dark, background: accent, prominence: .increased)
         let read = try #require(Self.centre(of: readSwatch, background: accent), "no render of the background, #1283")
@@ -118,7 +118,7 @@ struct MessageTitleToneTests {
 
     /// A square filled with `tone.style` over `background`.
     private static func swatch(
-        _ tone: MessageTitleTone, dark: Bool, background: Monogram.RGB, prominence: BackgroundProminence = .standard
+        _ tone: MessageTitleTone, dark: Bool, background: Pixel, prominence: BackgroundProminence = .standard
     ) -> some View {
         Rectangle().fill(tone.style).frame(width: 40, height: 40)
             .environment(\.backgroundProminence, prominence)
@@ -129,7 +129,7 @@ struct MessageTitleToneTests {
 
     /// The colour a `MessageRowView` paints inside its title, a run of full blocks: the first pixel off the background
     /// from the top of a column right of the avatar, then a few points lower, inside the glyph.
-    private static func rowTitlePixel(isUnread: Bool, dark: Bool, background: Monogram.RGB) -> Monogram.RGB? {
+    private static func rowTitlePixel(isUnread: Bool, dark: Bool, background: Pixel) -> Pixel? {
         let summary = TopicSummary(
             topicID: TopicID(category: .privateMessages, topic: 3_207_033),
             title: String(repeating: "\u{2588}", count: 30),
@@ -158,7 +158,7 @@ struct MessageTitleToneTests {
     /// then hands back a blank image, "image provider timed out while waiting for phase 6" (#704, #1283). Drawing the same
     /// display list into a Core Graphics context is synchronous, with nothing to wait for. Every view here paints an
     /// opaque `background` behind its content, so a corner of another colour is a render that went wrong.
-    private static func render(_ view: some View, background: Monogram.RGB) -> CGImage? {
+    private static func render(_ view: some View, background: Pixel) -> CGImage? {
         var image: CGImage?
         ImageRenderer(content: view).render(rasterizationScale: 1) { size, draw in
             guard let space = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(
@@ -172,13 +172,13 @@ struct MessageTitleToneTests {
         return image
     }
 
-    private static func centre(of view: some View, background: Monogram.RGB) -> Monogram.RGB? {
+    private static func centre(of view: some View, background: Pixel) -> Pixel? {
         guard let image = render(view, background: background) else { return nil }
         return pixel(of: image, x: image.width / 2, y: image.height / 2)
     }
 
     /// The sRGB colour of the pixel at (`x`, `y`) from the top left.
-    private static func pixel(of image: CGImage, x: Int, y: Int) -> Monogram.RGB? {
+    private static func pixel(of image: CGImage, x: Int, y: Int) -> Pixel? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         var bytes = [UInt8](repeating: 0, count: 4)
         let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
@@ -191,34 +191,54 @@ struct MessageTitleToneTests {
             return true
         }
         guard drawn else { return nil }
-        return Monogram.RGB(red: Double(bytes[0]) / 255, green: Double(bytes[1]) / 255, blue: Double(bytes[2]) / 255)
+        return Pixel(red: Double(bytes[0]) / 255, green: Double(bytes[1]) / 255, blue: Double(bytes[2]) / 255)
     }
 
-    private static func distance(_ first: Monogram.RGB, _ second: Monogram.RGB) -> Double {
+    private static func distance(_ first: Pixel, _ second: Pixel) -> Double {
         max(abs(first.red - second.red), abs(first.green - second.green), abs(first.blue - second.blue))
     }
 
     /// What the text colour `text` paints over the opaque `background`.
-    private static func painted(_ text: UIColor, on background: Monogram.RGB, _ theme: Theme) -> Monogram.RGB {
+    private static func painted(_ text: UIColor, on background: Pixel, _ theme: Theme) -> Pixel {
         let resolved = rgba(text, theme)
         return over(background, resolved.rgb, alpha: resolved.alpha)
     }
 
-    private static func rgba(_ color: UIColor, _ theme: Theme) -> (rgb: Monogram.RGB, alpha: Double) {
+    private static func rgba(_ color: UIColor, _ theme: Theme) -> (rgb: Pixel, alpha: Double) {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.resolvedColor(with: theme.traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        return (Monogram.RGB(red: red, green: green, blue: blue), alpha)
+        return (Pixel(red: red, green: green, blue: blue), alpha)
     }
 
     /// `top` at `alpha` over the opaque `base`.
-    private static func over(_ base: Monogram.RGB, _ top: Monogram.RGB, alpha: Double) -> Monogram.RGB {
+    private static func over(_ base: Pixel, _ top: Pixel, alpha: Double) -> Pixel {
         func mix(_ under: Double, _ above: Double) -> Double { under * (1 - alpha) + above * alpha }
-        return Monogram.RGB(red: mix(base.red, top.red), green: mix(base.green, top.green), blue: mix(base.blue, top.blue))
+        return Pixel(red: mix(base.red, top.red), green: mix(base.green, top.green), blue: mix(base.blue, top.blue))
     }
 
     /// WCAG contrast of the text colour `text`, translucent or not, on the opaque `background`.
-    private static func contrast(_ text: UIColor, on background: Monogram.RGB, _ theme: Theme) -> Double {
+    private static func contrast(_ text: UIColor, on background: Pixel, _ theme: Theme) -> Double {
         let resolved = rgba(text, theme)
-        return Monogram.contrast(over(background, resolved.rgb, alpha: resolved.alpha), background)
+        return Pixel.contrast(over(background, resolved.rgb, alpha: resolved.alpha), background)
+    }
+}
+
+/// An sRGB colour, components in 0...1, and the WCAG ratio of two.
+private struct Pixel: Equatable {
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    static func contrast(_ first: Pixel, _ second: Pixel) -> Double {
+        let lighter = max(first.luminance, second.luminance)
+        let darker = min(first.luminance, second.luminance)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private var luminance: Double {
+        func linear(_ value: Double) -> Double {
+            value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 }

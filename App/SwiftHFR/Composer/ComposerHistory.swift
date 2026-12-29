@@ -6,11 +6,9 @@ struct ComposerHistory: Equatable {
     /// How many steps undo keeps (legacy `undoHistory.count > 200`).
     static let limit = 200
 
-    private var undoStack: [String] = []
+    private(set) var undoStack: [String] = []
     private var redoStack: [String] = []
 
-    /// How many steps undo can go back.
-    var undoCount: Int { undoStack.count }
     /// Undo has a step.
     var canUndo: Bool { !undoStack.isEmpty }
     /// Redo has a step.

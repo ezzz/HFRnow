@@ -41,21 +41,6 @@ enum ErasedAccountsEnvelope {
     }
 }
 
-/// The list in memory, for tests; it goes through the same envelope as the Keychain store.
-public final class InMemoryErasedAccountStore: ErasedAccountStore {
-    private let envelope: Data?
-
-    /// Creates a store holding `envelope` (raw bytes, possibly invalid, for tests), or nothing.
-    public init(envelope: Data? = nil) {
-        self.envelope = envelope
-    }
-
-    /// The erased keys.
-    public func keys() throws -> Set<String> {
-        try envelope.map(ErasedAccountsEnvelope.decode) ?? []
-    }
-}
-
 #if canImport(Security)
 /// The device list: one generic-password item next to the accounts' one, accessible after first unlock, this device only,
 /// never synchronizable. It holds only the erased accounts' keys.

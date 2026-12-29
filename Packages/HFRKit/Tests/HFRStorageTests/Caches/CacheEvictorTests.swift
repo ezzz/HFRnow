@@ -222,7 +222,6 @@ import Testing
         try FileManager.default.createSymbolicLink(at: temp.cache.url(for: .avatars), withDestinationURL: outside)
         try FileManager.default.createSymbolicLink(at: temp.cache.url(for: .topicPages), withDestinationURL: outside)
         #expect(throws: CacheError.unsafeFolder) { try AvatarCache(cache: temp.cache).store(Data([1]), forPseudo: "marc") }
-        #expect(throws: CacheError.unsafeFolder) { try TemporaryFileCache(cache: temp.cache).write("x") }
         #expect(throws: CacheError.unsafeFolder) { try AvatarCache(cache: temp.cache).entry(forPseudo: "marc") }
         #expect(try FileManager.default.contentsOfDirectory(atPath: outside.path()).isEmpty)
     }

@@ -186,8 +186,8 @@ struct ReaderImageFetcherTests {
         let store = InMemorySettingsStore(["experimental.imageLoadingChoice": .bool(true)])
         let settings = ReaderSettings.live(store: store)
         #expect(settings.autoLoadsThirdPartyImages())
-        for mode in ImageDisplayMode.allCases {
-            store.set(mode, for: SettingKey.displayImages)
+        for mode in ["yes", "no", "wifi"] {
+            store.setRawValue(.string(mode), forKey: "display_images")
             #expect(settings.autoLoadsThirdPartyImages())
         }
         #expect(!settings.renderOptions().showsSignatures)

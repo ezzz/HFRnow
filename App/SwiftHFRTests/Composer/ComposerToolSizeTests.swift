@@ -28,8 +28,13 @@ struct ComposerToolSizeTests {
     @Test(arguments: metricsCases)
     func theCappedButtonsFitTheNarrowestWidth(metrics: ComposerBarMetrics) {
         let size = ComposerHeader.buttonSize(metrics: metrics)
-        let used = 3 * max(size.diameter, ComposerHeader.hitSize) + ComposerHeader.reservedWidth(buttons: 3)
+        let used = 3 * max(size.diameter, ComposerHeader.hitSize) + Self.reservedWidth(buttons: 3)
         #expect(used <= 320, "\(used) pt for \(size)")
+    }
+
+    /// What the bar's sides and the gaps between its buttons take: legacy's bar's 16 pt insets and 8 pt spacing.
+    private static func reservedWidth(buttons: Int) -> CGFloat {
+        32 + 8 * CGFloat(max(0, buttons - 1))
     }
 
     /// The cap holds the product of Dynamic Type and the text scale, whichever of the two is large.

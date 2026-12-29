@@ -174,22 +174,18 @@ enum TopicHTMLBuilder {
         return html
     }
 
-    /// The avatar: the member's picture over the legacy grey silhouette (#819; the initials stay in the markup but are not drawn, #578 and
-    /// #595).
+    /// The avatar: the member's picture over the legacy grey silhouette (#819).
     /// The silhouette is local markup and CSS, no request and no script, so the CSP needs nothing; `reader.js` removes the picture
     /// when it is refused or fails (`has-image` off) and the silhouette shows. A button when it opens the author menu: it repeats
     /// the author button next to it, so assistive technologies skip it (LOT-163) while a finger still reaches it.
     static func avatar(of message: ReaderMessage, opensMenu: Bool) -> String {
-        let mark = Monogram(pseudo: message.author)
-        let light = Monogram.hex(mark.background(dark: false)), dark = Monogram.hex(mark.background(dark: true))
         let hasImage = message.avatarURL != nil
         let classes = "avatar-wrap" + (hasImage ? " has-image" : "")
         var html = opensMenu
             ? "<button type=\"button\" class=\"\(classes) menu-avatar\" data-menu=\"avatar\" data-post=\"\(message.numreponse)\""
                 + " aria-hidden=\"true\" tabindex=\"-1\">"
             : "<span class=\"\(classes)\">"
-        html += "<span class=\"avatar avatar-default\" style=\"--mono-light:\(light);--mono-dark:\(dark)\" aria-hidden=\"true\">"
-        html += "\(HTMLEscaping.text(mark.initials))</span>"
+        html += "<span class=\"avatar avatar-default\" aria-hidden=\"true\"></span>"
         if let url = message.avatarURL {
             html += "<img class=\"avatar\" src=\"\(HTMLEscaping.text(url.absoluteString))\" alt=\"\">"
         }

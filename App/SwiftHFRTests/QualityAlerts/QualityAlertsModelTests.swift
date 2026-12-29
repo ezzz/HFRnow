@@ -27,7 +27,7 @@ struct QualityAlertsModelTests {
         let store = InMemorySettingsStore()
         store.set(Support.lastCheckOfTheOracle, for: SettingKey.aqLastCheck)
         let model = Support.model(source: FakeQualityAlertsSource(items: try Support.capturedItems()), store: store)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 2)
         // The count does not mark anything as seen.
         #expect(store.value(for: SettingKey.aqLastCheck) == Support.lastCheckOfTheOracle)
@@ -37,7 +37,7 @@ struct QualityAlertsModelTests {
         let store = InMemorySettingsStore()
         store.set(Support.lastCheckOfTheOracle, for: SettingKey.aqLastCheck)
         let model = Support.model(source: FakeQualityAlertsSource(items: try Support.capturedItems()), store: store)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 2)
         await model.load()
         #expect(model.rows.count == 25)
@@ -52,7 +52,7 @@ struct QualityAlertsModelTests {
         #expect(model.unreadCount == 0)
         #expect(store.value(for: SettingKey.aqLastCheck) == Support.shownAt)
         // Next launch: nothing is newer than that visit.
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 0)
         #expect(model.hasLoaded && model.failure == nil && !model.isLoading)
     }
@@ -69,7 +69,7 @@ struct QualityAlertsModelTests {
             return items
         }
         let model = Support.model(source: source)
-        let count = Task { await model.refreshCount() }
+        let count = Task { await model.countNow() }
         await entered.wait()
         await model.load()
         await release.open()
@@ -97,7 +97,7 @@ struct QualityAlertsModelTests {
         let load = Task { await model.load() }
         await loadEntered.wait()
         // The launch check fires while the list loads: it reads the last check from before the visit.
-        let count = Task { await model.refreshCount() }
+        let count = Task { await model.countNow() }
         await countEntered.wait()
         await loadRelease.open()
         await load.value
@@ -115,7 +115,7 @@ struct QualityAlertsModelTests {
             throw .network(.offline)
         }
         let model = Support.model(source: source, store: store)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 25)
         await model.load()
         let seenAt = store.value(for: SettingKey.aqLastCheck)
@@ -126,7 +126,7 @@ struct QualityAlertsModelTests {
         #expect(model.failure == .offline)
         #expect(store.value(for: SettingKey.aqLastCheck) == seenAt)
         #expect(!model.isLoading)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 0)
     }
 

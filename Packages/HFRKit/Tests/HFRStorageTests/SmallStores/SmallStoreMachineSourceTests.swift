@@ -30,9 +30,8 @@ import Testing
         }
     }
 
-    /// `FileCredentialStore` is no small store (credentials, not a store document) and keeps its own file rules.
     @Test func noFilePersistenceOrErrorTypeCopiedPerStore() throws {
-        for file in try swiftFiles(excluding: ["Drafts/", "FileSmallStorePersistence.swift", "Accounts/FileCredentialStore.swift"]) {
+        for file in try swiftFiles(excluding: ["Drafts/", "FileSmallStorePersistence.swift"]) {
             #expect(!file.text.contains("moveItem(at: fileURL"), "\(file.name) quarantines a file by hand: use FileSmallStorePersistence")
             #expect(!file.text.contains("PseudoListError"), "\(file.name)")
         }

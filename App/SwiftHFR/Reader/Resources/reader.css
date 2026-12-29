@@ -14,7 +14,6 @@
   --background: #ffffff;
   --separator: #d1d1d6;
   --quote-border: #8e8e93;
-  --quote-background: #f2f2f7;
   --action: var(--app-action-light, #007aff);
   --placeholder: #e5e5ea;
   /* Visibility (LOT-117): the "love" colour stored by an older version (#1713), sent by the app as --app-love-*; the fallbacks are
@@ -154,13 +153,12 @@ a { color: var(--action); }
 .message .avatar-wrap .avatar { position: absolute; inset: 0; }
 .message .avatar-default {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden;
-  /* Local markup and CSS only (the CSP allows no data: image): a head and shoulders over the grey disc. The initials stay in the
-     markup and are not drawn (#819 reopens GAP-595: the legacy silhouette, not a monogram). */
+  /* Local markup and CSS only (the CSP allows no data: image): a head and shoulders over the grey disc (#819: the legacy
+     silhouette, not a monogram). */
   background:
     radial-gradient(circle at 50% 36%, var(--silhouette) 0 19%, transparent 20%),
     radial-gradient(ellipse 42% 34% at 50% 100%, var(--silhouette) 0 99%, transparent 100%),
     var(--silhouette-background);
-  color: transparent; line-height: 1;
 }
 .message .avatar-wrap.has-image .avatar-default { visibility: hidden; }
 .message .header .avatar-wrap { margin-right: auto; }
@@ -178,14 +176,12 @@ a { color: var(--action); }
 .message .author { font-weight: 700; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 .message .date { color: var(--secondary); font-size: var(--fs-9); line-height: calc(14 * var(--px)); margin: calc(10 * var(--px)) 0 0 auto; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 /* Message style (`theme_style`, LOT-106; legacy `isModernStyle`, `applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838` @
-   87fe0d1c): legacy's 8 variables, set on the body per style. Its lengths are px at the default 17 px body; `--px` is one such px (above),
-   so `calc(6 * var(--px))` is legacy's 6px and follows Dynamic Type and the text size. `--message-content-right-width` is legacy's text
-   column, `calc(100% - 52px)` in modern: its text sits 52 px from the edge. The reader draws the same position as `--indent` (42 px) on
-   top of the article's 10 px `--edge`, in Dynamic Type units, so the width is kept for the record and the test and `--indent` is what
-   draws it. Modern draws the ordinary header on the message's own background (`var(--color-message-background)`, `style-liste-light.css:39`:
+   87fe0d1c): legacy's variables, set on the body per style. Its lengths are px at the default 17 px body; `--px` is one such px (above),
+   so `calc(6 * var(--px))` is legacy's 6px and follows Dynamic Type and the text size. Legacy's text column is
+   `calc(100% - 52px)` in modern (`MessagesView.swift:1822-1838`): its text sits 52 px from the edge, which the reader draws as `--indent`
+   (42 px) on top of the article's 10 px `--edge`, in Dynamic Type units. Modern draws the ordinary header on the message's own background (`var(--color-message-background)`, `style-liste-light.css:39`:
    no tint, operator, 2026-12-09, #1829). */
 body.style-modern {
-  --message-content-right-width: calc(100% - 52px);
   --message-content-padding-top: 0px;
   --message-header-left-margin-top: calc(6 * var(--px));
   --color-message-header-background: transparent;
@@ -197,7 +193,6 @@ body.style-modern {
 /* Classic: the flat look, a neutral grey header (`messageClassicHeaderBackgroundCSS`, `Common.swift:875-884`: rgb(244, 244, 244) in
    light, rgb(30, 31, 34) in dark), the own header at 15 % accent and the love header at the full love colour (`:2845, 2847`). */
 body.style-classic {
-  --message-content-right-width: calc(100% - 10px);
   --message-content-padding-top: calc(8 * var(--px));
   --message-header-left-margin-top: calc(8 * var(--px));
   --color-message-header-background: rgb(244, 244, 244);

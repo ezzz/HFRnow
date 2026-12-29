@@ -21,7 +21,7 @@ struct QualityAlertsVisibilityTests {
     func forum25IsHiddenForTheLoggedOutAndTheReviewAccount(account: String?, loggedIn: Bool) async throws {
         let (items, forum25) = try feed()
         let model = Support.model(source: FakeQualityAlertsSource(items: items), accountName: account, isLoggedIn: loggedIn)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 25)
         await model.load()
         #expect(model.rows.count == 25)
@@ -31,7 +31,7 @@ struct QualityAlertsVisibilityTests {
     @Test func forum25ShowsForAnotherAccountAndIsCounted() async throws {
         let (items, forum25) = try feed()
         let model = Support.model(source: FakeQualityAlertsSource(items: items), accountName: "member", isLoggedIn: true)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 26)
         await model.load()
         #expect(model.rows.contains { $0.item.link == forum25.link })
@@ -58,7 +58,7 @@ struct QualityAlertsVisibilityTests {
     @Test func aLoggedInSessionThatExpiredReadsAsLoggedOut() async throws {
         let (items, _) = try feed()
         let model = Support.model(source: FakeQualityAlertsSource(items: items), accountName: "member", isLoggedIn: false)
-        await model.refreshCount()
+        await model.countNow()
         #expect(model.unreadCount == 25)
     }
 

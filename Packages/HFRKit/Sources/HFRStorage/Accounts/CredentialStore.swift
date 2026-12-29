@@ -5,8 +5,8 @@ import Foundation
 import HFRModels
 
 /// Persistence of the forum accounts (cookies, `hash_check`, avatar). No password is ever stored (E §5.1).
-/// Implementations: `KeychainCredentialStore` (device), `FileCredentialStore` and `InMemoryCredentialStore`
-/// (Linux, tests). Each serializes its own read-modify-write cycles; none logs what it stores.
+/// Implementations: `KeychainCredentialStore` (device) and `InMemoryCredentialStore` (previews, capture mode,
+/// tests). Each serializes its own read-modify-write cycles; none logs what it stores.
 public protocol CredentialStore: Sendable {
     /// The stored accounts; an empty book when nothing was ever stored.
     func load() throws -> AccountBook
@@ -19,16 +19,6 @@ public protocol CredentialStore: Sendable {
 }
 
 extension CredentialStore {
-    /// Stored accounts, main flag included.
-    public func accounts() throws -> [Account] {
-        try load().accounts
-    }
-
-    /// The main account, if any.
-    public func mainAccount() throws -> Account? {
-        try load().main
-    }
-
     /// Adds or refreshes an account (see `AccountBook.add`) and returns the stored value.
     @discardableResult
     public func save(_ account: Account, makeMain: Bool = true) throws -> Account {

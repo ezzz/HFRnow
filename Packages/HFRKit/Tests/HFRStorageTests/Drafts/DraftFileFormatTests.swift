@@ -127,15 +127,16 @@ import Testing
         #expect(try Data(contentsOf: directory.appending(path: "drafts.json")) == Data(text.utf8))
     }
 
-    /// A load whose write-back fails leaves one copy, however often it is retried (`reload()`), not one per attempt.
+    /// A load whose write-back fails leaves one copy, however often it is retried (a new launch each time), not one per attempt.
     @Test func aRetriedSetAsideKeepsOneCopy() async throws {
         let unknown = #"{"account":"user1","context":{"poll":{}},"text":"futur","updatedAt":"2027-01-15T08:00:00Z"}"#
         let text = Self.versionOne.replacingOccurrences(of: "\"drafts\":[", with: "\"drafts\":[\(unknown),")
         let (directory, persistence) = try file(holding: text)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = DraftStore(persistence: RefusingSave(inner: persistence))
-        #expect(await store.loadFailure() != nil)
-        for _ in 0..<3 { _ = await store.reload() }
+        for _ in 0..<4 {
+            let store = DraftStore(persistence: RefusingSave(inner: persistence))
+            #expect(await store.loadFailure() != nil)
+        }
         let files = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
         #expect(files.sorted() == ["drafts.json", "drafts.json.corrupt"])
     }

@@ -71,26 +71,3 @@ public struct UserDefaultsLegacyDefaults: LegacyDefaults, @unchecked Sendable {
         defaults.object(forKey: key).flatMap { LegacyValue(propertyList: $0) }
     }
 }
-
-/// `LegacyDefaults` over fixed values, for tests and previews.
-public struct InMemoryLegacyDefaults: LegacyDefaults {
-    private let values: [String: LegacyValue]
-
-    /// Creates defaults holding `values`.
-    public init(_ values: [String: LegacyValue] = [:]) {
-        self.values = values
-    }
-
-    /// Creates defaults from a `defaults export` plist; empty when it is not a dictionary.
-    public init(plist data: Data) {
-        if case .dictionary(let values) = LegacyValue.parse(data) {
-            self.values = values
-        } else {
-            self.values = [:]
-        }
-    }
-
-    public func value(forKey key: String) -> LegacyValue? {
-        values[key]
-    }
-}

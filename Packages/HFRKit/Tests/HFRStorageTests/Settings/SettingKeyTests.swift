@@ -14,9 +14,8 @@ import Testing
             "vos_sujets", "sujets_avec_cat", "favorites_auto_refresh", "compact_mode", "tabbar_minimize_on_scroll",
             "text_size_scale", "haptics", "landscape_mode", "icon", "auto_theme", "theme", "theme_style",
             "theme_day_color_action", "theme_night_color_action", "theme_day_color_love", "theme_night_color_love",
-            "theme_day_color_superfavori", "theme_night_color_superfavori", "theme_night_brightness",
-            "blacklist_hide_pseudo", "filter_posts_quotes", "filter_posts_min_quotes", "size_smileys",
-            "display_sig", "display_images", "mpstorage_active", "mpstorage_last_rw",
+            "theme_night_brightness", "blacklist_hide_pseudo", "filter_posts_quotes", "filter_posts_min_quotes",
+            "display_sig", "mpstorage_active",
             "mp_badge_enabled", "recherche_categorie", "rehost_use_link", "rehost_resize_before_upload",
             "HFRswiftStartupScreen", "open_links_in_default_browser",
             "topic_page_swipe_navigation", "FavoritesShowCollapsedSections", "reply_button_behavior",
@@ -25,6 +24,21 @@ import Testing
             "last_check_aq"
         ]
         #expect(Set(SettingKey.allKeys) == legacy)
+    }
+
+    /// #2082: keys no screen reads left the catalogue; a value the legacy app stored stays as it was.
+    @Test func theKeysNoScreenReadsAreLeftAlone() {
+        let unread: [String: SettingRawValue] = [
+            "size_smileys": .string("default"), "display_images": .string("no"), "mpstorage_last_rw": .string("-"),
+            "theme_day_color_superfavori": .string("{0.000, 1.000, 0.000, 1.000}"),
+            "theme_night_color_superfavori": .string("{0.000, 1.000, 0.000, 1.000}")
+        ]
+        let store = InMemorySettingsStore(unread)
+        LegacySettingsNormalizer.run(on: store)
+        for (key, value) in unread {
+            #expect(!SettingKey.allKeys.contains(key), "\(key) is no longer a setting")
+            #expect(store.rawValue(forKey: key) == value, "\(key) is left as it was")
+        }
     }
 
     /// #1937: the Messages switch's keys (`mp_list_display`, `mp_list_segment.<account>`) left the catalogue; a value an earlier
@@ -59,11 +73,8 @@ import Testing
         #expect(!store.value(for: SettingKey.hideBlocklistedPosts))
         #expect(store.value(for: SettingKey.quoteFilterExceptions) == .standard)
         #expect(store.value(for: SettingKey.quoteFilterMinimumCount) == 3)
-        #expect(store.value(for: SettingKey.doubleSizeSmileys))
         #expect(!store.value(for: SettingKey.displaySignatures))
-        #expect(store.value(for: SettingKey.displayImages) == .always)
         #expect(!store.value(for: SettingKey.mpStorageActive))
-        #expect(store.value(for: SettingKey.mpStorageLastSync) == nil)
         #expect(store.value(for: SettingKey.searchCategory) == .forum(13))
         #expect(store.value(for: SettingKey.rehostLinkMode) == .imageWithLink)
         #expect(store.value(for: SettingKey.rehostMaxDimension) == .px1200)
@@ -92,10 +103,8 @@ import Testing
         ]
         let store = InMemorySettingsStore()
         for key in removed { store.setRawValue(.bool(true), forKey: key) }
-        store.setRawValue(.string("no"), forKey: "display_images")
         #expect(!SettingKey.allKeys.contains { $0.hasPrefix("experimental.") })
         LegacySettingsNormalizer.run(on: store)
-        #expect(store.value(for: SettingKey.displayImages) == .never)
         #expect(store.value(for: SettingKey.autoTheme) == .system)
         #expect(store.value(for: SettingKey.haptics))
     }
@@ -218,22 +227,15 @@ import Testing
     }
 
     @Test func stringlyTypedFlagsFollowTheirLegacyEquality() {
-        let store = InMemorySettingsStore([
-            "display_sig": .string("yes"), "size_smileys": .string("default"), "display_images": .string("wifi")
-        ])
+        let store = InMemorySettingsStore(["display_sig": .string("yes")])
         #expect(store.value(for: SettingKey.displaySignatures))
-        #expect(!store.value(for: SettingKey.doubleSizeSmileys))
-        #expect(store.value(for: SettingKey.displayImages) == .wifiOnly)
         store.set(false, for: SettingKey.displaySignatures)
-        store.set(true, for: SettingKey.doubleSizeSmileys)
         #expect(store.rawValue(forKey: "display_sig") == .string("no"))
-        #expect(store.rawValue(forKey: "size_smileys") == .string("double"))
     }
 
     @Test func unknownEnumStringFallsBackToTheDefault() {
-        let store = InMemorySettingsStore(["reply_button_behavior": .string("sometimes"), "display_images": .int(4)])
+        let store = InMemorySettingsStore(["reply_button_behavior": .string("sometimes")])
         #expect(store.value(for: SettingKey.replyButtonBehavior) == .quick)
-        #expect(store.value(for: SettingKey.displayImages) == .always)
     }
 
     @Test func searchCategoryAcceptsNumbersAndRejectsGarbage() {
@@ -271,21 +273,6 @@ import Testing
         #expect(store.rawValue(forKey: "theme_day_color_action") == .string("{1.000, 0.000, 0.500, 1.000}"))
         store.set(nil, for: SettingKey.dayActionColor)
         #expect(store.rawValue(forKey: "theme_day_color_action") == nil)
-    }
-
-    @Test func lastSyncDateRoundTripsAndDashMeansNever() {
-        let store = InMemorySettingsStore(["mpstorage_last_rw": .string("-")])
-        #expect(store.value(for: SettingKey.mpStorageLastSync) == nil)
-        let date = Date(timeIntervalSince1970: 1_761_000_000)
-        store.set(date, for: SettingKey.mpStorageLastSync)
-        #expect(store.value(for: SettingKey.mpStorageLastSync) == date)
-        let text = store.rawValue(forKey: "mpstorage_last_rw")
-        guard case .string(let value)? = text else {
-            Issue.record("expected a string")
-            return
-        }
-        #expect(value.count == 19)
-        #expect(value.dropFirst(2).first == "-")
     }
 }
 

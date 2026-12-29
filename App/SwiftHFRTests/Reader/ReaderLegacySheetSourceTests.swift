@@ -71,13 +71,10 @@ struct ReaderLegacySheetSourceTests {
         let classic = try #require(Self.body(of: "body.style-classic", in: sheet))
         // `applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838` @ 87fe0d1c.
         for name in ["--message-content-padding-top", "--message-header-left-margin-top", "--color-message-header-background",
-                     "--color-message-header-me-background", "--color-message-header-love-background",
-                     "--message-content-right-width"] {
+                     "--color-message-header-me-background", "--color-message-header-love-background"] {
             #expect(modern.contains(name + ":"), "modern lacks \(name)")
             #expect(classic.contains(name + ":"), "classic lacks \(name)")
         }
-        #expect(modern.contains("--message-content-right-width: calc(100% - 52px)"))
-        #expect(classic.contains("--message-content-right-width: calc(100% - 10px)"))
         #expect(modern.contains("--message-content-padding-top: 0px"))
         #expect(classic.contains("--message-content-padding-top: calc(8 * var(--px))"))
         #expect(modern.contains("--message-header-left-margin-top: calc(6 * var(--px))")

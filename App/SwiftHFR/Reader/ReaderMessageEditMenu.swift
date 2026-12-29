@@ -18,7 +18,7 @@ final class ReaderMessageEditMenu: NSObject, @MainActor UIEditMenuInteractionDel
     }
 
     /// The menu on screen and what picking an entry or closing it does.
-    private struct Shown {
+    struct Shown {
         let serial: Int
         let menu: MessageMenu
         let target: CGRect
@@ -28,14 +28,8 @@ final class ReaderMessageEditMenu: NSObject, @MainActor UIEditMenuInteractionDel
 
     private var interaction: UIEditMenuInteraction?
     private weak var view: UIView?
-    private var shown: Shown?
+    private(set) var shown: Shown?
     private var serial = 0
-
-    /// The menu currently shown, nil once it closed (tests read it).
-    var shownMenu: MessageMenu? { shown?.menu }
-
-    /// The rectangle the callout on screen points at, in the web view's coordinates (tests read it).
-    var shownTarget: CGRect? { shown?.target }
 
     /// Installs the interaction on the web view (legacy adds it to its `WKWebView`).
     func attach(to view: UIView) {

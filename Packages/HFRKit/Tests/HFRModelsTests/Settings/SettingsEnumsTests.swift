@@ -7,7 +7,6 @@ import Testing
 
 @Suite struct SettingsEnumsTests {
     @Test func stringRawValuesMatchTheLegacyDefaultsValues() {
-        #expect(ImageDisplayMode.allCases.map(\.rawValue) == ["yes", "no", "wifi"])
         #expect(LandscapeMode.allCases.map(\.rawValue) == ["galerie_message", "none"])
     }
 

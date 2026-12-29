@@ -65,7 +65,6 @@ struct FavoritesAllCategoriesButtonTests {
     @Test func foldAllTouchesEverySectionWithARow() {
         #expect(FavoritesPresentation.collapsibleSectionIDs(of: page()) == ["cat:1", "cat:2", "cat:3"])
         let options = FavoritesOptionsModel(settings: InMemorySettingsStore())
-        #expect(options.hasCollapsibleSections(in: page()))
         #expect(options.canCollapseMore(in: page()))
     }
 

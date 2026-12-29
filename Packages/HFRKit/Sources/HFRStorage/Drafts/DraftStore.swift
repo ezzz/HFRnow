@@ -54,12 +54,6 @@ public actor DraftStore {
         return liveDrafts(now: now).first { Self.matches($0, context, account) }
     }
 
-    /// Every live draft of an account, most recently saved first.
-    public func drafts(account: String) -> [Draft] {
-        let key = AccountKey.make(account)
-        return liveDrafts(now: clock()).filter { $0.account == key }.sorted { $0.updatedAt > $1.updatedAt }
-    }
-
     /// Why writes are refused (an I/O failure while reading), or nil.
     public func loadFailure() -> DraftError? {
         if case .failed(let error) = loadedState() { return error }
@@ -108,27 +102,6 @@ public actor DraftStore {
             drafts.removeAll { Self.matches($0, context, account) }
             return drafts.count != before
         }
-    }
-
-    /// Deletes the expired drafts from the file; reads already ignore them. Returns how many were removed.
-    @discardableResult
-    public func purgeExpired() throws -> Int {
-        let now = clock()
-        var removed = 0
-        try mutate { drafts in
-            let before = drafts.count
-            drafts.removeAll { self.isExpired($0, now: now) }
-            removed = before - drafts.count
-            return removed > 0
-        }
-        return removed
-    }
-
-    /// Reads the stored data again after an I/O failure. Returns the failure if any.
-    @discardableResult
-    public func reload() -> DraftError? {
-        state = .unloaded
-        return loadFailure()
     }
 
     // MARK: Internals

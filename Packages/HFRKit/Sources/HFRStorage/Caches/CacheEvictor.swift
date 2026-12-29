@@ -52,12 +52,6 @@ public enum CacheEvictor {
         return report
     }
 
-    /// Total size in bytes of the regular files under `directory`.
-    public static func totalBytes(in directory: URL) -> Int {
-        var ignored = CacheEvictionReport()
-        return list(directory, report: &ignored).reduce(0) { $0 + $1.size }
-    }
-
     @discardableResult
     private static func remove(_ item: Item, using removeFile: (URL) throws -> Void, report: inout CacheEvictionReport) -> Bool {
         do {

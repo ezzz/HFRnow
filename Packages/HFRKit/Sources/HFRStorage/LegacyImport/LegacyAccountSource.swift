@@ -53,22 +53,3 @@ public protocol LegacyAccountSource: Sendable {
     /// locked): the step is then retried.
     func accounts() throws(LegacyImportError) -> [LegacyAccountRecord]
 }
-
-/// Fixed legacy accounts, for tests and on platforms without a Keychain.
-public struct InMemoryLegacyAccountSource: LegacyAccountSource {
-    private let result: Result<[LegacyAccountRecord], LegacyImportError>
-
-    /// Creates a source answering `accounts`.
-    public init(_ accounts: [LegacyAccountRecord] = []) {
-        result = .success(accounts)
-    }
-
-    /// Creates a source that fails with `error`.
-    public init(failing error: LegacyImportError) {
-        result = .failure(error)
-    }
-
-    public func accounts() throws(LegacyImportError) -> [LegacyAccountRecord] {
-        try result.get()
-    }
-}
