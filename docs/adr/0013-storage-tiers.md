@@ -53,7 +53,7 @@ An item has exactly one authoritative store and at most one local copy:
 
 ### 4. Offline behaviour
 
-- MPStorage: read from the local copy; edits are queued in the local document and merged on the next successful sync; the UI shows the last sync from `mpstorage_last_rw` (persisted for real, LOT-060). A failed sync never undoes a local edit.
+- MPStorage: read from the local copy; edits are queued in the local document and merged on the next successful sync; the UI shows the last sync kept with the account's local copy (persisted for real; the `mpstorage_last_rw` setting key went with #2082). A failed sync never undoes a local edit.
 - iCloud KVS: writes land in the local mirror and in the store's on-device queue; the system uploads later. The app calls `synchronize()` at launch and on foreground, and treats a missing iCloud account as "device-only" without a warning.
 - Device tiers: unaffected.
 

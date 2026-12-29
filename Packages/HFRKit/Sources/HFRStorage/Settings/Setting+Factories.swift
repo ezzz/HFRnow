@@ -31,18 +31,6 @@ extension Setting where Value == String {
     }
 }
 
-extension Setting where Value == String? {
-    /// An optional string setting: nil means "nothing stored", which removes the key.
-    public static func optionalString(_ key: String) -> Setting<String?> {
-        Setting(
-            key: key,
-            defaultValue: nil,
-            decode: { SettingCoercion.string($0).flatMap { $0.isEmpty ? nil : $0 } },
-            encode: { $0.map { .string($0) } }
-        )
-    }
-}
-
 extension Setting where Value == Double? {
     /// An optional number setting: nil means "nothing stored", which removes the key.
     public static func optionalDouble(_ key: String) -> Setting<Double?> {

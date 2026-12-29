@@ -25,7 +25,7 @@ Read-only, `origin/master`: `HFRswift/Info.plist` (usage strings, lines 198-203:
 | Category | Reason | Evidence |
 |---|---|---|
 | UserDefaults | `CA92.1` (app's own data) | `HFRStorage/Settings/UserDefaultsSettingsStore.swift` (`UserDefaults.standard`, legacy keys) |
-| File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:77` and `AvatarCache.swift:36` (`.contentModificationDateKey` on cache files); `FileCredentialStore.swift:103` (`attributesOfItem`, reads `.type` only) |
+| File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:74` and `AvatarCache.swift:39` (`.contentModificationDateKey` on cache files) |
 | System boot time | not declared | no `systemUptime`, `mach_absolute_time`, `ProcessInfo.systemUptime`; SwiftSoup uses `ProcessInfo.environment` only (`DebugTrace.swift`) |
 | Disk space | not declared | no `volumeAvailableCapacity*`, `systemFreeSize`, `attributesOfFileSystem` (`fileSizeKey` in `CacheEvictor` is a file size, not a volume) |
 | Active keyboard | not declared | no `activeInputModes` |

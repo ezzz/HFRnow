@@ -37,11 +37,11 @@ What one check saw for one account: `unreadPrivateMessages: Int?` (LOT-047's cou
 - `markChecked(at:)` records a check whatever it found.
 
 ### `NotificationLedgerStore` (actor)
-`ledger(for:)`, `recordNews(_:account:)`, `record(_:account:)`, `setThread(_:unread:account:)` (one conversation read or marked unread in the app, #1006), `markChecked(account:at:)`, `loadFailure()`, `reload()`, `discardUnreadableData()`.
+`ledger(for:)`, `recordNews(_:account:)`, `record(_:account:)`, `setThread(_:unread:account:)` (one conversation read or marked unread in the app, #1006), `markChecked(account:at:)`, `loadFailure()`.
 - **One step per decision**: `recordNews` computes the news and records them in one actor step. Two overlapping checks get each news once; a caller that reads `ledger(for:)` then writes in two calls has no such guarantee. One JSON document (`NotificationLedgerDocument`, version 1) over `SmallStorePersistence` (`FileSmallStorePersistence` in the app, `InMemorySmallStorePersistence` in tests).
 - Ledgers are keyed by account key (`AccountKey`, ADR 0013 §7): `Alice` and `alice` share one, as their lists and drafts do. An empty key is `emptyAccount`.
 - A summary with a negative count or a topic number not positive is `invalidValue`; nothing is saved.
-- LOT-064's failure rule: an unreadable or newer document makes reads answer an empty ledger and writes throw, until `reload()` or `discardUnreadableData()`.
+- LOT-064's failure rule: an unreadable or newer document makes reads answer an empty ledger and writes throw, until a launch reads it.
 - The app records what it showed too (legacy `HFRplusAppDelegate.m:706`), so a count seen in the app is not notified by the next background check.
 
 ## Edge cases

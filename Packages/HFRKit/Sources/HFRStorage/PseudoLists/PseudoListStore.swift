@@ -29,16 +29,6 @@ public actor PseudoListStore {
         state.document()?.allowlist ?? []
     }
 
-    /// Whether `pseudo` is on the account's blocklist.
-    public func isBlocked(_ pseudo: String, account: String) -> Bool {
-        Self.index(of: pseudo, in: blocklist(for: account)) != nil
-    }
-
-    /// Whether `pseudo` is allowed. A blocked pseudo is never allowed, as in legacy `isWL:` (`BlackList.m:119-121`).
-    public func isAllowed(_ pseudo: String, account: String) -> Bool {
-        !isBlocked(pseudo, account: account) && Self.index(of: pseudo, in: allowlist()) != nil
-    }
-
     /// The reason writes are refused, or nil when the store is usable (loading it if needed).
     public func loadFailure() -> SmallStoreError? {
         state.failure()

@@ -53,13 +53,13 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Lists](#lists) | 41 | 40 | 1 | 0 | 0 |
 | [Forum search](#forum-search) | 13 | 12 | 1 | 0 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 74 | 62 | 10 | 1 | 1 |
+| [Reader](#reader) | 75 | 64 | 10 | 1 | 0 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 10 | 2 | 0 | 0 |
 | [Polls](#polls) | 8 | 8 | 0 | 0 | 0 |
 | [Composer](#composer) | 59 | 53 | 6 | 0 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 25 | 23 | 2 | 0 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 39 | 2 | 0 | 0 |
-| **Total** | **347** | **314** | **31** | **1** | **1** |
+| **Total** | **348** | **316** | **31** | **1** | **0** |
 
 ### Issues opened by this gate
 
@@ -93,11 +93,7 @@ Missing rows already tracked before this gate: #430, #1449, #1309 (LP-068, LP-28
 
 ### Check pending
 
-One row cannot be decided from the code and its tests; it has its open issue:
-
-| Row | What settles it | Issue |
-|---|---|---|
-| LP-167 | How HFR serves a deleted message (*pending capture*: no fixture holds one), then whether the reader dims it as legacy (50 % opacity) | #123 (capture) |
+None since 2026-12-29. LP-167 (a deleted message) is ported from legacy's code alone: #123 stays open for a real page.
 
 ### The « Not to lose » checklist
 
@@ -358,8 +354,8 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-163 | "Message cité N fois" bubble linking to the quote_only page | HFRswift/Wrapped/LinkItem.m:237-238 | GAP-1039, GAP-055 | TopicHTMLBuilder trailer, HFRQuotingLink | ported | legacy's bubble with the bare number (#1956), the link opened in a reader of its own as legacy's `openInternalTopic`, public topics only. #1268, #1612 |
 | LP-164 | "édité par …" note under an edited message | HFRswift/Wrapped/LinkItem.m:240-242 | — | TopicHTMLBuilder, reader.css | ported | ReaderTextFloorWebTests/editedNoteIsSmallRightAlignedAndReadable; #1470 |
 | LP-165 | "Voir dans le sujet non filtré - page N" link at the top of each filtered post | HFRswift/Wrapped/LinkItem.m:243-250 | GAP-067 | UnfilteredPostLink, TopicHTMLBuilder.unfilteredLink, TopicReaderModel.follow | ported | FilteredPostsLinkTests: eachPostCarriesTheLinkOfItsPageAndMessage, theLinkIsDrawnBeforeTheTextOfAFilteredPostOnly, aTapOpensTheTopicAtThatPageAndMessageAboveThePosts (#1701) |
-| LP-166 | Grey default avatar (noavatar) for a member without a picture | HFRswift/Wrapped/LinkItem.m:61-70 | GAP-595 | TopicHTMLBuilder (avatar-default), reader.css silhouette | ported | TopicHTMLBuilderTests/aMemberWithoutAvatarGetsAMonogramNotAnImage (checks the avatar-default markup); #943 (silhouette), #819 |
-| LP-167 | Deleted message dimmed to 50 % opacity (class "del") | HFRswift/Wrapped/LinkItem.m:41-43; style-liste-light.css:142-144 | — | TopicHTMLBuilder ("deleted" class and a « Message supprimé » note) | check pending | `TopicHTMLBuilder` gives a « deleted » class and a « Message supprimé » note; `reader.css` does not dim it. No fixture holds a deleted block: *pending capture*, tracked by the capture issue #123 (`messagetabledel`); the verdict waits on it |
+| LP-166 | Grey default avatar (noavatar) for a member without a picture | HFRswift/Wrapped/LinkItem.m:61-70 | GAP-595 | TopicHTMLBuilder (avatar-default), reader.css silhouette | ported | TopicHTMLBuilderTests/aMemberWithoutAvatarGetsTheSilhouetteNotAnImage (checks the avatar-default markup); #943 (silhouette), #819 |
+| LP-167 | Deleted message dimmed to 50 % opacity (class "del") | HFRswift/Wrapped/LinkItem.m:41-43; style-liste-light.css:142-144 | — | TopicHTMLBuilder (« deleted » class), `reader.css` | ported | Dimmed to 50 % with no note, decided on #2084 from legacy's code alone: **no real page with a deleted message is captured**, so none confirms how HFR serves one (#123 stays open). As legacy, a blocklisted author's deleted message is not dimmed (`LinkItem.m:52` moves `del` into the `style` attribute). ReaderDeletedMessageWebTests/theDocumentMarksTheMessageAndWritesNoNote, /theSheetDimsTheWholeMessageExceptABlockedOne |
 | LP-168 | Spoiler: a tap reveals or hides the content | ObjCTopicHTMLRenderer.m:41 | — | reader.js spoiler toggle | ported | ReaderWebControllerTests/theStylesheetLoadsAndASpoilerOpensOnTap; ReaderAccessibilityTests/theSpoilerHeaderIsAButtonWhoseStateFollowsTheTap |
 | LP-169 | Broken image replaced by a placeholder picture (photoDefaultfailmini; photoDefaultClic for reho.st) | Classes/ObjCTopicHTMLRenderer.m:43 | GAP-056 | reader.js showFailure | ported | Legacy's two pictures and its `https://reho.st` rule; a picture the image policy refuses shows the same. The link around the picture and its tap (the viewer) stay. ReaderWebControllerTests/aFailedPictureShowsLegacysPlaceholder, thePageRunsNoScriptAndRoutesEveryImageThroughThePolicy; #2030 |
 | LP-170 | Image loading modes display_images (yes / no / wifi) | HFRswift/Wrapped/LinkItem.m:149-217; HFRplusAppDelegate.m:118-119 | GAP-056 | ImagePolicy, ReaderSettings.autoLoad | ported | Legacy forces `display_images` to `yes` at every launch (HFRplusAppDelegate.m:118-119) and offers no setting; SwiftHFR always loads images, and the experimental Wi-Fi and tap modes (#984) were removed with Réglages › Expérimental (#1898). `ReaderImageFetcherTests/theImageModeIsAlwaysWhateverIsStored`, `ImagePolicyTests/thirdPartyImagesWaitForATapUnlessTheModeLoadsThem` |
@@ -393,6 +389,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-344 | An image host's thumbnail or medium (`.th.`, `.md.`) is shown in the page as posted; the viewer opens the full size of a `.th.`, `reho.st/thumb/` or diberie `/t/` picture, a `.md.` as posted | HFRswift/Wrapped/LinkItem.m:172-181; Common.swift:2258-2272 | GAP-1035 | ReaderWebController (startImage), ImageGallery.fullSize, ImageHostTable | ported | ReaderWebControllerTests/aPageImageIsLoadedAsPosted; ImageGalleryTests/anImg3MediumImageOpensAsPosted; ImageHostTableTests; #2052 |
 | LP-345 | Links of a message (and the blue keywords of a code block) take the exact accent colour | style-liste-light.css:339-341, 631-633; HFRswift/Wrapped/LinkItem.m:265 | GAP-1374 | reader.css | ported | ReaderLinkColourWebTests/aLinkIsTheAccentAtTheDefaultHue; ReaderThemeTests; #2052 |
 | LP-346 | A tap on the date or on the empty part of a message's header opens the message's menu, as the « + » | templatev2.htm:6-8; ObjCTopicHTMLRenderer.m:45 | GAP-064 | reader.js | ported | ReaderPlusButtonWebTests/aTapOnTheDateOrTheEmptyPartOfTheHeaderOpensTheMenu. Legacy gives the empty part its `onClick`, on an element without height; #2052 |
+| LP-363 | A personal smiley written as its code is at most 45 px high, its proportions kept, whatever the text size | ObjCTopicHTMLRenderer.m:11; HFRswift/Wrapped/LinkItem.m:96-134 | — | `reader.css` (`.smileycustom`) | ported | ReaderSmileyHeightWebTests/aTallPersonalSmileyIsCappedAndAnotherPictureIsNot; #2091 |
 
 ### Profile, blacklist and offline
 
@@ -543,7 +540,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-316 | Sujets › "Bouton +" Réponse rapide / Répondre comme le forum / Pas d'icône (reply_button_behavior, default quick) | AppSettingsView.swift:106, 481-485; Common.swift:261-280 | GAP-102 | SettingsView, TopicsSettingsModel | ported | Same values, key and default (`quick`, back from #1016's `forum` by #1903); a stored value is kept. TopicsSettingsModelTests/theReplyButtonDefaultsToQuickAndIsWrittenUnderLegacysKeyAndValues; GeneralSettingsKeyTests/absentReadsAsQuickAndRoundTripsLegacyValues, /aStoredValueIsKeptWhateverTheDefault |
 | LP-317 | Sujets › "Liste noire" editor: Pseudo field with "Ajouter", sorted list, swipe to delete, Modifier button, empty text, footer, "Erreur" alert | AppSettingsView.swift:487-491, 649-798 | — | PseudoListEditorView(kind: .blocklist) | ported | PseudoListTests.swift: PseudoListEditorModelTests/theFieldIsCleanedAndAddedThenEmptied, /twoQuickSwipesRemoveTheTwoSwipedMembers, /loggedOutTheBlocklistEditorAsksForAnAccount; PseudoListManagerTests/theListsAreShownSortedWithoutRegardToCase; #640 |
 | LP-318 | Sujets › "Liste blanche" editor (same controls, list shared by all accounts) | AppSettingsView.swift:493-497, 649-798 | — | PseudoListEditorView(kind: .allowlist) | ported | PseudoListManagerTests/theBlocklistBelongsToAnAccountAndTheAllowlistDoesNot; PseudoListEditorModelTests/aPseudoAlreadyListedInAnotherCaseSaysSoAndIsNotDuplicated; #640 |
-| LP-319 | Sujets › "Taille des smileys" (size_smileys), commented out, never shown | AppSettingsView.swift:109, 499-503 | GAP-153 | none (key kept: SettingKey.doubleSizeSmileys) | intentional difference | Dropped. It is not visible in legacy either |
+| LP-319 | Sujets › "Taille des smileys" (size_smileys), commented out, never shown | AppSettingsView.swift:109, 499-503 | GAP-153 | none (no key since #2082: ADR 0013 §8) | intentional difference | Dropped. It is not visible in legacy either |
 | LP-320 | Sujets › "Afficher les signatures" Oui / Non (display_sig yes/no, default no) | AppSettingsView.swift:110, 160-163, 505-509 | GAP-054 | TopicsSettingsModel.showsSignatures (Picker Oui / Non) | ported | TopicsSettingsModelTests/emptyStoreShowsTheLegacyDefaults, /everyChangeIsWrittenUnderItsLegacyKeyAndShape; SettingsLegacyLayoutSourceTests/topicsHoldsLegacysRowsInItsOrder. Legacy's picker since #1903 |
 | LP-321 | Filtrer les posts › "Minimum de citations" 3/4/5/7/10 (filter_posts_min_quotes, default 3) | AppSettingsView.swift:108, 165-171, 516-520; HFRplusAppDelegate.m:112-114 | GAP-067 | SettingsView | ported | FilteredPostsEntryTests.swift: FilteredPostsEntryTests/theFilterSettingsAreShownAndWrittenInLegacyShape, /theCriteriaComeFromTheSettings. No ⓘ (#2056) |
 | LP-322 | Filtrer les posts › "Inclure les pseudos whitelistés" (filter_posts_quotes wl_pseudo/pseudo, default wl_pseudo) | AppSettingsView.swift:107, 173-178, 522; HFRplusAppDelegate.m:108-111 | GAP-067 | GeneralSettingsModel.filterIncludesAllowlist | ported | FilteredPostsEntryTests/theFilterSettingsAreShownAndWrittenInLegacyShape, /theCriteriaComeFromTheSettings |

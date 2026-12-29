@@ -109,8 +109,8 @@ struct GeneralSettingsModelTests {
     @Test func privateHostsStayBlockedWhateverTheSetting() throws {
         let url = try #require(URL(string: "http://192.168.1.1/a.png"))
         let store = InMemorySettingsStore()
-        for mode in ImageDisplayMode.allCases {
-            store.set(mode, for: SettingKey.displayImages)
+        for mode in ["yes", "no", "wifi"] {
+            store.setRawValue(.string(mode), forKey: "display_images")
             let auto = ReaderSettings.live(store: store).autoLoadsThirdPartyImages()
             #expect(ImageDecision(origin: ImagePolicy.classify(url), autoLoadsThirdParty: auto, tapped: true) == .block)
         }

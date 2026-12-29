@@ -19,7 +19,7 @@ final class LoginModel {
     private(set) var didSucceed = false
 
     @ObservationIgnored private let accounts: AccountsModel
-    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private(set) var task: Task<Void, Never>?
 
     /// Creates the form.
     init(accounts: AccountsModel) {
@@ -58,11 +58,6 @@ final class LoginModel {
         let pseudo = pseudo
         let password = password
         task = Task { await run(pseudo: pseudo, password: password) }
-    }
-
-    /// Waits for the running attempt (tests).
-    func waitForSubmission() async {
-        await task?.value
     }
 
     /// Cancels a running attempt (the sheet was dismissed); the session is left as it was (LOT-043).

@@ -123,13 +123,13 @@ struct FavoritesOptionsModelTests {
         let layout = InMemorySmallStorePersistence<FavoritesLayoutDocument>()
         let options = favoritesOptions(layout: layout)
         let page = FavoritesPage(sections: [favoriteSection(1, [favoriteTopic(1, category: 1)]), favoriteSection(2, [])])
-        #expect(options.hasCollapsibleSections(in: page))
+        #expect(options.canCollapseMore(in: page))
         await options.collapseAll(in: page)
         #expect(options.collapsedSections == ["cat:1"])
         await options.expandAll()
         #expect(options.collapsedSections.isEmpty)
         options.groupedByCategory = false
-        #expect(!options.hasCollapsibleSections(in: page))
+        #expect(!options.canCollapseMore(in: page))
     }
 
     @Test func superFavouritesBelongToTheAccountAndSurviveAReload() async {

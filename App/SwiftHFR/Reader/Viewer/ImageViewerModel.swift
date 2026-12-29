@@ -56,7 +56,7 @@ final class ImageViewerModel: Identifiable {
     /// The download state.
     private(set) var state: ViewerImageState = .idle
     @ObservationIgnored private let services: ImageViewerServices
-    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private(set) var task: Task<Void, Never>?
 
     /// Creates the viewer of `image`.
     init(image: GalleryImage, services: ImageViewerServices) {
@@ -80,11 +80,6 @@ final class ImageViewerModel: Identifiable {
     func renderingFailed() {
         guard case .loaded = state else { return }
         state = .failed
-    }
-
-    /// Returns when the download started so far is over (a signal for callers that must not guess a delay).
-    func settle() async {
-        await task?.value
     }
 
     /// Stops the download (the viewer closes).

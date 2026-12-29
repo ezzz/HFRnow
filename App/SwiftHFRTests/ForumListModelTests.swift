@@ -137,9 +137,4 @@ struct SubforumPathTests {
         #expect(FrenchPlural.count(1, "page", "pages") == "1 page")
         #expect(FrenchPlural.count(2, "page", "pages") == "2 pages")
     }
-
-    @Test func everyFailureHasASymbolAndMaintenanceIsNotAWifiIcon() {
-        #expect(ListLoadError.maintenance("m").symbol != ListLoadError.offline.symbol)
-        #expect(ListLoadError.server(status: 500).symbol == "exclamationmark.triangle")
-    }
 }

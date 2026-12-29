@@ -52,12 +52,11 @@ struct ThemeAppearanceTests {
         let variables = Dictionary(uniqueKeysWithValues: appearance.readerVariables.map { ($0.name, $0.value) })
         #expect(variables["--app-action-light"] == "rgb(89, 227, 255)")
         #expect(variables["--app-action-dark"] == "rgb(73, 214, 242)")
-        // Legacy's grey (#1210): the page and its quote surface are capped at 100 % (no headroom for secondary
-        // text); only its separator follows the slider above 100 %.
+        // Legacy's grey (#1210): the page is capped at 100 % (no headroom for secondary text); only the separator follows
+        // the slider above 100 %.
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
-        #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
         #expect(variables["--app-dark-separator"] == appearance.adjustedDark(ThemeColor(hex: 0x4A4B50)).cssRGB)
-        #expect(variables.count == 11)
+        #expect(variables.count == 10)
     }
 
     /// #1713: legacy's love defaults, the colours `reader.css` had fixed: hsb(0.9, 0.1, 1) and hsb(0.9, 0.9, 0.3), their border at full
@@ -118,11 +117,11 @@ struct ThemeAppearanceTests {
         #expect(script.hasPrefix("(() => { const s = document.documentElement.style; "))
         #expect(script.hasSuffix(" })();"))
         #expect(script.contains("s.setProperty('--app-action-light', 'rgb(89, 227, 255)');"))
-        // Nothing but the eleven setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
+        // Nothing but the ten setters between the prefix and the closing: no page text can reach it. #1900: no theme attribute,
         // header tint or light-style variable is set or removed any more.
         let statements = script.split(separator: ";").dropFirst().dropLast()
         let setters = statements.filter { $0.contains("s.setProperty(") }
-        #expect(setters.count == 11)
+        #expect(setters.count == 10)
         #expect(setters.allSatisfy { $0.contains("s.setProperty('--app-") && $0.contains("'rgb(") })
         #expect(setters.count == statements.count)
         #expect(!script.contains("data-app-theme") && !script.contains("removeProperty"))
@@ -141,13 +140,12 @@ struct ThemeAppearanceTests {
     }
 
     /// #1210: the dark page is legacy's grey, not pure black: `body.ios7 { background: rgba(46, 47, 51, 1) }` and
-    /// `.message .content { background: rgba(46, 47, 51, 1) }` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c). Its quote
-    /// surface is legacy's dark list row (`rgba(38, 40, 47, 1)`, `:330`); the placeholder and the quiet separator are re-derived to
-    /// stay distinct from the grey page while the placeholder keeps the secondary text at 4.5:1.
+    /// `.message .content { background: rgba(46, 47, 51, 1) }` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c). The
+    /// placeholder and the quiet separator are re-derived to stay distinct from the grey page while the placeholder keeps the
+    /// secondary text at 4.5:1.
     @Test func theDarkPageIsLegacysGrey() {
         let variables = Dictionary(uniqueKeysWithValues: ThemeAppearance.standard.readerVariables.map { ($0.name, $0.value) })
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
-        #expect(variables["--app-dark-quote-background"] == "rgb(38, 40, 47)")
         #expect(variables["--app-dark-placeholder"] == "rgb(53, 54, 59)")
         #expect(variables["--app-dark-separator"] == "rgb(74, 75, 80)")
         // The brightness slider still scales the surfaces: 0 % is black.
@@ -172,12 +170,11 @@ struct ThemeAppearanceTests {
         }
     }
 
-    /// Light: --text #1c1c1e and --secondary #6c6c70 on --background #ffffff and the quote #f2f2f7 of reader.css.
+    /// Light: --text #1c1c1e and --secondary #6c6c70 on --background #ffffff of reader.css.
     @Test func lightTextHasAtLeast4_5ToOne() {
-        for light in [ThemeColor(hex: 0xFFFFFF), ThemeColor(hex: 0xF2F2F7)] {
-            #expect(ThemeColor(hex: 0x1C1C1E).contrast(with: light) >= 4.5)
-            #expect(ThemeColor(hex: 0x6C6C70).contrast(with: light) >= 4.5)
-        }
+        let light = ThemeColor(hex: 0xFFFFFF)
+        #expect(ThemeColor(hex: 0x1C1C1E).contrast(with: light) >= 4.5)
+        #expect(ThemeColor(hex: 0x6C6C70).contrast(with: light) >= 4.5)
     }
 
     /// The reader's text colours are the ones `reader.css` sets, which the contrast checks use.
@@ -227,5 +224,23 @@ struct ThemeAppearanceTests {
         let accent = [appearance.nightAccent.red, appearance.nightAccent.green, appearance.nightAccent.blue].map { $0 * 255 }
         let header = zip(page, accent).map { $0 * 0.85 + $1 * 0.15 }
         #expect(ThemeAppearance.darkText.contrast(with: colour(header)) >= 4.5, "\(brightness): classic header date")
+    }
+}
+
+extension ThemeAppearance {
+    /// The dark theme's text and secondary text (`reader.css` dark palette), which the contrast checks use.
+    fileprivate static let darkText = ThemeColor(hex: 0xF2F2F7)
+    fileprivate static let darkSecondaryText = ThemeColor(hex: 0xA1A1A6)
+}
+
+extension ThemeColor {
+    /// WCAG 2 contrast ratio against `other`, 1...21.
+    fileprivate func contrast(with other: ThemeColor) -> Double {
+        func luminance(_ color: ThemeColor) -> Double {
+            func linear(_ value: Double) -> Double { value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
+        }
+        let (lighter, darker) = (max(luminance(self), luminance(other)), min(luminance(self), luminance(other)))
+        return (lighter + 0.05) / (darker + 0.05)
     }
 }

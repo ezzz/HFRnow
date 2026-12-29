@@ -14,7 +14,6 @@
   --background: #ffffff;
   --separator: #d1d1d6;
   --quote-border: #8e8e93;
-  --quote-background: #f2f2f7;
   --action: var(--app-action-light, #007aff);
   --placeholder: #e5e5ea;
   /* Visibility (LOT-117): the "love" colour stored by an older version (#1713), sent by the app as --app-love-*; the fallbacks are
@@ -64,7 +63,6 @@
   --floor: 11px;
   --fs-body: max(calc(var(--text-scale, 1) * 1rem), min(1rem, var(--floor)));
   --fs-content: max(var(--content-em), min(calc(15 / 17 * 1rem), var(--floor)));
-  --fs-85: max(calc(0.85 * var(--text-scale, 1) * 1rem), min(0.85rem, var(--floor)));
   --fs-85-content: max(calc(0.85 * var(--content-em)), min(calc(0.85 * 15 / 17 * 1rem), var(--floor)));
   /* Nested 0.85 em steps: a code header (b.s1 in table.code) and what sits in the signature (0.85 of 0.85 of the message text), then a
      code header in a signature. The ratio is each element's real nesting at 100 %, not a shared one. */
@@ -154,13 +152,12 @@ a { color: var(--action); }
 .message .avatar-wrap .avatar { position: absolute; inset: 0; }
 .message .avatar-default {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden;
-  /* Local markup and CSS only (the CSP allows no data: image): a head and shoulders over the grey disc. The initials stay in the
-     markup and are not drawn (#819 reopens GAP-595: the legacy silhouette, not a monogram). */
+  /* Local markup and CSS only (the CSP allows no data: image): a head and shoulders over the grey disc (#819: the legacy
+     silhouette, not a monogram). */
   background:
     radial-gradient(circle at 50% 36%, var(--silhouette) 0 19%, transparent 20%),
     radial-gradient(ellipse 42% 34% at 50% 100%, var(--silhouette) 0 99%, transparent 100%),
     var(--silhouette-background);
-  color: transparent; line-height: 1;
 }
 .message .avatar-wrap.has-image .avatar-default { visibility: hidden; }
 .message .header .avatar-wrap { margin-right: auto; }
@@ -178,14 +175,12 @@ a { color: var(--action); }
 .message .author { font-weight: 700; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 .message .date { color: var(--secondary); font-size: var(--fs-9); line-height: calc(14 * var(--px)); margin: calc(10 * var(--px)) 0 0 auto; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 /* Message style (`theme_style`, LOT-106; legacy `isModernStyle`, `applyMessageStyleIfNeeded`, `MessagesView.swift:1822-1838` @
-   87fe0d1c): legacy's 8 variables, set on the body per style. Its lengths are px at the default 17 px body; `--px` is one such px (above),
-   so `calc(6 * var(--px))` is legacy's 6px and follows Dynamic Type and the text size. `--message-content-right-width` is legacy's text
-   column, `calc(100% - 52px)` in modern: its text sits 52 px from the edge. The reader draws the same position as `--indent` (42 px) on
-   top of the article's 10 px `--edge`, in Dynamic Type units, so the width is kept for the record and the test and `--indent` is what
-   draws it. Modern draws the ordinary header on the message's own background (`var(--color-message-background)`, `style-liste-light.css:39`:
+   87fe0d1c): legacy's variables, set on the body per style. Its lengths are px at the default 17 px body; `--px` is one such px (above),
+   so `calc(6 * var(--px))` is legacy's 6px and follows Dynamic Type and the text size. Legacy's text column is
+   `calc(100% - 52px)` in modern (`MessagesView.swift:1822-1838`): its text sits 52 px from the edge, which the reader draws as `--indent`
+   (42 px) on top of the article's 10 px `--edge`, in Dynamic Type units. Modern draws the ordinary header on the message's own background (`var(--color-message-background)`, `style-liste-light.css:39`:
    no tint, operator, 2026-12-09, #1829). */
 body.style-modern {
-  --message-content-right-width: calc(100% - 52px);
   --message-content-padding-top: 0px;
   --message-header-left-margin-top: calc(6 * var(--px));
   --color-message-header-background: transparent;
@@ -197,7 +192,6 @@ body.style-modern {
 /* Classic: the flat look, a neutral grey header (`messageClassicHeaderBackgroundCSS`, `Common.swift:875-884`: rgb(244, 244, 244) in
    light, rgb(30, 31, 34) in dark), the own header at 15 % accent and the love header at the full love colour (`:2845, 2847`). */
 body.style-classic {
-  --message-content-right-width: calc(100% - 10px);
   --message-content-padding-top: calc(8 * var(--px));
   --message-header-left-margin-top: calc(8 * var(--px));
   --color-message-header-background: rgb(244, 244, 244);
@@ -245,7 +239,6 @@ body.style-classic {
   content: ""; flex: none; width: calc(6 * var(--px)); height: calc(6 * var(--px)); transform: rotate(45deg);
   border: solid var(--secondary); border-width: 2px 2px 0 0;
 }
-.deleted-note { color: var(--secondary); font-size: var(--fs-85); }
 /* The "édité par …" note (#1468; legacy `p.editedhfrlink`, `LinkItem.m:241`, `style-liste-light.css:465-473` @ 87fe0d1c: 0.7em italic,
    right-aligned): 0.7 of the message text, but never under the floor and never above the signature's size. */
 .trailer { color: var(--secondary); font-size: min(var(--fs-85-content), max(calc(0.7 * var(--content-em)), var(--floor))); }
@@ -273,6 +266,11 @@ a.quoted-bubble::before {
 /* Smileys and inline images rest on the text baseline (#1049): the legacy sheets set no `vertical-align` on message images
    (`git grep vertical-align 87fe0d1c -- 'SuperHFRplus/Assets/HTML/style-liste*.css'` finds nothing), so they keep the CSS default, `baseline`. */
 .content img:not(.hfrplusimg), .signature img:not(.hfrplusimg) { vertical-align: baseline; }
+/* A personal smiley is at most 45 px high (#2091; `ObjCTopicHTMLRenderer.m:11` @ 87fe0d1c, after the sheets' 30 px). Plain px: legacy's
+   text size changes the font only (`MessagesView.swift:671-683`), so the cap follows neither it nor Dynamic Type. Only a smiley
+   written as its code: legacy sets the class on a `[:code]` alt with a title (`LinkItem.m:105`), the parser on the address alone, so
+   one posted with [img], whose alt is its address, keeps its size as there. */
+.smileycustom[alt^="[:"][alt$="]"][title] { max-height: 45px; }
 
 /* Quotes: div.container > table.citation | table.oldcitation | table.quote. */
 /* Legacy (`style-liste.css:329-334`, `style-liste-light.css:104-111`): a 2 px left border, no fill, 4 px before the text, 5 px below. */
@@ -383,6 +381,10 @@ button.image-tap {
 .message.whitelist .content { background: color-mix(in srgb, var(--love) 40%, transparent); border-left: 2px solid var(--love-border); }
 .style-classic .message.whitelist .content { background: var(--love); }
 .message.mode .content { background: var(--modo); }
+/* A deleted message: the whole message at half strength, no note (#2084; `LinkItem.m:41-43`, `.message.del`, `style-liste.css:132-134`,
+   `style-liste-light.css:142-144`, `style-liste-dark.css:107-109`, `style-liste-oled.css:103-105` @ 87fe0d1c). Not a blocklisted author's:
+   there legacy's next replacement moves `del` into the `style` attribute (`LinkItem.m:52`), so the message is not dimmed. */
+.message.deleted:not(.blocked) { opacity: 0.5; }
 table.quote-me { background: color-mix(in srgb, var(--action) 3%, transparent); border-left: 2px solid var(--action); }
 /* Secondary text on the tinted whitelist surfaces (#644): `--secondary` is 4.45:1 on the classic header's `--love` and 4.05:1 on the
    folded blocked quote's tint over `--love` (4.45 in modern). Pulling it 20 % toward the page text gives 5.67 and 5.15 in light; the

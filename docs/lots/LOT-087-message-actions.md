@@ -67,7 +67,7 @@ session check of LOT-044 and `TopicFlagFlow`; no handler yet, so hidden).
    never offered it. Only "Link" has a handler in this lot, so "Supprimer" shows nowhere yet. Own-message, favourite and delete flags derive from LOT-031's
    `MessageActions`, not from the legacy builder's flags.
 5. The author menu opens from the avatar and from the pseudo, as legacy's two tap targets (`templatev2.htm:4-5`); a member without a
-   picture, or whose picture was refused, shows the monogram of the MP list, so the avatar is always there to tap (issue #595).
+   picture, or whose picture was refused, shows the legacy grey silhouette (#819), so the avatar is always there to tap (issue #595).
    Handlers: Profil, MP, Blacklist and Whitelist (LOT-118's two, registered in `TopicReaderView.installMenuActions`).
    As legacy, a tap on the author of a message with a profile link opens the profile directly (`presentAvatarActionSheet`,
    `MessagesView.swift:4415-4420` @ 87fe0d1c; operator decision of 2026-11-16 on #652, which reverses #595's menu-first choice), with

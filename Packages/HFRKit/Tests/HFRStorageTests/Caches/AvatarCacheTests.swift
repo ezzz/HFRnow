@@ -72,15 +72,10 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: temp.cache.url(for: .avatars).path()).count == 1)
     }
 
-    @Test func missingAvatarIsNilAndRemoveReportsIt() throws {
+    @Test func missingAvatarIsNil() throws {
         let temp = try TemporaryCache()
         defer { temp.cleanUp() }
-        let avatars = AvatarCache(cache: temp.cache)
-        #expect(try avatars.entry(forPseudo: "ghost") == nil)
-        #expect(try !avatars.remove(forPseudo: "ghost"))
-        try avatars.store(Data([1]), forPseudo: "ghost")
-        #expect(try avatars.remove(forPseudo: "GHOST"))
-        #expect(try avatars.entry(forPseudo: "ghost") == nil)
+        #expect(try AvatarCache(cache: temp.cache).entry(forPseudo: "ghost") == nil)
     }
 
     @Test func invalidKeysAreRejected() throws {

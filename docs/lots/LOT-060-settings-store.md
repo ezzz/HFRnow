@@ -27,16 +27,16 @@ Code in `Sources/HFRStorage/Settings/`, tests in `Tests/HFRStorageTests/Settings
 
 - **`Setting<Value>`**: legacy key name, default, and a tolerant codec. Reading never fails: a missing, mistyped or out-of-range value gives the default, or the legacy normalisation of that value.
 - **`SettingKey`**: the 32 preferences of E §3.1 (LOT-119 added `HFRswiftStartupScreen`, `open_links_in_default_browser` and `text_size_percent`, which `AppSettingsView` reads or replaces) (state and counters of §3.2 belong to their own stores). SwiftUI `@AppStorage` can reuse `key` and `defaultValue`. `allKeys` is used by tests.
-- **`SettingsStore`** (protocol, synchronous): `rawValue`, `setRawValue`, `removeValue` over `SettingRawValue` (`bool`, `int`, `double`, `string`); typed `value(for:)`, `set(_:for:)`, `reset(_:)` in an extension. Implementations: `UserDefaultsSettingsStore` (standard suite = what the legacy app wrote) and `InMemorySettingsStore`.
+- **`SettingsStore`** (protocol, synchronous): `rawValue`, `setRawValue`, `removeValue` over `SettingRawValue` (`bool`, `int`, `double`, `string`); typed `value(for:)`, `set(_:for:)` in an extension. Implementations: `UserDefaultsSettingsStore` (standard suite = what the legacy app wrote) and `InMemorySettingsStore`.
 - **Coercions** follow `UserDefaults`: `integerForKey:` accepts booleans, doubles (truncated) and numeric strings; `stringForKey:` accepts numbers; booleans additionally accept `1/0/true/false/yes/no/on/off` as `haptics` does.
 - **`LegacySettingsNormalizer.run(on:)`** (called by the app at launch): clamps an unknown `auto_theme` to `3`, removes `force_manual_theme`, `auto_theme_day_time`, `auto_theme_night_time`, migrates `size_text_topics` to the nearest `text_size_scale` once (only while the new key is absent) and then removes the legacy key, so a later reset is not undone.
-- **Settings enums** come from HFRModels (`AutoThemeMode`, `ThemeVariant`, `ThemeStyle`, `TextSizeScale`, `LandscapeMode`, `ImageDisplayMode`, `EmbeddedVideosMode`, `RehostMaxDimension`). Four small types exist only for settings and live here: `FavoritesSource` (`vos_sujets`), `QuoteFilterExceptions` (`filter_posts_quotes`), `RehostLinkMode` (`rehost_use_link`), `ThemeColor` (the `{r, g, b, a}` codec).
+- **Settings enums** come from HFRModels (`AutoThemeMode`, `ThemeVariant`, `ThemeStyle`, `TextSizeScale`, `LandscapeMode`, `EmbeddedVideosMode`, `RehostMaxDimension`). Four small types exist only for settings and live here: `FavoritesSource` (`vos_sujets`), `QuoteFilterExceptions` (`filter_posts_quotes`), `RehostLinkMode` (`rehost_use_link`), `ThemeColor` (the `{r, g, b, a}` codec).
 
 Decisions:
 
 1. **Synchronous store.** Views (`@AppStorage`), the HTML renderer and parsers read settings inline; an actor-isolated async API would force every call site to become async for a thread-safe dictionary. `UserDefaults` is thread-safe and the in-memory store uses `Mutex`. Mutable stores holding documents (blocklist, drafts, caches) are actors.
-2. **Legacy raw shapes are kept on write**: `vos_sujets` is written as the string `"0"`/`"1"` (the legacy seed and `@AppStorage<String>` type), `display_sig` as `yes`/`no`, `size_smileys` as `double`/`default`, `recherche_categorie` as a string.
-3. **No `register(defaults:)`** and no value written by a read: defaults live in `Setting`, so nothing volatile hides in the process (E §7.1). `mpstorage_last_rw` is persisted for real, as a `dd-MM-yyyy HH:mm:ss` local-time string (`Date.VerbatimFormatStyle`); the legacy `-` reads as "never".
+2. **Legacy raw shapes are kept on write**: `vos_sujets` is written as the string `"0"`/`"1"` (the legacy seed and `@AppStorage<String>` type), `display_sig` as `yes`/`no`, `recherche_categorie` as a string.
+3. **No `register(defaults:)`** and no value written by a read: defaults live in `Setting`, so nothing volatile hides in the process (E §7.1). `mpstorage_last_rw`, `size_smileys`, `display_images` and the super-favourite colours have no key in the catalogue: no screen reads them, and a stored value is left as it is (#2082).
 4. **Naming**: Swift names say "blocklist" (`hideBlocklistedPosts`), the key stays `blacklist_hide_pseudo`.
 5. **Not ported on purpose**: the mirroring of `size_text`, `size_text_topics`, `size_text_reply` on every change (legacy compatibility only); the forced `shake_to_refresh = NO`, `theme_noel_disabled = YES`; the `version` registration; the seed-only keys with no reader (`default_tab`, `adv_ssl`, `mpstorage_reset`, `EmptyCacheButton`, `theme_*_adjust`, `theme_*_tintcolor`, `offline_max_pages`).
 
@@ -67,7 +67,7 @@ None: synthetic raw values in table-driven tests. A real `Library/Preferences/<i
 
 ## Intentional differences from legacy
 - `auto_theme` missing: legacy `integerForKey:` gave `0` (manual, light) while the settings screen displayed `3`; the new default is `3` (follow the system), as the audit's table states.
-- `display_images` is not read: images always load, as legacy.
+- `display_images` is not read: images always load, as legacy (no key since #2082).
 - `filter_posts_quotes` and `filter_posts_min_quotes` are defaults, not values written at launch.
 
 ## Learnings

@@ -112,8 +112,8 @@ extension ListLoadError {
     /// The session lacks `md_id`, which HFR requires for profiles and sets at login only (legacy `reloginRequired`,
     /// `HFRswift/Swift/UserProfileLoadingError.swift:30-32` @ 5c0f10db, #1420): an account imported from legacy, or a login
     /// past its 30 days. Legacy asks to remove and add the account again; here the account menu's « Ajouter un pseudo »
-    /// (`MainWindow.swift:283-287` @ 87fe0d1c) with the same pseudo logs it in again in place. The error
-    /// screen offers only « Réessayer » (#1952: no re-login button), so the text says where to go.
+    /// (`MainWindow.swift:283-287` @ 87fe0d1c) with the same pseudo logs it in again, with a new session, and keeps one entry for
+    /// it. The error screen offers only « Réessayer » (#1952: no re-login button), so the text says where to go.
     static let profileReloginRequired = ListLoadError.notAuthenticated(
         "Le forum demande une nouvelle connexion pour afficher les profils : ajoutez de nouveau votre compte depuis le menu des comptes."
     )
