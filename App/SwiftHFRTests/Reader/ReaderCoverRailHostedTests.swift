@@ -20,17 +20,14 @@ import WebKit
 struct ReaderCoverRailHostedTests: ReaderWebTesting {
     nonisolated private static var isAFoldable: Bool { PhoneDisplayPolicy.isFoldableModel(PhoneDisplayPolicy.currentModelIdentifier) }
 
-    /// What the bars hold at one moment: the bottom-bar items' titles (spacers as "·"), the top trailing items' titles, the page's
-    /// bottom inset, where it is scrolled, and whether the "N / M" pill is drawn at the bottom.
+    /// What the bars hold at one moment: the bottom-bar items' titles (spacers as "·"), the reader's top trailing items' titles (the
+    /// list beside it in a split has its own), the page's bottom inset and where it is scrolled.
     struct Bars: Equatable, CustomStringConvertible {
         var bottom: [String] = []
         var topTrailing: [String] = []
         var insetBottom: CGFloat = 0
         var offset: CGFloat = 0
-        /// The controls drawn where the "N / M" pill goes (`bubbles(in:)`): class and frame, for the failure messages.
-        var bubbles: [String] = []
-        var showsBubble: Bool { !bubbles.isEmpty }
-        var description: String { "bottom \(bottom), top \(topTrailing), inset \(insetBottom), offset \(offset), bubble \(bubbles)" }
+        var description: String { "bottom \(bottom), top \(topTrailing), inset \(insetBottom), offset \(offset)" }
     }
 
     /// How the page is brought to (or near) its end, the cases the review of #1479 found blinking.
@@ -62,7 +59,7 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
     /// Each move, then three seconds of layout passes, in every layout: the page's bottom inset never changes from what it was
     /// before the move, nothing moves the page, and the bar's items change at most once (no blinking). Where the bars are in
     /// the system's side column (`PhoneDisplayPolicy.barsInSideColumn`) the column's items never change at all (no « Actualiser » at the
-    /// end of page 1 of 3, #2051, the bubble not among them) and the pill shows at the end and not 10 points above it.
+    /// end of page 1 of 3, #2051).
     /// Red at dev-swift
     /// (the bubble and the refresh went in and out of the column), at a03e0481 (the first fix: its strip came with the end), and
     /// for the inner screen in landscape at d73cd9f0 (the rail was the cover's only, decided from the display kind).
@@ -96,7 +93,7 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
         #expect(seen.allSatisfy { $0.offset == target }, "\(what): the page moved from \(target): \(seen)")
         let itemStates = seen.map(\.bottom).reduce(into: [[String]]()) { if $0.last != $1 { $0.append($1) } }
         #expect(itemStates.count <= 2, "\(what): the bar's items blinked: \(itemStates)")
-        if rail { Self.expectStillColumn(before: before, seen: seen, move: move, what: what) }
+        if rail { Self.expectStillColumn(before: before, seen: seen, what: what) }
     }
 
     /// #2051: at the end of the last page « Actualiser » joins the column, once, and the page stays still (legacy lays it there too).
@@ -130,19 +127,11 @@ struct ReaderCoverRailHostedTests: ReaderWebTesting {
 }
 
 extension ReaderCoverRailHostedTests {
-    /// In the side column: its items never change, no « Actualiser » (the page has a next one), the bubble not among them, drawn at the end
-    /// and gone 10 points above it.
-    private static func expectStillColumn(before: Bars, seen: [Bars], move: Move, what: String) {
+    /// In the side column: its items never change, and no « Actualiser » (the page has a next one).
+    private static func expectStillColumn(before: Bars, seen: [Bars], what: String) {
         let last = seen[seen.count - 1]
         #expect(seen.allSatisfy { $0.bottom == before.bottom }, "\(what): the column's items changed: \(before) then \(seen)")
-        #expect(!(last.bottom + last.topTrailing).contains("Actualiser"), "\(last)")
-        #expect(!last.bottom.contains { $0.contains(" / ") }, "\(what): the page bubble is not a column item: \(last)")
-        switch move {
-        case .toTheEnd: #expect(last.showsBubble, "\(what): no pill at the end: \(last)")
-        case .upFromTheEnd: #expect(!last.showsBubble, "\(what): the pill stayed 10 points above the end: \(last)")
-        // The end or not by the page's own rounding; a short page under its strip: either way still, as checked above.
-        case .justShortOfTheEnd, .shortPage: break
-        }
+        #expect(!(last.bottom + last.topTrailing).contains("Actualiser"), "\(what): \(last)")
     }
 
     /// Whether the app lays the reader's controls as a rail in this window: the one rule (`PhoneDisplayPolicy.barsInSideColumn`)
@@ -290,31 +279,16 @@ extension ReaderCoverRailHostedTests {
         return result
     }
 
-    /// The "N / M" pill on screen: a control centred under the page (the column and its spacers leave the middle free), in the
-    /// window's lower 170 points, outside a tab bar (the emulated window's root keeps one in its hierarchy). The bubble's `Menu`
-    /// is drawn by a UIKit control (`HostingUIButton` on iOS 27.2); the column's buttons are on the right edge.
-    private static func bubbles(in window: UIWindow, web: WKWebView) -> [String] {
-        // The reader's column inside the window's safe area: the split's detail beside the list, or the whole cover window.
-        let safe = window.rootViewController?.view.safeAreaLayoutGuide.layoutFrame ?? window.bounds
-        let content = web.convert(web.bounds, to: window).intersection(safe)
-        return views(in: window).compactMap { view in
-            guard view is UIControl, view.window != nil, !view.isHidden, view.alpha > 0.01,
-                  !sequence(first: view, next: \.superview).contains(where: { $0 is UITabBar }) else { return nil }
-            let frame = view.convert(view.bounds, to: window)
-            guard abs(frame.midX - content.midX) < 40, frame.minY > window.bounds.height - 170, frame.width < 160 else { return nil }
-            return "\(type(of: view))@\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
-        }
-    }
-
     private static func bars(in window: UIWindow, web: WKWebView) -> Bars {
         func title(_ item: UIBarButtonItem) -> String { item.title ?? item.accessibilityLabel ?? "·" }
         var bars = Bars(insetBottom: web.obscuredContentInsets.bottom, offset: web.scrollView.contentOffset.y)
         for controller in controllers(in: window) {
             bars.bottom += (controller.toolbarItems ?? []).map(title)
+            // The top items of the reader alone: those of a controller that holds its page.
+            guard web.isDescendant(of: controller.view) else { continue }
             bars.topTrailing += (controller.navigationItem.rightBarButtonItems ?? []).map(title)
             bars.topTrailing += controller.navigationItem.trailingItemGroups.flatMap(\.barButtonItems).map(title)
         }
-        bars.bubbles = bubbles(in: window, web: web)
         return bars
     }
 

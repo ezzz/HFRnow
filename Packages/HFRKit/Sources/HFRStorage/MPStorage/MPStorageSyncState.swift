@@ -8,7 +8,7 @@ import Foundation
 public enum MPStorageSyncState: String, Sendable, Hashable, Codable, CaseIterable {
     /// No choice yet (the default).
     case unasked
-    /// Sync runs: found a thread, or the member switched it on. Named and stored as ADR 0013 §7 says.
+    /// Sync was on: an earlier build had found a thread, or the member had switched it on. Named as ADR 0013 §7 says.
     case on // swiftlint:disable:this identifier_name - the ADR's name; a raw-value alias would read worse at every call site
     /// The member answered no to the creation question.
     case declined

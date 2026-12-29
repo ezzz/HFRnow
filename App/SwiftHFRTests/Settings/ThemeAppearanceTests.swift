@@ -141,7 +141,8 @@ struct ThemeAppearanceTests {
 
     /// #1210: the dark page is legacy's grey, not pure black: `body.ios7 { background: rgba(46, 47, 51, 1) }` and
     /// `.message .content { background: rgba(46, 47, 51, 1) }` (`style-liste-dark.css:263-266, 563-564` @ 87fe0d1c). The
-    /// placeholder and the quiet separator are re-derived to stay distinct from the grey page while the placeholder keeps the secondary text at 4.5:1.
+    /// placeholder and the quiet separator are re-derived to stay distinct from the grey page while the placeholder keeps the
+    /// secondary text at 4.5:1.
     @Test func theDarkPageIsLegacysGrey() {
         let variables = Dictionary(uniqueKeysWithValues: ThemeAppearance.standard.readerVariables.map { ($0.name, $0.value) })
         #expect(variables["--app-dark-background"] == "rgb(46, 47, 51)")
