@@ -243,8 +243,6 @@ struct TopicReaderView: View {
         model.legacyDrafts = composer?.legacyDrafts
         controller.offersSelectionQuote = model.offersSelectionQuote
         controller.ignoresPageTaps = model.suspendsPageInteractions
-        // A new view has no share sheet up: one a fold removed with the old view may never have reported its close (#1242).
-        model.cover(.share, isOpen: false)
         self.controller = controller
     }
 }

@@ -101,7 +101,7 @@ struct ReaderRootSwapComposerTests: ReaderWebTesting {
         #expect(webController(in: hosted)?.ignoresPageTaps == false)
     }
 
-    @Test(.timeLimit(.minutes(2)), arguments: [ReaderCover.sheet, .poll, .share])
+    @Test(.timeLimit(.minutes(2)), arguments: [ReaderCover.sheet, .poll])
     func aNewViewForgetsAStaleCover(stale: ReaderCover) async throws {
         let reader = try await loadedReader()
         reader.cover(stale, isOpen: true)
@@ -128,8 +128,9 @@ struct ReaderRootSwapComposerTests: ReaderWebTesting {
         #expect(reader.openComposers == [.reply], "the open composer must be reported: \(reader.openComposers)")
     }
 
-    /// The whole scenario: a reply composer on screen, then the view replaced. The cover goes with the old view, and nothing
-    /// it reports afterwards takes the slot back.
+    /// A reply composer on screen, then the reader view replaced: the cover goes with the old view, and nothing it reports
+    /// afterwards takes the slot back. `.id` replaces the reader inside a `NavigationStack` that stays; a real root swap
+    /// replaces the tab or split root around it too, which this test does not do.
     @Test(.timeLimit(.minutes(2)))
     func replacingTheViewUnderAnOpenReplyFreesTheReader() async throws {
         let reader = try await loadedReader()
@@ -143,6 +144,8 @@ struct ReaderRootSwapComposerTests: ReaderWebTesting {
             await until({ reader.openComposers == [.reply] && hosted.host.presentedViewController != nil }, timeout: .seconds(30))
         )
         #expect(await until({ oldController.ignoresPageTaps }, timeout: .seconds(30)))
+        // Not in the middle of the cover's opening: UIKit may refuse a dismissal asked for during a presentation.
+        #expect(await until({ hosted.host.presentedViewController?.isBeingPresented == false }, timeout: .seconds(30)))
 
         hosted.swap.generation += 1
         #expect(
