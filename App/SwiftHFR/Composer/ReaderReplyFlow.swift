@@ -24,7 +24,9 @@ struct ReaderReplyFlow: ViewModifier {
                 // The model clears it after legacy's 1.6 s, whatever happens to this view meanwhile (#864).
             }
             // The reply button and every quote ask the reader; it hands over once, to the sheet that is not open yet.
-            .onChange(of: model.pendingReply) { _, request in
+            // `initial`: a request handed over before a view rebuilt by a fold is shown would otherwise never be taken,
+            // and would hold the reader's composer slot (#1242).
+            .onChange(of: model.pendingReply, initial: true) { _, request in
                 guard request != nil, let taken = model.takePendingReply() else { return }
                 guard reply == nil else { return } // a composer is open: the request was a double tap
                 guard let composer, let target = taken.target ?? model.replyTarget else {
@@ -47,7 +49,8 @@ struct ReaderReplyFlow: ViewModifier {
             })
             // The page under the composer ignores its taps while it is open (#653). `initial`: a view rebuilt over a
             // kept model (a fold or unfold swaps the roots) starts with no composer, and must free the slot the old one held.
-            .onChange(of: reply != nil, initial: true) { _, isOpen in model.composer(.reply, isOpen: isOpen) }
+            // The state is read in the action: the hand-over above may have opened the composer in this same pass.
+            .onChange(of: reply != nil, initial: true) { _, _ in model.composer(.reply, isOpen: reply != nil) }
             // Legacy's alert of a failed prefill (`MessagesView.swift:5511-5520` @ 87fe0d1c, #1722).
             .alert(
                 model.quoteFailure?.title ?? "",
